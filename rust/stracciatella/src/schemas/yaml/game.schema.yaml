@@ -88,12 +88,12 @@ properties:
       Will enemies drop ALL of their equipment when they die?
 
       Vanilla setting: `false`
-  enemy_drop_progress_limits:
+  enemy_drop_unlock_by_progress:
     type: boolean
     title: Enemy drops limited by game progress
     description: |
       Will enemies never leave behind an item before the game's highest progress (0-100)
-      reaches the item's own minDropProgress? Items without it always drop.
+      reaches the item's own enemyDropUnlockAtProgress? Items without it always drop.
 
       Vanilla setting: `false`
   enemy_equipment:
@@ -101,7 +101,7 @@ properties:
     title: Enemy equipment by game progress
     description: |
       Enemy and militia equipment follows the game progress plus random offsets and the items'
-      minEnemyProgress (docs/enemy-equipment-progress-plan.md). Offsets are [min, max].
+      enemyUseUnlockAtProgress (docs/enemy-equipment-progress-plan.md). Offsets are [min, max].
 
       Vanilla setting: none (new)
     properties:

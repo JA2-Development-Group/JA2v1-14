@@ -171,7 +171,7 @@ std::set<UINT16> Draw(int const progress)
 }
 
 
-// The guns of one minEnemyProgress tier, and the tier a progress takes (the highest one
+// The guns of one enemyUseUnlockAtProgress tier, and the tier a progress takes (the highest one
 // at most the progress, the lowest one below it), from the data: weapons keep being
 // added and tuned, so the test doesn't name them.
 std::set<UINT16> GunsOfTier(int const tier)
@@ -179,7 +179,7 @@ std::set<UINT16> GunsOfTier(int const tier)
 	std::set<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasMinEnemyProgress() && item->getMinEnemyProgress() == tier)
+		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier)
 		{
 			guns.insert(item->getItemIndex());
 		}
@@ -192,8 +192,8 @@ int TierFor(int const progress)
 	int best = -1, lowest = -1;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() != IC_GUN || !item->hasMinEnemyProgress()) continue;
-		int const t = item->getMinEnemyProgress();
+		if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) continue;
+		int const t = item->getEnemyUseUnlockAtProgress();
 		if (lowest < 0 || t < lowest) lowest = t;
 		if (t <= progress && t > best) best = t;
 	}
@@ -218,8 +218,8 @@ TEST_F(EnemyEquipment, gunsWithoutMinEnemyProgressNeverChosen)
 	{
 		for (UINT16 const gun : Draw(p))
 		{
-			EXPECT_TRUE(GCM->getItem(gun)->hasMinEnemyProgress()) << p;
-			EXPECT_LE(GCM->getItem(gun)->getMinEnemyProgress(), std::max(p, 10)) << p;
+			EXPECT_TRUE(GCM->getItem(gun)->hasEnemyUseUnlock()) << p;
+			EXPECT_LE(GCM->getItem(gun)->getEnemyUseUnlockAtProgress(), std::max(p, 10)) << p;
 		}
 	}
 }
@@ -288,13 +288,13 @@ TEST_F(EnemyEquipment, candidatesWithoutMinEnemyProgressNeverPicked)
 
 namespace {
 
-// the candidates that can be picked at all (with minEnemyProgress)
+// the candidates that can be picked at all (with enemyUseUnlockAtProgress)
 std::set<UINT16> Pickable(std::vector<UINT16> const& candidates)
 {
 	std::set<UINT16> ids;
 	for (UINT16 const c : candidates)
 	{
-		if (GCM->getItem(c)->hasMinEnemyProgress()) ids.insert(c);
+		if (GCM->getItem(c)->hasEnemyUseUnlock()) ids.insert(c);
 	}
 	return ids;
 }

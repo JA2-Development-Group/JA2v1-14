@@ -141,9 +141,9 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	starting_cash_hard = gp.getOptionalInt("starting_cash_hard", 30000);
 
 	f_drop_everything = gp.getOptionalBool("drop_everything");
-	enemy_drop_progress_limits = gp.getOptionalBool("enemy_drop_progress_limits", true);
-	dealer_stock_progress_limits = gp.getOptionalBool("dealer_stock_progress_limits", true);
-	dealer_stock_progress_lead = gp.getOptionalUInt("dealer_stock_progress_lead", 10);
+	enemy_drop_unlock_by_progress = gp.getOptionalBool("enemy_drop_unlock_by_progress", true);
+	shop_stock_unlock_by_progress = gp.getOptionalBool("shop_stock_unlock_by_progress", true);
+	shop_stock_unlock_lead = gp.getOptionalUInt("shop_stock_unlock_lead", 10);
 	dealer_guaranteed_deliveries = gp.getOptionalBool("dealer_guaranteed_deliveries", false);
 	f_all_dropped_visible = gp.getOptionalBool("all_drops_visible");
 

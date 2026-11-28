@@ -1,5 +1,7 @@
 # Item field order: minEnemyProgress before minDropProgress (Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: IMPLEMENTED (2026-11-09), game-verified, commit 8db792378 on `Weapons`: 83 swaps
 (weapons 38, armours 10, explosives 19, items 16), values unchanged, schema order (F2) changed
 too, all 278 unit tests pass. F1-F3 decided as recommended (2026-11-09). Rule F3 stays in force
@@ -65,7 +67,7 @@ Not affected:
 |---|---|---|
 | F1 | Scope | the 4 item files of `assets/externalized` (83 swaps) |
 | F2 | Schema documentation order | move the `minEnemyProgress` block above `minDropProgress` in `base-item.schema.yaml` too |
-| F3 | Future entries | rule for new items and tools: `minEnemyProgress` always directly above `minDropProgress`; the stage 1 generator in the scratchpad is not kept, nothing else writes these fields |
+| F3 | Future entries | rule for new items and tools: `minEnemyProgress` always directly above `minDropProgress` (since docs/item-unlock-progress-plan.md, U7: the three unlock fields together after `usPrice`, in the order `enemyUseUnlockAtProgress`, `enemyDropUnlockAtProgress`, `shopStockUnlockAtProgress`; a new item gets all three); the stage 1 generator in the scratchpad is not kept, nothing else writes these fields |
 
 ## 4. Implementation (one step)
 

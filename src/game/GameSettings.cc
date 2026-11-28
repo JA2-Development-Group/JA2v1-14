@@ -215,7 +215,7 @@ void DisplayGameSettings( )
 	//ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("{}: {}", gzGIOScreenText[GIO_TIMED_TURN_TITLE_TEXT], gzGIOScreenText[GIO_NO_TIMED_TURNS_TEXT + gGameOptions.fTurnTimeLimit]));
 
 	// game progress for enemy drops, always shown (docs/game-progress-plan.md)
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Drop progress: {}% (city sectors {}, quests {})", GameProgressPercentage(), GameProgressVisitedEntries(), GameProgressDoneQuests()));
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Game progress: {}% (city sectors {}, quests {})", GameProgressPercentage(), GameProgressVisitedEntries(), GameProgressDoneQuests()));
 
 	if (CHEATER_CHEAT_LEVEL())
 	{

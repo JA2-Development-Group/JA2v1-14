@@ -1,5 +1,7 @@
 # Enemy drops limited by game progress - plan
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: **COMPLETE - stages 1-4 implemented and game-verified (2026-11-07); D1-D12 decided.**
 Written 2026-11-07 from an analysis of branch `Item_Limits` at 63390995c.
 

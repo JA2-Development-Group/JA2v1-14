@@ -395,7 +395,11 @@ struct DropProgressTest : public GunStackTest
 	}
 	static void SetMinDrop(UINT16 const item, UINT8 const progress)
 	{
-		const_cast<ItemModel*>(GCM->getItem(item))->setMinDropProgress(progress);
+		const_cast<ItemModel*>(GCM->getItem(item))->setEnemyDropUnlockAtProgress(progress);
+	}
+	static void SetShopStock(UINT16 const item, UINT8 const progress)
+	{
+		const_cast<ItemModel*>(GCM->getItem(item))->setShopStockUnlockAtProgress(progress);
 	}
 
 	static OBJECTTYPE ScopedGun()
@@ -417,7 +421,7 @@ TEST_F(DropProgressTest, baseDataStartsFromCoolness)
 	for (UINT16 const item : { MINIMI, LASERSCOPE, FIRSTAIDKIT })
 	{
 		ItemModel const* const m = GCM->getItem(item);
-		EXPECT_EQ(m->getMinDropProgress(), m->getCoolness() * 10) << m->getInternalName().c_str();
+		EXPECT_EQ(m->getEnemyDropUnlockAtProgress(), m->getCoolness() * 10) << m->getInternalName().c_str();
 	}
 }
 
@@ -497,10 +501,10 @@ TEST_F(DropProgressTest, pickedUpObjectsAndSwitchOffAreNotLimited)
 	EXPECT_TRUE(ApplyEnemyDropProgressLimit(s, o));
 
 	OBJECTTYPE p = Gun(90);
-	ASSERT_TRUE(gamepolicy(enemy_drop_progress_limits));
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = false;
+	ASSERT_TRUE(gamepolicy(enemy_drop_unlock_by_progress));
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = false;
 	EXPECT_TRUE(ApplyEnemyDropProgressLimit(s, p));
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = true;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = true;
 	SetGameProgress(0);
 }
 
@@ -517,16 +521,16 @@ TEST_F(DropProgressTest, blockedItemForTheWeaponDropRecord)
 	EXPECT_FALSE(EnemyDropBlockedByProgress(GLOCK_17));
 
 	SetGameProgress(0);
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = false;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = false;
 	EXPECT_FALSE(EnemyDropBlockedByProgress(GLOCK_17));
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = true;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = true;
 	SetGameProgress(0);
 }
 
 
 TEST_F(DropProgressTest, blockedItemNeverDropsFromEnemies)
 {
-	// D13: "minDropProgress": "blocked"
+	// D13: "enemyDropUnlockAtProgress": "blocked"
 	const_cast<ItemModel*>(GCM->getItem(GLOCK_17))->setEnemyDropBlocked(true);
 	SetMinDrop(GLOCK_17, 0);
 	SetGameProgress(70); // any progress: the word, not a number, blocks it
@@ -544,10 +548,10 @@ TEST_F(DropProgressTest, blockedItemNeverDropsFromEnemies)
 
 	// also with the progress limits off
 	s.bTeam = ENEMY_TEAM;
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = false;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = false;
 	EXPECT_FALSE(ApplyEnemyDropProgressLimit(s, o));
 	EXPECT_TRUE(EnemyDropBlockedByProgress(GLOCK_17));
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_progress_limits = true;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->enemy_drop_unlock_by_progress = true;
 
 	// picked up by the enemy (maybe the player's own): still drops (D9)
 	OBJECTTYPE p = Gun(90);
@@ -668,13 +672,13 @@ TEST_F(DropProgressTest, gameProgressFromVisitsAndQuests)
 }
 
 
-// docs/game-progress-plan.md, stage 3: dealer stock follows minDropProgress
-TEST_F(DropProgressTest, dealerStockFollowsMinDropProgress)
+// docs/game-progress-plan.md, stage 3: dealer stock follows shopStockUnlockAtProgress
+TEST_F(DropProgressTest, dealerStockFollowsShopStockUnlock)
 {
 	UINT8 const savedHighest = gStrategicStatus.ubHighestProgress;
 	gStrategicStatus.ubHighestProgress = 0; // old coolness window: 0-1 (Bobby Ray)
-	SetMinDrop(LASERSCOPE, 30);
-	SetMinDrop(FIRSTAIDKIT, 10);
+	SetShopStock(LASERSCOPE, 30);
+	SetShopStock(FIRSTAIDKIT, 10);
 
 	// Bobby Ray: up to the progress; Tony and Devin: up to progress + 10
 	SetGameProgress(28);
@@ -686,7 +690,7 @@ TEST_F(DropProgressTest, dealerStockFollowsMinDropProgress)
 	{
 		EXPECT_FALSE(DealerStockBlockedByProgress(d, FIRSTAIDKIT)) << int(d);
 	}
-	SetMinDrop(LASERSCOPE, 40);
+	SetShopStock(LASERSCOPE, 40);
 	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_TONY, LASERSCOPE));  // 40 > 28 + 10
 	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_DEVIN, LASERSCOPE));
 	SetGameProgress(30);
@@ -696,32 +700,43 @@ TEST_F(DropProgressTest, dealerStockFollowsMinDropProgress)
 	// every other dealer is limited too, without a lead
 	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_KEITH, LASERSCOPE));  // 40 > 30
 	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_FRANZ, LASERSCOPE));
-	SetMinDrop(FIRSTAIDKIT, 30);
+	SetShopStock(FIRSTAIDKIT, 30);
 	EXPECT_FALSE(DealerStockBlockedByProgress(ARMS_DEALER_KEITH, FIRSTAIDKIT)); // 30 <= 30
 	EXPECT_GT(ChanceOfItemTransaction(ARMS_DEALER_KEITH, FIRSTAIDKIT, DEALER_BUYING, FALSE), 0);
-	SetMinDrop(FIRSTAIDKIT, 32);
+	SetShopStock(FIRSTAIDKIT, 32);
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, FIRSTAIDKIT, DEALER_BUYING, FALSE), 0);
 
 	// reached: allowed although its coolness is above the old window
-	SetMinDrop(LASERSCOPE, 30);
+	SetShopStock(LASERSCOPE, 30);
 	EXPECT_FALSE(DealerStockBlockedByProgress(ARMS_DEALER_BOBBYR, LASERSCOPE));
 	EXPECT_GT(GCM->getItem(LASERSCOPE)->getCoolness(), 1);
 	EXPECT_GT(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, LASERSCOPE, DEALER_BUYING, FALSE), 0);
 
 	// staple items are limited too
-	SetMinDrop(FIRSTAIDKIT, 50);
+	SetShopStock(FIRSTAIDKIT, 50);
 	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_TONY, FIRSTAIDKIT));
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_TONY, FIRSTAIDKIT, DEALER_BUYING, FALSE), 0);
 
 	// switch off: the original coolness cut-off again
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->dealer_stock_progress_limits = false;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress = false;
 	SetGameProgress(0);
 	EXPECT_FALSE(DealerStockBlockedByProgress(ARMS_DEALER_TONY, FIRSTAIDKIT));
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, LASERSCOPE, DEALER_BUYING, FALSE), 0);
-	const_cast<GamePolicy*>(GCM->getGamePolicy())->dealer_stock_progress_limits = true;
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress = true;
 
-	SetMinDrop(LASERSCOPE, GCM->getItem(LASERSCOPE)->getCoolness() * 10);
-	SetMinDrop(FIRSTAIDKIT, GCM->getItem(FIRSTAIDKIT)->getCoolness() * 10);
+	// docs/item-unlock-progress-plan.md: the drop and the stock field are independent
+	SetGameProgress(30);
+	SetShopStock(LASERSCOPE, 30);
+	SetMinDrop(LASERSCOPE, 100);
+	EXPECT_FALSE(DealerStockBlockedByProgress(ARMS_DEALER_BOBBYR, LASERSCOPE));
+	EXPECT_TRUE(EnemyDropBlockedByProgress(LASERSCOPE));
+	SetShopStock(LASERSCOPE, 100);
+	SetMinDrop(LASERSCOPE, 0);
+	EXPECT_TRUE(DealerStockBlockedByProgress(ARMS_DEALER_BOBBYR, LASERSCOPE));
+	EXPECT_FALSE(EnemyDropBlockedByProgress(LASERSCOPE));
+
+	SetShopStock(LASERSCOPE, GCM->getItem(LASERSCOPE)->getCoolness() * 10);
+	SetShopStock(FIRSTAIDKIT, GCM->getItem(FIRSTAIDKIT)->getCoolness() * 10);
 	ClearGameProgress();
 	gStrategicStatus.ubHighestProgress = savedHighest;
 }
@@ -780,10 +795,10 @@ TEST_F(DropProgressTest, jakeGasCansAfterTheShankQuest)
 	EXPECT_GT(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
 	// only the fuel dealer: coolness 0 still keeps it away from the others
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, GAS_CAN, DEALER_BUYING, FALSE), 0);
-	// with its own minDropProgress
-	SetMinDrop(GAS_CAN, 10);
+	// with its own enemyDropUnlockAtProgress
+	SetShopStock(GAS_CAN, 10);
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
-	SetMinDrop(GAS_CAN, 0);
+	SetShopStock(GAS_CAN, 0);
 
 	// guaranteed deliveries back on: the original rule (coolness 0 = no normal stock)
 	const_cast<GamePolicy*>(GCM->getGamePolicy())->dealer_guaranteed_deliveries = true;
@@ -852,32 +867,32 @@ TEST_F(GunStackTest, rifleSortCategories)
 	EXPECT_EQ(CanDealerItemBeSoldUsed(ROCKET_RIFLE), CanDealerItemBeSoldUsed(aug));
 }
 
-// Inside a category, weakest first: minDropProgress, price, deadliness
+// Inside a category, weakest first: enemyDropUnlockAtProgress, price, deadliness
 // (weapons), item index; ammo grouped by calibre and magazine size first;
 // the same item in better condition first
 TEST_F(DropProgressTest, sortInsideCategory)
 {
 	auto cmp = [](UINT16 a, UINT16 b) { return CompareItemsForSorting(a, b, 100, 100); };
 	UINT16 const beretta = 3;
-	UINT8 const savedGlock  = GCM->getItem(GLOCK_17)->getMinDropProgress();
-	UINT8 const savedEagle  = GCM->getItem(DESERTEAGLE)->getMinDropProgress();
-	UINT8 const savedBer    = GCM->getItem(beretta)->getMinDropProgress();
+	UINT8 const savedGlock  = GCM->getItem(GLOCK_17)->getShopStockUnlockAtProgress();
+	UINT8 const savedEagle  = GCM->getItem(DESERTEAGLE)->getShopStockUnlockAtProgress();
+	UINT8 const savedBer    = GCM->getItem(beretta)->getShopStockUnlockAtProgress();
 
-	// 1. minDropProgress
-	SetMinDrop(GLOCK_17, 50);
-	SetMinDrop(DESERTEAGLE, 10);
+	// 1. enemyDropUnlockAtProgress
+	SetShopStock(GLOCK_17, 50);
+	SetShopStock(DESERTEAGLE, 10);
 	EXPECT_GT(cmp(GLOCK_17, DESERTEAGLE), 0);
 	EXPECT_LT(cmp(DESERTEAGLE, GLOCK_17), 0);
 
-	// 2. the same minDropProgress: price
-	SetMinDrop(GLOCK_17, 10);
+	// 2. the same enemyDropUnlockAtProgress: price
+	SetShopStock(GLOCK_17, 10);
 	UINT16 const pGlock = GCM->getItem(GLOCK_17)->getPrice();
 	UINT16 const pEagle = GCM->getItem(DESERTEAGLE)->getPrice();
 	ASSERT_NE(pGlock, pEagle);
 	EXPECT_EQ(cmp(GLOCK_17, DESERTEAGLE) < 0, pGlock < pEagle);
 
 	// 3./4. deadliness, then index: never equal for two different items
-	SetMinDrop(beretta, 10);
+	SetShopStock(beretta, 10);
 	EXPECT_NE(cmp(GLOCK_17, beretta), 0);
 	EXPECT_EQ(cmp(GLOCK_17, beretta), -cmp(beretta, GLOCK_17));
 
@@ -887,14 +902,14 @@ TEST_F(DropProgressTest, sortInsideCategory)
 	// ammo: lower calibre index first, whatever the progress
 	auto const* const c9  = GCM->getItem(CLIP9_15)->asAmmo();
 	auto const* const c45 = GCM->getItem(CLIP45_7)->asAmmo();
-	UINT8 const savedClip = c9->getMinDropProgress();
-	SetMinDrop(CLIP9_15, 90);
+	UINT8 const savedClip = c9->getShopStockUnlockAtProgress();
+	SetShopStock(CLIP9_15, 90);
 	EXPECT_EQ(cmp(CLIP9_15, CLIP45_7) < 0, c9->calibre->index < c45->calibre->index);
-	SetMinDrop(CLIP9_15, savedClip);
+	SetShopStock(CLIP9_15, savedClip);
 
-	SetMinDrop(GLOCK_17, savedGlock);
-	SetMinDrop(DESERTEAGLE, savedEagle);
-	SetMinDrop(beretta, savedBer);
+	SetShopStock(GLOCK_17, savedGlock);
+	SetShopStock(DESERTEAGLE, savedEagle);
+	SetShopStock(beretta, savedBer);
 }
 
 // docs/enemy-ammo-chances-plan.md, stage 1: the chance table and the magazine choice

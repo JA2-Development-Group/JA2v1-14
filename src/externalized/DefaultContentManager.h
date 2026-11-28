@@ -348,7 +348,7 @@ protected:
 	/* Puts a loaded item into m_items. Throws DataError when its index is outside
 	 * the block of its data file or already used (docs/item-limits-plan.md). */
 	// json: the item's own data, for the fields every item file shares
-	// (minDropProgress)
+	// (enemyDropUnlockAtProgress)
 	void registerItem(const ItemModel* item, ItemDataFile file, const JsonValue& json);
 	/* Fills every index that no data file defines with a placeholder item, so
 	 * m_items has no null entries. */

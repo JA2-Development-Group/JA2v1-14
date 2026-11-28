@@ -1,5 +1,7 @@
 # Enemy equipment by game progress (Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: E1–E14 and O1–O3 decided (2026-11-08). Stage 1 implemented (field, validation,
 base data for 86 items, load warning, 5 unit tests), game-verified, committed e4d2461ff.
 Stage 2 implemented (game.json enemy_equipment, P per soldier, sentinel level, O1, tier

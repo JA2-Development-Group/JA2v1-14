@@ -3,18 +3,24 @@ type: array
 items:
   type: object
   properties:
-    minDropProgress:
-      title: Minimum progress for enemy drops
+    enemyDropUnlockAtProgress:
+      title: Game progress from which enemies drop the magazine
       description: |
         An enemy leaves this magazine behind only when the game's highest progress is at
-        least this value, 0-100; 0 or left out means always (docs/enemy-drop-progress-plan.md).
-        "blocked": a defeated enemy never leaves it behind; dealers treat it like 0.
+        least this value, 0-100; 0 or left out means always (docs/item-unlock-progress-plan.md).
+        "blocked": a defeated enemy never leaves it behind.
       anyOf:
         - type: integer
           minimum: 0
           maximum: 100
         - type: string
           enum: [blocked]
+    shopStockUnlockAtProgress:
+      title: Game progress from which dealers stock the magazine
+      description: Dealers and Bobby Ray stock it only from this game progress on, 0-100; left out means always (docs/item-unlock-progress-plan.md).
+      type: integer
+      minimum: 0
+      maximum: 100
     itemIndex:
       title: Internal numeric id
       $ref: types/uint16.schema.yaml

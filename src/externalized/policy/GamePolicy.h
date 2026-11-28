@@ -46,14 +46,14 @@ public:
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
-	// an enemy never leaves behind an item below its minDropProgress
+	// an enemy never leaves behind an item below its enemyDropUnlockAtProgress
 	// (docs/enemy-drop-progress-plan.md, D11)
-	bool enemy_drop_progress_limits;
+	bool enemy_drop_unlock_by_progress;
 	// Tony, Devin and Bobby Ray stock an item only once the game progress reaches its
-	// minDropProgress (docs/game-progress-plan.md, stage 3)
-	bool dealer_stock_progress_limits;
-	// Tony and Devin: minDropProgress may be this many points above the game progress
-	uint8_t dealer_stock_progress_lead;
+	// shopStockUnlockAtProgress (docs/game-progress-plan.md, stage 3)
+	bool shop_stock_unlock_by_progress;
+	// Tony and Devin: shopStockUnlockAtProgress may be this many points above the game progress
+	uint8_t shop_stock_unlock_lead;
 	// guaranteed dealer deliveries (Tony's big gun, bar alcohol, Sam's jar, Franz's video
 	// camera, Jake's gas cans); false: off, Jake's gas cans are normal stock after the Shank quest
 	bool dealer_guaranteed_deliveries;

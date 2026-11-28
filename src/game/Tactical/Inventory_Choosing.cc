@@ -854,7 +854,7 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 
 	if (iProgress >= 0)
 	{
-		// stage 3: the gun from the catalogue by minEnemyProgress tiers (E12); the old
+		// stage 3: the gun from the catalogue by enemyUseUnlockAtProgress tiers (E12); the old
 		// better-gun/worse-gun trade-off of one class moves P by 10 points
 		int const iGunProgress = std::clamp(iProgress + (bWeaponClass - bProgressClass) * 10, 0, 100);
 		usGunIndex = SelectEnemyGunByProgress(iGunProgress);
@@ -877,7 +877,7 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 	//Choose attachment
 	if (bAttachClass && fAttachment && iProgress >= 0)
 	{
-		// stage 4: valid attachments of this gun by minEnemyProgress tiers
+		// stage 4: valid attachments of this gun by enemyUseUnlockAtProgress tiers
 		std::vector<UINT16> candidates;
 		for (auto pItem : GCM->getItems())
 		{
@@ -1005,7 +1005,7 @@ static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 	if (iProgress >= 0)
 	{
 		// stage 5: bGrenades grenades (the count of the old rules), each one by
-		// minEnemyProgress tiers among hand grenades, grenade launcher grenades
+		// enemyUseUnlockAtProgress tiers among hand grenades, grenade launcher grenades
 		// or mortar shells
 		bool const fMortar = bGrenadeClass == MORTAR_GRENADE_CLASS;
 		std::vector<UINT16> const candidates = EnemyGrenadeCandidates(fMortar ? MORTAR : fGrenadeLauncher ? GLAUNCHER : NOTHING);
@@ -1267,7 +1267,7 @@ static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 }
 
 
-// stage 4: one armour slot by minEnemyProgress tiers
+// stage 4: one armour slot by enemyUseUnlockAtProgress tiers
 static void ChooseArmourPieceByProgress(SOLDIERCREATE_STRUCT* const pp, UINT8 const armourClass, int const slot, int const progress)
 {
 	std::vector<UINT16> candidates;
@@ -1286,8 +1286,8 @@ static void ChooseArmourPieceByProgress(SOLDIERCREATE_STRUCT* const pp, UINT8 co
 		// ceramic plates, more likely the further the soldier's P is above the vest's tier
 		// (the old 15% per class); only once the plates' own tier is reached
 		ItemModel const* const plates = GCM->getItem(CERAMIC_PLATES);
-		int const chance = 15 * (progress - GCM->getItem(usItem)->getMinEnemyProgress()) / 10;
-		if (plates->hasMinEnemyProgress() && plates->getMinEnemyProgress() <= progress && (int)Random(100) < chance)
+		int const chance = 15 * (progress - GCM->getItem(usItem)->getEnemyUseUnlockAtProgress()) / 10;
+		if (plates->hasEnemyUseUnlock() && plates->getEnemyUseUnlockAtProgress() <= progress && (int)Random(100) < chance)
 		{
 			OBJECTTYPE Object;
 			CreateItem(CERAMIC_PLATES, (INT8)(70 + Random(31)), &Object);
@@ -1478,7 +1478,7 @@ static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp,
 
 	if (iProgress >= 0 && bKnifeClass > 0)
 	{
-		// stage 4: knives by minEnemyProgress tiers
+		// stage 4: knives by enemyUseUnlockAtProgress tiers
 		std::vector<UINT16> candidates;
 		for (auto pItem : GCM->getItems())
 		{
@@ -1652,8 +1652,8 @@ static void ChooseKitsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKit
 	// we want these mostly to be first aid and medical kits, and for those kit class doesn't matter, they're always useful
 	if (iProgress >= 0)
 	{
-		// stage 4: first aid and medical kits as before (when they have minEnemyProgress),
-		// other kits by minEnemyProgress tiers
+		// stage 4: first aid and medical kits as before (when they have enemyUseUnlockAtProgress),
+		// other kits by enemyUseUnlockAtProgress tiers
 		if (Chance(50))
 		{
 			usKitItem = FIRSTAIDKIT;
@@ -1671,7 +1671,7 @@ static void ChooseKitsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKit
 			}
 			usKitItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bKitClass, bProgressClass));
 		}
-		if (usKitItem != NOTHING && !GCM->getItem(usKitItem)->hasMinEnemyProgress()) usKitItem = NOTHING;
+		if (usKitItem != NOTHING && !GCM->getItem(usKitItem)->hasEnemyUseUnlock()) usKitItem = NOTHING;
 	}
 	else if ( Chance( 50 ) )
 	{
@@ -1749,7 +1749,7 @@ static void ChooseMiscGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 
 	if (iProgress >= 0)
 	{
-		// stage 4: the same list (repeats keep their weight) by minEnemyProgress tiers
+		// stage 4: the same list (repeats keep their weight) by enemyUseUnlockAtProgress tiers
 		if (bMiscClass <= 0) return;
 		std::vector<UINT16> candidates;
 		for (const INT32* i = iMiscItemsList; *i != NOTHING; ++i)
@@ -1814,7 +1814,7 @@ static void ChooseBombsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bBo
 
 	if (iProgress >= 0)
 	{
-		// stage 4: bombs by minEnemyProgress tiers
+		// stage 4: bombs by enemyUseUnlockAtProgress tiers
 		if (bBombClass <= 0) return;
 		std::vector<UINT16> candidates;
 		for (auto pItem : GCM->getItems())
@@ -2074,7 +2074,7 @@ static void RandomlyChooseWhichItemsAreDroppable(SOLDIERCREATE_STRUCT* pp, INT8 
 			if (usItem > NONE && itemModel->isWeapon())
 			{
 				// and we're allowed to change its flags, and the game's progress
-				// lets it drop at all: a weapon below its minDropProgress isn't
+				// lets it drop at all: a weapon below its enemyDropUnlockAtProgress isn't
 				// remembered as dropped, so its first real drop later still
 				// counts (docs/enemy-drop-progress-plan.md, D10)
 				if(! (pp->Inv[ i ].fFlags & OBJECT_NO_OVERWRITE ) && !EnemyDropBlockedByProgress(usItem))
@@ -2428,7 +2428,7 @@ UINT16 SelectEnemyGunByProgress(int const progress)
 	std::vector<UINT8> tiers;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasMinEnemyProgress()) tiers.push_back(item->getMinEnemyProgress());
+		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock()) tiers.push_back(item->getEnemyUseUnlockAtProgress());
 	}
 	// B1: every soldier keeps a gun
 	int const tier = ChooseEnemyEquipmentTier(tiers, progress, true);
@@ -2437,7 +2437,7 @@ UINT16 SelectEnemyGunByProgress(int const progress)
 	std::vector<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasMinEnemyProgress() && item->getMinEnemyProgress() == tier)
+		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier)
 		{
 			guns.push_back(item->getItemIndex());
 		}
@@ -2451,13 +2451,13 @@ std::vector<UINT16> LowestEnemyGunTier()
 	int lowest = -1;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() != IC_GUN || !item->hasMinEnemyProgress()) continue;
-		if (lowest < 0 || item->getMinEnemyProgress() < lowest) lowest = item->getMinEnemyProgress();
+		if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) continue;
+		if (lowest < 0 || item->getEnemyUseUnlockAtProgress() < lowest) lowest = item->getEnemyUseUnlockAtProgress();
 	}
 	std::vector<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasMinEnemyProgress() && item->getMinEnemyProgress() == lowest)
+		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == lowest)
 		{
 			guns.push_back(item->getItemIndex());
 		}
@@ -2480,7 +2480,7 @@ UINT16 PickEnemyItemByProgress(std::vector<UINT16> const& candidates, int const 
 	for (UINT16 const c : candidates)
 	{
 		ItemModel const* const item = GCM->getItem(c);
-		if (item->hasMinEnemyProgress()) tiers.push_back(item->getMinEnemyProgress());
+		if (item->hasEnemyUseUnlock()) tiers.push_back(item->getEnemyUseUnlockAtProgress());
 	}
 	int const tier = ChooseEnemyEquipmentTier(tiers, progress, lowestWhenBelow);
 	if (tier < 0) return NOTHING;
@@ -2489,7 +2489,7 @@ UINT16 PickEnemyItemByProgress(std::vector<UINT16> const& candidates, int const 
 	for (UINT16 const c : candidates)
 	{
 		ItemModel const* const item = GCM->getItem(c);
-		if (item->hasMinEnemyProgress() && item->getMinEnemyProgress() == tier) pool.push_back(c);
+		if (item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier) pool.push_back(c);
 	}
 	return pool[Random(static_cast<UINT32>(pool.size()))];
 }

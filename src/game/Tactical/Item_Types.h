@@ -75,7 +75,7 @@ enum DetonatorType
 
 #define OBJECT_UNDROPPABLE		0x01
 // a non-player soldier picked the object up from the world, so it may be the
-// player's own: never limited by minDropProgress (docs/enemy-drop-progress-plan.md,
+// player's own: never limited by enemyDropUnlockAtProgress (docs/enemy-drop-progress-plan.md,
 // D9); was the unused OBJECT_MODIFIED
 #define OBJECT_PICKED_UP		0x02
 #define OBJECT_AI_UNUSABLE		0x04

@@ -1,5 +1,7 @@
 # Enemy ammo by chance table - plan
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: decisions A1-A9 decided 2026-11-12 (all as recommended; A2 as an interim rule,
 see below); plan accepted 2026-11-12. Implemented on the Weapons branch.
 

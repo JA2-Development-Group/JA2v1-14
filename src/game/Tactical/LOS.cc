@@ -1841,7 +1841,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	{
 		// Place knife on guy....
 
-		// an enemy's knife below its minDropProgress is lost, neither on the
+		// an enemy's knife below its enemyDropUnlockAtProgress is lost, neither on the
 		// ground nor in the target's pocket (docs/enemy-drop-progress-plan.md D8)
 		CreateItem(BLOODY_THROWING_KNIFE, (INT8) pBullet->ubItemStatus, &Object);
 		if (ApplyEnemyDropProgressLimit(pFirer, Object))
@@ -4146,7 +4146,7 @@ void MoveBullet(BULLET* const pBullet)
 													}
 												}
 
-												// an enemy's knife below its minDropProgress
+												// an enemy's knife below its enemyDropUnlockAtProgress
 												// is lost (docs/enemy-drop-progress-plan.md D8)
 												if (ApplyEnemyDropProgressLimit(pBullet->pFirer, Object))
 												{

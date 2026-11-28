@@ -52,7 +52,6 @@
 #include <stdexcept>
 
 
-
 // magic number for FindAmmo's mag_size parameter, above any magazine (MAX_MAGAZINE_ROUNDS,
 // docs/large-magazines-plan.md)
 constexpr UINT16 ANY_MAGSIZE = 0xFFFF;
@@ -4164,7 +4163,7 @@ bool ApplyDropProgressLimit(OBJECTTYPE& o, UINT8 const progress)
 {
 	if (o.usItem == NOTHING) return true;
 	ItemModel const* const item = GCM->getItem(o.usItem);
-	if (item->isEnemyDropBlocked() || item->getMinDropProgress() > progress) return false;
+	if (item->isEnemyDropBlocked() || item->getEnemyDropUnlockAtProgress() > progress) return false;
 
 	// D4: a blocked attachment is lost, the item itself still drops
 	for (UINT8 i = 0; i != MAX_ATTACHMENTS; ++i)
@@ -4172,7 +4171,7 @@ bool ApplyDropProgressLimit(OBJECTTYPE& o, UINT8 const progress)
 		UINT16 const attachment = o.usAttachItem[i];
 		if (attachment == NOTHING) continue;
 		ItemModel const* const a = GCM->getItem(attachment);
-		if (!a->isEnemyDropBlocked() && a->getMinDropProgress() <= progress) continue;
+		if (!a->isEnemyDropBlocked() && a->getEnemyDropUnlockAtProgress() <= progress) continue;
 		o.usAttachItem[i]  = NOTHING;
 		o.bAttachStatus[i] = 0;
 	}
@@ -4185,8 +4184,8 @@ bool EnemyDropBlockedByProgress(UINT16 const usItem)
 	if (usItem == NOTHING) return false;
 	ItemModel const* const item = GCM->getItem(usItem);
 	if (item->isEnemyDropBlocked()) return true; // D13: also with the progress limits off
-	if (!gamepolicy(enemy_drop_progress_limits)) return false;
-	return item->getMinDropProgress() > GameProgressPercentage();
+	if (!gamepolicy(enemy_drop_unlock_by_progress)) return false;
+	return item->getEnemyDropUnlockAtProgress() > GameProgressPercentage();
 }
 
 
@@ -4214,7 +4213,7 @@ bool ApplyEnemyDropProgressLimit(SOLDIERTYPE const& s, OBJECTTYPE& o)
 	if (s.bTeam != ENEMY_TEAM) return true;   // D5
 	if (o.fFlags & OBJECT_PICKED_UP) return true; // D9
 	// D13: "blocked" items stay also with the progress limits off (progress 100: no number blocks)
-	UINT8 const progress = gamepolicy(enemy_drop_progress_limits) ? GameProgressPercentage() : 100;
+	UINT8 const progress = gamepolicy(enemy_drop_unlock_by_progress) ? GameProgressPercentage() : 100;
 	return ApplyDropProgressLimit(o, progress); // D2, docs/game-progress-plan.md
 }
 

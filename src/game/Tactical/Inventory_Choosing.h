@@ -93,11 +93,11 @@ INT8 EnemyEquipmentClass(UINT8 ubProgress);
 int ChooseEnemyEquipmentTier(std::vector<UINT8> const& tiers, int progress, bool lowestWhenBelow);
 
 // Stage 3: a random gun of the tier chosen for this progress, among the guns with
-// minEnemyProgress; NOTHING when no gun has one
+// enemyUseUnlockAtProgress; NOTHING when no gun has one
 UINT16 SelectEnemyGunByProgress(int progress);
 
 // Stage 4: a random item of the tier chosen for this progress among the candidates
-// that have minEnemyProgress (a repeated candidate keeps its weight); NOTHING if none, and
+// that have enemyUseUnlockAtProgress (a repeated candidate keeps its weight); NOTHING if none, and
 // NOTHING below the lowest tier unless lowestWhenBelow
 UINT16 PickEnemyItemByProgress(std::vector<UINT16> const& candidates, int progress, bool lowestWhenBelow = false);
 

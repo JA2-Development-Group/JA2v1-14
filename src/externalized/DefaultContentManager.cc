@@ -916,17 +916,21 @@ void DefaultContentManager::registerItem(const ItemModel* const item, ItemDataFi
 		throw DataError(err);
 	}
 
-	// docs/enemy-drop-progress-plan.md (D1, D13): every item file may set it
-	ST::string const dropErr = ApplyMinDropProgress(*const_cast<ItemModel*>(item), json.toObject());
-	if (!dropErr.empty())
+	// docs/item-unlock-progress-plan.md: the three unlock fields, each on its
+	// own, in every item file; the old names stop the game (U1)
+	for (ST::string const& unlockErr : {
+		RefuseOldUnlockFields(*item, json.toObject()),
+		ApplyEnemyDropUnlock(*const_cast<ItemModel*>(item), json.toObject()),
+		ApplyShopStockUnlock(*const_cast<ItemModel*>(item), json.toObject()) })
 	{
-		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), dropErr);
+		if (unlockErr.empty()) continue;
+		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), unlockErr);
 		delete item;
 		throw DataError(bad);
 	}
 
 	// docs/enemy-equipment-progress-plan.md (E1, E3, E4): left out = never for enemies
-	ST::string const enemyErr = ApplyMinEnemyProgress(*const_cast<ItemModel*>(item), json.toObject());
+	ST::string const enemyErr = ApplyEnemyUseUnlock(*const_cast<ItemModel*>(item), json.toObject());
 	if (!enemyErr.empty())
 	{
 		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), enemyErr);

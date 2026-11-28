@@ -1,5 +1,7 @@
 # Enemy equipment: nothing below the lowest tier (variant A, Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: IMPLEMENTED (2026-11-09), game-verified, commit b699ab123 on `Weapons`: variant A,
 B1-B6 as decided; 279 unit tests pass (new `EnemyEquipmentTier.belowTheLowestTierGivesNone`,
 updated vests/kits/grenades/warning tests; the mortar case of B2 tested too). E12 in

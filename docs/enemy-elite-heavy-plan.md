@@ -1,5 +1,7 @@
 # Enemy Elite Heavy soldiers (Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: IMPLEMENTED (2026-11-09), every step game-verified, on `Weapons`:
 - 8c500005c: class `SOLDIER_CLASS_ELITE_HEAVY`, counted as an elite (`IsEnemyElite`), look,
   stats, traits, labels, cheat **ALT+P** (ALT+H of section 4 was taken: hit chances);

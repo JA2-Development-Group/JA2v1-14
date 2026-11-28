@@ -152,11 +152,11 @@ INT8 GetDealersMaxItemAmount(ArmsDealerID const ubDealerID, UINT16 const usItemI
 
 
 // docs/game-progress-plan.md, stage 3: every dealer stocks an item only from its
-// minDropProgress on (new game progress); for Tony, Devin and Bobby Ray instead of the
+// shopStockUnlockAtProgress on (new game progress); for Tony, Devin and Bobby Ray instead of the
 // coolness cut-off
 static bool DealerStockLimitedByProgress(ArmsDealerID /*bArmsDealer*/)
 {
-	return gamepolicy(dealer_stock_progress_limits);
+	return gamepolicy(shop_stock_unlock_by_progress);
 }
 
 
@@ -178,9 +178,9 @@ bool DealerStockBlockedByProgress(ArmsDealerID const bArmsDealer, UINT16 const u
 	UINT32 limit = GameProgressPercentage();
 	if (bArmsDealer == ARMS_DEALER_TONY || bArmsDealer == ARMS_DEALER_DEVIN)
 	{
-		limit += gamepolicy(dealer_stock_progress_lead);
+		limit += gamepolicy(shop_stock_unlock_lead);
 	}
-	return GCM->getItem(usItemIndex)->getMinDropProgress() > limit;
+	return GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() > limit;
 }
 
 
@@ -215,7 +215,7 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 		return(ITEM_SUITABILITY_NONE);
 	}
 
-	// not before the game progress reaches the item's minDropProgress (staple items too)
+	// not before the game progress reaches the item's shopStockUnlockAtProgress (staple items too)
 	if (DealerStockBlockedByProgress(bArmsDealer, usItemIndex))
 	{
 		return(ITEM_SUITABILITY_NONE);
@@ -294,7 +294,7 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 	// if item is too cool for current level of progress
 	if (ubItemCoolness > ubMaxCoolness)
 	{
-		// minDropProgress has already allowed it: as often as an item inside the window
+		// shopStockUnlockAtProgress has already allowed it: as often as an item inside the window
 		if (DealerStockLimitedByProgress(bArmsDealer)) return(ITEM_SUITABILITY_HIGH);
 		return(ITEM_SUITABILITY_NONE);
 	}
@@ -565,9 +565,9 @@ int CompareItemsForSorting(UINT16 const item_index1, UINT16 const item_index2, U
 		if (mag_size1 > mag_size2) return  1;
 	}
 
-	// lower minDropProgress first
-	UINT8 const progress1 = item1->getMinDropProgress();
-	UINT8 const progress2 = item2->getMinDropProgress();
+	// lower shopStockUnlockAtProgress first
+	UINT8 const progress1 = item1->getShopStockUnlockAtProgress();
+	UINT8 const progress2 = item2->getShopStockUnlockAtProgress();
 	if (progress1 < progress2) return -1;
 	if (progress1 > progress2) return  1;
 

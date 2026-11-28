@@ -2054,7 +2054,7 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 				// OK, have we hit ground?
 				if ( usStructureID == INVALID_STRUCTURE_ID )
 				{
-					// Add item (an enemy's knife below its minDropProgress is lost,
+					// Add item (an enemy's knife below its enemyDropUnlockAtProgress is lost,
 					// docs/enemy-drop-progress-plan.md D8)
 					CreateItem( THROWING_KNIFE, bWeaponStatus, &Object );
 
@@ -2605,7 +2605,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 				pInHand->bAttachStatus[ bAttachPos ] = 0;
 
 				// drop it to ground (militia never leave anything behind: it's just lost;
-				// an enemy's extender below its minDropProgress is lost too,
+				// an enemy's extender below its enemyDropUnlockAtProgress is lost too,
 				// docs/enemy-drop-progress-plan.md D8)
 				if (pSoldier->bTeam != MILITIA_TEAM && ApplyEnemyDropProgressLimit(*pSoldier, Temp))
 				{

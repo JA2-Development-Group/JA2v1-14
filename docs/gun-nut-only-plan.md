@@ -1,5 +1,7 @@
 # Gun Nut only - plan
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: plan written 2026-11-16, decisions G1-G5 decided 2026-11-16 (all A, as
 recommended). Implemented on the Weapons branch. Gun Nut only COMPLETE (2026-11-16).
 
