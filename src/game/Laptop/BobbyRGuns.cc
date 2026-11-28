@@ -212,7 +212,7 @@ static BobbyRFilterBar const gAttachmentFilterBar = { 5, 5, gAttachmentFilterNam
 static UINT8 gubAmmoFilter = 1;
 // "ALL" first -- with bottom=1 below, lands it 13px under "Up to 15" (index 1, first row),
 // same row-wrapping mechanism as gExplosivesFilterBar.
-static char const* const gAmmoFilterNames[] = { "ALL", "Up to 15", "Up to 30", "Up to 50", "Up to 100", "Up to 250" };
+static char const* const gAmmoFilterNames[] = { "ALL", "Up to 15", "Up to 30", "Up to 50", "Up to 100", "Over 100" };
 static UINT32 const gAmmoFilterMasks[] =
 {
 	IC_AMMO, BOBBYR_AMMO_UP_TO_15_ITEMS, BOBBYR_AMMO_UP_TO_30_ITEMS, BOBBYR_AMMO_UP_TO_50_ITEMS,
@@ -1384,7 +1384,9 @@ static bool IsInAmmoClass(const ItemModel* const item, UINT32 const cls)
 		case BOBBYR_AMMO_UP_TO_30_ITEMS:  return rounds >= 16 && rounds <= 30;
 		case BOBBYR_AMMO_UP_TO_50_ITEMS:  return rounds >= 31 && rounds <= 50;
 		case BOBBYR_AMMO_UP_TO_100_ITEMS: return rounds >= 51 && rounds <= 100;
-		default:                          return rounds >= 101 && rounds <= 250;
+		// the last page: every larger magazine, up to MAX_MAGAZINE_ROUNDS
+		// (docs/large-magazines-plan.md)
+		default:                          return rounds >= 101;
 	}
 }
 

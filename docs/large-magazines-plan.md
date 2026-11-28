@@ -6,8 +6,8 @@ L4 B (the graphics and fields made wider for the longer values), the rest A.
 | Stage | Commit | State |
 |---|---|---|
 | 1 - two-byte round counters | this commit | game-verified 2026-11-28 |
-| 2 - the interface | - | planned |
-| 3 - test data and checks | - | planned |
+| 2 - the interface | - | list of places done 2026-11-28; the graphic and the code postponed to the work on the final game interface |
+| 3 - test data and checks | - | test mod `E:\Release1\mods\large-magazines-test` (TEST_BELT762N_300 3900, TEST_BELT762N_5000 3901, M134 ubMagSize 300, both belts at Bobby Ray); Bobby Ray's last ammo page "Over 100" takes every magazine above 100; game-verified 2026-11-28 |
 
 Let a magazine (and a gun's magazine) hold more than 254 rounds, e.g. a 300- or
 500-round belt for the M134, without changing anything for the magazines we have.
@@ -161,6 +161,22 @@ takes about 100 KB more in memory and in the save.
   `tools/interface_preview`), for the user to make the graphics wider; then the code
   moves and widens the text fields to the new graphics.
 - Magazine condition in percent (`100 * ubShotsLeft / capacity`) in `int`.
+
+#### The places that print rounds (measured 2026-11-28)
+
+Widths with the game fonts (`tools/interface_preview/text_preview.py metrics`), today's
+longest text against the five-digit one. The bursts' "Up to N" and "...(N)" stay at most
+100 (L3), so the weapon boxes need nothing.
+
+| Place | Code | Font | Room now | Today | Five digits | Needs |
+|---|---|---|---|---|---|---|
+| Eject Ammo button of the weapon description, "loaded/magazine" | `Interface_Items.cc`, `INFOBOX_bullets.STI` frames 1-12 (50x15), text area `ITEMDESC_AMMO_TEXT_WIDTH` 40 px from x 4 | TINYFONT1 | 40 px | "100/100" 43 px (already 3 px too wide) | "10000/10000" 67 px | **graphic**: frames 1-12 at least 76x15 (4 + 67 + 5); code: text area 68 px. The button sits at the bottom left of the weapon picture box (133 px wide on the small boxes, 280 on the big one), so 76 px fits everywhere |
+| Magazine description, "Amount: n/capacity" | `Interface_Items.cc`, `gGenericItemStats`, `gMapGenericItemStats`, `gMapGenericItemStats_Big`, `gMapWeaponStats`, index [1] | BLOCKFONT2 / FONT12ARIAL | 72 / 75 px after "Amount:" | "100/100" 39 / 36 px | "10000/10000" 63 / 60 px | nothing (English); a longer label in another language may meet the value |
+| Rounds in a gun, on every inventory slot | `INVRenderItem` (`Interface_Items.cc`), over the item picture, no box | TINYFONT1, FONT_MAPINV_BIG_COUNT, FONT_SEC_INV_BIG_COUNT | the slot | "100" 18 / 16 px | "10000" 30 / 28 px | nothing; on a small pocket it covers more of the picture |
+| Personnel (laptop), "rounds of the stack/capacity of the stack" | `Personnel.cc` | FONT10ARIAL | 96 px, cut with "..." | "100/100" 36 px | "10000/10000" 60 px | nothing (a stack of many large magazines is cut) |
+| Bobby Ray, a gun's "Magazine: N rnds" | `BobbyRGuns.cc` `DisplayMagazine`, right-aligned in 60 px | FONT10ARIAL | 60 px | "100 rnds" 38 px | "10000 rnds" 50 px | nothing |
+| Bobby Ray, the ammo pages by magazine size | `BobbyRGuns.cc` `IsInAmmoClass` | - | - | the last page takes 101-250 | - | **code**: the last page takes 101 and more, else a larger magazine is on no page |
+| Map editor, a gun's rounds | `Item_Statistics.cc`, 3 digits | - | - | - | - | nothing: a map stores at most 255 (L5) |
 
 ### Stage 3 - test data and checks
 
