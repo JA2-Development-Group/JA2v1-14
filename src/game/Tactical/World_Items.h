@@ -36,7 +36,8 @@ struct WORLDITEM
 // Recomputed for OBJECTTYPE's new size at MAX_OBJECTS_PER_SLOT == 100 (was
 // 100 at OBJECTTYPE == 84) -- see the static_assert on OBJECTTYPE itself
 // (Item_Types.h) for the byte-by-byte layout this follows from.
-static_assert(sizeof(WORLDITEM) == 188);
+// +100 for the two-byte round counters (docs/large-magazines-plan.md).
+static_assert(sizeof(WORLDITEM) == 288);
 
 // The on-disk layout of WORLDITEM used by sector map files (the ones shipped
 // with the base game, and any authored with the in-game map editor). Frozen

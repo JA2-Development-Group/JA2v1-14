@@ -559,8 +559,8 @@ int CompareItemsForSorting(UINT16 const item_index1, UINT16 const item_index2, U
 		if (calibre1 > calibre2) return  1;
 
 		// the same calibre - smaller magazine first
-		UINT8 const mag_size1 = item1->asAmmo()->capacity;
-		UINT8 const mag_size2 = item2->asAmmo()->capacity;
+		UINT16 const mag_size1 = item1->asAmmo()->capacity;
+		UINT16 const mag_size2 = item2->asAmmo()->capacity;
 		if (mag_size1 < mag_size2) return -1;
 		if (mag_size1 > mag_size2) return  1;
 	}

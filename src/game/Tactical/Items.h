@@ -17,7 +17,7 @@ extern UINT8 SlotToPocket[7];
 BOOLEAN WeaponInHand(const SOLDIERTYPE* pSoldier);
 
 INT8 FindObj(const SOLDIERTYPE* pSoldier, UINT16 usItem);
-INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT8 ubMagSize, INT8 bExcludeSlot);
+INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT16 ubMagSize, INT8 bExcludeSlot);
 
 INT8 FindAttachment(const OBJECTTYPE* pObj, UINT16 usItem);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
@@ -170,10 +170,23 @@ bool CanGunsStack(OBJECTTYPE const& a, OBJECTTYPE const& b);
 constexpr UINT8 MAX_GUNS_PER_STACK = MAX_OBJECTS_PER_SLOT - 6;
 
 // The status (condition) of unit i of a stack: bStatus[i] for most items,
-// bGunStatus / bGunUnitStatus[i - 1] for guns. Not for ammo (ubShotsLeft[]),
-// money or keys, which keep their own fields.
+// bGunStatus / bGunUnitStatus[i - 1] for guns. For a magazine its rounds,
+// ubShotsLeft[i], read as at most 127 -- moving units must not go through
+// these (CopyStackUnit() keeps every round). Not for money or keys, which
+// keep their own fields.
 INT8 UnitStatus(OBJECTTYPE const& o, UINT8 i);
 void SetUnitStatus(OBJECTTYPE& o, UINT8 i, INT8 status);
+
+// Moving the units of a stack without losing anything: a gun's condition, a
+// magazine's rounds (two bytes, docs/large-magazines-plan.md), or bStatus[].
+// dst and src hold the same kind of item.
+void CopyStackUnit(OBJECTTYPE& dst, UINT8 dst_i, OBJECTTYPE const& src, UINT8 src_i);
+void ClearStackUnit(OBJECTTYPE& o, UINT8 i);
+void SwapStackUnits(OBJECTTYPE& a, UINT8 a_i, OBJECTTYPE& b, UINT8 b_i);
+// The points of unit i that a COMBINE_POINTS merge adds up: a magazine's
+// rounds, else its status (kits, drinks...)
+int  StackUnitPoints(OBJECTTYPE const& o, UINT8 i);
+void SetStackUnitPoints(OBJECTTYPE& o, UINT8 i, int points);
 
 //Determine if this item can receive this attachment.  This is different, in that it may
 //be possible to have this attachment on this item, but may already have an attachment on
@@ -218,7 +231,7 @@ INT8 FindObjWithin( SOLDIERTYPE * pSoldier, UINT16 usItem, INT8 bLower, INT8 bUp
 
 BOOLEAN ApplyCamo(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj, BOOLEAN* pfGoodAPs);
 
-UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT8 const mag_size, UINT8 const ammo_type);
+UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT16 const mag_size, UINT8 const ammo_type);
 // The magazine item a gun with the given magazine size holds after it was
 // loaded with `loaded` (docs/magazine-size-variants-plan.md): the magazine of
 // the same calibre and ammo type with that capacity, the lowest index among

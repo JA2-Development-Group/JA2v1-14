@@ -185,10 +185,10 @@ void SaveArmsDealerInventoryToSaveGameFile(HWFILE const f)
 			INJ_U16( d, item_idx)
 			INJ_U8(  d, item.ubTotalItems)
 			INJ_U8(  d, item.ubPerfectItems)
-			INJ_U8(  d, item.ubStrayAmmo)
+			INJ_U16( d, item.ubStrayAmmo) // two bytes, one of them a former padding byte
 			Assert(item.SpecialItem.size() <= UINT8_MAX);
 			INJ_U8(  d, static_cast<UINT8>(item.SpecialItem.size()))
-			INJ_SKIP(d, 4)
+			INJ_SKIP(d, 3)
 			INJ_U32( d, item.uiOrderArrivalTime)
 			INJ_U8(  d, item.ubQtyOnOrder)
 			INJ_BOOL(d, item.fPreviouslyEligible)
@@ -243,10 +243,10 @@ void LoadArmsDealerInventoryFromSavedGameFile(HWFILE const f, UINT32 /*savegame_
 			DEALER_ITEM_HEADER& item = dealer[item_idx];
 			EXTR_U8(  d, item.ubTotalItems)
 			EXTR_U8(  d, item.ubPerfectItems)
-			EXTR_U8(  d, item.ubStrayAmmo)
+			EXTR_U16( d, item.ubStrayAmmo) // two bytes, one of them a former padding byte
 			UINT8 numSpecialItem = 0;
 			EXTR_U8(  d, numSpecialItem)
-			EXTR_SKIP(d, 4)
+			EXTR_SKIP(d, 3)
 			EXTR_U32( d, item.uiOrderArrivalTime)
 			EXTR_U8(  d, item.ubQtyOnOrder)
 			EXTR_BOOL(d, item.fPreviouslyEligible)
@@ -1300,7 +1300,7 @@ static UINT8 CountSpecificItemsRepairDealerHasInForRepairs(ArmsDealerID const ub
 }
 
 
-static void AddAmmoToArmsDealerInventory(ArmsDealerID, UINT16 usItemIndex, UINT8 ubShotsLeft);
+static void AddAmmoToArmsDealerInventory(ArmsDealerID, UINT16 usItemIndex, UINT16 ubShotsLeft);
 
 
 void AddObjectToArmsDealerInventory(ArmsDealerID const ubArmsDealer, OBJECTTYPE* const pObject)
@@ -1405,10 +1405,10 @@ void AddObjectToArmsDealerInventory(ArmsDealerID const ubArmsDealer, OBJECTTYPE*
 }
 
 
-static void AddAmmoToArmsDealerInventory(ArmsDealerID const ubArmsDealer, UINT16 const usItemIndex, UINT8 ubShotsLeft)
+static void AddAmmoToArmsDealerInventory(ArmsDealerID const ubArmsDealer, UINT16 const usItemIndex, UINT16 ubShotsLeft)
 {
-	UINT8 ubMagCapacity;
-	UINT8 *pubStrayAmmo;
+	UINT16  ubMagCapacity; // two bytes (docs/large-magazines-plan.md)
+	UINT16* pubStrayAmmo;
 	SPECIAL_ITEM_INFO SpclItemInfo;
 
 

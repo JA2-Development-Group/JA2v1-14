@@ -3,6 +3,8 @@
 #include "AmmoTypeModel.h"
 #include "CalibreModel.h"
 #include "ItemModel.h"
+#include "Exceptions.h"
+#include "Item_Types.h"
 #include <string_theory/format>
 #include <algorithm>
 #include <map>
@@ -70,7 +72,13 @@ MagazineModel* MagazineModel::deserialize(
 	ST::string internalName       = obj.GetString("internalName");
 	const CalibreModel *calibre   = getCalibre(obj.GetString("calibre"), calibreMap);
 	uint32_t itemClass            = (calibre->index != CalibreModel::NOAMMO) ? IC_AMMO : IC_NONE;
-	uint16_t capacity             = obj.GetInt("capacity");
+	int const capacityValue       = obj.GetInt("capacity");
+	// docs/large-magazines-plan.md, L1
+	if (capacityValue < 0 || capacityValue > MAX_MAGAZINE_ROUNDS)
+	{
+		throw DataError(ST::format("'{}' has capacity {}, it must be 0-{}", internalName, capacityValue, MAX_MAGAZINE_ROUNDS));
+	}
+	uint16_t capacity             = static_cast<uint16_t>(capacityValue);
 	const AmmoTypeModel *ammoType = getAmmoType(obj.GetString("ammoType"), ammoTypeMap);
 	bool dontUseAsDefaultMagazine = obj.getOptionalBool("dontUseAsDefaultMagazine");
 	auto shortName = ItemModel::deserializeShortName(initData);

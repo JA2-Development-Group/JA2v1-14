@@ -5189,7 +5189,7 @@
         "ubBulletSpeed": 40,
         "ubImpact": 32,
         "ubDeadliness": 42,
-        "ubMagSize": 20,
+        "ubMagSize": 10,
         "usRange": 400,
         "ubAttackVolume": 60,
         "ubHitVolume": 8,

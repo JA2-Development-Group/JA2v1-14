@@ -258,7 +258,7 @@ TEST_F(GunStackTest, saveKeepsEveryUnitCondition)
 	StackObjs(&b, &a, 1);
 	StackObjs(&c, &a, 1);
 
-	uint8_t data[172]{};
+	uint8_t data[272]{};
 	{
 		DataWriter d{data};
 		InjectObject(d, &a);
@@ -273,6 +273,95 @@ TEST_F(GunStackTest, saveKeepsEveryUnitCondition)
 	EXPECT_EQ(UnitStatus(loaded, 1), 40);
 	EXPECT_EQ(UnitStatus(loaded, 2), 70);
 	ExpectSameAmmo(loaded, a);
+}
+
+
+// docs/large-magazines-plan.md: two-byte round counters
+
+namespace {
+
+OBJECTTYPE Belts(std::initializer_list<UINT16> const rounds)
+{
+	OBJECTTYPE o{};
+	CreateItem(GCM->getItemByName("CLIP762N_100_HP")->getItemIndex(), 100, &o);
+	UINT8 n = 0;
+	for (UINT16 const r : rounds) o.ubShotsLeft[n++] = r;
+	o.ubNumberOfObjects = n;
+	return o;
+}
+
+}
+
+
+TEST_F(GunStackTest, largeMagazinesKeepTheirRoundsInAStack)
+{
+	OBJECTTYPE a = Belts({ 300, 2, 9999 });
+
+	// moving units keeps every round
+	OBJECTTYPE one{};
+	GetObjFrom(&a, 0, &one);
+	EXPECT_EQ(one.ubNumberOfObjects, 1);
+	EXPECT_EQ(one.ubShotsLeft[0], 300);
+	ASSERT_EQ(a.ubNumberOfObjects, 2);
+	EXPECT_EQ(a.ubShotsLeft[0], 2);
+	EXPECT_EQ(a.ubShotsLeft[1], 9999);
+
+	StackObjs(&one, &a, 1);
+	ASSERT_EQ(a.ubNumberOfObjects, 3);
+	EXPECT_EQ(a.ubShotsLeft[2], 300);
+
+	SwapStackUnits(a, 0, a, 2);
+	EXPECT_EQ(a.ubShotsLeft[0], 300);
+	EXPECT_EQ(a.ubShotsLeft[2], 2);
+
+	SortItemStackByStatus(&a); // by the share of the capacity (100), fullest first
+	EXPECT_EQ(a.ubShotsLeft[0], 9999);
+	EXPECT_EQ(a.ubShotsLeft[2], 2);
+
+	OBJECTTYPE b{};
+	CreateItems(a.usItem, 100, 4, &b);
+	for (UINT8 i = 0; i != 4; ++i) EXPECT_EQ(b.ubShotsLeft[i], 100) << int{i};
+
+	// the merge points of a magazine are its rounds
+	SetStackUnitPoints(a, 1, 7000);
+	EXPECT_EQ(StackUnitPoints(a, 1), 7000);
+	EXPECT_EQ(UnitStatus(a, 1), 127); // the status of a magazine, at most 127
+	EXPECT_EQ(TotalPoints(&a), 9999 + 7000 + 2);
+}
+
+
+TEST_F(GunStackTest, largeMagazinesAndGunsSurviveASave)
+{
+	OBJECTTYPE const belts = Belts({ 300, 10000, 1 });
+	OBJECTTYPE gun = Gun(90);
+	gun.ubGunShotsLeft = 5000;
+
+	for (OBJECTTYPE const* const o : { &belts, static_cast<OBJECTTYPE const*>(&gun) })
+	{
+		uint8_t data[272]{};
+		{
+			DataWriter d{data};
+			InjectObject(d, o);
+		}
+		OBJECTTYPE loaded{};
+		{
+			DataReader d{data};
+			ExtractObject(d, &loaded);
+		}
+		EXPECT_EQ(loaded.ubNumberOfObjects, o->ubNumberOfObjects);
+		if (o == &belts)
+		{
+			EXPECT_EQ(loaded.ubShotsLeft[0], 300);
+			EXPECT_EQ(loaded.ubShotsLeft[1], 10000);
+			EXPECT_EQ(loaded.ubShotsLeft[2], 1);
+		}
+		else
+		{
+			EXPECT_EQ(loaded.ubGunShotsLeft, 5000);
+			ExpectSameAmmo(loaded, gun);
+			EXPECT_EQ(UnitStatus(loaded, 0), 90);
+		}
+	}
 }
 
 

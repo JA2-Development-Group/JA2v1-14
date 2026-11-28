@@ -3,6 +3,7 @@
 #include "Exceptions.h"
 #include "ExplosiveCalibreModel.h"
 #include "ItemModel.h"
+#include "Item_Types.h"
 #include "Logger.h"
 #include "MagazineModel.h"
 #include "Points.h"
@@ -126,7 +127,9 @@ void WeaponModel::deserializeBurstModes(JsonObject const& obj)
 	};
 	ubShotsPerShortBurst = readShots("ubShotsPerShortBurst", 3);
 	ubShotsPerLongBurst  = readShots("ubShotsPerLongBurst",  6);
-	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  ubMagSize);
+	// a burst is at most 100 rounds (GunShotsPerBurst), a larger magazine's
+	// Full burst too (docs/large-magazines-plan.md, L3)
+	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  std::min<int>(ubMagSize, 100));
 
 	// The AP cost of the whole burst, see CalcAPsToBurst().
 	// null or missing = 0 = ubAPCostPerSingleShot + 4.
@@ -209,7 +212,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
@@ -240,7 +243,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -280,7 +283,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -320,7 +323,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -354,7 +357,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -388,7 +391,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -428,7 +431,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -468,7 +471,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -619,7 +622,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  APCostPerSingleShot = obj.GetInt("ubAPCostPerSingleShot");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
@@ -649,6 +652,12 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		internalType == "SHOTGUN" || internalType == "LMG")
 	{
 		wep->deserializeBurstModes(obj);
+	}
+
+	// docs/large-magazines-plan.md, L1
+	if (wep->ubMagSize > MAX_MAGAZINE_ROUNDS)
+	{
+		throw DataError(ST::format("'{}' has ubMagSize {}, more than {}", wep->getInternalName(), wep->ubMagSize, MAX_MAGAZINE_ROUNDS));
 	}
 
 	// a burst-only gun (docs/burst-modes.md): it needs a burst mode to fire at all
@@ -823,7 +832,7 @@ Pistol::Pistol(uint16_t itemIndex,
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -880,7 +889,7 @@ MPistol::MPistol(uint16_t itemIndex,
 			uint8_t ShotsPerShortBurst,
 			uint8_t BurstPenalty,
 			uint8_t Deadliness,
-			uint8_t MagSize,
+			uint16_t MagSize,
 			uint16_t Range,
 			uint8_t AttackVolume,
 			uint8_t HitVolume,
@@ -946,7 +955,7 @@ SMG::SMG(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1010,7 +1019,7 @@ SniperRifle::SniperRifle(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t ReadyTime,
 				uint8_t APCostPerSingleShot,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,
@@ -1064,7 +1073,7 @@ Rifle::Rifle(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1120,7 +1129,7 @@ AssaultRifle::AssaultRifle(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t ShotsPerShortBurst,
 				uint8_t BurstPenalty,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,
@@ -1186,7 +1195,7 @@ Shotgun::Shotgun(uint16_t itemIndex, ST::string&& internalName,
 			uint8_t ShotsPerShortBurst,
 			uint8_t BurstPenalty,
 			uint8_t Deadliness,
-			uint8_t MagSize,
+			uint16_t MagSize,
 			uint16_t Range,
 			uint8_t AttackVolume,
 			uint8_t HitVolume,
@@ -1252,7 +1261,7 @@ LMG::LMG(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1546,7 +1555,7 @@ MonsterSpit::MonsterSpit(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t Impact,
 				uint8_t APCostPerSingleShot,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,

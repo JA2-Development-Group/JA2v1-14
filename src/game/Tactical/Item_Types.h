@@ -44,6 +44,10 @@ enum ItemCursor
 // itself grow any real item's stack.
 #define MAX_OBJECTS_PER_SLOT		100
 #define MAX_ATTACHMENTS		20
+// The most rounds one magazine (magazines.json "capacity") or one gun
+// (weapons.json "ubMagSize") can hold; checked at start
+// (docs/large-magazines-plan.md, L1).
+#define MAX_MAGAZINE_ROUNDS		10000
 // Money: one sector inventory slot, and one withdrawal from the player's
 // account (the item description box)
 #define MAX_MONEY_PER_SLOT		1000000
@@ -87,7 +91,9 @@ struct OBJECTTYPE
 		{
 			INT8   bGunStatus; // status % of gun
 			UINT8  ubGunAmmoType; // ammo type, as per weapons.h
-			UINT8  ubGunShotsLeft; // duh, amount of ammo left
+			// rounds in the gun, up to MAX_MAGAZINE_ROUNDS (two bytes since
+			// docs/large-magazines-plan.md; it fills the byte that was padding)
+			UINT16 ubGunShotsLeft;
 			UINT16 usGunAmmoItem; // the item # for the item table
 			INT8   bGunAmmoStatus; // only for "attached ammo" - grenades, mortar shells
 			// condition of units 1, 2, ... of a gun stack (unit 0 is bGunStatus);
@@ -96,7 +102,12 @@ struct OBJECTTYPE
 		};
 		struct
 		{
-			UINT8 ubShotsLeft[MAX_OBJECTS_PER_SLOT];
+			// rounds in each magazine of the stack, up to MAX_MAGAZINE_ROUNDS
+			// (docs/large-magazines-plan.md). Two bytes each: ubShotsLeft[i] is
+			// no longer the byte of bStatus[i] -- code that walks the units of a
+			// stack must go through UnitStatus()/SetUnitStatus() or
+			// CopyStackUnit() (Items.h), which know magazines.
+			UINT16 ubShotsLeft[MAX_OBJECTS_PER_SLOT];
 		};
 		struct
 		{
@@ -171,8 +182,14 @@ struct OBJECTTYPE
 // the offset of everything declared after it. offsetof(uiMoneyAmount) is
 // unaffected (MONEY's own internal layout, entirely within the first 12
 // bytes of the union, didn't change).
-static_assert(sizeof(OBJECTTYPE) == 172 && (offsetof(OBJECTTYPE, usAttachItem) - offsetof(OBJECTTYPE, ubNumberOfObjects) == 102)
-	&& offsetof(OBJECTTYPE, uiMoneyAmount) == 8);
+//
+// docs/large-magazines-plan.md: ubShotsLeft[100] has two bytes a magazine, so
+// it alone sets the union's size, 200 bytes (was 100): OBJECTTYPE 272 (was
+// 172), usAttachItem 202 bytes after ubNumberOfObjects (was 102). The gun
+// branch keeps its offsets (ubGunShotsLeft took over the padding byte after it).
+static_assert(sizeof(OBJECTTYPE) == 272 && (offsetof(OBJECTTYPE, usAttachItem) - offsetof(OBJECTTYPE, ubNumberOfObjects) == 202)
+	&& offsetof(OBJECTTYPE, uiMoneyAmount) == 8
+	&& offsetof(OBJECTTYPE, usGunAmmoItem) == 8 && offsetof(OBJECTTYPE, bGunUnitStatus) == 11);
 
 
 // SUBTYPES

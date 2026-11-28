@@ -271,7 +271,7 @@ UINT8 CalcBurstLength(SOLDIERTYPE const& s, OBJECTTYPE const& o)
 {
 	WeaponModes const mode  = GetActiveBurstMode(s);
 	UINT8       const shots = GunShotsPerBurst(o, mode);
-	return mode == WM_BURST_FULL ? std::min(shots, o.ubGunShotsLeft) : shots;
+	return mode == WM_BURST_FULL ? static_cast<UINT8>(std::min<UINT16>(shots, o.ubGunShotsLeft)) : shots;
 }
 
 

@@ -2177,8 +2177,8 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 			// Dual burst (docs/dual-burst-plan.md, D3): each gun its own length,
 			// as many bullets as both magazines allow
 			DualBurstLength const len = CalcDualBurstLength(*pSoldier);
-			pSoldier->ubDualBurstLength[0] = std::min(len.first,  pSoldier->inv[HANDPOS].ubGunShotsLeft);
-			pSoldier->ubDualBurstLength[1] = std::min(len.second, pSoldier->inv[SECONDHANDPOS].ubGunShotsLeft);
+			pSoldier->ubDualBurstLength[0] = static_cast<UINT8>(std::min<UINT16>(len.first,  pSoldier->inv[HANDPOS].ubGunShotsLeft));
+			pSoldier->ubDualBurstLength[1] = static_cast<UINT8>(std::min<UINT16>(len.second, pSoldier->inv[SECONDHANDPOS].ubGunShotsLeft));
 			pSoldier->ubDualBurstShots[0]  = 0;
 			pSoldier->ubDualBurstShots[1]  = 0;
 			pSoldier->ubBurstLength = static_cast<UINT8>(pSoldier->ubDualBurstLength[0] + pSoldier->ubDualBurstLength[1]);
@@ -2189,7 +2189,7 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 			// Set the TOTAL number of bullets to be fired
 			// Can't shoot more bullets than we have in our magazine!
 			pSoldier->ubBurstLength = CalcBurstLength(*pSoldier, pSoldier->inv[ pSoldier->ubAttackingHand ]);
-			pSoldier->bBulletsLeft = std::min(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft);
+			pSoldier->bBulletsLeft = static_cast<INT8>(std::min<UINT16>(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft));
 		}
 		else if ( IsValidSecondHandShot( pSoldier ) )
 		{

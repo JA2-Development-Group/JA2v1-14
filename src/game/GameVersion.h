@@ -44,6 +44,8 @@ extern const char g_version_number[16];
 // 115: Bobby Ray sells no used items, his used stock table is not saved.
 // 116: a gun stack keeps every unit's condition in the bytes after the gun
 // fields (bGunUnitStatus[], docs/gun-stacking-plan.md).
-constexpr UINT32 SAVE_GAME_VERSION = 116;
+// 117: two-byte round counters (ubShotsLeft[], ubGunShotsLeft), OBJECTTYPE 272 bytes
+// (docs/large-magazines-plan.md).
+constexpr UINT32 SAVE_GAME_VERSION = 117;
 
 #endif

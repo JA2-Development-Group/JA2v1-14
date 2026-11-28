@@ -19,7 +19,8 @@ static void ReplaceInvalidItem(UINT16 & usItem)
 }
 
 // Every branch below writes/skips exactly as many bytes as the OBJECTTYPE
-// union is wide (currently 100, dictated by bStatus[]/ubShotsLeft[] at
+// union is wide (currently 200, dictated by ubShotsLeft[] -- two bytes a
+// magazine, docs/large-magazines-plan.md -- at
 // MAX_OBJECTS_PER_SLOT -- see the static_assert on OBJECTTYPE in
 // Item_Types.h), so the fields after the switch always start at the same
 // offset regardless of which branch ran. The EXTR_SKIP/INJ_SKIP amount in
@@ -40,34 +41,34 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 	switch (item->getItemClass())
 	{
 		case IC_AMMO:
-			// lengthof(o->ubShotsLeft) == MAX_OBJECTS_PER_SLOT == the full
-			// union width -- nothing left to skip.
-			EXTR_U8A(d, o->ubShotsLeft, lengthof(o->ubShotsLeft))
+			// two bytes a magazine (docs/large-magazines-plan.md): 2 *
+			// MAX_OBJECTS_PER_SLOT == the full union width -- nothing left to skip.
+			EXTR_U16A(d, o->ubShotsLeft, lengthof(o->ubShotsLeft))
 			break;
 
 		case IC_GUN:
 			EXTR_I8(d, o->bGunStatus)
 			EXTR_U8(d, o->ubGunAmmoType)
-			EXTR_U8(d, o->ubGunShotsLeft)
-			EXTR_SKIP(d, 1)
+			EXTR_U16(d, o->ubGunShotsLeft)
 			EXTR_U16(d, o->usGunAmmoItem)
 			EXTR_I8(d, o->bGunAmmoStatus)
 			// 7 real bytes so far; 93 = 100 - 7: the condition of units 1..
 			// of a gun stack (save version 116, docs/gun-stacking-plan.md)
 			EXTR_I8A(d, o->bGunUnitStatus, lengthof(o->bGunUnitStatus))
+			EXTR_SKIP(d, 100) // the union is 200 bytes (ubShotsLeft[], two bytes each)
 			break;
 
 		case IC_KEY:
 			EXTR_I8A(d, o->bKeyStatus, lengthof(o->bKeyStatus))
 			EXTR_U8(d, o->ubKeyID)
-			EXTR_SKIP(d, 93) // 7 real bytes so far; 93 = 100 - 7
+			EXTR_SKIP(d, 193) // 7 real bytes so far; 193 = 200 - 7
 			break;
 
 		case IC_MONEY:
 			EXTR_I8(d, o->bMoneyStatus)
 			EXTR_SKIP(d, 3)
 			EXTR_U32(d, o->uiMoneyAmount)
-			EXTR_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+			EXTR_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 			break;
 
 		case IC_MISC:
@@ -81,13 +82,13 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 					EXTR_U8(d, o->ubBombOwner)
 					EXTR_U8(d, o->bActionValue)
 					EXTR_U8(d, o->ubTolerance)
-					EXTR_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+					EXTR_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 					break;
 
 				case OWNERSHIP:
 					EXTR_U8(d, o->ubOwnerProfile)
 					EXTR_U8(d, o->ubOwnerCivGroup)
-					EXTR_SKIP(d, 98) // 2 real bytes so far; 98 = 100 - 2
+					EXTR_SKIP(d, 198) // 2 real bytes so far; 198 = 200 - 2
 					break;
 
 				case SWITCH:
@@ -98,7 +99,7 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 					EXTR_U8(d, o->ubBombOwner)
 					EXTR_U8(d, o->bActionValue)
 					EXTR_U8(d, o->ubTolerance)
-					EXTR_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+					EXTR_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 					break;
 
 				default: goto extract_status;
@@ -107,9 +108,10 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 
 		default:
 extract_status:
-			// lengthof(o->bStatus) == MAX_OBJECTS_PER_SLOT == the full union
-			// width -- nothing left to skip.
+			// lengthof(o->bStatus) == MAX_OBJECTS_PER_SLOT, half the union
+			// (200 bytes since ubShotsLeft[] has two bytes a magazine)
 			EXTR_I8A(d, o->bStatus, lengthof(o->bStatus))
+			EXTR_SKIP(d, 100)
 			break;
 	}
 	EXTR_U16A(d, o->usAttachItem, lengthof(o->usAttachItem))
@@ -121,7 +123,7 @@ extract_status:
 	EXTR_U8(d, o->ubWeight)
 	EXTR_U8(d, o->fUsed)
 	EXTR_SKIP(d, 2)
-	Assert(d.getConsumed() == start + 172);
+	Assert(d.getConsumed() == start + 272);
 
 	// Check and remove invalid items in attachment slots
 	for (UINT16 & i : o->usAttachItem)
@@ -160,7 +162,8 @@ void ExtractLegacyObject(DataReader& d, OBJECTTYPE* const o)
 	{
 		case IC_AMMO:
 			// The legacy format only ever had LEGACY_MAX_STACK entries on disk.
-			EXTR_U8A(d, o->ubShotsLeft, LEGACY_MAX_STACK)
+			// one byte a magazine on disk, two in memory
+			for (INT8 i = 0; i < LEGACY_MAX_STACK; ++i) EXTR_U8(d, o->ubShotsLeft[i])
 			EXTR_SKIP(d, 4)
 			// Any slots beyond the legacy ones don't exist in this format - default to empty.
 			for (INT8 i = LEGACY_MAX_STACK; i < MAX_OBJECTS_PER_SLOT; ++i) o->ubShotsLeft[i] = 0;
@@ -275,32 +278,32 @@ void InjectObject(DataWriter& d, const OBJECTTYPE* o)
 		case IC_AMMO:
 			// lengthof(o->ubShotsLeft) == MAX_OBJECTS_PER_SLOT == the full
 			// union width -- nothing left to skip.
-			INJ_U8A(d, o->ubShotsLeft, lengthof(o->ubShotsLeft))
+			INJ_U16A(d, o->ubShotsLeft, lengthof(o->ubShotsLeft))
 			break;
 
 		case IC_GUN:
 			INJ_I8(d, o->bGunStatus)
 			INJ_U8(d, o->ubGunAmmoType)
-			INJ_U8(d, o->ubGunShotsLeft)
-			INJ_SKIP(d, 1)
+			INJ_U16(d, o->ubGunShotsLeft)
 			INJ_U16(d, o->usGunAmmoItem)
 			INJ_I8(d, o->bGunAmmoStatus)
 			// 7 real bytes so far; 93 = 100 - 7: the condition of units 1..
 			// of a gun stack (save version 116, docs/gun-stacking-plan.md)
 			INJ_I8A(d, o->bGunUnitStatus, lengthof(o->bGunUnitStatus))
+			INJ_SKIP(d, 100) // the union is 200 bytes (ubShotsLeft[], two bytes each)
 			break;
 
 		case IC_KEY:
 			INJ_I8A(d, o->bKeyStatus, lengthof(o->bKeyStatus))
 			INJ_U8(d, o->ubKeyID)
-			INJ_SKIP(d, 93) // 7 real bytes so far; 93 = 100 - 7
+			INJ_SKIP(d, 193) // 7 real bytes so far; 193 = 200 - 7
 			break;
 
 		case IC_MONEY:
 			INJ_I8(d, o->bMoneyStatus)
 			INJ_SKIP(d, 3)
 			INJ_U32(d, o->uiMoneyAmount)
-			INJ_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+			INJ_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 			break;
 
 		case IC_MISC:
@@ -314,13 +317,13 @@ void InjectObject(DataWriter& d, const OBJECTTYPE* o)
 					INJ_U8(d, o->ubBombOwner)
 					INJ_U8(d, o->bActionValue)
 					INJ_U8(d, o->ubTolerance)
-					INJ_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+					INJ_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 					break;
 
 				case OWNERSHIP:
 					INJ_U8(d, o->ubOwnerProfile)
 					INJ_U8(d, o->ubOwnerCivGroup)
-					INJ_SKIP(d, 98) // 2 real bytes so far; 98 = 100 - 2
+					INJ_SKIP(d, 198) // 2 real bytes so far; 198 = 200 - 2
 					break;
 
 				case SWITCH:
@@ -331,7 +334,7 @@ void InjectObject(DataWriter& d, const OBJECTTYPE* o)
 					INJ_U8(d, o->ubBombOwner)
 					INJ_U8(d, o->bActionValue)
 					INJ_U8(d, o->ubTolerance)
-					INJ_SKIP(d, 92) // 8 real bytes so far; 92 = 100 - 8
+					INJ_SKIP(d, 192) // 8 real bytes so far; 192 = 200 - 8
 					break;
 
 				default: goto inject_status;
@@ -340,9 +343,10 @@ void InjectObject(DataWriter& d, const OBJECTTYPE* o)
 
 		default:
 inject_status:
-			// lengthof(o->bStatus) == MAX_OBJECTS_PER_SLOT == the full union
-			// width -- nothing left to skip.
+			// lengthof(o->bStatus) == MAX_OBJECTS_PER_SLOT, half the union
+			// (200 bytes since ubShotsLeft[] has two bytes a magazine)
 			INJ_I8A(d, o->bStatus, lengthof(o->bStatus))
+			INJ_SKIP(d, 100)
 			break;
 	}
 	INJ_U16A(d, o->usAttachItem, lengthof(o->usAttachItem))
@@ -354,7 +358,7 @@ inject_status:
 	d.writeU8(static_cast<UINT8>(std::clamp(Weight(*o), 1, 255)));
 	INJ_U8(d, o->fUsed)
 	INJ_SKIP(d, 2)
-	Assert(d.getConsumed() == start + 172);
+	Assert(d.getConsumed() == start + 272);
 }
 
 
@@ -375,14 +379,17 @@ void InjectLegacyObject(DataWriter& d, const OBJECTTYPE* o)
 			// same silent truncation as the attachments below (see the function
 			// comment) for any stack past that, which only matters for items
 			// placed on a map through the in-game editor.
-			INJ_U8A(d, o->ubShotsLeft, LEGACY_MAX_STACK)
+			// one byte a magazine on disk: a map holds at most 255 rounds a
+			// magazine (docs/large-magazines-plan.md, L5)
+			for (INT8 i = 0; i < LEGACY_MAX_STACK; ++i) INJ_U8(d, static_cast<UINT8>(std::min<UINT16>(o->ubShotsLeft[i], 255)))
 			INJ_SKIP(d, 4)
 			break;
 
 		case IC_GUN:
 			INJ_I8(d, o->bGunStatus)
 			INJ_U8(d, o->ubGunAmmoType)
-			INJ_U8(d, o->ubGunShotsLeft)
+			// one byte on disk: a map holds at most 255 rounds a gun (L5)
+			INJ_U8(d, static_cast<UINT8>(std::min<UINT16>(o->ubGunShotsLeft, 255)))
 			INJ_SKIP(d, 1)
 			INJ_U16(d, o->usGunAmmoItem)
 			INJ_I8(d, o->bGunAmmoStatus)

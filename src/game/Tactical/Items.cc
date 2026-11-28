@@ -52,7 +52,10 @@
 #include <stdexcept>
 
 
-constexpr UINT8 ANY_MAGSIZE = 255; // magic number for FindAmmo's mag_size parameter
+
+// magic number for FindAmmo's mag_size parameter, above any magazine (MAX_MAGAZINE_ROUNDS,
+// docs/large-magazines-plan.md)
+constexpr UINT16 ANY_MAGSIZE = 0xFFFF;
 
 struct AttachmentInfoStruct
 {
@@ -684,7 +687,8 @@ bool ItemHasAttachments(OBJECTTYPE const& o)
 bool CanGunsStack(OBJECTTYPE const& a, OBJECTTYPE const& b)
 {
 	// Only guns are restricted here -- every other item class stores its
-	// per-unit state in bStatus[]/ubShotsLeft[] (one real byte per unit).
+	// per-unit state in bStatus[] or ubShotsLeft[] (two bytes a magazine,
+	// docs/large-magazines-plan.md) -- see CopyStackUnit().
 	//
 	// A gun keeps its ammo state (ubGunAmmoType/ubGunShotsLeft/usGunAmmoItem/
 	// bGunAmmoStatus) and usAttachItem[]/bAttachStatus[] once for the whole
@@ -725,6 +729,8 @@ INT8 UnitStatus(OBJECTTYPE const& o, UINT8 const i)
 		return o.bGunUnitStatus[i - 1];
 	}
 	if (i >= MAX_OBJECTS_PER_SLOT) return 0;
+	// a magazine's rounds, two bytes (docs/large-magazines-plan.md)
+	if (GCM->getItem(o.usItem)->isAmmo()) return static_cast<INT8>(std::min<UINT16>(o.ubShotsLeft[i], 127));
 	return o.bStatus[i];
 }
 
@@ -737,7 +743,62 @@ void SetUnitStatus(OBJECTTYPE& o, UINT8 const i, INT8 const status)
 		else if (i < MAX_GUNS_PER_STACK) o.bGunUnitStatus[i - 1] = status;
 		return;
 	}
-	if (i < MAX_OBJECTS_PER_SLOT) o.bStatus[i] = status;
+	if (i >= MAX_OBJECTS_PER_SLOT) return;
+	if (GCM->getItem(o.usItem)->isAmmo())
+	{
+		o.ubShotsLeft[i] = static_cast<UINT16>(std::max<INT8>(status, 0));
+		return;
+	}
+	o.bStatus[i] = status;
+}
+
+
+void CopyStackUnit(OBJECTTYPE& dst, UINT8 const dst_i, OBJECTTYPE const& src, UINT8 const src_i)
+{
+	ItemModel const* const item = GCM->getItem(src.usItem);
+	if (item->isGun())
+	{
+		SetUnitStatus(dst, dst_i, UnitStatus(src, src_i));
+	}
+	else if (dst_i < MAX_OBJECTS_PER_SLOT && src_i < MAX_OBJECTS_PER_SLOT)
+	{
+		if (item->isAmmo()) dst.ubShotsLeft[dst_i] = src.ubShotsLeft[src_i];
+		else                dst.bStatus[dst_i]     = src.bStatus[src_i];
+	}
+}
+
+
+void ClearStackUnit(OBJECTTYPE& o, UINT8 const i)
+{
+	ItemModel const* const item = GCM->getItem(o.usItem);
+	if (item->isGun())                  SetUnitStatus(o, i, 0);
+	else if (i >= MAX_OBJECTS_PER_SLOT) return;
+	else if (item->isAmmo())            o.ubShotsLeft[i] = 0;
+	else                                o.bStatus[i] = 0;
+}
+
+
+void SwapStackUnits(OBJECTTYPE& a, UINT8 const a_i, OBJECTTYPE& b, UINT8 const b_i)
+{
+	OBJECTTYPE tmp = a;
+	CopyStackUnit(a, a_i, b, b_i);
+	CopyStackUnit(b, b_i, tmp, a_i);
+}
+
+
+// The points of unit i that a COMBINE_POINTS merge adds up: a magazine's
+// rounds (two bytes, docs/large-magazines-plan.md), else its status (kits,
+// drinks...)
+int StackUnitPoints(OBJECTTYPE const& o, UINT8 const i)
+{
+	return GCM->getItem(o.usItem)->isAmmo() ? int{o.ubShotsLeft[i]} : int{o.bStatus[i]};
+}
+
+
+void SetStackUnitPoints(OBJECTTYPE& o, UINT8 const i, int const points)
+{
+	if (GCM->getItem(o.usItem)->isAmmo()) o.ubShotsLeft[i] = static_cast<UINT16>(points);
+	else                                  o.bStatus[i]     = static_cast<INT8>(points);
 }
 
 
@@ -1123,10 +1184,10 @@ void RemoveObjFrom( OBJECTTYPE * pObj, UINT8 ubRemoveIndex )
 		// whose first bytes are its ammo state -- see UnitStatus())
 		for (ubLoop = ubRemoveIndex + 1; ubLoop < pObj->ubNumberOfObjects; ubLoop++)
 		{
-			SetUnitStatus(*pObj, ubLoop - 1, UnitStatus(*pObj, ubLoop));
+			CopyStackUnit(*pObj, ubLoop - 1, *pObj, ubLoop); // a magazine's rounds whole
 		}
 		// and set the upper value to 0
-		SetUnitStatus(*pObj, pObj->ubNumberOfObjects - 1, 0);
+		ClearStackUnit(*pObj, pObj->ubNumberOfObjects - 1);
 		// make the number of objects recorded match the array
 		pObj->ubNumberOfObjects--;
 	}
@@ -1181,7 +1242,7 @@ void GetObjFrom( OBJECTTYPE * pObj, UINT8 ubGetIndex, OBJECTTYPE * pDest )
 	else
 	{
 		pDest->usItem = pObj->usItem;
-		pDest->bStatus[0] = pObj->bStatus[ubGetIndex];
+		CopyStackUnit(*pDest, 0, *pObj, ubGetIndex); // a magazine's rounds whole
 		pDest->ubNumberOfObjects = 1;
 		RemoveObjFrom( pObj, ubGetIndex );
 	}
@@ -1224,13 +1285,13 @@ void StackObjs(OBJECTTYPE* pSourceObj, OBJECTTYPE* pTargetObj, UINT8 ubNumberToC
 	// copy over N status values
 	for (ubLoop = 0; ubLoop < ubNumberToCopy; ubLoop++)
 	{
-		pTargetObj->bStatus[ubLoop + pTargetObj->ubNumberOfObjects] = pSourceObj->bStatus[ubLoop ];
+		CopyStackUnit(*pTargetObj, ubLoop + pTargetObj->ubNumberOfObjects, *pSourceObj, ubLoop);
 	}
 
 	// now in the source object, move the rest down N places
 	for (ubLoop = ubNumberToCopy; ubLoop < pSourceObj->ubNumberOfObjects; ubLoop++)
 	{
-		pSourceObj->bStatus[ubLoop - ubNumberToCopy] = pSourceObj->bStatus[ubLoop];
+		CopyStackUnit(*pSourceObj, ubLoop - ubNumberToCopy, *pSourceObj, ubLoop);
 	}
 
 	pTargetObj->ubNumberOfObjects += ubNumberToCopy;
@@ -1266,7 +1327,7 @@ void SortItemStackByStatus(OBJECTTYPE* const o)
 	if (item->isKey() || o->ubNumberOfObjects < 2) return;
 
 	bool  const is_ammo  = item->isAmmo();
-	UINT8 const capacity = is_ammo ? (item->asAmmo()->capacity ? item->asAmmo()->capacity : 1) : 0;
+	int   const capacity = is_ammo ? (item->asAmmo()->capacity ? item->asAmmo()->capacity : 1) : 0;
 
 	auto quality = [&](UINT8 const idx) -> INT16
 	{
@@ -1287,9 +1348,7 @@ void SortItemStackByStatus(OBJECTTYPE* const o)
 			}
 			else
 			{
-				INT8 const tmp = UnitStatus(*o, j - 1);
-				SetUnitStatus(*o, j - 1, UnitStatus(*o, j));
-				SetUnitStatus(*o, j, tmp);
+				SwapStackUnits(*o, j - 1, *o, j);
 			}
 			--j;
 		}
@@ -1317,53 +1376,54 @@ void CleanUpStack(OBJECTTYPE* const o, OBJECTTYPE* const cursor_o)
 		return;
 	}
 
-	INT8 const max_points = item->isAmmo() ?
+	// a magazine's rounds go up to its capacity (two bytes,
+	// docs/large-magazines-plan.md), other points to 100
+	int const max_points = item->isAmmo() ?
 		item->asAmmo()->capacity : 100;
+
+	// move the points of src's unit i onto the units of dst below `below`;
+	// true when unit i is empty then
+	auto const pour = [&](OBJECTTYPE& src, INT8 const i, OBJECTTYPE& dst, INT8 const below)
+	{
+		int src_points = StackUnitPoints(src, i);
+		for (INT8 k = below - 1; k >= 0; --k)
+		{
+			int const dst_points = StackUnitPoints(dst, k);
+			if (dst_points >= max_points) continue;
+
+			int const points_to_move = std::min(max_points - dst_points, src_points);
+			SetStackUnitPoints(dst, k, dst_points + points_to_move);
+			src_points -= points_to_move;
+			if (src_points == 0) break;
+		}
+		SetStackUnitPoints(src, i, src_points);
+		return src_points == 0;
+	};
 
 	if (cursor_o && cursor_o->usItem == o->usItem)
 	{
 		for (INT8 i = (INT8)cursor_o->ubNumberOfObjects - 1; i >= 0; --i)
 		{
-			INT8& src_status = cursor_o->bStatus[i];
-			if (src_status <= 0) continue;
+			if (StackUnitPoints(*cursor_o, i) <= 0) continue;
 
 			// take the points here and distribute over the lower #d items
-			for (INT8 k = o->ubNumberOfObjects - 1; k >= 0; --k)
+			if (pour(*cursor_o, i, *o, o->ubNumberOfObjects))
 			{
-				INT8& dst_status = o->bStatus[k];
-				if (dst_status >= max_points) continue;
-
-				INT8 const points_to_move = std::min(max_points - dst_status, int(src_status));
-				dst_status += points_to_move;
-				src_status -= points_to_move;
-				if (src_status != 0) continue;
-
 				// done!
 				--cursor_o->ubNumberOfObjects;
-				break;
 			}
 		}
 	}
 
 	for (INT8 i = (INT8)o->ubNumberOfObjects - 1; i >= 0; --i)
 	{
-		INT8& src_status = o->bStatus[i];
-		if (src_status <= 0) continue;
+		if (StackUnitPoints(*o, i) <= 0) continue;
 
 		// take the points here and distribute over the lower #d items
-		for (INT8 k = i - 1; k >= 0; --k)
+		if (pour(*o, i, *o, i))
 		{
-			INT8& dst_status = o->bStatus[k];
-			if (dst_status >= max_points) continue;
-
-			INT8 const points_to_move = std::min(max_points - dst_status, int(src_status));
-			dst_status += points_to_move;
-			src_status -= points_to_move;
-			if (src_status != 0) continue;
-
 			// done!
 			--o->ubNumberOfObjects;
-			break;
 		}
 	}
 }
@@ -1371,8 +1431,6 @@ void CleanUpStack(OBJECTTYPE* const o, OBJECTTYPE* const cursor_o)
 
 BOOLEAN PlaceObjectAtObjectIndex( OBJECTTYPE * pSourceObj, OBJECTTYPE * pTargetObj, UINT8 ubIndex )
 {
-	INT8 bTemp;
-
 	if (pSourceObj->usItem != pTargetObj->usItem)
 	{
 		return( TRUE );
@@ -1387,10 +1445,8 @@ BOOLEAN PlaceObjectAtObjectIndex( OBJECTTYPE * pSourceObj, OBJECTTYPE * pTargetO
 	}
 	if (ubIndex < pTargetObj->ubNumberOfObjects)
 	{
-		// swap
-		bTemp = UnitStatus(*pSourceObj, 0);
-		SetUnitStatus(*pSourceObj, 0, UnitStatus(*pTargetObj, ubIndex));
-		SetUnitStatus(*pTargetObj, ubIndex, bTemp);
+		// swap (a magazine's rounds whole)
+		SwapStackUnits(*pSourceObj, 0, *pTargetObj, ubIndex);
 		return( TRUE );
 	}
 	else
@@ -1410,7 +1466,7 @@ BOOLEAN PlaceObjectAtObjectIndex( OBJECTTYPE * pSourceObj, OBJECTTYPE * pTargetO
 BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo )
 {
 	OBJECTTYPE OldAmmo;
-	UINT8   ubBulletsToMove;
+	UINT16  ubBulletsToMove; // up to MAX_MAGAZINE_ROUNDS (docs/large-magazines-plan.md)
 	BOOLEAN fSameAmmoType;
 	BOOLEAN fSameMagazineSize;
 	BOOLEAN fReloadingWithStack;
@@ -1696,7 +1752,7 @@ BOOLEAN EmptyWeaponMagazine( OBJECTTYPE * pWeapon, OBJECTTYPE *pAmmo )
 }
 
 
-INT8 FindAmmo(const SOLDIERTYPE* s, const CalibreModel * calibre, UINT8 const mag_size, INT8 const exclude_slot)
+INT8 FindAmmo(const SOLDIERTYPE* s, const CalibreModel * calibre, UINT16 const mag_size, INT8 const exclude_slot)
 {
 	for (INT8 slot = HANDPOS; slot != NUM_INV_SLOTS; ++slot)
 	{
@@ -2037,24 +2093,26 @@ bool AttachObject(SOLDIERTYPE* const s, OBJECTTYPE* const pTargetObj, OBJECTTYPE
 		{
 			// transfer points...
 			const ItemModel * tgt_item = GCM->getItem(target.usItem);
-			UINT8 const limit = tgt_item->getItemClass() == IC_AMMO ?
+			// a magazine's rounds (two bytes, docs/large-magazines-plan.md)
+			int const limit = tgt_item->getItemClass() == IC_AMMO ?
 						tgt_item->asAmmo()->capacity : 100;
 
 			// count down through # of attaching items and add to status of item in position 0
 			for (INT8 bLoop = attachment.ubNumberOfObjects - 1; bLoop >= 0; --bLoop)
 			{
-				INT8& targetStatus = target.bStatus[ubIndexInStack];
-				if (targetStatus + attachment.bStatus[bLoop] <= limit)
+				int const targetPoints     = StackUnitPoints(target, ubIndexInStack);
+				int const attachmentPoints = StackUnitPoints(attachment, bLoop);
+				if (targetPoints + attachmentPoints <= limit)
 				{ // Consume this one totally and continue
-					targetStatus += attachment.bStatus[bLoop];
+					SetStackUnitPoints(target, ubIndexInStack, targetPoints + attachmentPoints);
 					RemoveObjFrom(&attachment, bLoop);
 					// reset loop limit
 					bLoop = attachment.ubNumberOfObjects; // add 1 to counteract the -1 from the loop
 				}
 				else
 				{ // Add part of this one and then we're done
-					attachment.bStatus[bLoop] -= limit - targetStatus;
-					targetStatus               = limit;
+					SetStackUnitPoints(attachment, bLoop, attachmentPoints - (limit - targetPoints));
+					SetStackUnitPoints(target, ubIndexInStack, limit);
 					break;
 				}
 			}
@@ -2883,7 +2941,7 @@ UINT16 TotalPoints(const OBJECTTYPE* const pObj)
 
 	for (ubLoop = 0; ubLoop < pObj->ubNumberOfObjects; ubLoop++)
 	{
-		usPoints += pObj->bStatus[ubLoop];
+		usPoints += StackUnitPoints(*pObj, ubLoop); // a magazine's rounds, two bytes
 	}
 	return( usPoints );
 }
@@ -2943,7 +3001,7 @@ UINT16 DefaultMagazine(UINT16 const gun)
 }
 
 
-UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT8 const mag_size, UINT8 const ammo_type)
+UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT16 const mag_size, UINT8 const ammo_type)
 {
 	UINT16 default_mag = NOTHING;
 	const std::vector<const MagazineModel*>& magazines = GCM->getMagazines();
@@ -3202,10 +3260,10 @@ void CreateItems(UINT16 const usItem, INT8 const bStatus, UINT8 ubNumber, OBJECT
 	}
 	for (ubLoop = 1; ubLoop < ubNumber; ubLoop++)
 	{
-		// we reference status[0] here because the status value might actually be a
+		// we reference unit 0 here because the status value might actually be a
 		// # of rounds of ammo, in which case the value won't be the bStatus value
-		// passed in.
-		pObj->bStatus[ubLoop] = pObj->bStatus[0];
+		// passed in (two bytes, docs/large-magazines-plan.md)
+		CopyStackUnit(*pObj, ubLoop, *pObj, 0);
 	}
 	pObj->ubNumberOfObjects = ubNumber;
 }

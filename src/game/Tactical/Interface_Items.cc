@@ -8191,7 +8191,7 @@ void LoadItemCursorFromSavedGame(HWFILE const f)
 	// MAX_ATTACHMENTS) plus SoldierID + slot + active flag + 5 bytes of padding.
 	// 92 at OBJECTTYPE == 84; grown by the same +88 ExtractObject() itself grew
 	// by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE data[180];
+	BYTE data[280]; // +100: two-byte round counters (docs/large-magazines-plan.md)
 	f->read(data, sizeof(data));
 
 	BOOLEAN      active;
@@ -8223,7 +8223,7 @@ void SaveItemCursorToSavedGame(HWFILE const f)
 	// MAX_ATTACHMENTS) plus SoldierID + slot + active flag + 5 bytes of padding.
 	// 92 at OBJECTTYPE == 84; grown by the same +88 InjectObject() itself grew
 	// by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE  data[180];
+	BYTE  data[280]; // +100: two-byte round counters
 	DataWriter d{data};
 	InjectObject(d, &gItemPointer);
 	INJ_SOLDIER(d, gpItemPointerSoldier)

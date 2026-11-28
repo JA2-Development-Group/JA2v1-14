@@ -35,7 +35,10 @@ items:
       $ref: types/id.schema.yaml
     capacity:
       title: Capacity
-      $ref: types/uint16.schema.yaml
+      description: Rounds in the magazine, at most 10000 (docs/large-magazines-plan.md).
+      type: integer
+      minimum: 0
+      maximum: 10000
     ammoType:
       title: Ammo Type
       $ref: types/id.schema.yaml

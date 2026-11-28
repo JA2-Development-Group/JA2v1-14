@@ -132,7 +132,7 @@ struct WeaponModel : ItemModel
 	UINT8    ubBulletSpeed;    // bullet's travelling speed
 	UINT8    ubImpact;         // weapon's max damage impact (size & speed)
 	UINT8    ubDeadliness;     // comparative ratings of guns
-	UINT8    ubMagSize;
+	UINT16   ubMagSize;        // up to MAX_MAGAZINE_ROUNDS (docs/large-magazines-plan.md)
 	UINT16   usRange;
 	UINT16   usReloadDelay;
 	UINT8    ubAttackVolume;
@@ -166,7 +166,7 @@ struct Pistol : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -190,7 +190,7 @@ struct MPistol : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -216,7 +216,7 @@ struct SMG : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -239,7 +239,7 @@ struct SniperRifle : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -260,7 +260,7 @@ struct Rifle : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -283,7 +283,7 @@ struct AssaultRifle : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -308,7 +308,7 @@ struct Shotgun : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -333,7 +333,7 @@ struct LMG : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -451,7 +451,7 @@ struct MonsterSpit : WeaponModel
 		uint8_t Impact,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,

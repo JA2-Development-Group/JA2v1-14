@@ -135,7 +135,7 @@ struct DEALER_ITEM_HEADER
 
 	UINT8   ubTotalItems; // sum of all the items (all perfect ones + all special ones)
 	UINT8   ubPerfectItems; // non-special (perfect) items held by dealer
-	UINT8   ubStrayAmmo; // partially-depleted ammo mags are stored here as #bullets, and can be converted to full packs
+	UINT16  ubStrayAmmo; // partially-depleted ammo mags are stored here as #bullets, and can be converted to full packs (two bytes, docs/large-magazines-plan.md)
 
 	std::vector<DEALER_SPECIAL_ITEM> SpecialItem; // dynamic array of special items with this same item index
 

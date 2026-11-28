@@ -4432,7 +4432,7 @@ void SaveLeaveItemList(HWFILE const f)
 				// MAX_OBJECTS_PER_SLOT/MAX_ATTACHMENTS) + 4 skip bytes. 88 at
 				// OBJECTTYPE == 84; grown by the same +88 InjectObject() itself
 				// grew by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-				BYTE  data[176];
+				BYTE  data[276]; // +100: two-byte round counters (docs/large-magazines-plan.md)
 				DataWriter d{data};
 				InjectObject(d, &i->o);
 				INJ_SKIP(d, 4)
@@ -4482,7 +4482,7 @@ void LoadLeaveItemList(HWFILE const f)
 			// MAX_OBJECTS_PER_SLOT/MAX_ATTACHMENTS) + 4 skip bytes. 88 at
 			// OBJECTTYPE == 84; grown by the same +88 ExtractObject() itself
 			// grew by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-			BYTE  data[176];
+			BYTE  data[276]; // +100: two-byte round counters (docs/large-magazines-plan.md)
 			f->read(data, sizeof(data));
 
 			DataReader d{data};

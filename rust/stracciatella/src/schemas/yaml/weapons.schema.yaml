@@ -102,7 +102,10 @@ items:
           $ref: types/uint8.schema.yaml
         ubMagSize:
           title: Magazine size
-          $ref: types/uint8.schema.yaml
+          description: Rounds of the gun's own magazine, at most 10000 (docs/large-magazines-plan.md).
+          type: integer
+          minimum: 0
+          maximum: 10000
         ubAttackVolume:
           title: Attack volume
           $ref: types/uint8.schema.yaml
