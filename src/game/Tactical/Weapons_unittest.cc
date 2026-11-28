@@ -647,3 +647,31 @@ TEST(WeaponsTest, BurstOnlyGuns)
 
 	delete cm;
 }
+
+
+// docs/burst-modes.md: a burst has at most MAX_BURST_SHOTS (250) shots
+TEST(WeaponsTest, BurstLimit)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	WeaponModel* const m134 = const_cast<WeaponModel*>(cm->getWeaponByName("M134"));
+	auto o = OBJECTTYPE{};
+	o.usItem = m134->getItemIndex();
+
+	m134->ubShotsPerFullBurst = 250;
+	EXPECT_EQ(GunShotsPerBurst(o, WM_BURST_FULL), 250);
+	m134->ubShotsPerFullBurst = 255;
+	EXPECT_EQ(GunShotsPerBurst(o, WM_BURST_FULL), MAX_BURST_SHOTS);
+
+	// the counters of a 250-shot burst
+	auto s = SOLDIERTYPE{};
+	s.bDoBurst = MAX_BURST_SHOTS;
+	s.bBulletsLeft = MAX_BURST_SHOTS * NUM_BUCKSHOT_PELLETS;
+	EXPECT_EQ(s.bDoBurst, 250);
+	EXPECT_EQ(s.bBulletsLeft, 250 * NUM_BUCKSHOT_PELLETS);
+	EXPECT_EQ(std::size(s.sSpreadLocations), size_t{MAX_BURST_SHOTS});
+
+	delete cm;
+}

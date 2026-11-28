@@ -52,7 +52,11 @@ the label was missing.
 - The Burst Extender attachment has no effect for now. Burst length
   attachments (a later stage, e.g. Burst Extender Elite: +3 Short, +4 Long)
   never change Full.
-- The burst animation loop supports up to 100 shots
+- A burst has at most 250 shots (`MAX_BURST_SHOTS`, `Item_Types.h`; 100 until
+  2026-11-28): the spread locations of a soldier (`sSpreadLocations`) have 250
+  entries, the shot counter `bDoBurst` and the bullets in flight `bBulletsLeft`
+  two bytes, the length of a dual burst (`ubBurstLength`, both guns) two bytes;
+  save version 118. The burst animation loop repeats as long as the burst goes on
   (`ENABLE_EXTENDED_BURST_FIRE` in `Soldier_Control.h` must stay `true`).
 
 The old `ubShotsPerBurst` field is no longer used by the game data. If a

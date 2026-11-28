@@ -92,7 +92,7 @@ static BOOLEAN HandleUnjamAnimation(SOLDIERTYPE* pSoldier);
 
 
 // Shots of the burst in progress, taken when it started (EVENT_FireSoldierWeapon()).
-static UINT8 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
+static UINT16 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
 {
 	if (pSoldier->ubBurstLength == 0)
 	{

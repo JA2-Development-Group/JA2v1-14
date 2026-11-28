@@ -48,6 +48,10 @@ enum ItemCursor
 // (weapons.json "ubMagSize") can hold; checked at start
 // (docs/large-magazines-plan.md, L1).
 #define MAX_MAGAZINE_ROUNDS		10000
+// The most shots of one burst (GunShotsPerBurst): the spread locations of a
+// soldier (SOLDIERTYPE::sSpreadLocations) and the burst counters are sized for
+// it (docs/burst-modes.md)
+#define MAX_BURST_SHOTS		250
 // Money: one sector inventory slot, and one withdrawal from the player's
 // account (the item description box)
 #define MAX_MONEY_PER_SLOT		1000000

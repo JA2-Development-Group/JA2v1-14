@@ -46,7 +46,7 @@ The magazine's own size is already wide enough; what holds the rounds is not:
     `Auto_Resolve.cc`, `Strategic_Event_Handler.cc`, `Points.cc`, `Handle_Items.cc`,
     `Soldier_Ani.cc`, the AI (`AIUtils.cc`, `DecideAction.cc`, `CreatureDecideAction.cc`,
     `FindLocations.cc`, `Attacks.cc`).
-- A burst never fires more than 100 rounds (`GunShotsPerBurst`: the spread locations
+- A burst never fires more than 100 rounds (250 since 2026-11-28, docs/burst-modes.md) (`GunShotsPerBurst`: the spread locations
   `SOLDIERTYPE::sSpreadLocations` and the burst animation loop). A Full burst defaults to
   `ubMagSize`, so a 300-round belt would fire 100.
 - `bBulletsLeft` (`SOLDIERTYPE`, `INT8`) counts the rounds of the burst in flight, at
@@ -145,7 +145,7 @@ takes about 100 KB more in memory and in the save.
   of older saves.
 - Every reader of the counters (section 1): one-byte locals, parameters and casts to
   `UINT16`/`int`; `std::min` with matching types; `ANY_MAGSIZE`.
-- `ubShotsPerFullBurst` defaults to `min(ubMagSize, 100)` (L3 A); the "Up to N" line
+- `ubShotsPerFullBurst` defaults to `min(ubMagSize, 100)` (L3 A; 250 since 2026-11-28); the "Up to N" line
   shows that value.
 - Unit tests: a 300-round magazine object loads, saves and reloads with 300; reload
   into a gun moves all 300; merging two part-used belts; `FindAmmo` with any size;
@@ -166,7 +166,7 @@ takes about 100 KB more in memory and in the save.
 
 Widths with the game fonts (`tools/interface_preview/text_preview.py metrics`), today's
 longest text against the five-digit one. The bursts' "Up to N" and "...(N)" stay at most
-100 (L3), so the weapon boxes need nothing.
+100 (L3), so the weapon boxes need nothing. Since bursts may have 250 shots (2026-11-28) they still have three digits.
 
 | Place | Code | Font | Room now | Today | Five digits | Needs |
 |---|---|---|---|---|---|---|
@@ -186,5 +186,5 @@ longest text against the five-digit one. The bursts' "Up to N" and "...(N)" stay
 
 ## 5. Not part of this plan
 
-- Bursts above 100 rounds (L3 B).
+- Bursts above 100 rounds (L3 B) -- done later on its own: up to 250 (docs/burst-modes.md).
 - Ammo crates or loose rounds (a different item kind).

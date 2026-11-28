@@ -2181,15 +2181,15 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 			pSoldier->ubDualBurstLength[1] = static_cast<UINT8>(std::min<UINT16>(len.second, pSoldier->inv[SECONDHANDPOS].ubGunShotsLeft));
 			pSoldier->ubDualBurstShots[0]  = 0;
 			pSoldier->ubDualBurstShots[1]  = 0;
-			pSoldier->ubBurstLength = static_cast<UINT8>(pSoldier->ubDualBurstLength[0] + pSoldier->ubDualBurstLength[1]);
-			pSoldier->bBulletsLeft  = static_cast<INT8>(std::min(DualBurstBulletsLeft(*pSoldier), 127));
+			pSoldier->ubBurstLength = static_cast<UINT16>(pSoldier->ubDualBurstLength[0] + pSoldier->ubDualBurstLength[1]);
+			pSoldier->bBulletsLeft  = static_cast<INT16>(DualBurstBulletsLeft(*pSoldier));
 		}
 		else if (pSoldier->bDoBurst)
 		{
 			// Set the TOTAL number of bullets to be fired
 			// Can't shoot more bullets than we have in our magazine!
 			pSoldier->ubBurstLength = CalcBurstLength(*pSoldier, pSoldier->inv[ pSoldier->ubAttackingHand ]);
-			pSoldier->bBulletsLeft = static_cast<INT8>(std::min<UINT16>(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft));
+			pSoldier->bBulletsLeft = static_cast<INT16>(std::min<UINT16>(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft));
 		}
 		else if ( IsValidSecondHandShot( pSoldier ) )
 		{
@@ -8866,9 +8866,9 @@ void DropDualBurstHand(SOLDIERTYPE& s, UINT8 const inv_pos)
 	int const before = DualBurstBulletsLeft(s);
 	UINT8 const cut = static_cast<UINT8>(s.ubDualBurstLength[h] - std::min(s.ubDualBurstLength[h], s.ubDualBurstShots[h]));
 	s.ubDualBurstLength[h] -= cut;
-	s.ubBurstLength = static_cast<UINT8>(s.ubBurstLength - std::min(s.ubBurstLength, cut));
+	s.ubBurstLength = static_cast<UINT16>(s.ubBurstLength - std::min<UINT16>(s.ubBurstLength, cut));
 	int const dropped = before - DualBurstBulletsLeft(s);
-	s.bBulletsLeft = static_cast<INT8>(std::max(s.bBulletsLeft - dropped, 0));
+	s.bBulletsLeft = static_cast<INT16>(std::max(s.bBulletsLeft - dropped, 0));
 }
 
 

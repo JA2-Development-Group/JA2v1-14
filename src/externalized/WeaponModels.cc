@@ -127,9 +127,9 @@ void WeaponModel::deserializeBurstModes(JsonObject const& obj)
 	};
 	ubShotsPerShortBurst = readShots("ubShotsPerShortBurst", 3);
 	ubShotsPerLongBurst  = readShots("ubShotsPerLongBurst",  6);
-	// a burst is at most 100 rounds (GunShotsPerBurst), a larger magazine's
-	// Full burst too (docs/large-magazines-plan.md, L3)
-	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  std::min<int>(ubMagSize, 100));
+	// a burst is at most MAX_BURST_SHOTS rounds (GunShotsPerBurst), a larger
+	// magazine's Full burst too (docs/large-magazines-plan.md, L3)
+	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  std::min<int>(ubMagSize, MAX_BURST_SHOTS));
 
 	// The AP cost of the whole burst, see CalcAPsToBurst().
 	// null or missing = 0 = ubAPCostPerSingleShot + 4.

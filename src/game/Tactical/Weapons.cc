@@ -260,7 +260,7 @@ UINT8 GunShotsPerBurst(OBJECTTYPE const& o, WeaponModes const mode)
 		shots = static_cast<UINT8>(std::clamp(int{shots} + bonus, 1, 255));
 	}
 	// a burst is at most as long as the spread locations of a soldier (SOLDIERTYPE::sSpreadLocations)
-	return std::min<UINT8>(shots, 100);
+	return std::min<UINT8>(shots, MAX_BURST_SHOTS);
 }
 
 
@@ -744,7 +744,7 @@ FireWeaponResult FireWeapon(SOLDIERTYPE * const pSoldier, GridNo const sTargetGr
 			// See ENABLE_EXTENDED_BURST_FIRE (Soldier_Control.h): restores the
 			// original 6-shot spread cap when deactivated, without shrinking
 			// sSpreadLocations back down.
-			if ( pSoldier->fDoSpread > ( ENABLE_EXTENDED_BURST_FIRE ? 100 : 6 ) )
+			if ( pSoldier->fDoSpread > ( ENABLE_EXTENDED_BURST_FIRE ? MAX_BURST_SHOTS : 6 ) )
 			{
 				pSoldier->fDoSpread = FALSE;
 			}
