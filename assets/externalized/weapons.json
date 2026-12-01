@@ -9,7 +9,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -38,7 +38,7 @@
                 "subImageIndex": 1
             },
             "big": {
-                "path": "bigitems/gun01.sti"
+                "path": "bigitems/gun01.png"
             }
         },
         "ubWeight": 6,
@@ -82,7 +82,7 @@
                 "subImageIndex": 2
             },
             "big": {
-                "path": "bigitems/gun02.sti"
+                "path": "bigitems/gun02.png"
             }
         },
         "ubWeight": 7,
@@ -133,7 +133,7 @@
                 "subImageIndex": 3
             },
             "big": {
-                "path": "bigitems/gun03.sti"
+                "path": "bigitems/gun03.png"
             }
         },
         "ubWeight": 10,
@@ -177,7 +177,7 @@
                 "subImageIndex": 4
             },
             "big": {
-                "path": "bigitems/gun04.sti"
+                "path": "bigitems/gun04.png"
             }
         },
         "ubWeight": 12,
@@ -228,7 +228,7 @@
                 "subImageIndex": 5
             },
             "big": {
-                "path": "bigitems/gun05.sti"
+                "path": "bigitems/gun05.png"
             }
         },
         "ubWeight": 7,
@@ -272,7 +272,7 @@
                 "subImageIndex": 6
             },
             "big": {
-                "path": "bigitems/gun06.sti"
+                "path": "bigitems/gun06.png"
             }
         },
         "ubWeight": 10,
@@ -316,7 +316,7 @@
                 "subImageIndex": 7
             },
             "big": {
-                "path": "bigitems/gun07.sti"
+                "path": "bigitems/gun07.png"
             }
         },
         "ubWeight": 17,
@@ -360,7 +360,7 @@
                 "subImageIndex": 8
             },
             "big": {
-                "path": "bigitems/gun08.sti"
+                "path": "bigitems/gun08.png"
             }
         },
         "ubWeight": 11,
@@ -404,7 +404,7 @@
                 "subImageIndex": 9
             },
             "big": {
-                "path": "bigitems/gun09.sti"
+                "path": "bigitems/gun09.png"
             }
         },
         "ubWeight": 20,
@@ -455,7 +455,7 @@
                 "subImageIndex": 10
             },
             "big": {
-                "path": "bigitems/gun10.sti"
+                "path": "bigitems/gun10.png"
             }
         },
         "ubWeight": 28,
@@ -506,7 +506,7 @@
                 "subImageIndex": 11
             },
             "big": {
-                "path": "bigitems/gun11.sti"
+                "path": "bigitems/gun11.png"
             }
         },
         "ubWeight": 45,
@@ -558,7 +558,7 @@
                 "subImageIndex": 12
             },
             "big": {
-                "path": "bigitems/gun12.sti"
+                "path": "bigitems/gun12.png"
             }
         },
         "ubWeight": 24,
@@ -610,7 +610,7 @@
                 "subImageIndex": 13
             },
             "big": {
-                "path": "bigitems/gun13.sti"
+                "path": "bigitems/gun13.png"
             }
         },
         "ubWeight": 30,
@@ -662,7 +662,7 @@
                 "subImageIndex": 14
             },
             "big": {
-                "path": "bigitems/gun14.sti"
+                "path": "bigitems/gun14.png"
             }
         },
         "ubWeight": 27,
@@ -714,7 +714,7 @@
                 "subImageIndex": 15
             },
             "big": {
-                "path": "bigitems/gun15.sti"
+                "path": "bigitems/gun15.png"
             }
         },
         "ubWeight": 25,
@@ -765,7 +765,7 @@
                 "subImageIndex": 16
             },
             "big": {
-                "path": "bigitems/gun16.sti"
+                "path": "bigitems/gun16.png"
             }
         },
         "ubWeight": 19,
@@ -817,15 +817,15 @@
                 "subImageIndex": 17
             },
             "big": {
-                "path": "bigitems/gun17.sti"
+                "path": "bigitems/gun17.png"
             }
         },
         "ubWeight": 39,
         "ubPerPocket": 0,
         "usPrice": 1870,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "enemyUseUnlockAtProgress": 45,
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 45,
         "ubCoolness": 5,
         "bReliability": 2,
         "bRepairEase": -1,
@@ -862,21 +862,21 @@
                 "subImageIndex": 18
             },
             "big": {
-                "path": "bigitems/gun18.sti"
+                "path": "bigitems/gun18.png"
             }
         },
         "ubWeight": 37,
         "ubPerPocket": 0,
         "usPrice": 8450,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "ubCoolness": 8,
         "bReliability": 0,
         "bRepairEase": 1,
         "rateOfFire": 20,
         "calibre": "AMMO762_54",
-        "ubReadyTime": 5,
+        "ubReadyTime": 4,
         "ubAPCostPerSingleShot": 8,
         "ubBulletSpeed": 10,
         "ubImpact": 39,
@@ -907,21 +907,21 @@
                 "subImageIndex": 19
             },
             "big": {
-                "path": "bigitems/gun19.sti"
+                "path": "bigitems/gun19.png"
             }
         },
         "ubWeight": 55,
         "ubPerPocket": 0,
         "usPrice": 8830,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "ubCoolness": 7,
         "bReliability": 0,
         "bRepairEase": 2,
         "rateOfFire": 20,
         "calibre": "AMMO762N",
-        "ubReadyTime": 5,
+        "ubReadyTime": 4,
         "ubAPCostPerSingleShot": 8,
         "ubBulletSpeed": 10,
         "ubImpact": 38,
@@ -952,7 +952,7 @@
                 "subImageIndex": 20
             },
             "big": {
-                "path": "bigitems/gun20.sti"
+                "path": "bigitems/gun20.png"
             }
         },
         "ubWeight": 36,
@@ -1004,7 +1004,7 @@
                 "subImageIndex": 21
             },
             "big": {
-                "path": "bigitems/gun21.sti"
+                "path": "bigitems/gun21.png"
             }
         },
         "ubWeight": 41,
@@ -1056,16 +1056,16 @@
                 "subImageIndex": 22
             },
             "big": {
-                "path": "bigitems/gun22.sti"
+                "path": "bigitems/gun22.png"
             }
         },
         "ubWeight": 30,
         "ubPerPocket": 0,
         "usPrice": 1720,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
+        "ubCoolness": 4,
         "bReliability": 2,
         "bRepairEase": 1,
         "rateOfFire": 750,
@@ -1101,7 +1101,7 @@
                 "subImageIndex": 23
             },
             "big": {
-                "path": "bigitems/gun23.sti"
+                "path": "bigitems/gun23.png"
             }
         },
         "ubWeight": 33,
@@ -1153,7 +1153,7 @@
                 "subImageIndex": 24
             },
             "big": {
-                "path": "bigitems/gun24.sti"
+                "path": "bigitems/gun24.png"
             }
         },
         "ubWeight": 38,
@@ -1205,7 +1205,7 @@
                 "subImageIndex": 25
             },
             "big": {
-                "path": "bigitems/gun25.sti"
+                "path": "bigitems/gun25.png"
             }
         },
         "ubWeight": 31,
@@ -1257,7 +1257,7 @@
                 "subImageIndex": 26
             },
             "big": {
-                "path": "bigitems/gun26.sti"
+                "path": "bigitems/gun26.png"
             }
         },
         "ubWeight": 31,
@@ -1309,7 +1309,7 @@
                 "subImageIndex": 27
             },
             "big": {
-                "path": "bigitems/gun27.sti"
+                "path": "bigitems/gun27.png"
             }
         },
         "ubWeight": 44,
@@ -1361,7 +1361,7 @@
                 "subImageIndex": 28
             },
             "big": {
-                "path": "bigitems/gun28.sti"
+                "path": "bigitems/gun28.png"
             }
         },
         "ubWeight": 45,
@@ -1413,7 +1413,7 @@
                 "subImageIndex": 29
             },
             "big": {
-                "path": "bigitems/gun29.sti"
+                "path": "bigitems/gun29.png"
             }
         },
         "ubWeight": 45,
@@ -1465,7 +1465,7 @@
                 "subImageIndex": 30
             },
             "big": {
-                "path": "bigitems/gun30.sti"
+                "path": "bigitems/gun30.png"
             }
         },
         "ubWeight": 36,
@@ -1517,7 +1517,7 @@
                 "subImageIndex": 31
             },
             "big": {
-                "path": "bigitems/gun31.sti"
+                "path": "bigitems/gun31.png"
             }
         },
         "ubWeight": 34,
@@ -1563,7 +1563,7 @@
                 "subImageIndex": 32
             },
             "big": {
-                "path": "bigitems/gun32.sti"
+                "path": "bigitems/gun32.png"
             }
         },
         "ubWeight": 39,
@@ -1609,7 +1609,7 @@
                 "subImageIndex": 33
             },
             "big": {
-                "path": "bigitems/gun33.sti"
+                "path": "bigitems/gun33.png"
             }
         },
         "ubWeight": 37,
@@ -1661,16 +1661,16 @@
                 "subImageIndex": 34
             },
             "big": {
-                "path": "bigitems/gun34.sti"
+                "path": "bigitems/gun34.png"
             }
         },
         "ubWeight": 71,
         "ubPerPocket": 0,
         "usPrice": 5350,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 75,
+        "enemyDropUnlockAtProgress": 75,
+        "shopStockUnlockAtProgress": 75,
+        "ubCoolness": 7,
         "bReliability": 2,
         "bRepairEase": -2,
         "rateOfFire": 750,
@@ -1679,8 +1679,8 @@
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 100,
@@ -1714,25 +1714,26 @@
                 "subImageIndex": 35
             },
             "big": {
-                "path": "bigitems/gun35.sti"
+                "path": "bigitems/gun35.png"
             }
         },
         "ubWeight": 48,
         "ubPerPocket": 0,
         "usPrice": 5650,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "ubCoolness": 8,
         "bReliability": -1,
         "bRepairEase": -2,
         "rateOfFire": 800,
         "calibre": "AMMO545",
         "ubReadyTime": 4,
+		"singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 45,
@@ -1766,16 +1767,16 @@
                 "subImageIndex": 36
             },
             "big": {
-                "path": "bigitems/gun36.sti"
+                "path": "bigitems/gun36.png"
             }
         },
         "ubWeight": 93,
         "ubPerPocket": 0,
         "usPrice": 6960,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "ubCoolness": 9,
         "bReliability": 1,
         "bRepairEase": -1,
         "rateOfFire": 800,
@@ -1784,8 +1785,8 @@
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 100,
@@ -1819,24 +1820,27 @@
                 "subImageIndex": 79
             },
             "big": {
-                "path": "bigitems/p1item79.sti"
+                "path": "bigitems/p1item79.png"
             }
         },
         "ubWeight": 9,
-        "ubPerPocket": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 100,
-        "enemyUseUnlockAtProgress": 20,
-        "enemyDropUnlockAtProgress": 20,
-        "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
-        "bReliability": 2,
-        "bRepairEase": 2,
+        "enemyUseUnlockAtProgress": 5,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 5,
+        "ubCoolness": 1,
+        "bReliability": 0,
+        "bRepairEase": 0,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 7,
-        "ubImpact": 18,
+        "ubAPCostPerSingleShot": 3,
+        "ubImpact": 20,
         "ubDeadliness": 5,
         "usRange": 40,
-        "ubAttackVolume": 2,
+        "ubAttackVolume": 0,
+		"ubHitVolume": 1,
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,
@@ -1858,24 +1862,27 @@
                 "subImageIndex": 53
             },
             "big": {
-                "path": "bigitems/p1item53.sti"
+                "path": "bigitems/p1item53.png"
             }
         },
         "ubWeight": 1,
-        "ubPerPocket": 4,
-        "usPrice": 50,
-        "enemyUseUnlockAtProgress": 30,
-        "enemyDropUnlockAtProgress": 30,
-        "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 25,
+        "enemyUseUnlockAtProgress": 10,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
+        "ubCoolness": 1,
         "bReliability": -1,
         "bRepairEase": -1,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 7,
+        "ubAPCostPerSingleShot": 5,
         "ubImpact": 15,
         "ubDeadliness": 4,
         "usRange": 150,
-        "ubAttackVolume": 2,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 1,
         "sound": "sounds/weapons/knife throw swoosh.wav",
         "bDamageable": true,
         "bRepairable": true,
@@ -1971,7 +1978,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 77,
@@ -2044,7 +2051,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2079,7 +2086,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2114,7 +2121,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2149,7 +2156,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2184,7 +2191,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2219,7 +2226,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2258,23 +2265,26 @@
                 "subImageIndex": 102
             },
             "big": {
-                "path": "bigitems/p1item102.sti"
+                "path": "bigitems/p1item102.png"
             }
         },
         "ubWeight": 1,
-        "ubPerPocket": 4,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 20,
-        "enemyUseUnlockAtProgress": 20,
-        "enemyDropUnlockAtProgress": 20,
-        "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
+        "enemyUseUnlockAtProgress": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "ubCoolness": 1,
         "bReliability": 0,
         "bRepairEase": 0,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 5,
-        "ubImpact": 12,
+        "ubAPCostPerSingleShot": 2,
+        "ubImpact": 15,
         "ubDeadliness": 1,
         "ubAttackVolume": 0,
+		"ubHitVolume": 1,
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,
@@ -2382,7 +2392,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2417,7 +2427,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2452,24 +2462,25 @@
                 "subImageIndex": 41
             },
             "big": {
-                "path": "bigitems/gun41.sti"
+                "path": "bigitems/gun41.png"
             }
         },
         "ubWeight": 13,
         "ubPerPocket": 0,
-        "usPrice": 200,
-        "enemyUseUnlockAtProgress": 30,
-        "enemyDropUnlockAtProgress": 30,
-        "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
+        "usPrice": 50,
+        "enemyUseUnlockAtProgress": 15,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 15,
+        "ubCoolness": 1,
         "bReliability": 0,
         "bRepairEase": 3,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 9,
-        "ubImpact": 24,
+        "ubAPCostPerSingleShot": 5,
+        "ubImpact": 30,
         "ubDeadliness": 6,
         "usRange": 40,
-        "ubAttackVolume": 2,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 2,
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,
@@ -2538,7 +2549,7 @@
                 "subImageIndex": 40
             },
             "big": {
-                "path": "bigitems/gun40.sti"
+                "path": "bigitems/gun40.png"
             }
         },
         "ubWeight": 13,
@@ -2584,7 +2595,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2623,7 +2634,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2662,7 +2673,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2738,24 +2749,25 @@
                 "subImageIndex": 46
             },
             "big": {
-                "path": "bigitems/gun46.sti"
+                "path": "bigitems/gun46.png"
             }
         },
         "ubWeight": 12,
-        "ubPerPocket": 1,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "ubPerPocket": 0,
+        "usPrice": 470,
+		"enemyUseUnlockAtProgress": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "ubCoolness": 1,
         "bReliability": 0,
         "bRepairEase": 3,
         "rateOfFire": 1,
         "calibre": "AMMODART",
         "ubReadyTime": 1,
-        "ubAPCostPerSingleShot": 6,
-        "ubBulletSpeed": 25,
+        "ubAPCostPerSingleShot": 1,
+        "ubBulletSpeed": 50,
         "ubImpact": 2,
-        "ubDeadliness": 10,
+        "ubDeadliness": 2,
         "ubMagSize": 1,
         "usRange": 200,
         "ubAttackVolume": 0,
@@ -2781,23 +2793,27 @@
                 "subImageIndex": 95
             },
             "big": {
-                "path": "bigitems/p1item95.sti"
+                "path": "bigitems/p1item95.png"
             }
         },
         "ubWeight": 1,
-        "ubPerPocket": 4,
-        "usPrice": 50,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 25,
+		"enemyUseUnlockAtProgress": 10,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
+        "ubCoolness": 1,
         "bReliability": 0,
-        "bRepairEase": 4,
+        "bRepairEase": 0,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 7,
+        "ubAPCostPerSingleShot": 5,
         "ubImpact": 15,
-        "ubDeadliness": 3,
+        "ubDeadliness": 4,
         "usRange": 150,
-        "ubAttackVolume": 2,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 1,
         "sound": "sounds/weapons/knife throw swoosh.wav",
         "bDamageable": true,
         "bRepairable": true,
@@ -2869,11 +2885,13 @@
                 "subImageIndex": 85
             },
             "big": {
-                "path": "bigitems/p1item85.sti"
+                "path": "bigitems/p1item85.png"
             }
         },
         "ubWeight": 30,
-        "ubPerPocket": 0,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 2,
+        "ubSmallPerPocket": 0,
         "usPrice": 40,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 10,
@@ -2881,10 +2899,11 @@
         "bReliability": 0,
         "bRepairEase": -4,
         "rateOfFire": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 5,
         "ubImpact": 25,
         "ubDeadliness": 4,
-        "ubAttackVolume": 0,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 2,
         "bDamageable": true,
         "bMetal": true,
         "tileGraphic": {
@@ -2955,7 +2974,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -2989,7 +3008,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -3023,7 +3042,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -3057,7 +3076,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -3091,7 +3110,7 @@
                 "subImageIndex": 0
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun00.png"
             }
         },
         "ubWeight": 0,
@@ -3125,7 +3144,7 @@
                 "subImageIndex": 27
             },
             "big": {
-                "path": "bigitems/gun27.sti"
+                "path": "bigitems/gun27.png"
             }
         },
         "ubWeight": 29,
@@ -4387,10 +4406,10 @@
         "ubWeight": 65,
         "ubPerPocket": 0,
         "usPrice": 4500,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "ubCoolness": 9,
         "bReliability": 2,
         "bRepairEase": -4,
         "rateOfFire": 21,
@@ -5235,10 +5254,10 @@
         "ubWeight": 32,
         "ubPerPocket": 0,
         "usPrice": 1950,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 45,
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 45,
+        "ubCoolness": 4,
         "bReliability": 2,
         "bRepairEase": -1,
         "rateOfFire": 750,
@@ -5335,15 +5354,15 @@
         "ubWeight": 42,
         "ubPerPocket": 0,
         "usPrice": 5540,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
+        "ubCoolness": 6,
         "bReliability": 0,
         "bRepairEase": -2,
         "rateOfFire": 20,
         "calibre": "AMMO762_54",
-        "ubReadyTime": 5,
+        "ubReadyTime": 4,
         "ubAPCostPerSingleShot": 8,
         "ubBulletSpeed": 10,
         "ubImpact": 38,
@@ -5380,15 +5399,15 @@
         "ubWeight": 77,
         "ubPerPocket": 0,
         "usPrice": 8610,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "ubCoolness": 7,
         "bReliability": 0,
         "bRepairEase": -2,
         "rateOfFire": 20,
         "calibre": "AMMO762N",
-        "ubReadyTime": 5,
+        "ubReadyTime": 4,
         "ubAPCostPerSingleShot": 8,
         "ubBulletSpeed": 10,
         "ubImpact": 38,
@@ -5425,15 +5444,15 @@
         "ubWeight": 64,
         "ubPerPocket": 0,
         "usPrice": 6030,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 65,
+        "enemyDropUnlockAtProgress": 65,
+        "shopStockUnlockAtProgress": 65,
+        "ubCoolness": 6,
         "bReliability": 2,
         "bRepairEase": -2,
         "rateOfFire": 20,
         "calibre": "AMMO762N",
-        "ubReadyTime": 5,
+        "ubReadyTime": 4,
         "ubAPCostPerSingleShot": 8,
         "ubBulletSpeed": 10,
         "ubImpact": 38,
@@ -5470,16 +5489,16 @@
         "ubWeight": 140,
         "ubPerPocket": 0,
         "usPrice": 14670,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "ubCoolness": 9,
         "bReliability": 2,
         "bRepairEase": -1,
         "rateOfFire": 20,
         "calibre": "AMMO127_99",
         "ubReadyTime": 5,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubBulletSpeed": 10,
         "ubImpact": 50,
         "ubDeadliness": 74,
@@ -5515,16 +5534,16 @@
         "ubWeight": 130,
         "ubPerPocket": 0,
         "usPrice": 9730,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "enemyUseUnlockAtProgress": 100,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
         "ubCoolness": 5,
         "bReliability": 0,
         "bRepairEase": -4,
         "rateOfFire": 20,
         "calibre": "AMMO127_108",
         "ubReadyTime": 5,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 12,
         "ubBulletSpeed": 10,
         "ubImpact": 54,
         "ubDeadliness": 77,
@@ -5562,16 +5581,16 @@
                 "subImageIndex": 1001
             },
             "big": {
-                "path": "bigitems/gun2001.sti"
+                "path": "bigitems/gun2001.png"
             }
         },
         "ubWeight": 48,
         "ubPerPocket": 0,
         "usPrice": 6150,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "ubCoolness": 8,
         "bReliability": 1,
         "bRepairEase": -1,
         "rateOfFire": 800,
@@ -5580,8 +5599,8 @@
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 75,
@@ -5615,26 +5634,26 @@
                 "subImageIndex": 1002
             },
             "big": {
-                "path": "bigitems/gun2002.sti"
+                "path": "bigitems/gun2002.png"
             }
         },
         "ubWeight": 75,
         "ubPerPocket": 0,
         "usPrice": 8200,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "ubCoolness": 9,
         "bReliability": 0,
         "bRepairEase": -2,
         "rateOfFire": 800,
         "calibre": "AMMO762_54",
-        "ubReadyTime": 4,
+        "ubReadyTime": 5,
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 100,
@@ -5668,16 +5687,16 @@
                 "subImageIndex": 1003
             },
             "big": {
-                "path": "bigitems/gun2003.sti"
+                "path": "bigitems/gun2003.png"
             }
         },
         "ubWeight": 35,
         "ubPerPocket": 0,
         "usPrice": 4080,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "ubCoolness": 4,
         "bReliability": 3,
         "bRepairEase": -1,
         "rateOfFire": 800,
@@ -5686,8 +5705,8 @@
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 100,
@@ -5721,26 +5740,26 @@
                 "subImageIndex": 1004
             },
             "big": {
-                "path": "bigitems/gun2004.sti"
+                "path": "bigitems/gun2004.png"
             }
         },
         "ubWeight": 95,
         "ubPerPocket": 0,
         "usPrice": 7950,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "ubCoolness": 9,
         "bReliability": 2,
         "bRepairEase": -3,
         "rateOfFire": 800,
         "calibre": "AMMO762N",
-        "ubReadyTime": 4,
+        "ubReadyTime": 5,
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
         "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 22,
         "ubShotsPerShortBurst": 10,
         "ubShotsPerLongBurst": 20,
         "ubShotsPerFullBurst": 100,
@@ -5774,34 +5793,34 @@
                 "subImageIndex": 1005
             },
             "big": {
-                "path": "bigitems/gun2005.sti"
+                "path": "bigitems/gun2005.png"
             }
         },
         "ubWeight": 200,
         "ubPerPocket": 0,
         "usPrice": 25000,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
+        "enemyUseUnlockAtProgress": 100,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
+        "ubCoolness": 10,
         "bReliability": 5,
         "bRepairEase": -5,
         "rateOfFire": 800,
         "calibre": "AMMO762N",
-        "ubReadyTime": 4,
+        "ubReadyTime": 2,
         "singleShot": false,
         "ubAPCostPerSingleShot": 8,
-        "ubAPCostPerShortBurst": 10,
-        "ubAPCostPerLongBurst": 12,
-        "ubAPCostPerFullBurst": 20,
-        "ubShotsPerShortBurst": 10,
-        "ubShotsPerLongBurst": 20,
-        "ubShotsPerFullBurst": 100,
+        "ubAPCostPerShortBurst": 12,
+        "ubAPCostPerLongBurst": 16,
+        "ubAPCostPerFullBurst": 24,
+        "ubShotsPerShortBurst": 50,
+        "ubShotsPerLongBurst": 100,
+        "ubShotsPerFullBurst": 250,
         "ubBurstPenalty": 50,
         "ubBulletSpeed": 20,
         "ubImpact": 36,
         "ubDeadliness": 90,
-        "ubMagSize": 100,
+        "ubMagSize": 1000,
         "usRange": 600,
         "ubAttackVolume": 90,
         "ubHitVolume": 9,
@@ -5816,8 +5835,371 @@
             "type": "NEW_GUNS",
             "subIndex": 1005
         }
-    }
+    },
+	
+	
+	
+	
+	
+	// HEAVY WEAPONS: 2201 - 2400
+	
+	
+	
+	
+	
+	
+	// KNIFES: 2401 - 2500
+	
+	
+	{
+        "itemIndex": 2401,
+        "internalName": "SAMGARVER_KNIFE",
+        "internalType": "BLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1401
+            },
+            "big": {
+                "path": "bigitems/gun2401.png"
+            }
+        },
+        "ubWeight": 9,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 350,
+        "enemyUseUnlockAtProgress": 20,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "ubCoolness": 2,
+        "bReliability": 1,
+        "bRepairEase": 1,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 3,
+        "ubImpact": 25,
+        "ubDeadliness": 7,
+        "usRange": 40,
+        "ubAttackVolume": 0,
+		"ubHitVolume": 1,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1401
+        }
+    },
+	{
+        "itemIndex": 2402,
+        "internalName": "RAMBO_KNIFE",
+        "internalType": "BLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1402
+            },
+            "big": {
+                "path": "bigitems/gun2402.png"
+            }
+        },
+        "ubWeight": 11,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyUseUnlockAtProgress": 30,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
+        "ubCoolness": 3,
+        "bReliability": 2,
+        "bRepairEase": 0,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 3,
+        "ubImpact": 30,
+        "ubDeadliness": 8,
+        "usRange": 40,
+        "ubAttackVolume": 0,
+		"ubHitVolume": 1,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1402
+        }
+    },
+	{
+        "itemIndex": 2403,
+        "internalName": "COMBAT_MACHETE",
+        "internalType": "BLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1403
+            },
+            "big": {
+                "path": "bigitems/gun2403.png"
+            }
+        },
+        "ubWeight": 12,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 100,
+        "enemyUseUnlockAtProgress": 25,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 25,
+        "ubCoolness": 2,
+        "bReliability": 0,
+        "bRepairEase": 3,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 5,
+        "ubImpact": 35,
+        "ubDeadliness": 8,
+        "usRange": 40,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1403
+        }
+    },
+	{
+        "itemIndex": 2404,
+        "internalName": "AXE",
+        "internalType": "BLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1404
+            },
+            "big": {
+                "path": "bigitems/gun2404.png"
+            }
+        },
+        "ubWeight": 18,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 50,
+        "enemyUseUnlockAtProgress": 10,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
+        "ubCoolness": 1,
+        "bReliability": 1,
+        "bRepairEase": 1,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 6,
+        "ubImpact": 40,
+        "ubDeadliness": 8,
+        "usRange": 40,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 3,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1404
+        }
+    },
+	
+	
+	
+	
+	
+	// THROWING KNIFES: 2501 - 2600
 
+
+	{
+        "itemIndex": 2501,
+        "internalName": "COMBAT_THROWING_KNIFE",
+        "internalType": "THROWINGBLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1501
+            },
+            "big": {
+                "path": "bigitems/gun2501.png"
+            }
+        },
+        "ubWeight": 1,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 30,
+        "enemyUseUnlockAtProgress": 20,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "ubCoolness": 2,
+        "bReliability": 1,
+        "bRepairEase": -1,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 5,
+        "ubImpact": 20,
+        "ubDeadliness": 6,
+        "usRange": 160,
+        "ubAttackVolume": 1,
+		"ubHitVolume": 1,
+        "sound": "sounds/weapons/knife throw swoosh.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1501
+        }
+    },
+	{
+        "itemIndex": 2502,
+        "internalName": "BLOODY_COMBAT_THROWING_KNIFE",
+        "internalType": "THROWINGBLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1502
+            },
+            "big": {
+                "path": "bigitems/gun2502.png"
+            }
+        },
+        "ubWeight": 1,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 30,
+		"enemyUseUnlockAtProgress": 20,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "ubCoolness": 2,
+        "bReliability": 2,
+        "bRepairEase": -1,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 5,
+        "ubImpact": 20,
+        "ubDeadliness": 6,
+        "usRange": 160,
+        "ubAttackVolume": 2,
+		"ubHitVolume": 1,
+        "sound": "sounds/weapons/knife throw swoosh.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1502
+        }
+    },
+	{
+        "itemIndex": 2503,
+        "internalName": "THROWING_AXE",
+        "internalType": "THROWINGBLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1503
+            },
+            "big": {
+                "path": "bigitems/gun2503.png"
+            }
+        },
+        "ubWeight": 3,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 75,
+        "enemyUseUnlockAtProgress": 30,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
+        "ubCoolness": 4,
+        "bReliability": 2,
+        "bRepairEase": -2,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 6,
+        "ubImpact": 30,
+        "ubDeadliness": 10,
+        "usRange": 180,
+        "ubAttackVolume": 2,
+		"ubHitVolume": 2,
+        "sound": "sounds/weapons/knife throw swoosh.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1503
+        }
+    },
+	{
+        "itemIndex": 2504,
+        "internalName": "BLOODY_THROWING_AXE",
+        "internalType": "THROWINGBLADE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1504
+            },
+            "big": {
+                "path": "bigitems/gun2504.png"
+            }
+        },
+        "ubWeight": 3,
+		"ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 75,
+        "enemyUseUnlockAtProgress": 30,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
+        "ubCoolness": 4,
+        "bReliability": 3,
+        "bRepairEase": -2,
+        "rateOfFire": 0,
+        "ubAPCostPerSingleShot": 6,
+        "ubImpact": 30,
+        "ubDeadliness": 10,
+        "usRange": 180,
+        "ubAttackVolume": 2,
+		"ubHitVolume": 2,
+        "sound": "sounds/weapons/knife throw swoosh.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1504
+        }
+    }
 	
 	
 	

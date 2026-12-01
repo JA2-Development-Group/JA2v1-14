@@ -3046,6 +3046,99 @@
 
 
 
+	// HEAVY WEAPONS: 2201 - 2400
+
+
+
+
+
+
+	// KNIFES: 2401 - 2500
+	
+	
+	// 2401
+    {
+        "internalName": "SAMGARVER_KNIFE",
+        "shortName": "Garver Knife",
+        "name": "Sam Garver Combat Knife",
+        "description": "This limited edition Sam Garver combat knife is authenticated with a serial number and signed by Sam himself. Its galvanized steel blade and gator-skin handle have made it a highly sought-after collectable.",
+        "bobbyRayName": "Sam Garver Combat Knife",
+        "bobbyRayDescription": "This limited edition Sam Garver combat knife is authenticated with a serial number and signed by Sam himself. Its galvanized steel blade and gator-skin handle have made it a highly sought-after collectable."
+    },
+	// 2402
+    {
+        "internalName": "RAMBO_KNIFE",
+        "shortName": "Rambo Knife",
+        "name": "Rambo Knife",
+        "description": "A great big knife that looks like it came straight out of a Rambo movie. This thing looks big enough to use as a makeshift crowbar.",
+        "bobbyRayName": "Rambo Knife",
+        "bobbyRayDescription": "A great big knife that looks like it came straight out of a Rambo movie. Comes with a free sample of Entrail-Away cleaning fluid."
+    },
+	// 2403
+    {
+        "internalName": "COMBAT_MACHETE",
+        "shortName": "Combat Machete",
+        "name": "Combat Machete",
+        "description": "Slice 'em, dice 'em, cook 'em 'n' clean 'em. Whether it be man, plant, or beast, this all purpose machete chops can fillet anything.",
+        "bobbyRayName": "Combat Machete",
+        "bobbyRayDescription": "Slice 'em, dice 'em, cook 'em 'n' clean 'em. Whether it be man, plant, or beast, this all purpose machete chops can fillet anything."
+    },
+	// 244
+    {
+        "internalName": "AXE",
+        "shortName": "Axe",
+        "name": "Axe",
+        "description": "With oak handle and reinforced steel you can chop your enemies like a wood trunks.",
+        "bobbyRayName": "Axe",
+        "bobbyRayDescription": "With oak handle and reinforced steel you can chop your enemies like a wood trunks."
+    },
+
+
+
+
+
+	// KNIFES: 2501 - 2600
+	
+	
+	// 2501
+    {
+        "internalName": "COMBAT_THROWING_KNIFE",
+        "shortName": "Combat Throwing Knife",
+        "name": "Combat Throwing Knife",
+        "description": "This finely balanced steel throwing knife brings new meaning to the expression killing them softly. Or, in this case, silently.",
+        "bobbyRayName": "Combat Throwing Knife",
+        "bobbyRayDescription": "Polish up on your throwing skills with this double-edged chrome-plated high carbon steel blade. This slim little knife is a perfect choice for both novice and experienced throwers."
+    },
+	// 2502
+    {
+        "internalName": "BLOODY_COMBAT_THROWING_KNIFE",
+        "shortName": "Combat Bloody Throwing Knife",
+        "name": "Combat Bloody Throwing Knife",
+        "description": "A small lightweight throwing knife with a double-edged, chrome-plated, high carbon steel blade that is covered in blood.",
+        "bobbyRayName": "Combat Bloody Throwing Knife",
+        "bobbyRayDescription": "A small lightweight throwing knife with a double-edged, chrome-plated, high carbon steel blade that is covered in blood."
+    },
+	// 2503
+    {
+        "internalName": "THROWING_AXE",
+        "shortName": "Throwing Axe",
+        "name": "Throwing Axe",
+        "description": "The weight of the throwing axe guarantees to bring down one enemy in a single flight.",
+        "bobbyRayName": "Throwing Axe",
+        "bobbyRayDescription": "The weight of the throwing axe guarantees to bring down one enemy in a single flight."
+    },
+	// 2504
+    {
+        "internalName": "BLOODY_THROWING_AXE",
+        "shortName": "Bloody Throwing Axe",
+        "name": "Bloody Throwing Axe",
+        "description": "The weight of the throwing axe guarantees to bring down one enemy in a single flight.",
+        "bobbyRayName": "Bloody Throwing Axe",
+        "bobbyRayDescription": "The weight of the throwing axe guarantees to bring down one enemy in a single flight."
+    },
+
+
+
 
 
 
@@ -3718,7 +3811,118 @@
         "description": "SP6, new russian super armor piercing ammunition for VSS Vintorez.",
         "bobbyRayName": "9x39mm Mag, 10 Super AP",
         "bobbyRayDescription": "SP6, new russian super armor piercing ammunition for VSS Vintorez."
+    },
+	// 3074
+    {
+        "internalName": "CLIP762N_1000_HP",
+        "shortName": "7.62mm Crate HP",
+        "name": "7.62x51mm Ammo Crate, HP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3075
+    {
+        "internalName": "CLIP762N_1000_AP",
+        "shortName": "7.62mm Crate AP",
+        "name": "7.62x51mm Ammo Crate, AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3076
+    {
+        "internalName": "CLIP762N_1000_SUPER_AP",
+        "shortName": "7.62mm Crate SAP",
+        "name": "7.62x51mm Ammo Crate, Super AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, Super AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3077
+    {
+        "internalName": "CLIP45_50_HP",
+        "shortName": ".45 Drum HP",
+        "name": ".45 SMG Drum, HP",
+        "description": "50 rounds of hollow point ammunition.",
+        "bobbyRayName": ".45 SMG Drum, HP",
+        "bobbyRayDescription": "This drum of hollow point ammunition is suitable for sawing through a tree, or anything else that stands in your way."
+    },
+	// 3078
+    {
+        "internalName": "CLIP45_50_AP",
+        "shortName": ".45 Drum AP",
+        "name": ".45 SMG Drum, AP",
+        "description": "50 rounds of AP ammo in a springloaded drum.",
+        "bobbyRayName": ".45 SMG Drum, AP",
+        "bobbyRayDescription": "Armor-piercing ammo for serious home defense. Your attacker will definitely run out of ammo before you do!"
+    },
+	// 3079
+    {
+        "internalName": "CLIP45_50_SUPER_AP",
+        "shortName": ".45 Drum SAP",
+        "name": ".45 SMG Drum, Super AP",
+        "description": "50 rounds of Super AP ammo in a springloaded drum.",
+        "bobbyRayName": ".45 SMG Drum, Super AP",
+        "bobbyRayDescription": "Super Armor-piercing ammo for serious home defense. Your attacker will definitely run out of ammo before you do!"
+    },
+	// 3080
+    {
+        "internalName": "CLIP9_100_HP",
+        "shortName": "9mm Crate HP",
+        "name": "9x19mm Ammo Crate, HP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, HP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3081
+    {
+        "internalName": "CLIP9_100_AP",
+        "shortName": "9mm Crate AP",
+        "name": "9x19mm Ammo Crate, AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3082
+    {
+        "internalName": "CLIP9_100_SUPER_AP",
+        "shortName": "9mm Crate SAP",
+        "name": "9x19mm Ammo Crate, Super AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, Super AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3083
+    {
+        "internalName": "CLIP545_75_HP",
+        "shortName": "5.45mm Drum HP",
+        "name": "5.45x39mm Drum, HP",
+        "description": "This drum contains 75 rounds of 5.45 hollow point ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, HP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 100 round drum of 5.45mm hollow point is a great way to send the point home, in true brain-splattering style."
+    },
+	// 3084
+    {
+        "internalName": "CLIP545_75_AP",
+        "shortName": "5.45mm Drum AP",
+        "name": "5.45x39mm Drum, AP",
+        "description": "This drum contains 75 rounds of 5.45 armor piercing ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, AP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 5.45mm armor piercing is a great way to send the point home, in true brain-splattering style."
+    },
+	// 3085
+    {
+        "internalName": "CLIP545_75_SUPER_AP",
+        "shortName": "5.45mm Drum Super AP",
+        "name": "5.45x39mm Drum, HP",
+        "description": "This drum contains 75 rounds of 5.45 super armor piercing ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, Super AP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 5.45mm super armor piercing is a great way to send the point home, in true brain-splattering style."
     }
+
+
+
 
 
 

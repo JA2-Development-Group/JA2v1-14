@@ -97,7 +97,7 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 	struct { char const* name; int progress; } const expected[] =
 	{
 		{ "GLOCK_17", 5 }, { "SW38", 0 }, { "FNFAL", 75 }, { "ROCKET_RIFLE", 100 },
-		{ "COMBAT_KNIFE", 20 }, { "BRASS_KNUCKLES", 20 },
+		{ "COMBAT_KNIFE", 5 }, { "BRASS_KNUCKLES", 0 },
 		{ "FLAK_JACKET", 20 }, { "SPECTRA_HELMET", 70 },
 		{ "HAND_GRENADE", 70 }, { "BREAK_LIGHT", 30 }, { "MORTAR_SHELL", 90 }, { "TNT", 60 },
 		{ "FIRSTAIDKIT", 10 }, { "LASERSCOPE", 80 }, { "CANTEEN", 10 },

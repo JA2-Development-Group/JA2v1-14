@@ -89,7 +89,7 @@ for every merc whatever his AP, wounds or marksmanship (full rules:
 ## Burst-only guns
 
 A gun with `"singleShot": false` in `weapons.json` has no single shot, it fires
-bursts only. In the data: every light machine gun except the RPK-74 (Minimi,
+bursts only. In the data: every light machine gun, the RPK-74 too since 2026-12-01 (Minimi, RPK-74,
 HK21E, RPK, PKM, MG36 RAS, M60E4, M134). The field needs a burst mode, else the
 game stops at start (`WeaponModel`, `DataError`); it is written to JSON only when
 false.

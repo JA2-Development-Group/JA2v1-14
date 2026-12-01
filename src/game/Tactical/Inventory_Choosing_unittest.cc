@@ -266,11 +266,11 @@ TEST_F(EnemyEquipment, vestsByTiers)
 
 TEST_F(EnemyEquipment, repeatedCandidatesOfOneTier)
 {
-	// the misc list: CANTEEN x4, ALCOHOL x2 ... all tier 10 except the boosters, knuckles, watch
+	// the misc list: CANTEEN x4, ALCOHOL x2 ... all tier 10 except the boosters, knuckles (tier 0), watch
 	auto const misc = Vec({ "CANTEEN", "CANTEEN", "CANTEEN", "CANTEEN", "ALCOHOL", "ALCOHOL",
 		"ADRENALINE_BOOSTER", "ADRENALINE_BOOSTER", "BRASS_KNUCKLES", "CHEWING_GUM", "CIGARS", "GOLDWATCH" });
 	EXPECT_EQ(DrawItems(misc, 15), Ids({ "CANTEEN", "ALCOHOL", "CHEWING_GUM", "CIGARS" }));
-	EXPECT_EQ(DrawItems(misc, 25), Ids({ "BRASS_KNUCKLES", "GOLDWATCH" }));
+	EXPECT_EQ(DrawItems(misc, 25), Ids({ "GOLDWATCH" }));
 	EXPECT_EQ(DrawItems(misc, 90), Ids({ "ADRENALINE_BOOSTER" }));
 }
 

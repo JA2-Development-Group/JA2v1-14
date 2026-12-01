@@ -171,9 +171,9 @@ TEST(WeaponsTest, FixedAPCosts)
 	auto rpk = OBJECTTYPE{};
 	rpk.usItem = cm->getWeaponByName("RPK74")->getItemIndex();
 	EXPECT_EQ(BaseAPsToShootOrStab(rpk), 8);
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_SHORT), 2);  // the whole burst costs 10, 12, 20
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_LONG), 4);
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_FULL), 12);
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_SHORT), 2);  // the whole burst costs 10, 14, 22
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_LONG), 6);
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_FULL), 14);
 	EXPECT_EQ(CalcAPsToBurst(rpk, WM_NORMAL), 0);
 
 	// Spring and Bolt: a fixed -1 AP for any status, a burst drops only once
@@ -209,9 +209,9 @@ TEST(WeaponsTest, FixedAPCosts)
 	{
 		auto o = OBJECTTYPE{};
 		o.usItem = BRASS_KNUCKLES;
-		EXPECT_EQ(BaseAPsToPunch(o), 5);
+		EXPECT_EQ(BaseAPsToPunch(o), 2);
 		o.usItem = CROWBAR;
-		EXPECT_EQ(BaseAPsToPunch(o), 8);
+		EXPECT_EQ(BaseAPsToPunch(o), 5);
 		o.usItem = NOTHING;
 		EXPECT_EQ(BaseAPsToPunch(o), 4);
 	}
@@ -593,15 +593,14 @@ TEST(WeaponsTest, BurstOnlyGuns)
 	ASSERT_TRUE(cm->loadGameData());
 	GCM = cm;
 
-	// the light machine guns except the RPK-74 fire bursts only
-	for (char const* const name : { "MINIMI", "HK21E", "RPK", "PKM", "MG36RAS", "M60E4", "M134" })
+	// every light machine gun fires bursts only
+	for (char const* const name : { "MINIMI", "RPK74", "HK21E", "RPK", "PKM", "MG36RAS", "M60E4", "M134" })
 	{
 		WeaponModel const* const w = cm->getWeaponByName(name);
 		ASSERT_NE(w, nullptr) << name;
 		EXPECT_FALSE(w->hasSingleShot()) << name;
 		EXPECT_TRUE(w->canBurst()) << name;
 	}
-	EXPECT_TRUE(cm->getWeaponByName("RPK74")->hasSingleShot());
 	EXPECT_TRUE(cm->getWeaponByName("AK74")->hasSingleShot());
 
 	auto o = OBJECTTYPE{};
@@ -632,7 +631,7 @@ TEST(WeaponsTest, BurstOnlyGuns)
 	EXPECT_TRUE(s.bDoBurst);
 
 	// a gun with a single shot keeps it
-	s.inv[HANDPOS].usItem = cm->getWeaponByName("RPK74")->getItemIndex();
+	s.inv[HANDPOS].usItem = cm->getWeaponByName("AK74")->getItemIndex();
 	EXPECT_EQ(DefaultWeaponMode(s), WM_NORMAL);
 	s.bWeaponMode = WM_BURST_FULL;
 	ChangeWeaponMode(&s);
@@ -643,7 +642,7 @@ TEST(WeaponsTest, BurstOnlyGuns)
 	JsonObject const m134 = cm->getWeaponByName("M134")->serialize().toObject();
 	EXPECT_TRUE(m134.has("singleShot"));
 	EXPECT_FALSE(m134.getOptionalBool("singleShot", true));
-	EXPECT_FALSE(cm->getWeaponByName("RPK74")->serialize().toObject().has("singleShot"));
+	EXPECT_FALSE(cm->getWeaponByName("AK74")->serialize().toObject().has("singleShot"));
 
 	delete cm;
 }

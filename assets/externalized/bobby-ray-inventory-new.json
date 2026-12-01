@@ -1,5 +1,18 @@
 {
         
+		
+		"BRASS_KNUCKLES": 3,
+		"CROWBAR": 3,
+		"COMBAT_KNIFE": 3,
+		"SAMGARVER_KNIFE": 3,
+		"RAMBO_KNIFE": 3,
+		"MACHETE": 3,
+		"COMBAT_MACHETE": 3,
+		"AXE": 3,
+		"THROWING_KNIFE": 3,
+		"COMBAT_THROWING_KNIFE": 3,
+		"THROWING_AXE": 3,
+		
 		"SW38": 15,
 		"GLOCK_17": 10,
 		"USP9": 3,
@@ -100,14 +113,11 @@
         "HK21E": 1,
 		"M134": 1,
 		
-        "COMBAT_KNIFE": 5,
-        "THROWING_KNIFE": 5,
         "GLAUNCHER": 1,
         "MORTAR": 1,
-        "BRASS_KNUCKLES": 1,
         "UNDER_GLAUNCHER": 1,
         "ROCKET_LAUNCHER": 3,
-        "CROWBAR": 3,
+        
 		
 		"CLIP38_6": 50,
 		"CLIP38_6_HP": 40,
@@ -118,6 +128,10 @@
 		"CLIP9_15_HP": 16,
         "CLIP9_15_AP": 14,
 		"CLIP9_15_SUPER_AP": 12,
+		
+		"CLIP939_10_HP": 20,
+		"CLIP939_10_AP": 15,
+		"CLIP939_10_SUPER_AP": 10,
 		
 		"CLIP939_20_HP": 15,
 		"CLIP939_20_AP": 10,
@@ -132,6 +146,10 @@
 		"CLIP9_50_AP": 3,
 		"CLIP9_50_SUPER_AP": 3,
 		
+		"CLIP9_100_HP": 3,
+		"CLIP9_100_AP": 2,
+		"CLIP9_100_SUPER_AP": 1,
+		
 		"CLIP45_7": 40,
 		"CLIP45_7_HP": 16,
         "CLIP45_7_AP": 14,
@@ -141,6 +159,10 @@
         "CLIP45_30_HP": 10,
 		"CLIP45_30_AP": 8,
 		"CLIP45_30_SUPER_AP": 6,
+		
+		"CLIP45_50_HP": 3,
+		"CLIP45_50_AP": 2,
+		"CLIP45_50_SUPER_AP": 1,
         
         "CLIP357_6": 40,
 		"CLIP357_6_HP": 4,
@@ -200,6 +222,10 @@
 		"CLIP545_45_HP": 15,
 		"CLIP545_45_AP": 10,
 		"CLIP545_45_SUPER_AP": 5,
+		
+		"CLIP545_75_HP": 3,
+		"CLIP545_75_AP": 2,
+		"CLIP545_75_SUPER_AP": 1,
         
 		"CLIP556_30_HP": 20,
         "CLIP556_30_AP": 10,
@@ -237,6 +263,10 @@
 		"CLIP762N_100_AP": 5,
 		"CLIP762N_100_SUPER_AP": 3,
 		
+		"CLIP762N_1000_HP": 3,
+		"CLIP762N_1000_AP": 2,
+		"CLIP762N_1000_SUPER_AP": 1,
+		
 		"CLIP762_54_10_HP": 15,
 		"CLIP762_54_10_AP": 10,
 		"CLIP762_54_10_SUPER_AP": 5,
@@ -251,10 +281,7 @@
 		
 		"CLIP127_108_5_EXPL": 5,
 		
-		"CLIP939_10_HP": 20,
-		"CLIP939_10_AP": 15,
-		"CLIP939_10_SUPER_AP": 10,
-        
+		        
         
         "STUN_GRENADE": 5,
         "TEARGAS_GRENADE": 5,
