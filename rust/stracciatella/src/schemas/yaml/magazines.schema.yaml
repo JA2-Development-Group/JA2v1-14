@@ -73,7 +73,8 @@ items:
       $ref: types/tileset-tile-index.schema.yaml
     ubWeight:
       title: Weight
-      $ref: types/uint8.schema.yaml
+      description: In 100 g, 0-65535 (6553.5 kg).
+      $ref: types/uint16.schema.yaml
     ubPerPocket:
       title: Per Pocket
       $ref: types/uint8.schema.yaml

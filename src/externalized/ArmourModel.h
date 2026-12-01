@@ -13,7 +13,7 @@ struct ArmourModel : ItemModel
 		ST::string&& description,
 		InventoryGraphicsModel&& inventoryGraphics,
 		TilesetTileIndexModel&& tileGraphic,
-		uint8_t weight,
+		uint16_t weight,
 		uint8_t perPocket,
 		uint16_t price,
 		uint8_t coolness,

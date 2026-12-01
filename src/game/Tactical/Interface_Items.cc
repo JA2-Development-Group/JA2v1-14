@@ -1869,7 +1869,7 @@ static void GenerateConsString(ST::string& zItemCons, const OBJECTTYPE& o, UINT3
 {
 	UINT32 uiStringLength = 0;
 	ST::string zTemp;
-	UINT8 ubWeight;
+	UINT32 ubWeight; // in 100 g, an item up to 65535 plus its ammo
 	UINT16 usItem = o.usItem;
 
 	zItemCons.clear();

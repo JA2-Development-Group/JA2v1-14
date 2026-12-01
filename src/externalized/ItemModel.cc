@@ -55,7 +55,7 @@ ItemModel::ItemModel(uint16_t   itemIndex,
 			ItemCursor ubCursor,
 			InventoryGraphicsModel&& inventoryGraphics_,
 			TilesetTileIndexModel&& tileGraphic_,
-			uint8_t    ubWeight,
+			uint16_t   ubWeight,
 			uint8_t    ubPerPocket,
 			uint16_t   usPrice,
 			uint8_t    ubCoolness,
@@ -97,7 +97,7 @@ uint16_t        ItemModel::getItemIndex() const        { return itemIndex;      
 uint32_t        ItemModel::getItemClass() const        { return usItemClass;           }
 uint8_t         ItemModel::getClassIndex() const       { return ubClassIndex;          }
 ItemCursor      ItemModel::getCursor() const           { return ubCursor;              }
-uint8_t         ItemModel::getWeight() const           { return ubWeight;              }
+uint16_t        ItemModel::getWeight() const           { return ubWeight;              }
 uint8_t         ItemModel::getPerPocket() const        { return ubPerPocket;           }
 std::optional<uint8_t> ItemModel::getSmallPerPocket() const { return ubSmallPerPocket; }
 std::optional<uint8_t> ItemModel::getBigPerPocket() const   { return ubBigPerPocket;   }

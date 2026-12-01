@@ -56,7 +56,7 @@ struct ItemModel
 		ItemCursor ubCursor,
 		InventoryGraphicsModel&& inventoryGraphics,
 		TilesetTileIndexModel&& tileGraphic,
-		uint8_t    ubWeight, // In hectogram, so f.e. ubWeight==4 means 400 grams.
+		uint16_t   ubWeight, // In hectogram, so f.e. ubWeight==4 means 400 grams. Up to 65535 (6553.5 kg).
 		uint8_t    ubPerPocket,
 		uint16_t   usPrice,
 		uint8_t    ubCoolness,
@@ -90,7 +90,7 @@ struct ItemModel
 	virtual const GraphicModel& getInventoryGraphicSmall() const;
 	virtual const GraphicModel& getInventoryGraphicBig() const;
 	virtual const TilesetTileIndexModel& getTileGraphic() const;
-	virtual uint8_t         getWeight() const;
+	virtual uint16_t        getWeight() const;
 	virtual uint8_t         getPerPocket() const;
 	// Independent, opt-in override of how many fit in a SMALL pocket
 	// specifically (SMALLPOCK1-20) -- ItemSlotLimit() (Items.cc) falls back
@@ -208,7 +208,7 @@ protected:
 	ItemCursor ubCursor;
 	InventoryGraphicsModel inventoryGraphics;
 	TilesetTileIndexModel tileGraphic;
-	uint8_t    ubWeight; //2 units per kilogram; roughly 1 unit per pound
+	uint16_t   ubWeight; // in 100 g, up to 65535 (two bytes since 2026-12-01)
 	uint8_t    ubPerPocket;
 	// Unset (empty optional) unless the item's own JSON explicitly sets
 	// "ubSmallPerPocket" -- see getSmallPerPocket() above. Deliberately not
