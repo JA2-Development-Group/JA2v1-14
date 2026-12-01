@@ -111,6 +111,17 @@ struct WeaponModel : ItemModel
 	// AP to reload this weapon; unset = game.json weapon_reload_ap by reloadType()
 	// (docs/weapon-reload-ap-plan.md, R1)
 	std::optional<uint8_t> apCostPerReload;
+	// throwing items (docs/throwing-items-plan.md, R1): the clean item names its bloody
+	// one in "bloodyItem"; ResolveBloodyItems() links both ways after loading
+	ST::string bloodyItemName;
+	const WeaponModel* bloodyItem = nullptr; // set on the clean item
+	const WeaponModel* cleanItem  = nullptr; // set on the bloody item
+	/** The item that lands after a hit: the bloody one of a clean item, else the item
+	 * itself (a bloody item, or one without a pair, R6). */
+	const WeaponModel* itemAfterHit() const { return bloodyItem ? bloodyItem : this; }
+	/** The item that lands after a miss: the clean one of a bloody item, else the item
+	 * itself (R2, R6). */
+	const WeaponModel* itemAfterMiss() const { return cleanItem ? cleanItem : this; }
 	int m_rateOfFire;
 
 	ST::string internalType;
@@ -465,4 +476,10 @@ struct MonsterSpit : WeaponModel
  * game.json weapon_reload_ap for its reloadType(); throws DataError naming the first one
  * without (docs/weapon-reload-ap-plan.md, R4). */
 void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<ST::string, uint8_t> const& table);
+
+/** Links the throwing items' pairs ("bloodyItem", docs/throwing-items-plan.md, R1): sets
+ * bloodyItem on the clean and cleanItem on the bloody item. Throws DataError when the named
+ * item doesn't exist, isn't a THROWINGBLADE, is the item itself, is named by two items or
+ * names a bloody item itself. */
+void ResolveBloodyItems(std::vector<const ItemModel*> const& items);
 

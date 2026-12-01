@@ -729,6 +729,15 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		}
 		wep->apCostPerReload = static_cast<uint8_t>(reload);
 	}
+	// docs/throwing-items-plan.md, R1: a clean throwing item names its bloody one
+	if (obj.has("bloodyItem"))
+	{
+		if (wep->internalType != "THROWINGBLADE")
+		{
+			throw DataError(ST::format("'{}' has \"bloodyItem\" but is not a THROWINGBLADE", wep->getInternalName()));
+		}
+		wep->bloodyItemName = obj.GetString("bloodyItem");
+	}
 	wep->deserializeAttachmentFamily(obj);
 
 	wep->fFlags |= ItemModel::deserializeFlags(obj);
@@ -1383,6 +1392,7 @@ JsonValue ThrowingBlade::serialize() const
 	obj.set("usRange",              usRange);
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("sound",                sound);
+	if (!bloodyItemName.empty()) obj.set("bloodyItem", bloodyItemName);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
@@ -1635,5 +1645,50 @@ void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<S
 			throw DataError(ST::format("weapon '{}': game.json weapon_reload_ap has no {} and the weapon no ubAPCostPerReload",
 				w->getInternalName(), w->reloadType()));
 		}
+	}
+}
+
+void ResolveBloodyItems(std::vector<const ItemModel*> const& items)
+{
+	std::map<ST::string, WeaponModel*> byName;
+	for (ItemModel const* const item : items)
+	{
+		if (item == nullptr) continue;
+		WeaponModel const* const w = item->asWeapon();
+		if (w == nullptr) continue;
+		// the items are const after loading; the pair link is part of loading them
+		WeaponModel* const mw = const_cast<WeaponModel*>(w);
+		mw->bloodyItem = nullptr;
+		mw->cleanItem  = nullptr;
+		byName[w->getInternalName()] = mw;
+	}
+	for (auto const& [name, clean] : byName)
+	{
+		if (clean->bloodyItemName.empty()) continue;
+		auto const it = byName.find(clean->bloodyItemName);
+		if (it == byName.end())
+		{
+			throw DataError(ST::format("weapons.json: '{}' names the unknown bloodyItem '{}'", name, clean->bloodyItemName));
+		}
+		WeaponModel* const bloody = it->second;
+		if (bloody == clean)
+		{
+			throw DataError(ST::format("weapons.json: '{}' names itself as its bloodyItem", name));
+		}
+		if (bloody->internalType != "THROWINGBLADE")
+		{
+			throw DataError(ST::format("weapons.json: the bloodyItem '{}' of '{}' is not a THROWINGBLADE", bloody->getInternalName(), name));
+		}
+		if (!bloody->bloodyItemName.empty())
+		{
+			throw DataError(ST::format("weapons.json: the bloodyItem '{}' of '{}' names a bloodyItem itself", bloody->getInternalName(), name));
+		}
+		if (bloody->cleanItem != nullptr)
+		{
+			throw DataError(ST::format("weapons.json: '{}' is the bloodyItem of both '{}' and '{}'",
+				bloody->getInternalName(), bloody->cleanItem->getInternalName(), name));
+		}
+		clean->bloodyItem = bloody;
+		bloody->cleanItem = clean;
 	}
 }

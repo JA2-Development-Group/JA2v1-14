@@ -2173,8 +2173,12 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					break;
 
 				case 709:
-					// Knife throw sound...
-					PlayLocationJA2Sample(pSoldier->sGridNo, GCM->getWeapon(THROWING_KNIFE)->sound, HIGHVOLUME, 1);
+					// Knife throw sound: the thrown item's own (docs/throwing-items-plan.md)
+				{
+					UINT16 const thrown = GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_THROWING_KNIFE ?
+						pSoldier->usAttackingWeapon : UINT16(THROWING_KNIFE);
+					PlayLocationJA2Sample(pSoldier->sGridNo, GCM->getWeapon(thrown)->sound, HIGHVOLUME, 1);
+				}
 					break;
 
 				case 710:

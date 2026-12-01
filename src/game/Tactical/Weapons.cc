@@ -1227,8 +1227,14 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		RemoveObjs( &(pSoldier->inv[ HANDPOS ] ), 1 );
 		if(pSoldier->inv[HANDPOS].usItem == NOTHING)
 		{
-			INT8 slot=FindObj(pSoldier, BLOODY_THROWING_KNIFE);
-			if(slot==NO_SLOT) slot=FindObj(pSoldier, THROWING_KNIFE);
+			// the item thrown or the other of its pair, never another kind
+			// (docs/throwing-items-plan.md, R3)
+			INT8 slot = NO_SLOT;
+			for (UINT16 const next : ThrowingItemsToTakeInHand(usItemNum))
+			{
+				slot = FindObj(pSoldier, next);
+				if (slot != NO_SLOT) break;
+			}
 			if(slot!=NO_SLOT)
 			{
 				OBJECTTYPE *item=&pSoldier->inv[slot];
@@ -2054,9 +2060,10 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 				// OK, have we hit ground?
 				if ( usStructureID == INVALID_STRUCTURE_ID )
 				{
-					// Add item (an enemy's knife below its enemyDropUnlockAtProgress is lost,
+					// Add item: the clean item of the one thrown (docs/throwing-items-plan.md,
+					// R2); an enemy's knife below its enemyDropUnlockAtProgress is lost,
 					// docs/enemy-drop-progress-plan.md D8)
-					CreateItem( THROWING_KNIFE, bWeaponStatus, &Object );
+					CreateItem(GCM->getWeapon(usWeaponIndex)->itemAfterMiss()->getItemIndex(), bWeaponStatus, &Object);
 
 					if (ApplyEnemyDropProgressLimit(attacker, Object))
 					{
@@ -2321,8 +2328,9 @@ BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
 
 		if ( GCM->getItem(usInHand)->getItemClass() == IC_THROWING_KNIFE )
 		{
-			// NB CalcMaxTossRange returns range in tiles, not in world units
-			if ( sRange <= CalcMaxTossRange( pSoldier, THROWING_KNIFE, TRUE ) * CELL_X_SIZE )
+			// NB CalcMaxTossRange returns range in tiles, not in world units; the weight of
+			// the item in hand (docs/throwing-items-plan.md, R4)
+			if ( sRange <= CalcMaxTossRange( pSoldier, usInHand, TRUE ) * CELL_X_SIZE )
 			{
 				return( TRUE );
 			}
@@ -2946,6 +2954,16 @@ bool IsHeavyWeapon(UINT16 const usItem)
 
 // docs/weapon-reload-ap-plan.md: the weapon's own cost, else game.json weapon_reload_ap
 // by its type (HEAVY_WEAPON for heavy weapons and launchers)
+std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 const usThrown)
+{
+	WeaponModel const* const w = GCM->getWeapon(usThrown);
+	WeaponModel const* const clean  = w->cleanItem  ? w->cleanItem  : w;
+	WeaponModel const* const bloody = clean->bloodyItem;
+	if (bloody == nullptr) return { usThrown };
+	return { bloody->getItemIndex(), clean->getItemIndex() };
+}
+
+
 UINT8 WeaponReloadAPs(UINT16 const usItem)
 {
 	WeaponModel const* const w = GCM->getItem(usItem)->asWeapon();

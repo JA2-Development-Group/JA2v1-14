@@ -4,6 +4,7 @@
 #include "Item_Types.h"
 #include "JA2Types.h"
 #include "Sound_Control.h"
+#include <vector>
 
 struct CalibreModel;
 struct ItemModel;
@@ -196,6 +197,11 @@ FireWeaponResult OKFireWeapon(SOLDIERTYPE *);
 FireWeaponResult CheckForGunJam(SOLDIERTYPE *);
 
 INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArmed);
+
+/** The items a merc takes in hand, in this order, after throwing the last of usThrown
+ * (docs/throwing-items-plan.md, R3): its pair bloody first, as the original knife did,
+ * or the item itself when it has no pair; never another kind. */
+std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 usThrown);
 extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
 
 extern void ChangeWeaponMode( SOLDIERTYPE * pSoldier );

@@ -674,3 +674,73 @@ TEST(WeaponsTest, BurstLimit)
 
 	delete cm;
 }
+
+
+// docs/throwing-items-plan.md: the bloody pairs of the throwing items
+TEST(WeaponsTest, ThrowingItemPairs)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto w = [&](char const* const name) { return cm->getWeaponByName(name); };
+	auto idx = [&](char const* const name) { return w(name)->getItemIndex(); };
+
+	// the pairs of the data, both ways (R1)
+	for (auto const& [clean, bloody] : { std::pair("THROWING_KNIFE", "BLOODY_THROWING_KNIFE"),
+		std::pair("COMBAT_THROWING_KNIFE", "BLOODY_COMBAT_THROWING_KNIFE"),
+		std::pair("THROWING_AXE", "BLOODY_THROWING_AXE") })
+	{
+		EXPECT_EQ(w(clean)->bloodyItem, w(bloody)) << clean;
+		EXPECT_EQ(w(bloody)->cleanItem, w(clean)) << bloody;
+		EXPECT_EQ(w(clean)->cleanItem, nullptr) << clean;
+		EXPECT_EQ(w(bloody)->bloodyItem, nullptr) << bloody;
+		// a hit leaves the bloody item, a miss the clean one (R2)
+		EXPECT_EQ(w(clean)->itemAfterHit(), w(bloody)) << clean;
+		EXPECT_EQ(w(bloody)->itemAfterHit(), w(bloody)) << bloody;
+		EXPECT_EQ(w(clean)->itemAfterMiss(), w(clean)) << clean;
+		EXPECT_EQ(w(bloody)->itemAfterMiss(), w(clean)) << bloody;
+		// the next item in hand: the pair, bloody first, never another kind (R3)
+		std::vector<UINT16> const next{ idx(bloody), idx(clean) };
+		EXPECT_EQ(ThrowingItemsToTakeInHand(idx(clean)), next) << clean;
+		EXPECT_EQ(ThrowingItemsToTakeInHand(idx(bloody)), next) << bloody;
+		// enemies start with clean items only (R5)
+		EXPECT_FALSE(w(bloody)->hasEnemyUseUnlock()) << bloody;
+	}
+
+	// the field is written back to JSON on the clean item only
+	EXPECT_EQ(w("THROWING_AXE")->serialize().toObject().GetString("bloodyItem"), "BLOODY_THROWING_AXE");
+	EXPECT_FALSE(w("BLOODY_THROWING_AXE")->serialize().toObject().has("bloodyItem"));
+
+	// the range: the thrown item's own weight (R4), an axe flies less far
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 100;
+	s.bBreath = 100;
+	s.bLife = 100;
+	s.bLifeMax = 100;
+	EXPECT_GT(CalcMaxTossRange(&s, idx("THROWING_KNIFE"), TRUE), CalcMaxTossRange(&s, idx("THROWING_AXE"), TRUE));
+
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveBloodyItems(items));
+
+	// an item without a pair lands as itself and is taken again (R6)
+	WeaponModel* const axe = const_cast<WeaponModel*>(w("THROWING_AXE"));
+	axe->bloodyItemName = "";
+	ResolveBloodyItems(items);
+	EXPECT_EQ(axe->itemAfterHit(), axe);
+	EXPECT_EQ(axe->itemAfterMiss(), axe);
+	EXPECT_EQ(w("BLOODY_THROWING_AXE")->itemAfterMiss(), w("BLOODY_THROWING_AXE"));
+	EXPECT_EQ(ThrowingItemsToTakeInHand(idx("THROWING_AXE")), std::vector<UINT16>{ idx("THROWING_AXE") });
+
+	// the refusals: unknown, itself, not a throwing item, named twice, a chain
+	for (char const* const bad : { "NO_SUCH_ITEM", "THROWING_AXE", "COMBAT_KNIFE", "BLOODY_THROWING_KNIFE", "THROWING_KNIFE" })
+	{
+		axe->bloodyItemName = bad;
+		EXPECT_THROW(ResolveBloodyItems(items), DataError) << bad;
+	}
+	axe->bloodyItemName = "BLOODY_THROWING_AXE";
+	EXPECT_NO_THROW(ResolveBloodyItems(items));
+
+	delete cm;
+}

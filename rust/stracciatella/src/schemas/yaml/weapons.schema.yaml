@@ -49,6 +49,13 @@ items:
             size). Default: game.json weapon_reload_ap by the weapon type
             (docs/weapon-reload-ap-plan.md).
           $ref: types/uint8.schema.yaml
+        bloodyItem:
+          title: Bloody item
+          description: |
+            THROWINGBLADE only: the internalName of the bloody item this clean throwing item
+            becomes after a hit; a miss leaves the clean one (docs/throwing-items-plan.md).
+            Without it the item lands as itself.
+          type: string
         stackSize:
           title: Stack size
           description: |

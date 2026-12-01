@@ -1840,10 +1840,12 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	if (pBullet->usFlags & BULLET_FLAG_KNIFE)
 	{
 		// Place knife on guy....
+		// the bloody item of the one thrown, a bloody or unpaired one stays itself
+		// (docs/throwing-items-plan.md)
 
 		// an enemy's knife below its enemyDropUnlockAtProgress is lost, neither on the
 		// ground nor in the target's pocket (docs/enemy-drop-progress-plan.md D8)
-		CreateItem(BLOODY_THROWING_KNIFE, (INT8) pBullet->ubItemStatus, &Object);
+		CreateItem(GCM->getWeapon(pBullet->usWeapon)->itemAfterHit()->getItemIndex(), (INT8) pBullet->ubItemStatus, &Object);
 		if (ApplyEnemyDropProgressLimit(pFirer, Object))
 		{
 			// See if they have room ( and make sure it's not in hand pos?
@@ -3341,8 +3343,6 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	else if (GCM->getItem(usHandItem)->getItemClass() == IC_THROWING_KNIFE)
 	{
 		usBulletFlags |= BULLET_FLAG_KNIFE;
-		if (GCM->getItem(usHandItem)->getItemIndex() == BLOODY_THROWING_KNIFE)
-			usBulletFlags |= BULLET_FLAG_BLOODY;
 	}
 	else if (usHandItem == ROCKET_LAUNCHER)
 	{
@@ -4113,11 +4113,8 @@ void MoveBullet(BULLET* const pBullet)
 												OBJECTTYPE Object;
 												INT32 iKnifeGridNo;
 
-												// Add item
-												if ((pBullet->usFlags & BULLET_FLAG_BLOODY))
-													CreateItem(BLOODY_THROWING_KNIFE, (INT8) pBullet->ubItemStatus, &Object);
-												else
-													CreateItem(THROWING_KNIFE, (INT8) pBullet->ubItemStatus, &Object);
+												// Add item: the item thrown, as it was (docs/throwing-items-plan.md)
+												CreateItem(pBullet->usWeapon, (INT8) pBullet->ubItemStatus, &Object);
 
 												// by default knife at same tile as window
 												iKnifeGridNo = (INT16) iGridNo;
