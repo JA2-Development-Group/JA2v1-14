@@ -100,6 +100,8 @@ changes in the game until you tune them apart. It keeps comments, line ends and 
 - A. only for the drop field, as today (recommended: a never-sold item has `bNotBuyable`)
 - B. also for the stock field
 
+Changed on 2026-12-02: also for the stock field (B), see section 7.
+
 **U5 - game.json switches** -- decided: A
 - A. renamed to the new words: `enemy_drop_progress_limits` -> `enemy_drop_unlock_by_progress`,
   `dealer_stock_progress_limits` -> `shop_stock_unlock_by_progress`,
@@ -161,5 +163,15 @@ Dealers and Bobby Ray pretend that other customers buy from them too. The bonus 
 chance now comes from `shopStockUnlockAtProgress` / 2 (was 5 x `ubCoolness`), for every item,
 whatever `shop_stock_unlock_by_progress` says. The whole chance is then halved, and halved
 again for used items, as before (`ChanceOfItemTransaction()`, `ArmsDealerInvInit.cc`).
-`ubCoolness` still keeps items with 0 out of the shops and sets how often an item turns up
-at Bobby Ray, Tony and Devin.
+`ubCoolness` sets how often an item turns up at Bobby Ray, Tony and Devin.
+
+## 7. "blocked" for the shops (2026-12-02)
+
+`"shopStockUnlockAtProgress": "blocked"` (U4 B): no dealer and not Bobby Ray ever orders the
+item, also with `shop_stock_unlock_by_progress` off (`DealerStockBlockedByProgress()`). One
+the player sold to a dealer goes as soon as possible. The optional guaranteed deliveries
+(`dealer_guaranteed_deliveries`, off) don't ask for it, as they don't ask for the progress.
+
+`"ubCoolness": 0` no longer keeps an item out of the shops; `bNotBuyable` and `"blocked"` do.
+Of the items with coolness 0 only `GAS_CAN` is on a dealer list without `bNotBuyable`; it
+keeps its rule: Jake's, after the Shank quest (docs/game-progress-plan.md).

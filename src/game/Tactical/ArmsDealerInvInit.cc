@@ -161,7 +161,7 @@ static bool DealerStockLimitedByProgress(ArmsDealerID /*bArmsDealer*/)
 
 
 // Jake's gas cans without the guaranteed deliveries: normal stock, but only after the
-// Shank quest; their coolness 0 does not keep them off the shelf
+// Shank quest
 static bool IsFuelForFuelDealer(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
 	return !gamepolicy(dealer_guaranteed_deliveries) &&
@@ -172,6 +172,10 @@ static bool IsFuelForFuelDealer(ArmsDealerID const bArmsDealer, UINT16 const usI
 
 bool DealerStockBlockedByProgress(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
+	// "blocked": never, also with the progress limits off (docs/item-unlock-progress-plan.md,
+	// section 7)
+	if (GCM->getItem(usItemIndex)->isShopStockBlocked()) return true;
+
 	if (!DealerStockLimitedByProgress(bArmsDealer)) return false;
 
 	// Tony and Devin are ahead of the progress: 50% + 10 = items up to 60%
@@ -209,9 +213,10 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 		return(ITEM_SUITABILITY_HIGH); // like his other items
 	}
 
-	if (ubItemCoolness == 0)
+	// gas cans are normal stock of the fuel dealer only, see above; with the guaranteed
+	// deliveries they come only through these
+	if (usItemIndex == GAS_CAN)
 	{
-		// items without a coolness rating can't be sold to the player by shopkeepers
 		return(ITEM_SUITABILITY_NONE);
 	}
 

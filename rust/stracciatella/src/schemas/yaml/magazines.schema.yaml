@@ -17,10 +17,13 @@ items:
           enum: [blocked]
     shopStockUnlockAtProgress:
       title: Game progress from which dealers stock the magazine
-      description: Dealers and Bobby Ray stock it only from this game progress on, 0-100; left out means always (docs/item-unlock-progress-plan.md).
-      type: integer
-      minimum: 0
-      maximum: 100
+      description: Dealers and Bobby Ray stock it only from this game progress on, 0-100; left out means always, "blocked" never (docs/item-unlock-progress-plan.md).
+      anyOf:
+        - type: integer
+          minimum: 0
+          maximum: 100
+        - type: string
+          enum: [blocked]
     itemIndex:
       title: Internal numeric id
       $ref: types/uint16.schema.yaml

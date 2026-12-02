@@ -766,6 +766,48 @@ TEST_F(DropProgressTest, itemsUnlockedLaterSellFaster)
 }
 
 
+// docs/item-unlock-progress-plan.md, section 7: "blocked" keeps an item out of the shops,
+// coolness 0 doesn't any more
+TEST_F(DropProgressTest, shopStockBlocked)
+{
+	UINT8 const savedHighest = gStrategicStatus.ubHighestProgress;
+	gStrategicStatus.ubHighestProgress = 0;
+	SetGameProgress(0);
+	ItemModel* const scope = const_cast<ItemModel*>(GCM->getItem(LASERSCOPE));
+	auto const buy = [](ArmsDealerID const d, UINT16 const item)
+	{
+		return ChanceOfItemTransaction(d, item, DEALER_BUYING, FALSE);
+	};
+	ArmsDealerID const dealers[] = { ARMS_DEALER_BOBBYR, ARMS_DEALER_TONY, ARMS_DEALER_DEVIN, ARMS_DEALER_KEITH };
+	bool& limits = const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress;
+
+	SetShopStock(LASERSCOPE, 0);
+	for (ArmsDealerID const d : dealers) EXPECT_GT(buy(d, LASERSCOPE), 0) << int(d);
+	scope->setShopStockBlocked(true);
+	for (bool const on : { true, false })
+	{
+		limits = on;
+		for (ArmsDealerID const d : dealers)
+		{
+			EXPECT_EQ(buy(d, LASERSCOPE), 0) << int(d);
+			// one sold to him by the player goes as soon as possible
+			EXPECT_EQ(ChanceOfItemTransaction(d, LASERSCOPE, DEALER_SELLING, FALSE), 100) << int(d);
+		}
+	}
+	limits = true;
+	scope->setShopStockBlocked(false);
+	SetShopStock(LASERSCOPE, scope->getCoolness() * 10);
+
+	// coolness 0 is no ban (BOOBYTRAPKIT: on no dealer list, not bNotBuyable)
+	ItemModel const* const kit = GCM->getItemByName("BOOBYTRAPKIT");
+	ASSERT_EQ(kit->getCoolness(), 0);
+	for (ArmsDealerID const d : dealers) EXPECT_GT(buy(d, kit->getItemIndex()), 0) << int(d);
+
+	ClearGameProgress();
+	gStrategicStatus.ubHighestProgress = savedHighest;
+}
+
+
 // docs/game-progress-plan.md: each full 10% step is announced once
 TEST_F(DropProgressTest, gameProgressMilestonesOnce)
 {
@@ -817,14 +859,14 @@ TEST_F(DropProgressTest, jakeGasCansAfterTheShankQuest)
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
 	gubFact[FACT_ESTONI_REFUELLING_POSSIBLE] = TRUE;
 	EXPECT_GT(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
-	// only the fuel dealer: coolness 0 still keeps it away from the others
+	// only the fuel dealer
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, GAS_CAN, DEALER_BUYING, FALSE), 0);
 	// with its own enemyDropUnlockAtProgress
 	SetShopStock(GAS_CAN, 10);
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
 	SetShopStock(GAS_CAN, 0);
 
-	// guaranteed deliveries back on: the original rule (coolness 0 = no normal stock)
+	// guaranteed deliveries back on: the original rule (no normal stock)
 	const_cast<GamePolicy*>(GCM->getGamePolicy())->dealer_guaranteed_deliveries = true;
 	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_JAKE, GAS_CAN, DEALER_BUYING, FALSE), 0);
 	const_cast<GamePolicy*>(GCM->getGamePolicy())->dealer_guaranteed_deliveries = false;

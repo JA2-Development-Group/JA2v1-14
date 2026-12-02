@@ -405,13 +405,24 @@ ST::string ApplyEnemyDropUnlock(ItemModel& item, JsonObject const& json)
 ST::string ApplyShopStockUnlock(ItemModel& item, JsonObject const& json)
 {
 	item.setShopStockUnlockAtProgress(0);
+	item.setShopStockBlocked(false);
 	if (!json.has("shopStockUnlockAtProgress")) return {};
 
 	JsonValue const v = json["shopStockUnlockAtProgress"];
+	if (v.isString())
+	{
+		if (v.toString() != "blocked")
+		{
+			return ST::format("shopStockUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not \"{}\"",
+				item.getInternalName(), v.toString());
+		}
+		item.setShopStockBlocked(true);
+		return {};
+	}
 	int const progress = v.isInt() ? v.toInt() : -1;
 	if (progress < 0 || 100 < progress)
 	{
-		return ST::format("shopStockUnlockAtProgress of item '{}' must be 0-100, not {}",
+		return ST::format("shopStockUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not {}",
 			item.getInternalName(), v.serialize());
 	}
 	item.setShopStockUnlockAtProgress(static_cast<uint8_t>(progress));

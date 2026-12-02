@@ -33,10 +33,14 @@ properties:
       Dealers and Bobby Ray stock this item only when the game progress is at least this
       value, 0-100; 0 or left out means always (docs/item-unlock-progress-plan.md). Off with
       game.json shop_stock_unlock_by_progress false; Tony and Devin may go
-      shop_stock_unlock_lead points ahead. Was "minDropProgress".
-    type: integer
-    minimum: 0
-    maximum: 100
+      shop_stock_unlock_lead points ahead. "blocked": never stocked (also with the limits
+      off). Was "minDropProgress".
+    anyOf:
+      - type: integer
+        minimum: 0
+        maximum: 100
+      - type: string
+        enum: [blocked]
   attachmentFamily:
     title: Weapon attachment family
     description: The family in weapon-attachment-families.json (docs/weapon-attachments-plan.md)

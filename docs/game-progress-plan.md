@@ -239,7 +239,7 @@ Decisions:
   tool / locksmith kits, canteen, crowbar and jars appear only from their
   `minDropProgress` on (with the placeholder data coolness × 10 they may be
   missing early on).
-- Unchanged: coolness 0 → never sold; `ITEM_NOT_BUYABLE`, illegal guns; all other
+- Unchanged: coolness 0 → never sold (until 2026-12-02, docs/item-unlock-progress-plan.md section 7); `ITEM_NOT_BUYABLE`, illegal guns; all other
   dealers; sell-off chances; prices.
 
 How it works: `GetCurrentSuitabilityForItem()` ([ArmsDealerInvInit.cc](../src/game/Tactical/ArmsDealerInvInit.cc))
@@ -288,7 +288,7 @@ dealers stays as it was.
   `dealer_stock_progress_limits`). Lead: Tony and Devin +10
   (`dealer_stock_progress_lead`), all others 0, like Bobby Ray. Staple items are
   limited for every dealer. Other dealers keep their constant frequency (HIGH,
-  staples ALWAYS once allowed); coolness 0 still means no normal stock.
+  staples ALWAYS once allowed); coolness 0 still means no normal stock (until 2026-12-02, docs/item-unlock-progress-plan.md section 7).
 - `game.json` `"dealer_guaranteed_deliveries": false` switches off, in
   `AdjustCertainDealersInventory()` and `SetFactTrue()`: Tony's guaranteed big gun,
   the bars' minimum alcohol, Sam's jar, Franz's video camera, Jake's gas cans.

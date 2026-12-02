@@ -163,7 +163,7 @@ TEST(EnemyDropUnlockField, rejectsOtherValues)
 }
 
 // docs/item-unlock-progress-plan.md: the stock field, the old names refused (U1)
-TEST(ShopStockUnlockField, numbersOnly)
+TEST(ShopStockUnlockField, numbersOrBlocked)
 {
 	auto item = MakeItem(IC_GUN, -1);
 	auto const apply = [&](char const* const json)
@@ -178,10 +178,19 @@ TEST(ShopStockUnlockField, numbersOnly)
 	EXPECT_TRUE(ApplyDrop(*item, "{\"enemyDropUnlockAtProgress\": 10}").empty());
 	EXPECT_EQ(item->getShopStockUnlockAtProgress(), 45);
 	for (char const* const json : { "{\"shopStockUnlockAtProgress\": 101}", "{\"shopStockUnlockAtProgress\": -1}",
-		"{\"shopStockUnlockAtProgress\": \"blocked\"}" })
+		"{\"shopStockUnlockAtProgress\": \"never\"}", "{\"shopStockUnlockAtProgress\": \"Blocked\"}" })
 	{
-		EXPECT_FALSE(apply(json).empty()) << json; // "blocked" only for the drop field (U4)
+		EXPECT_FALSE(apply(json).empty()) << json;
 	}
+
+	// "blocked" (section 7), apart from the drop field's
+	EXPECT_FALSE(item->isShopStockBlocked());
+	EXPECT_TRUE(apply("{\"shopStockUnlockAtProgress\": \"blocked\"}").empty());
+	EXPECT_TRUE(item->isShopStockBlocked());
+	EXPECT_FALSE(item->isEnemyDropBlocked());
+	EXPECT_EQ(item->getShopStockUnlockAtProgress(), 0);
+	EXPECT_TRUE(apply("{\"shopStockUnlockAtProgress\": 45}").empty());
+	EXPECT_FALSE(item->isShopStockBlocked());
 }
 
 

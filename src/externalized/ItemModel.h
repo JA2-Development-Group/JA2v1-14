@@ -173,6 +173,10 @@ struct ItemModel
 	// docs/game-progress-plan.md stage 3; the higher, the faster it sells out
 	uint8_t getShopStockUnlockAtProgress() const { return shopStockUnlockAtProgress; }
 	void setShopStockUnlockAtProgress(uint8_t const progress) { shopStockUnlockAtProgress = progress; }
+	// "shopStockUnlockAtProgress": "blocked": dealers and Bobby Ray never stock this item
+	// (docs/item-unlock-progress-plan.md, section 7)
+	bool isShopStockBlocked() const { return shopStockBlocked; }
+	void setShopStockBlocked(bool const blocked) { shopStockBlocked = blocked; }
 
 	// The lowest game progress (0-100, multiple of 5) at which the random equipment
 	// choice may give this item to enemies and militia ("enemyUseUnlockAtProgress"); items
@@ -248,6 +252,7 @@ protected:
 	uint8_t           shopStockUnlockAtProgress = 0;
 	uint8_t           enemyUseUnlockAtProgress = NO_ENEMY_USE_UNLOCK;
 	bool              enemyDropBlocked = false;
+	bool              shopStockBlocked = false;
 };
 
 // Reads "enemyUseUnlockAtProgress" of an item file entry into the item: 0-100 in steps
@@ -261,7 +266,8 @@ ST::string ApplyEnemyUseUnlock(ItemModel& item, JsonObject const& json);
 ST::string ApplyEnemyDropUnlock(ItemModel& item, JsonObject const& json);
 
 // Reads "shopStockUnlockAtProgress" of an item file entry into the item: 0-100
-// (left out = 0). Returns an error text, empty when fine.
+// (left out = 0), or the word "blocked" (shopStockUnlockAtProgress 0 and shop stock
+// blocked). Returns an error text, empty when fine.
 ST::string ApplyShopStockUnlock(ItemModel& item, JsonObject const& json);
 
 // The old names "minEnemyProgress" and "minDropProgress" of an item file entry,
