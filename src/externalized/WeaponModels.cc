@@ -25,8 +25,7 @@ WeaponModel::WeaponModel(uint32_t itemClass, uint8_t weaponType, uint8_t cursor,
 	attachUnderGLauncher(false),
 	attachSpringAndBoltUpgrade(false),
 	attachGunBarrelExtender(false),
-	attachBurstExtenderAttachment(false),
-	m_rateOfFire(0)
+	attachBurstExtenderAttachment(false)
 {
 	ubWeaponType         = weaponType;
 	ubWeaponClass        = NOGUNCLASS;
@@ -68,7 +67,6 @@ void WeaponModel::serializeTo(JsonObject &obj) const
 	obj.set("ubCoolness", getCoolness());
 	obj.set("bReliability", getReliability());
 	obj.set("bRepairEase", getRepairEase());
-	obj.set("rateOfFire", m_rateOfFire);
 
 	serializeSmallPerPocket(obj);
 	serializeBigPerPocket(obj);
@@ -686,7 +684,6 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 	wep->ubCoolness       = obj.GetInt("ubCoolness");
 	wep->bReliability     = obj.GetInt("bReliability");
 	wep->bRepairEase      = obj.GetInt("bRepairEase");
-	wep->m_rateOfFire     = obj.GetInt("rateOfFire");
 
 	wep->attachSilencer               = obj.getOptionalBool("attachment_Silencer");
 	wep->attachSniperScope            = obj.getOptionalBool("attachment_SniperScope");
@@ -795,11 +792,6 @@ bool WeaponModel::canBeAttached(const GamePolicy* policy, const ItemModel* attac
 		|| (attachSpringAndBoltUpgrade && (attachmentID == SPRING_AND_BOLT_UPGRADE))
 		|| (attachGunBarrelExtender && (attachmentID == GUN_BARREL_EXTENDER))
 		|| (attachBurstExtenderAttachment && (attachmentID == BURST_EXTENDER_ATTACHMENT));
-}
-
-int WeaponModel::getRateOfFire() const
-{
-	return m_rateOfFire;
 }
 
 bool WeaponModel::canBurst() const

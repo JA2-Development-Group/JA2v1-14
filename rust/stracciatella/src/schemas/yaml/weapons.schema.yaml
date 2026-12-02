@@ -86,9 +86,6 @@ items:
 
             %d will replaced with the amount of bullets left in the gun.
           $ref: types/resource-path.schema.yaml
-        rateOfFire:
-          title: Rate of fire
-          $ref: types/int32.schema.yaml
         usRange:
           title: Range
           $ref: types/uint16.schema.yaml
@@ -197,4 +194,3 @@ items:
           $ref: types/uint16.schema.yaml
       required:
         - internalType
-        - rateOfFire

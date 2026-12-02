@@ -67,8 +67,6 @@ struct WeaponModel : ItemModel
 	/** Check if the given attachment can be attached to the item. */
 	virtual bool canBeAttached(const GamePolicy* policy, const ItemModel* attachment) const;
 
-	int getRateOfFire() const;
-
 	/** Has the weapon at least one burst mode? */
 	bool canBurst() const;
 
@@ -122,7 +120,6 @@ struct WeaponModel : ItemModel
 	/** The item that lands after a miss: the clean one of a bloody item, else the item
 	 * itself (R2, R6). */
 	const WeaponModel* itemAfterMiss() const { return cleanItem ? cleanItem : this; }
-	int m_rateOfFire;
 
 	ST::string internalType;
 	UINT8    ubWeaponClass;    // handgun/shotgun/rifle/knife
