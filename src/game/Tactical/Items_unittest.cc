@@ -808,6 +808,39 @@ TEST_F(DropProgressTest, shopStockBlocked)
 }
 
 
+// docs/item-unlock-progress-plan.md, section 8: coolness has no influence on the shops
+TEST_F(DropProgressTest, shopStockIgnoresCoolness)
+{
+	UINT8 const savedHighest = gStrategicStatus.ubHighestProgress;
+	SetGameProgress(30);
+	SetShopStock(LASERSCOPE, 10);
+	SetShopStock(GLOCK_17, 10);
+	ASSERT_NE(GCM->getItem(LASERSCOPE)->getCoolness(), GCM->getItem(GLOCK_17)->getCoolness());
+	for (UINT8 const highest : { 0, 50, 100 }) // the progress of the original game
+	{
+		gStrategicStatus.ubHighestProgress = highest;
+		for (UINT16 const item : { LASERSCOPE, GLOCK_17 })
+		{
+			EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, item, DEALER_BUYING, FALSE), 75);
+			EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_TONY, item, DEALER_BUYING, FALSE), 50);
+			EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_DEVIN, item, DEALER_BUYING, FALSE), 50);
+			EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, item, DEALER_SELLING, FALSE), 40); // (75 + 5) / 2
+		}
+	}
+
+	// the limits off: the original windows again
+	bool& limits = const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress;
+	limits = false;
+	gStrategicStatus.ubHighestProgress = 90;
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, GLOCK_17, DEALER_BUYING, FALSE), 25);
+	limits = true;
+
+	for (UINT16 const item : { LASERSCOPE, GLOCK_17 }) SetShopStock(item, GCM->getItem(item)->getCoolness() * 10);
+	ClearGameProgress();
+	gStrategicStatus.ubHighestProgress = savedHighest;
+}
+
+
 // docs/game-progress-plan.md: each full 10% step is announced once
 TEST_F(DropProgressTest, gameProgressMilestonesOnce)
 {

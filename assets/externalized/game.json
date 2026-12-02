@@ -143,9 +143,9 @@
   //  Will every dealer (Bobby Ray new and used, Tony, Devin, Franz, Keith, Jake, Gabby,
   //  Howard, Sam, the bars...) stock an item only once the game progress (V line
   //  "Game progress") reaches the item's "shopStockUnlockAtProgress"? For Tony, Devin and Bobby Ray this
-  //  replaces the "too cool for the progress" cut-off; their coolness windows still set how
-  //  often an item turns up (above the window: as often as inside it). Staple items
-  //  (common magazines, kits, canteen, crowbar, jars) are limited too.
+  //  replaces the coolness windows of the original game: every item allowed is as likely
+  //  to turn up as any other, "ubCoolness" has no influence (with false it has again).
+  //  Staple items (common magazines, kits, canteen, crowbar, jars) are limited too.
   //  vanilla setting: false (there is no shopStockUnlockAtProgress in vanilla)
   "shop_stock_unlock_by_progress": true,
 

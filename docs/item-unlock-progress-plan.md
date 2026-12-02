@@ -163,7 +163,7 @@ Dealers and Bobby Ray pretend that other customers buy from them too. The bonus 
 chance now comes from `shopStockUnlockAtProgress` / 2 (was 5 x `ubCoolness`), for every item,
 whatever `shop_stock_unlock_by_progress` says. The whole chance is then halved, and halved
 again for used items, as before (`ChanceOfItemTransaction()`, `ArmsDealerInvInit.cc`).
-`ubCoolness` sets how often an item turns up at Bobby Ray, Tony and Devin.
+`ubCoolness` set how often an item turns up at Bobby Ray, Tony and Devin, see section 8.
 
 ## 7. "blocked" for the shops (2026-12-02)
 
@@ -175,3 +175,19 @@ the player sold to a dealer goes as soon as possible. The optional guaranteed de
 `"ubCoolness": 0` no longer keeps an item out of the shops; `bNotBuyable` and `"blocked"` do.
 Of the items with coolness 0 only `GAS_CAN` is on a dealer list without `bNotBuyable`; it
 keeps its rule: Jake's, after the Shank quest (docs/game-progress-plan.md).
+
+## 8. ubCoolness has no influence on the shops (2026-12-02)
+
+Bobby Ray, Tony and Devin compared `ubCoolness` with the progress of the original game
+(`HighestPlayerProgressPercentage()`) to make older items rarer. With
+`shop_stock_unlock_by_progress` on, every item that `shopStockUnlockAtProgress` allows is now
+as likely as any other (suitability HIGH): the chance of a delivery is 75% at Bobby Ray, 50%
+at Tony and Devin as at all other dealers; staple items keep 100%. With the switch off the
+original windows apply (`GetCurrentSuitabilityForItem()`).
+
+A simulation of the shops (30 days, 200 runs): old items sold out more slowly before, so
+Bobby Ray holds up to about 19% fewer pieces and 6% fewer kinds late in the game, Tony about
+the same, Devin up to 22% more pieces. The numbers of the dealer lists can be raised.
+
+`ubCoolness` is then read only by the original rules behind switches that are off (enemy
+equipment `by_progress`, `shop_stock_unlock_by_progress`); the schema still requires it.

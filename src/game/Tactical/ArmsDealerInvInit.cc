@@ -272,6 +272,14 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 			return ITEM_SUITABILITY_HIGH;
 	}
 
+	// shopStockUnlockAtProgress alone decides: every item it allows is as likely as any other
+	// (docs/item-unlock-progress-plan.md, section 8)
+	if (DealerStockLimitedByProgress(bArmsDealer))
+	{
+		return(ITEM_SUITABILITY_HIGH);
+	}
+
+	// the original rule, with shop_stock_unlock_by_progress off:
 	// figure out the appropriate range of coolness based on player's maximum progress so far
 
 	ubMinCoolness = HighestPlayerProgressPercentage() / 10;
@@ -299,8 +307,6 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 	// if item is too cool for current level of progress
 	if (ubItemCoolness > ubMaxCoolness)
 	{
-		// shopStockUnlockAtProgress has already allowed it: as often as an item inside the window
-		if (DealerStockLimitedByProgress(bArmsDealer)) return(ITEM_SUITABILITY_HIGH);
 		return(ITEM_SUITABILITY_NONE);
 	}
 
