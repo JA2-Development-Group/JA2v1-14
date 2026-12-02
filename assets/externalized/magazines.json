@@ -21,7 +21,6 @@
         "usPrice": 15,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 5,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -51,7 +50,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -81,7 +79,6 @@
         "usPrice": 45,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -111,7 +108,6 @@
         "usPrice": 90,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -141,7 +137,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 5,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -171,7 +166,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -201,7 +195,6 @@
         "usPrice": 5,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -231,7 +224,6 @@
         "usPrice": 13,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -261,7 +253,6 @@
         "usPrice": 9,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -291,7 +282,6 @@
         "usPrice": 10,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -321,7 +311,6 @@
         "usPrice": 45,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -351,7 +340,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -381,7 +369,6 @@
         "usPrice": 135,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -411,7 +398,6 @@
         "usPrice": 20,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -441,7 +427,6 @@
         "usPrice": 90,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -471,7 +456,6 @@
         "usPrice": 10,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -501,7 +485,6 @@
         "usPrice": 15,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -531,7 +514,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -561,7 +543,6 @@
         "usPrice": 45,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -591,7 +572,6 @@
         "usPrice": 20,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -621,7 +601,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -651,7 +630,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -681,7 +659,6 @@
         "usPrice": 100,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -711,7 +688,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -741,7 +717,6 @@
         "usPrice": 100,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -771,7 +746,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -801,7 +775,6 @@
         "usPrice": 180,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -831,7 +804,6 @@
         "usPrice": 40,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -861,7 +833,6 @@
         "usPrice": 120,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -891,7 +862,6 @@
         "usPrice": 40,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -921,7 +891,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 75,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -951,7 +920,6 @@
         "usPrice": 25,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -981,7 +949,6 @@
         "usPrice": 100,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 70,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1011,7 +978,6 @@
         "usPrice": 700,
         "enemyDropUnlockAtProgress": 65,
         "shopStockUnlockAtProgress": 65,
-        "ubCoolness": 6,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1041,7 +1007,6 @@
         "usPrice": 750,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1071,7 +1036,6 @@
         "usPrice": 600,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1101,7 +1065,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "dontUseAsDefaultMagazine": true,
@@ -1132,7 +1095,6 @@
         "usPrice": 20,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1162,7 +1124,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 60,
         "shopStockUnlockAtProgress": 70,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "dontUseAsDefaultMagazine": true,
@@ -1193,7 +1154,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 60,
         "shopStockUnlockAtProgress": 60,
-        "ubCoolness": 6,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1223,7 +1183,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1253,7 +1212,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1283,7 +1241,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1313,7 +1270,6 @@
         "usPrice": 10,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1343,7 +1299,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "bMetal": true,
         "bSinks": true,
         "bNotBuyable": true,
@@ -1372,7 +1327,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1398,7 +1352,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1424,7 +1377,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1450,7 +1402,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1476,7 +1427,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1502,7 +1452,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1528,7 +1477,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1554,7 +1502,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1580,7 +1527,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1606,7 +1552,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1632,7 +1577,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1658,7 +1602,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1684,7 +1627,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1710,7 +1652,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1736,7 +1677,6 @@
         "usPrice": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1784,7 +1724,6 @@
         "usPrice": 17,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1814,7 +1753,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1844,7 +1782,6 @@
         "usPrice": 120,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1874,7 +1811,6 @@
         "usPrice": 240,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
 		"bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1904,7 +1840,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
 		"bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1934,7 +1869,6 @@
         "usPrice": 360,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
 		"bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1964,7 +1898,6 @@
         "usPrice": 900,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1994,7 +1927,6 @@
         "usPrice": 40,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2024,7 +1956,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2054,7 +1985,6 @@
         "usPrice": 11,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 15,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2084,7 +2014,6 @@
         "usPrice": 21,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2114,7 +2043,6 @@
         "usPrice": 31,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2144,7 +2072,6 @@
         "usPrice": 41,
         "enemyDropUnlockAtProgress": 15,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2174,7 +2101,6 @@
         "usPrice": 14,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2204,7 +2130,6 @@
         "usPrice": 28,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2234,7 +2159,6 @@
         "usPrice": 42,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2264,7 +2188,6 @@
         "usPrice": 56,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2294,7 +2217,6 @@
         "usPrice": 36,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2324,7 +2246,6 @@
         "usPrice": 53,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2354,7 +2275,6 @@
         "usPrice": 70,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2384,7 +2304,6 @@
         "usPrice": 40,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2414,7 +2333,6 @@
         "usPrice": 135,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2444,7 +2362,6 @@
         "usPrice": 100,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2474,7 +2391,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2504,7 +2420,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2534,7 +2449,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2564,7 +2478,6 @@
         "usPrice": 450,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2594,7 +2507,6 @@
         "usPrice": 600,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2624,7 +2536,6 @@
         "usPrice": 30,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2654,7 +2565,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2684,7 +2594,6 @@
         "usPrice": 90,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2714,7 +2623,6 @@
         "usPrice": 15,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 5,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2744,7 +2652,6 @@
         "usPrice": 45,
         "enemyDropUnlockAtProgress": 5,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2774,7 +2681,6 @@
         "usPrice": 60,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 10,
-        "ubCoolness": 1,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2804,7 +2710,6 @@
         "usPrice": 180,
         "enemyDropUnlockAtProgress": 10,
         "shopStockUnlockAtProgress": 20,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2834,7 +2739,6 @@
         "usPrice": 100,
         "enemyDropUnlockAtProgress": 40,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2864,7 +2768,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2894,7 +2797,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2924,7 +2826,6 @@
         "usPrice": 450,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2954,7 +2855,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 40,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -2984,7 +2884,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3014,7 +2913,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 55,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3044,7 +2942,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3074,7 +2971,6 @@
         "usPrice": 400,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 55,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3104,7 +3000,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 60,
-        "ubCoolness": 6,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3134,7 +3029,6 @@
         "usPrice": 80,
         "enemyDropUnlockAtProgress": 45,
         "shopStockUnlockAtProgress": 55,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3164,7 +3058,6 @@
         "usPrice": 55,
         "enemyDropUnlockAtProgress": 25,
         "shopStockUnlockAtProgress": 70,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3194,7 +3087,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 80,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3224,7 +3116,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3254,7 +3145,6 @@
         "usPrice": 750,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 95,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3284,7 +3174,6 @@
         "usPrice": 1000,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3314,7 +3203,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 80,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3344,7 +3232,6 @@
         "usPrice": 225,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 85,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3374,7 +3261,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3404,7 +3290,6 @@
         "usPrice": 400,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 80,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3434,7 +3319,6 @@
         "usPrice": 600,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 85,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3464,7 +3348,6 @@
         "usPrice": 800,
         "enemyDropUnlockAtProgress": 80,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3494,7 +3377,6 @@
         "usPrice": 350,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 70,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3524,7 +3406,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 75,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3554,7 +3435,6 @@
         "usPrice": 750,
         "enemyDropUnlockAtProgress": 70,
         "shopStockUnlockAtProgress": 80,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3584,7 +3464,6 @@
         "usPrice": 90,
         "enemyDropUnlockAtProgress": 60,
         "shopStockUnlockAtProgress": 60,
-        "ubCoolness": 7,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3614,7 +3493,6 @@
         "usPrice": 120,
         "enemyDropUnlockAtProgress": 60,
         "shopStockUnlockAtProgress": 70,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3644,7 +3522,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 60,
         "shopStockUnlockAtProgress": 80,
-        "ubCoolness": 8,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3674,7 +3551,6 @@
         "usPrice": 600,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3704,7 +3580,6 @@
         "usPrice": 900,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 95,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3734,7 +3609,6 @@
         "usPrice": 1200,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3764,7 +3638,6 @@
         "usPrice": 600,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3794,7 +3667,6 @@
         "usPrice": 700,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 95,
-        "ubCoolness": 9,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3824,7 +3696,6 @@
         "usPrice": 800,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3854,7 +3725,6 @@
         "usPrice": 1000,
         "enemyDropUnlockAtProgress": 100,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3884,7 +3754,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3914,7 +3783,6 @@
         "usPrice": 180,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 55,
-        "ubCoolness": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3944,7 +3812,6 @@
         "usPrice": 210,
         "enemyDropUnlockAtProgress": 50,
         "shopStockUnlockAtProgress": 60,
-        "ubCoolness": 6,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -3974,7 +3841,6 @@
         "usPrice": 5000,
         "enemyDropUnlockAtProgress": 100,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4004,7 +3870,6 @@
         "usPrice": 7500,
         "enemyDropUnlockAtProgress": 100,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4034,7 +3899,6 @@
         "usPrice": 10000,
         "enemyDropUnlockAtProgress": 100,
         "shopStockUnlockAtProgress": 100,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4064,7 +3928,6 @@
         "usPrice": 150,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4094,7 +3957,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4124,7 +3986,6 @@
         "usPrice": 250,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 4,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4154,7 +4015,6 @@
         "usPrice": 200,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 25,
-        "ubCoolness": 2,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4184,7 +4044,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 30,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4214,7 +4073,6 @@
         "usPrice": 400,
         "enemyDropUnlockAtProgress": 20,
         "shopStockUnlockAtProgress": 35,
-        "ubCoolness": 3,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4244,7 +4102,6 @@
         "usPrice": 300,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 40,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4274,7 +4131,6 @@
         "usPrice": 400,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 45,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -4304,7 +4160,6 @@
         "usPrice": 500,
         "enemyDropUnlockAtProgress": 35,
         "shopStockUnlockAtProgress": 50,
-        "ubCoolness": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {

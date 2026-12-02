@@ -152,8 +152,8 @@ INT8 GetDealersMaxItemAmount(ArmsDealerID const ubDealerID, UINT16 const usItemI
 
 
 // docs/game-progress-plan.md, stage 3: every dealer stocks an item only from its
-// shopStockUnlockAtProgress on (new game progress); for Tony, Devin and Bobby Ray instead of the
-// coolness cut-off
+// shopStockUnlockAtProgress on (new game progress); with the switch off every dealer may stock
+// everything that is not bNotBuyable or "blocked"
 static bool DealerStockLimitedByProgress(ArmsDealerID /*bArmsDealer*/)
 {
 	return gamepolicy(shop_stock_unlock_by_progress);
@@ -190,21 +190,12 @@ bool DealerStockBlockedByProgress(ArmsDealerID const bArmsDealer, UINT16 const u
 
 static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
-	UINT8 ubItemCoolness;
-	UINT8 ubMinCoolness, ubMaxCoolness;
-
-
-	// item suitability varies with the player's maximum progress through the game.  The farther he gets, the better items
-	// we make available.  Weak items become more and more infrequent later in the game, although they never quite vanish.
-
 	// items normally not sold at shops are unsuitable
 	if ( GCM->getItem(usItemIndex)->getFlags() & ITEM_NOT_BUYABLE )
 	{
 		return(ITEM_SUITABILITY_NONE);
 	}
 
-
-	ubItemCoolness = GCM->getItem(usItemIndex)->getCoolness();
 
 	if (IsFuelForFuelDealer(bArmsDealer, usItemIndex))
 	{
@@ -259,71 +250,9 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 			return(ITEM_SUITABILITY_ALWAYS);
 	}
 
-	switch (bArmsDealer)
-	{
-		case ARMS_DEALER_BOBBYR:
-		case ARMS_DEALER_TONY:
-		case ARMS_DEALER_DEVIN:
-			break;
-
-		default:
-			// All the other dealers have very limited inventories, so their
-			// suitability remains constant at all times in game
-			return ITEM_SUITABILITY_HIGH;
-	}
-
-	// shopStockUnlockAtProgress alone decides: every item it allows is as likely as any other
-	// (docs/item-unlock-progress-plan.md, section 8)
-	if (DealerStockLimitedByProgress(bArmsDealer))
-	{
-		return(ITEM_SUITABILITY_HIGH);
-	}
-
-	// the original rule, with shop_stock_unlock_by_progress off:
-	// figure out the appropriate range of coolness based on player's maximum progress so far
-
-	ubMinCoolness = HighestPlayerProgressPercentage() / 10;
-	ubMaxCoolness = ( HighestPlayerProgressPercentage() / 10 ) + 1;
-
-	// Tony has the better stuff sooner (than Bobby R's)
-	if (bArmsDealer == ARMS_DEALER_TONY)
-	{
-		ubMinCoolness += 1;
-		ubMaxCoolness += 1;
-	}
-	else if (bArmsDealer == ARMS_DEALER_DEVIN)
-	{
-		// almost everything Devin sells is pretty cool (4+), so gotta apply a minimum or he'd have nothing early on
-		if ( ubMinCoolness < 3 )
-		{
-			ubMinCoolness = 3;
-			ubMaxCoolness = 4;
-		}
-	}
-
-	ubMinCoolness = std::clamp(int(ubMinCoolness), 1, 9);
-	ubMaxCoolness = std::clamp(int(ubMaxCoolness), 2, 10);
-
-	// if item is too cool for current level of progress
-	if (ubItemCoolness > ubMaxCoolness)
-	{
-		return(ITEM_SUITABILITY_NONE);
-	}
-
-	// if item is exactly within the current coolness window
-	if ((ubItemCoolness >= ubMinCoolness) && (ubItemCoolness <= ubMaxCoolness))
-	{
-		return(ITEM_SUITABILITY_HIGH);
-	}
-
-	// if item is still relatively close to low end of the window
-	if ((ubItemCoolness + 2) >= ubMinCoolness)
-	{
-		return(ITEM_SUITABILITY_MEDIUM);
-	}
-
-	// item is way uncool for player's current progress, but it's still possible for it to make an appearance
-	return(ITEM_SUITABILITY_LOW);
+	// every other item a dealer may stock is as likely as any other
+	// (docs/item-unlock-progress-plan.md, sections 8 and 9)
+	return(ITEM_SUITABILITY_HIGH);
 }
 
 
@@ -353,14 +282,6 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 			}
 			break;
 
-		case ITEM_SUITABILITY_LOW:
-			ubChance = (fBobbyRay) ? 25 : 15;
-			break;
-
-		case ITEM_SUITABILITY_MEDIUM:
-			ubChance = (fBobbyRay) ? 50 : 30;
-			break;
-
 		case ITEM_SUITABILITY_HIGH:
 			ubChance = (fBobbyRay) ? 75 : 50;
 			break;
@@ -387,8 +308,7 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 	// if there's any uncertainty
 	if ((ubChance > 0) && (ubChance < 100))
 	{
-		// items unlocked later sell faster (docs/item-unlock-progress-plan.md, section 6;
-		// 5 * ubCoolness in the original game)
+		// items unlocked later sell faster (docs/item-unlock-progress-plan.md, section 6)
 		if (fDealerIsSelling)
 		{
 			ubChance += GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() / 2;

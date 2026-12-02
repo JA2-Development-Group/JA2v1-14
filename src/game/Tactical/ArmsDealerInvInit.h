@@ -10,10 +10,8 @@
 
 // item suitability categories for dealer inventory initialization, virtual customer sales, and re-ordering
 #define ITEM_SUITABILITY_NONE		0
-#define ITEM_SUITABILITY_LOW		1
-#define ITEM_SUITABILITY_MEDIUM	2
-#define ITEM_SUITABILITY_HIGH		3
-#define ITEM_SUITABILITY_ALWAYS	4
+#define ITEM_SUITABILITY_HIGH		1
+#define ITEM_SUITABILITY_ALWAYS	2
 
 // Tony, Devin, Bobby Ray: the item's shopStockUnlockAtProgress is above the game progress
 // (docs/game-progress-plan.md, stage 3)

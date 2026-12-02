@@ -71,9 +71,6 @@ void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* pp, bool fMortar);
 // bRelativeEquipmentLevel of a strategically created soldier (no editor level, E8)
 #define NO_EQUIPMENT_LEVEL (-1)
 
-// game.json enemy_equipment.by_progress
-bool EnemyEquipmentByProgress();
-
 // The random offset range of a soldier: by editor equipment level 0-4 (E7), else by
 // soldier type (E8; militia: green = admin, regular = army, elite = elite, E10)
 GamePolicy::OffsetRange EnemyEquipmentOffsetRange(INT8 bSoldierClass, INT8 bEquipmentLevel);

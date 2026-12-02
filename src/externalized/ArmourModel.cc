@@ -56,7 +56,6 @@ ArmourModel::ArmourModel(
 			uint16_t weight,
 			uint8_t perPocket,
 			uint16_t price,
-			uint8_t coolness,
 			int8_t reliability,
 			int8_t repairEase,
 			uint32_t flags,
@@ -65,7 +64,7 @@ ArmourModel::ArmourModel(
 			uint8_t explosivesProtection,
 			uint8_t degradePercentage,
 			bool ignoreForMaxProtection
-	) : ItemModel(itemIndex, std::move(internalName), std::move(shortName), std::move(name), std::move(description), IC_ARMOUR, 0, INVALIDCURS, std::move(inventoryGraphics), std::move(tileGraphic), weight, perPocket, price, coolness, reliability, repairEase, flags) {
+	) : ItemModel(itemIndex, std::move(internalName), std::move(shortName), std::move(name), std::move(description), IC_ARMOUR, 0, INVALIDCURS, std::move(inventoryGraphics), std::move(tileGraphic), weight, perPocket, price, reliability, repairEase, flags) {
 	this->armourClass = armourClass;
 	this->protection = protection;
 	this->explosivesProtection = explosivesProtection;
@@ -102,7 +101,6 @@ ArmourModel* ArmourModel::deserialize(const JsonValue &json, const BinaryData& v
 		obj.GetUInt("ubWeight"),
 		obj.GetUInt("ubPerPocket"),
 		obj.GetUInt("usPrice"),
-		obj.GetUInt("ubCoolness"),
 		obj.GetInt("bReliability"),
 		obj.GetInt("bRepairEase"),
 		flags,

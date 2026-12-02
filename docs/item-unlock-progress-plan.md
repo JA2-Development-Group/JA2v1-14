@@ -189,5 +189,18 @@ A simulation of the shops (30 days, 200 runs): old items sold out more slowly be
 Bobby Ray holds up to about 19% fewer pieces and 6% fewer kinds late in the game, Tony about
 the same, Devin up to 22% more pieces. The numbers of the dealer lists can be raised.
 
-`ubCoolness` is then read only by the original rules behind switches that are off (enemy
-equipment `by_progress`, `shop_stock_unlock_by_progress`); the schema still requires it.
+`ubCoolness` was then read only by the original rules behind switches that are off (enemy
+equipment `by_progress`, `shop_stock_unlock_by_progress`); removed in section 9.
+
+## 9. ubCoolness removed (2026-12-02)
+
+The field is gone from the item files (496 entries), the schemas and the code. A mod that
+still has it loads as before, the value is ignored.
+
+- `shop_stock_unlock_by_progress: false` now means no progress limit: every item that is not
+  `bNotBuyable` or `"blocked"` can be ordered, with the same chance (75% at Bobby Ray, 50% at
+  the others, staple items 100%). The coolness windows are gone.
+- `enemy_equipment.by_progress` is removed from game.json: the old choice needed `ubCoolness`,
+  so enemies and militia always get their equipment by `enemyUseUnlockAtProgress`.
+  `army-gun-choice-extended.json` stays as the reserve when no gun is found this way.
+- Civilians get nothing chosen, as before (except the first aid or medical kit of the old rules).

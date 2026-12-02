@@ -59,7 +59,6 @@ struct ItemModel
 		uint16_t   ubWeight, // In hectogram, so f.e. ubWeight==4 means 400 grams. Up to 65535 (6553.5 kg).
 		uint8_t    ubPerPocket,
 		uint16_t   usPrice,
-		uint8_t    ubCoolness,
 		int8_t     bReliability,
 		int8_t     bRepairEase,
 		uint16_t   fFlags);
@@ -110,7 +109,6 @@ struct ItemModel
 	// always use the full getPerPocket() (up to MAX_OBJECTS_PER_SLOT).
 	virtual std::optional<uint8_t> getBigPerPocket() const;
 	virtual uint16_t        getPrice() const;
-	virtual uint8_t         getCoolness() const;
 	virtual int8_t          getReliability() const;
 	virtual int8_t          getRepairEase() const;
 	virtual uint16_t        getFlags() const;
@@ -223,7 +221,6 @@ protected:
 	// "ubBigPerPocket" -- see getBigPerPocket() above.
 	std::optional<uint8_t> ubBigPerPocket;
 	uint16_t   usPrice;
-	uint8_t    ubCoolness;
 	int8_t     bReliability;
 	int8_t     bRepairEase;
 	uint16_t   fFlags;

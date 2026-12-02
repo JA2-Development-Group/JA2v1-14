@@ -128,9 +128,7 @@ public:
 	uint8_t game_progress_sector_percent; // Drop progress per first tactical visit of a town/SAM sector
 	uint8_t game_progress_quest_percent;  // Drop progress per completed quest
 
-	// Enemy and militia equipment by game progress (docs/enemy-equipment-progress-plan.md):
-	// false = the old classes and army-gun-choice-extended.json
-	bool enemy_equipment_by_progress;
+	// Enemy and militia equipment by game progress (docs/enemy-equipment-progress-plan.md)
 	struct OffsetRange { int8_t min; int8_t max; };
 	// by editor equipment level: bad, poor, average, good, great (E7)
 	OffsetRange enemy_equipment_level_offsets[5];

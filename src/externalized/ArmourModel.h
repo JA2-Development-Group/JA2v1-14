@@ -16,7 +16,6 @@ struct ArmourModel : ItemModel
 		uint16_t weight,
 		uint8_t perPocket,
 		uint16_t price,
-		uint8_t coolness,
 		int8_t reliability,
 		int8_t repairEase,
 		uint32_t flags,

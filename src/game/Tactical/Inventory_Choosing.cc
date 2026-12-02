@@ -40,67 +40,23 @@
 UINT32 guiMortarsRolledByTeam = 0;
 static const SGPSector tixa(TIXA_SECTOR_X, TIXA_SECTOR_Y);
 
-static void MarkAllWeaponsOfSameGunClassAsDropped(UINT16 usWeapon);
-
 
 void InitArmyGunTypes(void)
 {
 	// set all flags that track whether this weapon type has been dropped before to FALSE
 	ClearAllWeaponsAlreadyDropped();
 
-	// avoid auto-drops for the gun class with the crappiest guns in it
-	if (EnemyEquipmentByProgress())
-	{
-		// docs/enemy-equipment-progress-plan.md (O3): the guns of the lowest tier
-		for (UINT16 const gun : LowestEnemyGunTier()) SetWeaponAlreadyDropped(GCM->getWeapon(gun));
-	}
-	else
-	{
-		MarkAllWeaponsOfSameGunClassAsDropped( SW38 );
-	}
+	// avoid auto-drops for the guns of the lowest tier
+	// (docs/enemy-equipment-progress-plan.md, O3)
+	for (UINT16 const gun : LowestEnemyGunTier()) SetWeaponAlreadyDropped(GCM->getWeapon(gun));
 }
 
 
-static INT8 GetWeaponClass(UINT16 usGun)
-{
-	const std::vector<std::vector<const WeaponModel*> > & gunChoice = GCM->getExtendedGunChoice();
-	UINT32 uiGunLevel, uiLoop;
-
-	// always use the extended list since it contains all guns...
-	for (uiGunLevel = 0; uiGunLevel < gunChoice.size(); uiGunLevel++)
-	{
-		for ( uiLoop = 0; uiLoop < gunChoice[uiGunLevel].size(); uiLoop++ )
-		{
-			if ( gunChoice[uiGunLevel][uiLoop]->getItemIndex() == usGun )
-			{
-				return( (INT8) uiGunLevel );
-			}
-		}
-	}
-	return( -1 );
-}
-
-
-static void MarkAllWeaponsOfSameGunClassAsDropped(UINT16 usWeapon)
+// docs/enemy-equipment-progress-plan.md (O3): no gun classes, only this weapon
+static void MarkWeaponAsDropped(UINT16 const usWeapon)
 {
 	auto * const itemModel{ GCM->getItem(usWeapon) };
-	if (!itemModel->isWeapon()) return;
-
-	// mark that item itself as dropped, whether or not it's part of a gun class
-	SetWeaponAlreadyDropped(itemModel->asWeapon());
-
-	// docs/enemy-equipment-progress-plan.md (O3): no gun classes, only this gun
-	if (EnemyEquipmentByProgress()) return;
-
-	auto const bGunClass{ GetWeaponClass(usWeapon) };
-
-	// if the gun belongs to a gun class (mortars, GLs, LAWs, etc. do not and are handled independently)
-	if ( bGunClass != -1 )
-	{
-		// then mark EVERY gun in that class as dropped
-		auto const& gunChoice{ GCM->getExtendedGunChoice()[bGunClass] };
-		std::for_each(gunChoice.begin(), gunChoice.end(), SetWeaponAlreadyDropped);
-	}
+	if (itemModel->isWeapon()) SetWeaponAlreadyDropped(itemModel->asWeapon());
 }
 
 
@@ -149,7 +105,6 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 	BOOLEAN fGrenadeLauncher = FALSE;
 	BOOLEAN fLAW = FALSE;
 	INT32 i;
-	INT8 bEquipmentModifier;
 	UINT8 ubMaxSpecialWeaponRoll;
 
 
@@ -184,23 +139,14 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 
 
 	Assert( ( ( bSoldierClass >= SOLDIER_CLASS_NONE ) && ( bSoldierClass <= SOLDIER_CLASS_ELITE_MILITIA ) ) || ( bSoldierClass == SOLDIER_CLASS_ELITE_HEAVY_MILITIA ) );
-	bool const fByProgress = EnemyEquipmentByProgress() && bSoldierClass != SOLDIER_CLASS_NONE;
+	bool const fByProgress = bSoldierClass != SOLDIER_CLASS_NONE; // civilians: no P, nothing chosen
 	Assert( ( ( bEquipmentRating >= 0 ) && ( bEquipmentRating <= 4 ) ) || ( fByProgress && bEquipmentRating == NO_EQUIPMENT_LEVEL ) );
 
-
-	// equipment level is modified by 1/10 of the difficulty percentage, -5, so it's between -5 to +5
-	// (on normal, this is actually -4 to +4, easy is -5 to +3, and hard is -3 to +5)
-	bEquipmentModifier = bEquipmentRating + ( ( CalcDifficultyModifier( bSoldierClass ) / 10 ) - 5 );
 
 	// docs/enemy-equipment-progress-plan.md: the class comes from the soldier's P (E6, E13)
 	// instead of type + level + difficulty modifier; the rules below stay the same
 	int const iProgress = fByProgress ? RollEnemyEquipmentProgress(bSoldierClass, bEquipmentRating) : -1;
 	INT8 const bProgressClass = fByProgress ? EnemyEquipmentClass(static_cast<UINT8>(iProgress)) : 0;
-	auto const rating = [&](int const base)
-	{
-		if (fByProgress) return static_cast<int>(bProgressClass);
-		return std::clamp(base + bEquipmentModifier, MIN_EQUIPMENT_CLASS, MAX_EQUIPMENT_CLASS);
-	};
 
 	switch( bSoldierClass )
 	{
@@ -213,7 +159,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 
 		case SOLDIER_CLASS_ADMINISTRATOR:
 		case SOLDIER_CLASS_GREEN_MILITIA:
-			bRating = rating(BAD_ADMINISTRATOR_EQUIPMENT_RATING);
+			bRating = bProgressClass;
 
 			bWeaponClass = bRating;
 
@@ -259,7 +205,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 		case SOLDIER_CLASS_ARMY:
 		case SOLDIER_CLASS_REG_MILITIA:
 			//army guys tend to have a broad range of equipment
-			bRating = rating(BAD_ARMY_EQUIPMENT_RATING);
+			bRating = bProgressClass;
 
 			bWeaponClass = bRating;
 			bVestClass = bRating;
@@ -367,7 +313,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 
 		case SOLDIER_CLASS_ELITE:
 		case SOLDIER_CLASS_ELITE_MILITIA:
-			bRating = rating(BAD_ELITE_EQUIPMENT_RATING);
+			bRating = bProgressClass;
 
 			bWeaponClass = bRating;
 			bHelmetClass = bRating;
@@ -782,7 +728,7 @@ void GiveEnemyOnlyHeavyWeapon(SOLDIERTYPE& s, UINT16 const usWeapon)
 //When using the class values, they should all range from 0-11, 0 meaning that there will be no
 //selection for that particular type of item, and 1-11 means to choose an item if possible.  1 is
 //the worst class of item, while 11 is the best.
-// iProgress: the soldier's P, -1 = the original classes (docs/enemy-equipment-progress-plan.md)
+// iProgress: the soldier's P, -1 = a civilian, who gets no equipment chosen (docs/enemy-equipment-progress-plan.md)
 // docs/enemy-ammo-chances-plan.md (A5): a gun loaded with this magazine type instead of
 // its default one; the rounds in it stay (the magazine sizes are the same)
 static void LoadGunWithMagazine(OBJECTTYPE& gun, UINT16 const usMagazine)
@@ -797,8 +743,6 @@ static void LoadGunWithMagazine(OBJECTTYPE& gun, UINT16 const usMagazine)
 static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bWeaponClass, INT8 bAmmoClips, INT8 bAttachClass, BOOLEAN fAttachment, int const iProgress, INT8 const bProgressClass)
 {
 	OBJECTTYPE Object;
-	UINT16 usRandom;
-	UINT16 usNumMatches = 0;
 	UINT16 usGunIndex = 0;
 	UINT16 usAmmoIndex = 0;
 	UINT16 usAttachIndex = 0;
@@ -852,13 +796,10 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 	}
 
 
-	if (iProgress >= 0)
-	{
-		// stage 3: the gun from the catalogue by enemyUseUnlockAtProgress tiers (E12); the old
-		// better-gun/worse-gun trade-off of one class moves P by 10 points
-		int const iGunProgress = std::clamp(iProgress + (bWeaponClass - bProgressClass) * 10, 0, 100);
-		usGunIndex = SelectEnemyGunByProgress(iGunProgress);
-	}
+	// stage 3: the gun from the catalogue by enemyUseUnlockAtProgress tiers (E12); the old
+	// better-gun/worse-gun trade-off of one class moves P by 10 points
+	int const iGunProgress = std::clamp(iProgress + (bWeaponClass - bProgressClass) * 10, 0, 100);
+	usGunIndex = SelectEnemyGunByProgress(iGunProgress);
 	if (usGunIndex == NOTHING)
 	{
 		// the weapon class here ranges from 1 to 11, so subtract 1 to get a gun level
@@ -875,7 +816,7 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 	}
 
 	//Choose attachment
-	if (bAttachClass && fAttachment && iProgress >= 0)
+	if (bAttachClass && fAttachment)
 	{
 		// stage 4: valid attachments of this gun by enemyUseUnlockAtProgress tiers
 		std::vector<UINT16> candidates;
@@ -884,38 +825,6 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 			if (pItem->getItemClass() == IC_MISC && ValidAttachment(pItem->getItemIndex(), usGunIndex)) candidates.push_back(pItem->getItemIndex());
 		}
 		usAttachIndex = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bAttachClass, bProgressClass));
-	}
-	else if( bAttachClass && fAttachment )
-	{
-		usNumMatches = 0;
-		while( bAttachClass && !usNumMatches )
-		{
-			//Count the number of valid attachments.
-			for (auto pItem : GCM->getItems()) {
-				if( pItem->getItemClass() == IC_MISC && pItem->getCoolness() == bAttachClass && ValidAttachment( pItem->getItemIndex(), usGunIndex ) )
-					usNumMatches++;
-			}
-			if( !usNumMatches )
-			{
-				bAttachClass--;
-			}
-		}
-		if( usNumMatches )
-		{
-			usRandom = (UINT16)Random( usNumMatches );
-			for (auto pItem : GCM->getItems()) {
-				if( pItem->getItemClass() == IC_MISC && pItem->getCoolness() == bAttachClass && ValidAttachment( pItem->getItemIndex(), usGunIndex ) )
-				{
-					if( usRandom )
-						usRandom--;
-					else
-					{
-						usAttachIndex = pItem->getItemIndex();
-						break;
-					}
-				}
-			}
-		}
 	}
 	//Now, we have chosen all of the correct items.  Now, we will assign them into the slots.
 	//Because we are dealing with enemies, automatically give them full ammo in their weapon.
@@ -929,14 +838,14 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 			case SOLDIER_CLASS_REG_MILITIA:
 				//Admins/Troops: 60-75% + 1% every 4% progress
 				bStatus = 60 + Random(16);
-				bStatus += (iProgress >= 0 ? iProgress : HighestPlayerProgressPercentage()) / 4;
+				bStatus += iProgress / 4;
 				bStatus = std::min(100, bStatus);
 				break;
 			case SOLDIER_CLASS_ELITE:
 			case SOLDIER_CLASS_ELITE_MILITIA:
 				//85-90% +  1% every 10% progress
 				bStatus = 85 + Random(6);
-				bStatus += (iProgress >= 0 ? iProgress : HighestPlayerProgressPercentage()) / 10;
+				bStatus += iProgress / 10;
 				bStatus = std::min(100, bStatus);
 				break;
 			default:
@@ -982,288 +891,32 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bGrenades, INT8 bGrenadeClass, BOOLEAN fGrenadeLauncher, int const iProgress, INT8 const bProgressClass)
 {
 	OBJECTTYPE Object;
-	INT16 sNumPoints;
-	UINT16 usItem;
-	UINT8 ubBaseQuality;
-	UINT8 ubQualityVariation;
-	//numbers of each type the player will get!
-	UINT8 ubNumStun = 0;
-	UINT8 ubNumTear = 0;
-	UINT8 ubNumMustard = 0;
-	UINT8 ubNumMini = 0;
-	UINT8 ubNumReg = 0;
-	UINT8 ubNumSmoke = 0;
-	UINT8 ubNumFlare = 0;
+	if (bGrenades == 0 || bGrenadeClass == 0 || iProgress < 0) return;
 
-	//determine how many *points* the enemy will get to spend on grenades...
-	sNumPoints = bGrenades * bGrenadeClass;
+	// stage 5: bGrenades grenades (the count of the old rules), each one by
+	// enemyUseUnlockAtProgress tiers among hand grenades, grenade launcher grenades
+	// or mortar shells
+	bool const fMortar = bGrenadeClass == MORTAR_GRENADE_CLASS;
+	std::vector<UINT16> const candidates = EnemyGrenadeCandidates(fMortar ? MORTAR : fGrenadeLauncher ? GLAUNCHER : NOTHING);
+	int const progress = fMortar ? iProgress : CategoryProgress(iProgress, bGrenadeClass, bProgressClass);
+	UINT8 const ubBase = fMortar ? 80 : (UINT8) std::min(45 + bGrenadeClass * 5, 90);
+	UINT8 const ubVariation = 101 - ubBase;
 
-	//no points, no grenades!
-	if( !sNumPoints )
-		return;
-
-	if (iProgress >= 0)
+	std::map<UINT16, UINT8> counts;
+	for (INT8 i = 0; i < bGrenades; ++i)
 	{
-		// stage 5: bGrenades grenades (the count of the old rules), each one by
-		// enemyUseUnlockAtProgress tiers among hand grenades, grenade launcher grenades
-		// or mortar shells
-		bool const fMortar = bGrenadeClass == MORTAR_GRENADE_CLASS;
-		std::vector<UINT16> const candidates = EnemyGrenadeCandidates(fMortar ? MORTAR : fGrenadeLauncher ? GLAUNCHER : NOTHING);
-		int const progress = fMortar ? iProgress : CategoryProgress(iProgress, bGrenadeClass, bProgressClass);
-		UINT8 const ubBase = fMortar ? 80 : (UINT8) std::min(45 + bGrenadeClass * 5, 90);
-		UINT8 const ubVariation = 101 - ubBase;
-
-		std::map<UINT16, UINT8> counts;
-		for (INT8 i = 0; i < bGrenades; ++i)
-		{
-			// B2: a grenade launcher or a mortar always gets something to fire;
-			// hand grenades below their lowest tier: none
-			UINT16 const usPick = PickEnemyItemByProgress(candidates, progress, fMortar || fGrenadeLauncher);
-			if (usPick == NOTHING) break;
-			++counts[usPick];
-		}
-		for (auto const& [usType, ubCount] : counts)
-		{
-			CreateItems(usType, (INT8)(ubBase + Random(ubVariation)), ubCount, &Object);
-			Object.fFlags |= OBJECT_UNDROPPABLE;
-			PlaceObjectInSoldierCreateStruct(pp, &Object);
-		}
-		return;
+		// B2: a grenade launcher or a mortar always gets something to fire;
+		// hand grenades below their lowest tier: none
+		UINT16 const usPick = PickEnemyItemByProgress(candidates, progress, fMortar || fGrenadeLauncher);
+		if (usPick == NOTHING) break;
+		++counts[usPick];
 	}
-
-	// special mortar shell handling
-	if (bGrenadeClass == MORTAR_GRENADE_CLASS)
+	for (auto const& [usType, ubCount] : counts)
 	{
-		CreateItems( MORTAR_SHELL, (INT8) (80 + Random(21)), bGrenades, &Object );
+		CreateItems(usType, (INT8)(ubBase + Random(ubVariation)), ubCount, &Object);
 		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-		return;
+		PlaceObjectInSoldierCreateStruct(pp, &Object);
 	}
-
-	Assert( bGrenadeClass <= 11 );
-
-	//determine the quality of grenades.  The elite guys get the best quality, while the others
-	//get progressively worse.
-	ubBaseQuality = (UINT8) std::min(45 + bGrenadeClass * 5, 90);
-	ubQualityVariation = 101 - ubBaseQuality;
-
-
-	//now, purchase the grenades.
-	while( sNumPoints > 0 )
-	{
-		if( sNumPoints >= 20 )
-		{ //Choose randomly between mustard and regular
-			if( Random( 2 ) && !fGrenadeLauncher )
-				ubNumMustard++, sNumPoints -= 10;
-			else
-				ubNumReg++, sNumPoints -= 9;
-		}
-
-		if( sNumPoints >= 10 )
-		{ //Choose randomly between any
-			switch( Random( 7 ) )
-			{
-				case 0:
-					if ( !fGrenadeLauncher )
-					{
-						ubNumMustard++;
-						sNumPoints -= 10;
-						break;
-					}
-					// if grenade launcher, pick regular instead
-					// fallthrough
-				case 1:
-					ubNumReg++;
-					sNumPoints -= 9;
-					break;
-				case 2:
-					if ( !fGrenadeLauncher )
-					{
-						ubNumMini++;
-						sNumPoints -= 7;
-						break;
-					}
-					// if grenade launcher, pick tear instead
-					// fallthrough
-				case 3:
-					ubNumTear++;
-					sNumPoints -= 6;
-					break;
-				case 4:
-					ubNumStun++;
-					sNumPoints -= 5;
-					break;
-				case 5:
-					ubNumSmoke++;
-					sNumPoints -= 4;
-					break;
-				case 6:
-					if (!fGrenadeLauncher )
-					{
-						ubNumFlare++;
-						sNumPoints -= 3;
-					}
-					break;
-			}
-		}
-
-		// JA2 Gold: don't make mini-grenades take all points available, and add chance of break lights
-		if( sNumPoints >= 1 && sNumPoints < 10 )
-		{
-			switch( Random( 10 ) )
-			{
-				case 0:
-				case 1:
-				case 2:
-					ubNumSmoke++;
-					sNumPoints -= 4;
-					break;
-				case 3:
-				case 4:
-					ubNumTear++;
-					sNumPoints -= 6;
-					break;
-				case 5:
-				case 6:
-					if (!fGrenadeLauncher)
-					{
-						ubNumFlare++;
-						sNumPoints -= 3;
-					}
-					break;
-				case 7:
-				case 8:
-					ubNumStun++;
-					sNumPoints -= 5;
-					break;
-				case 9:
-					if (!fGrenadeLauncher)
-					{
-						ubNumMini++;
-						sNumPoints -= 7;
-					}
-					break;
-			}
-		}
-		/*
-		if( usNumPoints >= 1 && usNumPoints < 10 )
-		{ //choose randomly between either stun or tear, (normal with rare chance)
-			switch( Random( 10 ) )
-			{
-				case 0:
-				case 1:
-				case 2:
-				case 3:
-					ubNumSmoke++;
-					if( usNumPoints > 4 )
-						usNumPoints -= 4;
-					else
-						usNumPoints = 0;
-					break;
-				case 4:
-				case 5:
-				case 6:
-					ubNumTear++;
-					if( usNumPoints > 6 )
-						usNumPoints -= 6;
-					else
-						usNumPoints = 0;
-					break;
-				case 7:
-				case 8:
-					ubNumStun++;
-					if( usNumPoints > 5 )
-						usNumPoints -= 5;
-					else
-						usNumPoints = 0;
-					break;
-				case 9:
-					ubNumMini++;
-					usNumPoints = 0;
-					break;
-			}
-		}*/
-	}
-
-
-	//Create the grenades and add them to the soldier
-
-	if( ubNumSmoke )
-	{
-		if ( fGrenadeLauncher )
-		{
-			usItem = GL_SMOKE_GRENADE;
-		}
-		else
-		{
-			usItem = SMOKE_GRENADE;
-		}
-		CreateItems( usItem, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumSmoke, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-	if( ubNumTear )
-	{
-		if ( fGrenadeLauncher )
-		{
-			usItem = GL_TEARGAS_GRENADE;
-		}
-		else
-		{
-			usItem = TEARGAS_GRENADE;
-		}
-		CreateItems( usItem, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumTear, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-	if( ubNumStun )
-	{
-		if ( fGrenadeLauncher )
-		{
-			usItem = GL_STUN_GRENADE;
-		}
-		else
-		{
-			usItem = STUN_GRENADE;
-		}
-		CreateItems( usItem, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumStun, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-	if( ubNumReg )
-	{
-		if ( fGrenadeLauncher )
-		{
-			usItem = GL_HE_GRENADE;
-		}
-		else
-		{
-			usItem = HAND_GRENADE;
-		}
-		CreateItems( usItem, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumReg, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-
-	if( ubNumMini )
-	{
-		CreateItems( MINI_GRENADE, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumMini, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-	if( ubNumMustard )
-	{
-		CreateItems( MUSTARD_GRENADE, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumMustard, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-	if( ubNumFlare )
-	{
-		CreateItems( BREAK_LIGHT, (INT8)(ubBaseQuality + Random( ubQualityVariation )), ubNumFlare, &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-
 }
 
 
@@ -1300,183 +953,18 @@ static void ChooseArmourPieceByProgress(SOLDIERCREATE_STRUCT* const pp, UINT8 co
 
 static void ChooseArmourForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bHelmetClass, INT8 bVestClass, INT8 bLeggingsClass, int const iProgress, INT8 const bProgressClass)
 {
-	UINT16 usRandom;
-	UINT16 usNumMatches;
-	INT8 bOrigVestClass = bVestClass;
-	OBJECTTYPE Object;
-
-	if (iProgress >= 0)
-	{
-		if (bHelmetClass   > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_HELMET,   HELMETPOS, CategoryProgress(iProgress, bHelmetClass,   bProgressClass));
-		if (bVestClass     > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_VEST,     VESTPOS,   CategoryProgress(iProgress, bVestClass,     bProgressClass));
-		if (bLeggingsClass > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_LEGGINGS, LEGPOS,    CategoryProgress(iProgress, bLeggingsClass, bProgressClass));
-		return;
-	}
-
-	//Choose helmet
-	if( bHelmetClass )
-	{
-		usNumMatches = 0;
-		while( bHelmetClass && !usNumMatches )
-		{ //First step is to count the number of helmets in the helmet class range.  If we
-			//don't find one, we keep lowering the class until we do.
-			for (auto pItem : GCM->getItems()) {
-				// NOTE: This relies on treated armor to have a coolness of 0 in order for enemies not to be equipped with it
-				if( pItem->isArmour() && pItem->getCoolness() == bHelmetClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_HELMET )
-						usNumMatches++;
-				}
-			}
-			if( !usNumMatches )
-				bHelmetClass--;
-		}
-		if( usNumMatches )
-		{ //There is a helmet that we can choose.
-			usRandom = (UINT16)Random( usNumMatches );
-			for (auto pItem : GCM->getItems()) {
-				if( pItem->isArmour() && pItem->getCoolness() == bHelmetClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_HELMET )
-					{
-						if( usRandom )
-							usRandom--;
-						else
-						{
-							if( !(pp->Inv[ HELMETPOS ].fFlags & OBJECT_NO_OVERWRITE) )
-							{
-								CreateItem( pItem->getItemIndex(), (INT8)(70+Random(31)), &(pp->Inv[ HELMETPOS ]) );
-								pp->Inv[ HELMETPOS ].fFlags |= OBJECT_UNDROPPABLE;
-							}
-							break;
-						}
-					}
-				}
-			}
-		}
-	}
-	//Choose vest
-	if( bVestClass )
-	{
-		usNumMatches = 0;
-		while( bVestClass && !usNumMatches )
-		{
-			//First step is to count the number of armours in the armour class range.  If we
-			//don't find one, we keep lowering the class until we do.
-			for (auto pItem : GCM->getItems()) {
-				auto itemIndex = pItem->getItemIndex();
-
-				// these 3 have a non-zero coolness, and would otherwise be selected, so skip them
-				if ( ( itemIndex == TSHIRT ) || ( itemIndex == LEATHER_JACKET ) || ( itemIndex == TSHIRT_DEIDRANNA ) )
-					continue;
-
-				// NOTE: This relies on treated armor to have a coolness of 0 in order for enemies not to be equipped with it
-				if( pItem->isArmour() && pItem->getCoolness() == bVestClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_VEST )
-						usNumMatches++;
-				}
-			}
-			if( !usNumMatches )
-				bVestClass--;
-		}
-		if( usNumMatches )
-		{
-			//There is an armour that we can choose.
-			usRandom = (UINT16)Random( usNumMatches );
-			for (auto pItem : GCM->getItems()) {
-				auto itemIndex = pItem->getItemIndex();
-
-				// these 3 have a non-zero coolness, and would otherwise be selected, so skip them
-				if ( ( itemIndex == TSHIRT ) || ( itemIndex == LEATHER_JACKET ) || ( itemIndex == TSHIRT_DEIDRANNA ) )
-					continue;
-
-				if( pItem->isArmour() && pItem->getCoolness() == bVestClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_VEST )
-					{
-						if( usRandom )
-							usRandom--;
-						else
-						{
-							if( !(pp->Inv[ VESTPOS ].fFlags & OBJECT_NO_OVERWRITE) )
-							{
-								CreateItem( itemIndex, (INT8)(70+Random(31)), &(pp->Inv[ VESTPOS ]) );
-								pp->Inv[ VESTPOS ].fFlags |= OBJECT_UNDROPPABLE;
-
-								if ( ( itemIndex == KEVLAR_VEST ) || ( itemIndex == SPECTRA_VEST ) )
-								{
-									// roll to see if he gets a CERAMIC PLATES, too.
-									// Higher chance the higher his entitled vest class is
-									if ((INT8) Random(100) < (15 * (bOrigVestClass - pItem->getCoolness())))
-									{
-										CreateItem( CERAMIC_PLATES, (INT8)(70+Random(31)), &Object );
-										Object.fFlags |= OBJECT_UNDROPPABLE;
-										AttachObject( NULL, &(pp->Inv[ VESTPOS ]), &Object );
-									}
-								}
-							}
-							break;
-						}
-					}
-				}
-			}
-		}
-	}
-	//Choose Leggings
-	if( bLeggingsClass )
-	{
-		usNumMatches = 0;
-		while( bLeggingsClass && !usNumMatches )
-		{ //First step is to count the number of Armours in the Armour class range.  If we
-			//don't find one, we keep lowering the class until we do.
-			for (auto pItem : GCM->getItems()) {
-				// NOTE: This relies on treated armor to have a coolness of 0 in order for enemies not to be equipped with it
-				if( pItem->isArmour() && pItem->getCoolness() == bLeggingsClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_LEGGINGS )
-						usNumMatches++;
-				}
-			}
-			if( !usNumMatches )
-				bLeggingsClass--;
-		}
-		if( usNumMatches )
-		{
-			//There is a legging that we can choose.
-			usRandom = (UINT16)Random( usNumMatches );
-			for (auto pItem : GCM->getItems()) {
-				if( pItem->isArmour() && pItem->getCoolness() == bLeggingsClass )
-				{
-					if( pItem->asArmour()->getArmourClass() == ARMOURCLASS_LEGGINGS )
-					{
-						if( usRandom )
-							usRandom--;
-						else
-						{
-							if( !(pp->Inv[ LEGPOS ].fFlags & OBJECT_NO_OVERWRITE) )
-							{
-								CreateItem( pItem->getItemIndex(), (INT8)(70+Random(31)), &(pp->Inv[ LEGPOS ]) );
-								pp->Inv[ LEGPOS ].fFlags |= OBJECT_UNDROPPABLE;
-								break;
-							}
-						}
-					}
-				}
-			}
-		}
-	}
+	if (bHelmetClass   > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_HELMET,   HELMETPOS, CategoryProgress(iProgress, bHelmetClass,   bProgressClass));
+	if (bVestClass     > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_VEST,     VESTPOS,   CategoryProgress(iProgress, bVestClass,     bProgressClass));
+	if (bLeggingsClass > 0) ChooseArmourPieceByProgress(pp, ARMOURCLASS_LEGGINGS, LEGPOS,    CategoryProgress(iProgress, bLeggingsClass, bProgressClass));
 }
 
 
 static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, BOOLEAN fGrenadeLauncher, BOOLEAN fLAW, BOOLEAN fMortar, int const iProgress, INT8 const bProgressClass)
 {
-	UINT16 usRandom;
-	UINT16 usNumMatches = 0;
 	UINT16 usKnifeIndex = 0;
 	OBJECTTYPE Object;
 
-	if (iProgress >= 0 && bKnifeClass > 0)
+	if (bKnifeClass > 0)
 	{
 		// stage 4: knives by enemyUseUnlockAtProgress tiers
 		std::vector<UINT16> candidates;
@@ -1486,43 +974,6 @@ static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp,
 			if (itemClass == IC_BLADE || itemClass == IC_THROWING_KNIFE) candidates.push_back(pItem->getItemIndex());
 		}
 		usKnifeIndex = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bKnifeClass, bProgressClass));
-		bKnifeClass = 0; // skip the old choice below
-	}
-
-	//Choose knife
-	while( bKnifeClass && !usNumMatches )
-	{
-		//First step is to count the number of weapons in the weapon class range.  If we
-		//don't find one, we keep lowering the class until we do.
-		for (auto pItem : GCM->getItems()) {
-			auto itemClass = pItem->getItemClass();
-
-			if( ( itemClass == IC_BLADE || itemClass == IC_THROWING_KNIFE ) && pItem->getCoolness() == bKnifeClass )
-			{
-				usNumMatches++;
-			}
-		}
-		if( !usNumMatches )
-			bKnifeClass--;
-	}
-	if( usNumMatches )
-	{
-		//There is a knife that we can choose.
-		usRandom = (UINT16)Random( usNumMatches );
-		for (auto pItem : GCM->getItems()) {
-			auto itemClass = pItem->getItemClass();
-
-			if( ( itemClass == IC_BLADE || itemClass == IC_THROWING_KNIFE ) && pItem->getCoolness() == bKnifeClass )
-			{
-				if( usRandom )
-					usRandom--;
-				else
-				{
-					usKnifeIndex = pItem->getItemIndex();
-					break;
-				}
-			}
-		}
 	}
 
 	if( usKnifeIndex )
@@ -1643,79 +1094,31 @@ static void ChooseFaceGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp)
 
 static void ChooseKitsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKitClass, int const iProgress, INT8 const bProgressClass)
 {
-	UINT16 usRandom;
-	UINT16 usNumMatches = 0;
 	OBJECTTYPE Object;
 	UINT16 usKitItem = 0;
 
 
-	// we want these mostly to be first aid and medical kits, and for those kit class doesn't matter, they're always useful
-	if (iProgress >= 0)
-	{
-		// stage 4: first aid and medical kits as before (when they have enemyUseUnlockAtProgress),
-		// other kits by enemyUseUnlockAtProgress tiers
-		if (Chance(50))
-		{
-			usKitItem = FIRSTAIDKIT;
-		}
-		else if (Chance(25))
-		{
-			usKitItem = MEDICKIT;
-		}
-		else
-		{
-			std::vector<UINT16> candidates;
-			for (auto pItem : GCM->getItems())
-			{
-				if (pItem->getItemClass() == IC_KIT) candidates.push_back(pItem->getItemIndex());
-			}
-			usKitItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bKitClass, bProgressClass));
-		}
-		if (usKitItem != NOTHING && !GCM->getItem(usKitItem)->hasEnemyUseUnlock()) usKitItem = NOTHING;
-	}
-	else if ( Chance( 50 ) )
+	// we want these mostly to be first aid and medical kits, and for those kit class doesn't matter, they're always useful;
+	// stage 4: first aid and medical kits as before (when they have enemyUseUnlockAtProgress),
+	// other kits by enemyUseUnlockAtProgress tiers (civilians, iProgress -1: none)
+	if (Chance(50))
 	{
 		usKitItem = FIRSTAIDKIT;
 	}
-	else
-	if ( Chance( 25 ) )
+	else if (Chance(25))
 	{
 		usKitItem = MEDICKIT;
 	}
-	else
+	else if (iProgress >= 0)
 	{
-		// count how many non-medical KITS are eligible ( of sufficient or lower coolness)
-		for (auto pItem : GCM->getItems()) {
-			// skip toolkits
-			if( ( pItem->getItemClass() == IC_KIT ) && ( pItem->getCoolness() > 0 ) && pItem->getCoolness() <= bKitClass && ( pItem->getItemIndex() != TOOLKIT ) )
-			{
-				usNumMatches++;
-			}
-		}
-
-		// if any are eligible, pick one of them at random
-		if( usNumMatches )
+		std::vector<UINT16> candidates;
+		for (auto pItem : GCM->getItems())
 		{
-			usRandom = (UINT16)Random( usNumMatches );
-			for (auto pItem : GCM->getItems()) {
-				auto itemIndex = pItem->getItemIndex();
-
-				// skip toolkits
-				if((pItem->getItemClass() == IC_KIT) && (pItem->getCoolness() > 0) &&
-					pItem->getCoolness() <= bKitClass && (itemIndex != TOOLKIT))
-				{
-					if( usRandom )
-						usRandom--;
-					else
-					{
-						usKitItem = itemIndex;
-						break;
-					}
-				}
-			}
+			if (pItem->getItemClass() == IC_KIT) candidates.push_back(pItem->getItemIndex());
 		}
+		usKitItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bKitClass, bProgressClass));
 	}
-
+	if (iProgress >= 0 && usKitItem != NOTHING && !GCM->getItem(usKitItem)->hasEnemyUseUnlock()) usKitItem = NOTHING;
 
 	if ( usKitItem != 0 )
 	{
@@ -1747,116 +1150,38 @@ static void ChooseMiscGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 		NOTHING
 	};
 
-	if (iProgress >= 0)
-	{
-		// stage 4: the same list (repeats keep their weight) by enemyUseUnlockAtProgress tiers
-		if (bMiscClass <= 0) return;
-		std::vector<UINT16> candidates;
-		for (const INT32* i = iMiscItemsList; *i != NOTHING; ++i)
-		{
-			if (*i != REGEN_BOOSTER || gGameOptions.fSciFi) candidates.push_back(static_cast<UINT16>(*i));
-		}
-		UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bMiscClass, bProgressClass));
-		if (usItem == NOTHING) return;
-		OBJECTTYPE Object;
-		CreateItem(usItem, 80 + Random(21), &Object);
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct(pp, &Object);
-		return;
-	}
-
-	// count how many are eligible
-	UINT16 usNumMatches = 0;
+	// stage 4: the same list (repeats keep their weight) by enemyUseUnlockAtProgress tiers
+	if (bMiscClass <= 0) return;
+	std::vector<UINT16> candidates;
 	for (const INT32* i = iMiscItemsList; *i != NOTHING; ++i)
 	{
-		const ItemModel * pItem = GCM->getItem(*i);
-		if (pItem->getCoolness() > 0 &&
-			pItem->getCoolness() <= bMiscClass &&
-			(*i != REGEN_BOOSTER || gGameOptions.fSciFi)) // exclude REGEN_BOOSTERs unless Sci-Fi flag is on
-		{
-			++usNumMatches;
-		}
+		if (*i != REGEN_BOOSTER || gGameOptions.fSciFi) candidates.push_back(static_cast<UINT16>(*i));
 	}
-
-	// if any are eligible, pick one of them at random
-	if (usNumMatches == 0) return;
-
-	UINT16 usRandom = Random(usNumMatches);
-	for (const INT32* i = iMiscItemsList; *i != NOTHING; ++i)
-	{
-		const ItemModel * pItem = GCM->getItem(*i);
-		if (pItem->getCoolness() > 0 &&
-			pItem->getCoolness() <= bMiscClass &&
-			(*i != REGEN_BOOSTER || gGameOptions.fSciFi)) // exclude REGEN_BOOSTERs unless Sci-Fi flag is on
-		{
-			if (usRandom)
-			{
-				--usRandom;
-			}
-			else
-			{
-				OBJECTTYPE Object;
-				CreateItem(*i, 80 + Random(21), &Object);
-				Object.fFlags |= OBJECT_UNDROPPABLE;
-				PlaceObjectInSoldierCreateStruct(pp, &Object);
-				break;
-			}
-		}
-	}
+	UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bMiscClass, bProgressClass));
+	if (usItem == NOTHING) return;
+	OBJECTTYPE Object;
+	CreateItem(usItem, 80 + Random(21), &Object);
+	Object.fFlags |= OBJECT_UNDROPPABLE;
+	PlaceObjectInSoldierCreateStruct(pp, &Object);
 }
 
 
 static void ChooseBombsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bBombClass, int const iProgress, INT8 const bProgressClass)
 {
-	UINT16 usRandom;
-	UINT16 usNumMatches = 0;
 	OBJECTTYPE Object;
 
-	if (iProgress >= 0)
+	// stage 4: bombs by enemyUseUnlockAtProgress tiers
+	if (bBombClass <= 0) return;
+	std::vector<UINT16> candidates;
+	for (auto pItem : GCM->getItems())
 	{
-		// stage 4: bombs by enemyUseUnlockAtProgress tiers
-		if (bBombClass <= 0) return;
-		std::vector<UINT16> candidates;
-		for (auto pItem : GCM->getItems())
-		{
-			if (pItem->getItemClass() == IC_BOMB) candidates.push_back(pItem->getItemIndex());
-		}
-		UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bBombClass, bProgressClass));
-		if (usItem == NOTHING) return;
-		CreateItem(usItem, (INT8)(80 + Random(21)), &Object);
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct(pp, &Object);
-		return;
+		if (pItem->getItemClass() == IC_BOMB) candidates.push_back(pItem->getItemIndex());
 	}
-
-	// count how many are eligible
-	for (auto pItem : GCM->getItems()) {
-		if( ( pItem->getItemClass() == IC_BOMB ) && ( pItem->getCoolness() > 0 ) && ( pItem->getCoolness() <= bBombClass ) )
-		{
-			usNumMatches++;
-		}
-	}
-
-
-	// if any are eligible, pick one of them at random
-	if( usNumMatches )
-	{
-		usRandom = (UINT16)Random( usNumMatches );
-		for (auto pItem : GCM->getItems()) {
-			if( ( pItem->getItemClass() == IC_BOMB ) && ( pItem->getCoolness() > 0 ) && ( pItem->getCoolness() <= bBombClass ) )
-			{
-				if( usRandom )
-					usRandom--;
-				else
-				{
-					CreateItem( pItem->getItemIndex(), (INT8)(80 + Random( 21 )), &Object );
-					Object.fFlags |= OBJECT_UNDROPPABLE;
-					PlaceObjectInSoldierCreateStruct( pp, &Object );
-					break;
-				}
-			}
-		}
-	}
+	UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bBombClass, bProgressClass));
+	if (usItem == NOTHING) return;
+	CreateItem(usItem, (INT8)(80 + Random(21)), &Object);
+	Object.fFlags |= OBJECT_UNDROPPABLE;
+	PlaceObjectInSoldierCreateStruct(pp, &Object);
 }
 
 
@@ -2087,7 +1412,7 @@ static void RandomlyChooseWhichItemsAreDroppable(SOLDIERCREATE_STRUCT* pp, INT8 
 						// time and need some luck...
 						pp->Inv[ i ].fFlags &= ~OBJECT_UNDROPPABLE;
 
-						MarkAllWeaponsOfSameGunClassAsDropped( usItem );
+						MarkWeaponAsDropped( usItem );
 					}
 				}
 			}
@@ -2343,12 +1668,6 @@ void ResetMortarsOnTeamCount( void )
 
 
 // --- Enemy equipment by game progress (docs/enemy-equipment-progress-plan.md) ---
-
-bool EnemyEquipmentByProgress()
-{
-	return gamepolicy(enemy_equipment_by_progress);
-}
-
 
 GamePolicy::OffsetRange EnemyEquipmentOffsetRange(INT8 const bSoldierClass, INT8 const bEquipmentLevel)
 {

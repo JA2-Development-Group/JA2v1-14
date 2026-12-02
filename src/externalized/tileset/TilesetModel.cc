@@ -175,7 +175,7 @@ static std::unique_ptr<ItemModel> ItemOnTiles(char const* name, TileTypeDefines 
 		IC_MISC, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdp4items.sti", 0), GraphicModel("bigitems/p4item0.sti", 0)),
 		TilesetTileIndexModel(type, 1),
-		0, 0, 0, 0, 0, 0, 0);
+		0, 0, 0, 0, 0, 0);
 }
 
 TEST(TilesetModel, itemTileFiles)

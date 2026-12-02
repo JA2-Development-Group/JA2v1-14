@@ -84,9 +84,6 @@ items:
     usPrice:
       title: Price
       $ref: types/uint16.schema.yaml
-    ubCoolness:
-      title: Coolness
-      $ref: types/uint8.schema.yaml
     bDamageable:
       title: Is damageable?
       type: boolean
@@ -143,4 +140,3 @@ items:
   - ubWeight
   - ubPerPocket
   - usPrice
-  - ubCoolness

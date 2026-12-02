@@ -64,7 +64,6 @@ void WeaponModel::serializeTo(JsonObject &obj) const
 	obj.set("ubWeight", getWeight());
 	obj.set("ubPerPocket", getPerPocket());
 	obj.set("usPrice", getPrice());
-	obj.set("ubCoolness", getCoolness());
 	obj.set("bReliability", getReliability());
 	obj.set("bRepairEase", getRepairEase());
 
@@ -681,7 +680,6 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 	wep->ubSmallPerPocket = ItemModel::deserializeSmallPerPocket(obj);
 	wep->ubBigPerPocket   = ItemModel::deserializeBigPerPocket(obj);
 	wep->usPrice          = obj.GetInt("usPrice");
-	wep->ubCoolness       = obj.GetInt("ubCoolness");
 	wep->bReliability     = obj.GetInt("bReliability");
 	wep->bRepairEase      = obj.GetInt("bRepairEase");
 

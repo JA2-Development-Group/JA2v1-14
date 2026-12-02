@@ -28,7 +28,7 @@ std::unique_ptr<ItemModel> MakeAttachment(WeaponAttachmentFamilyModel const* fam
 		IC_MISC, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-		0, 0, 0, 0, 0, 0, ITEM_ATTACHMENT);
+		0, 0, 0, 0, 0, ITEM_ATTACHMENT);
 	item->setAttachmentFamily(family);
 	return item;
 }

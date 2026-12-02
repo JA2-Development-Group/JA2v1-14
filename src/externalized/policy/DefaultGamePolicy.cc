@@ -26,7 +26,6 @@ GamePolicy::OffsetRange ReadOffsetRange(JsonObject const& obj, char const* name,
 void ReadEnemyEquipment(GamePolicy& p, JsonObject const& gp)
 {
 	JsonObject const ee = gp.has("enemy_equipment") ? gp["enemy_equipment"].toObject() : JsonObject();
-	p.enemy_equipment_by_progress = ee.getOptionalBool("by_progress", true);
 
 	JsonObject const lvl = ee.has("level_offsets") ? ee["level_offsets"].toObject() : JsonObject();
 	p.enemy_equipment_level_offsets[0] = ReadOffsetRange(lvl, "bad",     -20, -10);

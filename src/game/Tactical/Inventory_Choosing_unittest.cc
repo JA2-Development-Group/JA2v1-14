@@ -38,12 +38,6 @@ void ExpectRange(GamePolicy::OffsetRange const r, int const min, int const max)
 }
 
 
-TEST_F(EnemyEquipment, onByDefault)
-{
-	EXPECT_TRUE(EnemyEquipmentByProgress());
-}
-
-
 TEST_F(EnemyEquipment, editorLevelOffsets)
 {
 	// E7: the editor level decides, whatever the soldier type

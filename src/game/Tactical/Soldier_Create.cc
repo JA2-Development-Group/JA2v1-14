@@ -2018,8 +2018,7 @@ SOLDIERTYPE* TacticalCreateEnemySoldier(SoldierClass sc)
 	bp = BASIC_SOLDIERCREATE_STRUCT{};
 	RandomizeRelativeLevel(&bp.bRelativeAttributeLevel, sc);
 	// docs/enemy-equipment-progress-plan.md (E8): no editor level, the type offset applies
-	if (EnemyEquipmentByProgress()) bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
-	else RandomizeRelativeLevel(&bp.bRelativeEquipmentLevel, sc);
+	bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
 	bp.bTeam          = ENEMY_TEAM;
 	bp.bOrders        = SEEKENEMY;
 	bp.bAttitude      = Random(MAXATTITUDES);
@@ -2063,8 +2062,7 @@ SOLDIERTYPE* TacticalCreateMilitia( UINT8 ubMilitiaClass )
 	pp = SOLDIERCREATE_STRUCT{};
 	RandomizeRelativeLevel( &( bp.bRelativeAttributeLevel ), ubMilitiaClass );
 	// docs/enemy-equipment-progress-plan.md (E8, E10): no editor level, the type offset applies
-	if (EnemyEquipmentByProgress()) bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
-	else RandomizeRelativeLevel( &( bp.bRelativeEquipmentLevel ), ubMilitiaClass );
+	bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
 	bp.bTeam = MILITIA_TEAM;
 	bp.ubSoldierClass = ubMilitiaClass;
 	bp.bOrders = STATIONARY;

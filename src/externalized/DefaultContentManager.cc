@@ -968,7 +968,7 @@ void DefaultContentManager::fillUnusedItemIndices()
 			IC_NONE, 0, INVALIDCURS,
 			InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 			TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-			0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0,
 			ITEM_NOT_BUYABLE | ITEM_NOT_EDITOR);
 	}
 }

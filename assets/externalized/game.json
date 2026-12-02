@@ -76,10 +76,8 @@
   //  the offset of their editor equipment level, strategically created ones (reinforcements,
   //  counterattacks, autoresolve) the offset of their type; militia: green = admin, regular = army,
   //  elite = elite. Offsets are [min, max], both included.
-  //  "by_progress": false uses the original classes and army-gun-choice-extended.json.
   //  vanilla setting: none (new)
   "enemy_equipment": {
-    "by_progress": true,
     "level_offsets": { "bad": [-20, -10], "poor": [-10, 0], "average": [-10, 10], "good": [0, 10], "great": [10, 20] },
     "type_offsets": { "admin": [-20, -10], "army": [-10, 10], "elite": [0, 20] },
     "difficulty_offsets": { "easy": -10, "experienced": 0, "expert": 10 }
@@ -142,9 +140,8 @@
 
   //  Will every dealer (Bobby Ray new and used, Tony, Devin, Franz, Keith, Jake, Gabby,
   //  Howard, Sam, the bars...) stock an item only once the game progress (V line
-  //  "Game progress") reaches the item's "shopStockUnlockAtProgress"? For Tony, Devin and Bobby Ray this
-  //  replaces the coolness windows of the original game: every item allowed is as likely
-  //  to turn up as any other, "ubCoolness" has no influence (with false it has again).
+  //  "Game progress") reaches the item's "shopStockUnlockAtProgress"? Every item allowed
+  //  is as likely to turn up as any other; with false there is no progress limit.
   //  Staple items (common magazines, kits, canteen, crowbar, jars) are limited too.
   //  vanilla setting: false (there is no shopStockUnlockAtProgress in vanilla)
   "shop_stock_unlock_by_progress": true,

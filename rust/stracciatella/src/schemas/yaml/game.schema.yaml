@@ -105,9 +105,6 @@ properties:
 
       Vanilla setting: none (new)
     properties:
-      by_progress:
-        type: boolean
-        title: Use the game progress (false = original classes and gun table)
       level_offsets:
         type: object
         title: Offsets by editor equipment level

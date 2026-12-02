@@ -19,7 +19,7 @@ std::unique_ptr<ItemModel> MakeItem(uint16_t const index, uint32_t const itemCla
 		itemClass, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-		0, 0, 0, 0, 0, 0, flags);
+		0, 0, 0, 0, 0, flags);
 }
 
 bool Allowed(uint16_t const index, ItemDataFile const file, uint32_t const itemClass = IC_MISC, uint16_t const flags = 0)

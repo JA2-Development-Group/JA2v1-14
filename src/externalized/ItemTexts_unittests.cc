@@ -24,7 +24,7 @@ std::unique_ptr<ItemModel> MakeItem(char const* internalName)
 		IC_GUN, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-		0, 0, 0, 0, 0, 0, 0);
+		0, 0, 0, 0, 0, 0);
 }
 
 struct Items

@@ -22,7 +22,7 @@ std::unique_ptr<ItemModel> MakeItem(uint32_t const itemClass, int const enemyUse
 		itemClass, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-		0, 0, 0, 0, 0, 0, 0);
+		0, 0, 0, 0, 0, 0);
 	if (enemyUseUnlockAtProgress >= 0) item->setEnemyUseUnlockAtProgress(static_cast<uint8_t>(enemyUseUnlockAtProgress));
 	return item;
 }
@@ -109,7 +109,7 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 		ASSERT_TRUE(item->hasEnemyUseUnlock()) << e.name;
 		EXPECT_EQ(item->getEnemyUseUnlockAtProgress(), e.progress) << e.name;
 	}
-	// never given to enemies: treated armour (coolness 0), toolkits, detonators, quest guns
+	// never given to enemies: treated armour, toolkits, detonators, quest guns
 	for (char const* const name : { "FLAK_JACKET_18", "TOOLKIT", "DETONATOR", "ROCKET_LAUNCHER", "TANK_CANNON" })
 	{
 		ItemModel const* const item = cm->getItemByName(name);

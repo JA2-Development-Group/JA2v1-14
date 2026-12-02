@@ -39,7 +39,6 @@ ItemModel::ItemModel(uint16_t itemIndex,
 	this->ubWeight              = 0;
 	this->ubPerPocket           = 0;
 	this->usPrice               = 0;
-	this->ubCoolness            = 0;
 	this->bReliability          = 0;
 	this->bRepairEase           = 0;
 	this->fFlags                = 0;
@@ -58,7 +57,6 @@ ItemModel::ItemModel(uint16_t   itemIndex,
 			uint16_t   ubWeight,
 			uint8_t    ubPerPocket,
 			uint16_t   usPrice,
-			uint8_t    ubCoolness,
 			int8_t     bReliability,
 			int8_t     bRepairEase,
 			uint16_t   fFlags) : inventoryGraphics(std::move(inventoryGraphics_)), tileGraphic(tileGraphic_)
@@ -74,7 +72,6 @@ ItemModel::ItemModel(uint16_t   itemIndex,
 	this->ubWeight              = ubWeight;
 	this->ubPerPocket           = ubPerPocket;
 	this->usPrice               = usPrice;
-	this->ubCoolness            = ubCoolness;
 	this->bReliability          = bReliability;
 	this->bRepairEase           = bRepairEase;
 	this->fFlags                = fFlags;
@@ -102,7 +99,6 @@ uint8_t         ItemModel::getPerPocket() const        { return ubPerPocket;    
 std::optional<uint8_t> ItemModel::getSmallPerPocket() const { return ubSmallPerPocket; }
 std::optional<uint8_t> ItemModel::getBigPerPocket() const   { return ubBigPerPocket;   }
 uint16_t        ItemModel::getPrice() const            { return usPrice;               }
-uint8_t         ItemModel::getCoolness() const         { return ubCoolness;            }
 int8_t          ItemModel::getReliability() const      { return bReliability;          }
 int8_t          ItemModel::getRepairEase() const       { return bRepairEase;           }
 uint16_t        ItemModel::getFlags() const            { return fFlags;                }
@@ -228,7 +224,6 @@ JsonValue ItemModel::serialize() const
     obj.set("ubWeight", getWeight());
     obj.set("ubPerPocket", getPerPocket());
     obj.set("usPrice", getPrice());
-    obj.set("ubCoolness", getCoolness());
     obj.set("bReliability", getReliability());
     obj.set("bRepairEase", getRepairEase());
 
@@ -282,7 +277,6 @@ const ItemModel* ItemModel::deserialize(const JsonValue &json, const BinaryData&
 		obj.GetUInt("ubWeight"),
 		obj.GetUInt("ubPerPocket"),
 		obj.GetUInt("usPrice"),
-		obj.GetUInt("ubCoolness"),
 		obj.GetInt("bReliability"),
 		obj.GetInt("bRepairEase"),
 		flags

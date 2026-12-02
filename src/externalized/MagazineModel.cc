@@ -46,7 +46,6 @@ JsonValue MagazineModel::serialize() const
 	obj.set("ubWeight",             getWeight());
 	obj.set("ubPerPocket",          getPerPocket());
 	obj.set("usPrice",              getPrice());
-	obj.set("ubCoolness",           getCoolness());
 
 	serializeFlags(obj);
 	serializeSmallPerPocket(obj);
@@ -109,7 +108,6 @@ MagazineModel* MagazineModel::deserialize(
 	mag->ubSmallPerPocket = ItemModel::deserializeSmallPerPocket(obj);
 	mag->ubBigPerPocket   = ItemModel::deserializeBigPerPocket(obj);
 	mag->usPrice          = obj.GetInt("usPrice");
-	mag->ubCoolness       = obj.GetInt("ubCoolness");
 
 	return mag;
 }
