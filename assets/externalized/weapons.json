@@ -6063,6 +6063,7 @@
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
+        "bNotBuyable": true,
         "tileGraphic": {
             "type": "NEW_GUNS",
             "subIndex": 1504
