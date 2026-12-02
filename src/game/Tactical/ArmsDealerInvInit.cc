@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include <algorithm>
 #include "Types.h"
 #include "ArmsDealerInvInit.h"
 #include "Item_Types.h"
@@ -373,30 +374,35 @@ UINT8 HowManyItemsAreSold(ArmsDealerID const bArmsDealerID, UINT16 const usItemI
 
 UINT32 ShopDeliveryMinutes()
 {
-	return (24 + Random(25)) * 60;
+	UINT32 const min = gamepolicy(shop_delivery_hours_min);
+	UINT32 const max = gamepolicy(shop_delivery_hours_max);
+	return (min + Random(max - min + 1)) * 60;
+}
+
+
+bool ShopOrdersAtStock(UINT32 const wanted, UINT32 const stillHave)
+{
+	return stillHave * 100 <= wanted * gamepolicy(shop_order_at_stock_percent);
+}
+
+
+UINT8 ShopOrderAmount(UINT32 const missing, UINT32 const percent)
+{
+	// fractions: up below 100%, so that at least one piece is ordered, down above 100%
+	UINT32 const amount = (missing * percent + (percent < 100 ? 99 : 0)) / 100;
+	return static_cast<UINT8>(std::min<UINT32>(amount, 255));
 }
 
 
 UINT8 HowManyItemsToReorder(UINT8 ubWanted, UINT8 ubStillHave)
 {
-	UINT8 ubNumReordered;
-
 	Assert(ubStillHave <= ubWanted);
 
-	ubNumReordered = ubWanted - ubStillHave;
-
-	//randomize the amount. 33% of the time we add to it, 33% we subtract from it, rest leave it alone
-	switch (Random(3))
-	{
-		case 0:
-			ubNumReordered += ubNumReordered / 2;
-			break;
-		case 1:
-			ubNumReordered -= ubNumReordered / 2;
-			break;
-	}
-
-	return(ubNumReordered);
+	auto const& percents = gamepolicy(shop_order_amount_percent);
+	UINT32 const percent = percents[Random(static_cast<UINT32>(percents.size()))];
+	UINT8 const amount = ShopOrderAmount(ubWanted - ubStillHave, percent);
+	// the stock is counted in a UINT8
+	return std::min<UINT8>(amount, 255 - ubStillHave);
 }
 
 

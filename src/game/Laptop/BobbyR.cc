@@ -501,8 +501,8 @@ void DailyUpdateOfBobbyRaysNewInventory()
 		//if the item isn't already on order
 		if( LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnOrder == 0)
 		{
-			//if the qty on hand is half the desired amount or fewer
-			if( LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnHand <= (GCM->getBobbyRayNewInventory()->getMaxItemAmount(item) / 2 ) )
+			//if the qty on hand is low enough (game.json shop_orders)
+			if (ShopOrdersAtStock(GCM->getBobbyRayNewInventory()->getMaxItemAmount(item), LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnHand))
 			{
 				// remember value of the "previously eligible" flag
 				auto fPrevElig = LaptopSaveInfo.BobbyRayInventory[ i ].fPreviouslyEligible;

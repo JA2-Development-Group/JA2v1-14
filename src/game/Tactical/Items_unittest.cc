@@ -881,6 +881,69 @@ TEST(ShopChances, readFromGameJson)
 }
 
 
+// docs/shop-chances-plan.md: game.json shop_orders
+TEST_F(DropProgressTest, shopOrders)
+{
+	GamePolicy& policy = *const_cast<GamePolicy*>(GCM->getGamePolicy());
+	auto const savedAmounts = policy.shop_order_amount_percent;
+
+	// the defaults are the rules of the original game
+	for (UINT32 wanted = 1; wanted <= 60; ++wanted)
+	{
+		for (UINT32 have = 0; have <= wanted; ++have)
+		{
+			EXPECT_EQ(ShopOrdersAtStock(wanted, have), have <= wanted / 2) << wanted << " " << have;
+		}
+		EXPECT_EQ(ShopOrderAmount(wanted, 50), wanted - wanted / 2);
+		EXPECT_EQ(ShopOrderAmount(wanted, 100), wanted);
+		EXPECT_EQ(ShopOrderAmount(wanted, 150), wanted + wanted / 2);
+	}
+
+	policy.shop_order_at_stock_percent = 80;
+	EXPECT_TRUE(ShopOrdersAtStock(10, 8));
+	EXPECT_FALSE(ShopOrdersAtStock(10, 9));
+	policy.shop_order_at_stock_percent = 50;
+
+	policy.shop_order_amount_percent = { 100 };
+	EXPECT_EQ(HowManyItemsToReorder(10, 3), 7);
+	policy.shop_order_amount_percent = { 300 };
+	EXPECT_EQ(HowManyItemsToReorder(200, 50), 205); // 50 + 205 = 255
+
+	policy.shop_order_amount_percent = savedAmounts;
+
+	policy.shop_delivery_hours_min = policy.shop_delivery_hours_max = 5;
+	EXPECT_EQ(ShopDeliveryMinutes(), 300u);
+	policy.shop_delivery_hours_min = 24;
+	policy.shop_delivery_hours_max = 48;
+}
+
+
+TEST(ShopOrders, readFromGameJson)
+{
+	auto const read = [](std::string const& orders)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}, \"shop_orders\": {" + orders + "}}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str()));
+	};
+	auto const p = read("\"order_at_stock_percent\": 80, \"delivery_hours\": [12, 30], \"amount_percent\": [100, 100, 120]");
+	EXPECT_EQ(p.shop_order_at_stock_percent, 80);
+	EXPECT_EQ(p.shop_delivery_hours_min, 12);
+	EXPECT_EQ(p.shop_delivery_hours_max, 30);
+	EXPECT_EQ(p.shop_order_amount_percent, (std::vector<uint16_t>{ 100, 100, 120 }));
+	auto const q = read("");
+	EXPECT_EQ(q.shop_order_at_stock_percent, 50);
+	EXPECT_EQ(q.shop_delivery_hours_min, 24);
+	EXPECT_EQ(q.shop_delivery_hours_max, 48);
+	EXPECT_EQ(q.shop_order_amount_percent, (std::vector<uint16_t>{ 50, 100, 150 }));
+	EXPECT_ANY_THROW(read("\"order_at_stock_percent\": 101"));
+	EXPECT_ANY_THROW(read("\"delivery_hours\": [48, 24]"));
+	EXPECT_ANY_THROW(read("\"delivery_hours\": [24]"));
+	EXPECT_ANY_THROW(read("\"amount_percent\": []"));
+	EXPECT_ANY_THROW(read("\"amount_percent\": [0]"));
+	EXPECT_ANY_THROW(read("\"amounts\": [100]"));
+}
+
+
 // docs/game-progress-plan.md: each full 10% step is announced once
 TEST_F(DropProgressTest, gameProgressMilestonesOnce)
 {

@@ -33,3 +33,18 @@ so they arrive at a full hour between 9:00 the next day and 9:00 the day after. 
 - Tony's limits (2 big guns, 3 handguns, 8 ammo) are applied after a delivery too.
 - Unchanged: the first delivery after an item becomes available comes at once.
 - Unit tests `shopDeliveryTime`, `dealerOrderArrivesOnTime`.
+
+## Orders in game.json (2026-12-02)
+
+`shop_orders`, the same for Bobby Ray and all local dealers; the defaults keep the rules.
+
+| Entry | Default | Meaning |
+|---|---|---|
+| `order_at_stock_percent` | 50 | a shop orders when this part of the list amount or less is left (after the sales) |
+| `delivery_hours` | [24, 48] | hours from the order to the delivery, a random full hour |
+| `amount_percent` | [50, 100, 150] | pieces ordered in percent of the missing ones; one value is picked, each with the same chance |
+
+Fractions are rounded up below 100 and down above 100, as before. An order never takes the stock
+above 255 (it is counted in a UINT8). Wrong values stop the game at the start with a message.
+Code: `ReadShopOrders()`, `ShopOrdersAtStock()`, `ShopOrderAmount()`; unit tests `shopOrders`,
+`ShopOrders.readFromGameJson`.

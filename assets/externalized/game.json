@@ -155,8 +155,8 @@
   //
   //  "delivery_chance": the chance to get an item.
   //    New game: one roll for each piece on the shop's list ("SW38": 15 = 15 rolls).
-  //    Later: one roll per item, every day at 9:00, when half of the stock or less is left
-  //    and nothing is on order. A failed roll is tried again the next day.
+  //    Later: one roll per item, every day at 9:00, when the stock is low enough (see
+  //    "shop_orders") and nothing is on order. A failed roll is tried again the next day.
   //
   //  "sale_base_chance": the base chance that other customers buy a piece.
   //    One roll for each piece in stock, every day at 9:00, before the orders. The formula:
@@ -175,6 +175,29 @@
   "shop_chances": {
     "delivery_chance":  { "bobby_ray": 75, "tony": 50, "devin": 50, "default": 50, "staple": 100 },
     "sale_base_chance": { "bobby_ray": 75, "tony": 50, "devin": 50, "default": 50, "staple": 75 }
+  },
+
+  //  Orders of the shops, the same for Bobby Ray and all local dealers.
+  //
+  //  "order_at_stock_percent": every day at 9:00, after the sales to other customers, a shop
+  //    orders an item when this percentage of the amount on its list or less is left
+  //    (0-100) and the roll of "delivery_chance" succeeds.
+  //      Example: list 10, 50: ordered at 5 or fewer; 80: at 8 or fewer
+  //
+  //  "delivery_hours": [min, max] hours from the order to the delivery (1-1000), a random
+  //    full hour. The first delivery after an item becomes available comes at once.
+  //
+  //  "amount_percent": how many pieces are ordered, in percent of the missing ones (1-300).
+  //    One value of the list is picked, each with the same chance; a value can be repeated.
+  //      missing = amount on the list - pieces in stock
+  //      order   = missing * value / 100 (fractions: up below 100, down above 100)
+  //      Example, 5 missing: 50 = 3, 100 = 5, 150 = 7 pieces; [100] = always 5
+  //
+  //  vanilla setting: 50, [24, 36] (Bobby Ray), [50, 100, 150]
+  "shop_orders": {
+    "order_at_stock_percent": 50,
+    "delivery_hours": [24, 48],
+    "amount_percent": [50, 100, 150]
   },
 
   //  Guaranteed dealer deliveries: Tony always has a big gun, bars keep a minimum of alcohol,

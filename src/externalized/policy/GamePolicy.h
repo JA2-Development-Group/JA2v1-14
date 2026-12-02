@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <map>
+#include <vector>
 #include <string_theory/string>
 
 #include "Arms_Dealer.h"
@@ -66,6 +67,11 @@ public:
 	};
 	ShopChances shop_delivery_chance;  // starting stock and new orders
 	ShopChances shop_sale_base_chance; // other customers: (this + shopStockUnlockAtProgress / 2) / 2
+	// the orders of the shops (docs/shop-chances-plan.md)
+	uint8_t shop_order_at_stock_percent;             // ordered at this part of the list amount or less
+	uint16_t shop_delivery_hours_min;
+	uint16_t shop_delivery_hours_max;
+	std::vector<uint16_t> shop_order_amount_percent; // of the missing pieces, one is picked
 	// guaranteed dealer deliveries (Tony's big gun, bar alcohol, Sam's jar, Franz's video
 	// camera, Jake's gas cans); false: off, Jake's gas cans are normal stock after the Shank quest
 	bool dealer_guaranteed_deliveries;

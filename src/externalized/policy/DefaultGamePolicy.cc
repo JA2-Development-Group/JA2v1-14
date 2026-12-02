@@ -152,6 +152,46 @@ void ReadShopChances(GamePolicy::ShopChances& c, JsonObject const& chances, char
 	for (size_t i = 0; i < std::size(names); ++i) c.dealers[i] = read(names[i], rest);
 }
 
+void ReadShopOrders(GamePolicy& p, JsonObject const& gp)
+{
+	JsonObject const so = gp.has("shop_orders") ? gp["shop_orders"].toObject() : JsonObject();
+	for (ST::string const& key : so.keys())
+	{
+		if (key == "order_at_stock_percent" || key == "delivery_hours" || key == "amount_percent") continue;
+		throw DataError(ST::format("game.json: shop_orders: unknown entry '{}'", key));
+	}
+
+	int const at = so.getOptionalInt("order_at_stock_percent", 50);
+	if (at < 0 || at > 100) throw DataError(ST::format("game.json: shop_orders order_at_stock_percent must be 0-100, not {}", at));
+	p.shop_order_at_stock_percent = static_cast<uint8_t>(at);
+
+	p.shop_delivery_hours_min = 24;
+	p.shop_delivery_hours_max = 48;
+	if (so.has("delivery_hours"))
+	{
+		auto const v = so["delivery_hours"].toVec();
+		if (v.size() != 2) throw DataError("game.json: shop_orders delivery_hours needs [min, max]");
+		int const min = v[0].toInt();
+		int const max = v[1].toInt();
+		if (min < 1 || max > 1000 || min > max) throw DataError(ST::format("game.json: shop_orders delivery_hours must be 1-1000, min not above max, not [{}, {}]", min, max));
+		p.shop_delivery_hours_min = static_cast<uint16_t>(min);
+		p.shop_delivery_hours_max = static_cast<uint16_t>(max);
+	}
+
+	p.shop_order_amount_percent = { 50, 100, 150 };
+	if (so.has("amount_percent"))
+	{
+		p.shop_order_amount_percent.clear();
+		for (auto const& value : so["amount_percent"].toVec())
+		{
+			int const v = value.toInt();
+			if (v < 1 || v > 300) throw DataError(ST::format("game.json: shop_orders amount_percent must be 1-300, not {}", v));
+			p.shop_order_amount_percent.push_back(static_cast<uint16_t>(v));
+		}
+		if (p.shop_order_amount_percent.empty()) throw DataError("game.json: shop_orders amount_percent is empty");
+	}
+}
+
 }
 
 DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
@@ -178,6 +218,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		ReadShopChances(shop_delivery_chance, chances, "delivery_chance", 75, 50, 100);
 		ReadShopChances(shop_sale_base_chance, chances, "sale_base_chance", 75, 50, 75);
 	}
+	ReadShopOrders(*this, gp);
 	shop_stock_unlock_lead = gp.getOptionalUInt("shop_stock_unlock_lead", 10);
 	dealer_guaranteed_deliveries = gp.getOptionalBool("dealer_guaranteed_deliveries", false);
 	f_all_dropped_visible = gp.getOptionalBool("all_drops_visible");

@@ -155,6 +155,28 @@ properties:
           expert: { type: integer, minimum: -10, maximum: 10 }
         additionalProperties: false
     additionalProperties: false
+  shop_orders:
+    type: object
+    title: Orders of the shops
+    description: When, how many and how long (docs/shop-chances-plan.md), the same for every shop.
+    properties:
+      order_at_stock_percent:
+        type: integer
+        title: Order when this percentage of the list amount or less is left
+        minimum: 0
+        maximum: 100
+      delivery_hours:
+        type: array
+        title: Hours to the delivery, [min, max]
+        items: { type: integer, minimum: 1, maximum: 1000 }
+        minItems: 2
+        maxItems: 2
+      amount_percent:
+        type: array
+        title: Amounts in percent of the missing pieces, one is picked
+        items: { type: integer, minimum: 1, maximum: 300 }
+        minItems: 1
+    additionalProperties: false
   shop_chances:
     type: object
     title: Chances of the shops in percent

@@ -27,8 +27,11 @@ UINT8   ChanceOfItemTransaction(ArmsDealerID, UINT16 usItemIndex, BOOLEAN fDeale
 BOOLEAN ItemTransactionOccurs(ArmsDealerID, UINT16 usItemIndex, BOOLEAN fDealerSelling, BOOLEAN fUsed);
 UINT8 DetermineInitialInvItems(ArmsDealerID, UINT16 usItemIndex, UINT8 ubChances, BOOLEAN fUsed);
 UINT8 HowManyItemsAreSold(ArmsDealerID, UINT16 usItemIndex, UINT8 ubNumInStock, BOOLEAN fUsed);
-// Minutes from the order to the delivery, the same for every shop: 24-48 full hours
-// (docs/shop-chances-plan.md)
+// game.json shop_orders (docs/shop-chances-plan.md), the same for every shop:
+// is the stock low enough for an order, pieces to order for one amount_percent value,
+// minutes from the order to the delivery (full hours)
+bool ShopOrdersAtStock(UINT32 wanted, UINT32 stillHave);
+UINT8 ShopOrderAmount(UINT32 missing, UINT32 percent);
 UINT32 ShopDeliveryMinutes();
 UINT8 HowManyItemsToReorder(UINT8 ubWanted, UINT8 ubStillHave);
 
