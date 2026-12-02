@@ -742,6 +742,30 @@ TEST_F(DropProgressTest, dealerStockFollowsShopStockUnlock)
 }
 
 
+// docs/item-unlock-progress-plan.md, section 6: items unlocked later sell faster
+TEST_F(DropProgressTest, itemsUnlockedLaterSellFaster)
+{
+	// the stock itself not limited, so that every value can be tried
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress = false;
+	auto const sell = [](int const unlock, BOOLEAN const used)
+	{
+		SetShopStock(LASERSCOPE, unlock);
+		return ChanceOfItemTransaction(ARMS_DEALER_KEITH, LASERSCOPE, DEALER_SELLING, used);
+	};
+	EXPECT_EQ(sell(0, FALSE), 25);   // 50 / 2
+	EXPECT_EQ(sell(40, FALSE), 35);  // (50 + 20) / 2
+	EXPECT_EQ(sell(45, FALSE), 36);  // (50 + 22) / 2
+	EXPECT_EQ(sell(100, FALSE), 50); // (50 + 50) / 2
+	EXPECT_EQ(sell(100, TRUE), 25);  // used: half
+
+	// the chance that the dealer gets the item doesn't depend on it
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, LASERSCOPE, DEALER_BUYING, FALSE), 50);
+
+	SetShopStock(LASERSCOPE, GCM->getItem(LASERSCOPE)->getCoolness() * 10);
+	const_cast<GamePolicy*>(GCM->getGamePolicy())->shop_stock_unlock_by_progress = true;
+}
+
+
 // docs/game-progress-plan.md: each full 10% step is announced once
 TEST_F(DropProgressTest, gameProgressMilestonesOnce)
 {

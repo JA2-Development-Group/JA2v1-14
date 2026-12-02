@@ -170,7 +170,7 @@ struct ItemModel
 
 	// The lowest game progress (0-100) at which dealers and Bobby Ray may stock
 	// this item ("shopStockUnlockAtProgress", left out = 0 = always),
-	// docs/game-progress-plan.md stage 3
+	// docs/game-progress-plan.md stage 3; the higher, the faster it sells out
 	uint8_t getShopStockUnlockAtProgress() const { return shopStockUnlockAtProgress; }
 	void setShopStockUnlockAtProgress(uint8_t const progress) { shopStockUnlockAtProgress = progress; }
 

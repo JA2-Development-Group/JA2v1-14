@@ -318,7 +318,6 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 
 UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex, BOOLEAN const fDealerIsSelling, BOOLEAN const fUsed)
 {
-	UINT8 ubItemCoolness;
 	UINT8 ubChance = 0;
 
 	// make sure dealers don't carry used items that they shouldn't
@@ -327,8 +326,6 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 
 	// Bobby Ray has an easier time getting resupplied than the local dealers do
 	BOOLEAN const fBobbyRay = bArmsDealer == ARMS_DEALER_BOBBYR;
-
-	ubItemCoolness = GCM->getItem(usItemIndex)->getCoolness();
 
 	switch (GetCurrentSuitabilityForItem( bArmsDealer, usItemIndex ) )
 	{
@@ -379,10 +376,11 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 	// if there's any uncertainty
 	if ((ubChance > 0) && (ubChance < 100))
 	{
-		// cooler items sell faster
+		// items unlocked later sell faster (docs/item-unlock-progress-plan.md, section 6;
+		// 5 * ubCoolness in the original game)
 		if (fDealerIsSelling)
 		{
-			ubChance += (5 * ubItemCoolness);
+			ubChance += GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() / 2;
 
 			// ARM: New - keep stuff on the shelves longer
 			ubChance /= 2;

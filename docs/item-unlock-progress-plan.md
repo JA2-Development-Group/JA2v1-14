@@ -154,3 +154,12 @@ Stages 1 and 2 go into one commit (the game needs both); stage 3 may follow.
 
 - New values: the tool keeps today's; tuning drop and stock apart is yours afterwards.
 - The game progress itself (how it grows), docs/game-progress-plan.md.
+
+## 6. How fast items sell out (2026-12-02)
+
+Dealers and Bobby Ray pretend that other customers buy from them too. The bonus to that
+chance now comes from `shopStockUnlockAtProgress` / 2 (was 5 x `ubCoolness`), for every item,
+whatever `shop_stock_unlock_by_progress` says. The whole chance is then halved, and halved
+again for used items, as before (`ChanceOfItemTransaction()`, `ArmsDealerInvInit.cc`).
+`ubCoolness` still keeps items with 0 out of the shops and sets how often an item turns up
+at Bobby Ray, Tony and Devin.
