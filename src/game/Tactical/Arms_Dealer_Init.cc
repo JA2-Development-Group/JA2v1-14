@@ -353,9 +353,7 @@ void DailyCheckOnItemQuantities()
 {
 	UINT8   ubMaxSupply;
 	UINT8   ubNumItems;
-	UINT32  uiArrivalDay;
 	BOOLEAN fPrevElig;
-	UINT8   ubReorderDays;
 
 	//loop through all the arms dealers
 	for (auto dealer : GCM->getDealers())
@@ -408,42 +406,48 @@ void DailyCheckOnItemQuantities()
 							}
 							else
 							{
-								if ( ( ubArmsDealer == ARMS_DEALER_TONY ) || ( ubArmsDealer == ARMS_DEALER_DEVIN ) )
-								{
-									// the stuff Tony and Devin sell is imported, so it takes longer
-									// to arrive (for game balance)
-									ubReorderDays = ( UINT8) ( 2 + Random( 2 ) ); // 2-3 days
-								}
-								else
-								{
-									ubReorderDays = ( UINT8) ( 1 + Random( 2 ) ); // 1-2 days
-								}
-
-								//Determine when the inventory should arrive
-								uiArrivalDay = GetWorldDay() + ubReorderDays;	// consider changing this to minutes
-
 								// post new order
 								gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = ubNumItems;
-								gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = uiArrivalDay;
+								gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = GetWorldTotalMin() + ShopDeliveryMinutes();
 							}
 						}
-					}
-				}
-				else //items are on order
-				{
-					//and today is the day the items come in
-					if( gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime >= GetWorldDay() )
-					{
-						ArmsDealerGetsFreshStock( ubArmsDealer, usItemIndex, gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder);
-
-						//reset order
-						gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = 0;
-						gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = 0;
 					}
 				}
 			}
 		}
 	}
+}
+
+
+static void LimitTonysInventory();
+
+
+void DeliverArmsDealersOrders()
+{
+	bool fDelivered = false;
+	for (auto dealer : GCM->getDealers())
+	{
+		auto const ubArmsDealer = dealer->dealerID;
+		if (gArmsDealerStatus[ ubArmsDealer ].fOutOfBusiness) continue;
+		if (dealer->hasFlag(ArmsDealerFlag::HAS_NO_INVENTORY)) continue;
+
+		for (auto item : GCM->getItems())
+		{
+			auto const usItemIndex = item->getItemIndex();
+			DEALER_ITEM_HEADER& stock = gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ];
+			if (stock.ubQtyOnOrder == 0 || GetWorldTotalMin() < stock.uiOrderArrivalTime) continue;
+			if (!CanDealerTransactItem(ubArmsDealer, usItemIndex, FALSE)) continue;
+
+			ArmsDealerGetsFreshStock(ubArmsDealer, usItemIndex, stock.ubQtyOnOrder);
+			stock.ubQtyOnOrder = 0;
+			stock.uiOrderArrivalTime = 0;
+			fDelivered = true;
+		}
+	}
+	if (!fDelivered) return;
+
+	LimitTonysInventory();
+	OnDealerInventoryUpdated();
 }
 
 
@@ -477,6 +481,14 @@ static void GuaranteeMinimumAlcohol(ArmsDealerID);
 static void LimitArmsDealersInventory(ArmsDealerID, UINT32 uiDealerItemType, UINT8 ubMaxNumberOfItemType);
 
 
+static void LimitTonysInventory()
+{
+	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_BIG_GUNS, 2 );
+	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_HANDGUNCLASS, 3 );
+	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_AMMO, 8 );
+}
+
+
 static void AdjustCertainDealersInventory(void)
 {
 	auto const& dealers = GCM->getDealers();
@@ -487,9 +499,7 @@ static void AdjustCertainDealersInventory(void)
 
 	//Adjust Tony's items (this restocks *instantly* 1/day, doesn't use the reorder system)
 	if (guaranteed) GuaranteeAtLeastOneItemOfType( ARMS_DEALER_TONY, ARMS_DEALER_BIG_GUNS );
-	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_BIG_GUNS, 2 );
-	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_HANDGUNCLASS, 3 );
-	LimitArmsDealersInventory( ARMS_DEALER_TONY, ARMS_DEALER_AMMO, 8 );
+	LimitTonysInventory();
 
 	//Adjust all bartenders' alcohol levels to a minimum
 	for (auto dealer : dealers)

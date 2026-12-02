@@ -27,6 +27,9 @@ UINT8   ChanceOfItemTransaction(ArmsDealerID, UINT16 usItemIndex, BOOLEAN fDeale
 BOOLEAN ItemTransactionOccurs(ArmsDealerID, UINT16 usItemIndex, BOOLEAN fDealerSelling, BOOLEAN fUsed);
 UINT8 DetermineInitialInvItems(ArmsDealerID, UINT16 usItemIndex, UINT8 ubChances, BOOLEAN fUsed);
 UINT8 HowManyItemsAreSold(ArmsDealerID, UINT16 usItemIndex, UINT8 ubNumInStock, BOOLEAN fUsed);
+// Minutes from the order to the delivery, the same for every shop: 24-48 full hours
+// (docs/shop-chances-plan.md)
+UINT32 ShopDeliveryMinutes();
 UINT8 HowManyItemsToReorder(UINT8 ubWanted, UINT8 ubStillHave);
 
 int BobbyRayItemQsortCompare(const void *pArg1, const void *pArg2);

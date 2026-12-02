@@ -371,6 +371,12 @@ UINT8 HowManyItemsAreSold(ArmsDealerID const bArmsDealerID, UINT16 const usItemI
 
 
 
+UINT32 ShopDeliveryMinutes()
+{
+	return (24 + Random(25)) * 60;
+}
+
+
 UINT8 HowManyItemsToReorder(UINT8 ubWanted, UINT8 ubStillHave)
 {
 	UINT8 ubNumReordered;

@@ -20,3 +20,16 @@ value stops the game at the start with a message.
 - The formula holds for a base chance of 0 and 100 too.
 - Code: `ReadShopChances()` (DefaultGamePolicy.cc), `ChanceOfItemTransaction()`
   (ArmsDealerInvInit.cc); unit tests `shopChances`, `readFromGameJson`.
+
+## Delivery time (2026-12-02)
+
+Every shop: 24-48 full hours from the order (`ShopDeliveryMinutes()`). Orders are placed at 9:00,
+so they arrive at a full hour between 9:00 the next day and 9:00 the day after. Before: Bobby Ray
+24-36 hours, the local dealers always the next day (the day was compared with `>=`, so the
+2-3 days of Tony and Devin never worked).
+
+- `uiOrderArrivalTime` of the local dealers is in world minutes now; `DeliverArmsDealersOrders()`
+  runs every hour (`HandleHourlyUpdate()`). Orders in an older save arrive at the next full hour.
+- Tony's limits (2 big guns, 3 handguns, 8 ammo) are applied after a delivery too.
+- Unchanged: the first delivery after an item becomes available comes at once.
+- Unit tests `shopDeliveryTime`, `dealerOrderArrivesOnTime`.

@@ -123,7 +123,6 @@ static ST::string BobbySignText(int const sign)
 #define BOBBIES_3RD_SENTENCE_Y			BOBBIES_BOTTOMHINGE_Y + 40
 #define BOBBIES_3RD_SENTENCE_WIDTH		500
 
-#define BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME	(1 * 60 * 24) // minutes in 1 day
 
 
 #define BOBBYR_UNDERCONSTRUCTION_ANI_DELAY	150
@@ -574,7 +573,7 @@ static void OrderBobbyRItem(UINT16 const usItemIndex, bool const fUsedStock)
 	UINT32 uiArrivalTime;
 
 	//add the new item to the queue.  The new item will arrive in 'uiArrivalTime' minutes.
-	uiArrivalTime = BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME + Random( BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME / 2 );
+	uiArrivalTime = ShopDeliveryMinutes();
 	uiArrivalTime += GetWorldTotalMin();
 	AddStrategicEvent(EVENT_UPDATE_BOBBY_RAY_INVENTORY, uiArrivalTime, BobbyRRestockParam(usItemIndex, fUsedStock));
 }

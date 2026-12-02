@@ -1,3 +1,4 @@
+#include "Arms_Dealer_Init.h"
 #include "Assignments.h"
 #include "Hourly_Update.h"
 #include "Map_Screen_Helicopter.h"
@@ -37,6 +38,9 @@ void HandleHourlyUpdate()
 	//if the game hasnt even started yet ( we havent arrived in the sector ) dont process this
 	if ( DidGameJustStart() )
 		return;
+
+	// the orders of the local dealers arrive (Bobby Ray has his own events)
+	DeliverArmsDealersOrders();
 
 	// hourly update of team assignments
 	UpdateAssignments();
