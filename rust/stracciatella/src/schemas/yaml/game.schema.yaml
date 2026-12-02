@@ -155,6 +155,24 @@ properties:
           expert: { type: integer, minimum: -10, maximum: 10 }
         additionalProperties: false
     additionalProperties: false
+  shop_chances:
+    type: object
+    title: Chances of the shops in percent
+    description: |
+      Deliveries to the shops and sales to other customers (docs/shop-chances-plan.md). Keys are
+      bobby_ray, the dealers (tony, franz, keith, jake, gabby, devin, howard, sam, frank, herve,
+      peter, alberto, carlo, micky, arnie, fredo, perko, elgin, manny), default (all dealers
+      that are not listed) and staple (staple items, in every shop).
+    properties:
+      delivery_chance:
+        type: object
+        title: Chance to get an item (starting stock and new orders)
+        additionalProperties: { type: integer, minimum: 0, maximum: 100 }
+      sale_base_chance:
+        type: object
+        title: Base chance that other customers buy a piece
+        additionalProperties: { type: integer, minimum: 0, maximum: 100 }
+    additionalProperties: false
   weapon_reload_ap:
     type: object
     title: AP to reload a weapon by its type

@@ -256,74 +256,37 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 }
 
 
+// docs/shop-chances-plan.md: the chances come from game.json shop_chances
 UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex, BOOLEAN const fDealerIsSelling, BOOLEAN const fUsed)
 {
-	UINT8 ubChance = 0;
-
 	// make sure dealers don't carry used items that they shouldn't
 	if ( fUsed && !fDealerIsSelling && !CanDealerItemBeSoldUsed( usItemIndex ) )
 		return( 0 );
 
-	// Bobby Ray has an easier time getting resupplied than the local dealers do
-	BOOLEAN const fBobbyRay = bArmsDealer == ARMS_DEALER_BOBBYR;
-
-	switch (GetCurrentSuitabilityForItem( bArmsDealer, usItemIndex ) )
+	UINT8 const ubSuitability = GetCurrentSuitabilityForItem( bArmsDealer, usItemIndex );
+	if (ubSuitability == ITEM_SUITABILITY_NONE)
 	{
-		case ITEM_SUITABILITY_NONE:
-			if (fDealerIsSelling)
-			{
-				// dealer always gets rid of stuff that is too advanced or inappropriate ASAP
-				ubChance = 100;
-			}
-			else // dealer is buying
-			{
-				// can't get these at all
-				ubChance = 0;
-			}
-			break;
-
-		case ITEM_SUITABILITY_HIGH:
-			ubChance = (fBobbyRay) ? 75 : 50;
-			break;
-
-		case ITEM_SUITABILITY_ALWAYS:
-			if (fDealerIsSelling)
-			{
-				// sells just like suitability high
-				ubChance = 75;
-			}
-			else // dealer is buying
-			{
-				// dealer can always get a (re)supply of these
-				ubChance = 100;
-			}
-			break;
-
-		default:
-			SLOGA("ChanceOfItemTransaction: invalid item suitability");
-			break;
+		// selling: dealer always gets rid of inappropriate stuff ASAP; buying: can't get these at all
+		return fDealerIsSelling ? 100 : 0;
 	}
 
+	GamePolicy::ShopChances const& chances = fDealerIsSelling ? gamepolicy(shop_sale_base_chance) : gamepolicy(shop_delivery_chance);
+	UINT8 ubChance = ubSuitability == ITEM_SUITABILITY_ALWAYS ? chances.staple : chances.of(bArmsDealer);
 
-	// if there's any uncertainty
-	if ((ubChance > 0) && (ubChance < 100))
+	if (fDealerIsSelling)
 	{
 		// items unlocked later sell faster (docs/item-unlock-progress-plan.md, section 6)
-		if (fDealerIsSelling)
-		{
-			ubChance += GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() / 2;
+		ubChance += GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() / 2;
 
-			// ARM: New - keep stuff on the shelves longer
-			ubChance /= 2;
-		}
-
-		// used items are traded more rarely
-		if (fUsed)
-		{
-			ubChance /= 2;
-		}
+		// ARM: New - keep stuff on the shelves longer
+		ubChance /= 2;
 	}
 
+	// used items are traded more rarely, except for a certain delivery
+	if (fUsed && (fDealerIsSelling || ubChance < 100))
+	{
+		ubChance /= 2;
+	}
 
 	return(ubChance);
 }

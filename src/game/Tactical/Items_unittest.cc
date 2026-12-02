@@ -822,6 +822,65 @@ TEST_F(DropProgressTest, shopStockEquallyLikely)
 }
 
 
+// docs/shop-chances-plan.md: game.json shop_chances
+TEST_F(DropProgressTest, shopChances)
+{
+	GamePolicy& policy = *const_cast<GamePolicy*>(GCM->getGamePolicy());
+	auto const savedDelivery = policy.shop_delivery_chance;
+	auto const savedSale = policy.shop_sale_base_chance;
+	int const savedScope = GCM->getItem(LASERSCOPE)->getShopStockUnlockAtProgress();
+	int const savedKit = GCM->getItem(FIRSTAIDKIT)->getShopStockUnlockAtProgress();
+	policy.shop_stock_unlock_by_progress = false;
+	SetShopStock(LASERSCOPE, 40);
+	SetShopStock(FIRSTAIDKIT, 0);
+
+	policy.shop_delivery_chance.bobby_ray = 100;
+	policy.shop_delivery_chance.dealers[ARMS_DEALER_TONY] = 80;
+	policy.shop_delivery_chance.staple = 90;
+	policy.shop_sale_base_chance.bobby_ray = 0;
+	policy.shop_sale_base_chance.dealers[ARMS_DEALER_TONY] = 100;
+	policy.shop_sale_base_chance.staple = 60;
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, LASERSCOPE, DEALER_BUYING, FALSE), 100);
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_TONY, LASERSCOPE, DEALER_BUYING, FALSE), 80);
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, LASERSCOPE, DEALER_BUYING, FALSE), 50);
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, FIRSTAIDKIT, DEALER_BUYING, FALSE), 90);
+	// the formula holds for 0 and 100 too
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_BOBBYR, LASERSCOPE, DEALER_SELLING, FALSE), 10); // (0 + 20) / 2
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_TONY, LASERSCOPE, DEALER_SELLING, FALSE), 60);   // (100 + 20) / 2
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, LASERSCOPE, DEALER_SELLING, FALSE), 35);  // (50 + 20) / 2
+	EXPECT_EQ(ChanceOfItemTransaction(ARMS_DEALER_KEITH, FIRSTAIDKIT, DEALER_SELLING, FALSE), 30); // 60 / 2
+
+	policy.shop_delivery_chance = savedDelivery;
+	policy.shop_sale_base_chance = savedSale;
+	policy.shop_stock_unlock_by_progress = true;
+	SetShopStock(LASERSCOPE, savedScope);
+	SetShopStock(FIRSTAIDKIT, savedKit);
+}
+
+
+TEST(ShopChances, readFromGameJson)
+{
+	auto const read = [](std::string const& chances)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + chances + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str()));
+	};
+	auto const p = read(", \"shop_chances\": { \"delivery_chance\": { \"bobby_ray\": 60, \"default\": 30, \"franz\": 10 } }");
+	EXPECT_EQ(p.shop_delivery_chance.of(ARMS_DEALER_BOBBYR), 60);
+	EXPECT_EQ(p.shop_delivery_chance.of(ARMS_DEALER_FRANZ), 10);
+	EXPECT_EQ(p.shop_delivery_chance.of(ARMS_DEALER_TONY), 30);
+	EXPECT_EQ(p.shop_delivery_chance.of(ARMS_DEALER_MANNY), 30);
+	EXPECT_EQ(p.shop_delivery_chance.staple, 100);
+	// left out: the original values
+	auto const q = read("");
+	EXPECT_EQ(q.shop_sale_base_chance.of(ARMS_DEALER_BOBBYR), 75);
+	EXPECT_EQ(q.shop_sale_base_chance.of(ARMS_DEALER_DEVIN), 50);
+	EXPECT_EQ(q.shop_sale_base_chance.staple, 75);
+	EXPECT_ANY_THROW(read(", \"shop_chances\": { \"delivery_chance\": { \"tonny\": 60 } }"));
+	EXPECT_ANY_THROW(read(", \"shop_chances\": { \"sale_base_chance\": { \"tony\": 101 } }"));
+}
+
+
 // docs/game-progress-plan.md: each full 10% step is announced once
 TEST_F(DropProgressTest, gameProgressMilestonesOnce)
 {

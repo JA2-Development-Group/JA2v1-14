@@ -4,6 +4,8 @@
 #include <map>
 #include <string_theory/string>
 
+#include "Arms_Dealer.h"
+
 enum UIMode
 {
 	UI_Tactical,
@@ -54,6 +56,16 @@ public:
 	bool shop_stock_unlock_by_progress;
 	// Tony and Devin: shopStockUnlockAtProgress may be this many points above the game progress
 	uint8_t shop_stock_unlock_lead;
+	// the chances of the shops in percent (docs/shop-chances-plan.md)
+	struct ShopChances
+	{
+		uint8_t bobby_ray;
+		uint8_t dealers[NUM_ARMS_DEALERS];
+		uint8_t staple; // staple items, in every shop
+		uint8_t of(ArmsDealerID const dealer) const { return dealer == ARMS_DEALER_BOBBYR ? bobby_ray : dealers[dealer]; }
+	};
+	ShopChances shop_delivery_chance;  // starting stock and new orders
+	ShopChances shop_sale_base_chance; // other customers: (this + shopStockUnlockAtProgress / 2) / 2
 	// guaranteed dealer deliveries (Tony's big gun, bar alcohol, Sam's jar, Franz's video
 	// camera, Jake's gas cans); false: off, Jake's gas cans are normal stock after the Shank quest
 	bool dealer_guaranteed_deliveries;

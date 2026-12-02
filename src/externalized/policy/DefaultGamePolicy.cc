@@ -121,6 +121,37 @@ void ReadWeaponReloadAP(GamePolicy& p, JsonObject const& gp)
 	}
 }
 
+// docs/shop-chances-plan.md; the defaults are the values of the original game
+void ReadShopChances(GamePolicy::ShopChances& c, JsonObject const& chances, char const* const list, int const bobbyRay, int const other, int const staple)
+{
+	// in the order of ArmsDealerID
+	static char const* const names[] =
+	{
+		"tony", "franz", "keith", "jake", "gabby", "devin", "howard", "sam", "frank",
+		"herve", "peter", "alberto", "carlo", "micky", "arnie", "fredo", "perko", "elgin", "manny"
+	};
+	static_assert(std::size(names) == NUM_ARMS_DEALERS);
+
+	JsonObject const table = chances.has(list) ? chances[list].toObject() : JsonObject();
+	auto const read = [&](char const* const name, int const fallback)
+	{
+		int const v = table.getOptionalInt(name, fallback);
+		if (v < 0 || v > 100) throw DataError(ST::format("game.json: shop_chances {} {} must be 0-100, not {}", list, name, v));
+		return static_cast<uint8_t>(v);
+	};
+	for (ST::string const& key : table.keys())
+	{
+		if (key == "bobby_ray" || key == "default" || key == "staple") continue;
+		if (std::any_of(std::begin(names), std::end(names), [&key](char const* const n) { return key == n; })) continue;
+		throw DataError(ST::format("game.json: shop_chances {}: unknown dealer '{}'", list, key));
+	}
+
+	c.bobby_ray = read("bobby_ray", bobbyRay);
+	c.staple    = read("staple", staple);
+	uint8_t const rest = read("default", other);
+	for (size_t i = 0; i < std::size(names); ++i) c.dealers[i] = read(names[i], rest);
+}
+
 }
 
 DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
@@ -142,6 +173,11 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	f_drop_everything = gp.getOptionalBool("drop_everything");
 	enemy_drop_unlock_by_progress = gp.getOptionalBool("enemy_drop_unlock_by_progress", true);
 	shop_stock_unlock_by_progress = gp.getOptionalBool("shop_stock_unlock_by_progress", true);
+	{
+		JsonObject const chances = gp.has("shop_chances") ? gp["shop_chances"].toObject() : JsonObject();
+		ReadShopChances(shop_delivery_chance, chances, "delivery_chance", 75, 50, 100);
+		ReadShopChances(shop_sale_base_chance, chances, "sale_base_chance", 75, 50, 75);
+	}
 	shop_stock_unlock_lead = gp.getOptionalUInt("shop_stock_unlock_lead", 10);
 	dealer_guaranteed_deliveries = gp.getOptionalBool("dealer_guaranteed_deliveries", false);
 	f_all_dropped_visible = gp.getOptionalBool("all_drops_visible");
