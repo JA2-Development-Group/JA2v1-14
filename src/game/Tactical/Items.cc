@@ -673,6 +673,73 @@ bool IsMortar(UINT16 const usItem)
 }
 
 
+UINT16 LauncherDrumSize(UINT16 const usItem)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	if (!item || item->getItemClass() != IC_LAUNCHER) return 0;
+	return std::max<UINT16>(1, item->asWeapon()->ubMagSize);
+}
+
+
+UINT16 LaunchablesInLauncher(OBJECTTYPE const& o)
+{
+	UINT16 const drum = LauncherDrumSize(o.usItem);
+	if (drum == 0) return 0;
+	if (FindLaunchableAttachment(&o, o.usItem) == ITEM_NOT_FOUND) return 0;
+	return drum > 1 ? std::clamp<UINT16>(o.ubGunShotsLeft, 1, drum) : 1;
+}
+
+
+// Grenades into a launcher's drum (docs/explosives-plan.md E3): as many as fit,
+// of the kind already in it; in combat each one costs the launcher's reload AP,
+// so only as many as the soldier's AP pay for.
+static bool LoadLauncherDrum(SOLDIERTYPE* const s, OBJECTTYPE& launcher, OBJECTTYPE& grenades)
+{
+	UINT16 const drum   = LauncherDrumSize(launcher.usItem);
+	UINT16 const inDrum = LaunchablesInLauncher(launcher);
+	INT8   const loaded = FindLaunchableAttachment(&launcher, launcher.usItem);
+	if (loaded != ITEM_NOT_FOUND && launcher.usAttachItem[loaded] != grenades.usItem)
+	{
+		// one kind at a time: the drum has to be unloaded first
+		if (s)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(g_langRes->Message[STR_CANT_USE_TWO_ITEMS],
+				GCM->getItem(launcher.usAttachItem[loaded])->getName(), GCM->getItem(grenades.usItem)->getName()));
+		}
+		return false;
+	}
+
+	UINT16 n = std::min<UINT16>(drum - inDrum, grenades.ubNumberOfObjects);
+	if (n == 0) return false;
+
+	if (s && (gTacticalStatus.uiFlags & INCOMBAT))
+	{
+		UINT8 const ap = WeaponReloadAPs(launcher.usItem);
+		if (ap > 0)
+		{
+			n = std::min<UINT16>(n, std::max<INT8>(s->bActionPoints, 0) / ap);
+			if (n == 0)
+			{
+				EnoughPoints(s, ap, 0, TRUE); // the "not enough AP" message
+				return false;
+			}
+			DeductPoints(s, ap * n, 0);
+		}
+	}
+
+	INT8 const pos = loaded != ITEM_NOT_FOUND ? loaded : FindAttachment(&launcher, NOTHING);
+	if (pos == ITEM_NOT_FOUND) return false;
+	if (loaded == ITEM_NOT_FOUND)
+	{
+		launcher.usAttachItem[pos]  = grenades.usItem;
+		launcher.bAttachStatus[pos] = grenades.bStatus[0];
+	}
+	launcher.ubGunShotsLeft = inDrum + n;
+	RemoveObjs(&grenades, static_cast<UINT8>(n));
+	return true;
+}
+
+
 INT8 FindAttachmentByClass(OBJECTTYPE const* const pObj, UINT32 const uiItemClass)
 {
 	return FindAttachmentByFunction(pObj, [uiItemClass](UINT16 item) {
@@ -1550,6 +1617,8 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 			// abort
 			return( FALSE );
 		}
+		// a drum charged the AP of every grenade it took (LoadLauncherDrum)
+		if (LauncherDrumSize(pGun->usItem) > 1) bAPs = 0;
 	}
 	else
 	{
@@ -1851,6 +1920,12 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 	}
 	else if (weapon->shootsExplosiveCalibre())
 	{
+		// a drum takes more of the kind in it (docs/explosives-plan.md E3)
+		if (LauncherDrumSize(pObj->usItem) > 1 && LaunchablesInLauncher(*pObj) > 0)
+		{
+			INT8 const loaded = FindLaunchableAttachment(pObj, pObj->usItem);
+			return FindObjExcludingSlot(pSoldier, pObj->usAttachItem[loaded], bExcludeSlot);
+		}
 		for (auto item : GCM->getItems()) {
 			auto explosive = item->asExplosive();
 			if (explosive && explosive->isLaunchable()) {
@@ -2008,6 +2083,10 @@ bool AttachObject(SOLDIERTYPE* const s, OBJECTTYPE* const pTargetObj, OBJECTTYPE
 	OBJECTTYPE& target     = *pTargetObj;
 	OBJECTTYPE& attachment = *pAttachment;
 	bool const validLaunchable = ValidLaunchable(attachment.usItem, target.usItem);
+	if (validLaunchable && LauncherDrumSize(target.usItem) > 1)
+	{
+		return LoadLauncherDrum(s, target, attachment);
+	}
 	UINT16 const underbarrel = UnderbarrelLauncherOf(target);
 	bool validUGGrenade = underbarrel != NOTHING && ValidLaunchable(attachment.usItem, underbarrel);
 	if (validLaunchable || ValidItemAttachment(&target, attachment.usItem, TRUE))
@@ -3443,6 +3522,27 @@ BOOLEAN RemoveAttachment( OBJECTTYPE * pObj, INT8 bAttachPos, OBJECTTYPE * pNewO
 	if (n_units > 1 && IsUnderbarrelLauncher(pObj->usAttachItem[bAttachPos]))
 	{
 		return( FALSE );
+	}
+
+	// the grenades of a launcher's drum come out together, as many as one
+	// object holds; the rest stays loaded (docs/explosives-plan.md E3)
+	if (LauncherDrumSize(pObj->usItem) > 1 && ValidLaunchable(pObj->usAttachItem[bAttachPos], pObj->usItem))
+	{
+		UINT16 const inDrum = LaunchablesInLauncher(*pObj);
+		UINT8  const n      = static_cast<UINT8>(std::min<UINT16>(inDrum, MAX_OBJECTS_PER_SLOT));
+		if (pNewObj != NULL)
+		{
+			CreateItems(pObj->usAttachItem[bAttachPos], pObj->bAttachStatus[bAttachPos], n, pNewObj);
+		}
+		if (inDrum > n)
+		{
+			pObj->ubGunShotsLeft = inDrum - n;
+			return( TRUE );
+		}
+		pObj->ubGunShotsLeft = 0;
+		pObj->usAttachItem[bAttachPos] = NOTHING;
+		pObj->bAttachStatus[bAttachPos] = 0;
+		return( TRUE );
 	}
 
 	// if pNewObj is passed in NULL, then we just delete the attachment

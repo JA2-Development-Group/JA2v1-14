@@ -106,7 +106,7 @@ items:
           $ref: types/uint8.schema.yaml
         ubMagSize:
           title: Magazine size
-          description: Rounds of the gun's own magazine, at most 10000 (docs/large-magazines-plan.md).
+          description: Rounds of the gun's own magazine, at most 10000 (docs/large-magazines-plan.md). For a LAUNCHER the grenades of its drum, one kind at a time (missing, 0 or 1 = one grenade; docs/explosives-plan.md E3).
           type: integer
           minimum: 0
           maximum: 10000

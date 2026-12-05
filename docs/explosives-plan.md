@@ -198,6 +198,26 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
 - Enemy equipment still gives GLAUNCHER / MORTAR by id (stage 8).
 - Tests: `WeaponsTest.LaunchersByCalibre`. 335 of 335 pass.
 
+## Stage 3 - done 2026-12-05
+
+- Data: `"ubMagSize"` of a `LAUNCHER` is its drum (missing, 0 or 1 = one grenade, as
+  before): `MILKOR_MGL140` 6, `HAWK_MM1` 12 (schema text).
+- The drum keeps the loaded kind as the launcher's grenade attachment and the count in
+  its `ubGunShotsLeft` (launchers never stack, so the bytes are free):
+  `LauncherDrumSize()`, `LaunchablesInLauncher()` in `Items.cc/.h`.
+- Loading (`LoadLauncherDrum()`, from `AttachObject()`: dropping grenades on the
+  launcher or in its description box, the reload key): as many as fit; one kind at a
+  time, another kind is refused with "can't use X and Y together" until the drum is
+  unloaded; in combat every grenade costs the launcher's reload AP (10), so a turn
+  loads as many as the AP pay for. The reload key looks for the kind in the drum.
+- Firing takes one grenade (`DeductAmmo()`), the last one empties the drum.
+- Unloading: taking the grenade out of the description box gives all of them in one
+  stack. They share one condition, the first grenade's.
+- The inventory slot shows the number of grenades in the drum.
+- AI: a drum with grenades needs no loading (`LoadWeaponIfNeeded()`); enemies get no
+  drum launchers before stage 8.
+- Tests: `WeaponsTest.LauncherDrums`. 336 of 336 pass.
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

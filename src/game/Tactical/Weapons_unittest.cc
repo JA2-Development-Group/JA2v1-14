@@ -866,3 +866,73 @@ TEST(WeaponsTest, LaunchersByCalibre)
 
 	delete cm;
 }
+
+TEST(WeaponsTest, LauncherDrums)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the drum sizes of the data (docs/explosives-plan.md E3), one grenade elsewhere
+	EXPECT_EQ(LauncherDrumSize(idx("MILKOR_MGL140")), 6);
+	EXPECT_EQ(LauncherDrumSize(idx("HAWK_MM1")), 12);
+	EXPECT_EQ(LauncherDrumSize(idx("GLAUNCHER")), 1);
+	EXPECT_EQ(LauncherDrumSize(idx("MORTAR")), 1);
+	EXPECT_EQ(LauncherDrumSize(idx("AK74")), 0);
+	EXPECT_EQ(cm->getWeaponByName("HAWK_MM1")->serialize().toObject().GetInt("ubMagSize"), 12);
+	EXPECT_FALSE(cm->getWeaponByName("GLAUNCHER")->serialize().toObject().has("ubMagSize"));
+
+	// loading: as many as fit, one kind at a time (out of combat, no AP)
+	OBJECTTYPE mgl;
+	CreateItem(idx("MILKOR_MGL140"), 100, &mgl);
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 0);
+	OBJECTTYPE he;
+	CreateItems(idx("GL_HE_GRENADE"), 100, 4, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &mgl, &he));
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 4);
+	EXPECT_EQ(he.usItem, NOTHING); // all four went in
+	CreateItems(idx("GL_HE_GRENADE"), 100, 5, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &mgl, &he));
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 6);
+	EXPECT_EQ(he.ubNumberOfObjects, 3); // two more fitted
+	EXPECT_FALSE(AttachObject(nullptr, &mgl, &he)); // full
+	OBJECTTYPE smoke;
+	CreateItems(idx("GL_SMOKE_GRENADE"), 100, 2, &smoke);
+	EXPECT_FALSE(AttachObject(nullptr, &mgl, &smoke)); // another kind
+	EXPECT_EQ(smoke.ubNumberOfObjects, 2);
+
+	// firing takes one grenade, the last one empties the drum
+	auto s = SOLDIERTYPE{};
+	s.inv[HANDPOS] = mgl;
+	s.usAttackingWeapon = mgl.usItem;
+	EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS));
+	DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 5);
+	for (int i = 0; i < 5; ++i) DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 0);
+	EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
+
+	// unloading gives back all the grenades in one stack
+	EXPECT_TRUE(AttachObject(nullptr, &s.inv[HANDPOS], &smoke));
+	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 2);
+	INT8 const pos = FindLaunchableAttachment(&s.inv[HANDPOS], s.inv[HANDPOS].usItem);
+	ASSERT_NE(pos, ITEM_NOT_FOUND);
+	OBJECTTYPE out;
+	EXPECT_TRUE(RemoveAttachment(&s.inv[HANDPOS], pos, &out));
+	EXPECT_EQ(out.usItem, idx("GL_SMOKE_GRENADE"));
+	EXPECT_EQ(out.ubNumberOfObjects, 2);
+	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 0);
+	EXPECT_EQ(FindLaunchableAttachment(&s.inv[HANDPOS], s.inv[HANDPOS].usItem), ITEM_NOT_FOUND);
+
+	// a one-grenade launcher keeps its old rule
+	OBJECTTYPE gl;
+	CreateItem(idx("GLAUNCHER"), 100, &gl);
+	CreateItems(idx("GL_HE_GRENADE"), 100, 3, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &gl, &he));
+	EXPECT_EQ(LaunchablesInLauncher(gl), 1);
+	EXPECT_EQ(he.ubNumberOfObjects, 2);
+
+	delete cm;
+}

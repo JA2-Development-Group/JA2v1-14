@@ -57,6 +57,12 @@ void LoadWeaponIfNeeded(SOLDIERTYPE *pSoldier)
 		return;
 	}
 
+	// a drum with grenades in it is loaded (docs/explosives-plan.md E3)
+	if (LauncherDrumSize(usInHand) > 1 && LaunchablesInLauncher(pSoldier->inv[HANDPOS]) > 0)
+	{
+		return;
+	}
+
 	INT8 bPayloadPocket = FindLaunchable( pSoldier, usInHand );
 	if (bPayloadPocket == NO_SLOT)
 	{

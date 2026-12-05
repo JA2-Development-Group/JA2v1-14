@@ -3070,6 +3070,20 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 		SetFont(text_font);
 		SetFontBackground(FONT_MCOLOR_BLACK);
 
+		// the grenades in a launcher's drum (docs/explosives-plan.md E3)
+		if (LauncherDrumSize(o.usItem) > 1)
+		{
+			SetFontForeground(layout ? layout->colAmmoDefault : FONT_MCOLOR_DKGRAY);
+			ST::string const ammo = ST::format("{}", LaunchablesInLauncher(o));
+			const INT16 sNewX = sX + ammo_x;
+			const INT16 sNewY = sY + sHeight - ammo_from_bottom;
+			if (buffer == guiSAVEBUFFER)
+			{
+				RestoreExternBackgroundRect(sNewX, sNewY, std::max<INT16>(20, StringPixLength(ammo, text_font) + 2), text_h);
+			}
+			GPrintInvalidate(sNewX, sNewY, ammo);
+		}
+
 		if (item->getItemClass() == IC_GUN && o.usItem != ROCKET_LAUNCHER && o.usItem != TANK_CANNON)
 		{
 			// Display free rounds remianing

@@ -568,6 +568,9 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 					AttackVolume,
 					HitVolume,
 					std::move(Sound));
+		// a drum of grenades (docs/explosives-plan.md E3): missing, 0 or 1 =
+		// one grenade, loaded as the launcher's attachment
+		wep->ubMagSize = static_cast<uint16_t>(obj.getOptionalInt("ubMagSize"));
 	}
 	else if (internalType == "LAW")
 	{
@@ -1459,6 +1462,7 @@ JsonValue Launcher::serialize() const
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("ubHitVolume",          ubHitVolume);
 	obj.set("sound",                sound);
+	if (ubMagSize > 1) obj.set("ubMagSize", ubMagSize);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();

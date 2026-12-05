@@ -34,6 +34,13 @@ UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o);
 // (MORTAR, M224)
 bool IsGrenadeLauncher(UINT16 usItem);
 bool IsMortar(UINT16 usItem);
+
+// docs/explosives-plan.md E3, the drum of a launcher (MGL-140, HAWK): its size
+// (ubMagSize, at least 1; 0 = not a launcher) and how many grenades are in it.
+// The loaded kind is the launcher's grenade attachment, the count its
+// ubGunShotsLeft; one kind at a time.
+UINT16 LauncherDrumSize(UINT16 usItem);
+UINT16 LaunchablesInLauncher(OBJECTTYPE const& o);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

@@ -1425,7 +1425,15 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 
 			if (bAttachPos != ITEM_NOT_FOUND)
 			{
-				RemoveAttachment( pObj, bAttachPos, NULL );
+				// a drum keeps the rest of its grenades (docs/explosives-plan.md E3)
+				if (LauncherDrumSize(pObj->usItem) > 1 && LaunchablesInLauncher(*pObj) > 1)
+				{
+					pObj->ubGunShotsLeft = LaunchablesInLauncher(*pObj) - 1;
+				}
+				else
+				{
+					RemoveAttachment( pObj, bAttachPos, NULL );
+				}
 			}
 		}
 
