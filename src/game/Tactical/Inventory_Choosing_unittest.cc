@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <map>
 #include <set>
 #include <vector>
 
@@ -256,6 +257,41 @@ std::vector<UINT16> Vec(std::initializer_list<char const*> names)
 	return v;
 }
 
+// What a draw by tiers gives, from the data: the candidates of the highest
+// enemyUseUnlockAtProgress tier at most the progress; below the lowest tier none, or the
+// lowest tier. The data's tiers keep being tuned, so the tests don't name them.
+std::set<UINT16> ExpectedByTier(std::vector<UINT16> const& candidates, int const progress, bool const lowestWhenBelow = false)
+{
+	std::map<int, std::set<UINT16>> tiers;
+	for (UINT16 const c : candidates)
+	{
+		ItemModel const* const item = GCM->getItem(c);
+		if (item->hasEnemyUseUnlock()) tiers[item->getEnemyUseUnlockAtProgress()].insert(c);
+	}
+	if (tiers.empty()) return { NOTHING };
+	auto it = tiers.upper_bound(progress);
+	if (it == tiers.begin()) return lowestWhenBelow ? tiers.begin()->second : std::set<UINT16>{ NOTHING };
+	return std::prev(it)->second;
+}
+
+// every tier of the candidates, just below and at it, and 0 and 100
+void ExpectDrawsByTier(std::vector<UINT16> const& candidates, bool const lowestWhenBelow, char const* const what)
+{
+	std::set<int> progresses{ 0, 100 };
+	for (UINT16 const c : candidates)
+	{
+		ItemModel const* const item = GCM->getItem(c);
+		if (!item->hasEnemyUseUnlock()) continue;
+		int const t = item->getEnemyUseUnlockAtProgress();
+		progresses.insert(t);
+		if (t > 0) progresses.insert(t - 1);
+	}
+	for (int const p : progresses)
+	{
+		EXPECT_EQ(DrawItems(candidates, p, lowestWhenBelow), ExpectedByTier(candidates, p, lowestWhenBelow)) << what << " " << p;
+	}
+}
+
 }
 
 
@@ -327,19 +363,17 @@ TEST_F(EnemyEquipment, grenadeCandidatesByLauncher)
 TEST_F(EnemyEquipment, grenadesByTiers)
 {
 	auto const hand = EnemyGrenadeCandidates(NOTHING);
-	EXPECT_EQ(DrawItems(hand, 0),   std::set<UINT16>{ NOTHING });              // below the lowest tier 20: none
-	EXPECT_EQ(DrawItems(hand, 20),  Ids({ "STUN_GRENADE" }));                  // lowest tier 20
-	EXPECT_EQ(DrawItems(hand, 30),  Ids({ "BREAK_LIGHT", "CREPIT_GRENADE" })); // tier 30
-	EXPECT_EQ(DrawItems(hand, 65),  Ids({ "HAND_GRENADE" }));                  // tier 60
-	EXPECT_EQ(DrawItems(hand, 100), Ids({ "FLAME_GRENADE" }));                 // tier 80
+	EXPECT_EQ(DrawItems(hand, 0), std::set<UINT16>{ NOTHING }); // below the lowest tier: none
+	ExpectDrawsByTier(hand, false, "hand");
 
-	// a grenade launcher always gets something to fire (B2)
+	// a grenade launcher and a mortar always get something to fire (B2)
 	auto const gl = EnemyGrenadeCandidates(Id("GLAUNCHER"));
-	EXPECT_EQ(DrawItems(gl, 0, true),   Ids({ "GL_FLARE_GRENADE" }));          // lowest tier 20
-	EXPECT_EQ(DrawItems(gl, 100, true), Ids({ "GL_FLAME_GRENADE" }));          // tier 90
+	EXPECT_NE(DrawItems(gl, 0, true), std::set<UINT16>{ NOTHING });
+	ExpectDrawsByTier(gl, true, "GLAUNCHER");
 
 	auto const mortar = EnemyGrenadeCandidates(Id("MORTAR"));
-	EXPECT_EQ(DrawItems(mortar, 0, true), Ids({ "MORTAR_SHELL" }));            // tier 90
+	EXPECT_EQ(DrawItems(mortar, 0, true), Ids({ "MORTAR_SHELL" }));
+	ExpectDrawsByTier(mortar, true, "MORTAR");
 }
 
 
@@ -529,18 +563,39 @@ void ExpectCommonKit(SOLDIERCREATE_STRUCT const& pp)
 }
 
 
-TEST_F(EnemyEquipment, eliteHeavyLawKit)
+// the rocket launcher kit by the data's tiers (docs/explosives-plan.md stage 8): a
+// single-use one comes with two more before the Minimi, so the AI takes them first; a
+// reloadable one (H5) comes loaded, with two more warheads
+TEST_F(EnemyEquipment, eliteHeavyRocketKit)
 {
-	SOLDIERCREATE_STRUCT pp{};
-	EquipEliteHeavyEnemy(&pp, false, 0); // below every tier: the lowest one, the LAW
-	ExpectCommonKit(pp);
-	EXPECT_EQ(pp.Inv[HANDPOS].usItem, ROCKET_LAUNCHER);
-	EXPECT_EQ(CountOf(pp, ROCKET_LAUNCHER), 3);
-	EXPECT_EQ(CountOf(pp, MORTAR), 0);
-	// the next LAWs come before the Minimi, so the AI takes them first
-	EXPECT_EQ(pp.Inv[BIGPOCK1POS].usItem, ROCKET_LAUNCHER);
-	EXPECT_EQ(pp.Inv[BIGPOCK2POS].usItem, ROCKET_LAUNCHER);
-	EXPECT_EQ(pp.Inv[BIGPOCK3POS].usItem, MINIMI);
+	std::vector<UINT16> const rockets = EnemyHeavyWeaponCandidates(HeavyWeaponKind::ROCKET_LAUNCHER);
+	for (int const progress : { 0, 100 }) // 0: below every tier, the lowest one
+	{
+		std::set<UINT16> const expected = ExpectedByTier(rockets, progress, true);
+		for (int i = 0; i < 40; ++i)
+		{
+			SOLDIERCREATE_STRUCT pp{};
+			EquipEliteHeavyEnemy(&pp, false, progress);
+			ExpectCommonKit(pp);
+			UINT16 const law = pp.Inv[HANDPOS].usItem;
+			EXPECT_TRUE(expected.count(law)) << progress << " " << law;
+			EXPECT_EQ(CountOf(pp, MORTAR), 0);
+			if (!IsReloadableRocketLauncher(law))
+			{
+				EXPECT_EQ(CountOf(pp, law), 3) << law;
+				EXPECT_EQ(pp.Inv[BIGPOCK1POS].usItem, law);
+				EXPECT_EQ(pp.Inv[BIGPOCK2POS].usItem, law);
+				EXPECT_EQ(pp.Inv[BIGPOCK3POS].usItem, MINIMI);
+			}
+			else
+			{
+				EXPECT_TRUE(RocketLauncherLoaded(pp.Inv[HANDPOS])) << law;
+				UINT16 const warhead = RocketExplosive(pp.Inv[HANDPOS]);
+				EXPECT_TRUE(ValidLaunchable(warhead, law)) << law;
+				EXPECT_EQ(CountOf(pp, warhead), 2) << law;
+			}
+		}
+	}
 }
 
 
@@ -555,19 +610,6 @@ TEST_F(EnemyEquipment, eliteHeavyMortarKit)
 }
 
 
-// docs/explosives-plan.md stage 8 (H5): a reloadable rocket launcher comes loaded, with
-// two more warheads
-TEST_F(EnemyEquipment, eliteHeavyReloadableRocketLauncher)
-{
-	SOLDIERCREATE_STRUCT pp{};
-	EquipEliteHeavyEnemy(&pp, false, 65);
-	ExpectCommonKit(pp);
-	EXPECT_EQ(pp.Inv[HANDPOS].usItem, Id("RPG7"));
-	EXPECT_TRUE(RocketLauncherLoaded(pp.Inv[HANDPOS]));
-	EXPECT_EQ(RocketExplosive(pp.Inv[HANDPOS]), Id("RPG7_WARHEAD"));
-	EXPECT_EQ(CountOf(pp, Id("RPG7_WARHEAD")), 2);
-	EXPECT_EQ(CountOf(pp, ROCKET_LAUNCHER), 0);
-}
 
 
 // docs/explosives-plan.md stage 8 (H1, H3): the special weapons of a kind by tiers, and
@@ -582,15 +624,27 @@ TEST_F(EnemyEquipment, heavyWeaponsByKindAndTier)
 	EXPECT_EQ(set(EnemyHeavyWeaponCandidates(HeavyWeaponKind::MORTAR)),
 		Ids({ "MORTAR", "MORTAR_M224" }));
 
-	// below the lowest tier: none, or the lowest one for the fixed kits
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 40, false), NOTHING);
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 40, true), ROCKET_LAUNCHER);
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 65, false), Id("RPG7"));
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 80, false), Id("CARLGUSTAF_M3"));
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 100, false), Id("JAVELIN"));
-	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, 50, false), NOTHING);
-	EXPECT_TRUE(IsMortar(PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, 80, false)));
-	EXPECT_TRUE(IsGrenadeLauncher(PickEnemyHeavyWeapon(HeavyWeaponKind::GRENADE_LAUNCHER, 80, false)));
+	// by the data's tiers: below the lowest tier none, or the lowest one for the fixed kits
+	for (HeavyWeaponKind const kind : { HeavyWeaponKind::GRENADE_LAUNCHER, HeavyWeaponKind::ROCKET_LAUNCHER, HeavyWeaponKind::MORTAR })
+	{
+		std::vector<UINT16> const candidates = EnemyHeavyWeaponCandidates(kind);
+		std::set<int> progresses{ 0, 100 };
+		for (UINT16 const c : candidates)
+		{
+			int const t = GCM->getItem(c)->getEnemyUseUnlockAtProgress();
+			progresses.insert(t);
+			if (t > 0) progresses.insert(t - 1);
+		}
+		for (int const p : progresses)
+		{
+			for (bool const lowest : { false, true })
+			{
+				std::set<UINT16> picks;
+				for (int i = 0; i < 100; ++i) picks.insert(PickEnemyHeavyWeapon(kind, p, lowest));
+				EXPECT_EQ(picks, ExpectedByTier(candidates, p, lowest)) << int(kind) << " " << p << " " << lowest;
+			}
+		}
+	}
 
 	// the ammunition: more single-use launchers, warheads, shells, grenades
 	EXPECT_EQ(HeavyWeaponAmmo(ROCKET_LAUNCHER, 50), ROCKET_LAUNCHER);

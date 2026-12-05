@@ -73,9 +73,9 @@
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
         "usPrice": 120,
-        "enemyUseUnlockAtProgress": 40,
-        "enemyDropUnlockAtProgress": 40,
-        "shopStockUnlockAtProgress": 40,
+        "enemyUseUnlockAtProgress": 50,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -746,9 +746,9 @@
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
         "usPrice": 250,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -1285,7 +1285,7 @@
         "ubPerPocket": 100,
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
-        "usPrice": 200,
+        "usPrice": 300,
         "enemyUseUnlockAtProgress": 30,
         "enemyDropUnlockAtProgress": 30,
         "shopStockUnlockAtProgress": 30,
@@ -1327,10 +1327,10 @@
         "ubPerPocket": 100,
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
-        "usPrice": 300,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "usPrice": 400,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bReliability": 0,
         "bRepairEase": -3,
         "bDamageable": true,
@@ -1415,9 +1415,9 @@
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
         "usPrice": 500,
-        "enemyUseUnlockAtProgress": 70,
-        "enemyDropUnlockAtProgress": 70,
-        "shopStockUnlockAtProgress": 70,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -1542,9 +1542,9 @@
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
         "usPrice": 400,
-        "enemyUseUnlockAtProgress": 60,
-        "enemyDropUnlockAtProgress": 60,
-        "shopStockUnlockAtProgress": 60,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -1583,7 +1583,7 @@
         "ubPerPocket": 100,
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
-        "usPrice": 250,
+        "usPrice": 400,
         "enemyUseUnlockAtProgress": 90,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
@@ -1624,9 +1624,9 @@
         "ubBigPerPocket": 4,
         "ubSmallPerPocket": 2,
         "usPrice": 150,
-        "enemyUseUnlockAtProgress": 20,
-        "enemyDropUnlockAtProgress": 20,
-        "shopStockUnlockAtProgress": 20,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -1654,14 +1654,14 @@
             }
         },
         "blastEffect": {
-            "damage": 55,
-            "radius": 6
+            "damage": 80,
+            "radius": 8
         },
         "stunEffect": {
-            "breathDamage": 15,
-            "radius": 6
+            "breathDamage": 40,
+            "radius": 8
         },
-        "noise": 55,
+        "noise": 80,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,
@@ -1697,23 +1697,23 @@
             }
         },
         "blastEffect": {
-            "damage": 55,
-            "radius": 6
+            "damage": 90,
+            "radius": 9
         },
         "stunEffect": {
-            "breathDamage": 15,
-            "radius": 6
+            "breathDamage": 45,
+            "radius": 9
         },
-        "noise": 55,
+        "noise": 90,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 750,
-        "enemyUseUnlockAtProgress": 80,
-        "enemyDropUnlockAtProgress": 80,
-        "shopStockUnlockAtProgress": 80,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -1739,14 +1739,14 @@
             }
         },
         "blastEffect": {
-            "damage": 55,
+            "damage": 60,
             "radius": 6
         },
         "stunEffect": {
-            "breathDamage": 15,
+            "breathDamage": 30,
             "radius": 6
         },
-        "noise": 55,
+        "noise": 60,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,
@@ -1781,14 +1781,14 @@
             }
         },
         "blastEffect": {
-            "damage": 55,
-            "radius": 6
+            "damage": 100,
+            "radius": 10
         },
         "stunEffect": {
-            "breathDamage": 15,
-            "radius": 6
+            "breathDamage": 50,
+            "radius": 10
         },
-        "noise": 55,
+        "noise": 100,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,

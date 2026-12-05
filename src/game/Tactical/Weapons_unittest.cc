@@ -1042,12 +1042,12 @@ TEST(WeaponsTest, RocketLaunchers)
 		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
 	}
 
-	// the weapon box's damage of a single-use launcher: its impactExplosive's blast
+	// the weapon box's damage of a single-use launcher: its impactExplosive's blast (from the data)
 	for (char const* const law : { "ROCKET_LAUNCHER", "JAVELIN" })
 	{
 		OBJECTTYPE o;
 		CreateItem(idx(law), 100, &o);
-		EXPECT_EQ(RocketDamage(o), 55) << law;
+		EXPECT_EQ(RocketDamage(o), cm->getWeaponByName(law)->impactExplosive->asExplosive()->getBlastEffect()->damage) << law;
 	}
 	{
 		OBJECTTYPE o;
