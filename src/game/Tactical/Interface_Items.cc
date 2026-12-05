@@ -12,6 +12,8 @@
 #include "Object_Cache.h"
 #include "Soldier_Macros.h"
 #include "TileDef.h"
+#include "TileDat.h"
+#include "Tile_Surface.h"
 #include "Timer_Control.h"
 #include "VObject.h"
 #include "SysUtil.h"
@@ -88,6 +90,7 @@
 #include <algorithm>
 #include <cstring>
 #include <iterator>
+#include <set>
 #include <vector>
 
 #define ITEMDESC_FONT					BLOCKFONT2
@@ -95,7 +98,6 @@
 
 #define ITEMDESC_FONTAPFORE				218
 #define ITEMDESC_FONTHPFORE				24
-#define ITEMDESC_FONTBSFORE				125
 #define ITEMDESC_FONTHEFORE				75
 #define ITEMDESC_FONTHEAPFORE				76
 
@@ -553,6 +555,33 @@ cache_key_t const guiMoneyItemDescBox{ INTERFACEDIR "/Infobox_money.sti" };
 cache_key_t const guiGenericItemDescBox{ INTERFACEDIR "/Infobox_items.sti" };
 
 cache_key_t const guiBullet{ INTERFACEDIR "/bullet.sti" };
+
+// The rounds of a burst in the weapon boxes: a bullet icon (3x8) per round. A
+// burst of more than BURST_ROUNDS_DRAWN_MAX rounds doesn't fit: `shortened`
+// icons (3 for Short, 6 for Long), then "...(N)" in `font`, its letters
+// ending on the icons' bottom row (docs/burst-modes.md).
+#define BURST_ROUNDS_DRAWN_MAX 10
+static void DrawBurstRounds(SGPVSurface* const buffer, INT32 x, INT32 const y, UINT8 const rounds,
+	INT32 const shortened, SGPFont const font, UINT8 const colour)
+{
+	bool  const shorten = rounds > BURST_ROUNDS_DRAWN_MAX;
+	INT32 const icons   = shorten ? shortened : rounds;
+	for (INT32 i = 0; i != icons; ++i)
+	{
+		BltVideoObject(buffer, guiBullet, 0, x, y);
+		x += BULLET_WIDTH + 1;
+	}
+	if (!shorten) return;
+
+	// the capitals' last ink row: FONT12ARIAL row 8, BLOCKFONT2 row 5; the
+	// icon's: row 7
+	INT32 const text_y = y + 7 - (font == FONT12ARIAL ? 8 : 5);
+	SetFontDestBuffer(buffer);
+	SetFontAttributes(font, colour);
+	MPrint(x, text_y, ST::format("...({})", rounds));
+	SetFontDestBuffer(FRAME_BUFFER);
+}
+
 cache_key_t const guiGoldKeyVO{ INTERFACEDIR "/gold_key_button.sti" };
 // Same cache entry as guiSMBookmarksVO in Interface_Panels.cc (cache_key_t
 // is just the path string -- GetVObject()/BltVideoObject() share one
@@ -1658,7 +1687,6 @@ static_assert(std::size(gSMInvDataTacBig) == NUM_INV_SLOTS, "one gSMInvDataTacBi
 #define MAP_BIG_STACK_TEXT_FROM_BOTTOM  12
 #define MAP_BIG_COUNT_COL_AP            218
 #define MAP_BIG_COUNT_COL_HP            203
-#define MAP_BIG_COUNT_COL_BUCKSHOT      125
 #define MAP_BIG_COUNT_COL_HE            75
 #define MAP_BIG_COUNT_COL_HEAP          76
 #define MAP_BIG_COUNT_COL_AMMO          FONT_WHITE
@@ -1841,7 +1869,7 @@ static void GenerateConsString(ST::string& zItemCons, const OBJECTTYPE& o, UINT3
 {
 	UINT32 uiStringLength = 0;
 	ST::string zTemp;
-	UINT8 ubWeight;
+	UINT32 ubWeight; // in 100 g, an item up to 65535 plus its ammo
 	UINT16 usItem = o.usItem;
 
 	zItemCons.clear();
@@ -2984,7 +3012,7 @@ InvItemTextLayout GetMapInvBigItemTextLayout()
 		has_glyphs ? MAP_BIG_COUNT_FONT : ITEM_FONT,
 		MAP_BIG_AMMO_TEXT_X, MAP_BIG_AMMO_TEXT_FROM_BOTTOM,
 		MAP_BIG_STACK_TEXT_FROM_RIGHT, MAP_BIG_STACK_TEXT_FROM_BOTTOM,
-		MAP_BIG_COUNT_COL_AP, MAP_BIG_COUNT_COL_HP, MAP_BIG_COUNT_COL_BUCKSHOT,
+		MAP_BIG_COUNT_COL_AP, MAP_BIG_COUNT_COL_HP,
 		MAP_BIG_COUNT_COL_HE, MAP_BIG_COUNT_COL_HEAP, MAP_BIG_COUNT_COL_AMMO,
 		MAP_BIG_COUNT_COL_STACK, MAP_BIG_COUNT_COL_JAMMED };
 }
@@ -3049,11 +3077,13 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 			switch (o.ubGunAmmoType)
 			{
 				case AMMO_AP:
-				case AMMO_SUPER_AP: colour = layout ? layout->colAP          : ITEMDESC_FONTAPFORE;   break;
-				case AMMO_HP:       colour = layout ? layout->colHP          : ITEMDESC_FONTHPFORE;   break;
-				case AMMO_BUCKSHOT: colour = layout ? layout->colBuckshot    : ITEMDESC_FONTBSFORE;   break;
+				case AMMO_SUPER_AP:
+				case AMMO_FLECHETTE: colour = layout ? layout->colAP         : ITEMDESC_FONTAPFORE;   break;
+				case AMMO_HP:
+				case AMMO_BUCKSHOT: colour = layout ? layout->colHP          : ITEMDESC_FONTHPFORE;   break;
 				case AMMO_HE:       colour = layout ? layout->colHE          : ITEMDESC_FONTHEFORE;   break;
-				case AMMO_HEAT:     colour = layout ? layout->colHEAP        : ITEMDESC_FONTHEAPFORE; break;
+				case AMMO_HEAT:
+				case AMMO_EXPL:     colour = layout ? layout->colHEAP        : ITEMDESC_FONTHEAPFORE; break;
 				default:            colour = layout ? layout->colAmmoDefault : FONT_MCOLOR_DKGRAY;    break;
 			}
 			SetFontForeground(colour);
@@ -3439,8 +3469,10 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 		switch (o->ubGunAmmoType)
 		{
 			case AMMO_AP:
-			case AMMO_SUPER_AP: img = 5; break;
-			case AMMO_HP:       img = 9; break;
+			case AMMO_SUPER_AP:
+			case AMMO_FLECHETTE: img = 5; break;
+			case AMMO_HP:
+			case AMMO_BUCKSHOT:  img = 9; break;
 			default:            img = 1; break;
 		}
 		// Ammo-type icons (indices 1-12) live in a separate .sti from the
@@ -3753,8 +3785,10 @@ static void RefreshItemDescAmmoIcon(void)
 	switch (gpItemDescObject->ubGunAmmoType)
 	{
 		case AMMO_AP:
-		case AMMO_SUPER_AP: img = 5; break;
-		case AMMO_HP:       img = 9; break;
+		case AMMO_SUPER_AP:
+		case AMMO_FLECHETTE: img = 5; break;
+		case AMMO_HP:
+		case AMMO_BUCKSHOT:  img = 9; break;
 		default:            img = 1; break;
 	}
 
@@ -3897,7 +3931,7 @@ static void ItemDescAttachmentsCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 	if ( gpItemPointer != NULL )
 	{
 		// nb pointer could be NULL because of inventory manipulation in mapscreen from sector inv
-		if ( !gpItemPointerSoldier || EnoughPoints( gpItemPointerSoldier, AP_RELOAD_GUN, 0, TRUE ) )
+		if ( !gpItemPointerSoldier || EnoughPoints( gpItemPointerSoldier, AP_ATTACH_ITEM, 0, TRUE ) )
 		{
 			if ( (GCM->getItem(gpItemPointer->usItem)->getFlags() & ITEM_INSEPARABLE) && ValidAttachment( gpItemPointer->usItem, gpItemDescObject->usItem ) )
 			{
@@ -3912,7 +3946,7 @@ static void ItemDescAttachmentsCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 	else
 	{
 		// ATE: Make sure we have enough AP's to drop it if we pick it up!
-		if ( EnoughPoints( gpItemDescSoldier, ( AP_RELOAD_GUN + AP_PICKUP_ITEM ), 0, TRUE ) )
+		if ( EnoughPoints( gpItemDescSoldier, ( AP_ATTACH_ITEM + AP_PICKUP_ITEM ), 0, TRUE ) )
 		{
 			// Get attachment if there is one
 			// The follwing function will handle if no attachment is here
@@ -4135,12 +4169,9 @@ static void RenderMapBigWeaponBoxTexts(OBJECTTYPE const& obj, INT16 const dx, IN
 		}
 		else
 		{
-			INT32 x = dx + r.sX + r.sValDx;
-			for (INT32 i = GunShotsPerBurst(obj, modes[m]); i != 0; --i)
-			{
-				BltVideoObject(FRAME_BUFFER, guiBullet, 0, x, dy + r.sY);
-				x += BULLET_WIDTH + 1;
-			}
+			// more than 10 rounds: 3 (Short) or 6 (Long) icons and "...(N)"
+			DrawBurstRounds(FRAME_BUFFER, dx + r.sX + r.sValDx, dy + r.sY, GunShotsPerBurst(obj, modes[m]),
+				modes[m] == WM_BURST_SHORT ? 3 : 6, FONT12ARIAL, MAP_BIG_WEAPON_VALUE_COLOUR);
 		}
 	}
 
@@ -4430,7 +4461,9 @@ void RenderItemDescriptionBox(void)
 
 	if (item->isGun())
 	{
-		// display bullets for ROF
+		// display bullets for ROF -- not for a burst-only gun, it has no single
+		// shot (docs/burst-modes.md)
+		if (GunHasSingleShot(obj))
 		{
 			INT32 const x = IsMapWeaponBox() ? dx + TB(IsMapBigWeaponBox() ? g_map_weapons_big_bullet_sing : g_map_weapons_bullet_sing).iX : in_map ? MAP_BULLET_SING_X : BULLET_SING_X;
 			INT32 const y = IsMapWeaponBox() ? dy + TB(IsMapBigWeaponBox() ? g_map_weapons_big_bullet_sing : g_map_weapons_bullet_sing).iY : in_map ? MAP_BULLET_SING_Y : BULLET_SING_Y;
@@ -4442,14 +4475,11 @@ void RenderItemDescriptionBox(void)
 		// their own rounds (RenderMapBigWeaponBoxTexts())
 		if (w->ubShotsPerShortBurst > 0 && !IsMapBigWeaponBox())
 		{
-			INT32       x = IsMapWeaponBox() ? dx + g_map_weapons_bullet_burst.iX : in_map ? MAP_BULLET_BURST_X : BULLET_BURST_X;
+			INT32 const x = IsMapWeaponBox() ? dx + g_map_weapons_bullet_burst.iX : in_map ? MAP_BULLET_BURST_X : BULLET_BURST_X;
 			INT32 const y = IsMapWeaponBox() ? dy + g_map_weapons_bullet_burst.iY : in_map ? MAP_BULLET_BURST_Y : BULLET_BURST_Y;
-			// the item description shows the short burst, see docs/burst-modes.md
-			for (INT32 i = GunShotsPerBurst(obj, WM_BURST_SHORT); i != 0; --i)
-			{
-				BltVideoObject(guiSAVEBUFFER, guiBullet, 0, x, y);
-				x += BULLET_WIDTH + 1;
-			}
+			// the item description shows the short burst, see docs/burst-modes.md;
+			// more than 10 rounds: 3 icons and "...(N)"
+			DrawBurstRounds(guiSAVEBUFFER, x, y, GunShotsPerBurst(obj, WM_BURST_SHORT), 3, BLOCKFONT2, ITEMDESC_VALUE_COLOUR);
 		}
 
 		if ((!in_map || gMapItemDescLayout == MAP_ITEMDESC_LAYOUT_WEAPONS) && w->ubShotsPerShortBurst > 0)
@@ -4538,7 +4568,9 @@ void RenderItemDescriptionBox(void)
 		}
 	}
 
-	if (ITEM_PROS_AND_CONS(obj.usItem))
+	// the weapon type line: guns and launchers (heavy weapons); pros and cons:
+	// guns only
+	if (ITEM_PROS_AND_CONS(obj.usItem) || GCM->getItem(obj.usItem)->isLauncher())
 	{
 		{
 			const WeaponModel * w = GCM->getWeapon(obj.usItem);
@@ -4547,7 +4579,7 @@ void RenderItemDescriptionBox(void)
 				ST::string name = *w->calibre->getName();
 				pStr += ST::format("{} ", name);
 			}
-			pStr += ST::format("{}", WeaponType[w->ubWeaponType]);
+			pStr += IsHeavyWeapon(obj.usItem) ? pHeavyWeaponType : WeaponType[w->ubWeaponType];
 			ST::string imprint = GetObjectImprint(obj);
 			if (!imprint.empty())
 			{
@@ -4569,6 +4601,7 @@ void RenderItemDescriptionBox(void)
 			SetFont(ITEMDESC_FONT);
 		}
 
+		if (ITEM_PROS_AND_CONS(obj.usItem))
 		{
 			if (IsMapBigWeaponBox())
 			{
@@ -4681,8 +4714,13 @@ void RenderItemDescriptionBox(void)
 		{
 			MPrint(dx + ids[3].sX, dy + ids[3].sY, gWeaponStatsDesc[4]); // damage
 		}
-		MPrint(dx + ids[4].sX, dy + ids[4].sY, gWeaponStatsDesc[5]); // APs
-		if (item->isGun())
+		// the single shot's line: not for a burst-only gun (docs/burst-modes.md)
+		bool const single_shot = GunHasSingleShot(obj);
+		if (single_shot)
+		{
+			MPrint(dx + ids[4].sX, dy + ids[4].sY, gWeaponStatsDesc[5]); // APs
+		}
+		if (item->isGun() && single_shot)
 		{
 			MPrint(dx + ids[6].sX, dy + ids[6].sY, gWeaponStatsDesc[6]); // = (sic)
 		}
@@ -4728,10 +4766,13 @@ void RenderItemDescriptionBox(void)
 		UINT8 const ubAttackAPs = BaseAPsToShootOrStab(obj);
 
 		//APs
-		HighlightIf(ubAttackAPs <= EXCEPTIONAL_AP_COST, value_colour);
-		pStr = ST::format("{2d}", ubAttackAPs);
-		FindFontRightCoordinates(dx + ids[4].sX + ids[4].sValDx, dy + ids[4].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
-		MPrint(usX, usY, pStr);
+		if (single_shot)
+		{
+			HighlightIf(ubAttackAPs <= EXCEPTIONAL_AP_COST, value_colour);
+			pStr = ST::format("{2d}", ubAttackAPs);
+			FindFontRightCoordinates(dx + ids[4].sX + ids[4].sValDx, dy + ids[4].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
+			MPrint(usX, usY, pStr);
+		}
 
 		if (w->ubShotsPerShortBurst > 0 && !big)
 		{
@@ -4828,18 +4869,18 @@ void RenderItemDescriptionBox(void)
 			FindFontRightCoordinates(dx + ids[14].sX + ids[14].sValDx, dy + ids[14].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
 			MPrint(usX, usY, pStr);
 
-			// Reload cost, in APs: base cost, doubled when the currently loaded
-			// ammo's capacity doesn't match the weapon's magazine size — mirrors
-			// GetAPsToReloadGunWithAmmo() in Points.cc.
+			// Reload cost, in APs: the weapon's cost (docs/weapon-reload-ap-plan.md),
+			// doubled when the currently loaded ammo's capacity doesn't match the
+			// weapon's magazine size — mirrors GetAPsToReloadGunWithAmmo() in Points.cc.
 			if (showReload)
 			{
-				INT8 reloadAP = AP_RELOAD_GUN;
+				int reloadAP = WeaponReloadAPs(obj.usItem);
 				if (item->getItemClass() != IC_LAUNCHER && obj.usGunAmmoItem != NOTHING)
 				{
 					const ItemModel* const ammoItem = GCM->getItem(obj.usGunAmmoItem);
 					if (ammoItem->isAmmo() && !w->isSameMagCapacity(ammoItem->asAmmo()))
 					{
-						reloadAP = AP_RELOAD_GUN + AP_RELOAD_GUN;
+						reloadAP = 2 * reloadAP;
 					}
 				}
 				pStr = ST::format("{2d}", reloadAP);
@@ -5144,7 +5185,7 @@ void DeleteItemDescriptionBox( )
 
 			if (!fAllFound)
 			{
-				DeductPoints( gpAttachSoldier, AP_RELOAD_GUN, 0 );
+				DeductPoints( gpAttachSoldier, AP_ATTACH_ITEM, 0 );
 			}
 		}
 	}
@@ -6895,14 +6936,14 @@ void DeleteKeyRingPopup(void)
 	FreeMouseCursor();
 }
 
-std::pair<const SGPVObject*, UINT8> GetFallbackSmallInventoryGraphicForItem(const ItemModel *item) {
+std::pair<const SGPVObject*, UINT16> GetFallbackSmallInventoryGraphicForItem(const ItemModel *item) {
 	if (item->getPerPocket() != 0) {
 		return std::make_pair(guiSmallInventoryGraphicMissingSmallPocket, 0);
 	}
 	return std::make_pair(guiSmallInventoryGraphicMissingBigPocket, 0);
 }
 
-std::pair<const SGPVObject*, UINT8> GetSmallInventoryGraphicForItem(const ItemModel *item)
+std::pair<const SGPVObject*, UINT16> GetSmallInventoryGraphicForItem(const ItemModel *item)
 {
 	auto path = item->getInventoryGraphicSmall().getPath().to_lower();
 	auto subImageIndex = item->getInventoryGraphicSmall().getSubImageIndex();
@@ -6923,16 +6964,49 @@ std::pair<const SGPVObject*, UINT8> GetSmallInventoryGraphicForItem(const ItemMo
 	return std::make_pair(i->second, subImageIndex);
 }
 
-UINT16 GetTileGraphicForItem(const ItemModel * item)
+// The ground picture of an item, 1-based like all tile subindices: one beyond
+// the frames its tile type has loaded (frames - 0 means unknown, no check)
+// becomes the type's first picture, not a tile of the next type
+// (docs/item-graphic-frame-limits-plan.md, D4).
+UINT16 ItemGroundSubIndex(UINT32 const sub_index, UINT32 const loaded_frames)
 {
-	return GetTileIndexFromTypeSubIndex(item->getTileGraphic().tileType, item->getTileGraphic().subIndex);
+	if (loaded_frames == 0) return static_cast<UINT16>(sub_index);
+	return sub_index >= 1 && sub_index <= loaded_frames ? static_cast<UINT16>(sub_index) : 1;
 }
 
-std::pair<SGPVObject*, UINT8> GetFallbackBigInventoryGraphic() {
+UINT16 GetTileGraphicForItem(const ItemModel * item)
+{
+	auto const& tile = item->getTileGraphic();
+	UINT32 const type = tile.tileType;
+
+	// frames of the type's file the tile database took (at most its count)
+	UINT32 loaded = 0;
+	if (type < NUMBEROFTILETYPES && gTileSurfaceArray[type] && gTileSurfaceArray[type]->vo)
+	{
+		loaded = std::min<UINT32>(gTileSurfaceArray[type]->vo->SubregionCount(), gNumTilesPerType[type]);
+	}
+
+	// the new item tile types count subIndex from 0 (ItemTileSubIndex)
+	UINT32 const wanted    = ItemTileSubIndex(type, tile.subIndex);
+	UINT16 const sub_index = ItemGroundSubIndex(wanted, loaded);
+	if (sub_index != wanted)
+	{
+		// once per item
+		static std::set<UINT16> warned;
+		if (warned.insert(item->getItemIndex()).second)
+		{
+			SLOGW("Item `{}`: ground picture subIndex {} (counted from {}) is beyond the {} pictures of tile type {}, using the first picture",
+				item->getInternalName(), tile.subIndex, IsNewItemTileType(type) ? 0 : 1, loaded, type);
+		}
+	}
+	return GetTileIndexFromTypeSubIndex(type, sub_index);
+}
+
+std::pair<SGPVObject*, UINT16> GetFallbackBigInventoryGraphic() {
 	return std::make_pair(AddVideoObjectFromFile(guiBigInventoryGraphicMissingPath), 0);
 }
 
-std::pair<SGPVObject*, UINT8> GetBigInventoryGraphicForItem(const ItemModel * item)
+std::pair<SGPVObject*, UINT16> GetBigInventoryGraphicForItem(const ItemModel * item)
 {
 	auto path = item->getInventoryGraphicBig().getPath();
 	auto subImageIndex = item->getInventoryGraphicBig().getSubImageIndex();
@@ -6965,7 +7039,7 @@ std::pair<SGPVObject*, UINT8> GetBigInventoryGraphicForItem(const ItemModel * it
 // instead of its small one. See this function's own comment in
 // Interface_Items.h for why it doesn't just reuse GetBigInventoryGraphicForItem()
 // above.
-std::pair<const SGPVObject*, UINT8> GetSectorInventoryBigGraphicForItem(const ItemModel *item)
+std::pair<const SGPVObject*, UINT16> GetSectorInventoryBigGraphicForItem(const ItemModel *item)
 {
 	auto path = item->getInventoryGraphicBig().getPath().to_lower();
 	auto subImageIndex = item->getInventoryGraphicBig().getSubImageIndex();
@@ -8051,15 +8125,6 @@ ST::string GetHelpTextForItem(const OBJECTTYPE& obj)
 	else
 	{
 		dst = ST::format("{}", GCM->getItem(usItem)->getName());
-		if (!gGameOptions.fGunNut && GCM->getItem(usItem)->getItemClass() == IC_GUN)
-		{
-			const CalibreModel * calibre = GCM->getWeapon(usItem)->calibre;
-			if (calibre->showInHelpText)
-			{
-				ST::string name = *calibre->getName();
-				dst += ST::format(" ({})", name);
-			}
-		}
 
 		ST::string imprint = GetObjectImprint(obj);
 		if (!imprint.empty())
@@ -8126,7 +8191,7 @@ void LoadItemCursorFromSavedGame(HWFILE const f)
 	// MAX_ATTACHMENTS) plus SoldierID + slot + active flag + 5 bytes of padding.
 	// 92 at OBJECTTYPE == 84; grown by the same +88 ExtractObject() itself grew
 	// by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE data[180];
+	BYTE data[280]; // +100: two-byte round counters (docs/large-magazines-plan.md)
 	f->read(data, sizeof(data));
 
 	BOOLEAN      active;
@@ -8158,7 +8223,7 @@ void SaveItemCursorToSavedGame(HWFILE const f)
 	// MAX_ATTACHMENTS) plus SoldierID + slot + active flag + 5 bytes of padding.
 	// 92 at OBJECTTYPE == 84; grown by the same +88 InjectObject() itself grew
 	// by when MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE  data[180];
+	BYTE  data[280]; // +100: two-byte round counters
 	DataWriter d{data};
 	InjectObject(d, &gItemPointer);
 	INJ_SOLDIER(d, gpItemPointerSoldier)
@@ -8191,10 +8256,24 @@ void UpdateItemHatches(void)
 }
 
 
+// The item on the cursor keeps the big picture while the inventories show the
+// big pictures: "Show Large Icons" / the sector inventory's BIG mode on the
+// map, the big SM panel in tactical mode
+static bool ItemCursorUsesBigPicture()
+{
+	if (fInMapMode)
+	{
+		return IsMapInvBigImages() || (fShowMapInventoryPool && IsSectorInventoryBigImages());
+	}
+	return g_ui.isBigSMPanel();
+}
+
+
 void SetMouseCursorFromItem(UINT16 const item_idx)
 {
 	const ItemModel * item = GCM->getItem(item_idx);
-	auto graphic = GetSmallInventoryGraphicForItem(item);
+	auto graphic = ItemCursorUsesBigPicture() ?
+		GetSectorInventoryBigGraphicForItem(item) : GetSmallInventoryGraphicForItem(item);
 	auto vo = graphic.first;
 	SetExternMouseCursor(*vo, graphic.second);
 	SetCurrentCursorFromDatabase(EXTERN_CURSOR);
@@ -8276,3 +8355,40 @@ void DeleteInterfaceItemsGraphics()
 	}
 	allSectorInventoryBigGraphics.clear();
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// docs/item-graphic-frame-limits-plan.md, D4
+TEST(InterfaceItems, itemGroundSubIndex)
+{
+	// a file with 102 pictures
+	EXPECT_EQ(ItemGroundSubIndex(1,   102), 1);
+	EXPECT_EQ(ItemGroundSubIndex(102, 102), 102);
+	EXPECT_EQ(ItemGroundSubIndex(103, 102), 1);
+	EXPECT_EQ(ItemGroundSubIndex(0,   102), 1);
+	// the type's file not loaded: no check
+	EXPECT_EQ(ItemGroundSubIndex(150, 0), 150);
+}
+
+// docs/tilesets-json-and-item-tile-types-plan.md, T9: the new item tile types
+// count tileGraphic.subIndex from 0 like subImageIndex, the older ones from 1
+TEST(InterfaceItems, itemTileSubIndex)
+{
+	EXPECT_EQ(ItemTileSubIndex(GUNS,    1), 1u);
+	EXPECT_EQ(ItemTileSubIndex(P1ITEMS, 1), 1u);
+	EXPECT_EQ(ItemTileSubIndex(P3ITEMS, 5), 5u);
+	for (UINT32 const type : { NEW_GUNS, NEW_ITEMS, P4ITEMS, P5ITEMS, P6ITEMS })
+	{
+		EXPECT_EQ(ItemTileSubIndex(type, 0), 1u);   // the first picture
+		EXPECT_EQ(ItemTileSubIndex(type, 1), 2u);
+	}
+	EXPECT_EQ(ItemTileSubIndex(NEW_GUNS, 65535), 65536u); // no wrap to 0
+	// a new type's subIndex 0 is the first picture, the last one counts too
+	EXPECT_EQ(ItemGroundSubIndex(ItemTileSubIndex(NEW_GUNS, 0),   509), 1);
+	EXPECT_EQ(ItemGroundSubIndex(ItemTileSubIndex(NEW_GUNS, 508), 509), 509);
+	EXPECT_EQ(ItemGroundSubIndex(ItemTileSubIndex(NEW_GUNS, 509), 509), 1);
+	EXPECT_EQ(ItemGroundSubIndex(ItemTileSubIndex(NEW_GUNS, 65535), 509), 1);
+}
+#endif

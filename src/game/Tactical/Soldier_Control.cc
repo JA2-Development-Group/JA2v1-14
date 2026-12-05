@@ -2136,6 +2136,14 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight);
 
 
+// Raising, aiming and lowering with two guns: a dual shot or a dual burst
+// (docs/dual-burst-plan.md)
+static bool UsesDualAimAnimations(SOLDIERTYPE const* const s)
+{
+	return IsValidSecondHandShot(s) || IsValidDualBurst(*s);
+}
+
+
 void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 {
 	BOOLEAN fDoFireRightAway = FALSE;
@@ -2164,12 +2172,24 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 	auto item = GCM->getItem(pSoldier->inv[HANDPOS].usItem);
 	if (item->isGun())
 	{
-		if (pSoldier->bDoBurst)
+		if (IsValidDualBurst(*pSoldier))
+		{
+			// Dual burst (docs/dual-burst-plan.md, D3): each gun its own length,
+			// as many bullets as both magazines allow
+			DualBurstLength const len = CalcDualBurstLength(*pSoldier);
+			pSoldier->ubDualBurstLength[0] = static_cast<UINT8>(std::min<UINT16>(len.first,  pSoldier->inv[HANDPOS].ubGunShotsLeft));
+			pSoldier->ubDualBurstLength[1] = static_cast<UINT8>(std::min<UINT16>(len.second, pSoldier->inv[SECONDHANDPOS].ubGunShotsLeft));
+			pSoldier->ubDualBurstShots[0]  = 0;
+			pSoldier->ubDualBurstShots[1]  = 0;
+			pSoldier->ubBurstLength = static_cast<UINT16>(pSoldier->ubDualBurstLength[0] + pSoldier->ubDualBurstLength[1]);
+			pSoldier->bBulletsLeft  = static_cast<INT16>(DualBurstBulletsLeft(*pSoldier));
+		}
+		else if (pSoldier->bDoBurst)
 		{
 			// Set the TOTAL number of bullets to be fired
 			// Can't shoot more bullets than we have in our magazine!
 			pSoldier->ubBurstLength = CalcBurstLength(*pSoldier, pSoldier->inv[ pSoldier->ubAttackingHand ]);
-			pSoldier->bBulletsLeft = std::min(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft);
+			pSoldier->bBulletsLeft = static_cast<INT16>(std::min<UINT16>(pSoldier->ubBurstLength, pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunShotsLeft));
 		}
 		else if ( IsValidSecondHandShot( pSoldier ) )
 		{
@@ -2180,7 +2200,8 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 		{
 			pSoldier->bBulletsLeft = 1;
 		}
-		if (pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunAmmoType == AMMO_BUCKSHOT)
+		if (IsPelletAmmo(pSoldier->inv[pSoldier->ubAttackingHand].ubGunAmmoType) &&
+			!IsValidDualBurst(*pSoldier)) // (counted per gun above)
 		{
 			pSoldier->bBulletsLeft *= NUM_BUCKSHOT_PELLETS;
 		}
@@ -2316,6 +2337,17 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
 	{
 		return( TANK_BURST );
+	}
+
+	// Two one-handed guns bursting at once (docs/dual-burst-plan.md)
+	if ( IsValidDualBurst( *pSoldier ) )
+	{
+		switch ( ubHeight )
+		{
+			case ANIM_STAND:  return DUAL_BURST_STAND;
+			case ANIM_PRONE:  return DUAL_BURST_PRONE;
+			case ANIM_CROUCH: return DUAL_BURST_CROUCH;
+		}
 	}
 
 	// Determine which animation to do...depending on stance and gun in hand...
@@ -2558,7 +2590,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 				case ANIM_STAND:
 
 					// CHECK 2ND HAND!
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( END_DUAL_STAND );
 					}
@@ -2569,7 +2601,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 
 				case ANIM_PRONE:
 
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( END_DUAL_PRONE );
 					}
@@ -2581,7 +2613,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 				case ANIM_CROUCH:
 
 					// CHECK 2ND HAND!
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( END_DUAL_CROUCH );
 					}
@@ -2604,7 +2636,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 				case ANIM_STAND:
 
 					// CHECK 2ND HAND!
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( READY_DUAL_STAND );
 					}
@@ -2618,7 +2650,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 					//ChangeSoldierStance( pSoldier, ANIM_CROUCH );
 					//pSoldier->ubDesiredHeight = ANIM_PRONE;
 					//ChangeSoldierState( pSoldier, PRONE_UP );
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( READY_DUAL_PRONE );
 					}
@@ -2630,7 +2662,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 				case ANIM_CROUCH:
 
 					// CHECK 2ND HAND!
-					if ( IsValidSecondHandShot( pSoldier ) )
+					if ( UsesDualAimAnimations( pSoldier ) )
 					{
 						return( READY_DUAL_CROUCH );
 					}
@@ -5837,7 +5869,7 @@ UINT8 SoldierTakeDamage(SOLDIERTYPE* const pSoldier, INT16 sLifeDeduct, INT16 sB
 			// OK, drop item in main hand...
 			if ( pSoldier->inv[ HANDPOS ].usItem != NOTHING )
 			{
-				// an enemy's item below its minDropProgress stays in the hand
+				// an enemy's item below its enemyDropUnlockAtProgress stays in the hand
 				// (docs/enemy-drop-progress-plan.md, D12)
 				if ( !( pSoldier->inv[ HANDPOS ].fFlags & OBJECT_UNDROPPABLE )
 					&& ApplyEnemyDropProgressLimit(*pSoldier, pSoldier->inv[HANDPOS]) )
@@ -7560,6 +7592,8 @@ void ReLoadSoldierAnimationDueToHandItemChange(SOLDIERTYPE* const s, UINT16 cons
 		s->bDoBurst    = FALSE;
 		s->bWeaponMode = WM_NORMAL;
 	}
+	// a burst-only gun taken in hand starts in its burst mode (docs/burst-modes.md)
+	if (s->inv[HANDPOS].usItem == usNewItem) EnsureConsistentWeaponMode(s);
 
 	if (gAnimControl[s->usAnimState].uiFlags & ANIM_FIREREADY)
 	{
@@ -8781,14 +8815,71 @@ bool IsValidSecondHandShot(SOLDIERTYPE const* const s)
 }
 
 
+// A burst with two one-handed guns at once (docs/dual-burst-plan.md, D1): both
+// guns usable, loaded and able to fire the active burst mode.
+bool IsValidDualBurst(SOLDIERTYPE const& s)
+{
+	return s.bDoBurst && CanDualBurst(s);
+}
+
+
+// The same, whether or not the soldier is in burst mode now (the AI deciding
+// to burst, D9)
+bool CanDualBurst(SOLDIERTYPE const& s)
+{
+	if (IsPlayerTank(s)) return false;
+	WeaponModes const mode = GetActiveBurstMode(s);
+	for (OBJECTTYPE const* const o : { &s.inv[HANDPOS], &s.inv[SECONDHANDPOS] })
+	{
+		ItemModel const* const item = GCM->getItem(o->usItem);
+		if (item->getItemClass() != IC_GUN || item->isTwoHanded() ||
+			o->bGunStatus < USABLE || o->ubGunShotsLeft == 0 ||
+			GunShotsPerBurst(*o, mode) == 0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+// The bullets of a dual burst still to come: each hand's shots not fired yet,
+// buckshot as its pellets
+int DualBurstBulletsLeft(SOLDIERTYPE const& s)
+{
+	int bullets = 0;
+	for (int h = 0; h < 2; ++h)
+	{
+		int const shots = std::max(s.ubDualBurstLength[h] - s.ubDualBurstShots[h], 0);
+		OBJECTTYPE const& gun = s.inv[h == 0 ? HANDPOS : SECONDHANDPOS];
+		bullets += IsPelletAmmo(gun.ubGunAmmoType) ? shots * NUM_BUCKSHOT_PELLETS : shots;
+	}
+	return bullets;
+}
+
+
+// A hand of a dual burst stops (its gun jammed): its shots not fired are
+// taken out of the burst and of the bullets the attack waits for
+void DropDualBurstHand(SOLDIERTYPE& s, UINT8 const inv_pos)
+{
+	int const h = inv_pos == HANDPOS ? 0 : 1;
+	int const before = DualBurstBulletsLeft(s);
+	UINT8 const cut = static_cast<UINT8>(s.ubDualBurstLength[h] - std::min(s.ubDualBurstLength[h], s.ubDualBurstShots[h]));
+	s.ubDualBurstLength[h] -= cut;
+	s.ubBurstLength = static_cast<UINT16>(s.ubBurstLength - std::min<UINT16>(s.ubBurstLength, cut));
+	int const dropped = before - DualBurstBulletsLeft(s);
+	s.bBulletsLeft = static_cast<INT16>(std::max(s.bBulletsLeft - dropped, 0));
+}
+
+
 bool IsValidSecondHandShotForReloadingPurposes(SOLDIERTYPE const* const s)
 {
 	// Should be maintained as same as function above with line about ammo taken
-	// out! (the player's tank: its other weapon is no second hand's)
+	// out! (the player's tank: its other weapon is no second hand's). Also in
+	// burst mode: a dual burst fires both guns (docs/dual-burst-plan.md).
 	if (IsPlayerTank(*s)) return false;
 	OBJECTTYPE const& o = s->inv[SECONDHANDPOS];
 	return GCM->getItem(o.usItem)->getItemClass() == IC_GUN &&
-		!s->bDoBurst &&
 		GCM->getItem(s->inv[HANDPOS].usItem)->getItemClass() == IC_GUN &&
 		o.bGunStatus >= USABLE;
 }

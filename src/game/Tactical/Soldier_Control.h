@@ -583,7 +583,7 @@ struct SOLDIERTYPE
 	UINT16 usOldAniState;
 	INT16 sOldAniCode;
 
-	INT8 bBulletsLeft;
+	INT16 bBulletsLeft; // bullets of the attack still in flight, up to MAX_BURST_SHOTS * pellets
 	UINT8 ubSuppressionPoints;
 
 	// STUFF FOR RANDOM ANIMATIONS
@@ -660,7 +660,7 @@ struct SOLDIERTYPE
 	INT16 sDamage;
 	INT16 sDamageX;
 	INT16 sDamageY;
-	INT8 bDoBurst;
+	INT16 bDoBurst; // 0 no burst; else the shot of the burst being fired, up to MAX_BURST_SHOTS
 	// usAniCode value at the moment the "SHOOT GUN" (430) burst-fire frame last
 	// fired; used by the "HANDLE BURST" (448) frame to loop back for another
 	// shot instead of being limited by however many 430/448 repeats happen to
@@ -669,7 +669,12 @@ struct SOLDIERTYPE
 	UINT16 usBurstFireAniCodeAnchor;
 	// Shots of the current burst, taken when it starts (CalcBurstLength()), so
 	// a Full burst doesn't shrink while the magazine empties. Not saved.
-	UINT8 ubBurstLength;
+	UINT16 ubBurstLength; // both guns of a dual burst together, up to 2 * MAX_BURST_SHOTS
+	// Dual burst (docs/dual-burst-plan.md): shots of each hand's burst
+	// ([0] HANDPOS, [1] SECONDHANDPOS) and shots it fired so far. A hand that
+	// jams gets its length cut to its shots. Set when the burst starts, not saved.
+	UINT8 ubDualBurstLength[2];
+	UINT8 ubDualBurstShots[2];
 	INT16 usUIMovementMode;
 	BOOLEAN fUIMovementFast;
 
@@ -708,7 +713,7 @@ struct SOLDIERTYPE
 
 	UINT16* effect_shade; // Shading table for effects
 
-	INT16 sSpreadLocations[ 100 ];
+	INT16 sSpreadLocations[ MAX_BURST_SHOTS ];
 	BOOLEAN fDoSpread;
 	INT16 sStartGridNo;
 	INT16 sEndGridNo;
@@ -1114,6 +1119,10 @@ void PickDropItemAnimation( SOLDIERTYPE *pSoldier );
 
 bool IsValidSecondHandShot(SOLDIERTYPE const*);
 bool IsValidSecondHandShotForReloadingPurposes(SOLDIERTYPE const*);
+bool IsValidDualBurst(SOLDIERTYPE const&);
+bool CanDualBurst(SOLDIERTYPE const&);
+int  DualBurstBulletsLeft(SOLDIERTYPE const&);
+void DropDualBurstHand(SOLDIERTYPE&, UINT8 inv_pos);
 
 void CrowsFlyAway( UINT8 ubTeam );
 

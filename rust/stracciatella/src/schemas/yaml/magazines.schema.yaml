@@ -3,12 +3,21 @@ type: array
 items:
   type: object
   properties:
-    minDropProgress:
-      title: Minimum progress for enemy drops
+    enemyDropUnlockAtProgress:
+      title: Game progress from which enemies drop the magazine
       description: |
         An enemy leaves this magazine behind only when the game's highest progress is at
-        least this value, 0-100; 0 or left out means always (docs/enemy-drop-progress-plan.md).
-        "blocked": a defeated enemy never leaves it behind; dealers treat it like 0.
+        least this value, 0-100; 0 or left out means always (docs/item-unlock-progress-plan.md).
+        "blocked": a defeated enemy never leaves it behind.
+      anyOf:
+        - type: integer
+          minimum: 0
+          maximum: 100
+        - type: string
+          enum: [blocked]
+    shopStockUnlockAtProgress:
+      title: Game progress from which dealers stock the magazine
+      description: Dealers and Bobby Ray stock it only from this game progress on, 0-100; left out means always, "blocked" never (docs/item-unlock-progress-plan.md).
       anyOf:
         - type: integer
           minimum: 0
@@ -35,12 +44,12 @@ items:
       $ref: types/id.schema.yaml
     capacity:
       title: Capacity
-      $ref: types/uint16.schema.yaml
+      description: Rounds in the magazine, at most 10000 (docs/large-magazines-plan.md).
+      type: integer
+      minimum: 0
+      maximum: 10000
     ammoType:
       title: Ammo Type
-      $ref: types/id.schema.yaml
-    standardReplacement:
-      title: Standard Replacement
       $ref: types/id.schema.yaml
     dontUseAsDefaultMagazine:
       title: Dont use as default magazine?
@@ -67,16 +76,14 @@ items:
       $ref: types/tileset-tile-index.schema.yaml
     ubWeight:
       title: Weight
-      $ref: types/uint8.schema.yaml
+      description: In 100 g, 0-65535 (6553.5 kg).
+      $ref: types/uint16.schema.yaml
     ubPerPocket:
       title: Per Pocket
       $ref: types/uint8.schema.yaml
     usPrice:
       title: Price
       $ref: types/uint16.schema.yaml
-    ubCoolness:
-      title: Coolness
-      $ref: types/uint8.schema.yaml
     bDamageable:
       title: Is damageable?
       type: boolean
@@ -107,9 +114,6 @@ items:
     bAttachment:
       title: Is attachment?
       type: boolean
-    bBigGunList:
-      title: Is in big gun list?
-      type: boolean
     bNotEditor:
       title: Dont show in editor?
       type: boolean
@@ -136,4 +140,3 @@ items:
   - ubWeight
   - ubPerPocket
   - usPrice
-  - ubCoolness

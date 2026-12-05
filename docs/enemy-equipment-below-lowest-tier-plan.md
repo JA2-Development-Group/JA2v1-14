@@ -1,5 +1,7 @@
 # Enemy equipment: nothing below the lowest tier (variant A, Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: IMPLEMENTED (2026-11-09), game-verified, commit b699ab123 on `Weapons`: variant A,
 B1-B6 as decided; 279 unit tests pass (new `EnemyEquipmentTier.belowTheLowestTierGivesNone`,
 updated vests/kits/grenades/warning tests; the mortar case of B2 tested too). E12 in
@@ -48,7 +50,7 @@ an elite (0..+20) from 0-20%. Weak soldiers sometimes wear no armour again, as i
 | B3 | First aid kit / medical kit (50% / 25% fixed picks in `ChooseKitsForSoldierCreateStruct`) | unchanged: given whenever they have `minEnemyProgress`, their tier is not compared with P (as in the original, "always useful"); the other kits follow B1 |
 | B4 | Ceramic plates | unchanged (already only when the plates' tier <= the vest's P) |
 | B5 | Stage 1 load warning (`MissingLowEnemyTiers`, `ItemModel.cc:357`) | keep, reword per category: guns "weaker soldiers get that tier", other categories "soldiers below it get none" |
-| B6 | Switch | none: the original behaviour is what A restores; `enemy_equipment.by_progress: false` still gives the whole old system |
+| B6 | Switch | none: the original behaviour is what A restores; `enemy_equipment.by_progress: false` gave the whole old system until 2026-12-02 (docs/item-unlock-progress-plan.md section 9) |
 
 ## 4. Code changes
 

@@ -15,6 +15,7 @@
 #include "Soldier_Control.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
+#include "Exceptions.h"
 
 
 TEST(WeaponsTest, EffectiveArmour)
@@ -169,10 +170,10 @@ TEST(WeaponsTest, FixedAPCosts)
 
 	auto rpk = OBJECTTYPE{};
 	rpk.usItem = cm->getWeaponByName("RPK74")->getItemIndex();
-	EXPECT_EQ(BaseAPsToShootOrStab(rpk), 6);
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_SHORT), 4);
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_LONG), 4);
-	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_FULL), 4);
+	EXPECT_EQ(BaseAPsToShootOrStab(rpk), 8);
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_SHORT), 2);  // the whole burst costs 10, 14, 22
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_LONG), 6);
+	EXPECT_EQ(CalcAPsToBurst(rpk, WM_BURST_FULL), 14);
 	EXPECT_EQ(CalcAPsToBurst(rpk, WM_NORMAL), 0);
 
 	// Spring and Bolt: a fixed -1 AP for any status, a burst drops only once
@@ -180,14 +181,14 @@ TEST(WeaponsTest, FixedAPCosts)
 	for (int const status : { 1, 100 })
 	{
 		rpk.bAttachStatus[0] = static_cast<INT8>(status);
-		EXPECT_EQ(BaseAPsToShootOrStab(rpk), 5);
+		EXPECT_EQ(BaseAPsToShootOrStab(rpk), 7);
 		EXPECT_EQ(BaseAPsToShootOrStab(rpk) + CalcAPsToBurst(rpk, WM_BURST_SHORT), 9);
 	}
 
 	// A weapon without a burst value: its cost + 4
 	auto m24 = OBJECTTYPE{};
 	m24.usItem = cm->getWeaponByName("M24")->getItemIndex();
-	EXPECT_EQ(BaseAPsToShootOrStab(m24), 10);
+	EXPECT_EQ(BaseAPsToShootOrStab(m24), 8);
 	EXPECT_EQ(CalcAPsToBurst(m24, WM_BURST_SHORT), 4);
 
 	// Ready time: a grenade launcher's own, and the underslung one's own, not
@@ -208,9 +209,9 @@ TEST(WeaponsTest, FixedAPCosts)
 	{
 		auto o = OBJECTTYPE{};
 		o.usItem = BRASS_KNUCKLES;
-		EXPECT_EQ(BaseAPsToPunch(o), 5);
+		EXPECT_EQ(BaseAPsToPunch(o), 2);
 		o.usItem = CROWBAR;
-		EXPECT_EQ(BaseAPsToPunch(o), 8);
+		EXPECT_EQ(BaseAPsToPunch(o), 5);
 		o.usItem = NOTHING;
 		EXPECT_EQ(BaseAPsToPunch(o), 4);
 	}
@@ -221,10 +222,125 @@ TEST(WeaponsTest, FixedAPCosts)
 
 	auto minimi = OBJECTTYPE{};
 	minimi.usItem = MINIMI;
-	EXPECT_EQ(BaseAPsToShootOrStab(minimi), 6);
+	EXPECT_EQ(BaseAPsToShootOrStab(minimi), 8);
 	EXPECT_EQ(BaseAPsToShootOrStab(minimi) + CalcAPsToBurst(minimi, WM_BURST_SHORT), 10);
 
 	delete cm;
+}
+
+TEST(WeaponsTest, DualBurstRulesAndCosts)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto gun = [&](char const* const name, UINT8 const rounds)
+	{
+		auto o = OBJECTTYPE{};
+		o.usItem          = cm->getWeaponByName(name)->getItemIndex();
+		o.bGunStatus      = 100;
+		o.ubGunShotsLeft  = rounds;
+		return o;
+	};
+
+	auto s = SOLDIERTYPE{};
+	s.inv[HANDPOS]       = gun("GLOCK_18", 15);
+	s.inv[SECONDHANDPOS] = gun("MP5K", 30);
+	s.bWeaponMode        = WM_BURST_SHORT;
+
+	// Not in burst mode: no dual burst, though the guns could (AI, D9)
+	s.bDoBurst = 0;
+	EXPECT_FALSE(IsValidDualBurst(s));
+	EXPECT_TRUE(CanDualBurst(s));
+
+	// Two one-handed burst guns in burst mode
+	s.bDoBurst = 1;
+	EXPECT_TRUE(IsValidDualBurst(s));
+	EXPECT_FALSE(IsValidSecondHandShot(&s));
+	EXPECT_TRUE(IsValidSecondHandShotForReloadingPurposes(&s));
+
+	// Each gun its own length (D3)
+	s.bWeaponMode = WM_BURST_LONG;
+	EXPECT_EQ(CalcDualBurstLength(s).first,  6);
+	EXPECT_EQ(CalcDualBurstLength(s).second, 6);
+	s.bWeaponMode = WM_BURST_FULL;
+	EXPECT_EQ(CalcDualBurstLength(s).first,  15);
+	EXPECT_EQ(CalcDualBurstLength(s).second, 30);
+	s.inv[SECONDHANDPOS].ubGunShotsLeft = 7;
+	EXPECT_EQ(CalcDualBurstLength(s).second, 7);
+	s.inv[SECONDHANDPOS].ubGunShotsLeft = 30;
+
+	// AP (D5): the higher of the two burst costs (Glock 18 4, MP5K 5) on top of the
+	// higher shot cost (Glock 18 2, MP5K 3)
+	s.bWeaponMode = WM_BURST_SHORT;
+	EXPECT_EQ(BaseAPsToShootOrStab(s.inv[HANDPOS]) + CalcAPsToBurst(s.inv[HANDPOS], WM_BURST_SHORT), 4);
+	EXPECT_EQ(BaseAPsToShootOrStab(s.inv[SECONDHANDPOS]) + CalcAPsToBurst(s.inv[SECONDHANDPOS], WM_BURST_SHORT), 5);
+	EXPECT_EQ(CalcAPsToDualBurst(s, WM_BURST_SHORT), 5 - 3);
+	std::swap(s.inv[HANDPOS], s.inv[SECONDHANDPOS]);
+	EXPECT_EQ(CalcAPsToDualBurst(s, WM_BURST_SHORT), 5 - 3);
+	std::swap(s.inv[HANDPOS], s.inv[SECONDHANDPOS]);
+
+	// First Aim of two guns: the higher one (Glock 18 1, MP5K 1, Uzi 2),
+	// in a dual burst and in a dual shot
+	EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 1);
+	s.inv[SECONDHANDPOS] = gun("UZI", 30);
+	EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
+	s.bDoBurst = 0;
+	EXPECT_TRUE(IsValidSecondHandShot(&s));
+	EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
+	s.bDoBurst = 1;
+	s.inv[SECONDHANDPOS] = gun("MP5K", 30);
+
+	// A gun without that burst mode, a two-handed gun, an empty or broken gun
+	s.inv[SECONDHANDPOS] = gun("GLOCK_17", 15);
+	EXPECT_FALSE(IsValidDualBurst(s));
+	EXPECT_TRUE(IsValidSecondHandShotForReloadingPurposes(&s));
+	s.inv[SECONDHANDPOS] = gun("AK74", 30);
+	EXPECT_FALSE(IsValidDualBurst(s));
+	s.inv[SECONDHANDPOS] = gun("MP5K", 0);
+	EXPECT_FALSE(IsValidDualBurst(s));
+	s.inv[SECONDHANDPOS] = gun("MP5K", 30);
+	s.inv[SECONDHANDPOS].bGunStatus = 0;
+	EXPECT_FALSE(IsValidDualBurst(s));
+	s.inv[SECONDHANDPOS] = gun("MP5K", 30);
+	EXPECT_TRUE(IsValidDualBurst(s));
+
+	// Bullets of the burst; a jammed gun's shots are taken out (D4)
+	s.ubDualBurstLength[0] = 3;
+	s.ubDualBurstLength[1] = 3;
+	s.ubDualBurstShots[0]  = 1;
+	s.ubDualBurstShots[1]  = 0;
+	s.ubBurstLength        = 6;
+	EXPECT_EQ(DualBurstBulletsLeft(s), 5);
+	s.bBulletsLeft = 6; // one bullet still in flight
+	DropDualBurstHand(s, SECONDHANDPOS);
+	EXPECT_EQ(s.ubDualBurstLength[1], 0);
+	EXPECT_EQ(s.ubBurstLength, 3);
+	EXPECT_EQ(s.bBulletsLeft, 3);
+	EXPECT_EQ(DualBurstBulletsLeft(s), 2);
+	s.inv[HANDPOS].ubGunAmmoType = AMMO_BUCKSHOT;
+	EXPECT_EQ(DualBurstBulletsLeft(s), 2 * NUM_BUCKSHOT_PELLETS);
+	s.inv[HANDPOS].ubGunAmmoType = AMMO_FLECHETTE;
+	EXPECT_EQ(DualBurstBulletsLeft(s), 2 * NUM_BUCKSHOT_PELLETS);
+
+	delete cm;
+}
+
+
+// 12 gauge flechette: pellets like buckshot, through armour, bodies and
+// structures like super AP
+TEST(WeaponsTest, FlechetteAmmo)
+{
+	EXPECT_TRUE(IsPelletAmmo(AMMO_BUCKSHOT));
+	EXPECT_TRUE(IsPelletAmmo(AMMO_FLECHETTE));
+	EXPECT_FALSE(IsPelletAmmo(AMMO_REGULAR));
+	EXPECT_FALSE(IsPelletAmmo(AMMO_SUPER_AP));
+
+	for (UINT8 const loc : { AIM_SHOT_HEAD, AIM_SHOT_TORSO, AIM_SHOT_LEGS })
+	{
+		EXPECT_EQ(CalcBodyImpactReduction(AMMO_FLECHETTE, loc), CalcBodyImpactReduction(AMMO_SUPER_AP, loc));
+		EXPECT_LT(CalcBodyImpactReduction(AMMO_FLECHETTE, loc), CalcBodyImpactReduction(AMMO_BUCKSHOT, loc));
+	}
 }
 
 TEST(WeaponsTest, NewTargetAPCharge)
@@ -404,6 +520,227 @@ TEST(WeaponsTest, AttachmentEffectsFromData)
 	// the original attachment found by its family
 	EXPECT_EQ(FindAttachmentOfFamily(rifle, "SILENCER"), 11);
 	EXPECT_EQ(FindAttachmentOfFamily(rifle, "BIPOD"), ITEM_NOT_FOUND);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, ReloadAPByWeaponType)
+{
+	// docs/weapon-reload-ap-plan.md: game.json weapon_reload_ap by type, HEAVY_WEAPON for
+	// heavy weapons and launchers, a weapon's own ubAPCostPerReload wins
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+
+	auto reload = [&](char const* const name) { return WeaponReloadAPs(cm->getWeaponByName(name)->getItemIndex()); };
+	EXPECT_EQ(reload("GLOCK_17"), 2);  // PISTOL
+	EXPECT_EQ(reload("DART_GUN"), 2);  // PISTOL too
+	EXPECT_EQ(reload("GLOCK_18"), 3);  // M_PISTOL
+	EXPECT_EQ(reload("MP5K"), 5);      // SMG
+	EXPECT_EQ(reload("M870"), 10);     // SHOTGUN
+	EXPECT_EQ(reload("AK74"), 8);      // ASRIFLE
+	EXPECT_EQ(reload("DRAGUNOV"), 12); // SN_RIFLE
+	EXPECT_EQ(reload("MINIMI"), 15);   // LMG
+	for (char const* const heavy : { "ROCKET_RIFLE", "AUTO_ROCKET_RIFLE", "GLAUNCHER", "MORTAR", "UNDER_GLAUNCHER", "FLAMETHROWER" })
+	{
+		EXPECT_EQ(cm->getWeaponByName(heavy)->reloadType(), "HEAVY_WEAPON") << heavy;
+		EXPECT_EQ(reload(heavy), 15) << heavy;
+	}
+	for (const ItemModel* const item : items)
+	{
+		WeaponModel const* const w = item->asWeapon();
+		if (w == nullptr || !w->reloads() || w->isHeavyWeapon() || w->internalType != "RIFLE") continue;
+		EXPECT_EQ(WeaponReloadAPs(w->getItemIndex()), 10) << w->getInternalName().c_str();
+	}
+
+	// the reload: the weapon's cost, double with a magazine of another size
+	auto obj = [&](UINT16 const item) { auto o = OBJECTTYPE{}; o.usItem = item; return o; };
+	OBJECTTYPE glock  = obj(cm->getWeaponByName("GLOCK_17")->getItemIndex());
+	OBJECTTYPE clip15 = obj(cm->getItemByName("CLIP9_15")->getItemIndex());
+	OBJECTTYPE clip30 = obj(cm->getItemByName("CLIP9_30")->getItemIndex());
+	EXPECT_EQ(GetAPsToReloadGunWithAmmo(&glock, &clip15), 2);
+	EXPECT_EQ(GetAPsToReloadGunWithAmmo(&glock, &clip30), 4);
+
+	// a weapon's own value
+	WeaponModel* const ak = const_cast<WeaponModel*>(cm->getWeaponByName("AK74"));
+	ak->apCostPerReload = 4;
+	EXPECT_EQ(reload("AK74"), 4);
+
+	// the load check (R4): a type without an entry stops the load, unless the weapon has
+	// its own value
+	std::map<ST::string, uint8_t> table = cm->getGamePolicy()->weapon_reload_ap;
+	EXPECT_NO_THROW(CheckWeaponReloadAPs(items, table));
+	table.erase("ASRIFLE");
+	EXPECT_THROW(CheckWeaponReloadAPs(items, table), DataError);
+	for (const ItemModel* const item : items)
+	{
+		WeaponModel const* const w = item->asWeapon();
+		if (w && w->internalType == "ASRIFLE") const_cast<WeaponModel*>(w)->apCostPerReload = 8;
+	}
+	EXPECT_NO_THROW(CheckWeaponReloadAPs(items, table));
+
+	delete cm;
+}
+
+
+// docs/burst-modes.md, burst-only guns: "singleShot": false
+TEST(WeaponsTest, BurstOnlyGuns)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	// every light machine gun fires bursts only
+	for (char const* const name : { "MINIMI", "RPK74", "HK21E", "RPK", "PKM", "MG36RAS", "M60E4", "M134" })
+	{
+		WeaponModel const* const w = cm->getWeaponByName(name);
+		ASSERT_NE(w, nullptr) << name;
+		EXPECT_FALSE(w->hasSingleShot()) << name;
+		EXPECT_TRUE(w->canBurst()) << name;
+	}
+	EXPECT_TRUE(cm->getWeaponByName("AK74")->hasSingleShot());
+
+	auto o = OBJECTTYPE{};
+	o.usItem = MINIMI;
+	EXPECT_FALSE(GunHasSingleShot(o));
+	o.usItem = COMBAT_KNIFE; // not a gun
+	EXPECT_TRUE(GunHasSingleShot(o));
+
+	// in hand: no single shot mode, the first burst mode instead
+	auto s = SOLDIERTYPE{};
+	s.bTeam = OUR_TEAM;
+	s.usAnimState = STANDING;
+	s.inv[HANDPOS].usItem = MINIMI;
+	EXPECT_EQ(DefaultWeaponMode(s), WM_BURST_SHORT);
+	s.bWeaponMode = WM_NORMAL;
+	s.bDoBurst = FALSE;
+	EnsureConsistentWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_BURST_SHORT);
+	EXPECT_TRUE(s.bDoBurst);
+
+	// the B key: Short, Long, Full and round again, never Single
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_BURST_LONG);
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_BURST_FULL);
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_BURST_SHORT);
+	EXPECT_TRUE(s.bDoBurst);
+
+	// a gun with a single shot keeps it
+	s.inv[HANDPOS].usItem = cm->getWeaponByName("AK74")->getItemIndex();
+	EXPECT_EQ(DefaultWeaponMode(s), WM_NORMAL);
+	s.bWeaponMode = WM_BURST_FULL;
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_NORMAL);
+	EXPECT_FALSE(s.bDoBurst);
+
+	// the JSON field is written only when false
+	JsonObject const m134 = cm->getWeaponByName("M134")->serialize().toObject();
+	EXPECT_TRUE(m134.has("singleShot"));
+	EXPECT_FALSE(m134.getOptionalBool("singleShot", true));
+	EXPECT_FALSE(cm->getWeaponByName("AK74")->serialize().toObject().has("singleShot"));
+
+	delete cm;
+}
+
+
+// docs/burst-modes.md: a burst has at most MAX_BURST_SHOTS (250) shots
+TEST(WeaponsTest, BurstLimit)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	WeaponModel* const m134 = const_cast<WeaponModel*>(cm->getWeaponByName("M134"));
+	auto o = OBJECTTYPE{};
+	o.usItem = m134->getItemIndex();
+
+	m134->ubShotsPerFullBurst = 250;
+	EXPECT_EQ(GunShotsPerBurst(o, WM_BURST_FULL), 250);
+	m134->ubShotsPerFullBurst = 255;
+	EXPECT_EQ(GunShotsPerBurst(o, WM_BURST_FULL), MAX_BURST_SHOTS);
+
+	// the counters of a 250-shot burst
+	auto s = SOLDIERTYPE{};
+	s.bDoBurst = MAX_BURST_SHOTS;
+	s.bBulletsLeft = MAX_BURST_SHOTS * NUM_BUCKSHOT_PELLETS;
+	EXPECT_EQ(s.bDoBurst, 250);
+	EXPECT_EQ(s.bBulletsLeft, 250 * NUM_BUCKSHOT_PELLETS);
+	EXPECT_EQ(std::size(s.sSpreadLocations), size_t{MAX_BURST_SHOTS});
+
+	delete cm;
+}
+
+
+// docs/throwing-items-plan.md: the bloody pairs of the throwing items
+TEST(WeaponsTest, ThrowingItemPairs)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto w = [&](char const* const name) { return cm->getWeaponByName(name); };
+	auto idx = [&](char const* const name) { return w(name)->getItemIndex(); };
+
+	// the pairs of the data, both ways (R1)
+	for (auto const& [clean, bloody] : { std::pair("THROWING_KNIFE", "BLOODY_THROWING_KNIFE"),
+		std::pair("COMBAT_THROWING_KNIFE", "BLOODY_COMBAT_THROWING_KNIFE"),
+		std::pair("THROWING_AXE", "BLOODY_THROWING_AXE") })
+	{
+		EXPECT_EQ(w(clean)->bloodyItem, w(bloody)) << clean;
+		EXPECT_EQ(w(bloody)->cleanItem, w(clean)) << bloody;
+		EXPECT_EQ(w(clean)->cleanItem, nullptr) << clean;
+		EXPECT_EQ(w(bloody)->bloodyItem, nullptr) << bloody;
+		// a hit leaves the bloody item, a miss the clean one (R2)
+		EXPECT_EQ(w(clean)->itemAfterHit(), w(bloody)) << clean;
+		EXPECT_EQ(w(bloody)->itemAfterHit(), w(bloody)) << bloody;
+		EXPECT_EQ(w(clean)->itemAfterMiss(), w(clean)) << clean;
+		EXPECT_EQ(w(bloody)->itemAfterMiss(), w(clean)) << bloody;
+		// the next item in hand: the pair, bloody first, never another kind (R3)
+		std::vector<UINT16> const next{ idx(bloody), idx(clean) };
+		EXPECT_EQ(ThrowingItemsToTakeInHand(idx(clean)), next) << clean;
+		EXPECT_EQ(ThrowingItemsToTakeInHand(idx(bloody)), next) << bloody;
+		// enemies start with clean items only (R5)
+		EXPECT_FALSE(w(bloody)->hasEnemyUseUnlock()) << bloody;
+	}
+
+	// the field is written back to JSON on the clean item only
+	EXPECT_EQ(w("THROWING_AXE")->serialize().toObject().GetString("bloodyItem"), "BLOODY_THROWING_AXE");
+	EXPECT_FALSE(w("BLOODY_THROWING_AXE")->serialize().toObject().has("bloodyItem"));
+
+	// the range: the thrown item's own weight (R4), an axe flies less far
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 100;
+	s.bBreath = 100;
+	s.bLife = 100;
+	s.bLifeMax = 100;
+	EXPECT_GT(CalcMaxTossRange(&s, idx("THROWING_KNIFE"), TRUE), CalcMaxTossRange(&s, idx("THROWING_AXE"), TRUE));
+
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveBloodyItems(items));
+
+	// an item without a pair lands as itself and is taken again (R6)
+	WeaponModel* const axe = const_cast<WeaponModel*>(w("THROWING_AXE"));
+	axe->bloodyItemName = "";
+	ResolveBloodyItems(items);
+	EXPECT_EQ(axe->itemAfterHit(), axe);
+	EXPECT_EQ(axe->itemAfterMiss(), axe);
+	EXPECT_EQ(w("BLOODY_THROWING_AXE")->itemAfterMiss(), w("BLOODY_THROWING_AXE"));
+	EXPECT_EQ(ThrowingItemsToTakeInHand(idx("THROWING_AXE")), std::vector<UINT16>{ idx("THROWING_AXE") });
+
+	// the refusals: unknown, itself, not a throwing item, named twice, a chain
+	for (char const* const bad : { "NO_SUCH_ITEM", "THROWING_AXE", "COMBAT_KNIFE", "BLOODY_THROWING_KNIFE", "THROWING_KNIFE" })
+	{
+		axe->bloodyItemName = bad;
+		EXPECT_THROW(ResolveBloodyItems(items), DataError) << bad;
+	}
+	axe->bloodyItemName = "BLOODY_THROWING_AXE";
+	EXPECT_NO_THROW(ResolveBloodyItems(items));
 
 	delete cm;
 }

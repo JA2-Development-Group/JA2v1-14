@@ -790,7 +790,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 				{
 					// and make sure that it really is a droppable item type
 					// and that the game's progress allows it (an enemy's item below its
-					// minDropProgress stays with the corpse, docs/enemy-drop-progress-plan.md)
+					// enemyDropUnlockAtProgress stays with the corpse, docs/enemy-drop-progress-plan.md)
 					if ( !(GCM->getItem(pObj->usItem)->getFlags() & ITEM_DEFAULT_UNDROPPABLE)
 						&& ApplyEnemyDropProgressLimit(s, *pObj) )
 					{

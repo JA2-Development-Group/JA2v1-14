@@ -39,7 +39,6 @@ ItemModel::ItemModel(uint16_t itemIndex,
 	this->ubWeight              = 0;
 	this->ubPerPocket           = 0;
 	this->usPrice               = 0;
-	this->ubCoolness            = 0;
 	this->bReliability          = 0;
 	this->bRepairEase           = 0;
 	this->fFlags                = 0;
@@ -55,10 +54,9 @@ ItemModel::ItemModel(uint16_t   itemIndex,
 			ItemCursor ubCursor,
 			InventoryGraphicsModel&& inventoryGraphics_,
 			TilesetTileIndexModel&& tileGraphic_,
-			uint8_t    ubWeight,
+			uint16_t   ubWeight,
 			uint8_t    ubPerPocket,
 			uint16_t   usPrice,
-			uint8_t    ubCoolness,
 			int8_t     bReliability,
 			int8_t     bRepairEase,
 			uint16_t   fFlags) : inventoryGraphics(std::move(inventoryGraphics_)), tileGraphic(tileGraphic_)
@@ -74,7 +72,6 @@ ItemModel::ItemModel(uint16_t   itemIndex,
 	this->ubWeight              = ubWeight;
 	this->ubPerPocket           = ubPerPocket;
 	this->usPrice               = usPrice;
-	this->ubCoolness            = ubCoolness;
 	this->bReliability          = bReliability;
 	this->bRepairEase           = bRepairEase;
 	this->fFlags                = fFlags;
@@ -97,12 +94,11 @@ uint16_t        ItemModel::getItemIndex() const        { return itemIndex;      
 uint32_t        ItemModel::getItemClass() const        { return usItemClass;           }
 uint8_t         ItemModel::getClassIndex() const       { return ubClassIndex;          }
 ItemCursor      ItemModel::getCursor() const           { return ubCursor;              }
-uint8_t         ItemModel::getWeight() const           { return ubWeight;              }
+uint16_t        ItemModel::getWeight() const           { return ubWeight;              }
 uint8_t         ItemModel::getPerPocket() const        { return ubPerPocket;           }
 std::optional<uint8_t> ItemModel::getSmallPerPocket() const { return ubSmallPerPocket; }
 std::optional<uint8_t> ItemModel::getBigPerPocket() const   { return ubBigPerPocket;   }
 uint16_t        ItemModel::getPrice() const            { return usPrice;               }
-uint8_t         ItemModel::getCoolness() const         { return ubCoolness;            }
 int8_t          ItemModel::getReliability() const      { return bReliability;          }
 int8_t          ItemModel::getRepairEase() const       { return bRepairEase;           }
 uint16_t        ItemModel::getFlags() const            { return fFlags;                }
@@ -131,7 +127,6 @@ bool ItemModel::isThrown() const         { return usItemClass == IC_THROWN; }
 bool ItemModel::isWeapon() const         { return usItemClass & (IC_GUN | IC_BLADE | IC_THROWING_KNIFE | IC_LAUNCHER | IC_TENTACLES); }
 
 bool ItemModel::isTwoHanded() const      { return fFlags & ITEM_TWO_HANDED;             }
-bool ItemModel::isInBigGunList() const   { return fFlags & ITEM_BIGGUNLIST;             }
 
 void ItemModel::serializeFlags(JsonObject &obj) const
 {
@@ -145,7 +140,6 @@ void ItemModel::serializeFlags(JsonObject &obj) const
 	if(getFlags() & ITEM_TWO_HANDED)          { obj.set("bTwoHanded", true);      }
 	if(getFlags() & ITEM_NOT_BUYABLE)         { obj.set("bNotBuyable", true);     }
 	if(getFlags() & ITEM_ATTACHMENT)          { obj.set("bAttachment", true);     }
-	if(getFlags() & ITEM_BIGGUNLIST)          { obj.set("bBigGunList", true);     }
 	if(getFlags() & ITEM_NOT_EDITOR)          { obj.set("bNotEditor", true);      }
 	if(getFlags() & ITEM_DEFAULT_UNDROPPABLE) { obj.set("bDefaultUndroppable", true); }
 	if(getFlags() & ITEM_UNAERODYNAMIC)       { obj.set("bUnaerodynamic", true);  }
@@ -166,7 +160,6 @@ uint16_t ItemModel::deserializeFlags(const JsonObject &obj)
 	if(obj.getOptionalBool("bTwoHanded"))         { flags |= ITEM_TWO_HANDED;             }
 	if(obj.getOptionalBool("bNotBuyable"))        { flags |= ITEM_NOT_BUYABLE;            }
 	if(obj.getOptionalBool("bAttachment"))        { flags |= ITEM_ATTACHMENT;             }
-	if(obj.getOptionalBool("bBigGunList"))        { flags |= ITEM_BIGGUNLIST;             }
 	if(obj.getOptionalBool("bNotEditor"))         { flags |= ITEM_NOT_EDITOR;             }
 	if(obj.getOptionalBool("bDefaultUndroppable")){ flags |= ITEM_DEFAULT_UNDROPPABLE;    }
 	if(obj.getOptionalBool("bUnaerodynamic"))     { flags |= ITEM_UNAERODYNAMIC;          }
@@ -231,7 +224,6 @@ JsonValue ItemModel::serialize() const
     obj.set("ubWeight", getWeight());
     obj.set("ubPerPocket", getPerPocket());
     obj.set("usPrice", getPrice());
-    obj.set("ubCoolness", getCoolness());
     obj.set("bReliability", getReliability());
     obj.set("bRepairEase", getRepairEase());
 
@@ -285,7 +277,6 @@ const ItemModel* ItemModel::deserialize(const JsonValue &json, const BinaryData&
 		obj.GetUInt("ubWeight"),
 		obj.GetUInt("ubPerPocket"),
 		obj.GetUInt("usPrice"),
-		obj.GetUInt("ubCoolness"),
 		obj.GetInt("bReliability"),
 		obj.GetInt("bRepairEase"),
 		flags
@@ -318,20 +309,20 @@ void ItemModel::deserializeAttachmentFamily(const JsonObject &obj)
 }
 
 
-ST::string ApplyMinEnemyProgress(ItemModel& item, JsonObject const& json)
+ST::string ApplyEnemyUseUnlock(ItemModel& item, JsonObject const& json)
 {
-	if (!json.has("minEnemyProgress"))
+	if (!json.has("enemyUseUnlockAtProgress"))
 	{
-		item.setMinEnemyProgress(ItemModel::NO_MIN_ENEMY_PROGRESS);
+		item.setEnemyUseUnlockAtProgress(ItemModel::NO_ENEMY_USE_UNLOCK);
 		return {};
 	}
-	int const v = json.getOptionalInt("minEnemyProgress");
+	int const v = json.getOptionalInt("enemyUseUnlockAtProgress");
 	if (v < 0 || 100 < v || v % 5 != 0)
 	{
-		return ST::format("minEnemyProgress of item '{}' must be 0-100 in steps of 5, not {}",
+		return ST::format("enemyUseUnlockAtProgress of item '{}' must be 0-100 in steps of 5, not {}",
 			item.getInternalName(), v);
 	}
-	item.setMinEnemyProgress(static_cast<uint8_t>(v));
+	item.setEnemyUseUnlockAtProgress(static_cast<uint8_t>(v));
 	return {};
 }
 
@@ -355,20 +346,20 @@ std::vector<ST::string> MissingLowEnemyTiers(std::vector<const ItemModel*> const
 		int lowest = -1;
 		for (const ItemModel* const item : items)
 		{
-			if (!item || !(item->getItemClass() & c.classes) || !item->hasMinEnemyProgress()) continue;
-			int const v = item->getMinEnemyProgress();
+			if (!item || !(item->getItemClass() & c.classes) || !item->hasEnemyUseUnlock()) continue;
+			int const v = item->getEnemyUseUnlockAtProgress();
 			if (lowest < 0 || v < lowest) lowest = v;
 		}
 		if (lowest < 0)
 		{
-			warnings.push_back(ST::format("Enemy equipment: no {} have minEnemyProgress, enemies get none", c.name));
+			warnings.push_back(ST::format("Enemy equipment: no {} have enemyUseUnlockAtProgress, enemies get none", c.name));
 		}
 		else if (lowest > ENEMY_LOW_TIER_LIMIT)
 		{
 			// below the lowest tier guns take that tier, other equipment is none
 			// (docs/enemy-equipment-below-lowest-tier-plan.md, B5)
 			bool const guns = c.classes == IC_GUN;
-			warnings.push_back(ST::format("Enemy equipment: the lowest minEnemyProgress of the {} is {} (above {}), {}",
+			warnings.push_back(ST::format("Enemy equipment: the lowest enemyUseUnlockAtProgress of the {} is {} (above {}), {}",
 				c.name, lowest, ENEMY_LOW_TIER_LIMIT,
 				guns ? "weaker soldiers get that tier" : "soldiers below it get none"));
 		}
@@ -377,18 +368,18 @@ std::vector<ST::string> MissingLowEnemyTiers(std::vector<const ItemModel*> const
 }
 
 
-ST::string ApplyMinDropProgress(ItemModel& item, JsonObject const& json)
+ST::string ApplyEnemyDropUnlock(ItemModel& item, JsonObject const& json)
 {
-	item.setMinDropProgress(0);
+	item.setEnemyDropUnlockAtProgress(0);
 	item.setEnemyDropBlocked(false);
-	if (!json.has("minDropProgress")) return {};
+	if (!json.has("enemyDropUnlockAtProgress")) return {};
 
-	JsonValue const v = json["minDropProgress"];
+	JsonValue const v = json["enemyDropUnlockAtProgress"];
 	if (v.isString())
 	{
 		if (v.toString() != "blocked")
 		{
-			return ST::format("minDropProgress of item '{}' must be 0-100 or \"blocked\", not \"{}\"",
+			return ST::format("enemyDropUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not \"{}\"",
 				item.getInternalName(), v.toString());
 		}
 		item.setEnemyDropBlocked(true);
@@ -397,10 +388,54 @@ ST::string ApplyMinDropProgress(ItemModel& item, JsonObject const& json)
 	int const progress = v.isInt() ? v.toInt() : -1;
 	if (progress < 0 || 100 < progress)
 	{
-		return ST::format("minDropProgress of item '{}' must be 0-100 or \"blocked\", not {}",
+		return ST::format("enemyDropUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not {}",
 			item.getInternalName(), v.serialize());
 	}
-	item.setMinDropProgress(static_cast<uint8_t>(progress));
+	item.setEnemyDropUnlockAtProgress(static_cast<uint8_t>(progress));
+	return {};
+}
+
+
+ST::string ApplyShopStockUnlock(ItemModel& item, JsonObject const& json)
+{
+	item.setShopStockUnlockAtProgress(0);
+	item.setShopStockBlocked(false);
+	if (!json.has("shopStockUnlockAtProgress")) return {};
+
+	JsonValue const v = json["shopStockUnlockAtProgress"];
+	if (v.isString())
+	{
+		if (v.toString() != "blocked")
+		{
+			return ST::format("shopStockUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not \"{}\"",
+				item.getInternalName(), v.toString());
+		}
+		item.setShopStockBlocked(true);
+		return {};
+	}
+	int const progress = v.isInt() ? v.toInt() : -1;
+	if (progress < 0 || 100 < progress)
+	{
+		return ST::format("shopStockUnlockAtProgress of item '{}' must be 0-100 or \"blocked\", not {}",
+			item.getInternalName(), v.serialize());
+	}
+	item.setShopStockUnlockAtProgress(static_cast<uint8_t>(progress));
+	return {};
+}
+
+
+ST::string RefuseOldUnlockFields(ItemModel const& item, JsonObject const& json)
+{
+	if (json.has("minEnemyProgress"))
+	{
+		return ST::format("item '{}': \"minEnemyProgress\" is now \"enemyUseUnlockAtProgress\" "
+			"(docs/item-unlock-progress-plan.md)", item.getInternalName());
+	}
+	if (json.has("minDropProgress"))
+	{
+		return ST::format("item '{}': \"minDropProgress\" is now two fields, \"enemyDropUnlockAtProgress\" "
+			"and \"shopStockUnlockAtProgress\" (docs/item-unlock-progress-plan.md)", item.getInternalName());
+	}
 	return {};
 }
 

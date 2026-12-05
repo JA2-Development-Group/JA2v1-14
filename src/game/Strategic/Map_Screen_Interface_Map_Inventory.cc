@@ -99,6 +99,11 @@ static bool SectorInventoryBigImages(void)
 	return g_ui.isExtraWideStrategicScreen() ? IsMapInvBigImages() != FALSE : gfSectorInventoryBigImages != FALSE;
 }
 
+bool IsSectorInventoryBigImages()
+{
+	return SectorInventoryBigImages();
+}
+
 // See gfSectorInventoryBigImages's own comment above for the full story.
 static ST::string const gSectorInventoryBigImagesStateKey{ "SectorInventory::bigImages" };
 
@@ -794,7 +799,6 @@ static void RenderStackSplitItems(void);
 #define SEC_INV_BIG_STACK_TEXT_FROM_BOTTOM  12
 #define SEC_INV_BIG_COUNT_COL_AP            218
 #define SEC_INV_BIG_COUNT_COL_HP            203
-#define SEC_INV_BIG_COUNT_COL_BUCKSHOT      125
 #define SEC_INV_BIG_COUNT_COL_HE            75
 #define SEC_INV_BIG_COUNT_COL_HEAP          76
 #define SEC_INV_BIG_COUNT_COL_AMMO          FONT_WHITE
@@ -815,7 +819,7 @@ static InvItemTextLayout const* GetSectorInvBigTextLayout(void)
 		has_glyphs ? SEC_INV_BIG_COUNT_FONT : TINYFONT1,
 		SEC_INV_BIG_AMMO_TEXT_X, SEC_INV_BIG_AMMO_TEXT_FROM_BOTTOM,
 		SEC_INV_BIG_STACK_TEXT_FROM_RIGHT, SEC_INV_BIG_STACK_TEXT_FROM_BOTTOM,
-		SEC_INV_BIG_COUNT_COL_AP, SEC_INV_BIG_COUNT_COL_HP, SEC_INV_BIG_COUNT_COL_BUCKSHOT,
+		SEC_INV_BIG_COUNT_COL_AP, SEC_INV_BIG_COUNT_COL_HP,
 		SEC_INV_BIG_COUNT_COL_HE, SEC_INV_BIG_COUNT_COL_HEAP, SEC_INV_BIG_COUNT_COL_AMMO,
 		SEC_INV_BIG_COUNT_COL_STACK, SEC_INV_BIG_COUNT_COL_JAMMED };
 	return &layout;
@@ -3636,6 +3640,9 @@ static UINT8 GetSectorInventoryFilterCategory(UINT16 usItem)
 	if (item->isArmour() || item->isFace())  return SECTOR_INV_FILTER_ARMOUR;
 	if (item->isWeapon())                   return SECTOR_INV_FILTER_WEAPONS;
 	if (item->isExplosive())                return SECTOR_INV_FILTER_EXPLOSIVES;
+	// detonators and the bomb trigger: with the explosives, per user request
+	// (also sorted with the bombs, ArmsDealerInvInit.cc)
+	if (IsDetonatorItem(usItem))            return SECTOR_INV_FILTER_EXPLOSIVES;
 	if (item->getFlags() & ITEM_ATTACHMENT) return SECTOR_INV_FILTER_ATTACHMENTS;
 	// GUN_BARREL_EXTENDER/SPRING_AND_BOLT_UPGRADE are crafted, permanently
 	// installed gun upgrades (bInseparable/bNotBuyable in their own JSON)

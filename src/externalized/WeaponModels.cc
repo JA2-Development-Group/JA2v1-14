@@ -3,6 +3,7 @@
 #include "Exceptions.h"
 #include "ExplosiveCalibreModel.h"
 #include "ItemModel.h"
+#include "Item_Types.h"
 #include "Logger.h"
 #include "MagazineModel.h"
 #include "Points.h"
@@ -24,8 +25,7 @@ WeaponModel::WeaponModel(uint32_t itemClass, uint8_t weaponType, uint8_t cursor,
 	attachUnderGLauncher(false),
 	attachSpringAndBoltUpgrade(false),
 	attachGunBarrelExtender(false),
-	attachBurstExtenderAttachment(false),
-	m_rateOfFire(0)
+	attachBurstExtenderAttachment(false)
 {
 	ubWeaponType         = weaponType;
 	ubWeaponClass        = NOGUNCLASS;
@@ -64,18 +64,11 @@ void WeaponModel::serializeTo(JsonObject &obj) const
 	obj.set("ubWeight", getWeight());
 	obj.set("ubPerPocket", getPerPocket());
 	obj.set("usPrice", getPrice());
-	obj.set("ubCoolness", getCoolness());
 	obj.set("bReliability", getReliability());
 	obj.set("bRepairEase", getRepairEase());
-	obj.set("rateOfFire", m_rateOfFire);
 
 	serializeSmallPerPocket(obj);
 	serializeBigPerPocket(obj);
-
-	if(isInBigGunList())
-	{
-		obj.set("standardReplacement", standardReplacement);
-	}
 }
 
 JsonValue WeaponModel::serialize() const {
@@ -111,6 +104,7 @@ void WeaponModel::serializeBurstModes(JsonObject &obj) const
 	obj.set("ubShotsPerShortBurst", ubShotsPerShortBurst);
 	obj.set("ubShotsPerLongBurst",  ubShotsPerLongBurst);
 	obj.set("ubShotsPerFullBurst",  ubShotsPerFullBurst);
+	if (!singleShot) obj.set("singleShot", false);
 }
 
 // Burst lengths and their AP costs, see
@@ -130,7 +124,9 @@ void WeaponModel::deserializeBurstModes(JsonObject const& obj)
 	};
 	ubShotsPerShortBurst = readShots("ubShotsPerShortBurst", 3);
 	ubShotsPerLongBurst  = readShots("ubShotsPerLongBurst",  6);
-	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  ubMagSize);
+	// a burst is at most MAX_BURST_SHOTS rounds (GunShotsPerBurst), a larger
+	// magazine's Full burst too (docs/large-magazines-plan.md, L3)
+	ubShotsPerFullBurst  = readShots("ubShotsPerFullBurst",  std::min<int>(ubMagSize, MAX_BURST_SHOTS));
 
 	// The AP cost of the whole burst, see CalcAPsToBurst().
 	// null or missing = 0 = ubAPCostPerSingleShot + 4.
@@ -213,7 +209,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
@@ -244,7 +240,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -284,7 +280,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -324,7 +320,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -358,7 +354,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -392,7 +388,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -432,7 +428,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -472,7 +468,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		// uint16_t ReloadDelay     = obj.GetInt("usReloadDelay");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
@@ -623,7 +619,7 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  APCostPerSingleShot = obj.GetInt("ubAPCostPerSingleShot");
 		uint8_t  Impact          = obj.GetInt("ubImpact");
 		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
-		uint8_t  MagSize         = obj.GetInt("ubMagSize");
+		uint16_t  MagSize         = obj.GetInt("ubMagSize");
 		uint16_t Range           = obj.GetInt("usRange");
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
@@ -655,6 +651,19 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		wep->deserializeBurstModes(obj);
 	}
 
+	// docs/large-magazines-plan.md, L1
+	if (wep->ubMagSize > MAX_MAGAZINE_ROUNDS)
+	{
+		throw DataError(ST::format("'{}' has ubMagSize {}, more than {}", wep->getInternalName(), wep->ubMagSize, MAX_MAGAZINE_ROUNDS));
+	}
+
+	// a burst-only gun (docs/burst-modes.md): it needs a burst mode to fire at all
+	wep->singleShot = obj.getOptionalBool("singleShot", true);
+	if (!wep->singleShot && !wep->canBurst())
+	{
+		throw DataError(ST::format("'{}' has \"singleShot\": false but no burst mode", wep->getInternalName()));
+	}
+
 	wep->shortName    = ItemModel::deserializeShortName(initData);
 	wep->name         = ItemModel::deserializeName(initData);
 	wep->description  = ItemModel::deserializeDescription(initData);
@@ -671,10 +680,8 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 	wep->ubSmallPerPocket = ItemModel::deserializeSmallPerPocket(obj);
 	wep->ubBigPerPocket   = ItemModel::deserializeBigPerPocket(obj);
 	wep->usPrice          = obj.GetInt("usPrice");
-	wep->ubCoolness       = obj.GetInt("ubCoolness");
 	wep->bReliability     = obj.GetInt("bReliability");
 	wep->bRepairEase      = obj.GetInt("bRepairEase");
-	wep->m_rateOfFire     = obj.GetInt("rateOfFire");
 
 	wep->attachSilencer               = obj.getOptionalBool("attachment_Silencer");
 	wep->attachSniperScope            = obj.getOptionalBool("attachment_SniperScope");
@@ -706,15 +713,29 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		}
 		wep->stackSize = static_cast<uint8_t>(stackSize);
 	}
+
+	// docs/weapon-reload-ap-plan.md, R1
+	if (obj.has("ubAPCostPerReload"))
+	{
+		unsigned int const reload = obj.GetUInt("ubAPCostPerReload");
+		if (reload > 255)
+		{
+			throw DataError(ST::format("ubAPCostPerReload of '{}' must be 0-255, not {}", wep->getInternalName(), reload));
+		}
+		wep->apCostPerReload = static_cast<uint8_t>(reload);
+	}
+	// docs/throwing-items-plan.md, R1: a clean throwing item names its bloody one
+	if (obj.has("bloodyItem"))
+	{
+		if (wep->internalType != "THROWINGBLADE")
+		{
+			throw DataError(ST::format("'{}' has \"bloodyItem\" but is not a THROWINGBLADE", wep->getInternalName()));
+		}
+		wep->bloodyItemName = obj.GetString("bloodyItem");
+	}
 	wep->deserializeAttachmentFamily(obj);
 
 	wep->fFlags |= ItemModel::deserializeFlags(obj);
-
-	ST::string replacement = obj.getOptionalString("standardReplacement");
-	if (!replacement.empty())
-	{
-		wep->standardReplacement = replacement;
-	}
 
 	return wep;
 }
@@ -771,17 +792,6 @@ bool WeaponModel::canBeAttached(const GamePolicy* policy, const ItemModel* attac
 		|| (attachBurstExtenderAttachment && (attachmentID == BURST_EXTENDER_ATTACHMENT));
 }
 
-/** Get standard replacement gun name. */
-const ST::string & WeaponModel::getStandardReplacement() const
-{
-	return standardReplacement;
-}
-
-int WeaponModel::getRateOfFire() const
-{
-	return m_rateOfFire;
-}
-
 bool WeaponModel::canBurst() const
 {
 	return ubShotsPerShortBurst > 0 || ubShotsPerLongBurst > 0 || ubShotsPerFullBurst > 0;
@@ -821,7 +831,7 @@ Pistol::Pistol(uint16_t itemIndex,
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -878,7 +888,7 @@ MPistol::MPistol(uint16_t itemIndex,
 			uint8_t ShotsPerShortBurst,
 			uint8_t BurstPenalty,
 			uint8_t Deadliness,
-			uint8_t MagSize,
+			uint16_t MagSize,
 			uint16_t Range,
 			uint8_t AttackVolume,
 			uint8_t HitVolume,
@@ -944,7 +954,7 @@ SMG::SMG(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1008,7 +1018,7 @@ SniperRifle::SniperRifle(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t ReadyTime,
 				uint8_t APCostPerSingleShot,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,
@@ -1062,7 +1072,7 @@ Rifle::Rifle(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1118,7 +1128,7 @@ AssaultRifle::AssaultRifle(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t ShotsPerShortBurst,
 				uint8_t BurstPenalty,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,
@@ -1184,7 +1194,7 @@ Shotgun::Shotgun(uint16_t itemIndex, ST::string&& internalName,
 			uint8_t ShotsPerShortBurst,
 			uint8_t BurstPenalty,
 			uint8_t Deadliness,
-			uint8_t MagSize,
+			uint16_t MagSize,
 			uint16_t Range,
 			uint8_t AttackVolume,
 			uint8_t HitVolume,
@@ -1250,7 +1260,7 @@ LMG::LMG(uint16_t itemIndex, ST::string&& internalName,
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -1372,6 +1382,7 @@ JsonValue ThrowingBlade::serialize() const
 	obj.set("usRange",              usRange);
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("sound",                sound);
+	if (!bloodyItemName.empty()) obj.set("bloodyItem", bloodyItemName);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
@@ -1544,7 +1555,7 @@ MonsterSpit::MonsterSpit(uint16_t itemIndex, ST::string&& internalName,
 				uint8_t Impact,
 				uint8_t APCostPerSingleShot,
 				uint8_t Deadliness,
-				uint8_t MagSize,
+				uint16_t MagSize,
 				uint16_t Range,
 				uint8_t AttackVolume,
 				uint8_t HitVolume,
@@ -1585,4 +1596,89 @@ JsonValue MonsterSpit::serialize() const
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
+}
+
+
+bool WeaponModel::isHeavyWeapon() const
+{
+	if (isLauncher()) return true;
+	if (!isGun()) return false;
+	// rocket guns, the flamethrower (and any other gun of the flame calibre) and guns
+	// without a gun type (LAW, tank cannon)
+	return calibre->internalName == "AMMOROCKET" || calibre->internalName == "AMMOFLAME" ||
+		ubWeaponType == NOT_GUN;
+}
+
+
+bool WeaponModel::reloads() const
+{
+	if (isLauncher()) return true;
+	return isGun() && calibre->index != CalibreModel::NOAMMO && !calibre->monsterWeapon;
+}
+
+
+ST::string WeaponModel::reloadType() const
+{
+	return isHeavyWeapon() ? ST::string("HEAVY_WEAPON") : internalType;
+}
+
+
+void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<ST::string, uint8_t> const& table)
+{
+	for (ItemModel const* const item : items)
+	{
+		if (item == nullptr) continue;
+		WeaponModel const* const w = item->asWeapon();
+		if (w == nullptr || !w->reloads() || w->apCostPerReload) continue;
+		if (table.count(w->reloadType()) == 0)
+		{
+			throw DataError(ST::format("weapon '{}': game.json weapon_reload_ap has no {} and the weapon no ubAPCostPerReload",
+				w->getInternalName(), w->reloadType()));
+		}
+	}
+}
+
+void ResolveBloodyItems(std::vector<const ItemModel*> const& items)
+{
+	std::map<ST::string, WeaponModel*> byName;
+	for (ItemModel const* const item : items)
+	{
+		if (item == nullptr) continue;
+		WeaponModel const* const w = item->asWeapon();
+		if (w == nullptr) continue;
+		// the items are const after loading; the pair link is part of loading them
+		WeaponModel* const mw = const_cast<WeaponModel*>(w);
+		mw->bloodyItem = nullptr;
+		mw->cleanItem  = nullptr;
+		byName[w->getInternalName()] = mw;
+	}
+	for (auto const& [name, clean] : byName)
+	{
+		if (clean->bloodyItemName.empty()) continue;
+		auto const it = byName.find(clean->bloodyItemName);
+		if (it == byName.end())
+		{
+			throw DataError(ST::format("weapons.json: '{}' names the unknown bloodyItem '{}'", name, clean->bloodyItemName));
+		}
+		WeaponModel* const bloody = it->second;
+		if (bloody == clean)
+		{
+			throw DataError(ST::format("weapons.json: '{}' names itself as its bloodyItem", name));
+		}
+		if (bloody->internalType != "THROWINGBLADE")
+		{
+			throw DataError(ST::format("weapons.json: the bloodyItem '{}' of '{}' is not a THROWINGBLADE", bloody->getInternalName(), name));
+		}
+		if (!bloody->bloodyItemName.empty())
+		{
+			throw DataError(ST::format("weapons.json: the bloodyItem '{}' of '{}' names a bloodyItem itself", bloody->getInternalName(), name));
+		}
+		if (bloody->cleanItem != nullptr)
+		{
+			throw DataError(ST::format("weapons.json: '{}' is the bloodyItem of both '{}' and '{}'",
+				bloody->getInternalName(), bloody->cleanItem->getInternalName(), name));
+		}
+		clean->bloodyItem = bloody;
+		bloody->cleanItem = clean;
+	}
 }

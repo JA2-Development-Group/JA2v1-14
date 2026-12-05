@@ -2434,7 +2434,7 @@ void DrawHatchOnInventory(SGPVSurface* const uiSurface, const UINT16 usPosX, con
 }
 
 
-static FLOAT ItemConditionModifier(UINT16 usItemIndex, INT8 bStatus);
+static FLOAT ItemConditionModifier(UINT16 usItemIndex, int bStatus);
 
 
 static UINT32 CalcShopKeeperItemPrice(BOOLEAN fDealerSelling, BOOLEAN fUnitPriceOnly, UINT16 usItemID, FLOAT dModifier, const OBJECTTYPE* pItemObject)
@@ -2515,7 +2515,7 @@ static UINT32 CalcShopKeeperItemPrice(BOOLEAN fDealerSelling, BOOLEAN fUnitPrice
 			{
 				// for bullets, ItemConditionModifier will convert the #ShotsLeft into a percentage
 				uiUnitPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
-							ItemConditionModifier(usItemID, pItemObject->bStatus[ ubCnt ]) *
+							ItemConditionModifier(usItemID, StackUnitPoints(*pItemObject, ubCnt)) *
 							dModifier );
 
 				if ( fUnitPriceOnly )
@@ -2604,7 +2604,8 @@ static UINT32 CalcShopKeeperItemPrice(BOOLEAN fDealerSelling, BOOLEAN fUnitPrice
 }
 
 
-static FLOAT ItemConditionModifier(UINT16 usItemIndex, INT8 bStatus)
+// bStatus: a magazine's rounds (up to MAX_MAGAZINE_ROUNDS), else the condition
+static FLOAT ItemConditionModifier(UINT16 usItemIndex, int bStatus)
 {
 	FLOAT dConditionModifier = 1.0f;
 
@@ -5390,7 +5391,7 @@ static void SplitComplexObjectIntoSubObjects(OBJECTTYPE* pComplexObject)
 						// make the bullets into another subobject
 						CreateItem( pComplexObject->usGunAmmoItem, 100, pNextObj );
 						// set how many are left
-						pNextObj->bStatus[ 0 ] = pComplexObject->ubGunShotsLeft;
+						pNextObj->ubShotsLeft[ 0 ] = pComplexObject->ubGunShotsLeft; // two bytes
 
 						pNextObj = &gSubObject[ ++ubNextFreeSlot ];
 					}
@@ -5443,6 +5444,9 @@ static void SplitComplexObjectIntoSubObjects(OBJECTTYPE* pComplexObject)
 		for( ubCnt = 0; ubCnt < pComplexObject->ubNumberOfObjects; ubCnt++ )
 		{
 			CreateItem( pComplexObject->usItem, pComplexObject->bStatus[ ubCnt ], pNextObj );
+			// the unit's own state: a magazine's rounds (two bytes,
+			// docs/large-magazines-plan.md), else its status
+			CopyStackUnit(*pNextObj, 0, *pComplexObject, ubCnt);
 
 			// advance to next available subobject
 			pNextObj = &gSubObject[ ++ubNextFreeSlot ];

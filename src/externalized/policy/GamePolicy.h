@@ -1,6 +1,11 @@
 #pragma once
 
 #include <stdint.h>
+#include <map>
+#include <vector>
+#include <string_theory/string>
+
+#include "Arms_Dealer.h"
 
 enum UIMode
 {
@@ -44,14 +49,29 @@ public:
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
-	// an enemy never leaves behind an item below its minDropProgress
+	// an enemy never leaves behind an item below its enemyDropUnlockAtProgress
 	// (docs/enemy-drop-progress-plan.md, D11)
-	bool enemy_drop_progress_limits;
+	bool enemy_drop_unlock_by_progress;
 	// Tony, Devin and Bobby Ray stock an item only once the game progress reaches its
-	// minDropProgress (docs/game-progress-plan.md, stage 3)
-	bool dealer_stock_progress_limits;
-	// Tony and Devin: minDropProgress may be this many points above the game progress
-	uint8_t dealer_stock_progress_lead;
+	// shopStockUnlockAtProgress (docs/game-progress-plan.md, stage 3)
+	bool shop_stock_unlock_by_progress;
+	// Tony and Devin: shopStockUnlockAtProgress may be this many points above the game progress
+	uint8_t shop_stock_unlock_lead;
+	// the chances of the shops in percent (docs/shop-chances-plan.md)
+	struct ShopChances
+	{
+		uint8_t bobby_ray;
+		uint8_t dealers[NUM_ARMS_DEALERS];
+		uint8_t staple; // staple items, in every shop
+		uint8_t of(ArmsDealerID const dealer) const { return dealer == ARMS_DEALER_BOBBYR ? bobby_ray : dealers[dealer]; }
+	};
+	ShopChances shop_delivery_chance;  // starting stock and new orders
+	ShopChances shop_sale_base_chance; // other customers: (this + shopStockUnlockAtProgress / 2) / 2
+	// the orders of the shops (docs/shop-chances-plan.md)
+	uint8_t shop_order_at_stock_percent;             // ordered at this part of the list amount or less
+	uint16_t shop_delivery_hours_min;
+	uint16_t shop_delivery_hours_max;
+	std::vector<uint16_t> shop_order_amount_percent; // of the missing pieces, one is picked
 	// guaranteed dealer deliveries (Tony's big gun, bar alcohol, Sam's jar, Franz's video
 	// camera, Jake's gas cans); false: off, Jake's gas cans are normal stock after the Shank quest
 	bool dealer_guaranteed_deliveries;
@@ -126,9 +146,7 @@ public:
 	uint8_t game_progress_sector_percent; // Drop progress per first tactical visit of a town/SAM sector
 	uint8_t game_progress_quest_percent;  // Drop progress per completed quest
 
-	// Enemy and militia equipment by game progress (docs/enemy-equipment-progress-plan.md):
-	// false = the old classes and army-gun-choice-extended.json
-	bool enemy_equipment_by_progress;
+	// Enemy and militia equipment by game progress (docs/enemy-equipment-progress-plan.md)
 	struct OffsetRange { int8_t min; int8_t max; };
 	// by editor equipment level: bad, poor, average, good, great (E7)
 	OffsetRange enemy_equipment_level_offsets[5];
@@ -143,6 +161,17 @@ public:
 	bool enemy_elite_heavy_enabled;
 	uint8_t enemy_elite_heavy_elites_per_heavy;
 	int8_t enemy_elite_heavy_difficulty_modifiers[3];
+
+	// Enemy ammo by chance table (docs/enemy-ammo-chances-plan.md): row by progress
+	// (0-9, 10-19, ..., 90-100), columns REGULAR, HP, AP, SUPER_AP in percent
+	uint8_t enemy_ammo_type_chances[10][4];
+	uint8_t enemy_ammo_buckshot_chance; // shotguns: buckshot / flechette, rest the others
+	uint8_t enemy_ammo_he_chance;       // rockets: HE, rest HEAT
+
+	// AP to reload a weapon by its type (weapons.json internalType, HEAVY_WEAPON for the
+	// heavy weapons and launchers); a weapon's own ubAPCostPerReload wins
+	// (docs/weapon-reload-ap-plan.md)
+	std::map<ST::string, uint8_t> weapon_reload_ap;
 
 	int8_t unhired_merc_deaths_easy;       // Maximum unhired mercs KIA difficulty Easy
 	int8_t unhired_merc_deaths_medium;       // Maximum unhired mercs KIA difficulty Medium

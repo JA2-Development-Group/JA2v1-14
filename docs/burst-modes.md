@@ -52,7 +52,11 @@ the label was missing.
 - The Burst Extender attachment has no effect for now. Burst length
   attachments (a later stage, e.g. Burst Extender Elite: +3 Short, +4 Long)
   never change Full.
-- The burst animation loop supports up to 100 shots
+- A burst has at most 250 shots (`MAX_BURST_SHOTS`, `Item_Types.h`; 100 until
+  2026-11-28): the spread locations of a soldier (`sSpreadLocations`) have 250
+  entries, the shot counter `bDoBurst` and the bullets in flight `bBulletsLeft`
+  two bytes, the length of a dual burst (`ubBurstLength`, both guns) two bytes;
+  save version 118. The burst animation loop repeats as long as the burst goes on
   (`ENABLE_EXTENDED_BURST_FIRE` in `Soldier_Control.h` must stay `true`).
 
 The old `ubShotsPerBurst` field is no longer used by the game data. If a
@@ -81,6 +85,37 @@ for every merc whatever his AP, wounds or marksmanship (full rules:
   mode, whatever its status; a cost never falls below 1 AP.
 - Ready time, turning, the 1 AP for a new target and aiming clicks come on top, as for a
   single shot. Bursts aren't aimed.
+
+## Burst-only guns
+
+A gun with `"singleShot": false` in `weapons.json` has no single shot, it fires
+bursts only. In the data: every light machine gun, the RPK-74 too since 2026-12-01 (Minimi, RPK-74,
+HK21E, RPK, PKM, MG36 RAS, M60E4, M134). The field needs a burst mode, else the
+game stops at start (`WeaponModel`, `DataError`); it is written to JSON only when
+false.
+
+- **Modes:** B and the panel button skip Single: Short → Long → Full →
+  underslung grenade launcher → Short (`IsWeaponModeAvailable()`). Taken in hand,
+  the gun starts in its first burst mode (`DefaultWeaponMode()`,
+  `EnsureConsistentWeaponMode()`: picking up, the hand item changing, selecting
+  the merc, after a grenade launcher shot).
+- **Firing:** whoever fires it -- a merc, the AI, a scripted attack -- fires a
+  burst, unaimed (`HandleItem()`, before the AP costs). There is no aiming with it.
+- **AI:** like a tank: it shoots only when it has the AP for the whole burst, and
+  always bursts, also at a downed target or with one round left (`CalcBestShot()`,
+  `DecideActionBlack()`).
+- **Weapon boxes:** no single shot line -- no single bullet icon, no "AP:" with
+  its "=" and value. The burst lines show the full burst costs, unjamming still
+  costs `ubAPCostPerSingleShot` (it also stays the base of the costs, see AP costs).
+
+### Long bursts in the weapon boxes
+
+A burst of more than 10 rounds doesn't fit as bullet icons. For any gun, a burst
+of 11 rounds or more is drawn shortened (`DrawBurstRounds()`,
+`Interface_Items.cc`): Short as 3 bullet icons, Long as 6, each followed by
+`...(N)` with the rounds of the burst, its letters ending on the icons' bottom
+row. FONT12ARIAL on the big weapon box (Short and Long lines), BLOCKFONT2 on
+the other boxes (they show the Short burst). Full keeps its "Up to N".
 
 ## Who uses which mode
 

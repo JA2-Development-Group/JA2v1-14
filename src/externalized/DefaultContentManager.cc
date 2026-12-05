@@ -17,6 +17,7 @@
 #include "ContentMusic.h"
 #include "Item_Types.h"
 #include "SmokeEffectModel.h"
+#include "TilesetModel.h"
 #include "ExplosionAnimationModel.h"
 #include "ExplosiveModel.h"
 #include "DealerInventory.h"
@@ -98,7 +99,6 @@ const MercProfileInfo EMPTY_MERC_PROFILE_INFO;
 
 DefaultContentManager::DefaultContentManager(RustPointer<EngineOptions> engineOptions)
 	:m_schemaManager(SchemaManager_create()),
-	mNormalGunChoice(ARMY_GUN_LEVELS),
 	mExtendedGunChoice(ARMY_GUN_LEVELS),
 	m_vfs(Vfs_create())
 {
@@ -340,10 +340,10 @@ ST::string DefaultContentManager::getTilesetResourceName(int number, const ST::s
 }
 
 
-/** Get tileset db resource name. */
-ST::string DefaultContentManager::getTilesetDBResName() const
+/** The tilesets of tilesets.json (docs/tilesets-json-and-item-tile-types-plan.md). */
+const std::vector<TilesetModel>& DefaultContentManager::getTilesets() const
 {
-	return BINARYDATADIR "/ja2set.dat";
+	return m_tilesets;
 }
 
 /** Open map for reading. */
@@ -442,6 +442,11 @@ static size_t HighestPriorityLayer(Vfs* const vfs, ST::string const& filename)
 		best = std::min<size_t>(best, VecUSize_get(layers.get(), i));
 	}
 	return best;
+}
+
+bool DefaultContentManager::itemTileFileExists(uint8_t const tileset, const ST::string& file) const
+{
+	return doesGameResExists(getTilesetResourceName(tileset, file));
 }
 
 ST::string DefaultContentManager::getPNGReplacement(const ST::string& filename) const
@@ -744,6 +749,13 @@ INT32 DefaultContentManager::getMaxArmourPerClass(uint16_t armourClass) const {
 	return m_maxArmourPerClass.at(armourClass);
 }
 
+// docs/tilesets-json-and-item-tile-types-plan.md, stage 1: replaces BinaryData/ja2set.dat
+bool DefaultContentManager::loadTilesets()
+{
+	m_tilesets = TilesetModel::deserializeAll(readJsonDataFileWithSchema("tilesets.json"));
+	return true;
+}
+
 bool DefaultContentManager::loadSmokeEffects()
 {
 	auto json = readJsonDataFileWithSchema("smoke-effects.json");
@@ -904,17 +916,21 @@ void DefaultContentManager::registerItem(const ItemModel* const item, ItemDataFi
 		throw DataError(err);
 	}
 
-	// docs/enemy-drop-progress-plan.md (D1, D13): every item file may set it
-	ST::string const dropErr = ApplyMinDropProgress(*const_cast<ItemModel*>(item), json.toObject());
-	if (!dropErr.empty())
+	// docs/item-unlock-progress-plan.md: the three unlock fields, each on its
+	// own, in every item file; the old names stop the game (U1)
+	for (ST::string const& unlockErr : {
+		RefuseOldUnlockFields(*item, json.toObject()),
+		ApplyEnemyDropUnlock(*const_cast<ItemModel*>(item), json.toObject()),
+		ApplyShopStockUnlock(*const_cast<ItemModel*>(item), json.toObject()) })
 	{
-		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), dropErr);
+		if (unlockErr.empty()) continue;
+		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), unlockErr);
 		delete item;
 		throw DataError(bad);
 	}
 
 	// docs/enemy-equipment-progress-plan.md (E1, E3, E4): left out = never for enemies
-	ST::string const enemyErr = ApplyMinEnemyProgress(*const_cast<ItemModel*>(item), json.toObject());
+	ST::string const enemyErr = ApplyEnemyUseUnlock(*const_cast<ItemModel*>(item), json.toObject());
 	if (!enemyErr.empty())
 	{
 		ST::string const bad = ST::format("{}: {}", ItemDataFileName(file), enemyErr);
@@ -952,7 +968,7 @@ void DefaultContentManager::fillUnusedItemIndices()
 			IC_NONE, 0, INVALIDCURS,
 			InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 			TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-			0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0,
 			ITEM_NOT_BUYABLE | ITEM_NOT_EDITOR);
 	}
 }
@@ -985,13 +1001,9 @@ bool DefaultContentManager::loadCalibres()
 		CalibreModel *calibre = CalibreModel::deserialize(element);
 		SLOGD("Loaded calibre {} {}", calibre->index, calibre->internalName);
 
-		if(m_calibres.size() <= calibre->index)
-		{
-			m_calibres.resize(calibre->index + 1);
-		}
-
-		m_calibres[calibre->index] = calibre;
+		AddCalibreToTable(m_calibres, calibre);
 	}
+	CheckCalibreTable(m_calibres);
 	for (const CalibreModel* calibre : m_calibres)
 	{
 		m_calibreMap.emplace(calibre->internalName, calibre);
@@ -1083,11 +1095,6 @@ void DefaultContentManager::readWeaponTable(
 	}
 }
 
-const std::vector<std::vector<const WeaponModel*> > & DefaultContentManager::getNormalGunChoice() const
-{
-	return mNormalGunChoice;
-}
-
 const std::vector<std::vector<const WeaponModel*> > & DefaultContentManager::getExtendedGunChoice() const
 {
 	return mExtendedGunChoice;
@@ -1110,7 +1117,6 @@ const std::vector<ARMY_COMPOSITION>& DefaultContentManager::getArmyCompositions(
 
 bool DefaultContentManager::loadArmyData()
 {
-	readWeaponTable("army-gun-choice-normal.json", mNormalGunChoice);
 	readWeaponTable("army-gun-choice-extended.json", mExtendedGunChoice);
 
 	auto jsonAC = readJsonDataFileWithSchema("army-compositions.json");
@@ -1218,9 +1224,20 @@ bool DefaultContentManager::loadGameData(BinaryData const& binaryData)
 		&& loadArmours(binaryData)
 		&& loadWeaponAttachmentFamilies()
 		&& loadArmyData()
-		&& loadMusic();
+		&& loadMusic()
+		&& loadTilesets();
 
 	fillUnusedItemIndices();
+
+	// docs/weapon-reload-ap-plan.md, R4
+	CheckWeaponReloadAPs(m_items, m_gamePolicy->weapon_reload_ap);
+
+	// docs/throwing-items-plan.md, R1
+	ResolveBloodyItems(m_items);
+
+	// docs/tilesets-json-and-item-tile-types-plan.md, stage 2 (T7)
+	CheckItemTileFiles(m_items, m_tilesets, [this](uint8_t const tileset, ST::string const& file)
+		{ return itemTileFileExists(tileset, file); });
 
 	// docs/enemy-equipment-progress-plan.md, stage 1
 	for (ST::string const& warning : MissingLowEnemyTiers(m_items))
@@ -1267,6 +1284,12 @@ bool DefaultContentManager::loadGameData(BinaryData const& binaryData)
 
 	loadStringRes("strings/ammo-calibre", m_calibreNames);
 	loadStringRes("strings/ammo-calibre-bobbyray", m_calibreNamesBobbyRay);
+	{
+		ST::string const suffix = ST::string(L10n::GetSuffix(m_gameVersion, true)) + ".json";
+		CheckCalibreNames(m_calibres,
+			m_calibreNames.size(), "strings/ammo-calibre" + suffix,
+			m_calibreNamesBobbyRay.size(), "strings/ammo-calibre-bobbyray" + suffix);
+	}
 
 	loadStringRes("strings/new-strings", m_newStrings);
 	loadStringRes("strings/strategic-map-land-types", m_landTypeStrings);

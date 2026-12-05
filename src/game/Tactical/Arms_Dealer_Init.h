@@ -135,11 +135,11 @@ struct DEALER_ITEM_HEADER
 
 	UINT8   ubTotalItems; // sum of all the items (all perfect ones + all special ones)
 	UINT8   ubPerfectItems; // non-special (perfect) items held by dealer
-	UINT8   ubStrayAmmo; // partially-depleted ammo mags are stored here as #bullets, and can be converted to full packs
+	UINT16  ubStrayAmmo; // partially-depleted ammo mags are stored here as #bullets, and can be converted to full packs (two bytes, docs/large-magazines-plan.md)
 
 	std::vector<DEALER_SPECIAL_ITEM> SpecialItem; // dynamic array of special items with this same item index
 
-	UINT32  uiOrderArrivalTime; // Day the items ordered will arrive on.  It's UINT32 in case we change this to minutes.
+	UINT32  uiOrderArrivalTime; // World minute from which the items ordered arrive
 	UINT8   ubQtyOnOrder; // The number of items currently on order
 	BOOLEAN fPreviouslyEligible; // whether or not dealer has been eligible to sell this item in days prior to today
 };
@@ -171,6 +171,8 @@ void SaveArmsDealerInventoryToSaveGameFile(HWFILE);
 void LoadArmsDealerInventoryFromSavedGameFile(HWFILE, UINT32 savegame_version);
 
 void DailyUpdateOfArmsDealersInventory(void);
+// every full hour: the orders whose time has come arrive (docs/shop-chances-plan.md)
+void DeliverArmsDealersOrders();
 
 ArmsDealerType GetTypeOfArmsDealer( ArmsDealerID ubDealerID );
 

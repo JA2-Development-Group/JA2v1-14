@@ -212,7 +212,7 @@ static BobbyRFilterBar const gAttachmentFilterBar = { 5, 5, gAttachmentFilterNam
 static UINT8 gubAmmoFilter = 1;
 // "ALL" first -- with bottom=1 below, lands it 13px under "Up to 15" (index 1, first row),
 // same row-wrapping mechanism as gExplosivesFilterBar.
-static char const* const gAmmoFilterNames[] = { "ALL", "Up to 15", "Up to 30", "Up to 50", "Up to 100", "Up to 250" };
+static char const* const gAmmoFilterNames[] = { "ALL", "Up to 15", "Up to 30", "Up to 50", "Up to 100", "Over 100" };
 static UINT32 const gAmmoFilterMasks[] =
 {
 	IC_AMMO, BOBBYR_AMMO_UP_TO_15_ITEMS, BOBBYR_AMMO_UP_TO_30_ITEMS, BOBBYR_AMMO_UP_TO_50_ITEMS,
@@ -1045,7 +1045,6 @@ static UINT16 DisplayCostAndQty(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeig
 static UINT16 DisplayDamage(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeight);
 static UINT16 DisplayMagazine(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeight);
 static UINT16 DisplayRange(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeight);
-static UINT16 DisplayRof(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeight);
 
 
 static void DisplayGunInfo(UINT16 usIndex, UINT16 usTextPosY, BOOLEAN fUsed, UINT16 usBobbyIndex)
@@ -1071,9 +1070,6 @@ static void DisplayGunInfo(UINT16 usIndex, UINT16 usTextPosY, BOOLEAN fUsed, UIN
 
 	//Damage
 	usHeight = DisplayDamage(usHeight, usIndex, usFontHeight);
-
-	//ROF
-	usHeight = DisplayRof(usHeight, usIndex, usFontHeight);
 
 	//Display the Cost and the qty bought and on hand
 	usHeight = DisplayCostAndQty(usTextPosY, usIndex, usFontHeight, usBobbyIndex, fUsed);
@@ -1212,21 +1208,6 @@ static UINT16 DisplayCostAndQty(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeig
 	usPosY += usFontHeight + 2;
 
 
-	return(usPosY);
-}
-
-
-static UINT16 DisplayRof(UINT16 usPosY, UINT16 usIndex, UINT16 usFontHeight)
-{
-	ST::string sTemp;
-
-	DrawTextToScreen(BobbyRText[BOBBYR_GUNS_ROF], BOBBYR_ITEM_WEIGHT_TEXT_X, usPosY, 0, BOBBYR_ITEM_DESC_TEXT_FONT, BOBBYR_STATIC_TEXT_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
-
-	sTemp = ST::format("{3d}/{}", GCM->getWeapon(usIndex)->getRateOfFire(), pMessageStrings[ MSG_MINUTE_ABBREVIATION ]);
-
-
-	DrawTextToScreen(sTemp, BOBBYR_ITEM_WEIGHT_NUM_X, usPosY, BOBBYR_ITEM_WEIGHT_NUM_WIDTH, BOBBYR_ITEM_DESC_TEXT_FONT, BOBBYR_ITEM_DESC_TEXT_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
-	usPosY += usFontHeight + 2;
 	return(usPosY);
 }
 
@@ -1384,7 +1365,9 @@ static bool IsInAmmoClass(const ItemModel* const item, UINT32 const cls)
 		case BOBBYR_AMMO_UP_TO_30_ITEMS:  return rounds >= 16 && rounds <= 30;
 		case BOBBYR_AMMO_UP_TO_50_ITEMS:  return rounds >= 31 && rounds <= 50;
 		case BOBBYR_AMMO_UP_TO_100_ITEMS: return rounds >= 51 && rounds <= 100;
-		default:                          return rounds >= 101 && rounds <= 250;
+		// the last page: every larger magazine, up to MAX_MAGAZINE_ROUNDS
+		// (docs/large-magazines-plan.md)
+		default:                          return rounds >= 101;
 	}
 }
 

@@ -26,7 +26,6 @@ GamePolicy::OffsetRange ReadOffsetRange(JsonObject const& obj, char const* name,
 void ReadEnemyEquipment(GamePolicy& p, JsonObject const& gp)
 {
 	JsonObject const ee = gp.has("enemy_equipment") ? gp["enemy_equipment"].toObject() : JsonObject();
-	p.enemy_equipment_by_progress = ee.getOptionalBool("by_progress", true);
 
 	JsonObject const lvl = ee.has("level_offsets") ? ee["level_offsets"].toObject() : JsonObject();
 	p.enemy_equipment_level_offsets[0] = ReadOffsetRange(lvl, "bad",     -20, -10);
@@ -61,6 +60,138 @@ void ReadEnemyEliteHeavy(GamePolicy& p, JsonObject const& gp)
 	p.enemy_elite_heavy_difficulty_modifiers[2] = static_cast<int8_t>(mod.getOptionalInt("expert", 1));
 }
 
+// docs/enemy-ammo-chances-plan.md, section 3; defaults = the decided table
+void ReadEnemyAmmo(GamePolicy& p, JsonObject const& gp)
+{
+	static uint8_t const defaults[10][4] = {
+		{ 80, 20,  0,  0 }, { 40, 60,  0,  0 }, { 20, 80,  0,  0 }, { 10, 40, 50,  0 },
+		{  0, 30, 70,  0 }, {  0, 20, 80,  0 }, {  0, 10, 80, 10 }, {  0,  0, 70, 30 },
+		{  0,  0, 50, 50 }, {  0,  0, 30, 70 }
+	};
+	std::copy(&defaults[0][0], &defaults[0][0] + 40, &p.enemy_ammo_type_chances[0][0]);
+
+	JsonObject const ea = gp.has("enemy_ammo") ? gp["enemy_ammo"].toObject() : JsonObject();
+	if (ea.has("type_chances"))
+	{
+		auto const rows = ea["type_chances"].toVec();
+		if (rows.size() != 10) throw DataError(ST::format("game.json: enemy_ammo type_chances needs 10 rows, not {}", rows.size()));
+		for (size_t r = 0; r < 10; ++r)
+		{
+			auto const row = rows[r].toVec();
+			if (row.size() != 4) throw DataError(ST::format("game.json: enemy_ammo type_chances row {} needs 4 values (REGULAR, HP, AP, SUPER_AP)", r + 1));
+			int sum = 0;
+			for (size_t c = 0; c < 4; ++c)
+			{
+				int const v = row[c].toInt();
+				if (v < 0 || v > 100) throw DataError(ST::format("game.json: enemy_ammo type_chances row {}: {} is not 0-100", r + 1, v));
+				p.enemy_ammo_type_chances[r][c] = static_cast<uint8_t>(v);
+				sum += v;
+			}
+			if (sum != 100) throw DataError(ST::format("game.json: enemy_ammo type_chances row {} adds up to {}, not 100", r + 1, sum));
+		}
+	}
+
+	auto const share = [&](char const* name, int def)
+	{
+		int const v = ea.getOptionalInt(name, def);
+		if (v < 0 || v > 100) throw DataError(ST::format("game.json: enemy_ammo {} must be 0-100, not {}", name, v));
+		return static_cast<uint8_t>(v);
+	};
+	p.enemy_ammo_buckshot_chance = share("buckshot_chance", 50);
+	p.enemy_ammo_he_chance       = share("he_chance", 70);
+}
+
+// docs/weapon-reload-ap-plan.md, section 2; defaults = the decided table. The section
+// replaces the defaults as a whole when it is there.
+void ReadWeaponReloadAP(GamePolicy& p, JsonObject const& gp)
+{
+	p.weapon_reload_ap = {
+		{ "PISTOL", 2 }, { "M_PISTOL", 3 }, { "SMG", 5 }, { "SHOTGUN", 10 }, { "ASRIFLE", 8 },
+		{ "RIFLE", 10 }, { "SN_RIFLE", 12 }, { "LMG", 15 }, { "HEAVY_WEAPON", 15 }
+	};
+	if (!gp.has("weapon_reload_ap")) return;
+
+	p.weapon_reload_ap.clear();
+	JsonObject const table = gp["weapon_reload_ap"].toObject();
+	for (ST::string const& type : table.keys())
+	{
+		int const v = table.GetInt(type.c_str());
+		if (v < 0 || v > 255) throw DataError(ST::format("game.json: weapon_reload_ap {} must be 0-255, not {}", type, v));
+		p.weapon_reload_ap[type] = static_cast<uint8_t>(v);
+	}
+}
+
+// docs/shop-chances-plan.md; the defaults are the values of the original game
+void ReadShopChances(GamePolicy::ShopChances& c, JsonObject const& chances, char const* const list, int const bobbyRay, int const other, int const staple)
+{
+	// in the order of ArmsDealerID
+	static char const* const names[] =
+	{
+		"tony", "franz", "keith", "jake", "gabby", "devin", "howard", "sam", "frank",
+		"herve", "peter", "alberto", "carlo", "micky", "arnie", "fredo", "perko", "elgin", "manny"
+	};
+	static_assert(std::size(names) == NUM_ARMS_DEALERS);
+
+	JsonObject const table = chances.has(list) ? chances[list].toObject() : JsonObject();
+	auto const read = [&](char const* const name, int const fallback)
+	{
+		int const v = table.getOptionalInt(name, fallback);
+		if (v < 0 || v > 100) throw DataError(ST::format("game.json: shop_chances {} {} must be 0-100, not {}", list, name, v));
+		return static_cast<uint8_t>(v);
+	};
+	for (ST::string const& key : table.keys())
+	{
+		if (key == "bobby_ray" || key == "default" || key == "staple") continue;
+		if (std::any_of(std::begin(names), std::end(names), [&key](char const* const n) { return key == n; })) continue;
+		throw DataError(ST::format("game.json: shop_chances {}: unknown dealer '{}'", list, key));
+	}
+
+	c.bobby_ray = read("bobby_ray", bobbyRay);
+	c.staple    = read("staple", staple);
+	uint8_t const rest = read("default", other);
+	for (size_t i = 0; i < std::size(names); ++i) c.dealers[i] = read(names[i], rest);
+}
+
+void ReadShopOrders(GamePolicy& p, JsonObject const& gp)
+{
+	JsonObject const so = gp.has("shop_orders") ? gp["shop_orders"].toObject() : JsonObject();
+	for (ST::string const& key : so.keys())
+	{
+		if (key == "order_at_stock_percent" || key == "delivery_hours" || key == "amount_percent") continue;
+		throw DataError(ST::format("game.json: shop_orders: unknown entry '{}'", key));
+	}
+
+	int const at = so.getOptionalInt("order_at_stock_percent", 50);
+	if (at < 0 || at > 100) throw DataError(ST::format("game.json: shop_orders order_at_stock_percent must be 0-100, not {}", at));
+	p.shop_order_at_stock_percent = static_cast<uint8_t>(at);
+
+	p.shop_delivery_hours_min = 24;
+	p.shop_delivery_hours_max = 48;
+	if (so.has("delivery_hours"))
+	{
+		auto const v = so["delivery_hours"].toVec();
+		if (v.size() != 2) throw DataError("game.json: shop_orders delivery_hours needs [min, max]");
+		int const min = v[0].toInt();
+		int const max = v[1].toInt();
+		if (min < 1 || max > 1000 || min > max) throw DataError(ST::format("game.json: shop_orders delivery_hours must be 1-1000, min not above max, not [{}, {}]", min, max));
+		p.shop_delivery_hours_min = static_cast<uint16_t>(min);
+		p.shop_delivery_hours_max = static_cast<uint16_t>(max);
+	}
+
+	p.shop_order_amount_percent = { 50, 100, 150 };
+	if (so.has("amount_percent"))
+	{
+		p.shop_order_amount_percent.clear();
+		for (auto const& value : so["amount_percent"].toVec())
+		{
+			int const v = value.toInt();
+			if (v < 1 || v > 300) throw DataError(ST::format("game.json: shop_orders amount_percent must be 1-300, not {}", v));
+			p.shop_order_amount_percent.push_back(static_cast<uint16_t>(v));
+		}
+		if (p.shop_order_amount_percent.empty()) throw DataError("game.json: shop_orders amount_percent is empty");
+	}
+}
+
 }
 
 DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
@@ -80,9 +211,15 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	starting_cash_hard = gp.getOptionalInt("starting_cash_hard", 30000);
 
 	f_drop_everything = gp.getOptionalBool("drop_everything");
-	enemy_drop_progress_limits = gp.getOptionalBool("enemy_drop_progress_limits", true);
-	dealer_stock_progress_limits = gp.getOptionalBool("dealer_stock_progress_limits", true);
-	dealer_stock_progress_lead = gp.getOptionalUInt("dealer_stock_progress_lead", 10);
+	enemy_drop_unlock_by_progress = gp.getOptionalBool("enemy_drop_unlock_by_progress", true);
+	shop_stock_unlock_by_progress = gp.getOptionalBool("shop_stock_unlock_by_progress", true);
+	{
+		JsonObject const chances = gp.has("shop_chances") ? gp["shop_chances"].toObject() : JsonObject();
+		ReadShopChances(shop_delivery_chance, chances, "delivery_chance", 75, 50, 100);
+		ReadShopChances(shop_sale_base_chance, chances, "sale_base_chance", 75, 50, 75);
+	}
+	ReadShopOrders(*this, gp);
+	shop_stock_unlock_lead = gp.getOptionalUInt("shop_stock_unlock_lead", 10);
 	dealer_guaranteed_deliveries = gp.getOptionalBool("dealer_guaranteed_deliveries", false);
 	f_all_dropped_visible = gp.getOptionalBool("all_drops_visible");
 
@@ -157,6 +294,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 
 	ReadEnemyEquipment(*this, gp);
 	ReadEnemyEliteHeavy(*this, gp);
+	ReadEnemyAmmo(*this, gp);
+	ReadWeaponReloadAP(*this, gp);
 
 	kills_per_point_easy = progress.getOptionalInt("kills_per_point_easy", 7);
 	kills_per_point_medium = progress.getOptionalInt("kills_per_point_medium", 10);

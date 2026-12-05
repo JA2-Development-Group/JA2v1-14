@@ -345,7 +345,10 @@ const ANIMCONTROLTYPE gAnimControl[NUMANIMATIONSTATES] =
 	{"CRIPPLE CLOSE DOOR",             0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_MIN_EFFORT,                                                                                         100, ANIM_STAND,  ANIM_STAND}, //CRIPPLE CLOSE DOOR
 	{"END OPEN DOOR",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_MIN_EFFORT,                                                                                         100, ANIM_STAND,  ANIM_STAND}, //CRIPPLE END OPEN DOOR
 	{"END OPEN LOCKED DOOR",           0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                     100, ANIM_STAND,  ANIM_STAND}, //CRIPPLE END OPEN LOCKED DOOR
-	{"CROUCH PICK LOCK",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                                    70, ANIM_CROUCH, ANIM_CROUCH} //CROUCH PICK LOCK
+	{"CROUCH PICK LOCK",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                                    70, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH PICK LOCK
+	{"DUAL BURST STAND",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_STAND,  ANIM_STAND}, //DUAL_BURST_STAND
+	{"DUAL BURST CROUCH",              0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_CROUCH, ANIM_CROUCH}, //DUAL_BURST_CROUCH
+	{"DUAL BURST PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_PRONE,  ANIM_PRONE} //DUAL_BURST_PRONE
 };
 
 
@@ -2403,6 +2406,150 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HELICOPTERBODY][WALKING] = HELICOPTER_BASIC;
 	gubAnimSurfaceCorpseID[HELICOPTERBODY][STANDING] = HELI_DEAD;
 	gubAnimSurfaceCorpseID[HELICOPTERBODY][WALKING] = HELI_DEAD;
+
+	// The dual burst uses the graphics of the dual shot, for every body type
+	// that has them (docs/dual-burst-plan.md, D11)
+	static UINT16 const dual_burst[][2] =
+	{
+		{ DUAL_BURST_STAND,  SHOOT_DUAL_STAND  },
+		{ DUAL_BURST_CROUCH, SHOOT_DUAL_CROUCH },
+		{ DUAL_BURST_PRONE,  SHOOT_DUAL_PRONE  }
+	};
+	for (int body = 0; body < TOTALBODYTYPES; ++body)
+	{
+		for (auto const& d : dual_burst)
+		{
+			UINT16 const to = d[0], from = d[1];
+			gubAnimSurfaceIndex[body][to]               = gubAnimSurfaceIndex[body][from];
+			gubAnimSurfaceItemSubIndex[body][to]        = gubAnimSurfaceItemSubIndex[body][from];
+			gubAnimSurfaceMidWaterSubIndex[body][to][0] = gubAnimSurfaceMidWaterSubIndex[body][from][0];
+			gubAnimSurfaceMidWaterSubIndex[body][to][1] = gubAnimSurfaceMidWaterSubIndex[body][from][1];
+			gubAnimSurfaceCorpseID[body][to]            = gubAnimSurfaceCorpseID[body][from];
+		}
+	}
+}
+
+
+bool IsDualBurstAnimation(UINT16 const anim_state)
+{
+	return anim_state == DUAL_BURST_STAND || anim_state == DUAL_BURST_CROUCH ||
+		anim_state == DUAL_BURST_PRONE;
+}
+
+
+// The scripts of the dual burst states (docs/dual-burst-plan.md, stage 2): a
+// block per hand with that hand's firing frames of the dual shot graphics,
+// the hand-choice code after each block, which jumps to the next hand's block
+// or to the end. Built here: ja2bin.dat has no free states of its own for them.
+static void BuildDualBurstScripts()
+{
+	struct DualBurstScript
+	{
+		UINT16 state;
+		UINT16 first_frames[2];  // right hand's shot
+		UINT16 second_frames[2]; // left hand's shot
+		UINT16 aim_goto;         // script code going to AIM_DUAL_*
+	};
+	// AIM_DUAL_STAND is state 99 (code 600 + 99), AIM_DUAL_CROUCH 196 and
+	// AIM_DUAL_PRONE 281 (code 700 + state), as in the dual shot's own scripts
+	static DualBurstScript const scripts[] =
+	{
+		{ DUAL_BURST_STAND,  { 17, 18 }, { 21, 22 }, 600 + AIM_DUAL_STAND  },
+		{ DUAL_BURST_CROUCH, { 17, 18 }, { 21, 22 }, 700 + AIM_DUAL_CROUCH },
+		{ DUAL_BURST_PRONE,  {  6,  7 }, { 10, 11 }, 700 + AIM_DUAL_PRONE  }
+	};
+	static_assert(AIM_DUAL_STAND < 100 && AIM_DUAL_CROUCH >= 100 && AIM_DUAL_PRONE < 300);
+	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
+
+	for (DualBurstScript const& s : scripts)
+	{
+		UINT16* const out = gusAnimInst[s.state];
+		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
+		size_t i = 0;
+		out[i++] = 757; // attacker busy
+		out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
+		for (int hand = 0; hand < 2; ++hand)
+		{
+			Assert(i == static_cast<size_t>(DUAL_BURST_FIRST_HAND_BLOCK + hand * DUAL_BURST_BLOCK_SIZE));
+			UINT16 const* const frames = hand == 0 ? s.first_frames : s.second_frames;
+			out[i++] = hand == 0 ? 459 : 458; // attack with the first / second hand
+			out[i++] = 441;                   // muzzle flash
+			out[i++] = 448;                   // burst check: length, ammo, jam
+			out[i++] = 430;                   // fire
+			out[i++] = frames[0];
+			out[i++] = frames[1];
+			out[i++] = 477;                   // shot end
+			out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
+		}
+		out[i++] = 449;        // burst end
+		out[i++] = 753;        // attacker free
+		out[i++] = 473;        // jammed / out of ammo: lower the guns
+		out[i++] = s.aim_goto; // back to aiming with two guns
+		out[i++] = 999;
+	}
+}
+
+
+// STANDING_BURST's last shot has no shot end (477) after its frames, unlike
+// the other bursts' ("... 430 19 20 21 20 18 449"): a burst longer than the
+// table's 6 shots then goes on from case 449 (after the gun has been lowered)
+// back to the shot (430), without muzzle flash (441) and burst check (448),
+// and shows 5 frames per shot instead of 2 -- about twice as slow. With the
+// shot end added the extra shots loop from case 477 like CROUCHED_BURST's.
+// Adds 477 after the two frames of the script's last shot (441 448 430 a b);
+// false if the script has another shape or no room.
+bool AddLastBurstShotEnd(UINT16* const script)
+{
+	int last_shot = -1;
+	int end       = -1;
+	for (int i = 0; i < MAX_FRAMES_PER_ANIM; ++i)
+	{
+		if (script[i] == 999) { end = i; break; }
+		if (script[i] == 430) last_shot = i;
+	}
+	if (last_shot < 2 || end < 0 || end + 1 >= MAX_FRAMES_PER_ANIM) return false;
+	if (script[last_shot - 2] != 441 || script[last_shot - 1] != 448) return false;
+	int const at = last_shot + 3; // after the shot's two frames
+	if (at > end || script[at] == 477) return false;
+	std::copy_backward(script + at, script + end + 1, script + end + 2);
+	script[at] = 477;
+	return true;
+}
+
+
+// FIRE_BURST_LOW_STAND's last shot has 3 frames before its shot end
+// ("430 5 6 7 477 8 4 3 2 1"), the others 2 ("430 5 4 477"): the shots
+// beyond the table's 6 loop the last one and are half as slow again. Its
+// last shot gets the other shots' frames, the rest of its frames go after the
+// shot end, before the lowering ("430 5 4 477 6 7 8 4 3 2 1"). False if the
+// script has another shape or no room.
+bool EvenLastBurstShot(UINT16* const script)
+{
+	int prev_shot = -1;
+	int last_shot = -1;
+	int end       = -1;
+	for (int i = 0; i < MAX_FRAMES_PER_ANIM; ++i)
+	{
+		if (script[i] == 999) { end = i; break; }
+		if (script[i] == 430) { prev_shot = last_shot; last_shot = i; }
+	}
+	if (prev_shot < 0 || end < 0 || end + 1 >= MAX_FRAMES_PER_ANIM) return false;
+	// the shot before: 430 a b 477
+	if (script[prev_shot + 3] != 477) return false;
+	UINT16 const a = script[prev_shot + 1];
+	UINT16 const b = script[prev_shot + 2];
+	// the last shot: 430 a x y .. 477, longer than 2 frames
+	int shot_end = last_shot + 1;
+	while (shot_end < end && script[shot_end] != 477) ++shot_end;
+	if (shot_end >= end || shot_end - last_shot - 1 <= 2 || script[last_shot + 1] != a) return false;
+	// 430 a x y 477 rest -> 430 a b 477 x y rest
+	std::vector<UINT16> out(script, script + last_shot + 2);              // .. 430 a
+	out.push_back(b);
+	out.push_back(477);
+	out.insert(out.end(), script + last_shot + 2, script + shot_end);   // x y
+	out.insert(out.end(), script + shot_end + 1, script + end + 1);     // rest, 999
+	std::copy(out.begin(), out.end(), script);
+	return true;
 }
 
 
@@ -2410,6 +2557,12 @@ void LoadAnimationStateInstructions()
 {
 	AutoSGPFile hFile(GCM->openGameResForReading(ANIMFILENAME));
 	hFile->read(gusAnimInst, sizeof(gusAnimInst));
+	if (ENABLE_EXTENDED_BURST_FIRE)
+	{
+		AddLastBurstShotEnd(gusAnimInst[STANDING_BURST]);
+		EvenLastBurstShot(gusAnimInst[FIRE_BURST_LOW_STAND]);
+	}
+	BuildDualBurstScripts();
 }
 
 
@@ -2881,6 +3034,66 @@ UINT16 GetSoldierAnimationSurface(SOLDIERTYPE const* const pSoldier)
 TEST(AnimationControl, asserts)
 {
 	EXPECT_EQ(lengthof(gAnimControl), NUMANIMATIONSTATES);
+}
+
+TEST(AnimationControl, standingBurstLastShotEnd)
+{
+	// STANDING_BURST of ja2bin.dat: no 477 after its last shot
+	UINT16 s[MAX_FRAMES_PER_ANIM] = { 757,
+		441, 448, 430, 19, 20, 477,
+		441, 448, 430, 19, 20, 21, 20, 18, 449, 753, 473, 612, 999 };
+	EXPECT_TRUE(AddLastBurstShotEnd(s));
+	UINT16 const want[] = { 757,
+		441, 448, 430, 19, 20, 477,
+		441, 448, 430, 19, 20, 477, 21, 20, 18, 449, 753, 473, 612, 999 };
+	for (size_t i = 0; i != lengthof(want); ++i) EXPECT_EQ(s[i], want[i]) << i;
+	// already there (CROUCHED_BURST's shape): unchanged
+	EXPECT_FALSE(AddLastBurstShotEnd(s));
+	EXPECT_EQ(s[13], 21);
+}
+
+TEST(AnimationControl, lowStandBurstEvenLastShot)
+{
+	// FIRE_BURST_LOW_STAND of ja2bin.dat (2 of its 6 shots)
+	UINT16 s[MAX_FRAMES_PER_ANIM] = { 757, 1, 2, 3, 4,
+		441, 448, 430, 5, 4, 477,
+		441, 448, 430, 5, 6, 7, 477, 8, 4, 3, 2, 1, 449, 753, 473, 612, 999 };
+	EXPECT_TRUE(EvenLastBurstShot(s));
+	UINT16 const want[] = { 757, 1, 2, 3, 4,
+		441, 448, 430, 5, 4, 477,
+		441, 448, 430, 5, 4, 477, 6, 7, 8, 4, 3, 2, 1, 449, 753, 473, 612, 999 };
+	for (size_t i = 0; i != lengthof(want); ++i) EXPECT_EQ(s[i], want[i]) << i;
+	// even already: unchanged
+	EXPECT_FALSE(EvenLastBurstShot(s));
+	EXPECT_EQ(s[17], 6);
+}
+
+TEST(AnimationControl, dualBurstScripts)
+{
+	BuildDualBurstScripts();
+	for (UINT16 const state : { DUAL_BURST_STAND, DUAL_BURST_CROUCH, DUAL_BURST_PRONE })
+	{
+		UINT16 const* const s = gusAnimInst[state];
+		EXPECT_EQ(s[1], ANI_CODE_DUAL_BURST_NEXT_HAND);
+		UINT16 const first  = DUAL_BURST_FIRST_HAND_BLOCK;
+		UINT16 const second = first + DUAL_BURST_BLOCK_SIZE;
+		UINT16 const end    = second + DUAL_BURST_BLOCK_SIZE;
+		EXPECT_EQ(s[first], 459);
+		EXPECT_EQ(s[first + 3], 430);
+		EXPECT_EQ(s[second - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
+		EXPECT_EQ(s[second], 458);
+		EXPECT_EQ(s[second + 3], 430);
+		EXPECT_EQ(s[end - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
+		EXPECT_EQ(s[end], 449);
+		EXPECT_EQ(s[end + 4], 999);
+		EXPECT_TRUE(IsDualBurstAnimation(state));
+	}
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 4], 17);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE + 4], 10);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 699);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 896);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 981);
+	EXPECT_FALSE(IsDualBurstAnimation(SHOOT_DUAL_STAND));
 }
 
 #endif

@@ -1,5 +1,7 @@
 # Enemy equipment by game progress (Weapons)
 
+> Since docs/item-unlock-progress-plan.md (2026-11-28) the item fields are named `enemyUseUnlockAtProgress` (was `minEnemyProgress`), `enemyDropUnlockAtProgress` and `shopStockUnlockAtProgress` (both were `minDropProgress`, which drove drops and dealers together); this plan keeps the old names as history.
+
 Status: E1–E14 and O1–O3 decided (2026-11-08). Stage 1 implemented (field, validation,
 base data for 86 items, load warning, 5 unit tests), game-verified, committed e4d2461ff.
 Stage 2 implemented (game.json enemy_equipment, P per soldier, sentinel level, O1, tier
@@ -110,7 +112,6 @@ Item files (example):
 
 ```json
 "enemy_equipment": {
-  "by_progress": true,
   "level_offsets":      { "bad": [-20, -10], "poor": [-10, 0], "average": [-10, 10], "good": [0, 10], "great": [10, 20] },
   "type_offsets":       { "admin": [-20, -10], "army": [-10, 10], "elite": [0, 20] },
   "difficulty_offsets": { "easy": -10, "experienced": 0, "expert": 10 }
@@ -175,5 +176,5 @@ Other categories keep the base data. Checks with the mod:
 4. Editor-placed enemies follow their editor level (Bad -20..-10 … Great +10..+20), not their
    type.
 5. No enemy carries a gun, vest, helmet, leggings or hand grenade outside the table above.
-6. `enemy_equipment.by_progress: false` in game.json: the original classes and gun table.
+6. (`enemy_equipment.by_progress` was removed on 2026-12-02, docs/item-unlock-progress-plan.md section 9.)
 

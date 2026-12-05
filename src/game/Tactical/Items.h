@@ -17,7 +17,7 @@ extern UINT8 SlotToPocket[7];
 BOOLEAN WeaponInHand(const SOLDIERTYPE* pSoldier);
 
 INT8 FindObj(const SOLDIERTYPE* pSoldier, UINT16 usItem);
-INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT8 ubMagSize, INT8 bExcludeSlot);
+INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT16 ubMagSize, INT8 bExcludeSlot);
 
 INT8 FindAttachment(const OBJECTTYPE* pObj, UINT16 usItem);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
@@ -54,7 +54,9 @@ void CreateItem(UINT16 usItem, INT8 bStatus, OBJECTTYPE*);
 void CreateItems(UINT16 usItem, INT8 bStatus, UINT8 ubNumber, OBJECTTYPE*);
 void CreateMoney(UINT32 uiMoney, OBJECTTYPE*);
 UINT16 DefaultMagazine(UINT16 gun);
-UINT16 RandomMagazine( UINT16 usItem, UINT8 ubPercentStandard );
+// Enemy / militia magazine for a gun by the chance table of game.json
+// "enemy_ammo" and the progress 0-100 (docs/enemy-ammo-chances-plan.md)
+UINT16 EnemyMagazineForGun(UINT16 gun, UINT8 progress);
 extern BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo );
 
 UINT8 ItemSlotLimit( UINT16 usItem, INT8 bSlot );
@@ -90,16 +92,16 @@ UINT8 GunStackSize(UINT16 usItem);
 UINT8 SectorSlotLimit(UINT16 usItem);
 
 // docs/enemy-drop-progress-plan.md: may soldier s leave object o behind?
-// For ENEMY_TEAM with game.json enemy_drop_progress_limits on, an item whose
-// minDropProgress is above the highest game progress must not drop (false);
+// For ENEMY_TEAM with game.json enemy_drop_unlock_by_progress on, an item whose
+// enemyDropUnlockAtProgress is above the highest game progress must not drop (false);
 // attachments above it are removed from o and lost (D4). A "blocked" item
 // (D13) never drops from ENEMY_TEAM, also with the limits off. True for every
 // other team and for an object the soldier picked up (OBJECT_PICKED_UP, D9).
 bool ApplyEnemyDropProgressLimit(SOLDIERTYPE const& s, OBJECTTYPE& o);
 // the item part of the above with a given progress
 bool ApplyDropProgressLimit(OBJECTTYPE& o, UINT8 progress);
-// true when the item is "blocked" (D13), or game.json enemy_drop_progress_limits
-// is on and the item's minDropProgress is above the game progress (an enemy can't drop it)
+// true when the item is "blocked" (D13), or game.json enemy_drop_unlock_by_progress
+// is on and the item's enemyDropUnlockAtProgress is above the game progress (an enemy can't drop it)
 bool EnemyDropBlockedByProgress(UINT16 usItem);
 // ApplyEnemyDropProgressLimit() for an item whose owner may be unknown (null:
 // no limit), e.g. the thrower of a knife
@@ -168,10 +170,23 @@ bool CanGunsStack(OBJECTTYPE const& a, OBJECTTYPE const& b);
 constexpr UINT8 MAX_GUNS_PER_STACK = MAX_OBJECTS_PER_SLOT - 6;
 
 // The status (condition) of unit i of a stack: bStatus[i] for most items,
-// bGunStatus / bGunUnitStatus[i - 1] for guns. Not for ammo (ubShotsLeft[]),
-// money or keys, which keep their own fields.
+// bGunStatus / bGunUnitStatus[i - 1] for guns. For a magazine its rounds,
+// ubShotsLeft[i], read as at most 127 -- moving units must not go through
+// these (CopyStackUnit() keeps every round). Not for money or keys, which
+// keep their own fields.
 INT8 UnitStatus(OBJECTTYPE const& o, UINT8 i);
 void SetUnitStatus(OBJECTTYPE& o, UINT8 i, INT8 status);
+
+// Moving the units of a stack without losing anything: a gun's condition, a
+// magazine's rounds (two bytes, docs/large-magazines-plan.md), or bStatus[].
+// dst and src hold the same kind of item.
+void CopyStackUnit(OBJECTTYPE& dst, UINT8 dst_i, OBJECTTYPE const& src, UINT8 src_i);
+void ClearStackUnit(OBJECTTYPE& o, UINT8 i);
+void SwapStackUnits(OBJECTTYPE& a, UINT8 a_i, OBJECTTYPE& b, UINT8 b_i);
+// The points of unit i that a COMBINE_POINTS merge adds up: a magazine's
+// rounds, else its status (kits, drinks...)
+int  StackUnitPoints(OBJECTTYPE const& o, UINT8 i);
+void SetStackUnitPoints(OBJECTTYPE& o, UINT8 i, int points);
 
 //Determine if this item can receive this attachment.  This is different, in that it may
 //be possible to have this attachment on this item, but may already have an attachment on
@@ -216,8 +231,7 @@ INT8 FindObjWithin( SOLDIERTYPE * pSoldier, UINT16 usItem, INT8 bLower, INT8 bUp
 
 BOOLEAN ApplyCamo(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj, BOOLEAN* pfGoodAPs);
 
-BOOLEAN ItemIsLegal( UINT16 usItemIndex );
-UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT8 const mag_size, UINT8 const ammo_type);
+UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT16 const mag_size, UINT8 const ammo_type);
 // The magazine item a gun with the given magazine size holds after it was
 // loaded with `loaded` (docs/magazine-size-variants-plan.md): the magazine of
 // the same calibre and ammo type with that capacity, the lowest index among
@@ -225,7 +239,6 @@ UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT8 const mag_siz
 // do not matter.
 UINT16 FindMagazineVariant(std::vector<const MagazineModel*> const& magazines, MagazineModel const& loaded, UINT16 gun_mag_size);
 UINT16 FindMagazineVariant(MagazineModel const& loaded, UINT16 gun_mag_size);
-UINT16 FindReplacementMagazineIfNecessary(const WeaponModel *old_gun, UINT16 const old_ammo_id, const WeaponModel *new_gun);
 
 BOOLEAN DamageItemOnGround(OBJECTTYPE* pObject, INT16 sGridNo, INT8 bLevel, INT32 iDamage, SOLDIERTYPE* owner);
 

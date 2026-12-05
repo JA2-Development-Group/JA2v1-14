@@ -13,6 +13,7 @@
 #include "ItemStrings.h"
 #include "Json.h"
 #include "StringEncodingTypes.h"
+#include "TilesetModel.h"
 #include "Types.h"
 
 #include <cstdint>
@@ -59,8 +60,8 @@ public:
 	/** Get tileset resource name. */
 	virtual ST::string getTilesetResourceName(int number, const ST::string& fileName) const override;
 
-	/** Get tileset db resource name. */
-	virtual ST::string getTilesetDBResName() const override;
+	/** The tilesets of tilesets.json (docs/tilesets-json-and-item-tile-types-plan.md). */
+	virtual const std::vector<TilesetModel>& getTilesets() const override;
 
 	/** Open map for reading. */
 	virtual SGPFile* openMapForReading(const ST::string& mapName) const override;
@@ -138,7 +139,6 @@ public:
 	virtual std::vector<ST::string> getAllBigInventoryGraphicPaths() const override;
 	virtual const std::map<uint16_t, uint16_t>& getMapItemReplacements() const override;
 
-	virtual const std::vector<std::vector<const WeaponModel*> > & getNormalGunChoice() const override;
 	virtual const std::vector<std::vector<const WeaponModel*> > & getExtendedGunChoice() const override;
 	virtual const std::vector<GARRISON_GROUP>& getGarrisonGroups() const override;
 	virtual const std::vector<PATROL_GROUP>& getPatrolGroups() const override;
@@ -218,6 +218,11 @@ public:
 	IEDT::uptr openEDT(std::string_view filename, IEDT::column_list columns) const override;
 
 protected:
+	// Whether the ground picture file of a new item tile type is there
+	// (CheckItemTileFiles at start, docs/tilesets-json-and-item-tile-types-plan.md, T7).
+	// The unit tests' content manager has no game pictures and says yes.
+	virtual bool itemTileFileExists(uint8_t tileset, const ST::string& file) const;
+
 	RustPointer<EngineOptions> m_engineOptions;
 	RustPointer<ModManager> m_modManager;
 	RustPointer<SchemaManager> m_schemaManager;
@@ -260,10 +265,10 @@ protected:
 	std::multimap<MusicMode, const ST::string> m_musicMap;
 
 	std::vector<const SmokeEffectModel*> m_smokeEffects;
+	std::vector<TilesetModel> m_tilesets;
 	std::vector<const ExplosionAnimationModel*> m_explosionAnimations;
 	std::vector<const ExplosiveCalibreModel*> m_explosiveCalibres;
 
-	std::vector<std::vector<const WeaponModel*> > mNormalGunChoice;
 	std::vector<std::vector<const WeaponModel*> > mExtendedGunChoice;
 	std::vector<GARRISON_GROUP> m_garrisonGroups;
 	std::vector<PATROL_GROUP> m_patrolGroups;
@@ -331,6 +336,7 @@ protected:
 	bool loadWeapons(const BinaryData& vanillaItemStrings);
 	bool loadArmours(const BinaryData& vanillaItemStrings);
 	bool loadSmokeEffects();
+	bool loadTilesets();
 	bool loadExplosionAnimations();
 	bool loadExplosives(const BinaryData& vanillaItemStrings, const std::vector<const ExplosionAnimationModel*>& animations);
 	bool loadItems(const BinaryData& vanillaItemStrings);
@@ -342,7 +348,7 @@ protected:
 	/* Puts a loaded item into m_items. Throws DataError when its index is outside
 	 * the block of its data file or already used (docs/item-limits-plan.md). */
 	// json: the item's own data, for the fields every item file shares
-	// (minDropProgress)
+	// (enemyDropUnlockAtProgress)
 	void registerItem(const ItemModel* item, ItemDataFile file, const JsonValue& json);
 	/* Fills every index that no data file defines with a placeholder item, so
 	 * m_items has no null entries. */

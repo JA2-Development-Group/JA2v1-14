@@ -52,7 +52,6 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 
 void AssignCreatureInventory( SOLDIERTYPE *pSoldier );
 
-void ReplaceExtendedGuns( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass );
 
 void ResetMortarsOnTeamCount( void );
 
@@ -71,9 +70,6 @@ void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* pp, bool fMortar);
 
 // bRelativeEquipmentLevel of a strategically created soldier (no editor level, E8)
 #define NO_EQUIPMENT_LEVEL (-1)
-
-// game.json enemy_equipment.by_progress
-bool EnemyEquipmentByProgress();
 
 // The random offset range of a soldier: by editor equipment level 0-4 (E7), else by
 // soldier type (E8; militia: green = admin, regular = army, elite = elite, E10)
@@ -94,11 +90,11 @@ INT8 EnemyEquipmentClass(UINT8 ubProgress);
 int ChooseEnemyEquipmentTier(std::vector<UINT8> const& tiers, int progress, bool lowestWhenBelow);
 
 // Stage 3: a random gun of the tier chosen for this progress, among the guns with
-// minEnemyProgress; NOTHING when no gun has one
+// enemyUseUnlockAtProgress; NOTHING when no gun has one
 UINT16 SelectEnemyGunByProgress(int progress);
 
 // Stage 4: a random item of the tier chosen for this progress among the candidates
-// that have minEnemyProgress (a repeated candidate keeps its weight); NOTHING if none, and
+// that have enemyUseUnlockAtProgress (a repeated candidate keeps its weight); NOTHING if none, and
 // NOTHING below the lowest tier unless lowestWhenBelow
 UINT16 PickEnemyItemByProgress(std::vector<UINT16> const& candidates, int progress, bool lowestWhenBelow = false);
 

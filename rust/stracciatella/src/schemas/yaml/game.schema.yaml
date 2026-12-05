@@ -88,12 +88,12 @@ properties:
       Will enemies drop ALL of their equipment when they die?
 
       Vanilla setting: `false`
-  enemy_drop_progress_limits:
+  enemy_drop_unlock_by_progress:
     type: boolean
     title: Enemy drops limited by game progress
     description: |
       Will enemies never leave behind an item before the game's highest progress (0-100)
-      reaches the item's own minDropProgress? Items without it always drop.
+      reaches the item's own enemyDropUnlockAtProgress? Items without it always drop.
 
       Vanilla setting: `false`
   enemy_equipment:
@@ -101,13 +101,10 @@ properties:
     title: Enemy equipment by game progress
     description: |
       Enemy and militia equipment follows the game progress plus random offsets and the items'
-      minEnemyProgress (docs/enemy-equipment-progress-plan.md). Offsets are [min, max].
+      enemyUseUnlockAtProgress (docs/enemy-equipment-progress-plan.md). Offsets are [min, max].
 
       Vanilla setting: none (new)
     properties:
-      by_progress:
-        type: boolean
-        title: Use the game progress (false = original classes and gun table)
       level_offsets:
         type: object
         title: Offsets by editor equipment level
@@ -157,6 +154,87 @@ properties:
           experienced: { type: integer, minimum: -10, maximum: 10 }
           expert: { type: integer, minimum: -10, maximum: 10 }
         additionalProperties: false
+    additionalProperties: false
+  shop_orders:
+    type: object
+    title: Orders of the shops
+    description: When, how many and how long (docs/shop-chances-plan.md), the same for every shop.
+    properties:
+      order_at_stock_percent:
+        type: integer
+        title: Order when this percentage of the list amount or less is left
+        minimum: 0
+        maximum: 100
+      delivery_hours:
+        type: array
+        title: Hours to the delivery, [min, max]
+        items: { type: integer, minimum: 1, maximum: 1000 }
+        minItems: 2
+        maxItems: 2
+      amount_percent:
+        type: array
+        title: Amounts in percent of the missing pieces, one is picked
+        items: { type: integer, minimum: 1, maximum: 300 }
+        minItems: 1
+    additionalProperties: false
+  shop_chances:
+    type: object
+    title: Chances of the shops in percent
+    description: |
+      Deliveries to the shops and sales to other customers (docs/shop-chances-plan.md). Keys are
+      bobby_ray, the dealers (tony, franz, keith, jake, gabby, devin, howard, sam, frank, herve,
+      peter, alberto, carlo, micky, arnie, fredo, perko, elgin, manny), default (all dealers
+      that are not listed) and staple (staple items, in every shop).
+    properties:
+      delivery_chance:
+        type: object
+        title: Chance to get an item (starting stock and new orders)
+        additionalProperties: { type: integer, minimum: 0, maximum: 100 }
+      sale_base_chance:
+        type: object
+        title: Base chance that other customers buy a piece
+        additionalProperties: { type: integer, minimum: 0, maximum: 100 }
+    additionalProperties: false
+  weapon_reload_ap:
+    type: object
+    title: AP to reload a weapon by its type
+    description: |
+      Keys are weapons.json internalType values (PISTOL, M_PISTOL, SMG, SHOTGUN, ASRIFLE,
+      RIFLE, SN_RIFLE, LMG) and HEAVY_WEAPON for the heavy weapons and launchers; a weapon's
+      own ubAPCostPerReload wins. A magazine of another size costs double
+      (docs/weapon-reload-ap-plan.md).
+    additionalProperties: { type: integer, minimum: 0, maximum: 255 }
+  enemy_ammo:
+    type: object
+    title: Enemy and militia ammo by chance
+    description: |
+      The ammo type of an enemy's or militia's gun by a chance table
+      (docs/enemy-ammo-chances-plan.md): the row by the soldier's equipment progress
+      (0-9, 10-19, ..., 90-100), the columns REGULAR, HP, AP, SUPER_AP in percent, each
+      row adding up to 100. Shotguns: buckshot_chance buckshot; rockets: he_chance HE.
+
+      Vanilla setting: none (new)
+    properties:
+      type_chances:
+        type: array
+        title: Chances by progress row (REGULAR, HP, AP, SUPER_AP)
+        items:
+          type: array
+          items: { type: integer, minimum: 0, maximum: 100 }
+          minItems: 4
+          maxItems: 4
+        minItems: 10
+        maxItems: 10
+      buckshot_chance:
+        type: integer
+        title: Shotguns, percent buckshot / flechette
+        minimum: 0
+        maximum: 100
+      he_chance:
+        type: integer
+        title: Rockets, percent HE (the rest HEAT)
+        minimum: 0
+        maximum: 100
     additionalProperties: false
   all_drops_visible:
     type: boolean

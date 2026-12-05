@@ -53,9 +53,9 @@
     {
         "internalName": "BARRACUDA",
         "shortName": "Barracuda",
-        "name": "Barracuda",
+        "name": "FN Barracuda",
         "description": "The preferred weapon of Dirty Harry's little brother, this Belgian revolver has found its way into many American police holsters.",
-        "bobbyRayName": ".357 Barracuda",
+        "bobbyRayName": "FN Barracuda",
         "bobbyRayDescription": "The Belgian .357 magnum Barracuda revolver is a powerful choice for both offense and defense. Numerous test trials have shown that both men and women find it easier to handle than most handguns."
     },
     {
@@ -76,18 +76,18 @@
     },
     {
         "internalName": "MP5K",
-        "shortName": "MP5K",
-        "name": "H&K MP5K",
+        "shortName": "MP5KA4",
+        "name": "H&K MP5KA4",
         "description": "This German sub-machine gun is the must-have weapon for Die Hard terrorists and two-bit South American drug lords.",
-        "bobbyRayName": "H&K MP5K",
-        "bobbyRayDescription": "Heckler and Koch's MP5K is one of the most compact and deadly German sub-machine guns around. Anti-terrorist groups and drug cartels love this weapon because it's so small and easy to use. This tiny weapon is easily hidden under clothing."
+        "bobbyRayName": "H&K MP5KA4",
+        "bobbyRayDescription": "Heckler and Koch's MP5KA4 is one of the most compact and deadly German sub-machine guns around. Anti-terrorist groups and drug cartels love this weapon because it's so small and easy to use. This tiny weapon is easily hidden under clothing."
     },
     {
         "internalName": "MAC10",
         "shortName": "MAC-10",
-        "name": "MAC-10",
+        "name": "Ingram M10",
         "description": "The American Uzi. Born in the days of disco, this weapon has been very popular in the land of pink flamingos and snow.",
-        "bobbyRayName": ".45 MAC-10",
+        "bobbyRayName": "Ingram M10",
         "bobbyRayDescription": "The U.S. Military Armament Corp. Model-10: a real man's sub-machine gun. Its steadiness allows for single-handed firing and its threaded barrel can fit a 'sound suppressor,' which is similar to a silencer but won't reduce bullet velocity."
     },
     {
@@ -108,18 +108,18 @@
     },
     {
         "internalName": "MP53",
-        "shortName": "MP53",
-        "name": "H&K MP53",
+        "shortName": "HK 53A3",
+        "name": "H&K 53A3",
         "description": "Heckler and Koch's latest addition to the submachine gun family is known for its excessive muzzle climb, making its use indoors inadvisable.",
-        "bobbyRayName": "H&K MP53",
+        "bobbyRayName": "H&K 53A3",
         "bobbyRayDescription": "This German sub-machine gun has a lethality and stopping power that is definitely disproportionate to its size. When fitted with a special flash suppresser, excessive muzzle flash that is common on short weapons, is eliminated."
     },
     {
         "internalName": "AKSU74",
-        "shortName": "AKSU-74",
-        "name": "AKSU-74",
+        "shortName": "AKS-74U",
+        "name": "AKS-74U",
         "description": "Commonly used by the Russian Spetsnaz, the muzzle flash from this SMG's short barrel has singed many an eyebrow.",
-        "bobbyRayName": "AKSU-74",
+        "bobbyRayName": "AKS-74U",
         "bobbyRayDescription": "Russian in origin, this sub-machine gun is a shorter version of the AK-74. It's a combat intensive weapon with a bulbous muzzle attachment to compensate for firing 5.45mm Soviet rifle cartridges in a much shorter barrel."
     },
     {
@@ -149,9 +149,9 @@
     {
         "internalName": "DRAGUNOV",
         "shortName": "Dragunov",
-        "name": "Dragunov",
+        "name": "SVD Dragunov",
         "description": "Reach out and touch someone the Russian Army way. This rifle has struck more than fear into the hearts of officers worldwide.",
-        "bobbyRayName": "Dragunov",
+        "bobbyRayName": "SVD Dragunov",
         "bobbyRayDescription": "This Russian sniping rifle is known for its accuracy. Standard issues with the rifle are the PSO-1 telescope sight and the image-intensifying NSPU-3 night sight."
     },
     {
@@ -164,18 +164,18 @@
     },
     {
         "internalName": "AUG",
-        "shortName": "Steyr",
-        "name": "Steyr AUG",
+        "shortName": "AUG-A2",
+        "name": "Steyr AUG-A2",
         "description": "The 'Evil Assault Rifle' poster-child for US gun control lobbyists is the futuristic looking Austrian army standard rifle.",
-        "bobbyRayName": "Steyr AUG",
+        "bobbyRayName": "Steyr AUG-A2",
         "bobbyRayDescription": "This Austrian automatic rifle has a unique modular design with many interchangeable parts. It was one of the first rifles to use a plastic firing mechanism as well as plastic furniture."
     },
     {
         "internalName": "G41",
-        "shortName": "G41",
-        "name": "H&K G41",
+        "shortName": "G41A2",
+        "name": "HK G41A2",
         "description": "Harder hitting than a hangover from a night of downing German lager, this G41 will quickly become your enemy's headache.",
-        "bobbyRayName": "H&K G41",
+        "bobbyRayName": "HK G41A2",
         "bobbyRayDescription": "Built to NATO weapons standards, this assault rifle is a great piece of German engineering. It features an ejection port dust cover and a hold-open device to keep the bolt open when emptying the mag."
     },
     {
@@ -188,18 +188,18 @@
     },
     {
         "internalName": "C7",
-        "shortName": "C-7",
-        "name": "C-7",
+        "shortName": "C7A2",
+        "name": "Diemaco C7A2",
         "description": "This rifle shouts the Canuck motto, 'Anything the Yanks can do, we can do better.' This version of the M-16 is every merc's dream come true.",
-        "bobbyRayName": "C-7",
+        "bobbyRayName": "Diemaco C7A2",
         "bobbyRayDescription": "It's the Canadian version of the American M16A2. Trust those crazy Canucks to incorporate such safety devices as a case deflector to prevent empty cases from being flung into the faces of left-handed firers."
     },
     {
         "internalName": "FAMAS",
         "shortName": "FA-MAS",
-        "name": "FA-MAS",
+        "name": "FAMAS G2",
         "description": "Nicknamed 'The Bugle' by French Army Troops, this bullpup rifle packs the utility of the M-16 in under two-and-a-half feet.",
-        "bobbyRayName": "FA-MAS",
+        "bobbyRayName": "FAMAS G2",
         "bobbyRayDescription": "The French Army's FA-MAS rifle was the first 'bullpup' design to enter military service. It handles well, and shoots quite accurately. A bipod can also be attached for steadier shooting."
     },
     {
@@ -529,49 +529,49 @@
     {
         "internalName": "CLIP9_15",
         "shortName": "9mm mag",
-        "name": "9mm Pistol Magazine",
+        "name": "9x19mm Pistol Magazine",
         "description": "This magazine holds 15 rounds of 9mm ball ammunition. Although small, this ammo travels at rather high velocities, making it the preferred sidearm round to many military and law enforcement personnel.",
-        "bobbyRayName": "9mm Pistol Magazine",
+        "bobbyRayName": "9x19mm Pistol Magazine",
         "bobbyRayDescription": "These 15 rounds of fine quality 115 grain Fiocchi round tip ammunition are ideal for anyone looking for an economical means of personal defense."
     },
     {
         "internalName": "CLIP9_30",
         "shortName": "9mm SMG mag",
-        "name": "9mm SMG Magazine",
+        "name": "9x19mm SMG Magazine",
         "description": "This sub-machine gun magazine contains 30 rounds of 9mm ammunition. As a jacketed round, it has a lesser tendency for barrel leading than its non-jacketed counterpart.",
-        "bobbyRayName": "9mm SMG Magazine",
+        "bobbyRayName": "9x19mm SMG Magazine",
         "bobbyRayDescription": "This SMG magazine contains 30 rounds of Fiocchi round tip ammunition. This round is a popular purchase among seasoned mercenaries and up-and-coming soldiers of fortune."
     },
     {
         "internalName": "CLIP9_15_AP",
         "shortName": "9mm mag AP",
-        "name": "9mm Pistol Magazine, AP",
+        "name": "9x19mm Pistol Magazine, AP",
         "description": "This magazine contains 15 hardened steel rounds of 9mm ammunition. Even though this round easily cuts through light body armor, it doesn't cause as much damage as jacketed and regular hollow point versions.",
-        "bobbyRayName": "9mm Pistol Magazine, AP",
+        "bobbyRayName": "9x19mm Pistol Magazine, AP",
         "bobbyRayDescription": "They've got Kevlar? Have no fear with this magazine; it's brimming with 15 rounds of hardened steel. This low power pistol round is your best bet against Kevlar."
     },
     {
         "internalName": "CLIP9_30_AP",
         "shortName": "9mm SMG mag AP",
-        "name": "9mm SMG Magazine, AP",
+        "name": "9x19mm SMG Magazine, AP",
         "description": "These 30 hardened steel rounds are the best sub-machine gun armor-defeating ammunition.",
-        "bobbyRayName": "9mm SMG Magazine, AP",
+        "bobbyRayName": "9x19mm SMG Magazine, AP",
         "bobbyRayDescription": "We searched far and wide for this round; the Armor Piercing ability of the 30-round magazine makes it the bane of all unwelcome law enforcement personnel."
     },
     {
         "internalName": "CLIP9_15_HP",
         "shortName": "9mm mag HP",
-        "name": "9mm Pistol Magazine, HP",
+        "name": "9x19mm Pistol Magazine, HP",
         "description": "This magazine contains 15 rounds of 9mm federal-135-grain hollow point ammo. While its armor piercing capabilities are questionable, its tendency to expand in tissue more than makes up for its weaknesses.",
-        "bobbyRayName": "9mm Pistol Magazine, HP",
+        "bobbyRayName": "9x19mm Pistol Magazine, HP",
         "bobbyRayDescription": "This 15-round magazine of COR-BON 9mm Jacketed Hollow Point ammunition is truly the top of the line. It's a definite deterrent against any unarmored assailant."
     },
     {
         "internalName": "CLIP9_30_HP",
         "shortName": "9mm SMG mag HP",
-        "name": "9mm SMG Magazine, HP",
+        "name": "9x19mm SMG Magazine, HP",
         "description": "This magazine holds 30 rounds of federal jacketed hollow point ammunition. It combines the wound characteristics of hollow point with the penetration abilities of standard ball ammunition.",
-        "bobbyRayName": "9mm SMG Magazine, HP",
+        "bobbyRayName": "9x19mm SMG Magazine, HP",
         "bobbyRayDescription": "This 30-round mag of 115 grain Jacketed Hollow Point ammunition is a special buy straight from COR-BON. We guarantee it will make your MP-5 the envy of any SWAT team."
     },
     {
@@ -696,150 +696,150 @@
     },
     {
         "internalName": "CLIP545_30_AP",
-        "shortName": "5.45mm mag",
-        "name": "5.45mm Magazine",
+        "shortName": "5.45mm mag AP",
+        "name": "5.45x39mm Magazine AP",
         "description": "This 30-round magazine holds 5.45 light armor piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well.",
-        "bobbyRayName": "5.45mm Magazine",
+        "bobbyRayName": "5.45x39mm Magazine AP",
         "bobbyRayDescription": "One of our hottest commodities is this 30-round mag of 'acquired' Russian 5.45mm Armor Piercing ammunition. This round is guaranteed to make you the death of any party."
     },
     {
         "internalName": "CLIP545_30_HP",
         "shortName": "5.45mm mag HP",
-        "name": "5.45mm Magazine, HP",
+        "name": "5.45x39mm Magazine, HP",
         "description": "This 30-round magazine contains 5.45 jacketed hollow point ammunition. It features the combined effect of mushrooming on impact, and tumbling within its target to create enormous wound cavities.",
-        "bobbyRayName": "5.45mm Magazine, HP",
+        "bobbyRayName": "5.45x39mm Magazine, HP",
         "bobbyRayDescription": "Need a quick sure-shot way to collect on a life insurance policy? These 30 rounds of 5.45mm Hollow Point ammunition will show you the money in no time at all."
     },
     {
         "internalName": "CLIP556_30_AP",
-        "shortName": "5.56mm mag",
-        "name": "5.56mm Magazine",
+        "shortName": "5.56mm mag AP",
+        "name": "5.56x45mm Magazine AP",
         "description": "These 30 rounds of NATO standard light armor piercing ammunition have the ability to tumble within its target to create a much larger wound than what is normally expected from a such small bullet.",
-        "bobbyRayName": "5.56mm Magazine",
+        "bobbyRayName": "5.56x45mm Magazine AP",
         "bobbyRayDescription": "This 30-round magazine is filled with our NATO standard 5.56mm. This round's steel penetrator makes it possible to beat all but the best in today's body armor."
     },
     {
         "internalName": "CLIP556_30_HP",
         "shortName": "5.56mm mag HP",
-        "name": "5.56mm Magazine, HP",
+        "name": "5.56x45mm Magazine, HP",
         "description": "This 30-round magazine of 5.56 Remington hollow point ammo is a variation of the civilian .223 hunting round. Like the .223, it is designed to maximize nerve shock and blood loss.",
-        "bobbyRayName": "5.56mm Magazine, HP",
+        "bobbyRayName": "5.56x45mm Magazine, HP",
         "bobbyRayDescription": "This is the economical choice for target shooting, hunting, or stopping potential long-range muggings. These 30 rounds of 50 grain .223 JHP can save your life and your pocket book."
     },
     {
         "internalName": "CLIP762W_10_AP",
-        "shortName": "7.62mm WP 10",
-        "name": "7.62mm WP Magazine, 10",
+        "shortName": "7.62mm WP 10 AP",
+        "name": "7.62x39mm WP Magazine, 10 AP",
         "description": "This 10-round magazine of 7.62 Warsaw Pact issued AP ammunition is noted for its ability to defeat almost all forms of body armor and cause significant damage to unwilling recipients.",
-        "bobbyRayName": "7.62mm WP Mag, 10 rds",
+        "bobbyRayName": "7.62x39mm WP Mag, 10 AP",
         "bobbyRayDescription": "Packaged especially for the aspiring sharpshooter, these 10 rounds of Chinese 7.62mm Armor Piercing ammo is sure to provide you with the 'One Shot, One Kill' that'll make headlines the world over."
     },
     {
         "internalName": "CLIP762W_30_AP",
-        "shortName": "7.62mm WP 30",
-        "name": "7.62mm WP Magazine, 30",
+        "shortName": "7.62mm WP 30 AP",
+        "name": "7.62x39mm WP Magazine, 30 AP",
         "description": "These 30 rounds of Warsaw Pact issued 7.62mm anti-personnel AP ammo tend to maintain their shape on impact. Shape retention may increase its ability to defeat light body armor but it also reduces injury severity.",
-        "bobbyRayName": "7.62mm WP Mag, 30 rds",
+        "bobbyRayName": "7.62x39mm WP Mag, 30 AP",
         "bobbyRayDescription": "Looking for the perfect gift for the terrorist who has it all? Try a magazine of our surplus 7.62mm Warsaw Pact AP. It's the gift to end all gift giving."
     },
     {
         "internalName": "CLIP762W_10_HP",
-        "shortName": "7.62mm WP 10",
-        "name": "7.62mm WP Magazine, 10 HP",
+        "shortName": "7.62mm WP 10 HP",
+        "name": "7.62x39mm WP Magazine, 10 HP",
         "description": "These 10 rounds of 7.62 Warsaw Pact jacketed hollow point ammunition won't penetrate body armor as well as its armor piercing counterpart, but it makes up for it by making larger wound cavities.",
-        "bobbyRayName": "7.62mm WP Mag, 10 HP",
+        "bobbyRayName": "7.62x39mm WP Mag, 10 HP",
         "bobbyRayDescription": "When killing them is simply not enough. A small 10-round box of 7.62mm Hollow Point is a great way to send the point home in true brain splattering style."
     },
     {
         "internalName": "CLIP762W_30_HP",
-        "shortName": "7.62mm WP 30",
-        "name": "7.62mm WP Magazine, 30 HP",
+        "shortName": "7.62mm WP 30 HP",
+        "name": "7.62x39mm WP Magazine, 30 HP",
         "description": "This magazine contains 30 rounds of 7.62 Warsaw Pact hollow point ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
-        "bobbyRayName": "7.62mm WP Mag, 30 HP",
+        "bobbyRayName": "7.62x39mm WP Mag, 30 HP",
         "bobbyRayDescription": "Ever get the urge to turn a person into a bloody sausage with legs? We recommend reaching for 30 rounds of our 7.62mm Hollow Point ammunition."
     },
     {
         "internalName": "CLIP762N_5_AP",
-        "shortName": "7.62mm NATO 5",
-        "name": "7.62mm NATO Magazine, 5",
+        "shortName": "7.62mm NATO 5 AP",
+        "name": "7.62x51mm NATO Magazine, 5 AP",
         "description": "These 5 loose rounds of 7.62mm NATO armor piercing ammo have the ability to defeat body armor at long ranges, making it the ideal sniping round.",
-        "bobbyRayName": "7.62mm NATO Mag, 5 rds",
+        "bobbyRayName": "7.62x51mm NATO Mag, 5 AP",
         "bobbyRayDescription": "This Armor Piercing 7.62mm NATO ammunition offers an ideal combination of range, penetration and damage that professional snipers demand."
     },
     {
         "internalName": "CLIP762N_20_AP",
-        "shortName": "7.62mm NATO 20",
-        "name": "7.62mm NATO Magazine, 20",
+        "shortName": "7.62mm NATO 20 AP",
+        "name": "7.62x51mm NATO Magazine, 20 AP",
         "description": "This mag contains 20 rounds of NATO standard 7.62mm AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges.",
-        "bobbyRayName": "7.62mm NATO Mag, 20 rds",
+        "bobbyRayName": "7.62x51mm NATO Mag, 20 AP",
         "bobbyRayDescription": "This 7.62mm 20-round magazine is simply brimming with death, especially when it's filled with a surplus of Full Metal Jacketed rounds. This magazine makes armor more or less moot."
     },
     {
         "internalName": "CLIP762N_5_HP",
-        "shortName": "7.62mm NATO 5",
-        "name": "7.62mm NATO Magazine, 5 HP",
+        "shortName": "7.62mm NATO 5 HP",
+        "name": "7.62x51mm NATO Magazine, 5 HP",
         "description": "What these 5 rounds of civilian .308 Winchester hunting ammunition lack in armor piercing abilities, is compensated for with their ability to cause severe injuries in unarmored opponents.",
-        "bobbyRayName": "7.62mm NATO Mag, 5 HP",
+        "bobbyRayName": "7.62x51mm NATO Mag, 5 HP",
         "bobbyRayDescription": "Take advantage of our limited time offer on a price-reduced 5-round sampler box of .308 Winchester Hollow Point ammunition. Whether you're out hunting or sniping, this round will be your one-shot stopper."
     },
     {
         "internalName": "CLIP762N_20_HP",
-        "shortName": "7.62mm NATO 20",
-        "name": "7.62mm NATO Magazine, 20 HP",
+        "shortName": "7.62mm NATO 20 HP",
+        "name": "7.62x51mm NATO Magazine, 20 HP",
         "description": "This high capacity magazine holds 20 rounds of .308 Winchester ammunition, the civilian variant of the 7.62 NATO round. It is best suited for hunting unarmored targets.",
-        "bobbyRayName": "7.62mm NATO Mag, 20 HP",
+        "bobbyRayName": "7.62x51mm NATO Mag, 20 HP",
         "bobbyRayDescription": "If power is what you demand, more power is what you'll get with these 20 rounds of Cor-Bon Tactical .308 Winchester ammunition, the civilian variant of the 7.62mm NATO round. It's more than enough power to put any problem 6-feet under."
     },
     {
         "internalName": "CLIP47_50_SAP",
-        "shortName": "4.7mm mag",
-        "name": "4.7mm Magazine",
+        "shortName": "4.7mm mag SAP",
+        "name": "4.7x33mm Magazine Super AP",
         "description": "This 50-round magazine contains 4.7mm caseless ammunition. This round possesses wound and range capabilites that are comparable to the 5.56mm NATO round, but is 40 per cent lighter.",
-        "bobbyRayName": "4.7mm Magazine",
+        "bobbyRayName": "4.7x33mm Magazine Super AP",
         "bobbyRayDescription": "Recovered crates from a classified German warehouse have supplied us with these 50-round magazines. They come complete with a full load of the legandary 4.7mm caseless ammunition."
     },
     {
         "internalName": "CLIP57_50_AP",
-        "shortName": "5.7mm mag",
-        "name": "5.7mm Magazine",
+        "shortName": "5.7mm mag AP",
+        "name": "5.7x28mm Magazine AP",
         "description": "This magazine contains 50 rounds of 5.7mm ammunition. This polymer pistol round performs remarkably well against both armored and unarmored opponents.",
-        "bobbyRayName": "5.7mm Magazine",
+        "bobbyRayName": "5.7x28mm Magazine AP",
         "bobbyRayDescription": "Do you loathe it when your opponents wear body armor? Say hasta la vista to every form of body armor that might stand between your target and Judgement Day with our 50-round magazine of 5.7mm pistol ammo."
     },
     {
         "internalName": "CLIP57_50_HP",
         "shortName": "5.7mm mag HP",
-        "name": "5.7mm Magazine, HP",
+        "name": "5.7x28mm Magazine, HP",
         "description": "These 50 rounds of 5.7mm hollow point ammunition have enhanced injury inflicting capabilities over the basic 5.7 and have retained most of its armor piercing capabilities.",
-        "bobbyRayName": "5.7mm Magazine, HP",
+        "bobbyRayName": "5.7x28mm Magazine, HP",
         "bobbyRayDescription": "Get the job done right the first time. You're kill-rate will be the best around if you use this 50-round magazine of 5.7mm Hollow Point ammunition. Your victim's chance at survival: roughly zero per cent, give or take a few points."
     },
     {
-        "internalName": "CLIP12G_7",
-        "shortName": "12 Gauge",
-        "name": "12 Gauge Magazine",
-        "description": "This magazine contains 7 rounds of 12 gauge PolyCore slugs. Each round tears through body armor as though it were tissue paper.",
-        "bobbyRayName": "12 Gauge Magazine",
-        "bobbyRayDescription": "This is definitely the ammunition for real men only. This magazine contains 7 rounds of 12 gauge PolyCore slugs. Each round tears through body armor as though it were tissue paper."
+        "internalName": "CLIP12G_7_FLECHETTE",
+        "shortName": "12g Shells 7 FL",
+        "name": "12 Gauge Shells, 7 Flechette",
+        "description": "7 rounds of 12 gauge flechette. Each shell throws a cloud of steel darts that tear through body armor as though it were tissue paper.",
+        "bobbyRayName": "12 Gauge Shells, 7 Flechette",
+        "bobbyRayDescription": "This is definitely the ammunition for real men only. 7 rounds of 12 gauge flechette: each shell throws a cloud of steel darts that tear through body armor as though it were tissue paper."
     },
     {
         "internalName": "CLIP12G_7_BUCKSHOT",
-        "shortName": "12 Gauge BS",
-        "name": "12 Gauge Magazine, Buckshot",
+        "shortName": "12g Shells 7 BS",
+        "name": "12 Gauge Shells, 7 Buckshot",
         "description": "This 12 gauge magazine holds 7 rounds of \"00\" SSG ammunition. Favored by law enforcement personnel, it is very effective in urban firefights against unarmored opponents.",
-        "bobbyRayName": "12 Gauge Mag, Buckshot",
+        "bobbyRayName": "12 Gauge Shells, 7 Buckshot",
         "bobbyRayDescription": "The ideal short-range man-stopper round. This 12 gauge magazine holds 7 rounds of '00' SSG ammunition. Law enforcement personnel worldwide favor this round for its effectiveness in urban firefights against unarmored opponents."
     },
     {
-        "internalName": "CLIPCAWS_10_SAP",
-        "shortName": "CAWS mag",
-        "name": "CAWS Magazine",
-        "description": "This 10-round CAWS magazine is quite simply brimming with destruction. Each round contains a single tungsten steel composite slug capable of tearing through most forms of body armor and car engine blocks.",
-        "bobbyRayName": "CAWS Magazine",
-        "bobbyRayDescription": "This 10 round CAWS magazine is quite simply brimming with destruction. Each round contains a single tungsten steel composite slug capable of tearing through most forms of body armor and most car engine blocks. No serious mercenary should leave home-base without it."
+        "internalName": "CLIPCAWS_10_FLECHETTE",
+        "shortName": "CAWS Flechette",
+        "name": "CAWS Magazine, Flechette",
+        "description": "This 10-round CAWS magazine is quite simply brimming with destruction. Each round contains nine tungsten steel composite flechettes capable of tearing through most forms of body armor and car engine blocks.",
+        "bobbyRayName": "CAWS Magazine, Flechette",
+        "bobbyRayDescription": "This 10 round CAWS magazine is quite simply brimming with destruction. Each round contains nine tungsten steel composite flechettes capable of tearing through most forms of body armor and most car engine blocks. No serious mercenary should leave home-base without it."
     },
     {
-        "internalName": "CLIPCAWS_10_FLECH",
+        "internalName": "CLIPCAWS_10_BUCKSHOT",
         "shortName": "CAWS Buckshot",
         "name": "CAWS Magazine, Buckshot",
         "description": "The 10 rounds of \"00\" sized tungsten buckshot ammunition in this mag can penetrate like armor piercing ammo and produce large wound channels like hollow point without with the limitations of either ammo.",
@@ -2480,5 +2480,1457 @@
         "internalName": "UNUSED_48",
         "shortName": "'small name'",
         "description": "NO DESCRIPTION NECESSARY!"
+    },
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// NEW WEAPON DESCRIPTION INDEX ALLOCATION
+
+	// 351–1000: Reserved index range, currently locked.
+
+	// 1001–2999: New index range reserved exclusively for descriptions of new weapons.
+
+	// The weapon description index must match the corresponding weapon index in the weapons.json file exactly.
+	
+	
+	
+	
+	
+	// PISTOLS: 1001 - 1100
+	
+	
+	//1001
+	{
+        "internalName": "USP9",
+        "shortName": "USP",
+        "name": "HK USP",
+        "description": "The HK USP (Universal Self-loading Pistol) appeared in 1993. It is a serious combat/self defense weapon.",
+        "bobbyRayName": "HK USP",
+        "bobbyRayDescription": "The HK USP (Universal Self-loading Pistol) appeared in 1993, designed to be a police and military sidearm. All USP pistols are built on the same modified Browning linkless locked breech action, with patented recoil reduction system."
+    },
+	 //1002
+	{
+        "internalName": "FIVE_SEVEN",
+        "shortName": "Five-seveN",
+        "name": "FN Five-seveN",
+        "description": "The Five-seveN pistol was designed as a complimentary sidearm for the P90 submachine-gun. The Five-seveN is a delayed blowback operated, semi-automatic firearm.",
+        "bobbyRayName": "FN Five-seveN",
+        "bobbyRayDescription": "The Five-seveN pistol was designed as a complimentary sidearm for the P90 submachine-gun. The Five-seveN is a delayed blowback operated, semi-automatic firearm. It features a polymer frame with an underbarrel accessory rail."
+    },
+	// 1003
+	{
+        "internalName": "COLT_PYTHON4",
+        "shortName": "Python 4\"",
+        "name": "Colt Python 4\"",
+        "description": "A very sturdy revolver, the Python has a reputation for accuracy.",
+        "bobbyRayName": "Colt Python 4\"",
+        "bobbyRayDescription": "The first 'modern' revolver after W.W.II, it was made in several different versions."
+    },
+	// 1004
+	{
+        "internalName": "COLT_PYTHON6",
+        "shortName": "Python 6\"",
+        "name": "Colt Python 6\"",
+        "description": "A very sturdy revolver, the Python has a reputation for accuracy. Thanks to its longer barrel, it has greater range and accuracy.",
+        "bobbyRayName": "Colt Python 6\"",
+        "bobbyRayDescription": "The first 'modern' revolver after W.W.II, it was made in several different versions. Thanks to its longer barrel, it has greater range and accuracy."
+    },
+	// 1005
+	{
+        "internalName": "HARTFORD6",
+        "shortName": "Hartford 6",
+        "name": "Modified EMF Hartford 6 Shooter",
+        "description": "This is a .357 caliber, six shooter modified for Tex Colburn. It has a ten inch barrel and a sculptured ivory handle with TEX engraved in 14kt gold flake.",
+        "bobbyRayName": "Modified EMF Hartford 6 Shooter",
+        "bobbyRayDescription": "This is a .357 caliber, six shooter modified for Tex Colburn. It has a ten inch barrel and a sculptured ivory handle with TEX engraved in 14kt gold flake."
+    },
+    // 1006
+    {
+        "internalName": "COLT_ANACONDA4",
+        "shortName": "Anaconda 4\"",
+        "name": "Colt Anaconda 4\"",
+        "description": "A sturdy large-frame revolver for the .44 Magnum round with 4 inch barrel.",
+        "bobbyRayName": "Colt Anaconda 4\"",
+        "bobbyRayDescription": "I hate to say it, but Harry Callahan would've looked cooler carrying an Anaconda 4 inch barrel instead of a Model 29."
+    },
+	// 1007
+    {
+        "internalName": "COLT_ANACONDA8",
+        "shortName": "Anaconda 8\"",
+        "name": "Colt Anaconda 8\"",
+        "description": "A sturdy large-frame revolver for the .44 Magnum round with 8 inch barrel.",
+        "bobbyRayName": "Colt Anaconda 4\"",
+        "bobbyRayDescription": "I hate to say it, but Harry Callahan would've looked cooler carrying an Anaconda 8 inch barrel instead of a Model 29."
+    },
+	// 1008
+    {
+        "internalName": "DESERTEAGLE_44",
+        "shortName": "Desert Eagle .44",
+        "name": "Desert Eagle .44",
+        "description": "A variant of the .357 Magnum Desert Eagle that packs the extra punch of a .44 caliber round.",
+        "bobbyRayName": "Desert Eagle .44",
+        "bobbyRayDescription": "A variant of the .357 Magnum Desert Eagle that packs the extra punch of a .44 caliber round. Often used as protection from large animals and tourists."
+    },
+	// 1009
+    {
+        "internalName": "DESERTEAGLE_50AE",
+        "shortName": "Desert Eagle .50AE",
+        "name": "Desert Eagle .50 AE",
+        "description": "In 1991, the Desert Eagle earned overnight notoriety when this .50 AE variant was revealed.",
+        "bobbyRayName": "Desert Eagle .50 AE",
+        "bobbyRayDescription": "In 1991, the Desert Eagle earned overnight notoriety when this .50 AE variant was revealed. Massive firepower in a massive pistol."
+    },
+	
+	
+	
+	
+	
+	// MACHINE PISTOLS: 1101 - 1200
+	
+	
+	// 1101
+    {
+        "internalName": "TEC9",
+        "shortName": "TEC-9",
+        "name": "Intratec TEC-9",
+        "description": "Not only popular with the criminals, the TEC-9 is an affordable semi-automatic pistol with a rather large magazine capacity.",
+        "bobbyRayName": "Intratec TEC-9",
+        "bobbyRayDescription": "Not only popular with the criminals, the TEC-9 is an affordable semi-automatic pistol with a rather large magazine capacity."
+    },
+	// 1102
+    {
+        "internalName": "CALICO_M950",
+        "shortName": "M-950",
+        "name": "Calico M-950",
+        "description": "An American made pistol version of the M960. Using the same 50-round clip, it could probably only be classified a pistol in the U.S.A.",
+        "bobbyRayName": "Calico M-950",
+        "bobbyRayDescription": "An American made pistol version of the M960. Using only semi-automatic and limited burst fire & the same 50-round clip, it could probably only be classified a pistol in the U.S.A."
+    },
+	
+	
+	
+	
+	
+	// SUBMACHINE GUNS (SMG): 1201 - 1300
+
+
+	// 1201
+    {
+        "internalName": "MICRO_UZI",
+        "shortName": "Micro-Uzi",
+        "name": "Micro-Uzi",
+        "description": "The name says it all, it's an Uzi. First there was the Mini-Uzi, now the Micro-Uzi. One can only wonder when the Pocket-Uzi will roll-off the Israeli assembly line.",
+        "bobbyRayName": "Micro-Uzi",
+        "bobbyRayDescription": "The name says it all, it's an Uzi. First there was the Mini-Uzi, now the Micro-Uzi. One can only wonder when the Pocket-Uzi will roll-off the Israeli assembly line."
+    },
+	// 1202
+    {
+        "internalName": "MP7A1",
+        "shortName": "MP7A1",
+        "name": "HK MP7A1",
+        "description": "The MP7 is a compact submachine gun with folding forward grip and telescoped buttstock, and is designed to fire special, high velocity 4.6mm ammunition.",
+        "bobbyRayName": "HK MP7A1",
+        "bobbyRayDescription": "The MP7 is a compact submachine gun with folding forward grip and telescoped buttstock, and is designed to fire special, high velocity 4.6mm ammunition."
+    },
+	// 1203
+    {
+        "internalName": "KRISS_SUPERV",
+        "shortName": "Super V",
+        "name": "KRISS Super V",
+        "description": "The KRISS Super V is a new generation PDW with a very high rate of fire. Due to a new recoil system it is very easy to control during burst fire.",
+        "bobbyRayName": "KRISS Super V",
+        "bobbyRayDescription": "The KRISS Super V is a new generation PDW with a very high rate of fire and due to a new recoil system very easy to control during burst fire. The KRISS makes good use of the old .45 ACP caliber."
+    },
+	// 1204
+    {
+        "internalName": "UZI",
+        "shortName": "Uzi",
+        "name": "Uzi",
+        "description": "The most well-known submachine gun in the world, likely thanks to Hollywood.",
+        "bobbyRayName": "Uzi",
+        "bobbyRayDescription": "Since its introduction in 1948, the Uzi has supplanted the Thompson as the household word in SMGs."
+    },
+	// 1205
+    {
+        "internalName": "UMP45",
+        "shortName": "UMP45",
+        "name": "HK UMP45",
+        "description": "The UMP (Universal Machinen-Pistole, Universal Submachine Gun) was developed by the Heckler & Koch company of Germany in the mid- to late-1990s.",
+        "bobbyRayName": "HK UMP45",
+        "bobbyRayDescription": "The UMP (Universal Machinen-Pistole, Universal Submachine Gun) was developed by the Heckler & Koch company of Germany in the mid- to late-1990s."
+    },
+	// 1206
+    {
+        "internalName": "MP5A3",
+        "shortName": "MP5A3",
+        "name": "HK MP5A3",
+        "description": "Yet another version of the H&K MP5, chambered in 9mm.",
+        "bobbyRayName": "HK MP5A3",
+        "bobbyRayDescription": "The more popular one of the new caliber MP5's, this is the 9mm version."
+    },
+	// 1207
+    {
+        "internalName": "SCORPION_EVO3",
+        "shortName": "EVO3",
+        "name": "Skorpion EVO3",
+        "description": "A rather newly designed Czech 9x19mm submachinegun with a fairly high rate of fire. The EVO III is fitted with extra picatinny rails and a sidefolding stock.",
+        "bobbyRayName": "Skorpion EVO3",
+        "bobbyRayDescription": "A rather newly designed Czech 9x19mm submachinegun with a fairly high rate of fire. The EVO III is fitted with extra picatinny rails and a sidefolding stock."
+    },
+	// 1208
+    {
+        "internalName": "CALICO_M960A",
+        "shortName": "M-960A",
+        "name": "Calico M-960A",
+        "description": "Known as the Mini Submachine Gun, this American model uses a helical-feed 50-round magazine of 9mm bullets and has been making things right since 1990.",
+        "bobbyRayName": "Calico M-960A",
+        "bobbyRayDescription": "Known as the Mini Submachine Gun, this American model uses a helical-feed 50-round magazine of 9mm bullets and has been making things right since 1990."
+    },
+	
+	
+	
+	
+	
+	// SHOTGUNS: 1401 - 1600
+	
+	
+	// 1401
+    {
+        "internalName": "MINI_SHOTGUN",
+        "shortName": "Mini Shotgun",
+        "name": "Super-Shorty Mini-Shotgun",
+        "description": "Major firepower in a mean little package, the Serbu Firearms Mini-Shotgun is perfect for home defense or the ultimate hold-out weapon.",
+        "bobbyRayName": "Super-Shorty Mini-Shotgun",
+        "bobbyRayDescription": "Are you looking for a cut-down scattergun? With Serbu's Super-Shorty you can forgo time-consuming hacksaw work."
+    },
+	// 1402
+    {
+        "internalName": "STREET_SWEEPER",
+        "shortName": "Street Sweeper",
+        "name": "Street Sweeper",
+        "description": "Control riots with this 12 round semi-auto shotgun like never before.",
+        "bobbyRayName": "Street Sweeper",
+        "bobbyRayDescription": "This is the US-made version of the South African Striker shotgun. The key advantage of this shotgun is its large magazine capacity, but it is slow to reload."
+    },
+	// 1403
+    {
+        "internalName": "BENELLI_M4S90",
+        "shortName": "M4 Super 90",
+        "name": "Benelli M4 Super 90",
+        "description": "The M4 is a high quality, very versatile shotgun and is both very popular as a police weapon and self-defense civilian weapon.",
+        "bobbyRayName": "Benelli M4 Super 90",
+        "bobbyRayDescription": "The M4 uses an inertia recoil semi-automatic system which allows the shooter to lock semi-automatic action, switch to the manually operated pump-action mode and back to semi-automatic in a matter of seconds."
+    },
+
+	// 1404
+    {
+        "internalName": "SPAS12",
+        "shortName": "SPAS-12",
+        "name": "SPAS-12",
+        "description": "Designed as a police weapon from the ground up, the SPAS-12 was introduced in 1979.",
+        "bobbyRayName": "SPAS-12",
+        "bobbyRayDescription": "A semi-automatic shotgun, designed for police use and Hollywood action movies. For lighter loads and special ammunition, switch to pump-action."
+    },
+
+	// 1405
+    {
+        "internalName": "AA12",
+        "shortName": "AA-12 CQB",
+        "name": "Auto Assault-12 CQB",
+        "description": "The full automatic Auto Assault 12 Close Quarter shotgun is a devestating weapon system that can empty its 20 shell drum magazine with an insane rate of 360 rounds per minute.",
+        "bobbyRayName": "Auto Assault-12 CQB",
+        "bobbyRayDescription": "The full automatic Auto Assault 12 Close Quarter shotgun is a devestating weapon system that can empty its 20 shell drum magazine with an insane rate of 360 rounds per minute."
+    },
+
+	// 1406
+    {
+        "internalName": "FOSTECH",
+        "shortName": "Fostech",
+        "name": "Fostech Origin 12",
+        "description": "Annihilate your opponents with the cutting edge in weapons technology newest full automatic shotgun.",
+        "bobbyRayName": "Fostech Origin 12",
+        "bobbyRayDescription": "Annihilate your opponents with the cutting edge in weapons technology newest full automatic shotgun."
+    },
+
+	// 1407
+    {
+        "internalName": "USAS12",
+        "shortName": "USAS-12",
+        "name": "USAS-12",
+        "description": "Capable of fully automatic fire, the USAS-12 is designed to provide sustained firepower in close combat scenarios.",
+        "bobbyRayName": "USAS-12",
+        "bobbyRayDescription": "Capable of fully automatic fire, the USAS-12 is designed to provide sustained firepower in close combat scenarios."
+    },
+
+	// 1408
+    {
+        "internalName": "SAIGA12",
+        "shortName": "Saiga 12K",
+        "name": "Saiga 12K",
+        "description": "Walls of buckshot for as fast as you can pull the trigger. Ideal for home defense and tense family gatherings.",
+        "bobbyRayName": "Saiga 12K",
+        "bobbyRayDescription": "Modeled after the AK-47, the Saiga is a well-designed and affordable semi-automatic shotgun with a host of personal defense and tactical applications."
+    },
+	
+	
+	
+	
+	
+	
+	
+	// ASSAULT RIFLES: 1601 - 1800
+	
+	
+	// 1601
+    {
+        "internalName": "AN94",
+        "shortName": "AN-94",
+        "name": "AN-94 Abakan",
+        "description": "The new AN-94 Abakan design enables the gun to pulse, firing a very fast two bullet burst before the recoil affects the user.",
+        "bobbyRayName": "AN-94 Abakan",
+        "bobbyRayDescription": "This weapon was designed by Gennadiy Nikonov. Another leap forward in gun making, you can be sure to see it soon on a hijacked airliner near you."
+    },
+	// 1602
+    {
+        "internalName": "F2000",
+        "shortName": "F2000",
+        "name": "FN F2000",
+        "description": "This futuristic and fearsome-looking rifle is Fabrique Nationale's latest entry into law enforcement weaponry.",
+        "bobbyRayName": "FN F2000",
+        "bobbyRayDescription": "The F2000 is a gas operated, rotating bolt, select-fire weapon. It features a polymer stock with a bull-pup layout. It comes standard with a 40mm grenade launcher."
+    },
+	// 1603
+    {
+        "internalName": "G36E",
+        "shortName": "G36E",
+        "name": "HK G36E",
+        "description": "G36 is a combination of old and new, tried and true that when combined makes for the further refinement of the small arms maker's art.",
+        "bobbyRayName": "HK G36E",
+        "bobbyRayDescription": "G36 is a combination of old and new, tried and true that when combined makes for the further refinement of the small arms maker's art."
+    },
+	// 1604
+    {
+        "internalName": "HK33A2",
+        "shortName": "HK 33A2",
+        "name": "HK 33A2",
+        "description": "The HK 33 is a downsized G3 made for the smaller cartridge.",
+        "bobbyRayName": "HK 33A2",
+        "bobbyRayDescription": "The HK33 is the first 5.56x45 caliber rifle to use the delayed roller lock bolt first perfected in the G3."
+    },
+	// 1605
+    {
+        "internalName": "L85A2",
+        "shortName": "L85A2",
+        "name": "Enfield L85A2",
+        "description": "This British weapon was actually made in Nottingham, not Enfield, where computer controlled tools were finally able to eliminate all of its serious defects.",
+        "bobbyRayName": "Enfield L85A2",
+        "bobbyRayDescription": "This British weapon was actually made in Nottingham, not Enfield, where computer controlled tools were finally able to eliminate all of its serious defects."
+    },
+	// 1606
+    {
+        "internalName": "TAR21",
+        "shortName": "TAR 21",
+        "name": "Tavor TAR 21",
+        "description": "This new Israeli high-tech machine gun will bullpup your socks off. Weighing only 5.5 pounds empty, this weapon of death can fire off 900 5.56mm bullets a minute.",
+        "bobbyRayName": "Tavor TAR 21",
+        "bobbyRayDescription": "This new Israeli high-tech machine gun will bullpup your socks off. Weighing only 5.5 pounds empty, this weapon of death can fire off 900 5.56mm bullets a minute."
+    },
+	// 1607
+    {
+        "internalName": "M4A1",
+        "shortName": "M4A1",
+        "name": "Colt M4A1",
+        "description": "As the mini version of the M16, this weapon is small but deadly. Used by many armed forces and law enforcement organizations.",
+        "bobbyRayName": "Colt M4A1",
+        "bobbyRayDescription": "Small, light and deadly, the M4A1 is extremely effective in close quarter battles. If you like the M16, you'll love the M4."
+    },
+	// 1608
+    {
+        "internalName": "M16A1",
+        "shortName": "M16A1",
+        "name": "Colt M16A1",
+        "description": "The improved version of the M16. Modified through experience from Vietnam.",
+        "bobbyRayName": "Colt M16A1",
+        "bobbyRayDescription": "The M16's deficiencies began to dissolve with this model. Ammo was now loaded with powders that produce much less residue in the gun action. Barrel, chamber, and bolt are chrome-lined to improve corrosion resistance."
+    },
+	// 1609
+    {
+        "internalName": "M16A4",
+        "shortName": "M16A4",
+        "name": "Colt M16A4",
+        "description": "The latest in the M16 series, the M16A4 features flat top receivers and Picatinny rails for increased accessory compatibility.",
+        "bobbyRayName": "Colt M16A4",
+        "bobbyRayDescription": "The latest model M16 assault rifle has everything the A2 has, and more. With the built-in Picatinny rail system, it can be outfitted with all the accessories you'll ever need."
+    },
+	// 1610
+    {
+        "internalName": "SCAR_LSV",
+        "shortName": "SCAR-L 5.56mm",
+        "name": "FN SCAR-L SV 5.56mm",
+        "description": "FN's latest addition to the SCAR family is the L or Light version, chambered in 5.56mm NATO. This is the sniper variant.",
+        "bobbyRayName": "FN SCAR-L SV 5.56mm",
+        "bobbyRayDescription": "FN's latest addition to the SCAR family is the L or Light version, chambered in 5.56mm NATO. This is the sniper variant."
+    },
+	// 1611
+    {
+        "internalName": "SCAR_HSV",
+        "shortName": "SCAR-H 7.62mm",
+        "name": "FN SCAR-H SV 7.62mm",
+        "description": "The SCAR is FN's newest offering to the military armament scene. The H stands for Heavy and refers to this version, firing the 7.62mm NATO round. This is the sniper variant.",
+        "bobbyRayName": "FN SCAR-H SV 7.62mm",
+        "bobbyRayDescription": "The SCAR is FN's newest offering to the military armament scene. The H stands for Heavy and refers to this version, firing the 7.62mm NATO round. This is the sniper variant."
+    },
+	// 1612
+    {
+        "internalName": "AK47",
+        "shortName": "AK-47",
+        "name": "AK-47",
+        "description": "Often copied, but never truly duplicated, Mikhail Kalashnikov's gift to the world has kept on giving for more than half a century of armed conflict.",
+        "bobbyRayName": "AK-47",
+        "bobbyRayDescription": "Universally known and respected amongst assault rifles. Get yours today!"
+    },
+	// 1613
+    {
+        "internalName": "ASVAL",
+        "shortName": "AS Val",
+        "name": "AS Val",
+        "description": "The Val assault rifle's integral suppressor enables the user to hose down a room full of enemies in utter and deadly silence.",
+        "bobbyRayName": "AS Val",
+        "bobbyRayDescription": "The tactical applications of a silenced assault weapon are limited only by the imagination (and moral inclinations) of the user."
+    },
+	
+	
+	
+	
+	
+	// RIFLES: 1801 - 1900
+
+	
+	
+	// 1801
+    {
+        "internalName": "MINI30",
+        "shortName": "Mini-30",
+        "name": "Ruger Mini-30",
+        "description": "This Sturm Ruger rifle use 7.62 WP rounds. Mini Thirty are gas-operated, and have a positive Garand-type safety.",
+        "bobbyRayName": "Ruger Mini-30",
+        "bobbyRayDescription": "Mini Thirty - this Sturm Ruger rifle use 7.62 WP rounds."
+    },
+	
+	
+	
+	
+	
+	
+	// SNIPER RIFLES: 1901 - 2000
+
+
+
+	// 1901
+    {
+        "internalName": "VINTOREZ",
+        "shortName": "VSS",
+        "name": "VSS Vintorez",
+        "description": "This silent sniper rifle from Russia fires heavy 9mm bullets at subsonic speeds and apparently can pierce all types of body armor at over 400 meters.",
+        "bobbyRayName": "VSS Vintorez",
+        "bobbyRayDescription": "This silent sniper rifle from Russia fires heavy 9mm bullets at subsonic speeds and apparently can pierce all types of body armor at over 400 meters."
+    },
+	// 1902
+    {
+        "internalName": "SVU",
+        "shortName": "SVU",
+        "name": "SVU",
+        "description": "The Snaiperskaya Vintovka Ukorochennay, Short Sniper Rifle, is a shortened variant of the famous Dragunov sniper rifle, with a bullpup configuration.",
+        "bobbyRayName": "SVU",
+        "bobbyRayDescription": "This rifle is more compact and has a somewhat shorter effective range than the SVD. It's also more silent since the muzzle also has a flash and noise suppressor."
+    },
+	// 1903
+    {
+        "internalName": "PSG1",
+        "shortName": "PSG1",
+        "name": "HK PSG1",
+        "description": "This German made weapon exemplifies the country's reputation for precision and is a sniper's weapon of choice.",
+        "bobbyRayName": "HK PSG1",
+        "bobbyRayDescription": "This German made weapon exemplifies the country's reputation for precision and is a sniper's weapon of choice."
+    },
+	// 1904
+    {
+        "internalName": "MSG90A1",
+        "shortName": "MSG90A1",
+        "name": "HK MSG90A1",
+        "description": "The MSG-90 sniper rifle was made by Heckler-Koch as a militarized offspring of their PSG-1 police sniper rifle.",
+        "bobbyRayName": "HK MSG90A1",
+        "bobbyRayDescription": "The MSG-90 sniper rifle was made by Heckler-Koch as a militarized offspring of their PSG-1 police sniper rifle. It is fitted with barrel threading to accept screw-on silencers."
+    },
+	// 1905
+    {
+        "internalName": "M82A2",
+        "shortName": "M82A2",
+        "name": "Barrett M82A2",
+        "description": "This modified M82A2's bullpup layout places the action and barrel further back in the stock, retaining its barrel length while shortening its overall size.",
+        "bobbyRayName": "Barrett M82A2",
+        "bobbyRayDescription": "This modified M82A2's bullpup layout places the action and barrel further back in the stock, retaining its barrel length while shortening its overall size."
+    },
+	// 1906
+    {
+        "internalName": "OSV96",
+        "shortName": "OSV-96",
+        "name": "OSV-96",
+        "description": "This Russian monstrosity is a counter-sniper/anti-materiel rifle. At nearly 2 meters in length, this rifle is also useful for polevaulting.",
+        "bobbyRayName": "OSV-96",
+        "bobbyRayDescription": "This Russian monstrosity is a counter-sniper/anti-materiel rifle. At nearly 2 meters in length, this rifle is also useful for polevaulting."
+    },
+	
+
+
+
+
+	// LIGHT MUCHINE GUNS: 2001 - 2200
+
+
+	
+	// 2001
+    {
+        "internalName": "RPK",
+        "shortName": "RPK",
+        "name": "RPK",
+        "description": "Another product of Mikhail Kalashnikov, from Russia with love.",
+        "bobbyRayName": "RPK",
+        "bobbyRayDescription": "The RPK is essentially an AK-47 with a heavier barrel and stock. It can empty a 30 round magazine or a 75 round drum at 600rpm."
+    },
+	// 2002
+    {
+        "internalName": "PKM",
+        "shortName": "PKM",
+        "name": "PKM",
+        "description": "The PKM is the Russian equivalent of the US M60. It's a universal MG that fires the heavy Russian 7.62x54mm round instead of the 7.62x39mm WP.",
+        "bobbyRayName": "PKM",
+        "bobbyRayDescription": "Around since the 1960s, the PKM is one of the most famous Russian MGs and is used all over the world. Now you have the chance to show your enemies that old school Soviet weapons are still superior!"
+    },
+	// 2003
+    {
+        "internalName": "MG36RAS",
+        "shortName": "MG36 RAS",
+        "name": "HK MG36 RAS",
+        "description": "Not as bulky or heavy as other LMGs, this gun still has a rate of fire that will overwhelm enemies in no time.",
+        "bobbyRayName": "HK MG36 RAS",
+        "bobbyRayDescription": "HK has blessed us with their new, versatile, multi-role squad machine gun. This version is outfitted with Picatinny rails."
+    },
+	// 2004
+    {
+        "internalName": "M60E4",
+        "shortName": "M60E4",
+        "name": "M60E4",
+        "description": "M60E4 is an improved M60E3 for NAVY SEALs. The Mk43 Mod1 features a redesigned top cover with an integrated Picatinny rail and an Rail Interface System handguard provides for Mounting Optics, Infrared Laser Systems and other sensors.",
+        "bobbyRayName": "M60E4",
+        "bobbyRayDescription": "M60E4 is an improved M60E3 for NAVY SEALs. The Mk43 Mod1 features a redesigned top cover with an integrated Picatinny rail and an Rail Interface System handguard provides for Mounting Optics, Infrared Laser Systems and other sensors."
+    },
+	// 2005
+    {
+        "internalName": "M134",
+        "shortName": "Minigun",
+        "name": "M134 Minigun",
+        "description": "A six-barreled, electrically driven 7.62x51mm NATO Gatling gun modified for hip fire. Its devastating wall of lead shreds anything at short to medium range, but the extreme weight and lack of sights demand exceptional strength.",
+        "bobbyRayName": "M134 Minigun",
+        "bobbyRayDescription": "A six-barreled, electrically driven 7.62x51mm NATO Gatling-style machine gun modified for hip-fire operation. Capable of laying down a devastating wall of lead, it shreds anything at short-to-medium range. Its extreme weight and lack of traditional sights demand exceptional physical strength to wield it effectively."
+    },
+
+
+
+
+
+	// HEAVY WEAPONS: 2201 - 2400
+
+
+
+
+
+
+	// KNIFES: 2401 - 2500
+	
+	
+	// 2401
+    {
+        "internalName": "SAMGARVER_KNIFE",
+        "shortName": "Garver Knife",
+        "name": "Sam Garver Combat Knife",
+        "description": "This limited edition Sam Garver combat knife is authenticated with a serial number and signed by Sam himself. Its galvanized steel blade and gator-skin handle have made it a highly sought-after collectable.",
+        "bobbyRayName": "Sam Garver Combat Knife",
+        "bobbyRayDescription": "This limited edition Sam Garver combat knife is authenticated with a serial number and signed by Sam himself. Its galvanized steel blade and gator-skin handle have made it a highly sought-after collectable."
+    },
+	// 2402
+    {
+        "internalName": "RAMBO_KNIFE",
+        "shortName": "Rambo Knife",
+        "name": "Rambo Knife",
+        "description": "A great big knife that looks like it came straight out of a Rambo movie. This thing looks big enough to use as a makeshift crowbar.",
+        "bobbyRayName": "Rambo Knife",
+        "bobbyRayDescription": "A great big knife that looks like it came straight out of a Rambo movie. Comes with a free sample of Entrail-Away cleaning fluid."
+    },
+	// 2403
+    {
+        "internalName": "COMBAT_MACHETE",
+        "shortName": "Combat Machete",
+        "name": "Combat Machete",
+        "description": "Slice 'em, dice 'em, cook 'em 'n' clean 'em. Whether it be man, plant, or beast, this all purpose machete chops can fillet anything.",
+        "bobbyRayName": "Combat Machete",
+        "bobbyRayDescription": "Slice 'em, dice 'em, cook 'em 'n' clean 'em. Whether it be man, plant, or beast, this all purpose machete chops can fillet anything."
+    },
+	// 244
+    {
+        "internalName": "AXE",
+        "shortName": "Axe",
+        "name": "Axe",
+        "description": "With oak handle and reinforced steel you can chop your enemies like a wood trunks.",
+        "bobbyRayName": "Axe",
+        "bobbyRayDescription": "With oak handle and reinforced steel you can chop your enemies like a wood trunks."
+    },
+
+
+
+
+
+	// KNIFES: 2501 - 2600
+	
+	
+	// 2501
+    {
+        "internalName": "COMBAT_THROWING_KNIFE",
+        "shortName": "Combat Throwing Knife",
+        "name": "Combat Throwing Knife",
+        "description": "This finely balanced steel throwing knife brings new meaning to the expression killing them softly. Or, in this case, silently.",
+        "bobbyRayName": "Combat Throwing Knife",
+        "bobbyRayDescription": "Polish up on your throwing skills with this double-edged chrome-plated high carbon steel blade. This slim little knife is a perfect choice for both novice and experienced throwers."
+    },
+	// 2502
+    {
+        "internalName": "BLOODY_COMBAT_THROWING_KNIFE",
+        "shortName": "Combat Bloody Throwing Knife",
+        "name": "Combat Bloody Throwing Knife",
+        "description": "A small lightweight throwing knife with a double-edged, chrome-plated, high carbon steel blade that is covered in blood.",
+        "bobbyRayName": "Combat Bloody Throwing Knife",
+        "bobbyRayDescription": "A small lightweight throwing knife with a double-edged, chrome-plated, high carbon steel blade that is covered in blood."
+    },
+	// 2503
+    {
+        "internalName": "THROWING_AXE",
+        "shortName": "Throwing Axe",
+        "name": "Throwing Axe",
+        "description": "The weight of the throwing axe guarantees to bring down one enemy in a single flight.",
+        "bobbyRayName": "Throwing Axe",
+        "bobbyRayDescription": "The weight of the throwing axe guarantees to bring down one enemy in a single flight."
+    },
+	// 2504
+    {
+        "internalName": "BLOODY_THROWING_AXE",
+        "shortName": "Bloody Throwing Axe",
+        "name": "Bloody Throwing Axe",
+        "description": "The weight of the throwing axe guarantees to bring down one enemy in a single flight.",
+        "bobbyRayName": "Bloody Throwing Axe",
+        "bobbyRayDescription": "The weight of the throwing axe guarantees to bring down one enemy in a single flight."
+    },
+
+
+
+
+
+
+
+
+
+	// NEW AMMUNITION DESCRIPTION INDEX ALLOCATION
+
+	// 3001–3999: New index range reserved exclusively for descriptions of additional ammunition.
+
+	// The ammunition description index must match the corresponding ammunition index in the magazines.json file exactly.
+	
+
+
+
+
+	// 3001
+	{
+        "internalName": "CLIP38_6_SUPER_AP",
+        "shortName": ".38 S-load Super AP",
+        "name": ".38 Speed Loader, Super AP",
+        "description": "This speed loader contains 6 rounds of .38 caliber super armor piercing ammunition. While its armor piercing abilities are due to its steel construction, it tends to create smaller wounds than lead ammo.",
+        "bobbyRayName": ".38 Speed Loader, Super AP",
+        "bobbyRayDescription": "Turn your classic .38 into a force to be reckoned with. Our own custom loaded .38 Full Metal Jacket round guarantees to stop any armored attacker dead in his tracks."
+    },
+	// 3002
+	{
+        "internalName": "CLIP9_15_SUPER_AP",
+        "shortName": "9mm mag Super AP",
+        "name": "9x19mm Pistol Magazine, Super AP",
+        "description": "This magazine contains 15 super hardened steel rounds of 9mm ammunition. Even though this round easily cuts through light body armor, it doesn't cause as much damage as jacketed and regular hollow point versions.",
+        "bobbyRayName": "9x19mm Pistol Magazine, SUPER AP",
+        "bobbyRayDescription": "They've got Kevlar? Have no fear with this magazine; it's brimming with 15 rounds of super hardened steel. This low power pistol round is your best bet against Kevlar."
+    },
+	// 3003
+	{
+        "internalName": "CLIP9_30_SUPER_AP",
+        "shortName": "9mm SMG mag Super AP",
+        "name": "9x19mm SMG Magazine, Super AP",
+        "description": "These 30 super hardened steel rounds are the best sub-machine gun armor-defeating ammunition.",
+        "bobbyRayName": "9x19mm SMG Magazine, Super AP",
+        "bobbyRayDescription": "We searched far and wide for this round; the Super Armor Piercing ability of the 30-round magazine makes it the bane of all unwelcome law enforcement personnel."
+    },
+	// 3004
+	{
+        "internalName": "CLIP57_20_HP",
+        "shortName": "5.7mm Mag 20 HP",
+        "name": "5.7x28mm Mag, 20 HP",
+        "description": "These 20 rounds of 5.7mm hollow point ammunition have enhanced injury-inflicting capabilities over the basic 5.7 and have retained most of their armor-piercing capabilities.",
+        "bobbyRayName": "5.7x28mm Mag, 20 AP",
+        "bobbyRayDescription": "These 20 rounds of 5.7mm hollow point ammunition have enhanced injury-inflicting capabilities over the basic 5.7 and have retained most of their armor-piercing capabilities."
+    },
+    // 3005
+	{
+        "internalName": "CLIP57_20_AP",
+        "shortName": "5.7mm Mag 20 AP",
+        "name": "5.7x28mm Mag, 20 AP",
+        "description": "This magazine contains 20 rounds of 5.7mm ammunition. This polymer pistol round performs remarkably well against both armored and unarmored opponents.",
+        "bobbyRayName": "5.7x28mm Mag, 20 AP",
+        "bobbyRayDescription": "5.7mm somersaults through flesh and bone, leaving major wound cavities."
+    },
+	// 3006
+	{
+        "internalName": "CLIP57_20_SUPER_AP",
+        "shortName": "5.7mm Mag 20 Super AP",
+        "name": "5.7x28mm Mag, 20 Super AP",
+        "description": "This magazine contains 20 rounds of 5.7mm ammunition Super AP. This polymer pistol round performs remarkably well against both armored and unarmored opponents.",
+        "bobbyRayName": "5.7x28mm Mag, 20 AP",
+        "bobbyRayDescription": "5.7mm Super AP somersaults through flesh and bone, leaving major wound cavities."
+    },
+	// 3007
+	{
+        "internalName": "CLIP57_50_SUPER_AP",
+        "shortName": "5.7mm mag Super AP",
+        "name": "5.7mm Magazine, Super AP",
+        "description": "This magazine contains 50 rounds of 5.7mm ammunition Super AP. This polymer pistol round performs remarkably well against both armored and unarmored opponents.",
+        "bobbyRayName": "5.7mm Magazine, Super AP",
+        "bobbyRayDescription": "Do you loathe it when your opponents wear body armor? Say hasta la vista to every form of body armor that might stand between your target and Judgement Day with our 50-round magazine Super AP of 5.7mm pistol ammo."
+    },
+	// 3008
+	    {
+        "internalName": "CLIP357_6_SUPER_AP",
+        "shortName": ".357 S-load Super AP",
+        "name": ".357 Speed Loader, Super AP",
+        "description": "Although these 6 rounds of .357 Magnum super hardened steel ammo can punch through armor as though it were tissue paper, they don't tend to fragment on impact, resulting in inferior wounding capabilities.",
+        "bobbyRayName": ".357 speed loader, Super AP",
+        "bobbyRayDescription": "They said the White Hippos were a hoax but Bobby Ray's has the real thing that are just itchin' to be fired off by you. This 6-round speed loader is packed with the lastest in Super Armor Piercing technology."
+    },
+	// 3009
+    {
+        "internalName": "CLIP357_9_SUPER_AP",
+        "shortName": ".357 mag Super AP",
+        "name": ".357 Magazine, Super AP",
+        "description": "While these 9 rounds of steel .357 super armor piercing ammunition can penetrate walls and body armor, they only create small wound channels with minimal blood loss.",
+        "bobbyRayName": ".357 magazine, Super AP",
+        "bobbyRayDescription": "Satisfy your insatiable desire to punch holes through a bullet proof vest with these 9 rounds of White Hippo Super Armor Piercing ammo. It's exactly what the doctor ordered."
+    },
+	// 3010
+    {
+        "internalName": "CLIP44_6",
+        "shortName": ".44 S-Load",
+        "name": ".44 Speed Loader",
+        "description": "6 rounds of .44 mag for rapid reloading of your Dirty Harry revolver.",
+        "bobbyRayName": ".44 Speed Loader",
+        "bobbyRayDescription": "Why get pinned behind cover, thumbing shells into your gun? Get back in the fight quickly with this speed loader."
+    },
+	// 3011
+    {
+        "internalName": "CLIP44_6_HP",
+        "shortName": ".44 S-Load HP",
+        "name": ".44 Speed Loader HP",
+        "description": "These .44 rounds have had their points drilled out to maximize their effectiveness against targets without armor.",
+        "bobbyRayName": ".44 Speed Loader HP",
+        "bobbyRayDescription": "For every aspiring Dirty Harry, or if you just got a thing for making a big mess, these hollow point .44 rounds will really make your day."
+    },
+	// 3012
+    {
+        "internalName": "CLIP44_6_AP",
+        "shortName": ".44 S-Load AP",
+        "name": ".44 Speed Loader AP",
+        "description": "Made primarily of brass, these rounds are designed to defeat most kinds of body armor and feature a teflon coating to minimize barrel wear.",
+        "bobbyRayName": ".44 Speed Loader AP",
+        "bobbyRayDescription": "The infamous 'Cop Killer' round is now commercially available thanks to a convenient legislation loophole. Although not quite as effective as the NBC would have you believe, these can still pack a fair punch against targets wearing body armor."
+    },
+	// 3013
+    {
+        "internalName": "CLIP44_6_SUPER_AP",
+        "shortName": ".44 S-Load Super AP",
+        "name": ".44 Speed Loader Super AP",
+        "description": "Made primarily of brass, these super rounds are designed to defeat most kinds of body armor and feature a teflon coating to minimize barrel wear.",
+        "bobbyRayName": ".44 Speed Loader Super AP",
+        "bobbyRayDescription": "The infamous 'Cop Killer' super round is now commercially available thanks to a convenient legislation loophole. Although not quite as effective as the NBC would have you believe, these can still pack a fair punch against targets wearing body armor."
+    },
+	// 3014
+    {
+        "internalName": "CLIP44_8",
+        "shortName": ".44 Mag",
+        "name": ".44 Magazine",
+        "description": "8 magnum rounds for your .44 Magnum semi-automatic.",
+        "bobbyRayName": ".44 Magazine",
+        "bobbyRayDescription": "Unparalleled muzzle velocity and knockdown power in this clip of Magnum rounds."
+    },
+	// 3015
+    {
+        "internalName": "CLIP44_8_HP",
+        "shortName": ".44 Mag HP",
+        "name": ".44 Magazine, HP",
+        "description": "These .44 rounds have had their points drilled out to maximize their effectiveness against targets without armor.",
+        "bobbyRayName": ".44 Magazine, HP",
+        "bobbyRayDescription": "For every aspiring Dirty Harry, or if you just got a thing for making a big mess, these hollow point .44 rounds will really make your day."
+    },
+	// 3016
+    {
+        "internalName": "CLIP44_8_AP",
+        "shortName": ".44 Mag AP",
+        "name": ".44 Magazine, AP",
+        "description": "Made primarily of brass, these rounds are designed to defeat most kinds of body armor and feature a teflon coating to minimize barrel wear.",
+        "bobbyRayName": ".44 Magazine, AP",
+        "bobbyRayDescription": "The infamous 'Cop Killer' round is now commercially available thanks to a convenient legislation loophole. Although not quite as effective as the NBC would have you believe, these can still pack a fair punch against targets wearing body armor."
+    },
+	// 3017
+    {
+        "internalName": "CLIP44_8_SUPER_AP",
+        "shortName": ".44 Mag Super AP",
+        "name": ".44 Magazine, Super AP",
+        "description": "Made primarily of super brass, these rounds are designed to defeat most kinds of body armor and feature a teflon coating to minimize barrel wear.",
+        "bobbyRayName": ".44 Magazine, Super AP",
+        "bobbyRayDescription": "The infamous 'Cop Killer' super round is now commercially available thanks to a convenient legislation loophole. Although not quite as effective as the NBC would have you believe, these can still pack a fair punch against targets wearing body armor."
+    },
+	// 3018
+    {
+        "internalName": "CLIP50AE_7_HP",
+        "shortName": ".50 AE Mag HP",
+        "name": ".50 Action Express Mag HP",
+        "description": "The already strong .50 AE is even more effective against unarmored targets with these hollow point bullets.",
+        "bobbyRayName": ".50 Action Express Mag HP",
+        "bobbyRayDescription": "Hollow point bullets for your .50 AE handcannon. Probably better used for target-practice; if you shoot any living thing with these, there will not be much left of it."
+    },
+	// 3019
+    {
+        "internalName": "CLIP50AE_7_AP",
+        "shortName": ".50 AE Mag AP",
+        "name": ".50 Action Express Mag AP",
+        "description": "If you're going to use a overpriced, impractical, and unreliable handgun instead of a perfectly good rifle, you'll need ammunition for it.",
+        "bobbyRayName": ".50 Action Express Mag AP",
+        "bobbyRayDescription": "Magazine size, accuracy, and controlability are a fair trade off for stopping power and coolness, right? Because if you're going to use a overpriced, impractical, and unreliable handgun instead of a perfectly good rifle, you'll need ammunition for it."
+    },
+	// 3020
+    {
+        "internalName": "CLIP50AE_7_SUPER_AP",
+        "shortName": ".50 AE Mag Super AP",
+        "name": ".50 Action Express Mag Super AP",
+        "description": "If you're going to use a overpriced, impractical, and unreliable handgun instead of a perfectly good rifle, you'll need super ammunition for it.",
+        "bobbyRayName": ".50 Action Express Mag Super AP",
+        "bobbyRayDescription": "Magazine size, accuracy, and controlability are a fair trade off for stopping power and coolness, right? Because if you're going to use a overpriced, impractical, and unreliable handgun instead of a perfectly good rifle, you'll need super ammunition for it."
+    },
+	// 3021
+	{
+        "internalName": "CLIP45_7_SUPER_AP",
+        "shortName": ".45 mag Super AP",
+        "name": ".45 Pistol Magazine, Super AP",
+        "description": "These 7 rounds hold .45 automatic super armor piercing ammunition. Although this high velocity steel ammo may defeat most light body armor, it causes less tissue damage than lead-based rounds.",
+        "bobbyRayName": ".45 Pistol Magazine, Super AP",
+        "bobbyRayDescription": "These hardened steel Super Armor Piercing rounds tear through Kevlar like it was butter. This 7-round magazine is known for leaving wide wound cavities."
+    },
+	// 3022
+    {
+        "internalName": "CLIP45_30_SUPER_AP",
+        "shortName": ".45 SMG mag Super AP",
+        "name": ".45 SMG Magazine, Super AP",
+        "description": "This 30-round magazine holds .45 caliber super armor piercing ammunition. While this ammunition offers better penetration than either ball or hollow point ammo, it tends to do less damage.",
+        "bobbyRayName": ".45 SMG Magazine, Super AP",
+        "bobbyRayDescription": "Some of the best pistol ammunition money can buy is our 30 rounds of hand-loaded Super Armor Piercing ammunition. It will quickly send a Kevlar vest to the scrap heap."
+    },
+	// 3023
+    {
+        "internalName": "CLIP9_50_HP",
+        "shortName": "9mm 50 Mag HP",
+        "name": "9x19mm 50 Mag, HP",
+        "description": "A 50-round magazine of 9mm HP ammo for the Calico model.",
+        "bobbyRayName": "9x19mm 50 Mag, HP",
+        "bobbyRayDescription": "A 50-round magazine of 9mm HP ammo for the Calico model."
+    },
+	// 3024
+    {
+        "internalName": "CLIP9_50_AP",
+        "shortName": "9mm 50 Mag AP",
+        "name": "9x19mm 50 Mag, AP",
+        "description": "A 50-round magazine of 9mm AP ammo for the Calico model.",
+        "bobbyRayName": "9x19mm 50 Mag, AP",
+        "bobbyRayDescription": "A 50-round magazine of 9mm AP ammo for the Calico model."
+    },
+	// 3025
+    {
+        "internalName": "CLIP9_50_SUPER_AP",
+        "shortName": "9mm 50 Mag Super AP",
+        "name": "9x19mm 50 Mag, Super AP",
+        "description": "A 50-round magazine of 9mm Super AP ammo for the Calico model.",
+        "bobbyRayName": "9x19mm 50 Mag, AP",
+        "bobbyRayDescription": "A 50-round magazine of 9mm Super AP ammo for the Calico model."
+    },
+	// 3026
+    {
+        "internalName": "CLIP46_20_HP",
+        "shortName": "4.6mm 20 Mag HP",
+        "name": "4.6x30mm 20 Mag HP",
+        "description": "20 rounds of HP ammo for the H&K MP7A1.",
+        "bobbyRayName": "4.6x30mm 20 Mag HP",
+        "bobbyRayDescription": "A magazine with HP ammo for the H&K MP7A1."
+    },
+	// 3027
+    {
+        "internalName": "CLIP46_20_AP",
+        "shortName": "4.6mm 20 Mag AP",
+        "name": "4.6x30mm 20 Mag AP",
+        "description": "20 rounds of AP ammo for the H&K MP7A1.",
+        "bobbyRayName": "4.6x30mm 20 Mag AP",
+        "bobbyRayDescription": "20 rounds of armor-piercing 4.6mm ammo, usable for the HK MP7A1."
+    },
+	// 3028
+    {
+        "internalName": "CLIP46_20_SUPER_AP",
+        "shortName": "4.6mm 20 Mag Super AP",
+        "name": "4.6x30mm 20 Mag Super AP",
+        "description": "20 rounds of Super AP ammo for the H&K MP7A1.",
+        "bobbyRayName": "4.6x30mm 20 Mag Super AP",
+        "bobbyRayDescription": "20 rounds of super armor-piercing 4.6mm ammo, usable for the HK MP7A1."
+    },
+	// 3029
+    {
+        "internalName": "CLIP762_25_30_HP",
+        "shortName": "7.62 SMG Mag HP",
+        "name": "7.62x25mm SMG Mag HP",
+        "description": "Great for use on unarmored foes and common household pests.",
+        "bobbyRayName": "7.62x25mm SMG Mag HP",
+        "bobbyRayDescription": "Great for use on unarmored foes and common household pests."
+    },
+	// 3030
+    {
+        "internalName": "CLIP762_25_30_AP",
+        "shortName": "7.62 SMG Mag AP",
+        "name": "7.62x25mm SMG Mag AP",
+        "description": "Penetrating power isn't as important when you can shoot your target multiple times. 30 rounds of 7.62x25mm will make sure they stay down.",
+        "bobbyRayName": "7.62x25mm SMG Mag AP",
+        "bobbyRayDescription": "Penetrating power isn't as important when you can shoot your target multiple times. 30 rounds of 7.62x25mm will make sure they stay down."
+    },
+	// 3031
+    {
+        "internalName": "CLIP762_25_30_SUPER_AP",
+        "shortName": "7.62 SMG Mag Super AP",
+        "name": "7.62x25mm SMG Mag Super AP",
+        "description": "Penetrating power isn't as important when you can shoot your target multiple times. 30 rounds of super 7.62x25mm will make sure they stay down.",
+        "bobbyRayName": "7.62x25mm SMG Mag Super AP",
+        "bobbyRayDescription": "Penetrating power isn't as important when you can shoot your target multiple times. 30 rounds of super7.62x25mm will make sure they stay down."
+    },
+	// 3032
+    {
+        "internalName": "CLIP12G_3_BUCKSHOT",
+        "shortName": "12g Shells 3 BS",
+        "name": "12 Gauge Shells, 3 Buckshot",
+        "description": "A must for the post-apocalyptic nomad or zombie fighter in all of us.",
+        "bobbyRayName": "12 Gauge Shells, 3 Buckshot",
+        "bobbyRayDescription": "A hail of 12 gauge buckshot can dismember a target at close to medium range. What other reason do you need?"
+    },
+	// 3033
+    {
+        "internalName": "CLIP12G_3_FLECHETTE",
+        "shortName": "12g Shells 3 FL",
+        "name": "12 Gauge Shells, 3 Flechette",
+        "description": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal.",
+        "bobbyRayName": "12 Gauge Shells, 3 Flechette",
+        "bobbyRayDescription": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal."
+    },
+	// 3034
+    {
+        "internalName": "CLIP12G_12_BUCKSHOT",
+        "shortName": "12g Shells 12 BS",
+        "name": "12 Gauge Shells, 12 Buckshot",
+        "description": "12 rounds of buck for your mag-fed scattergun.",
+        "bobbyRayName": "12 Gauge Shells, 12 Buckshot",
+        "bobbyRayDescription": "Create your own white-hot hailstorm with 12 rounds of buckshot."
+    },
+	// 3035
+    {
+        "internalName": "CLIP12G_12_FLECHETTE",
+        "shortName": "12g Shells 12 FL",
+        "name": "12 Gauge Shells, 12 Flechette",
+        "description": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal.",
+        "bobbyRayName": "12 Gauge Shells, 12 Flechette",
+        "bobbyRayDescription": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal."
+    },
+	// 3036
+    {
+        "internalName": "CLIP12G_20_BUCKSHOT",
+        "shortName": "12g Drum 20 BS",
+        "name": "12 Gauge Drum 20, Buckshot",
+        "description": "Ideal when you're on point or defending your habitation from marauding interlopers.",
+        "bobbyRayName": "12 Gauge Drum 20, Buckshot",
+        "bobbyRayDescription": "Unleash pure hell from your barreled friend, with this drum of buckshot."
+    },
+	// 3037
+    {
+        "internalName": "CLIP12G_20_FLECHETTE",
+        "shortName": "12g Drum 20 FL",
+        "name": "12 Gauge Drum, 20 Flechette",
+        "description": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal.",
+        "bobbyRayName": "12 Gauge Drum, 20 Flechette",
+        "bobbyRayDescription": "There's no better way to tear the opposition to shreds than to tear through their armor with tiny pieces of flying metal."
+    },
+	// 3038
+    {
+        "internalName": "CLIP12G_30_BUCKSHOT",
+        "shortName": "12g Drum 30 BS",
+        "name": "12 Gauge Drum 30, Buckshot",
+        "description": "Unleash pure hell from your barreled friend, with this drum of buckshot. Ideal when you're on point or defending your habitation from marauding interlopers.",
+        "bobbyRayName": "12 Gauge Drum 30, Buckshot",
+        "bobbyRayDescription": "Unleash pure hell from your barreled friend, with this drum of buckshot. Ideal when you're on point or defending your habitation from marauding interlopers."
+    },
+	// 3039
+    {
+        "internalName": "CLIP12G_30_FLECHETTE",
+        "shortName": "12g Drum 30 FL",
+        "name": "12 Gauge Drum, 30 Flechette",
+        "description": "Unleash pure hell from your barreled friend, with this drum of flechette. Ideal when you're on point or defending your habitation from marauding interlopers.",
+        "bobbyRayName": "12 Gauge Drum, 30 Flechette",
+        "bobbyRayDescription": "Unleash pure hell from your barreled friend, with this drum of flechette. Ideal when you're on point or defending your habitation from marauding interlopers."
+    },
+	// 3040
+    {
+        "internalName": "CLIP545_30_SUPER_AP",
+        "shortName": "5.45mm Mag 30 Super AP",
+        "name": "5.45x39mm Magazine, 30 Super AP",
+        "description": "This 30-round magazine holds 5.45 super armor-piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well.",
+        "bobbyRayName": "5.45x39mm Magazine, 30 Super AP",
+        "bobbyRayDescription": "One of our hottest commodities is this 30-round mag of 'acquired' Russian 5.45mm super armor-piercing ammunition. This round is guaranteed to make you the death of any party."
+    },
+	// 3041
+    {
+        "internalName": "CLIP556_30_SUPER_AP",
+        "shortName": "5.56mm Mag 30 Super AP",
+        "name": "5.56x45mm Magazine, 30 Super AP",
+        "description": "These 30 NATO standard, super armor-piercing rounds have the ability to tumble within their target to create a much larger wound than what is normally expected from such a small bullet.",
+        "bobbyRayName": "5.56x45mm Magazine, 30 Super AP",
+        "bobbyRayDescription": "This 30-round magazine is filled with our NATO super armor-piercing 5.56mm. This round's steel penetrator makes it possible to beat all but the best in today's body armor."
+    },
+	// 3042
+    {
+        "internalName": "CLIP762W_30_SUPER_AP",
+        "shortName": "7.62mm Mag 30 Super AP",
+        "name": "7.62x39mm Magazine, 30 Super AP",
+        "description": "These 30 Warsaw Pact-issued, 7.62mm, super armor-piercing rounds tend to maintain their shape on impact. Shape retention may increase its ability to defeat light body armor but it also reduces injury severity.",
+        "bobbyRayName": "7.62x39mm Magazine, 30 Super AP",
+        "bobbyRayDescription": "Looking for the perfect gift for the terrorist who has it all? Try a magazine of our surplus 7.62mm Warsaw Pact Super AP. It's the gift to end all gift giving."
+    },
+	// 3043
+    {
+        "internalName": "CLIP939_20_HP",
+        "shortName": "9mm Mag 20 HP",
+        "name": "9x39mm Magazine, 20 HP",
+        "description": "Heavier than regular 9mm ammo, this 20-round hollow point magazine is manufactured for a unique set of Russian firearms.",
+        "bobbyRayName": "9x39mm Magazine, 20 HP",
+        "bobbyRayDescription": "Heavier than regular 9mm ammo, this 20-round hollow point magazine is manufactured for a unique set of Russian firearms, including the ever popular VAL silent sniper rifle."
+    },
+	// 3044
+    {
+        "internalName": "CLIP939_20_AP",
+        "shortName": "9mm Mag 20 AP",
+        "name": "9x39mm Magazine, 20 AP",
+        "description": "Heavier than regular 9mm ammo, this 20-round magazine is manufactured for a unique set of Russian firearms.",
+        "bobbyRayName": "9x39mm Magazine, 20 AP",
+        "bobbyRayDescription": "Heavier than regular 9mm ammo, this 20-round magazine is manufactured for a unique set of Russian firearms, including the ever popular VAL silent sniper rifle."
+    },
+	// 3045
+    {
+        "internalName": "CLIP939_20_SUPER_AP",
+        "shortName": "9mm Mag 20 Super AP",
+        "name": "9x39mm Magazine, 20 Super AP",
+        "description": "Heavier than regular 9mm ammo, this 20-round Super AP magazine is manufactured for a unique set of Russian firearms.",
+        "bobbyRayName": "9x39mm Magazine, 20 Super AP",
+        "bobbyRayDescription": "Heavier than regular 9mm ammo, this 20-round Super AP magazine is manufactured for a unique set of Russian firearms, including the ever popular VAL silent sniper rifle."
+    },
+	// 3046
+	{
+        "internalName": "CLIP762W_10_SUPER_AP",
+        "shortName": "7.62mm WP 10 SAP",
+        "name": "7.62x39mm WP Magazine, 10 Super AP",
+        "description": "This 10-round magazine of 7.62 Warsaw Pact issued Super AP ammunition is noted for its ability to defeat almost all forms of body armor and cause significant damage to unwilling recipients.",
+        "bobbyRayName": "7.62x39mm WP Mag, 10 Super AP",
+        "bobbyRayDescription": "Packaged especially for the aspiring sharpshooter, these 10 rounds of Chinese 7.62mm Super Armor Piercing ammo is sure to provide you with the 'One Shot, One Kill' that'll make headlines the world over."
+    },
+    // 3047
+    {
+        "internalName": "CLIP762N_5_SUPER_AP",
+        "shortName": "7.62mm NATO 5 SAP",
+        "name": "7.62x51mm NATO Magazine, 5 Super AP",
+        "description": "These 5 loose rounds of 7.62mm NATO super armor piercing ammo have the ability to defeat body armor at long ranges, making it the ideal sniping round.",
+        "bobbyRayName": "7.62x51mm NATO Mag, 5 Super AP",
+        "bobbyRayDescription": "This Super Armor Piercing 7.62mm NATO ammunition offers an ideal combination of range, penetration and damage that professional snipers demand."
+    },
+	// 3048
+    {
+        "internalName": "CLIP762N_20_SUPER_AP",
+        "shortName": "7.62mm NATO 20 SAP",
+        "name": "7.62x51mm NATO Magazine, 20 Super AP",
+        "description": "This mag contains 20 rounds of NATO standard 7.62mm Super AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges.",
+        "bobbyRayName": "7.62x51mm NATO Mag, 20 Super AP",
+        "bobbyRayDescription": "This 7.62mm 20-round super armor piercing magazine is simply brimming with death, especially when it's filled with a surplus of Full Metal Jacketed rounds. This magazine makes armor more or less moot."
+    },
+	// 3049
+    {
+        "internalName": "CLIP762N_100_HP",
+        "shortName": "7.62 NATO Belt HP",
+        "name": "7.62x51mm Belt HP",
+        "description": "This heavy machine gun belt holds 100 rounds of .308 Winchester ammunition, the civilian variant of the 7.62 NATO round. It is best suited for hunting unarmored targets.",
+        "bobbyRayName": "7.62x51mm Belt HP",
+        "bobbyRayDescription": "This heavy machine gun belt holds 100 rounds of .308 Winchester ammunition, the civilian variant of the 7.62 NATO round. It is best suited for hunting unarmored targets."
+    },
+	// 3050
+    {
+        "internalName": "CLIP762N_100_AP",
+        "shortName": "7.62 NATO Belt AP",
+        "name": "7.62x51mm Belt AP",
+        "description": "This belt contains 100 rounds of NATO standard 7.62mm AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges.",
+        "bobbyRayName": "7.62x51mm Belt AP",
+        "bobbyRayDescription": "This belt contains 100 rounds of NATO standard 7.62mm AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges."
+    },
+	// 3051
+    {
+        "internalName": "CLIP762N_100_SUPER_AP",
+        "shortName": "7.62 NATO Belt SAP",
+        "name": "7.62x51mm Belt Super AP",
+        "description": "This belt contains 100 rounds of NATO standard 7.62mm Super AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges.",
+        "bobbyRayName": "7.62x51mm Belt Super AP",
+        "bobbyRayDescription": "This belt contains 100 rounds of NATO standard 7.62mm Super AP ammo. This round has gained favorable attention from armed forces worldwide due to its ability to penetrate a steel helmet at extreme ranges."
+    },
+	// 3052
+    {
+        "internalName": "CLIP545_45_HP",
+        "shortName": "5.45mm RPK-Mag HP",
+        "name": "5.45x39mm RPK-Mag HP",
+        "description": "This 45-round magazine contains 5.45 jacketed hollow point ammunition. It features the combined effect of mushrooming on impact and tumbling within its target to create enormous wound cavities.",
+        "bobbyRayName": "5.45x39mm RPK-Mag HP",
+        "bobbyRayDescription": "This 45-round magazine contains 5.45 jacketed hollow point ammunition. It features the combined effect of mushrooming on impact and tumbling within its target to create enormous wound cavities."
+    },
+	// 3053
+    {
+        "internalName": "CLIP545_45_AP",
+        "shortName": "5.45mm RPK-Mag AP",
+        "name": "5.45x39mm RPK-Mag AP",
+        "description": "This 45-round magazine holds 5.45 light armor-piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well.",
+        "bobbyRayName": "5.45x39mm RPK-Mag AP",
+        "bobbyRayDescription": "This 45-round magazine holds 5.45 light armor-piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well."
+    },
+	// 3054
+    {
+        "internalName": "CLIP545_45_SUPER_AP",
+        "shortName": "5.45mm RPK-Mag SAP",
+        "name": "5.45x39mm RPK-Mag Super AP",
+        "description": "This 45-round magazine holds 5.45 light super armor-piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well.",
+        "bobbyRayName": "5.45x39mm RPK-Mag Super AP",
+        "bobbyRayDescription": "This 45-round magazine holds 5.45 light super armor-piercing anti-personnel ammo. Its metal jacketing not only improves its ability to punch through walls, but it can tear through multiple bodies as well."
+    },
+	// 3055
+    {
+        "internalName": "CLIP762W_75_HP",
+        "shortName": "7.62mm Drum HP",
+        "name": "7.62x39mm Drum HP",
+        "description": "This drum contains 75 rounds of 7.62 Warsaw Pact hollow point ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "7.62x39mm Drum HP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 7.62mm hollow point is a great way to send the point home, in true brain-splattering style."
+    },
+	// 3056
+    {
+        "internalName": "CLIP762W_75_AP",
+        "shortName": "7.62mm Drum AP",
+        "name": "7.62x39mm Drum AP",
+        "description": "When it's time to end the fire fight, snap in a drum of hard-hitting 7.62x39mm.",
+        "bobbyRayName": "7.62x39mm Drum AP",
+        "bobbyRayDescription": "This long-serving heavy cartridge comes in convenient drums."
+    },
+	// 3057
+    {
+        "internalName": "CLIP762W_75_SUPER_AP",
+        "shortName": "7.62mm Drum SAP",
+        "name": "7.62x39mm Drum Super AP",
+        "description": "When it's time to end the fire fight, snap in a drum of hard-hitting super armor piercing 7.62x39mm.",
+        "bobbyRayName": "7.62x39mm Drum Super AP",
+        "bobbyRayDescription": "This long-serving heavy cartridge comes in convenient drums with super armor piercing."
+    },
+	// 3058
+    {
+        "internalName": "CLIP556_100_HP",
+        "shortName": "5.56 Belt HP",
+        "name": "5.56x45mm Belt 100 HP",
+        "description": "This 100-round belt of 5.56 Remington hollow point ammo is a variation of the civilian .223 hunting round. Like the .223, it is designed to maximize nerve shock and blood loss.",
+        "bobbyRayName": "5.56x45mm Belt 100 HP",
+        "bobbyRayDescription": "This 100-round belt of 5.56 Remington hollow point ammo is a variation of the civilian .223 hunting round. Like the .223, it is designed to maximize nerve shock and blood loss."
+    },
+	// 3059
+    {
+        "internalName": "CLIP556_100_AP",
+        "shortName": "5.56mm Belt AP",
+        "name": "5.56x45mm Belt 100 AP",
+        "description": "These 100 rounds of NATO standard light armor-piercing ammunition have the ability to tumble within their target to create a much larger wound than what is normally expected from such a small bullet.",
+        "bobbyRayName": "5.56x45mm Belt 100 AP",
+        "bobbyRayDescription": "These 100 rounds of NATO standard light armor-piercing ammunition have the ability to tumble within their target to create a much larger wound than what is normally expected from such a small bullet."
+    },
+	// 3060
+    {
+        "internalName": "CLIP556_100_SUPER_AP",
+        "shortName": "5.56mm Belt SAP",
+        "name": "5.56x45mm Belt 100 Super AP",
+        "description": "These 100 rounds of NATO standard light super armor-piercing ammunition have the ability to tumble within their target to create a much larger wound than what is normally expected from such a small bullet.",
+        "bobbyRayName": "5.56x45mm Belt 100 Super AP",
+        "bobbyRayDescription": "These 100 rounds of NATO standard light super armor-piercing ammunition have the ability to tumble within their target to create a much larger wound than what is normally expected from such a small bullet."
+    },
+	// 3061
+    {
+        "internalName": "CLIP762_54_10_HP",
+        "shortName": "7.62mmR Mag, 10 HP",
+        "name": "7.62x54mmR Mag, 10 HP",
+        "description": "10 rounds of long range penetrating power for the 7.62x54 Rimmed HP chambered weapon in your collection.",
+        "bobbyRayName": "7.62x54mmR Mag, 10 HP",
+        "bobbyRayDescription": "10 rounds of long range penetrating power for the 7.62x54 Rimmed HP chambered weapon in your collection."
+    },
+	// 3062
+    {
+        "internalName": "CLIP762_54_10_AP",
+        "shortName": "7.62mmR Mag 10 AP",
+        "name": "7.62x54mmR Mag 10 AP",
+        "description": "10 rounds of long range penetrating power for the 7.62x54 Rimmed AP chambered weapon in your collection.",
+        "bobbyRayName": "7.62x54mmR Mag 10 AP",
+        "bobbyRayDescription": "10 rounds of long range penetrating power for the 7.62x54 Rimmed AP chambered weapon in your collection."
+    },
+	// 3063
+    {
+        "internalName": "CLIP762_54_10_SUPER_AP",
+        "shortName": "7.62mmR Mag, 10 SAP",
+        "name": "7.62x54mmR Mag, 10 Super AP",
+        "description": "10 rounds of long range penetrating power for the 7.62x54 Rimmed Super AP chambered weapon in your collection.",
+        "bobbyRayName": "7.62x54mmR Mag, 10 Super AP",
+        "bobbyRayDescription": "10 rounds of long range penetrating power for the 7.62x54 Rimmed Super AP chambered weapon in your collection."
+    },
+	// 3064
+    {
+        "internalName": "CLIP762_54_100_HP",
+        "shortName": "7.62mmR Belt HP",
+        "name": "7.62x54mmR Belt HP",
+        "description": "100 round belt of 7.62x54 Rimmed HP ammo.",
+        "bobbyRayName": "7.62x54mmR Belt HP",
+        "bobbyRayDescription": "Crack open a belt of 7.62x54 Rimmed HP when it's time to reload the squad PKM."
+    },
+	// 3065
+    {
+        "internalName": "CLIP762_54_100_AP",
+        "shortName": "7.62mmR Belt AP",
+        "name": "7.62x54mmR Belt AP",
+        "description": "100 round belt of 7.62x54 Rimmed AP ammo.",
+        "bobbyRayName": "7.62x54mmR Belt AP",
+        "bobbyRayDescription": "Crack open a belt of 7.62x54 Rimmed AP when it's time to reload the squad PKM."
+    },
+	// 3066
+    {
+        "internalName": "CLIP762_54_100_SUPER_AP",
+        "shortName": "7.62x54R Belt SAP",
+        "name": "7.62x54mmR Belt Super AP",
+        "description": "100 round belt of 7.62x54 Rimmed Super AP ammo.",
+        "bobbyRayName": "7.62x54mmR Belt Super AP",
+        "bobbyRayDescription": "Crack open a belt of 7.62x54 Rimmed Super AP ammo."
+    },
+	// 3067
+    {
+        "internalName": "CLIP127_99_10_HP",
+        "shortName": ".50 BMG Mag HP",
+        "name": ".50 BMG (12.7x99mm) Magazine, HP",
+        "description": "A 10-round magazine of .50 caliber HP (Browning) bullets for the Barrett M82A2.",
+        "bobbyRayName": ".50 BMG (12.7x99mm) Magazine, HP",
+        "bobbyRayDescription": "A 10-round magazine of .50 caliber HP (Browning) bullets for the Barrett M82A2."
+    },
+	// 3068
+    {
+        "internalName": "CLIP127_99_10_AP",
+        "shortName": ".50 BMG Mag AP",
+        "name": ".50 BMG (12.7x99mm) Magazine, AP",
+        "description": "A 10-round magazine of .50 caliber AP (Browning) bullets for the Barrett M82A2.",
+        "bobbyRayName": ".50 BMG (12.7x99mm) Magazine, AP",
+        "bobbyRayDescription": "A 10-round magazine of .50 caliber AP (Browning) bullets for the Barrett M82A2."
+    },
+	// 3069
+    {
+        "internalName": "CLIP127_99_10_SUPER_AP",
+        "shortName": ".50 BMG Mag SAP",
+        "name": ".50 BMG (12.7x99mm) Magazine, Super AP",
+        "description": "A 10-round magazine of .50 caliber Super AP (Browning) bullets for the Barrett M82A2.",
+        "bobbyRayName": ".50 BMG (12.7x99mm) Magazine, Super AP",
+        "bobbyRayDescription": "A 10-round magazine of .50 caliber Super AP (Browning) bullets for the Barrett M82A2."
+    },
+	// 3070
+    {
+        "internalName": "CLIP127_108_5_EXPL",
+        "shortName": "12.7x108mm Mag EXPL",
+        "name": "12.7x108mm Mag Explosives",
+        "description": "Mini .50 magazine for heavy anti-materiel rifles.",
+        "bobbyRayName": "12.7x108mm Mag Explosives",
+        "bobbyRayDescription": "Penetrate light armor vehicles from considerable range with a clip full of 12.7mm."
+    },
+	// 3071
+    {
+        "internalName": "CLIP939_10_HP",
+        "shortName": "9mm Mag, 10 HP",
+        "name": "9x39mm Mag, 10 HP",
+        "description": "SP6, new russian HP ammunition for VSS Vintorez.",
+        "bobbyRayName": "9x39mm Mag, 10 HP",
+        "bobbyRayDescription": "SP6, new russian HP ammunition for VSS Vintorez."
+    },
+	// 3072
+    {
+        "internalName": "CLIP939_10_AP",
+        "shortName": "9mm Mag, 10 AP",
+        "name": "9x39mm Mag, 10 AP",
+        "description": "SP6, new russian armor piercing ammunition for VSS Vintorez.",
+        "bobbyRayName": "9x39mm Mag, 10 AP",
+        "bobbyRayDescription": "SP6, new russian armor piercing ammunition for VSS Vintorez."
+    },
+	// 3073
+    {
+        "internalName": "CLIP939_10_SUPER_AP",
+        "shortName": "9mm Mag, 10 SAP",
+        "name": "9x39mm Mag, 10 Super AP",
+        "description": "SP6, new russian super armor piercing ammunition for VSS Vintorez.",
+        "bobbyRayName": "9x39mm Mag, 10 Super AP",
+        "bobbyRayDescription": "SP6, new russian super armor piercing ammunition for VSS Vintorez."
+    },
+	// 3074
+    {
+        "internalName": "CLIP762N_1000_HP",
+        "shortName": "7.62mm Crate HP",
+        "name": "7.62x51mm Ammo Crate, HP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3075
+    {
+        "internalName": "CLIP762N_1000_AP",
+        "shortName": "7.62mm Crate AP",
+        "name": "7.62x51mm Ammo Crate, AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3076
+    {
+        "internalName": "CLIP762N_1000_SUPER_AP",
+        "shortName": "7.62mm Crate SAP",
+        "name": "7.62x51mm Ammo Crate, Super AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "7.62x51mm Ammo Crate, Super AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3077
+    {
+        "internalName": "CLIP45_50_HP",
+        "shortName": ".45 Drum HP",
+        "name": ".45 SMG Drum, HP",
+        "description": "50 rounds of hollow point ammunition.",
+        "bobbyRayName": ".45 SMG Drum, HP",
+        "bobbyRayDescription": "This drum of hollow point ammunition is suitable for sawing through a tree, or anything else that stands in your way."
+    },
+	// 3078
+    {
+        "internalName": "CLIP45_50_AP",
+        "shortName": ".45 Drum AP",
+        "name": ".45 SMG Drum, AP",
+        "description": "50 rounds of AP ammo in a springloaded drum.",
+        "bobbyRayName": ".45 SMG Drum, AP",
+        "bobbyRayDescription": "Armor-piercing ammo for serious home defense. Your attacker will definitely run out of ammo before you do!"
+    },
+	// 3079
+    {
+        "internalName": "CLIP45_50_SUPER_AP",
+        "shortName": ".45 Drum SAP",
+        "name": ".45 SMG Drum, Super AP",
+        "description": "50 rounds of Super AP ammo in a springloaded drum.",
+        "bobbyRayName": ".45 SMG Drum, Super AP",
+        "bobbyRayDescription": "Super Armor-piercing ammo for serious home defense. Your attacker will definitely run out of ammo before you do!"
+    },
+	// 3080
+    {
+        "internalName": "CLIP9_100_HP",
+        "shortName": "9mm Crate HP",
+        "name": "9x19mm Ammo Crate, HP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, HP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3081
+    {
+        "internalName": "CLIP9_100_AP",
+        "shortName": "9mm Crate AP",
+        "name": "9x19mm Ammo Crate, AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3082
+    {
+        "internalName": "CLIP9_100_SUPER_AP",
+        "shortName": "9mm Crate SAP",
+        "name": "9x19mm Ammo Crate, Super AP",
+        "description": "A really big box of ammunition. I don't think this will fit in your backpack...",
+        "bobbyRayName": "9x19mm Ammo Crate, Super AP",
+        "bobbyRayDescription": "We are now providing several types of ammunition in bulk. Please note the price and weight of ammunition crates before purchasing."
+    },
+	// 3083
+    {
+        "internalName": "CLIP545_75_HP",
+        "shortName": "5.45mm Drum HP",
+        "name": "5.45x39mm Drum, HP",
+        "description": "This drum contains 75 rounds of 5.45 hollow point ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, HP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 100 round drum of 5.45mm hollow point is a great way to send the point home, in true brain-splattering style."
+    },
+	// 3084
+    {
+        "internalName": "CLIP545_75_AP",
+        "shortName": "5.45mm Drum AP",
+        "name": "5.45x39mm Drum, AP",
+        "description": "This drum contains 75 rounds of 5.45 armor piercing ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, AP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 5.45mm armor piercing is a great way to send the point home, in true brain-splattering style."
+    },
+	// 3085
+    {
+        "internalName": "CLIP545_75_SUPER_AP",
+        "shortName": "5.45mm Drum Super AP",
+        "name": "5.45x39mm Drum, HP",
+        "description": "This drum contains 75 rounds of 5.45 super armor piercing ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
+        "bobbyRayName": "5.45x39mm Drum, Super AP",
+        "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 5.45mm super armor piercing is a great way to send the point home, in true brain-splattering style."
     }
+
+
+
+
+
+
+
+	
+
+	
+	
+
+
 ]

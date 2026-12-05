@@ -102,6 +102,8 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 	pSoldier->usAttackingWeapon = pSoldier->inv[HANDPOS].usItem;
 
 	UINT8 const ubBurstAPs = CalcAPsToBurst(pSoldier->inv[HANDPOS], GetActiveBurstMode(*pSoldier));
+	// like a tank, a burst-only gun always bursts (docs/burst-modes.md)
+	bool const fAlwaysBurst = TANK(pSoldier) || !GunHasSingleShot(pSoldier->inv[HANDPOS]);
 
 	InitAttackType(pBestShot);      // set all structure fields to defaults
 
@@ -180,7 +182,7 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 
 		// calculate the maximum possible aiming time
 
-		if ( TANK( pSoldier ) )
+		if (fAlwaysBurst)
 		{
 			ubMaxPossibleAimTime = pSoldier->bActionPoints - ubMinAPcost;
 
@@ -232,7 +234,7 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 			continue;          // next opponent
 
 		// really limit knife throwing so it doesn't look wrong
-		if ( GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_THROWING_KNIFE && (ubChanceToReallyHit < 30 || ( PythSpacesAway( pSoldier->sGridNo, pOpponent->sGridNo ) > CalcMaxTossRange( pSoldier, THROWING_KNIFE, FALSE ) / 2 ) ) )
+		if ( GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_THROWING_KNIFE && (ubChanceToReallyHit < 30 || ( PythSpacesAway( pSoldier->sGridNo, pOpponent->sGridNo ) > CalcMaxTossRange( pSoldier, pSoldier->usAttackingWeapon, FALSE ) / 2 ) ) )
 			continue; // don't bother... next opponent
 
 		// calculate this opponent's threat value (factor in my cover from him)
@@ -1381,6 +1383,7 @@ static INT32 EstimateShotDamage(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, U
 			iTotalProt = AMMO_ARMOUR_ADJUSTMENT_AP( iTotalProt );
 			break;
 		case AMMO_SUPER_AP:
+		case AMMO_FLECHETTE:
 			iTotalProt = AMMO_ARMOUR_ADJUSTMENT_SAP( iTotalProt );
 			break;
 		default:

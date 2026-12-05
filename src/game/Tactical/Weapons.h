@@ -4,6 +4,7 @@
 #include "Item_Types.h"
 #include "JA2Types.h"
 #include "Sound_Control.h"
+#include <vector>
 
 struct CalibreModel;
 struct ItemModel;
@@ -82,7 +83,14 @@ enum
 	AMMO_HEAT,
 	AMMO_SLEEP_DART,
 	AMMO_FLAME,
+	AMMO_EXPL, // explosive rounds: only a MINI_GRENADE explosion where the round hits or stops, no bullet damage
 };
+
+// Shotgun shells that fire NUM_BUCKSHOT_PELLETS pellets: buckshot and flechette.
+inline bool IsPelletAmmo(UINT8 const ammo_type)
+{
+	return ammo_type == AMMO_BUCKSHOT || ammo_type == AMMO_FLECHETTE;
+}
 
 #define AMMO_DAMAGE_ADJUSTMENT_BUCKSHOT( x )	(x / 4)
 #define NUM_BUCKSHOT_PELLETS			9
@@ -155,13 +163,31 @@ extern UINT32 CalcChanceToPunch(SOLDIERTYPE *pAttacker, SOLDIERTYPE * pDefender,
 extern UINT32 CalcChanceToStab(SOLDIERTYPE * pAttacker,SOLDIERTYPE *pDefender, UINT8 ubAimTime);
 void ReloadWeapon(SOLDIERTYPE*, UINT8 inv_pos);
 bool IsGunBurstCapable(SOLDIERTYPE const*, UINT8 inv_pos);
+// Can the item fire a single shot? False only for a burst-only gun
+// ("singleShot": false, docs/burst-modes.md); true for every other item.
+bool GunHasSingleShot(OBJECTTYPE const&);
+// The mode a soldier takes with the item in hand: WM_NORMAL, for a burst-only
+// gun its first burst mode (Short, Long, Full).
+WeaponModes DefaultWeaponMode(SOLDIERTYPE const&);
 void EnsureConsistentWeaponMode(SOLDIERTYPE*);
 void SetWeaponMode(SOLDIERTYPE*, WeaponModes);
 bool IsBurstMode(WeaponModes);
 WeaponModes GetActiveBurstMode(SOLDIERTYPE const&);
 UINT8 CalcBurstLength(SOLDIERTYPE const&, OBJECTTYPE const&);
+struct DualBurstLength { UINT8 first; UINT8 second; }; // HANDPOS, SECONDHANDPOS
+DualBurstLength CalcDualBurstLength(SOLDIERTYPE const&);
 bool HasLauncher(SOLDIERTYPE const*);
 extern INT32 CalcBodyImpactReduction( UINT8 ubAmmoType, UINT8 ubHitLocation );
+
+// Heavy weapons: launchers (IC_LAUNCHER), guns firing rockets (calibre
+// AMMOROCKET: rocket rifles) or flames (calibre AMMOFLAME: flamethrower) and
+// guns that are no real guns (LAW, tank cannon). Sorted together, named
+// "Heavy Weapon" in the description box, reloaded for HEAVY_WEAPON AP.
+bool IsHeavyWeapon(UINT16 usItem);
+
+// AP to reload the weapon with a magazine of its own size: its ubAPCostPerReload, else
+// game.json weapon_reload_ap by its type (docs/weapon-reload-ap-plan.md)
+UINT8 WeaponReloadAPs(UINT16 usItem);
 INT32 TotalArmourProtection(SOLDIERTYPE&, UINT8 ubHitLocation, INT32 iImpact, UINT8 ubAmmoType);
 INT8 ArmourPercent(const SOLDIERTYPE* pSoldier);
 
@@ -171,6 +197,11 @@ FireWeaponResult OKFireWeapon(SOLDIERTYPE *);
 FireWeaponResult CheckForGunJam(SOLDIERTYPE *);
 
 INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArmed);
+
+/** The items a merc takes in hand, in this order, after throwing the last of usThrown
+ * (docs/throwing-items-plan.md, R3): its pair bloody first, as the original knife did,
+ * or the item itself when it has no pair; never another kind. */
+std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 usThrown);
 extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
 
 extern void ChangeWeaponMode( SOLDIERTYPE * pSoldier );

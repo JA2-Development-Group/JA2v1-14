@@ -3,12 +3,16 @@
 // Sparse save of the shop tables (dealers and Bobby Ray), docs/item-limits-plan.md D9.
 
 #include "Arms_Dealer_Init.h"
+#include "ArmsDealerInvInit.h"
 #include "BobbyR.h"
 #include "BobbyRGuns.h"
 #include "DefaultContentManagerUT.h"
 #include "FileMan.h"
+#include "Game_Clock.h"
+#include "GameInstance.h"
 #include "GameVersion.h"
 #include "Item_Types.h"
+#include "ItemModel.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
 #include "LoadSaveData.h"
@@ -76,6 +80,46 @@ TEST_F(ShopSaveTest, dealersRoundTrip)
 	EXPECT_TRUE(gArmsDealersInventory[ARMS_DEALER_MANNY][CLIP9_15].fPreviouslyEligible);
 	EXPECT_EQ(gArmsDealersInventory[ARMS_DEALER_KEITH][GLOCK_18].ubTotalItems, 0);
 	EXPECT_EQ(gArmsDealerStatus[ARMS_DEALER_TONY].uiArmsDealersCash, 1234u);
+	ClearDealers();
+}
+
+// docs/shop-chances-plan.md: the same 24-48 hours for every shop
+TEST_F(ShopSaveTest, shopDeliveryTime)
+{
+	bool full[25]{};
+	for (int i = 0; i < 2000; ++i)
+	{
+		UINT32 const minutes = ShopDeliveryMinutes();
+		ASSERT_GE(minutes, 24u * 60);
+		ASSERT_LE(minutes, 48u * 60);
+		ASSERT_EQ(minutes % 60, 0u);
+		full[minutes / 60 - 24] = true;
+	}
+	for (bool const b : full) EXPECT_TRUE(b);
+}
+
+TEST_F(ShopSaveTest, dealerOrderArrivesOnTime)
+{
+	ClearDealers();
+	UINT16 item = NOTHING;
+	for (auto i : GCM->getItems())
+	{
+		if (CanDealerTransactItem(ARMS_DEALER_FRANZ, i->getItemIndex(), FALSE)) { item = i->getItemIndex(); break; }
+	}
+	ASSERT_NE(item, NOTHING);
+	DEALER_ITEM_HEADER& stock = gArmsDealersInventory[ARMS_DEALER_FRANZ][item];
+	stock.ubQtyOnOrder = 4;
+	stock.uiOrderArrivalTime = GetWorldTotalMin() + 1;
+	DeliverArmsDealersOrders();
+	EXPECT_EQ(stock.ubTotalItems, 0);
+	EXPECT_EQ(stock.ubQtyOnOrder, 4);
+
+	stock.uiOrderArrivalTime = GetWorldTotalMin();
+	DeliverArmsDealersOrders();
+	EXPECT_EQ(stock.ubTotalItems, 4);
+	EXPECT_EQ(stock.ubQtyOnOrder, 0);
+	DeliverArmsDealersOrders();
+	EXPECT_EQ(stock.ubTotalItems, 4);
 	ClearDealers();
 }
 

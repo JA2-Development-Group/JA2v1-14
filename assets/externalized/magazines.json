@@ -16,11 +16,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 15,
-        "minDropProgress": 20,
-        "ubCoolness": 2,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -43,13 +43,13 @@
                 "path": "bigitems/p1item35.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 4,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 30,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -74,11 +74,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 45,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -101,13 +101,13 @@
                 "path": "bigitems/p1item36.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 4,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 90,
-        "minDropProgress": 60,
-        "ubCoolness": 6,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 30,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -132,11 +132,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 30,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 5,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -159,13 +159,13 @@
                 "path": "bigitems/p1item37.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 4,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 60,
-        "minDropProgress": 50,
-        "ubCoolness": 5,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 25,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -193,8 +193,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 5,
-        "minDropProgress": 10,
-        "ubCoolness": 1,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -221,9 +221,9 @@
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
-        "usPrice": 15,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "usPrice": 13,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -250,9 +250,9 @@
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
-        "usPrice": 10,
-        "minDropProgress": 20,
-        "ubCoolness": 2,
+        "usPrice": 9,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -277,11 +277,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 10,
-        "minDropProgress": 20,
-        "ubCoolness": 2,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -309,8 +309,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 45,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -335,11 +335,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 45,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 30,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 20,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -367,8 +367,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 135,
-        "minDropProgress": 50,
-        "ubCoolness": 5,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 40,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -393,11 +393,11 @@
         },
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 30,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 20,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 15,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -425,8 +425,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 90,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 35,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -454,8 +454,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 10,
-        "minDropProgress": 10,
-        "ubCoolness": 1,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 15,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -478,13 +478,13 @@
                 "path": "bigitems/p1item17.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 2,
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 15,
-        "minDropProgress": 10,
-        "ubCoolness": 1,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 15,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -512,8 +512,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 30,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 25,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -536,13 +536,13 @@
                 "path": "bigitems/p1item18.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 2,
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 45,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 25,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -570,8 +570,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 20,
-        "minDropProgress": 20,
-        "ubCoolness": 2,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 20,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -594,13 +594,13 @@
                 "path": "bigitems/p1item19.sti"
             }
         },
-        "ubWeight": 3,
+        "ubWeight": 2,
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 30,
-        "minDropProgress": 20,
-        "ubCoolness": 2,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 20,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -625,15 +625,13 @@
         },
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 150,
-        "minDropProgress": 50,
-        "ubCoolness": 5,
-        "standardReplacement": "CLIP556_30_AP",
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 40,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 10
@@ -656,15 +654,13 @@
         },
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 100,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
-        "standardReplacement": "CLIP556_30_HP",
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 35,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 11
@@ -687,11 +683,11 @@
         },
         "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 150,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 45,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -716,11 +712,11 @@
         },
         "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 100,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 35,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -745,15 +741,13 @@
         },
         "ubWeight": 3,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 60,
-        "minDropProgress": 60,
-        "ubCoolness": 6,
-        "standardReplacement": "CLIP762N_5_AP",
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 50,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 23
@@ -774,17 +768,15 @@
                 "path": "bigitems/p1item29.sti"
             }
         },
-        "ubWeight": 8,
+        "ubWeight": 9,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 180,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
-        "standardReplacement": "CLIP762N_20_AP",
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 50,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 30
@@ -807,15 +799,13 @@
         },
         "ubWeight": 3,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 40,
-        "minDropProgress": 50,
-        "ubCoolness": 5,
-        "standardReplacement": "CLIP762N_5_HP",
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 45,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 24
@@ -836,17 +826,15 @@
                 "path": "bigitems/p1item30.sti"
             }
         },
-        "ubWeight": 8,
+        "ubWeight": 9,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 120,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
-        "standardReplacement": "CLIP762N_20_HP",
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 45,
         "bMetal": true,
         "bSinks": true,
-        "bBigGunList": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 31
@@ -869,11 +857,11 @@
         },
         "ubWeight": 1,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 30,
-        "minDropProgress": 70,
-        "ubCoolness": 7,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 40,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 50,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -896,13 +884,13 @@
                 "path": "bigitems/p1item27.sti"
             }
         },
-        "ubWeight": 8,
+        "ubWeight": 7,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 120,
-        "minDropProgress": 60,
-        "ubCoolness": 6,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 75,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -927,11 +915,11 @@
         },
         "ubWeight": 1,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 20,
-        "minDropProgress": 60,
-        "ubCoolness": 6,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 25,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 25,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -954,13 +942,13 @@
                 "path": "bigitems/p1item28.sti"
             }
         },
-        "ubWeight": 8,
+        "ubWeight": 7,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 80,
-        "minDropProgress": 50,
-        "ubCoolness": 5,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 100,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -988,8 +976,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 700,
-        "minDropProgress": 80,
-        "ubCoolness": 8,
+        "enemyDropUnlockAtProgress": 65,
+        "shopStockUnlockAtProgress": 65,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1012,13 +1000,13 @@
                 "path": "bigitems/p1item20.sti"
             }
         },
-        "ubWeight": 9,
+        "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 750,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 40,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1041,13 +1029,13 @@
                 "path": "bigitems/p1item21.sti"
             }
         },
-        "ubWeight": 9,
+        "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 500,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 600,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1057,10 +1045,10 @@
     },
     {
         "itemIndex": 107,
-        "internalName": "CLIP12G_7",
+        "internalName": "CLIP12G_7_FLECHETTE",
         "calibre": "AMMO12G",
         "capacity": 7,
-        "ammoType": "AMMO_REGULAR",
+        "ammoType": "AMMO_FLECHETTE",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp2items.sti",
@@ -1072,11 +1060,11 @@
         },
         "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 20,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 60,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 25,
         "bMetal": true,
         "bSinks": true,
         "dontUseAsDefaultMagazine": true,
@@ -1102,11 +1090,11 @@
         },
         "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 20,
-        "minDropProgress": 30,
-        "ubCoolness": 3,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 15,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1116,10 +1104,10 @@
     },
     {
         "itemIndex": 109,
-        "internalName": "CLIPCAWS_10_SAP",
+        "internalName": "CLIPCAWS_10_FLECHETTE",
         "calibre": "AMMOCAWS",
         "capacity": 10,
-        "ammoType": "AMMO_SUPER_AP",
+        "ammoType": "AMMO_FLECHETTE",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -1131,11 +1119,11 @@
         },
         "ubWeight": 10,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 300,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 500,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 70,
         "bMetal": true,
         "bSinks": true,
         "dontUseAsDefaultMagazine": true,
@@ -1146,7 +1134,7 @@
     },
     {
         "itemIndex": 110,
-        "internalName": "CLIPCAWS_10_FLECH",
+        "internalName": "CLIPCAWS_10_BUCKSHOT",
         "calibre": "AMMOCAWS",
         "capacity": 10,
         "ammoType": "AMMO_BUCKSHOT",
@@ -1161,11 +1149,11 @@
         },
         "ubWeight": 10,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 300,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1193,8 +1181,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 500,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1222,8 +1210,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 500,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1251,8 +1239,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 500,
-        "minDropProgress": 90,
-        "ubCoolness": 9,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1277,11 +1265,11 @@
         },
         "ubWeight": 1,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 10,
-        "minDropProgress": 40,
-        "ubCoolness": 4,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1309,8 +1297,8 @@
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "bMetal": true,
         "bSinks": true,
         "bNotBuyable": true,
@@ -1337,8 +1325,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1362,8 +1350,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1387,8 +1375,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1412,8 +1400,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1437,8 +1425,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1462,8 +1450,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1487,8 +1475,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1512,8 +1500,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1537,8 +1525,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1562,8 +1550,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1587,8 +1575,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1612,8 +1600,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1637,8 +1625,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1662,8 +1650,8 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
@@ -1687,11 +1675,2501 @@
         "ubWeight": 0,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "minDropProgress": 0,
-        "ubCoolness": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 1
         }
+    },
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// NEW AMMUNITION INDEX ALLOCATION
+
+	// 351–1000: Reserved index range, currently locked.
+
+	// 3001–4000: New index range reserved exclusively for additional ammunition.
+	
+
+	
+	
+	
+	{
+        "itemIndex": 3001,
+        "internalName": "CLIP38_6_SUPER_AP",
+        "calibre": "AMMO38",
+        "capacity": 6,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 301
+            },
+            "big": {
+                "path": "bigitems/new_item3001.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 17,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 301
+        }
+    },
+	{
+        "itemIndex": 3002,
+        "internalName": "CLIP9_15_SUPER_AP",
+        "calibre": "AMMO9",
+        "capacity": 15,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 302
+            },
+            "big": {
+                "path": "bigitems/new_item3002.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 60,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 10,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 302
+        }
+    },
+    {
+        "itemIndex": 3003,
+        "internalName": "CLIP9_30_SUPER_AP",
+        "calibre": "AMMO9",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 303
+            },
+            "big": {
+                "path": "bigitems/new_item3003.png"
+            }
+        },
+        "ubWeight": 4,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 120,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 303
+        }
+    },
+		{
+        "itemIndex": 3004,
+        "internalName": "CLIP57_20_HP",
+        "calibre": "AMMO57",
+        "capacity": 20,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 304
+            },
+            "big": {
+                "path": "bigitems/new_item3004.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 240,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
+		"bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 304
+        }
+    },
+	{
+        "itemIndex": 3005,
+        "internalName": "CLIP57_20_AP",
+        "calibre": "AMMO57",
+        "capacity": 20,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 305
+            },
+            "big": {
+                "path": "bigitems/new_item3005.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 15,
+		"bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 305
+        }
+    },
+	{
+        "itemIndex": 3006,
+        "internalName": "CLIP57_20_SUPER_AP",
+        "calibre": "AMMO57",
+        "capacity": 20,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 306
+            },
+            "big": {
+                "path": "bigitems/new_item3006.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 360,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 20,
+		"bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 306
+        }
+    },
+	{
+        "itemIndex": 3007,
+        "internalName": "CLIP57_50_SUPER_AP",
+        "calibre": "AMMO57",
+        "capacity": 50,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 307
+            },
+            "big": {
+                "path": "bigitems/new_item3007.png"
+            }
+        },
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 900,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 307
+        }
+    },
+	{
+        "itemIndex": 3008,
+        "internalName": "CLIP357_6_SUPER_AP",
+        "calibre": "AMMO357",
+        "capacity": 6,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 308
+            },
+            "big": {
+                "path": "bigitems/new_item3008.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 40,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 308
+        }
+    },
+    {
+        "itemIndex": 3009,
+        "internalName": "CLIP357_9_SUPER_AP",
+        "calibre": "AMMO357",
+        "capacity": 9,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 309
+            },
+            "big": {
+                "path": "bigitems/new_item3009.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 60,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 309
+        }
+    },
+	{
+        "itemIndex": 3010,
+        "internalName": "CLIP44_6",
+        "calibre": "AMMO44",
+        "capacity": 6,
+        "ammoType": "AMMO_REGULAR",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 310
+            },
+            "big": {
+                "path": "bigitems/new_item3010.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 11,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 15,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 310
+        }
+    },
+	{
+        "itemIndex": 3011,
+        "internalName": "CLIP44_6_HP",
+        "calibre": "AMMO44",
+        "capacity": 6,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 311
+            },
+            "big": {
+                "path": "bigitems/new_item3011.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 21,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 20,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 311
+        }
+    },
+	{
+        "itemIndex": 3012,
+        "internalName": "CLIP44_6_AP",
+        "calibre": "AMMO44",
+        "capacity": 6,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 312
+            },
+            "big": {
+                "path": "bigitems/new_item3012.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 31,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 312
+        }
+    },
+	{
+        "itemIndex": 3013,
+        "internalName": "CLIP44_6_SUPER_AP",
+        "calibre": "AMMO44",
+        "capacity": 6,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 313
+            },
+            "big": {
+                "path": "bigitems/new_item3013.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 41,
+        "enemyDropUnlockAtProgress": 15,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 313
+        }
+    },
+	{
+        "itemIndex": 3014,
+        "internalName": "CLIP44_8",
+        "calibre": "AMMO44",
+        "capacity": 8,
+        "ammoType": "AMMO_REGULAR",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 314
+            },
+            "big": {
+                "path": "bigitems/new_item3014.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 14,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 314
+        }
+    },
+	{
+        "itemIndex": 3015,
+        "internalName": "CLIP44_8_HP",
+        "calibre": "AMMO44",
+        "capacity": 8,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 315
+            },
+            "big": {
+                "path": "bigitems/new_item3015.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 28,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 315
+        }
+    },
+	{
+        "itemIndex": 3016,
+        "internalName": "CLIP44_8_AP",
+        "calibre": "AMMO44",
+        "capacity": 8,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 316
+            },
+            "big": {
+                "path": "bigitems/new_item3016.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 42,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 316
+        }
+    },
+	{
+        "itemIndex": 3017,
+        "internalName": "CLIP44_8_SUPER_AP",
+        "calibre": "AMMO44",
+        "capacity": 8,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 317
+            },
+            "big": {
+                "path": "bigitems/new_item3017.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 56,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 317
+        }
+    },
+	{
+        "itemIndex": 3018,
+        "internalName": "CLIP50AE_7_HP",
+        "calibre": "AMMO50AE",
+        "capacity": 7,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 318
+            },
+            "big": {
+                "path": "bigitems/new_item3018.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 36,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 318
+        }
+    },
+	{
+        "itemIndex": 3019,
+        "internalName": "CLIP50AE_7_AP",
+        "calibre": "AMMO50AE",
+        "capacity": 7,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 319
+            },
+            "big": {
+                "path": "bigitems/new_item3019.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 53,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 319
+        }
+    },
+	{
+        "itemIndex": 3020,
+        "internalName": "CLIP50AE_7_SUPER_AP",
+        "calibre": "AMMO50AE",
+        "capacity": 7,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 320
+            },
+            "big": {
+                "path": "bigitems/new_item3020.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 70,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 320
+        }
+    },
+	{
+        "itemIndex": 3021,
+        "internalName": "CLIP45_7_SUPER_AP",
+        "calibre": "AMMO45",
+        "capacity": 7,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 321
+            },
+            "big": {
+                "path": "bigitems/new_item3021.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 40,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 321
+        }
+    },
+    {
+        "itemIndex": 3022,
+        "internalName": "CLIP45_30_SUPER_AP",
+        "calibre": "AMMO45",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 322
+            },
+            "big": {
+                "path": "bigitems/new_item3022.png"
+            }
+        },
+        "ubWeight": 10,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 8,
+        "ubSmallPerPocket": 4,
+        "usPrice": 135,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 45,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 322
+        }
+    },
+	{
+        "itemIndex": 3023,
+        "internalName": "CLIP9_50_HP",
+        "calibre": "AMMO9",
+        "capacity": 50,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 323
+            },
+            "big": {
+                "path": "bigitems/new_item3023.png"
+            }
+        },
+        "ubWeight": 7,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 100,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 323
+        }
+    },
+	{
+        "itemIndex": 3024,
+        "internalName": "CLIP9_50_AP",
+        "calibre": "AMMO9",
+        "capacity": 50,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 324
+            },
+            "big": {
+                "path": "bigitems/new_item3024.png"
+            }
+        },
+        "ubWeight": 7,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 324
+        }
+    },
+	{
+        "itemIndex": 3025,
+        "internalName": "CLIP9_50_SUPER_AP",
+        "calibre": "AMMO9",
+        "capacity": 50,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 325
+            },
+            "big": {
+                "path": "bigitems/new_item3025.png"
+            }
+        },
+        "ubWeight": 7,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 325
+        }
+    },
+	{
+        "itemIndex": 3026,
+        "internalName": "CLIP46_20_HP",
+        "calibre": "AMMO46",
+        "capacity": 20,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 326
+            },
+            "big": {
+                "path": "bigitems/new_item3026.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 326
+        }
+    },
+	{
+        "itemIndex": 3027,
+        "internalName": "CLIP46_20_AP",
+        "calibre": "AMMO46",
+        "capacity": 20,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 327
+            },
+            "big": {
+                "path": "bigitems/new_item3027.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 450,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 327
+        }
+    },
+	{
+        "itemIndex": 3028,
+        "internalName": "CLIP46_20_SUPER_AP",
+        "calibre": "AMMO46",
+        "capacity": 20,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 328
+            },
+            "big": {
+                "path": "bigitems/new_item3028.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 600,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 328
+        }
+    },
+	{
+        "itemIndex": 3029,
+        "internalName": "CLIP762_25_30_HP",
+        "calibre": "AMMO762_25",
+        "capacity": 30,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 329
+            },
+            "big": {
+                "path": "bigitems/new_item3029.png"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 30,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 329
+        }
+    },
+	{
+        "itemIndex": 3030,
+        "internalName": "CLIP762_25_30_AP",
+        "calibre": "AMMO762_25",
+        "capacity": 30,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 330
+            },
+            "big": {
+                "path": "bigitems/new_item3030.png"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 60,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 330
+        }
+    },
+	{
+        "itemIndex": 3031,
+        "internalName": "CLIP762_25_30_SUPER_AP",
+        "calibre": "AMMO762_25",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 331
+            },
+            "big": {
+                "path": "bigitems/new_item3031.png"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 90,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 331
+        }
+    },
+	{
+        "itemIndex": 3032,
+        "internalName": "CLIP12G_3_BUCKSHOT",
+        "calibre": "AMMO12G",
+        "capacity": 3,
+        "ammoType": "AMMO_BUCKSHOT",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 332
+            },
+            "big": {
+                "path": "bigitems/new_item3032.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 15,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 5,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 332
+        }
+    },
+	{
+        "itemIndex": 3033,
+        "internalName": "CLIP12G_3_FLECHETTE",
+        "calibre": "AMMO12G",
+        "capacity": 3,
+        "ammoType": "AMMO_FLECHETTE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 333
+            },
+            "big": {
+                "path": "bigitems/new_item3033.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 45,
+        "enemyDropUnlockAtProgress": 5,
+        "shopStockUnlockAtProgress": 10,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 333
+        }
+    },
+	{
+        "itemIndex": 3034,
+        "internalName": "CLIP12G_12_BUCKSHOT",
+        "calibre": "AMMO12G",
+        "capacity": 12,
+        "ammoType": "AMMO_BUCKSHOT",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 334
+            },
+            "big": {
+                "path": "bigitems/new_item3034.png"
+            }
+        },
+        "ubWeight": 10,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 60,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 10,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 334
+        }
+    },
+	{
+        "itemIndex": 3035,
+        "internalName": "CLIP12G_12_FLECHETTE",
+        "calibre": "AMMO12G",
+        "capacity": 12,
+        "ammoType": "AMMO_FLECHETTE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 335
+            },
+            "big": {
+                "path": "bigitems/new_item3035.png"
+            }
+        },
+        "ubWeight": 10,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 180,
+        "enemyDropUnlockAtProgress": 10,
+        "shopStockUnlockAtProgress": 20,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 335
+        }
+    },
+	{
+        "itemIndex": 3036,
+        "internalName": "CLIP12G_20_BUCKSHOT",
+        "calibre": "AMMO12G",
+        "capacity": 20,
+        "ammoType": "AMMO_BUCKSHOT",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 336
+            },
+            "big": {
+                "path": "bigitems/new_item3036.png"
+            }
+        },
+        "ubWeight": 16,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 100,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 336
+        }
+    },
+	{
+        "itemIndex": 3037,
+        "internalName": "CLIP12G_20_FLECHETTE",
+        "calibre": "AMMO12G",
+        "capacity": 20,
+        "ammoType": "AMMO_FLECHETTE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 337
+            },
+            "big": {
+                "path": "bigitems/new_item3037.png"
+            }
+        },
+        "ubWeight": 16,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 337
+        }
+    },
+	{
+        "itemIndex": 3038,
+        "internalName": "CLIP12G_30_BUCKSHOT",
+        "calibre": "AMMO12G",
+        "capacity": 30,
+        "ammoType": "AMMO_BUCKSHOT",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 338
+            },
+            "big": {
+                "path": "bigitems/new_item3038.png"
+            }
+        },
+        "ubWeight": 24,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 338
+        }
+    },
+	{
+        "itemIndex": 3039,
+        "internalName": "CLIP12G_30_FLECHETTE",
+        "calibre": "AMMO12G",
+        "capacity": 30,
+        "ammoType": "AMMO_FLECHETTE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 339
+            },
+            "big": {
+                "path": "bigitems/new_item3039.png"
+            }
+        },
+        "ubWeight": 24,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 450,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 339
+        }
+    },
+	{
+        "itemIndex": 3040,
+        "internalName": "CLIP545_30_SUPER_AP",
+        "calibre": "AMMO545",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 340
+            },
+            "big": {
+                "path": "bigitems/new_item3040.png"
+            }
+        },
+        "ubWeight": 6,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 45,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 340
+        }
+    },
+	{
+        "itemIndex": 3041,
+        "internalName": "CLIP556_30_SUPER_AP",
+        "calibre": "AMMO556",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 341
+            },
+            "big": {
+                "path": "bigitems/new_item3041.png"
+            }
+        },
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 341
+        }
+    },
+	{
+        "itemIndex": 3042,
+        "internalName": "CLIP762W_30_SUPER_AP",
+        "calibre": "AMMO762W",
+        "capacity": 30,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 342
+            },
+            "big": {
+                "path": "bigitems/new_item3042.png"
+            }
+        },
+        "ubWeight": 9,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 55,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 342
+        }
+    },
+	{
+        "itemIndex": 3043,
+        "internalName": "CLIP939_20_HP",
+        "calibre": "AMMO939",
+        "capacity": 20,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 343
+            },
+            "big": {
+                "path": "bigitems/new_item3043.png"
+            }
+        },
+        "ubWeight": 4,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 343
+        }
+    },
+	{
+        "itemIndex": 3044,
+        "internalName": "CLIP939_20_AP",
+        "calibre": "AMMO939",
+        "capacity": 20,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 344
+            },
+            "big": {
+                "path": "bigitems/new_item3044.png"
+            }
+        },
+        "ubWeight": 4,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 400,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 55,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 344
+        }
+    },
+	{
+        "itemIndex": 3045,
+        "internalName": "CLIP939_20_SUPER_AP",
+        "calibre": "AMMO939",
+        "capacity": 20,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 345
+            },
+            "big": {
+                "path": "bigitems/new_item3045.png"
+            }
+        },
+        "ubWeight": 4,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 500,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 60,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 345
+        }
+    },
+	{
+        "itemIndex": 3046,
+        "internalName": "CLIP762W_10_SUPER_AP",
+        "calibre": "AMMO762W",
+        "capacity": 10,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 346
+            },
+            "big": {
+                "path": "bigitems/new_item3046.png"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 80,
+        "enemyDropUnlockAtProgress": 45,
+        "shopStockUnlockAtProgress": 55,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 346
+        }
+    },
+	{
+        "itemIndex": 3047,
+        "internalName": "CLIP762N_5_SUPER_AP",
+        "calibre": "AMMO762N",
+        "capacity": 5,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 347
+            },
+            "big": {
+                "path": "bigitems/new_item3047.png"
+            }
+        },
+        "ubWeight": 1,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 55,
+        "enemyDropUnlockAtProgress": 25,
+        "shopStockUnlockAtProgress": 70,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 347
+        }
+    },
+	{
+        "itemIndex": 3048,
+        "internalName": "CLIP762N_20_SUPER_AP",
+        "calibre": "AMMO762N",
+        "capacity": 20,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 348
+            },
+            "big": {
+                "path": "bigitems/new_item3048.png"
+            }
+        },
+        "ubWeight": 7,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 80,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 348
+        }
+    },
+	{
+        "itemIndex": 3049,
+        "internalName": "CLIP762N_100_HP",
+        "calibre": "AMMO762N",
+        "capacity": 100,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 349
+            },
+            "big": {
+                "path": "bigitems/new_item3049.png"
+            }
+        },
+        "ubWeight": 33,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 500,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 349
+        }
+    },
+	{
+        "itemIndex": 3050,
+        "internalName": "CLIP762N_100_AP",
+        "calibre": "AMMO762N",
+        "capacity": 100,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 350
+            },
+            "big": {
+                "path": "bigitems/new_item3050.png"
+            }
+        },
+        "ubWeight": 33,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 95,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 350
+        }
+    },
+	{
+        "itemIndex": 3051,
+        "internalName": "CLIP762N_100_SUPER_AP",
+        "calibre": "AMMO762N",
+        "capacity": 100,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 351
+            },
+            "big": {
+                "path": "bigitems/new_item3051.png"
+            }
+        },
+        "ubWeight": 33,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 1000,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 351
+        }
+    },
+	{
+        "itemIndex": 3052,
+        "internalName": "CLIP545_45_HP",
+        "calibre": "AMMO545",
+        "capacity": 45,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 352
+            },
+            "big": {
+                "path": "bigitems/new_item3052.sti"
+            }
+        },
+        "ubWeight": 9,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 352
+        }
+    },
+	{
+        "itemIndex": 3053,
+        "internalName": "CLIP545_45_AP",
+        "calibre": "AMMO545",
+        "capacity": 45,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 353
+            },
+            "big": {
+                "path": "bigitems/new_item3053.sti"
+            }
+        },
+        "ubWeight": 9,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 225,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 85,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 353
+        }
+    },
+	{
+        "itemIndex": 3054,
+        "internalName": "CLIP545_45_SUPER_AP",
+        "calibre": "AMMO545",
+        "capacity": 45,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 354
+            },
+            "big": {
+                "path": "bigitems/new_item3054.sti"
+            }
+        },
+        "ubWeight": 9,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 354
+        }
+    },
+	{
+        "itemIndex": 3055,
+        "internalName": "CLIP762W_75_HP",
+        "calibre": "AMMO762W",
+        "capacity": 75,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 355
+            },
+            "big": {
+                "path": "bigitems/new_item3055.sti"
+            }
+        },
+        "ubWeight": 30,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 400,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 355
+        }
+    },
+	{
+        "itemIndex": 3056,
+        "internalName": "CLIP762W_75_AP",
+        "calibre": "AMMO762W",
+        "capacity": 75,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 356
+            },
+            "big": {
+                "path": "bigitems/new_item3056.sti"
+            }
+        },
+        "ubWeight": 30,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 600,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 85,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 356
+        }
+    },
+	{
+        "itemIndex": 3057,
+        "internalName": "CLIP762W_75_SUPER_AP",
+        "calibre": "AMMO762W",
+        "capacity": 75,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 357
+            },
+            "big": {
+                "path": "bigitems/new_item3057.sti"
+            }
+        },
+        "ubWeight": 30,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 800,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 357
+        }
+    },
+	{
+        "itemIndex": 3058,
+        "internalName": "CLIP556_100_HP",
+        "calibre": "AMMO556",
+        "capacity": 100,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 358
+            },
+            "big": {
+                "path": "bigitems/new_item3058.sti"
+            }
+        },
+        "ubWeight": 22,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 350,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 358
+        }
+    },	
+	{
+        "itemIndex": 3059,
+        "internalName": "CLIP556_100_AP",
+        "calibre": "AMMO556",
+        "capacity": 100,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 359
+            },
+            "big": {
+                "path": "bigitems/new_item3059.sti"
+            }
+        },
+        "ubWeight": 22,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 500,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 75,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 359
+        }
+    },	
+	{
+        "itemIndex": 3060,
+        "internalName": "CLIP556_100_SUPER_AP",
+        "calibre": "AMMO556",
+        "capacity": 100,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 360
+            },
+            "big": {
+                "path": "bigitems/new_item3060.sti"
+            }
+        },
+        "ubWeight": 22,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 80,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 360
+        }
+    },	
+	{
+        "itemIndex": 3061,
+        "internalName": "CLIP762_54_10_HP",
+        "calibre": "AMMO762_54",
+        "capacity": 10,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 361
+            },
+            "big": {
+                "path": "bigitems/new_item3061.sti"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 90,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 361
+        }
+    },
+	{
+        "itemIndex": 3062,
+        "internalName": "CLIP762_54_10_AP",
+        "calibre": "AMMO762_54",
+        "capacity": 10,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 362
+            },
+            "big": {
+                "path": "bigitems/new_item3062.sti"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 120,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 70,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 362
+        }
+    },
+	{
+        "itemIndex": 3063,
+        "internalName": "CLIP762_54_10_SUPER_AP",
+        "calibre": "AMMO762_54",
+        "capacity": 10,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 363
+            },
+            "big": {
+                "path": "bigitems/new_item3063.sti"
+            }
+        },
+        "ubWeight": 3,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 80,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 363
+        }
+    },
+	{
+        "itemIndex": 3064,
+        "internalName": "CLIP762_54_100_HP",
+        "calibre": "AMMO762_54",
+        "capacity": 100,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 364
+            },
+            "big": {
+                "path": "bigitems/new_item3064.sti"
+            }
+        },
+        "ubWeight": 31,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 600,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 364
+        }
+    },
+	{
+        "itemIndex": 3065,
+        "internalName": "CLIP762_54_100_AP",
+        "calibre": "AMMO762_54",
+        "capacity": 100,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 365
+            },
+            "big": {
+                "path": "bigitems/new_item3065.sti"
+            }
+        },
+        "ubWeight": 31,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 900,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 95,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 365
+        }
+    },
+	{
+        "itemIndex": 3066,
+        "internalName": "CLIP762_54_100_SUPER_AP",
+        "calibre": "AMMO762_54",
+        "capacity": 100,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 366
+            },
+            "big": {
+                "path": "bigitems/new_item3066.sti"
+            }
+        },
+        "ubWeight": 31,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 1200,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 366
+        }
+    },
+	{
+        "itemIndex": 3067,
+        "internalName": "CLIP127_99_10_HP",
+        "calibre": "AMMO127_99",
+        "capacity": 10,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 367
+            },
+            "big": {
+                "path": "bigitems/new_item3067.sti"
+            }
+        },
+        "ubWeight": 19,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 600,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 367
+        }
+    },
+	{
+        "itemIndex": 3068,
+        "internalName": "CLIP127_99_10_AP",
+        "calibre": "AMMO127_99",
+        "capacity": 10,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 368
+            },
+            "big": {
+                "path": "bigitems/new_item3068.sti"
+            }
+        },
+        "ubWeight": 19,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 700,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 95,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 368
+        }
+    },
+	{
+        "itemIndex": 3069,
+        "internalName": "CLIP127_99_10_SUPER_AP",
+        "calibre": "AMMO127_99",
+        "capacity": 10,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 369
+            },
+            "big": {
+                "path": "bigitems/new_item3069.sti"
+            }
+        },
+        "ubWeight": 19,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 800,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 369
+        }
+    },
+	{
+        "itemIndex": 3070,
+        "internalName": "CLIP127_108_5_EXPL",
+        "calibre": "AMMO127_108",
+        "capacity": 5,
+        "ammoType": "AMMO_EXPL",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 370
+            },
+            "big": {
+                "path": "bigitems/new_item3070.sti"
+            }
+        },
+        "ubWeight": 10,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 1000,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 370
+        }
+    },
+	{
+        "itemIndex": 3071,
+        "internalName": "CLIP939_10_HP",
+        "calibre": "AMMO939",
+        "capacity": 10,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 371
+            },
+            "big": {
+                "path": "bigitems/new_item3071.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 371
+        }
+    },
+	{
+        "itemIndex": 3072,
+        "internalName": "CLIP939_10_AP",
+        "calibre": "AMMO939",
+        "capacity": 10,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 372
+            },
+            "big": {
+                "path": "bigitems/new_item3072.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 180,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 55,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 372
+        }
+    },
+	{
+        "itemIndex": 3073,
+        "internalName": "CLIP939_10_SUPER_AP",
+        "calibre": "AMMO939",
+        "capacity": 10,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 373
+            },
+            "big": {
+                "path": "bigitems/new_item3073.png"
+            }
+        },
+        "ubWeight": 2,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 210,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 60,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 373
+        }
+    },
+	{
+        "itemIndex": 3074,
+        "internalName": "CLIP762N_1000_HP",
+        "calibre": "AMMO762N",
+        "capacity": 1000,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 374
+            },
+            "big": {
+                "path": "bigitems/new_item3074.png"
+            }
+        },
+        "ubWeight": 330,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 5000,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 374
+        }
+    },
+	{
+        "itemIndex": 3075,
+        "internalName": "CLIP762N_1000_AP",
+        "calibre": "AMMO762N",
+        "capacity": 1000,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 375
+            },
+            "big": {
+                "path": "bigitems/new_item3075.png"
+            }
+        },
+        "ubWeight": 330,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 7500,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 375
+        }
+    },
+	{
+        "itemIndex": 3076,
+        "internalName": "CLIP762N_1000_SUPER_AP",
+        "calibre": "AMMO762N",
+        "capacity": 1000,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 376
+            },
+            "big": {
+                "path": "bigitems/new_item3076.png"
+            }
+        },
+        "ubWeight": 330,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 10000,
+        "enemyDropUnlockAtProgress": 100,
+        "shopStockUnlockAtProgress": 100,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 376
+        }
+    },
+	{
+        "itemIndex": 3077,
+        "internalName": "CLIP45_50_HP",
+        "calibre": "AMMO45",
+        "capacity": 50,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 377
+            },
+            "big": {
+                "path": "bigitems/new_item3077.png"
+            }
+        },
+        "ubWeight": 14,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 150,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 377
+        }
+    },
+	{
+        "itemIndex": 3078,
+        "internalName": "CLIP45_50_AP",
+        "calibre": "AMMO45",
+        "capacity": 50,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 378
+            },
+            "big": {
+                "path": "bigitems/new_item3078.png"
+            }
+        },
+        "ubWeight": 14,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 378
+        }
+    },
+	{
+        "itemIndex": 3079,
+        "internalName": "CLIP45_50_SUPER_AP",
+        "calibre": "AMMO45",
+        "capacity": 50,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 379
+            },
+            "big": {
+                "path": "bigitems/new_item3079.png"
+            }
+        },
+        "ubWeight": 14,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 250,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 40,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 379
+        }
+    },
+	{
+        "itemIndex": 3080,
+        "internalName": "CLIP9_100_HP",
+        "calibre": "AMMO9",
+        "capacity": 100,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 380
+            },
+            "big": {
+                "path": "bigitems/new_item3080.png"
+            }
+        },
+        "ubWeight": 13,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 200,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 25,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 380
+        }
+    },
+	{
+        "itemIndex": 3081,
+        "internalName": "CLIP9_100_AP",
+        "calibre": "AMMO9",
+        "capacity": 100,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 381
+            },
+            "big": {
+                "path": "bigitems/new_item3081.png"
+            }
+        },
+        "ubWeight": 13,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 30,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 381
+        }
+    },
+	{
+        "itemIndex": 3082,
+        "internalName": "CLIP9_100_SUPER_AP",
+        "calibre": "AMMO9",
+        "capacity": 100,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 382
+            },
+            "big": {
+                "path": "bigitems/new_item3082.png"
+            }
+        },
+        "ubWeight": 13,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 400,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 35,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 382
+        }
+    },
+	{
+        "itemIndex": 3083,
+        "internalName": "CLIP545_75_HP",
+        "calibre": "AMMO545",
+        "capacity": 75,
+        "ammoType": "AMMO_HP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 383
+            },
+            "big": {
+                "path": "bigitems/new_item3083.png"
+            }
+        },
+        "ubWeight": 20,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 300,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 40,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 383
+        }
+    },
+	{
+        "itemIndex": 3084,
+        "internalName": "CLIP545_75_AP",
+        "calibre": "AMMO545",
+        "capacity": 75,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 384
+            },
+            "big": {
+                "path": "bigitems/new_item3084.png"
+            }
+        },
+        "ubWeight": 20,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 400,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 45,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 384
+        }
+    },
+	{
+        "itemIndex": 3085,
+        "internalName": "CLIP545_75_SUPER_AP",
+        "calibre": "AMMO545",
+        "capacity": 75,
+        "ammoType": "AMMO_SUPER_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 385
+            },
+            "big": {
+                "path": "bigitems/new_item3085.png"
+            }
+        },
+        "ubWeight": 20,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 500,
+        "enemyDropUnlockAtProgress": 35,
+        "shopStockUnlockAtProgress": 50,
+        "bMetal": true,
+        "bSinks": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 385
+        }
     }
+	
+	
+	
+	
+	
 ]

@@ -738,7 +738,7 @@ static void ExtractAndUpdateGunGUI(void)
 		i = Random( 1 + GCM->getWeapon( gpItem->usItem )->ubMagSize );
 	else
 		i = std::min(i, int(GCM->getWeapon(gpItem->usItem)->ubMagSize));
-	gpItem->ubGunShotsLeft = (UINT8)i;
+	gpItem->ubGunShotsLeft = (UINT16)i; // two bytes (docs/large-magazines-plan.md)
 	SetInputFieldStringWithNumericStrictValue( 2, i );
 	//Update the trap level
 	i = GetNumericStrictValueFromField( 3 );

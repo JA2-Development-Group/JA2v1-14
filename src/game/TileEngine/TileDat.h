@@ -5,6 +5,22 @@
 #include <string_theory/string>
 
 
+// Ground pictures of items per tile type: frames of smguns.sti,
+// smp1items.sti, smp2items.sti, smp3items.sti the game can use (more frames
+// in a file are ignored, fewer are padded). docs/item-graphic-frame-limits-plan.md
+constexpr UINT16 GUN_TILES    = 2000;
+constexpr UINT16 P1ITEM_TILES = 2000;
+constexpr UINT16 P2ITEM_TILES = 1000;
+constexpr UINT16 P3ITEM_TILES = 1000;
+// The item tile types for new items, docs/tilesets-json-and-item-tile-types-plan.md
+// stage 2 (T6): sm_new_guns.sti, sm_new_items.sti, smp4items.sti ... smp6items.sti
+constexpr UINT16 NEW_GUN_TILES  = 2000;
+constexpr UINT16 NEW_ITEM_TILES = 2000;
+constexpr UINT16 P4ITEM_TILES   = 1000;
+constexpr UINT16 P5ITEM_TILES   = 1000;
+constexpr UINT16 P6ITEM_TILES   = 1000;
+
+
 enum TileDefines
 {
 	FIRSTTEXTURE1 = 0,
@@ -2271,261 +2287,13 @@ enum TileDefines
 	SECONDREVEALEDHIGHROOFS11,
 
 	GUN1,
-	GUN2,
-	GUN3,
-	GUN4,
-	GUN5,
-	GUN6,
-	GUN7,
-	GUN8,
-	GUN9,
-	GUN10,
-	GUN11,
-	GUN12,
-	GUN13,
-	GUN14,
-	GUN15,
-	GUN16,
-	GUN17,
-	GUN18,
-	GUN19,
-	GUN20,
-	GUN21,
-	GUN22,
-	GUN23,
-	GUN24,
-	GUN25,
-	GUN26,
-	GUN27,
-	GUN28,
-	GUN29,
-	GUN30,
-	GUN31,
-	GUN32,
-	GUN33,
-	GUN34,
-	GUN35,
-	GUN36,
-	GUN37,
-	GUN38,
-	GUN39,
-	GUN40,
-	GUN41,
-	GUN42,
-	GUN43,
-	GUN44,
-	GUN45,
-	GUN46,
-	GUN47,
-	GUN48,
-	GUN49,
-	GUN50,
-	GUN51,
-	GUN52,
-	GUN53,
-	GUN54,
-	GUN55,
-	GUN56,
-	GUN57,
-	GUN58,
-	GUN59,
-	GUN60,
+	GUN_LAST = GUN1 + GUN_TILES - 1,
 
 	P1ITEM1,
-	P1ITEM2,
-	P1ITEM3,
-	P1ITEM4,
-	P1ITEM5,
-	P1ITEM6,
-	P1ITEM7,
-	P1ITEM8,
-	P1ITEM9,
-	P1ITEM10,
-	P1ITEM11,
-	P1ITEM12,
-	P1ITEM13,
-	P1ITEM14,
-	P1ITEM15,
-	P1ITEM16,
-	P1ITEM17,
-	P1ITEM18,
-	P1ITEM19,
-	P1ITEM20,
-	P1ITEM21,
-	P1ITEM22,
-	P1ITEM23,
-	P1ITEM24,
-	P1ITEM25,
-	P1ITEM26,
-	P1ITEM27,
-	P1ITEM28,
-	P1ITEM29,
-	P1ITEM30,
-	P1ITEM31,
-	P1ITEM32,
-	P1ITEM33,
-	P1ITEM34,
-	P1ITEM35,
-	P1ITEM36,
-	P1ITEM37,
-	P1ITEM38,
-	P1ITEM39,
-	P1ITEM40,
-	P1ITEM41,
-	P1ITEM42,
-	P1ITEM43,
-	P1ITEM44,
-	P1ITEM45,
-	P1ITEM46,
-	P1ITEM47,
-	P1ITEM48,
-	P1ITEM49,
-	P1ITEM50,
-	P1ITEM51,
-	P1ITEM52,
-	P1ITEM53,
-	P1ITEM54,
-	P1ITEM55,
-	P1ITEM56,
-	P1ITEM57,
-	P1ITEM58,
-	P1ITEM59,
-	P1ITEM60,
-	P1ITEM61,
-	P1ITEM62,
-	P1ITEM63,
-	P1ITEM64,
-	P1ITEM65,
-	P1ITEM66,
-	P1ITEM67,
-	P1ITEM68,
-	P1ITEM69,
-	P1ITEM70,
-	P1ITEM71,
-	P1ITEM72,
-	P1ITEM73,
-	P1ITEM74,
-	P1ITEM75,
-	P1ITEM76,
-	P1ITEM77,
-	P1ITEM78,
-	P1ITEM79,
-	P1ITEM80,
-	P1ITEM81,
-	P1ITEM82,
-	P1ITEM83,
-	P1ITEM84,
-	P1ITEM85,
-	P1ITEM86,
-	P1ITEM87,
-	P1ITEM88,
-	P1ITEM89,
-	P1ITEM90,
-	P1ITEM91,
-	P1ITEM92,
-	P1ITEM93,
-	P1ITEM94,
-	P1ITEM95,
-	P1ITEM96,
-	P1ITEM97,
-	P1ITEM98,
-	P1ITEM99,
-	P1ITEM100,
-	P1ITEM101,
-	P1ITEM102,
-	P1ITEM103,
-	P1ITEM104,
-	P1ITEM105,
-	P1ITEM106,
-	P1ITEM107,
-	P1ITEM108,
-	P1ITEM109,
-	P1ITEM110,
-	P1ITEM111,
-	P1ITEM112,
-	P1ITEM113,
-	P1ITEM114,
-	P1ITEM115,
-	P1ITEM116,
-	P1ITEM117,
-	P1ITEM118,
-	P1ITEM119,
-	P1ITEM120,
-	P1ITEM121,
-	P1ITEM122,
-	P1ITEM123,
-	P1ITEM124,
-	P1ITEM125,
-	P1ITEM126,
-	P1ITEM127,
-	P1ITEM128,
-	P1ITEM129,
-	P1ITEM130,
-	P1ITEM131,
-	P1ITEM132,
-	P1ITEM133,
-	P1ITEM134,
-	P1ITEM135,
-	P1ITEM136,
-	P1ITEM137,
-	P1ITEM138,
-	P1ITEM139,
-	P1ITEM140,
-	P1ITEM141,
-	P1ITEM142,
-	P1ITEM143,
-	P1ITEM144,
-	P1ITEM145,
-	P1ITEM146,
-	P1ITEM147,
-	P1ITEM148,
-	P1ITEM149,
+	P1ITEM_LAST = P1ITEM1 + P1ITEM_TILES - 1,
 
 	P2ITEM1,
-	P2ITEM2,
-	P2ITEM3,
-	P2ITEM4,
-	P2ITEM5,
-	P2ITEM6,
-	P2ITEM7,
-	P2ITEM8,
-	P2ITEM9,
-	P2ITEM10,
-	P2ITEM11,
-	P2ITEM12,
-	P2ITEM13,
-	P2ITEM14,
-	P2ITEM15,
-	P2ITEM16,
-	P2ITEM17,
-	P2ITEM18,
-	P2ITEM19,
-	P2ITEM20,
-	P2ITEM21,
-	P2ITEM22,
-	P2ITEM23,
-	P2ITEM24,
-	P2ITEM25,
-	P2ITEM26,
-	P2ITEM27,
-	P2ITEM28,
-	P2ITEM29,
-	P2ITEM30,
-	P2ITEM31,
-	P2ITEM32,
-	P2ITEM33,
-	P2ITEM34,
-	P2ITEM35,
-	P2ITEM36,
-	P2ITEM37,
-	P2ITEM38,
-	P2ITEM39,
-	P2ITEM40,
-	P2ITEM41,
-	P2ITEM42,
-	P2ITEM43,
-	P2ITEM44,
-	P2ITEM45,
+	P2ITEM_LAST = P2ITEM1 + P2ITEM_TILES - 1,
 
 	WINDOWSHATTER1,
 	WINDOWSHATTER2,
@@ -2549,21 +2317,7 @@ enum TileDefines
 	WINDOWSHATTER20,
 
 	P3ITEM1,
-	P3ITEM2,
-	P3ITEM3,
-	P3ITEM4,
-	P3ITEM5,
-	P3ITEM6,
-	P3ITEM7,
-	P3ITEM8,
-	P3ITEM9,
-	P3ITEM10,
-	P3ITEM11,
-	P3ITEM12,
-	P3ITEM13,
-	P3ITEM14,
-	P3ITEM15,
-	P3ITEM16,
+	P3ITEM_LAST = P3ITEM1 + P3ITEM_TILES - 1,
 
 	BODYEXPLOSION1,
 	BODYEXPLOSION2,
@@ -2914,6 +2668,23 @@ enum TileDefines
 	WIREFRAMES14,
 	WIREFRAMES15,
 
+	// docs/tilesets-json-and-item-tile-types-plan.md, stage 2 (T5): after every
+	// older tile, so no tile index moves
+	NEWGUN1,
+	NEWGUN_LAST = NEWGUN1 + NEW_GUN_TILES - 1,
+
+	NEWITEM1,
+	NEWITEM_LAST = NEWITEM1 + NEW_ITEM_TILES - 1,
+
+	P4ITEM1,
+	P4ITEM_LAST = P4ITEM1 + P4ITEM_TILES - 1,
+
+	P5ITEM1,
+	P5ITEM_LAST = P5ITEM1 + P5ITEM_TILES - 1,
+
+	P6ITEM1,
+	P6ITEM_LAST = P6ITEM1 + P6ITEM_TILES - 1,
+
 	NUMBEROFTILES
 };
 
@@ -3117,6 +2888,14 @@ enum TileTypeDefines
 
 	WIREFRAMES,
 
+	// Item tile types for new items, docs/tilesets-json-and-item-tile-types-plan.md stage 2
+	// (T5): at the end, as maps store tile type numbers
+	NEW_GUNS,
+	NEW_ITEMS,
+	P4ITEMS,
+	P5ITEMS,
+	P6ITEMS,
+
 	NUMBEROFTILETYPES
 };
 
@@ -3146,6 +2925,28 @@ enum TileTypeDefines
 #define LASTPOINTERS		(SELRING - 1)
 #define LASTUIELEM		(WIREFRAMES  - 1)		// Change this entry if adding new types to the end
 #define LASTTIELSETELEM		(GUNS - 1)
+
+// Tile types of items lying on the ground
+inline bool IsItemTileType(UINT32 const type)
+{
+	return (GUNS <= type && type <= P2ITEMS) || type == P3ITEMS || (NEW_GUNS <= type && type <= P6ITEMS);
+}
+
+// The item tile types of docs/tilesets-json-and-item-tile-types-plan.md, stage 2:
+// their file may be missing while no item uses them (T7)
+inline bool IsNewItemTileType(UINT32 const type)
+{
+	return NEW_GUNS <= type && type <= P6ITEMS;
+}
+
+// The 1-based tile subindex of an item's tileGraphic.subIndex: the new item tile
+// types count it from 0 like the inventory pictures (subImageIndex), so the same
+// number names the same picture in MD_NEW_GUNS.STI and SM_NEW_GUNS.STI; the older
+// types count it from 1 (docs/tilesets-json-and-item-tile-types-plan.md, T9)
+inline UINT32 ItemTileSubIndex(UINT32 const type, UINT16 const data_sub_index)
+{
+	return IsNewItemTileType(type) ? data_sub_index + 1u : data_sub_index;
+}
 
 
 // DEFINES FOR SPECIFIC SPECIAL TILE SLOTS

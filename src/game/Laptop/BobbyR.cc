@@ -123,7 +123,6 @@ static ST::string BobbySignText(int const sign)
 #define BOBBIES_3RD_SENTENCE_Y			BOBBIES_BOTTOMHINGE_Y + 40
 #define BOBBIES_3RD_SENTENCE_WIDTH		500
 
-#define BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME	(1 * 60 * 24) // minutes in 1 day
 
 
 #define BOBBYR_UNDERCONSTRUCTION_ANI_DELAY	150
@@ -454,8 +453,8 @@ static void InitBobbyRayNewInventory(void)
 	{
 		const auto itemIndex = item->getItemIndex();
 
-		//if Bobby Ray sells this, it can be sold, and it's allowed into this game (some depend on e.g. gun-nut option)
-		if( (GCM->getBobbyRayNewInventory()->getMaxItemAmount(item) != 0) && !(item->getFlags() & ITEM_NOT_BUYABLE) && ItemIsLegal(itemIndex) )
+		//if Bobby Ray sells this and it can be sold (every gun takes part: docs/gun-nut-only-plan.md)
+		if( (GCM->getBobbyRayNewInventory()->getMaxItemAmount(item) != 0) && !(item->getFlags() & ITEM_NOT_BUYABLE) )
 		{
 			LaptopSaveInfo.BobbyRayInventory[ usBobbyrIndex ].usItemIndex = itemIndex;
 			usBobbyrIndex++;
@@ -502,8 +501,8 @@ void DailyUpdateOfBobbyRaysNewInventory()
 		//if the item isn't already on order
 		if( LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnOrder == 0)
 		{
-			//if the qty on hand is half the desired amount or fewer
-			if( LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnHand <= (GCM->getBobbyRayNewInventory()->getMaxItemAmount(item) / 2 ) )
+			//if the qty on hand is low enough (game.json shop_orders)
+			if (ShopOrdersAtStock(GCM->getBobbyRayNewInventory()->getMaxItemAmount(item), LaptopSaveInfo.BobbyRayInventory[ i ].ubQtyOnHand))
 			{
 				// remember value of the "previously eligible" flag
 				auto fPrevElig = LaptopSaveInfo.BobbyRayInventory[ i ].fPreviouslyEligible;
@@ -574,7 +573,7 @@ static void OrderBobbyRItem(UINT16 const usItemIndex, bool const fUsedStock)
 	UINT32 uiArrivalTime;
 
 	//add the new item to the queue.  The new item will arrive in 'uiArrivalTime' minutes.
-	uiArrivalTime = BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME + Random( BOBBY_R_NEW_PURCHASE_ARRIVAL_TIME / 2 );
+	uiArrivalTime = ShopDeliveryMinutes();
 	uiArrivalTime += GetWorldTotalMin();
 	AddStrategicEvent(EVENT_UPDATE_BOBBY_RAY_INVENTORY, uiArrivalTime, BobbyRRestockParam(usItemIndex, fUsedStock));
 }

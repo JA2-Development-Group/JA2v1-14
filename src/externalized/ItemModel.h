@@ -56,10 +56,9 @@ struct ItemModel
 		ItemCursor ubCursor,
 		InventoryGraphicsModel&& inventoryGraphics,
 		TilesetTileIndexModel&& tileGraphic,
-		uint8_t    ubWeight, // In hectogram, so f.e. ubWeight==4 means 400 grams.
+		uint16_t   ubWeight, // In hectogram, so f.e. ubWeight==4 means 400 grams. Up to 65535 (6553.5 kg).
 		uint8_t    ubPerPocket,
 		uint16_t   usPrice,
-		uint8_t    ubCoolness,
 		int8_t     bReliability,
 		int8_t     bRepairEase,
 		uint16_t   fFlags);
@@ -90,7 +89,7 @@ struct ItemModel
 	virtual const GraphicModel& getInventoryGraphicSmall() const;
 	virtual const GraphicModel& getInventoryGraphicBig() const;
 	virtual const TilesetTileIndexModel& getTileGraphic() const;
-	virtual uint8_t         getWeight() const;
+	virtual uint16_t        getWeight() const;
 	virtual uint8_t         getPerPocket() const;
 	// Independent, opt-in override of how many fit in a SMALL pocket
 	// specifically (SMALLPOCK1-20) -- ItemSlotLimit() (Items.cc) falls back
@@ -110,7 +109,6 @@ struct ItemModel
 	// always use the full getPerPocket() (up to MAX_OBJECTS_PER_SLOT).
 	virtual std::optional<uint8_t> getBigPerPocket() const;
 	virtual uint16_t        getPrice() const;
-	virtual uint8_t         getCoolness() const;
 	virtual int8_t          getReliability() const;
 	virtual int8_t          getRepairEase() const;
 	virtual uint16_t        getFlags() const;
@@ -136,7 +134,6 @@ struct ItemModel
 	virtual bool isWeapon() const;
 
 	virtual bool isTwoHanded() const;
-	virtual bool isInBigGunList() const;
 
 	virtual const WeaponModel* asWeapon() const   { return NULL; }
 	virtual const MagazineModel* asAmmo() const   { return NULL; }
@@ -156,23 +153,36 @@ struct ItemModel
 	const WeaponAttachmentFamilyModel* getAttachmentFamily() const { return attachmentFamily; }
 	void setAttachmentFamily(const WeaponAttachmentFamilyModel* family) { attachmentFamily = family; }
 
+	// The three unlock fields of an item (docs/item-unlock-progress-plan.md), each
+	// on its own, set by the content manager when the item is registered.
+	//
 	// The lowest highest-game-progress (0-100) at which an enemy may leave this
-	// item behind ("minDropProgress", 0 = always), docs/enemy-drop-progress-plan.md;
-	// set by the content manager when the item is registered
-	uint8_t getMinDropProgress() const { return minDropProgress; }
-	void setMinDropProgress(uint8_t const progress) { minDropProgress = progress; }
-	// "minDropProgress": "blocked": a defeated enemy never leaves this item behind;
-	// mercs, militia and dealers treat it like 0 (docs/enemy-drop-progress-plan.md, D13)
+	// item behind ("enemyDropUnlockAtProgress", left out = 0 = always),
+	// docs/enemy-drop-progress-plan.md
+	uint8_t getEnemyDropUnlockAtProgress() const { return enemyDropUnlockAtProgress; }
+	void setEnemyDropUnlockAtProgress(uint8_t const progress) { enemyDropUnlockAtProgress = progress; }
+	// "enemyDropUnlockAtProgress": "blocked": a defeated enemy never leaves this item behind;
+	// only an enemy's drop is concerned (docs/enemy-drop-progress-plan.md, D13)
 	bool isEnemyDropBlocked() const { return enemyDropBlocked; }
 	void setEnemyDropBlocked(bool const blocked) { enemyDropBlocked = blocked; }
 
+	// The lowest game progress (0-100) at which dealers and Bobby Ray may stock
+	// this item ("shopStockUnlockAtProgress", left out = 0 = always),
+	// docs/game-progress-plan.md stage 3; the higher, the faster it sells out
+	uint8_t getShopStockUnlockAtProgress() const { return shopStockUnlockAtProgress; }
+	void setShopStockUnlockAtProgress(uint8_t const progress) { shopStockUnlockAtProgress = progress; }
+	// "shopStockUnlockAtProgress": "blocked": dealers and Bobby Ray never stock this item
+	// (docs/item-unlock-progress-plan.md, section 7)
+	bool isShopStockBlocked() const { return shopStockBlocked; }
+	void setShopStockBlocked(bool const blocked) { shopStockBlocked = blocked; }
+
 	// The lowest game progress (0-100, multiple of 5) at which the random equipment
-	// choice may give this item to enemies and militia ("minEnemyProgress"); items
+	// choice may give this item to enemies and militia ("enemyUseUnlockAtProgress"); items
 	// without it never get chosen (docs/enemy-equipment-progress-plan.md, E1-E4)
-	static constexpr uint8_t NO_MIN_ENEMY_PROGRESS = 255;
-	bool    hasMinEnemyProgress() const { return minEnemyProgress != NO_MIN_ENEMY_PROGRESS; }
-	uint8_t getMinEnemyProgress() const { return minEnemyProgress; }
-	void setMinEnemyProgress(uint8_t const progress) { minEnemyProgress = progress; }
+	static constexpr uint8_t NO_ENEMY_USE_UNLOCK = 255;
+	bool    hasEnemyUseUnlock() const { return enemyUseUnlockAtProgress != NO_ENEMY_USE_UNLOCK; }
+	uint8_t getEnemyUseUnlockAtProgress() const { return enemyUseUnlockAtProgress; }
+	void setEnemyUseUnlockAtProgress(uint8_t const progress) { enemyUseUnlockAtProgress = progress; }
 
 	struct InitData
 	{
@@ -200,7 +210,7 @@ protected:
 	ItemCursor ubCursor;
 	InventoryGraphicsModel inventoryGraphics;
 	TilesetTileIndexModel tileGraphic;
-	uint8_t    ubWeight; //2 units per kilogram; roughly 1 unit per pound
+	uint16_t   ubWeight; // in 100 g, up to 65535 (two bytes since 2026-12-01)
 	uint8_t    ubPerPocket;
 	// Unset (empty optional) unless the item's own JSON explicitly sets
 	// "ubSmallPerPocket" -- see getSmallPerPocket() above. Deliberately not
@@ -211,7 +221,6 @@ protected:
 	// "ubBigPerPocket" -- see getBigPerPocket() above.
 	std::optional<uint8_t> ubBigPerPocket;
 	uint16_t   usPrice;
-	uint8_t    ubCoolness;
 	int8_t     bReliability;
 	int8_t     bRepairEase;
 	uint16_t   fFlags;
@@ -236,28 +245,40 @@ protected:
 	uint8_t           attachmentLevel = 0;
 	AttachmentEffects attachmentEffects;
 	const WeaponAttachmentFamilyModel* attachmentFamily = nullptr;
-	uint8_t           minDropProgress = 0;
-	uint8_t           minEnemyProgress = NO_MIN_ENEMY_PROGRESS;
+	uint8_t           enemyDropUnlockAtProgress = 0;
+	uint8_t           shopStockUnlockAtProgress = 0;
+	uint8_t           enemyUseUnlockAtProgress = NO_ENEMY_USE_UNLOCK;
 	bool              enemyDropBlocked = false;
+	bool              shopStockBlocked = false;
 };
 
-// Reads "minEnemyProgress" of an item file entry into the item: 0-100 in steps
+// Reads "enemyUseUnlockAtProgress" of an item file entry into the item: 0-100 in steps
 // of 5, left out = never for enemies. Returns an error text, empty when fine.
 // docs/enemy-equipment-progress-plan.md (E1, E3, E4)
-ST::string ApplyMinEnemyProgress(ItemModel& item, JsonObject const& json);
+ST::string ApplyEnemyUseUnlock(ItemModel& item, JsonObject const& json);
 
-// Reads "minDropProgress" of an item file entry into the item: 0-100 (left out = 0),
-// or the word "blocked" (minDropProgress 0 and enemy drop blocked). Returns an error
+// Reads "enemyDropUnlockAtProgress" of an item file entry into the item: 0-100 (left out = 0),
+// or the word "blocked" (enemyDropUnlockAtProgress 0 and enemy drop blocked). Returns an error
 // text, empty when fine. docs/enemy-drop-progress-plan.md (D1, D13)
-ST::string ApplyMinDropProgress(ItemModel& item, JsonObject const& json);
+ST::string ApplyEnemyDropUnlock(ItemModel& item, JsonObject const& json);
+
+// Reads "shopStockUnlockAtProgress" of an item file entry into the item: 0-100
+// (left out = 0), or the word "blocked" (shopStockUnlockAtProgress 0 and shop stock
+// blocked). Returns an error text, empty when fine.
+ST::string ApplyShopStockUnlock(ItemModel& item, JsonObject const& json);
+
+// The old names "minEnemyProgress" and "minDropProgress" of an item file entry,
+// refused: an error text naming the new fields, empty when the entry has none
+// (docs/item-unlock-progress-plan.md, U1).
+ST::string RefuseOldUnlockFields(ItemModel const& item, JsonObject const& json);
 
 // Lowest tier an enemy category should have: a soldier's progress can be as low as
 // 0, so each category needs an item at or below this (stage 1 load warning)
 constexpr uint8_t ENEMY_LOW_TIER_LIMIT = 20;
 
 // One warning per enemy equipment category (guns, armour, knives, grenades, bombs,
-// kits) whose lowest minEnemyProgress is above ENEMY_LOW_TIER_LIMIT or that has no
-// item with minEnemyProgress at all. Null entries are skipped.
+// kits) whose lowest enemyUseUnlockAtProgress is above ENEMY_LOW_TIER_LIMIT or that has no
+// item with enemyUseUnlockAtProgress at all. Null entries are skipped.
 std::vector<ST::string> MissingLowEnemyTiers(std::vector<const ItemModel*> const& items);
 
 // --- docs/item-texts-json-plan.md ---

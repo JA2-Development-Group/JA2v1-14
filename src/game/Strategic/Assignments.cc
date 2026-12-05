@@ -1746,8 +1746,10 @@ static bool RepairObject(SOLDIERTYPE* const repairer, SOLDIERTYPE const* const o
 		// (UnitStatus(), docs/gun-stacking-plan.md)
 		INT8         status = UnitStatus(*pObj, i);
 		bool const   repaired = DoRepair(repairer, owner, item, status, repair_pts_left);
-		SetUnitStatus(*pObj, i, status);
 		if (!repaired) continue;
+		// only a repaired unit is written back: a magazine's status is its
+		// rounds read as at most 127 (docs/large-magazines-plan.md)
+		SetUnitStatus(*pObj, i, status);
 		something_was_repaired = true;
 		if (*repair_pts_left == 0) break; // we're out of points!
 	}

@@ -2,6 +2,7 @@
 
 // docs/enemy-equipment-progress-plan.md, stages 2-5: effective progress P, the tier rule, guns, other equipment and grenades by tiers
 
+#include <algorithm>
 #include "DefaultContentManagerUT.h"
 #include "GameSettings.h"
 #include "Inventory_Choosing.h"
@@ -13,6 +14,9 @@
 #include "Soldier_Create.h"
 #include "StrategicMap.h"
 #include "Items.h"
+#include "MagazineModel.h"
+#include "AmmoTypeModel.h"
+#include "WeaponModels.h"
 
 #include "gtest/gtest.h"
 
@@ -31,12 +35,6 @@ void ExpectRange(GamePolicy::OffsetRange const r, int const min, int const max)
 	EXPECT_EQ(r.max, max);
 }
 
-}
-
-
-TEST_F(EnemyEquipment, onByDefault)
-{
-	EXPECT_TRUE(EnemyEquipmentByProgress());
 }
 
 
@@ -167,11 +165,44 @@ std::set<UINT16> Draw(int const progress)
 }
 
 
+// The guns of one enemyUseUnlockAtProgress tier, and the tier a progress takes (the highest one
+// at most the progress, the lowest one below it), from the data: weapons keep being
+// added and tuned, so the test doesn't name them.
+std::set<UINT16> GunsOfTier(int const tier)
+{
+	std::set<UINT16> guns;
+	for (const ItemModel* const item : GCM->getItems())
+	{
+		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier)
+		{
+			guns.insert(item->getItemIndex());
+		}
+	}
+	return guns;
+}
+
+int TierFor(int const progress)
+{
+	int best = -1, lowest = -1;
+	for (const ItemModel* const item : GCM->getItems())
+	{
+		if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) continue;
+		int const t = item->getEnemyUseUnlockAtProgress();
+		if (lowest < 0 || t < lowest) lowest = t;
+		if (t <= progress && t > best) best = t;
+	}
+	return best >= 0 ? best : lowest;
+}
+
+
 TEST_F(EnemyEquipment, gunsOfTheChosenTierOnly)
 {
-	EXPECT_EQ(Draw(0),   Ids({ "SW38", "BARRACUDA", "DESERTEAGLE" }));      // below the lowest: lowest tier 10
-	EXPECT_EQ(Draw(35),  Ids({ "MP5K", "THOMPSON", "MP53", "TYPE85", "M870" })); // tier 30
-	EXPECT_EQ(Draw(100), Ids({ "MINIMI", "RPK74", "HK21E", "ROCKET_RIFLE" })); // tier 100
+	for (int const p : { 0, 35, 100 })
+	{
+		ASSERT_FALSE(GunsOfTier(TierFor(p)).empty()) << p;
+		EXPECT_EQ(Draw(p), GunsOfTier(TierFor(p))) << p;
+	}
+	EXPECT_EQ(Draw(100), GunsOfTier(100)); // the machine guns and the rocket rifle
 }
 
 
@@ -181,8 +212,8 @@ TEST_F(EnemyEquipment, gunsWithoutMinEnemyProgressNeverChosen)
 	{
 		for (UINT16 const gun : Draw(p))
 		{
-			EXPECT_TRUE(GCM->getItem(gun)->hasMinEnemyProgress()) << p;
-			EXPECT_LE(GCM->getItem(gun)->getMinEnemyProgress(), std::max(p, 10)) << p;
+			EXPECT_TRUE(GCM->getItem(gun)->hasEnemyUseUnlock()) << p;
+			EXPECT_LE(GCM->getItem(gun)->getEnemyUseUnlockAtProgress(), std::max(p, 10)) << p;
 		}
 	}
 }
@@ -191,7 +222,8 @@ TEST_F(EnemyEquipment, gunsWithoutMinEnemyProgressNeverChosen)
 TEST_F(EnemyEquipment, lowestGunTierHasNoFirstDropBonus)
 {
 	std::vector<UINT16> const lowest = LowestEnemyGunTier();
-	EXPECT_EQ(std::set<UINT16>(lowest.begin(), lowest.end()), Ids({ "SW38", "BARRACUDA", "DESERTEAGLE" }));
+	EXPECT_EQ(std::set<UINT16>(lowest.begin(), lowest.end()), GunsOfTier(TierFor(-1)));
+	EXPECT_TRUE(lowest.end() != std::find(lowest.begin(), lowest.end(), Id("SW38")));
 }
 
 
@@ -228,11 +260,11 @@ TEST_F(EnemyEquipment, vestsByTiers)
 
 TEST_F(EnemyEquipment, repeatedCandidatesOfOneTier)
 {
-	// the misc list: CANTEEN x4, ALCOHOL x2 ... all tier 10 except the boosters, knuckles, watch
+	// the misc list: CANTEEN x4, ALCOHOL x2 ... all tier 10 except the boosters, knuckles (tier 0), watch
 	auto const misc = Vec({ "CANTEEN", "CANTEEN", "CANTEEN", "CANTEEN", "ALCOHOL", "ALCOHOL",
 		"ADRENALINE_BOOSTER", "ADRENALINE_BOOSTER", "BRASS_KNUCKLES", "CHEWING_GUM", "CIGARS", "GOLDWATCH" });
 	EXPECT_EQ(DrawItems(misc, 15), Ids({ "CANTEEN", "ALCOHOL", "CHEWING_GUM", "CIGARS" }));
-	EXPECT_EQ(DrawItems(misc, 25), Ids({ "BRASS_KNUCKLES", "GOLDWATCH" }));
+	EXPECT_EQ(DrawItems(misc, 25), Ids({ "GOLDWATCH" }));
 	EXPECT_EQ(DrawItems(misc, 90), Ids({ "ADRENALINE_BOOSTER" }));
 }
 
@@ -250,13 +282,13 @@ TEST_F(EnemyEquipment, candidatesWithoutMinEnemyProgressNeverPicked)
 
 namespace {
 
-// the candidates that can be picked at all (with minEnemyProgress)
+// the candidates that can be picked at all (with enemyUseUnlockAtProgress)
 std::set<UINT16> Pickable(std::vector<UINT16> const& candidates)
 {
 	std::set<UINT16> ids;
 	for (UINT16 const c : candidates)
 	{
-		if (GCM->getItem(c)->hasMinEnemyProgress()) ids.insert(c);
+		if (GCM->getItem(c)->hasEnemyUseUnlock()) ids.insert(c);
 	}
 	return ids;
 }
@@ -531,6 +563,33 @@ TEST_F(EnemyEquipment, eliteHeavyKitsAlternate)
 		if (TakeEnemyEliteHeavySlot()) EXPECT_FALSE(NextEnemyEliteHeavyGetsMortar());
 	}
 	gWorldSector = old;
+}
+
+// docs/enemy-ammo-chances-plan.md, stage 2 (A5, A6): the loaded and the spare magazines
+// of a generated soldier are of one type
+TEST_F(EnemyEquipment, loadedAndSpareMagazinesOfOneType)
+{
+	int checked = 0;
+	for (INT8 const cls : { SOLDIER_CLASS_ADMINISTRATOR, SOLDIER_CLASS_ARMY, SOLDIER_CLASS_ELITE })
+	{
+		for (int i = 0; i < 100; ++i)
+		{
+			SOLDIERCREATE_STRUCT pp{};
+			GenerateRandomEquipment(&pp, cls, NO_EQUIPMENT_LEVEL);
+			OBJECTTYPE const& gun = pp.Inv[HANDPOS];
+			if (gun.usItem == NOTHING || !GCM->getItem(gun.usItem)->isGun() || gun.usGunAmmoItem == NOTHING) continue;
+			auto const* const w = GCM->getItem(gun.usItem)->asWeapon();
+			for (OBJECTTYPE const& o : pp.Inv)
+			{
+				if (o.usItem == NOTHING || !GCM->getItem(o.usItem)->isAmmo()) continue;
+				if (!w->matches(GCM->getItem(o.usItem)->asAmmo())) continue;
+				EXPECT_EQ(o.usItem, gun.usGunAmmoItem) << GCM->getItem(gun.usItem)->getInternalName().c_str();
+				EXPECT_EQ(gun.ubGunAmmoType, GCM->getItem(o.usItem)->asAmmo()->ammoType->index);
+				++checked;
+			}
+		}
+	}
+	EXPECT_GT(checked, 0);
 }
 
 #endif

@@ -92,7 +92,7 @@ static BOOLEAN HandleUnjamAnimation(SOLDIERTYPE* pSoldier);
 
 
 // Shots of the burst in progress, taken when it started (EVENT_FireSoldierWeapon()).
-static UINT8 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
+static UINT16 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
 {
 	if (pSoldier->ubBurstLength == 0)
 	{
@@ -100,6 +100,53 @@ static UINT8 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
 		pSoldier->ubBurstLength = CalcBurstLength(*pSoldier, pSoldier->inv[pSoldier->ubAttackingHand]);
 	}
 	return pSoldier->ubBurstLength;
+}
+
+
+// Dual burst (docs/dual-burst-plan.md): the script index of the block of the
+// hand that fires next, or of the burst end. The hands take turns (D2); a hand
+// that has fired its own length, jammed or has no rounds gives its turn to the
+// other one (D3, D4).
+static UINT16 NextDualBurstBlock(SOLDIERTYPE* const pSoldier)
+{
+	UINT16 const first_block  = DUAL_BURST_FIRST_HAND_BLOCK;
+	UINT16 const second_block = DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE;
+	UINT16 const end_block    = DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE;
+
+	if (pSoldier->bDoBurst > CurrentBurstLength(pSoldier)) return end_block;
+
+	// after the first hand's block the second hand, otherwise the first
+	UINT16 const code = pSoldier->usAniCode;
+	bool const first_next = !(code >= first_block && code < second_block);
+	UINT8 const hands[2] =
+	{
+		static_cast<UINT8>(first_next ? HANDPOS : SECONDHANDPOS),
+		static_cast<UINT8>(first_next ? SECONDHANDPOS : HANDPOS)
+	};
+	for (UINT8 const hand : hands)
+	{
+		int const h = hand == HANDPOS ? 0 : 1;
+		if (pSoldier->ubDualBurstShots[h] < pSoldier->ubDualBurstLength[h] &&
+			EnoughAmmo(pSoldier, FALSE, hand))
+		{
+			return hand == HANDPOS ? first_block : second_block;
+		}
+	}
+	return end_block;
+}
+
+
+// The aiming state a burst goes back to when it stops early
+static UINT16 BurstAimState(SOLDIERTYPE const* const pSoldier)
+{
+	bool const dual = IsDualBurstAnimation(pSoldier->usAnimState);
+	switch (gAnimControl[pSoldier->usAnimState].ubEndHeight)
+	{
+		case ANIM_STAND:  return dual ? AIM_DUAL_STAND  : AIM_RIFLE_STAND;
+		case ANIM_PRONE:  return dual ? AIM_DUAL_PRONE  : AIM_RIFLE_PRONE;
+		case ANIM_CROUCH: return dual ? AIM_DUAL_CROUCH : AIM_RIFLE_CROUCH;
+		default:          return INVALID_ANIMATION;
+	}
 }
 
 
@@ -657,6 +704,46 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 448:
 
 					// CODE: HANDLE BURST
+					// Dual burst (docs/dual-burst-plan.md, D4): length, rounds and jam
+					// per gun -- a gun that can't fire gives its turns to the other one
+					if ( IsDualBurstAnimation( pSoldier->usAnimState ) &&
+					     pSoldier->bDoBurst <= CurrentBurstLength( pSoldier ) )
+					{
+						UINT8 const hand = pSoldier->ubAttackingHand;
+						int   const h    = hand == HANDPOS ? 0 : 1;
+						bool drop = pSoldier->ubDualBurstShots[h] >= pSoldier->ubDualBurstLength[h] ||
+							!EnoughAmmo( pSoldier, FALSE, hand );
+						if ( !drop && pSoldier->ubDualBurstShots[h] == 0 )
+						{
+							// this gun's first shot: it may jam
+							auto const jam = CheckForGunJam( pSoldier );
+							if ( jam == FireWeaponResult::JAMMED )
+							{
+								drop = true;
+								if ( pSoldier->bTeam == OUR_TEAM )
+								{
+									PlayLocationJA2Sample( pSoldier->sGridNo, S_DRYFIRE1, MIDVOLUME, 1 );
+								}
+							}
+							else if ( jam == FireWeaponResult::UNJAMMED && HandleUnjamAnimation( pSoldier ) )
+							{
+								return( TRUE );
+							}
+						}
+						if ( drop )
+						{
+							DropDualBurstHand( *pSoldier, hand );
+							if ( pSoldier->bBulletsLeft == 0 )
+							{
+								// nothing more to fire, no bullet in flight
+								SLOGD("Freeing up attacker - dual burst has no gun left");
+								FreeUpAttacker( pSoldier );
+							}
+							pSoldier->usAniCode = static_cast<UINT16>( NextDualBurstBlock( pSoldier ) - 1 );
+						}
+						break;
+					}
+
 					// FIRST CHECK IF WE'VE REACHED MAX FOR GUN
 					fStop = FALSE;
 
@@ -738,13 +825,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						}
 						else
 						{
-							switch ( gAnimControl[ pSoldier->usAnimState ].ubEndHeight )
-							{
-								case ANIM_STAND:  state = AIM_RIFLE_STAND;  break;
-								case ANIM_PRONE:  state = AIM_RIFLE_PRONE;  break;
-								case ANIM_CROUCH: state = AIM_RIFLE_CROUCH; break;
-								default:          return TRUE;
-							}
+							// (a dual burst back to aiming with two guns)
+							state = BurstAimState( pSoldier );
+							if ( state == INVALID_ANIMATION ) return TRUE;
 						}
 						ChangeSoldierState(pSoldier, state, 0, FALSE);
 						return( TRUE );
@@ -788,7 +871,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// pass, unlike rewinding directly from case 448 (see the comment
 					// there). See ENABLE_EXTENDED_BURST_FIRE (Soldier_Control.h) to
 					// deactivate.
+					// (not a dual burst: its hand-choice code loops it)
 					if ( ENABLE_EXTENDED_BURST_FIRE &&
+					     !IsDualBurstAnimation( pSoldier->usAnimState ) &&
 					     pSoldier->usBurstFireAniCodeAnchor != 0xFFFF &&
 					     pSoldier->bDoBurst <= CurrentBurstLength( pSoldier ) &&
 					     EnoughAmmo( pSoldier, FALSE, pSoldier->ubAttackingHand ) )
@@ -1247,6 +1332,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// flash (441), so case 448 checks the burst length, ammo and jam as
 					// for every other shot of the table.
 					if ( ENABLE_EXTENDED_BURST_FIRE &&
+					     !IsDualBurstAnimation( pSoldier->usAnimState ) &&
 					     pSoldier->bDoBurst > 0 &&
 					     pSoldier->usBurstFireAniCodeAnchor != 0xFFFF &&
 					     pSoldier->usBurstFireAniCodeAnchor >= 3 &&
@@ -1414,6 +1500,13 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 					// CODE: DROP ITEM
 					SoldierHandleDropItem( pSoldier );
+					break;
+
+				case ANI_CODE_DUAL_BURST_NEXT_HAND:
+
+					// CODE: DUAL BURST - THE HAND OF THE NEXT SHOT
+					// (docs/dual-burst-plan.md): jump to that hand's block or to the end
+					pSoldier->usAniCode = static_cast<UINT16>(NextDualBurstBlock(pSoldier) - 1);
 					break;
 
 				case 489:
@@ -2080,8 +2173,12 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					break;
 
 				case 709:
-					// Knife throw sound...
-					PlayLocationJA2Sample(pSoldier->sGridNo, GCM->getWeapon(THROWING_KNIFE)->sound, HIGHVOLUME, 1);
+					// Knife throw sound: the thrown item's own (docs/throwing-items-plan.md)
+				{
+					UINT16 const thrown = GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_THROWING_KNIFE ?
+						pSoldier->usAttackingWeapon : UINT16(THROWING_KNIFE);
+					PlayLocationJA2Sample(pSoldier->sGridNo, GCM->getWeapon(thrown)->sound, HIGHVOLUME, 1);
+				}
 					break;
 
 				case 710:
@@ -3348,9 +3445,12 @@ static BOOLEAN HandleUnjamAnimation(SOLDIERTYPE* pSoldier)
 		case SHOOT_RIFLE_PRONE:       state = PRONE_SHOOT_UNJAM;         break;
 		case CROUCHED_BURST:
 		case SHOOT_RIFLE_CROUCH:      state = CROUCH_SHOOT_UNJAM;        break;
-		case SHOOT_DUAL_STAND:        state = STANDING_SHOOT_DWEL_UNJAM; break;
-		case SHOOT_DUAL_PRONE:        state = PRONE_SHOOT_DWEL_UNJAM;    break;
-		case SHOOT_DUAL_CROUCH:       state = CROUCH_SHOOT_DWEL_UNJAM;   break;
+		case SHOOT_DUAL_STAND:
+		case DUAL_BURST_STAND:        state = STANDING_SHOOT_DWEL_UNJAM; break;
+		case SHOOT_DUAL_PRONE:
+		case DUAL_BURST_PRONE:        state = PRONE_SHOOT_DWEL_UNJAM;    break;
+		case SHOOT_DUAL_CROUCH:
+		case DUAL_BURST_CROUCH:       state = CROUCH_SHOOT_DWEL_UNJAM;   break;
 		case FIRE_LOW_STAND:
 		case FIRE_BURST_LOW_STAND:    state = STANDING_SHOOT_LOW_UNJAM;  break;
 

@@ -10,6 +10,7 @@
 #include <optional>
 #include <set>
 #include <stdint.h>
+#include <vector>
 
 enum SoundID;
 class ExplosiveCalibreModel;
@@ -66,19 +67,28 @@ struct WeaponModel : ItemModel
 	/** Check if the given attachment can be attached to the item. */
 	virtual bool canBeAttached(const GamePolicy* policy, const ItemModel* attachment) const;
 
-	/** Get standard replacement gun name. */
-	virtual const ST::string & getStandardReplacement() const;
-
-	int getRateOfFire() const;
-
 	/** Has the weapon at least one burst mode? */
 	bool canBurst() const;
+
+	/** Can the weapon fire a single shot? A burst-only gun ("singleShot": false,
+	 * docs/burst-modes.md) fires bursts only. */
+	bool hasSingleShot() const { return singleShot; }
+
+	/** A launcher, a rocket gun, a flame gun or a weapon without a gun type (LAW, tank cannon) */
+	bool isHeavyWeapon() const;
+
+	/** Does the weapon take a magazine or a launcher round (not blades, thrown
+	 * items or creature attacks)? */
+	bool reloads() const;
+
+	/** The key of game.json weapon_reload_ap for this weapon: HEAVY_WEAPON or its
+	 * internalType (docs/weapon-reload-ap-plan.md, R3) */
+	ST::string reloadType() const;
 
 	ST::string sound;
 	ST::string burstSound;
 	ST::string silencedSound;
 	ST::string silencedBurstSound;
-	ST::string standardReplacement;
 	bool attachSilencer;
 	bool attachSniperScope;
 	bool attachLaserScope;
@@ -96,7 +106,20 @@ struct WeaponModel : ItemModel
 	// cargo slot, within the vehicle's own limits); unset = game.json
 	// gun_stack_size (docs/gun-stacking-plan.md, G3)
 	std::optional<uint8_t> stackSize;
-	int m_rateOfFire;
+	// AP to reload this weapon; unset = game.json weapon_reload_ap by reloadType()
+	// (docs/weapon-reload-ap-plan.md, R1)
+	std::optional<uint8_t> apCostPerReload;
+	// throwing items (docs/throwing-items-plan.md, R1): the clean item names its bloody
+	// one in "bloodyItem"; ResolveBloodyItems() links both ways after loading
+	ST::string bloodyItemName;
+	const WeaponModel* bloodyItem = nullptr; // set on the clean item
+	const WeaponModel* cleanItem  = nullptr; // set on the bloody item
+	/** The item that lands after a hit: the bloody one of a clean item, else the item
+	 * itself (a bloody item, or one without a pair, R6). */
+	const WeaponModel* itemAfterHit() const { return bloodyItem ? bloodyItem : this; }
+	/** The item that lands after a miss: the clean one of a bloody item, else the item
+	 * itself (R2, R6). */
+	const WeaponModel* itemAfterMiss() const { return cleanItem ? cleanItem : this; }
 
 	ST::string internalType;
 	UINT8    ubWeaponClass;    // handgun/shotgun/rifle/knife
@@ -112,11 +135,12 @@ struct WeaponModel : ItemModel
 	UINT8    ubShotsPerShortBurst; // 0 = no such burst mode
 	UINT8    ubShotsPerLongBurst;
 	UINT8    ubShotsPerFullBurst;  // factory magazine, a larger magazine doesn't lengthen it
+	bool     singleShot = true;    // false: bursts only, no single shot (docs/burst-modes.md)
 	UINT8    ubBurstPenalty;   // % penalty per shot after first
 	UINT8    ubBulletSpeed;    // bullet's travelling speed
 	UINT8    ubImpact;         // weapon's max damage impact (size & speed)
 	UINT8    ubDeadliness;     // comparative ratings of guns
-	UINT8    ubMagSize;
+	UINT16   ubMagSize;        // up to MAX_MAGAZINE_ROUNDS (docs/large-magazines-plan.md)
 	UINT16   usRange;
 	UINT16   usReloadDelay;
 	UINT8    ubAttackVolume;
@@ -150,7 +174,7 @@ struct Pistol : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -174,7 +198,7 @@ struct MPistol : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -200,7 +224,7 @@ struct SMG : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -223,7 +247,7 @@ struct SniperRifle : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -244,7 +268,7 @@ struct Rifle : WeaponModel
 		uint8_t ReadyTime,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -267,7 +291,7 @@ struct AssaultRifle : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -292,7 +316,7 @@ struct Shotgun : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -317,7 +341,7 @@ struct LMG : WeaponModel
 		uint8_t ShotsPerShortBurst,
 		uint8_t BurstPenalty,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -435,7 +459,7 @@ struct MonsterSpit : WeaponModel
 		uint8_t Impact,
 		uint8_t APCostPerSingleShot,
 		uint8_t Deadliness,
-		uint8_t MagSize,
+		uint16_t MagSize,
 		uint16_t Range,
 		uint8_t AttackVolume,
 		uint8_t HitVolume,
@@ -444,3 +468,15 @@ struct MonsterSpit : WeaponModel
 
 	JsonValue serialize() const override;
 };
+
+/** Every weapon that reloads has a reload cost: its own ubAPCostPerReload or an entry of
+ * game.json weapon_reload_ap for its reloadType(); throws DataError naming the first one
+ * without (docs/weapon-reload-ap-plan.md, R4). */
+void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<ST::string, uint8_t> const& table);
+
+/** Links the throwing items' pairs ("bloodyItem", docs/throwing-items-plan.md, R1): sets
+ * bloodyItem on the clean and cleanItem on the bloody item. Throws DataError when the named
+ * item doesn't exist, isn't a THROWINGBLADE, is the item itself, is named by two items or
+ * names a bloody item itself. */
+void ResolveBloodyItems(std::vector<const ItemModel*> const& items);
+

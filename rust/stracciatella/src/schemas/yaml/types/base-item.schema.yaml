@@ -2,24 +2,39 @@ type: object
 title: Base Item
 description: The basic properties for all items in the game
 properties:
-  minEnemyProgress:
-    title: Minimum progress for enemy equipment
+  enemyUseUnlockAtProgress:
+    title: Game progress from which enemies use the item
     description: |
       The random equipment choice gives this item to enemies and militia only from this
       game progress on, 0-100 in steps of 5. Left out means never
-      (docs/enemy-equipment-progress-plan.md). Independent of minDropProgress.
+      (docs/item-unlock-progress-plan.md, docs/enemy-equipment-progress-plan.md). Independent
+      of the other two unlock fields. Was "minEnemyProgress".
     type: integer
     minimum: 0
     maximum: 100
     multipleOf: 5
-  minDropProgress:
-    title: Minimum progress for enemy drops
+  enemyDropUnlockAtProgress:
+    title: Game progress from which enemies drop the item
     description: |
       An enemy leaves this item behind (killed, disarmed, as an attachment of a dropped gun)
       only when the game's highest progress is at least this value, 0-100; 0 or left out
-      means always (docs/enemy-drop-progress-plan.md). Off with game.json
-      enemy_drop_progress_limits false. "blocked": a defeated enemy never leaves it
-      behind (also with the limits off); mercs, militia and dealers treat it like 0.
+      means always (docs/item-unlock-progress-plan.md, docs/enemy-drop-progress-plan.md). Off
+      with game.json enemy_drop_unlock_by_progress false. "blocked": a defeated enemy never
+      leaves it behind (also with the limits off). Was "minDropProgress".
+    anyOf:
+      - type: integer
+        minimum: 0
+        maximum: 100
+      - type: string
+        enum: [blocked]
+  shopStockUnlockAtProgress:
+    title: Game progress from which dealers stock the item
+    description: |
+      Dealers and Bobby Ray stock this item only when the game progress is at least this
+      value, 0-100; 0 or left out means always (docs/item-unlock-progress-plan.md). Off with
+      game.json shop_stock_unlock_by_progress false; Tony and Devin may go
+      shop_stock_unlock_lead points ahead. "blocked": never stocked (also with the limits
+      off). Was "minDropProgress".
     anyOf:
       - type: integer
         minimum: 0
@@ -70,9 +85,6 @@ properties:
     additionalProperties: false
   bAttachment:
     title: Is an attachment?
-    type: boolean
-  bBigGunList:
-    title: Big gun list?
     type: boolean
   bDamageable:
     title: Is damageable?
@@ -157,9 +169,6 @@ properties:
     title: Tile graphic index
     description: Graphic that is used when the item is shown on the tactical map
     $ref: types/tileset-tile-index.schema.yaml
-  ubCoolness:
-    title: Coolness
-    $ref: types/uint8.schema.yaml
   ubPerPocket:
     title: Per pocket
     description: |
@@ -170,7 +179,8 @@ properties:
     $ref: types/uint8.schema.yaml
   ubWeight:
     title: Weight
-    $ref: types/uint8.schema.yaml
+    description: In 100 g, 0-65535 (6553.5 kg).
+    $ref: types/uint16.schema.yaml
   usPrice:
     title: Price
     $ref: types/uint16.schema.yaml
@@ -181,7 +191,6 @@ required:
   - inventoryGraphics
   - itemIndex
   - tileGraphic
-  - ubCoolness
   - ubPerPocket
   - ubWeight
   - usPrice

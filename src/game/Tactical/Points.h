@@ -74,7 +74,8 @@ enum WeaponModes : INT8; // Soldier_Control.h
 #define AP_READY_SAW			0
 // JA2Gold: reduced dual AP cost from 3 to 1
 //#define AP_READY_DUAL		3
-#define AP_READY_DUAL			1
+// two guns ready with the higher First Aim of the two (GetAPsToReadyWeapon())
+//#define AP_READY_DUAL			1
 
 
 #define AP_MIN_AIM_ATTACK		0 // minimum permitted extra aiming
@@ -83,7 +84,7 @@ enum WeaponModes : INT8; // Soldier_Control.h
 
 #define AP_DROP_BOMB			3
 
-#define AP_RELOAD_GUN			5 // loading new clip/magazine
+#define AP_ATTACH_ITEM			5 // putting on / taking off an attachment (a reload: WeaponReloadAPs)
 
 #define AP_START_FIRST_AID		5 // get the stuff out of medic kit
 #define AP_PER_HP_FIRST_AID		1 // for each point healed
@@ -302,6 +303,7 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos );
 UINT16 GetAPsToPickupItem( SOLDIERTYPE *pSoldier, UINT16 usMapPos );
 UINT8 CalcTotalAPsToAttack(SOLDIERTYPE *, GridNo, bool add_turning_cost, INT8 bAimTime);
 UINT8 CalcAPsToBurst(OBJECTTYPE const&, WeaponModes);
+UINT8 CalcAPsToDualBurst(SOLDIERTYPE const&, WeaponModes);
 UINT16 GetAPsToChangeStance(const SOLDIERTYPE* pSoldier, INT8 bDesiredHeight);
 
 UINT16 GetAPsToLook(const SOLDIERTYPE* pSoldier);

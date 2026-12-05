@@ -892,6 +892,20 @@ UINT8 CalcAPsToBurst(OBJECTTYPE const& o, WeaponModes const mode)
 }
 
 
+// AP a dual burst costs on top of the dual shot (the higher of the two shot
+// costs): the higher of the two guns' burst costs (docs/dual-burst-plan.md, D5).
+UINT8 CalcAPsToDualBurst(SOLDIERTYPE const& s, WeaponModes const mode)
+{
+	OBJECTTYPE const& first  = s.inv[HANDPOS];
+	OBJECTTYPE const& second = s.inv[SECONDHANDPOS];
+	int const shot_1st  = BaseAPsToShootOrStab(first);
+	int const shot_2nd  = BaseAPsToShootOrStab(second);
+	int const burst_1st = shot_1st + CalcAPsToBurst(first,  mode);
+	int const burst_2nd = shot_2nd + CalcAPsToBurst(second, mode);
+	return static_cast<UINT8>(std::max(burst_1st, burst_2nd) - std::max(shot_1st, shot_2nd));
+}
+
+
 UINT8 CalcTotalAPsToAttack(SOLDIERTYPE * const s, GridNo const grid_no, bool const add_turning_cost, INT8 const aim_time)
 {
 	UINT16            ap_cost = 0;
@@ -903,7 +917,8 @@ UINT8 CalcTotalAPsToAttack(SOLDIERTYPE * const s, GridNo const grid_no, bool con
 		case IC_TENTACLES:
 		case IC_THROWING_KNIFE:
 			return MinAPsToAttack(s, grid_no, add_turning_cost) +
-				(s->bDoBurst ? CalcAPsToBurst(in_hand, GetActiveBurstMode(*s)) :
+				(IsValidDualBurst(*s) ? CalcAPsToDualBurst(*s, GetActiveBurstMode(*s)) :
+				s->bDoBurst ? CalcAPsToBurst(in_hand, GetActiveBurstMode(*s)) :
 				// WM_ATTACHED is already handled by MinAPsToAttack and the
 				// aim time cannot be refined further.
 				s->bWeaponMode == WM_ATTACHED ? 0 : aim_time);
@@ -1145,7 +1160,7 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 
 		ap_cost += BaseAPsToShootOrStab(grenade_launcher);
 	}
-	else if (IsValidSecondHandShot(&s))
+	else if (IsValidSecondHandShot(&s) || IsValidDualBurst(s))
 	{
 		// Charge the maximum of the two
 		UINT8 const ap_1st = BaseAPsToShootOrStab(in_hand);
@@ -1444,23 +1459,15 @@ UINT16 GetAPsToGiveItem(SOLDIERTYPE* const s, UINT16 const usMapPos)
 }
 
 
+// docs/weapon-reload-ap-plan.md: the weapon's reload cost, doubled for a magazine of
+// another size (R5); a launcher's round has no size
 INT8 GetAPsToReloadGunWithAmmo( OBJECTTYPE * pGun, OBJECTTYPE * pAmmo )
 {
-	if (GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER)
-	{
-		// always standard AP cost
-		return( AP_RELOAD_GUN );
-	}
-	if ( GCM->getWeapon(pGun->usItem)->isSameMagCapacity(GCM->getItem(pAmmo->usItem)->asAmmo()))
-	{
-		// normal situation
-		return( AP_RELOAD_GUN );
-	}
-	else
-	{
-		// trying to reload with wrong size of magazine
-		return( AP_RELOAD_GUN + AP_RELOAD_GUN );
-	}
+	int const aps = WeaponReloadAPs(pGun->usItem);
+	if (GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER) return static_cast<INT8>(std::min(aps, 127));
+	MagazineModel const* const mag = GCM->getItem(pAmmo->usItem)->asAmmo();
+	bool const sameSize = mag == nullptr || GCM->getWeapon(pGun->usItem)->isSameMagCapacity(mag);
+	return static_cast<INT8>(std::min(sameSize ? aps : 2 * aps, 127));
 }
 
 INT8 GetAPsToAutoReload( SOLDIERTYPE * pSoldier )
@@ -1654,9 +1661,17 @@ INT16 GetAPsToReadyWeapon(const SOLDIERTYPE* const pSoldier, const UINT16 usAnim
 	//{
 		//return( AP_READY_DUAL );
 	//}
-	if ( IsValidSecondHandShot( pSoldier ) )
+	// Two guns at once (a dual shot or a dual burst): the higher First Aim
+	// (ubReadyTime) of the two, as the attack costs the higher of their costs.
+	// It replaces the fixed AP_READY_DUAL.
+	if ( IsValidSecondHandShot( pSoldier ) || IsValidDualBurst( *pSoldier ) )
 	{
-		return( AP_READY_DUAL );
+		auto const ready_time = [](OBJECTTYPE const& o) -> INT16
+		{
+			ItemModel const* const item = GCM->getItem(o.usItem);
+			return item->isWeapon() ? GCM->getWeapon(o.usItem)->ubReadyTime : 0;
+		};
+		return std::max(ready_time(pSoldier->inv[HANDPOS]), ready_time(pSoldier->inv[SECONDHANDPOS]));
 	}
 
 

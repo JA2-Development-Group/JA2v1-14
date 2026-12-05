@@ -44,6 +44,14 @@ enum ItemCursor
 // itself grow any real item's stack.
 #define MAX_OBJECTS_PER_SLOT		100
 #define MAX_ATTACHMENTS		20
+// The most rounds one magazine (magazines.json "capacity") or one gun
+// (weapons.json "ubMagSize") can hold; checked at start
+// (docs/large-magazines-plan.md, L1).
+#define MAX_MAGAZINE_ROUNDS		10000
+// The most shots of one burst (GunShotsPerBurst): the spread locations of a
+// soldier (SOLDIERTYPE::sSpreadLocations) and the burst counters are sized for
+// it (docs/burst-modes.md)
+#define MAX_BURST_SHOTS		250
 // Money: one sector inventory slot, and one withdrawal from the player's
 // account (the item description box)
 #define MAX_MONEY_PER_SLOT		1000000
@@ -67,7 +75,7 @@ enum DetonatorType
 
 #define OBJECT_UNDROPPABLE		0x01
 // a non-player soldier picked the object up from the world, so it may be the
-// player's own: never limited by minDropProgress (docs/enemy-drop-progress-plan.md,
+// player's own: never limited by enemyDropUnlockAtProgress (docs/enemy-drop-progress-plan.md,
 // D9); was the unused OBJECT_MODIFIED
 #define OBJECT_PICKED_UP		0x02
 #define OBJECT_AI_UNUSABLE		0x04
@@ -87,7 +95,9 @@ struct OBJECTTYPE
 		{
 			INT8   bGunStatus; // status % of gun
 			UINT8  ubGunAmmoType; // ammo type, as per weapons.h
-			UINT8  ubGunShotsLeft; // duh, amount of ammo left
+			// rounds in the gun, up to MAX_MAGAZINE_ROUNDS (two bytes since
+			// docs/large-magazines-plan.md; it fills the byte that was padding)
+			UINT16 ubGunShotsLeft;
 			UINT16 usGunAmmoItem; // the item # for the item table
 			INT8   bGunAmmoStatus; // only for "attached ammo" - grenades, mortar shells
 			// condition of units 1, 2, ... of a gun stack (unit 0 is bGunStatus);
@@ -96,7 +106,12 @@ struct OBJECTTYPE
 		};
 		struct
 		{
-			UINT8 ubShotsLeft[MAX_OBJECTS_PER_SLOT];
+			// rounds in each magazine of the stack, up to MAX_MAGAZINE_ROUNDS
+			// (docs/large-magazines-plan.md). Two bytes each: ubShotsLeft[i] is
+			// no longer the byte of bStatus[i] -- code that walks the units of a
+			// stack must go through UnitStatus()/SetUnitStatus() or
+			// CopyStackUnit() (Items.h), which know magazines.
+			UINT16 ubShotsLeft[MAX_OBJECTS_PER_SLOT];
 		};
 		struct
 		{
@@ -171,8 +186,14 @@ struct OBJECTTYPE
 // the offset of everything declared after it. offsetof(uiMoneyAmount) is
 // unaffected (MONEY's own internal layout, entirely within the first 12
 // bytes of the union, didn't change).
-static_assert(sizeof(OBJECTTYPE) == 172 && (offsetof(OBJECTTYPE, usAttachItem) - offsetof(OBJECTTYPE, ubNumberOfObjects) == 102)
-	&& offsetof(OBJECTTYPE, uiMoneyAmount) == 8);
+//
+// docs/large-magazines-plan.md: ubShotsLeft[100] has two bytes a magazine, so
+// it alone sets the union's size, 200 bytes (was 100): OBJECTTYPE 272 (was
+// 172), usAttachItem 202 bytes after ubNumberOfObjects (was 102). The gun
+// branch keeps its offsets (ubGunShotsLeft took over the padding byte after it).
+static_assert(sizeof(OBJECTTYPE) == 272 && (offsetof(OBJECTTYPE, usAttachItem) - offsetof(OBJECTTYPE, ubNumberOfObjects) == 202)
+	&& offsetof(OBJECTTYPE, uiMoneyAmount) == 8
+	&& offsetof(OBJECTTYPE, usGunAmmoItem) == 8 && offsetof(OBJECTTYPE, bGunUnitStatus) == 11);
 
 
 // SUBTYPES
@@ -231,8 +252,7 @@ static_assert(sizeof(OBJECTTYPE) == 172 && (offsetof(OBJECTTYPE, usAttachItem) -
 #define ITEM_NOT_BUYABLE		0x0100
 // item is an attachment for something
 #define ITEM_ATTACHMENT		0x0200
-// item only belongs in the "big gun list"
-#define ITEM_BIGGUNLIST		0x0400
+// 0x0400 was ITEM_BIGGUNLIST (docs/gun-nut-only-plan.md)
 // item should not be placed via the editor
 #define ITEM_NOT_EDITOR		0x0800
 // item defaults to undroppable
@@ -374,10 +394,10 @@ enum ITEMDEFINE
 	__ITEM_104, // CLIP47_50_SAP,
 	__ITEM_105, // CLIP57_50_AP,
 	__ITEM_106, // CLIP57_50_HP,
-	CLIP12G_7,
+	CLIP12G_7_FLECHETTE,
 	CLIP12G_7_BUCKSHOT,
-	__ITEM_109, // CLIPCAWS_10_SAP,
-	__ITEM_110, // CLIPCAWS_10_FLECH,
+	__ITEM_109, // CLIPCAWS_10_FLECHETTE,
+	__ITEM_110, // CLIPCAWS_10_BUCKSHOT,
 
 	__ITEM_111, // CLIPROCKET_AP,
 	__ITEM_112, // CLIPROCKET_HE,

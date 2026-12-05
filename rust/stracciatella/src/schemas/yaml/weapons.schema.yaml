@@ -42,6 +42,20 @@ items:
           type: array
           items:
             type: string
+        ubAPCostPerReload:
+          title: AP cost to reload
+          description: |
+            AP to reload this weapon with a magazine of its own size (double with another
+            size). Default: game.json weapon_reload_ap by the weapon type
+            (docs/weapon-reload-ap-plan.md).
+          $ref: types/uint8.schema.yaml
+        bloodyItem:
+          title: Bloody item
+          description: |
+            THROWINGBLADE only: the internalName of the bloody item this clean throwing item
+            becomes after a hit; a miss leaves the clean one (docs/throwing-items-plan.md).
+            Without it the item lands as itself.
+          type: string
         stackSize:
           title: Stack size
           description: |
@@ -72,9 +86,6 @@ items:
 
             %d will replaced with the amount of bullets left in the gun.
           $ref: types/resource-path.schema.yaml
-        rateOfFire:
-          title: Rate of fire
-          $ref: types/int32.schema.yaml
         usRange:
           title: Range
           $ref: types/uint16.schema.yaml
@@ -95,7 +106,10 @@ items:
           $ref: types/uint8.schema.yaml
         ubMagSize:
           title: Magazine size
-          $ref: types/uint8.schema.yaml
+          description: Rounds of the gun's own magazine, at most 10000 (docs/large-magazines-plan.md).
+          type: integer
+          minimum: 0
+          maximum: 10000
         ubAttackVolume:
           title: Attack volume
           $ref: types/uint8.schema.yaml
@@ -114,9 +128,6 @@ items:
         attachment_GunBarrelExtender:
           title: Attachment gun barrel extender?
           type: boolean
-        standardReplacement:
-          title: Standard replacement
-          $ref: types/id.schema.yaml
         ubAPCostPerSingleShot:
           title: AP cost of a single shot or stab
           description: A direct AP value, the same for everyone, -1 with a Spring and Bolt Upgrade. Also the cost of a hit with a `PUNCHWEAPON` (brass knuckles, crowbar); a bare fist costs 4 AP.
@@ -155,6 +166,10 @@ items:
           title: Shots per full burst
           description: The factory magazine size (default `ubMagSize`), a larger magazine doesn't make the full burst longer. 0 = no full burst.
           $ref: types/uint8.schema.yaml
+        singleShot:
+          title: Single shot?
+          description: false = the gun fires bursts only, its weapon modes skip the single shot (docs/burst-modes.md). It needs a burst mode. Default true.
+          type: boolean
         ubShotsPerBurst:
           title: Shots per burst (deprecated)
           description: Used only when the burst fields above are missing, any value above 0 gives their defaults.
@@ -179,4 +194,3 @@ items:
           $ref: types/uint16.schema.yaml
       required:
         - internalType
-        - rateOfFire

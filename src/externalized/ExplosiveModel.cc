@@ -96,10 +96,9 @@ ExplosiveModel::ExplosiveModel(
 			ItemCursor cursor,
 			InventoryGraphicsModel&& inventoryGraphics,
 			TilesetTileIndexModel&& tileGraphic,
-			uint8_t weight,
+			uint16_t weight,
 			uint8_t perPocket,
 			uint16_t price,
-			uint8_t coolness,
 			int8_t reliability,
 			int8_t repairEase,
 			uint32_t flags,
@@ -112,7 +111,7 @@ ExplosiveModel::ExplosiveModel(
 			const ExplosiveLightEffect *lightEffect,
 			const ExplosiveCalibreModel* calibre,
 			const ExplosionAnimationModel *animation
-	) : ItemModel(itemIndex, std::move(internalName), std::move(shortName), std::move(name), std::move(description), itemClass, 0, cursor, std::move(inventoryGraphics), std::move(tileGraphic), weight, perPocket, price, coolness, reliability, repairEase, flags) {
+	) : ItemModel(itemIndex, std::move(internalName), std::move(shortName), std::move(name), std::move(description), itemClass, 0, cursor, std::move(inventoryGraphics), std::move(tileGraphic), weight, perPocket, price, reliability, repairEase, flags) {
 	this->noise = noise;
 	this->volatility = volatility;
 	this->pressureActivated = isPressureTriggered;
@@ -232,7 +231,6 @@ ExplosiveModel* ExplosiveModel::deserialize(
 		obj.GetUInt("ubWeight"),
 		obj.GetUInt("ubPerPocket"),
 		obj.GetUInt("usPrice"),
-		obj.GetUInt("ubCoolness"),
 		obj.GetInt("bReliability"),
 		obj.GetInt("bRepairEase"),
 		flags,

@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include <algorithm>
 #include "Types.h"
 #include "ArmsDealerInvInit.h"
 #include "Item_Types.h"
@@ -23,42 +24,126 @@
 #include "MagazineModel.h"
 #include "WeaponModels.h"
 
-struct ITEM_SORT_ENTRY
+// Item sort categories, in the order they are listed: the same order at
+// Bobby Ray's, at the dealers and in the sector inventory.
+// - Guns are split by their exact type (internalType in weapons.json).
+// - Heavy weapons (IsHeavyWeapon: launchers, rocket rifles, flamethrower, LAW,
+//   tank cannon) are listed together.
+// - Weapon attachments: items with an attachment family that are no weapons
+//   themselves (scopes, silencer, bipod, duckbill, barrel extender, ...);
+//   the under-barrel grenade launcher stays with the launchers.
+// - Detonators and the remote bomb trigger are listed with the bombs.
+enum ItemSortCategory : UINT8
 {
-	UINT32  uiItemClass;
-	UINT8   ubWeaponClass;
-	BOOLEAN fAllowUsed;
+	ISC_PUNCH,
+	ISC_BLADE,
+	ISC_THROWING_KNIFE,
+	ISC_PISTOL,
+	ISC_MACHINE_PISTOL,
+	ISC_SMG,
+	ISC_SHOTGUN,
+	ISC_ASSAULT_RIFLE,
+	ISC_RIFLE,
+	ISC_SNIPER_RIFLE,
+	ISC_MG,
+	ISC_LAUNCHER,
+	ISC_WEAPON_ATTACHMENT,
+	ISC_AMMO,
+	ISC_ARMOUR,
+	ISC_FACE,
+	ISC_GRENADE,
+	ISC_BOMB,
+	ISC_MEDKIT,
+	ISC_KIT,
+	ISC_MISC,
+	ISC_KEY,
+	ISC_MONEY,
+	ISC_THROWN,
+	NUM_ITEM_SORT_CATEGORIES
+};
+
+// Which categories of items are sold used (by category, as the original
+// table did by item class)
+static BOOLEAN const DealerItemSortAllowUsed[NUM_ITEM_SORT_CATEGORIES] =
+{
+	FALSE, // punch
+	FALSE, // blade
+	FALSE, // throwing knife
+	TRUE,  // pistol
+	TRUE,  // machine pistol
+	TRUE,  // SMG
+	TRUE,  // shotgun
+	TRUE,  // assault rifle
+	TRUE,  // rifle
+	TRUE,  // sniper rifle
+	FALSE, // machine gun
+	FALSE, // launcher (heavy guns: see CanDealerItemBeSoldUsed)
+	TRUE,  // weapon attachment (misc items)
+	FALSE, // ammo
+	TRUE,  // armour
+	TRUE,  // face
+	FALSE, // grenade
+	FALSE, // bomb
+	FALSE, // medkit
+	FALSE, // kit
+	TRUE,  // misc
+	FALSE, // key
+	FALSE, // money
+	FALSE  // thrown
 };
 
 
-// This table controls the order items appear in inventory at BR's and dealers,
-// and which kinds of items are sold used
-static ITEM_SORT_ENTRY const DealerItemSortInfo[] =
+// Detonators and the remote bomb trigger: listed with the bombs, though they
+// are misc items (and sold used like them)
+bool IsDetonatorItem(UINT16 const usItemIndex)
 {
-	//  item class       weapon class  sold used?
-	{ IC_GUN,            HANDGUNCLASS, TRUE  },
-	{ IC_GUN,            SHOTGUNCLASS, TRUE  },
-	{ IC_GUN,            SMGCLASS,     TRUE  },
-	{ IC_GUN,            RIFLECLASS,   TRUE  },
-	{ IC_GUN,            MGCLASS,      FALSE },
-	{ IC_LAUNCHER,       NOGUNCLASS,   FALSE },
-	{ IC_AMMO,           NOGUNCLASS,   FALSE },
-	{ IC_GRENADE,        NOGUNCLASS,   FALSE },
-	{ IC_BOMB,           NOGUNCLASS,   FALSE },
-	{ IC_BLADE,          NOGUNCLASS,   FALSE },
-	{ IC_THROWING_KNIFE, NOGUNCLASS,   FALSE },
-	{ IC_PUNCH,          NOGUNCLASS,   FALSE },
-	{ IC_ARMOUR,         NOGUNCLASS,   TRUE  },
-	{ IC_FACE,           NOGUNCLASS,   TRUE  },
-	{ IC_MEDKIT,         NOGUNCLASS,   FALSE },
-	{ IC_KIT,            NOGUNCLASS,   FALSE },
-	{ IC_MISC,           NOGUNCLASS,   TRUE  },
-	{ IC_THROWN,         NOGUNCLASS,   FALSE },
-	{ IC_KEY,            NOGUNCLASS,   FALSE },
-	{ IC_MONEY,          NOGUNCLASS,   FALSE },
+	return usItemIndex == DETONATOR || usItemIndex == REMDETONATOR || usItemIndex == REMOTEBOMBTRIGGER;
+}
 
-	{ IC_NONE,           NOGUNCLASS,   FALSE }  // marks end of list
-};
+
+static UINT8 GetDealerItemCategoryNumber(UINT16 const usItemIndex)
+{
+	if (IsDetonatorItem(usItemIndex)) return ISC_BOMB;
+
+	ItemModel const* const item = GCM->getItem(usItemIndex);
+	UINT32 const item_class = item->getItemClass();
+
+	if (item_class == IC_GUN || item_class == IC_LAUNCHER)
+	{
+		if (IsHeavyWeapon(usItemIndex)) return ISC_LAUNCHER;
+		switch (item->asWeapon()->ubWeaponType)
+		{
+			case GUN_PISTOL:    return ISC_PISTOL;
+			case GUN_M_PISTOL:  return ISC_MACHINE_PISTOL;
+			case GUN_SMG:       return ISC_SMG;
+			case GUN_SHOTGUN:   return ISC_SHOTGUN;
+			case GUN_AS_RIFLE:  return ISC_ASSAULT_RIFLE;
+			case GUN_RIFLE:     return ISC_RIFLE;
+			case GUN_SN_RIFLE:  return ISC_SNIPER_RIFLE;
+			case GUN_LMG:       return ISC_MG;
+			default:            return ISC_LAUNCHER;
+		}
+	}
+	if (!item->isWeapon() && item->getAttachmentFamily()) return ISC_WEAPON_ATTACHMENT;
+
+	switch (item_class)
+	{
+		case IC_PUNCH:          return ISC_PUNCH;
+		case IC_BLADE:          return ISC_BLADE;
+		case IC_THROWING_KNIFE: return ISC_THROWING_KNIFE;
+		case IC_AMMO:           return ISC_AMMO;
+		case IC_ARMOUR:         return ISC_ARMOUR;
+		case IC_FACE:           return ISC_FACE;
+		case IC_GRENADE:        return ISC_GRENADE;
+		case IC_BOMB:           return ISC_BOMB;
+		case IC_MEDKIT:         return ISC_MEDKIT;
+		case IC_KIT:            return ISC_KIT;
+		case IC_KEY:            return ISC_KEY;
+		case IC_MONEY:          return ISC_MONEY;
+		case IC_THROWN:         return ISC_THROWN;
+		default:                return ISC_MISC; // IC_MISC and anything else
+	}
+}
 
 
 INT8 GetDealersMaxItemAmount(ArmsDealerID const ubDealerID, UINT16 const usItemIndex)
@@ -68,16 +153,16 @@ INT8 GetDealersMaxItemAmount(ArmsDealerID const ubDealerID, UINT16 const usItemI
 
 
 // docs/game-progress-plan.md, stage 3: every dealer stocks an item only from its
-// minDropProgress on (new game progress); for Tony, Devin and Bobby Ray instead of the
-// coolness cut-off
+// shopStockUnlockAtProgress on (new game progress); with the switch off every dealer may stock
+// everything that is not bNotBuyable or "blocked"
 static bool DealerStockLimitedByProgress(ArmsDealerID /*bArmsDealer*/)
 {
-	return gamepolicy(dealer_stock_progress_limits);
+	return gamepolicy(shop_stock_unlock_by_progress);
 }
 
 
 // Jake's gas cans without the guaranteed deliveries: normal stock, but only after the
-// Shank quest; their coolness 0 does not keep them off the shelf
+// Shank quest
 static bool IsFuelForFuelDealer(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
 	return !gamepolicy(dealer_guaranteed_deliveries) &&
@@ -88,41 +173,30 @@ static bool IsFuelForFuelDealer(ArmsDealerID const bArmsDealer, UINT16 const usI
 
 bool DealerStockBlockedByProgress(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
+	// "blocked": never, also with the progress limits off (docs/item-unlock-progress-plan.md,
+	// section 7)
+	if (GCM->getItem(usItemIndex)->isShopStockBlocked()) return true;
+
 	if (!DealerStockLimitedByProgress(bArmsDealer)) return false;
 
 	// Tony and Devin are ahead of the progress: 50% + 10 = items up to 60%
 	UINT32 limit = GameProgressPercentage();
 	if (bArmsDealer == ARMS_DEALER_TONY || bArmsDealer == ARMS_DEALER_DEVIN)
 	{
-		limit += gamepolicy(dealer_stock_progress_lead);
+		limit += gamepolicy(shop_stock_unlock_lead);
 	}
-	return GCM->getItem(usItemIndex)->getMinDropProgress() > limit;
+	return GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() > limit;
 }
 
 
 static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex)
 {
-	UINT8 ubItemCoolness;
-	UINT8 ubMinCoolness, ubMaxCoolness;
-
-
-	// item suitability varies with the player's maximum progress through the game.  The farther he gets, the better items
-	// we make available.  Weak items become more and more infrequent later in the game, although they never quite vanish.
-
-	// items illegal in this game are unsuitable [this checks guns vs. current GunSet!]
-	if (!ItemIsLegal( usItemIndex ))
-	{
-		return(ITEM_SUITABILITY_NONE);
-	}
-
 	// items normally not sold at shops are unsuitable
 	if ( GCM->getItem(usItemIndex)->getFlags() & ITEM_NOT_BUYABLE )
 	{
 		return(ITEM_SUITABILITY_NONE);
 	}
 
-
-	ubItemCoolness = GCM->getItem(usItemIndex)->getCoolness();
 
 	if (IsFuelForFuelDealer(bArmsDealer, usItemIndex))
 	{
@@ -131,13 +205,14 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 		return(ITEM_SUITABILITY_HIGH); // like his other items
 	}
 
-	if (ubItemCoolness == 0)
+	// gas cans are normal stock of the fuel dealer only, see above; with the guaranteed
+	// deliveries they come only through these
+	if (usItemIndex == GAS_CAN)
 	{
-		// items without a coolness rating can't be sold to the player by shopkeepers
 		return(ITEM_SUITABILITY_NONE);
 	}
 
-	// not before the game progress reaches the item's minDropProgress (staple items too)
+	// not before the game progress reaches the item's shopStockUnlockAtProgress (staple items too)
 	if (DealerStockBlockedByProgress(bArmsDealer, usItemIndex))
 	{
 		return(ITEM_SUITABILITY_NONE);
@@ -153,7 +228,7 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 		case CLIP357_9:
 		case CLIP45_7:
 		case CLIP45_30:
-		case CLIP12G_7:
+		case CLIP12G_7_FLECHETTE:
 		case CLIP12G_7_BUCKSHOT:
 		case CLIP545_30_HP:
 		case CLIP556_30_HP:
@@ -176,147 +251,43 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 			return(ITEM_SUITABILITY_ALWAYS);
 	}
 
-	switch (bArmsDealer)
-	{
-		case ARMS_DEALER_BOBBYR:
-		case ARMS_DEALER_TONY:
-		case ARMS_DEALER_DEVIN:
-			break;
-
-		default:
-			// All the other dealers have very limited inventories, so their
-			// suitability remains constant at all times in game
-			return ITEM_SUITABILITY_HIGH;
-	}
-
-	// figure out the appropriate range of coolness based on player's maximum progress so far
-
-	ubMinCoolness = HighestPlayerProgressPercentage() / 10;
-	ubMaxCoolness = ( HighestPlayerProgressPercentage() / 10 ) + 1;
-
-	// Tony has the better stuff sooner (than Bobby R's)
-	if (bArmsDealer == ARMS_DEALER_TONY)
-	{
-		ubMinCoolness += 1;
-		ubMaxCoolness += 1;
-	}
-	else if (bArmsDealer == ARMS_DEALER_DEVIN)
-	{
-		// almost everything Devin sells is pretty cool (4+), so gotta apply a minimum or he'd have nothing early on
-		if ( ubMinCoolness < 3 )
-		{
-			ubMinCoolness = 3;
-			ubMaxCoolness = 4;
-		}
-	}
-
-	ubMinCoolness = std::clamp(int(ubMinCoolness), 1, 9);
-	ubMaxCoolness = std::clamp(int(ubMaxCoolness), 2, 10);
-
-	// if item is too cool for current level of progress
-	if (ubItemCoolness > ubMaxCoolness)
-	{
-		// minDropProgress has already allowed it: as often as an item inside the window
-		if (DealerStockLimitedByProgress(bArmsDealer)) return(ITEM_SUITABILITY_HIGH);
-		return(ITEM_SUITABILITY_NONE);
-	}
-
-	// if item is exactly within the current coolness window
-	if ((ubItemCoolness >= ubMinCoolness) && (ubItemCoolness <= ubMaxCoolness))
-	{
-		return(ITEM_SUITABILITY_HIGH);
-	}
-
-	// if item is still relatively close to low end of the window
-	if ((ubItemCoolness + 2) >= ubMinCoolness)
-	{
-		return(ITEM_SUITABILITY_MEDIUM);
-	}
-
-	// item is way uncool for player's current progress, but it's still possible for it to make an appearance
-	return(ITEM_SUITABILITY_LOW);
+	// every other item a dealer may stock is as likely as any other
+	// (docs/item-unlock-progress-plan.md, sections 8 and 9)
+	return(ITEM_SUITABILITY_HIGH);
 }
 
 
+// docs/shop-chances-plan.md: the chances come from game.json shop_chances
 UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usItemIndex, BOOLEAN const fDealerIsSelling, BOOLEAN const fUsed)
 {
-	UINT8 ubItemCoolness;
-	UINT8 ubChance = 0;
-
 	// make sure dealers don't carry used items that they shouldn't
 	if ( fUsed && !fDealerIsSelling && !CanDealerItemBeSoldUsed( usItemIndex ) )
 		return( 0 );
 
-	// Bobby Ray has an easier time getting resupplied than the local dealers do
-	BOOLEAN const fBobbyRay = bArmsDealer == ARMS_DEALER_BOBBYR;
-
-	ubItemCoolness = GCM->getItem(usItemIndex)->getCoolness();
-
-	switch (GetCurrentSuitabilityForItem( bArmsDealer, usItemIndex ) )
+	UINT8 const ubSuitability = GetCurrentSuitabilityForItem( bArmsDealer, usItemIndex );
+	if (ubSuitability == ITEM_SUITABILITY_NONE)
 	{
-		case ITEM_SUITABILITY_NONE:
-			if (fDealerIsSelling)
-			{
-				// dealer always gets rid of stuff that is too advanced or inappropriate ASAP
-				ubChance = 100;
-			}
-			else // dealer is buying
-			{
-				// can't get these at all
-				ubChance = 0;
-			}
-			break;
-
-		case ITEM_SUITABILITY_LOW:
-			ubChance = (fBobbyRay) ? 25 : 15;
-			break;
-
-		case ITEM_SUITABILITY_MEDIUM:
-			ubChance = (fBobbyRay) ? 50 : 30;
-			break;
-
-		case ITEM_SUITABILITY_HIGH:
-			ubChance = (fBobbyRay) ? 75 : 50;
-			break;
-
-		case ITEM_SUITABILITY_ALWAYS:
-			if (fDealerIsSelling)
-			{
-				// sells just like suitability high
-				ubChance = 75;
-			}
-			else // dealer is buying
-			{
-				// dealer can always get a (re)supply of these
-				ubChance = 100;
-			}
-			break;
-
-		default:
-			SLOGA("ChanceOfItemTransaction: invalid item suitability");
-			break;
+		// selling: dealer always gets rid of inappropriate stuff ASAP; buying: can't get these at all
+		return fDealerIsSelling ? 100 : 0;
 	}
 
+	GamePolicy::ShopChances const& chances = fDealerIsSelling ? gamepolicy(shop_sale_base_chance) : gamepolicy(shop_delivery_chance);
+	UINT8 ubChance = ubSuitability == ITEM_SUITABILITY_ALWAYS ? chances.staple : chances.of(bArmsDealer);
 
-	// if there's any uncertainty
-	if ((ubChance > 0) && (ubChance < 100))
+	if (fDealerIsSelling)
 	{
-		// cooler items sell faster
-		if (fDealerIsSelling)
-		{
-			ubChance += (5 * ubItemCoolness);
+		// items unlocked later sell faster (docs/item-unlock-progress-plan.md, section 6)
+		ubChance += GCM->getItem(usItemIndex)->getShopStockUnlockAtProgress() / 2;
 
-			// ARM: New - keep stuff on the shelves longer
-			ubChance /= 2;
-		}
-
-		// used items are traded more rarely
-		if (fUsed)
-		{
-			ubChance /= 2;
-		}
+		// ARM: New - keep stuff on the shelves longer
+		ubChance /= 2;
 	}
 
+	// used items are traded more rarely, except for a certain delivery
+	if (fUsed && (fDealerIsSelling || ubChance < 100))
+	{
+		ubChance /= 2;
+	}
 
 	return(ubChance);
 }
@@ -401,26 +372,37 @@ UINT8 HowManyItemsAreSold(ArmsDealerID const bArmsDealerID, UINT16 const usItemI
 
 
 
+UINT32 ShopDeliveryMinutes()
+{
+	UINT32 const min = gamepolicy(shop_delivery_hours_min);
+	UINT32 const max = gamepolicy(shop_delivery_hours_max);
+	return (min + Random(max - min + 1)) * 60;
+}
+
+
+bool ShopOrdersAtStock(UINT32 const wanted, UINT32 const stillHave)
+{
+	return stillHave * 100 <= wanted * gamepolicy(shop_order_at_stock_percent);
+}
+
+
+UINT8 ShopOrderAmount(UINT32 const missing, UINT32 const percent)
+{
+	// fractions: up below 100%, so that at least one piece is ordered, down above 100%
+	UINT32 const amount = (missing * percent + (percent < 100 ? 99 : 0)) / 100;
+	return static_cast<UINT8>(std::min<UINT32>(amount, 255));
+}
+
+
 UINT8 HowManyItemsToReorder(UINT8 ubWanted, UINT8 ubStillHave)
 {
-	UINT8 ubNumReordered;
-
 	Assert(ubStillHave <= ubWanted);
 
-	ubNumReordered = ubWanted - ubStillHave;
-
-	//randomize the amount. 33% of the time we add to it, 33% we subtract from it, rest leave it alone
-	switch (Random(3))
-	{
-		case 0:
-			ubNumReordered += ubNumReordered / 2;
-			break;
-		case 1:
-			ubNumReordered -= ubNumReordered / 2;
-			break;
-	}
-
-	return(ubNumReordered);
+	auto const& percents = gamepolicy(shop_order_amount_percent);
+	UINT32 const percent = percents[Random(static_cast<UINT32>(percents.size()))];
+	UINT8 const amount = ShopOrderAmount(ubWanted - ubStillHave, percent);
+	// the stock is counted in a UINT8
+	return std::min<UINT8>(amount, 255 - ubStillHave);
 }
 
 
@@ -460,9 +442,6 @@ int ArmsDealerItemQsortCompare(const void *pArg1, const void *pArg2)
 }
 
 
-static UINT8 GetDealerItemCategoryNumber(UINT16 usItemIndex);
-
-
 int CompareItemsForSorting(UINT16 const item_index1, UINT16 const item_index2, UINT8 const item_quality1, UINT8 const item_quality2)
 {
 	// lower category first
@@ -474,39 +453,44 @@ int CompareItemsForSorting(UINT16 const item_index1, UINT16 const item_index2, U
 	const ItemModel * item1 = GCM->getItem(item_index1);
 	const ItemModel * item2 = GCM->getItem(item_index2);
 
-	// the same category
+	// the same category: weakest first
 	if (item1->getItemClass() == IC_AMMO && item2->getItemClass() == IC_AMMO)
 	{
-		// AMMO is sorted by caliber first
-		uint16_t calibre1 = item1->asAmmo()->calibre->index;
-		uint16_t calibre2 = item2->asAmmo()->calibre->index;
-		if (calibre1 > calibre2) return -1;
-		if (calibre1 < calibre2) return  1;
+		// ammo is grouped by calibre first, lower calibre index first
+		uint16_t const calibre1 = item1->asAmmo()->calibre->index;
+		uint16_t const calibre2 = item2->asAmmo()->calibre->index;
+		if (calibre1 < calibre2) return -1;
+		if (calibre1 > calibre2) return  1;
 
-		// the same caliber - compare size of magazine
-		UINT8 const mag_size1 = item1->asAmmo()->capacity;
-		UINT8 const mag_size2 = item2->asAmmo()->capacity;
-		if (mag_size1 > mag_size2) return -1;
-		if (mag_size1 < mag_size2) return  1;
-	}
-	else
-	{
-		// items other than ammo are compared on coolness first
-		// higher coolness first
-		UINT8 const coolness1 = item1->getCoolness();
-		UINT8 const coolness2 = item2->getCoolness();
-		if (coolness1 > coolness2) return -1;
-		if (coolness1 < coolness2) return  1;
+		// the same calibre - smaller magazine first
+		UINT16 const mag_size1 = item1->asAmmo()->capacity;
+		UINT16 const mag_size2 = item2->asAmmo()->capacity;
+		if (mag_size1 < mag_size2) return -1;
+		if (mag_size1 > mag_size2) return  1;
 	}
 
-	// the same coolness/caliber - compare base prices then
-	// higher price first
+	// lower shopStockUnlockAtProgress first
+	UINT8 const progress1 = item1->getShopStockUnlockAtProgress();
+	UINT8 const progress2 = item2->getShopStockUnlockAtProgress();
+	if (progress1 < progress2) return -1;
+	if (progress1 > progress2) return  1;
+
+	// lower base price first
 	UINT16 const price1 = item1->getPrice();
 	UINT16 const price2 = item2->getPrice();
-	if (price1 > price2) return -1;
-	if (price1 < price2) return  1;
+	if (price1 < price2) return -1;
+	if (price1 > price2) return  1;
 
-	// the same price - compare item #s, then
+	// weapons (guns, launchers, knives, punch weapons...): lower deadliness first
+	WeaponModel const* const weapon1 = item1->asWeapon();
+	WeaponModel const* const weapon2 = item2->asWeapon();
+	if (weapon1 && weapon2)
+	{
+		UINT8 const deadliness1 = weapon1->ubDeadliness;
+		UINT8 const deadliness2 = weapon2->ubDeadliness;
+		if (deadliness1 < deadliness2) return -1;
+		if (deadliness1 > deadliness2) return  1;
+	}
 
 	// lower index first
 	if (item_index1 < item_index2) return -1;
@@ -523,31 +507,6 @@ int CompareItemsForSorting(UINT16 const item_index1, UINT16 const item_index2, U
 }
 
 
-static UINT8 GetDealerItemCategoryNumber(UINT16 const usItemIndex)
-{
-	auto * const itemModel{ GCM->getItem(usItemIndex) };
-	auto const item_class{ itemModel->getItemClass() };
-
-	// If it's not a weapon, set no weapon class, as this won't be needed
-	UINT8 const weapon_class = itemModel->isWeapon() ?
-		itemModel->asWeapon()->ubWeaponClass : NOGUNCLASS;
-
-	// search table until end-of-list marker is encountered
-	for (UINT8 category = 0;; ++category)
-	{
-		ITEM_SORT_ENTRY const& ise = DealerItemSortInfo[category];
-		if (ise.uiItemClass == IC_NONE) break;
-
-		if (ise.uiItemClass != item_class) continue;
-		if (ise.uiItemClass == IC_GUN && ise.ubWeaponClass != weapon_class) continue;
-
-		return category;
-	}
-
-	// should never be trying to locate an item that's not covered in the table!
-	Assert(FALSE);
-	return 0;
-}
 
 
 
@@ -557,5 +516,9 @@ BOOLEAN CanDealerItemBeSoldUsed( UINT16 usItemIndex )
 		return(FALSE);
 
 	// certain items, although they're damagable, shouldn't be sold in a used condition
-	return( DealerItemSortInfo[ GetDealerItemCategoryNumber( usItemIndex ) ].fAllowUsed );
+	// heavy guns (rocket rifles, LAW, tank cannon) were rifles here: sold used
+	if (GCM->getItem(usItemIndex)->isGun() && IsHeavyWeapon(usItemIndex)) return TRUE;
+	// detonators were misc items here: sold used as before
+	if (IsDetonatorItem(usItemIndex)) return DealerItemSortAllowUsed[ISC_MISC];
+	return( DealerItemSortAllowUsed[ GetDealerItemCategoryNumber( usItemIndex ) ] );
 }

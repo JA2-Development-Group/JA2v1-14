@@ -46,6 +46,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "WeaponModels.h"
+#include "CalibreModel.h"
 #include "WeaponAttachmentFamilyModel.h"
 #include "Logger.h"
 #include "GamePolicy.h"
@@ -259,7 +260,7 @@ UINT8 GunShotsPerBurst(OBJECTTYPE const& o, WeaponModes const mode)
 		shots = static_cast<UINT8>(std::clamp(int{shots} + bonus, 1, 255));
 	}
 	// a burst is at most as long as the spread locations of a soldier (SOLDIERTYPE::sSpreadLocations)
-	return std::min<UINT8>(shots, 100);
+	return std::min<UINT8>(shots, MAX_BURST_SHOTS);
 }
 
 
@@ -270,7 +271,18 @@ UINT8 CalcBurstLength(SOLDIERTYPE const& s, OBJECTTYPE const& o)
 {
 	WeaponModes const mode  = GetActiveBurstMode(s);
 	UINT8       const shots = GunShotsPerBurst(o, mode);
-	return mode == WM_BURST_FULL ? std::min(shots, o.ubGunShotsLeft) : shots;
+	return mode == WM_BURST_FULL ? static_cast<UINT8>(std::min<UINT16>(shots, o.ubGunShotsLeft)) : shots;
+}
+
+
+// Shots of a dual burst per hand (docs/dual-burst-plan.md, D3): each gun its
+// own length for the active mode.
+DualBurstLength CalcDualBurstLength(SOLDIERTYPE const& s)
+{
+	return DualBurstLength{
+		CalcBurstLength(s, s.inv[HANDPOS]),
+		CalcBurstLength(s, s.inv[SECONDHANDPOS])
+	};
 }
 
 
@@ -723,7 +735,8 @@ FireWeaponResult FireWeapon(SOLDIERTYPE * const pSoldier, GridNo const sTargetGr
 		case IC_GUN:
 
 			// ATE: PAtch up - bookkeeping for spreading done out of whak
-			if ( pSoldier->fDoSpread && !pSoldier->bDoBurst )
+			// (nor a dual burst: it fires at one target, docs/dual-burst-plan.md D8)
+			if ( pSoldier->fDoSpread && ( !pSoldier->bDoBurst || IsDualBurstAnimation( pSoldier->usAnimState ) ) )
 			{
 				pSoldier->fDoSpread = FALSE;
 			}
@@ -731,7 +744,7 @@ FireWeaponResult FireWeapon(SOLDIERTYPE * const pSoldier, GridNo const sTargetGr
 			// See ENABLE_EXTENDED_BURST_FIRE (Soldier_Control.h): restores the
 			// original 6-shot spread cap when deactivated, without shrinking
 			// sSpreadLocations back down.
-			if ( pSoldier->fDoSpread > ( ENABLE_EXTENDED_BURST_FIRE ? 100 : 6 ) )
+			if ( pSoldier->fDoSpread > ( ENABLE_EXTENDED_BURST_FIRE ? MAX_BURST_SHOTS : 6 ) )
 			{
 				pSoldier->fDoSpread = FALSE;
 			}
@@ -976,7 +989,41 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 
 	usItemNum = pSoldier->usAttackingWeapon;
 
-	if ( pSoldier->bDoBurst )
+	// a dual burst (docs/dual-burst-plan.md): the shot of one of its guns
+	bool const fDualBurst = pSoldier->bDoBurst && IsDualBurstAnimation(pSoldier->usAnimState);
+
+	// the gun's own single shot sound (or silenced sound)
+	auto const PlayShotSound = [&]()
+	{
+		auto weapon = GCM->getWeapon( usItemNum );
+		// ( For throwing knife.. it's earlier in the animation
+		if ( GCM->getItem(usItemNum)->getItemClass() == IC_THROWING_KNIFE ) return;
+		// Switch on silencer...
+		if (IsSilenced(pSoldier->inv[pSoldier->ubAttackingHand]))
+		{
+			if (!weapon->silencedSound.empty()) {
+				PlayLocationJA2Sample(pSoldier->sGridNo, weapon->silencedSound, HIGHVOLUME, 1);
+			}
+		}
+		else
+		{
+			if (!weapon->sound.empty()) {
+				PlayLocationJA2Sample(pSoldier->sGridNo, weapon->sound, HIGHVOLUME, 1);
+			}
+		}
+	};
+
+	if ( fDualBurst )
+	{
+		// ONly deduct points once (the cost of both guns' burst); every shot
+		// plays its own gun's sound (D5, D7)
+		if ( pSoldier->bDoBurst == 1 )
+		{
+			DeductPoints( pSoldier, sAPCost, 0 );
+		}
+		PlayShotSound();
+	}
+	else if ( pSoldier->bDoBurst )
 	{
 		// ONly deduct points once
 		if ( pSoldier->bDoBurst == 1 )
@@ -1006,26 +1053,8 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 			DeductPoints( pSoldier, sAPCost, 0 );
 		}
 
-		auto weapon = GCM->getWeapon( usItemNum );
 		//PLAY SOUND
-		// ( For throwing knife.. it's earlier in the animation
-		if ( GCM->getItem(usItemNum)->getItemClass() != IC_THROWING_KNIFE )
-		{
-			// Switch on silencer...
-			if (IsSilenced(pSoldier->inv[pSoldier->ubAttackingHand]))
-			{
-				if (!weapon->silencedSound.empty()) {
-					PlayLocationJA2Sample(pSoldier->sGridNo, weapon->silencedSound, HIGHVOLUME, 1);
-				}
-
-			}
-			else
-			{
-				if (!weapon->sound.empty()) {
-					PlayLocationJA2Sample(pSoldier->sGridNo, weapon->sound, HIGHVOLUME, 1);
-				}
-			}
-		}
+		PlayShotSound();
 	}
 
 
@@ -1098,9 +1127,10 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 				// add base pts for taking a shot, whether it hits or misses
 				usExpGain += 3;
 
-				if ( IsValidSecondHandShot( pSoldier ) && pSoldier->inv[ HANDPOS ].bGunStatus >= USABLE && pSoldier->inv[HANDPOS].bGunAmmoStatus > 0 )
+				if ( fDualBurst || ( IsValidSecondHandShot( pSoldier ) && pSoldier->inv[ HANDPOS ].bGunStatus >= USABLE && pSoldier->inv[HANDPOS].bGunAmmoStatus > 0 ) )
 				{
 					// reduce exp gain for two pistol shooting since both shots give xp
+					// (a dual burst too, D10)
 					usExpGain = (usExpGain * 2) / 3;
 				}
 
@@ -1119,6 +1149,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 			switch ( pSoldier->inv[ pSoldier->ubAttackingHand ].ubGunAmmoType )
 			{
 				case AMMO_BUCKSHOT:
+				case AMMO_FLECHETTE: // pellets like buckshot, armour like super AP
 					fBuckshot = TRUE;
 					break;
 				case AMMO_SLEEP_DART:
@@ -1196,8 +1227,14 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		RemoveObjs( &(pSoldier->inv[ HANDPOS ] ), 1 );
 		if(pSoldier->inv[HANDPOS].usItem == NOTHING)
 		{
-			INT8 slot=FindObj(pSoldier, BLOODY_THROWING_KNIFE);
-			if(slot==NO_SLOT) slot=FindObj(pSoldier, THROWING_KNIFE);
+			// the item thrown or the other of its pair, never another kind
+			// (docs/throwing-items-plan.md, R3)
+			INT8 slot = NO_SLOT;
+			for (UINT16 const next : ThrowingItemsToTakeInHand(usItemNum))
+			{
+				slot = FindObj(pSoldier, next);
+				if (slot != NO_SLOT) break;
+			}
 			if(slot!=NO_SLOT)
 			{
 				OBJECTTYPE *item=&pSoldier->inv[slot];
@@ -1236,6 +1273,11 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	{
 		// done, if bursting, increment
 		pSoldier->bDoBurst++;
+		// (and the shots of this gun of a dual burst)
+		if ( fDualBurst )
+		{
+			pSoldier->ubDualBurstShots[ pSoldier->ubAttackingHand == HANDPOS ? 0 : 1 ]++;
+		}
 	}
 
 	// CJC: since jamming is no longer affected by reliability, increase chance of status going down for really unreliabile guns
@@ -1946,6 +1988,17 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 			return;
 		}
 
+		// explosive rounds (AMMO_EXPL): only a mini grenade's explosion where the
+		// round stops, no bullet damage to the wall or the ground
+		if (pBullet->ubAmmoType == AMMO_EXPL)
+		{
+			RemoveBullet(pBullet);
+			SLOGD("Freeing up attacker - explosive round hit structure");
+			FreeUpAttacker(attacker);
+			IgniteExplosion(attacker, 0, sGridNo, MINI_GRENADE, sZPos >= WALL_HEIGHT);
+			return;
+		}
+
 		if ( usWeaponIndex == TANK_CANNON )
 		{
 			RemoveBullet(pBullet);
@@ -2007,9 +2060,10 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 				// OK, have we hit ground?
 				if ( usStructureID == INVALID_STRUCTURE_ID )
 				{
-					// Add item (an enemy's knife below its minDropProgress is lost,
+					// Add item: the clean item of the one thrown (docs/throwing-items-plan.md,
+					// R2); an enemy's knife below its enemyDropUnlockAtProgress is lost,
 					// docs/enemy-drop-progress-plan.md D8)
-					CreateItem( THROWING_KNIFE, bWeaponStatus, &Object );
+					CreateItem(GCM->getWeapon(usWeaponIndex)->itemAfterMiss()->getItemIndex(), bWeaponStatus, &Object);
 
 					if (ApplyEnemyDropProgressLimit(attacker, Object))
 					{
@@ -2274,8 +2328,9 @@ BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
 
 		if ( GCM->getItem(usInHand)->getItemClass() == IC_THROWING_KNIFE )
 		{
-			// NB CalcMaxTossRange returns range in tiles, not in world units
-			if ( sRange <= CalcMaxTossRange( pSoldier, THROWING_KNIFE, TRUE ) * CELL_X_SIZE )
+			// NB CalcMaxTossRange returns range in tiles, not in world units; the weight of
+			// the item in hand (docs/throwing-items-plan.md, R4)
+			if ( sRange <= CalcMaxTossRange( pSoldier, usInHand, TRUE ) * CELL_X_SIZE )
 			{
 				return( TRUE );
 			}
@@ -2422,9 +2477,10 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 		else */
 		if ( !HAS_SKILL_TRAIT( pSoldier, AMBIDEXT ) )
 		{
-			if ( IsValidSecondHandShot( pSoldier ) )
+			if ( IsValidSecondHandShot( pSoldier ) || IsValidDualBurst( *pSoldier ) ||
+				( pSoldier->bDoBurst && IsDualBurstAnimation( pSoldier->usAnimState ) ) )
 			{
-				// penalty to aim when firing two pistols
+				// penalty to aim when firing two pistols (a dual burst too, D6)
 				iChance -= AIM_PENALTY_DUAL_PISTOLS;
 			}
 			/*
@@ -2440,7 +2496,11 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// If in burst mode, deduct points for change to hit for each shot after the first
 	if ( pSoldier->bDoBurst )
 	{
-		iPenalty = GCM->getWeapon(usInHand)->ubBurstPenalty * (pSoldier->bDoBurst - 1);
+		// a dual burst: each gun its own recoil, by its own shots (D6)
+		int const iShotsBefore = IsDualBurstAnimation( pSoldier->usAnimState ) ?
+			pSoldier->ubDualBurstShots[ pSoldier->ubAttackingHand == HANDPOS ? 0 : 1 ] :
+			pSoldier->bDoBurst - 1;
+		iPenalty = GCM->getWeapon(usInHand)->ubBurstPenalty * iShotsBefore;
 
 		// halve the penalty for people with the autofire trait
 		UINT AutoWeaponsSkill = NUM_SKILL_TRAITS(aimer, AUTO_WEAPS);
@@ -2553,7 +2613,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 				pInHand->bAttachStatus[ bAttachPos ] = 0;
 
 				// drop it to ground (militia never leave anything behind: it's just lost;
-				// an enemy's extender below its minDropProgress is lost too,
+				// an enemy's extender below its enemyDropUnlockAtProgress is lost too,
 				// docs/enemy-drop-progress-plan.md D8)
 				if (pSoldier->bTeam != MILITIA_TEAM && ApplyEnemyDropProgressLimit(*pSoldier, Temp))
 				{
@@ -2885,6 +2945,36 @@ UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTi
 	return( uiChance );
 }
 
+bool IsHeavyWeapon(UINT16 const usItem)
+{
+	WeaponModel const* const w = GCM->getItem(usItem)->asWeapon();
+	return w != nullptr && w->isHeavyWeapon();
+}
+
+
+// docs/weapon-reload-ap-plan.md: the weapon's own cost, else game.json weapon_reload_ap
+// by its type (HEAVY_WEAPON for heavy weapons and launchers)
+std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 const usThrown)
+{
+	WeaponModel const* const w = GCM->getWeapon(usThrown);
+	WeaponModel const* const clean  = w->cleanItem  ? w->cleanItem  : w;
+	WeaponModel const* const bloody = clean->bloodyItem;
+	if (bloody == nullptr) return { usThrown };
+	return { bloody->getItemIndex(), clean->getItemIndex() };
+}
+
+
+UINT8 WeaponReloadAPs(UINT16 const usItem)
+{
+	WeaponModel const* const w = GCM->getItem(usItem)->asWeapon();
+	if (w == nullptr) return 0;
+	if (w->apCostPerReload) return *w->apCostPerReload;
+	auto const& table = gamepolicy(weapon_reload_ap);
+	auto const it = table.find(w->reloadType());
+	return it != table.end() ? it->second : 0; // the load check makes sure it is there
+}
+
+
 INT32 CalcBodyImpactReduction( UINT8 ubAmmoType, UINT8 ubHitLocation )
 {
 	// calculate how much bullets are slowed by passing through someone
@@ -2900,6 +2990,7 @@ INT32 CalcBodyImpactReduction( UINT8 ubAmmoType, UINT8 ubHitLocation )
 			iReduction = AMMO_ARMOUR_ADJUSTMENT_AP( iReduction );
 			break;
 		case AMMO_SUPER_AP:
+		case AMMO_FLECHETTE:
 			iReduction = AMMO_ARMOUR_ADJUSTMENT_SAP( iReduction );
 			break;
 		default:
@@ -2944,6 +3035,7 @@ static INT32 ArmourProtection(SOLDIERTYPE const& pTarget, UINT16 const usItemInd
 			iProtection = AMMO_ARMOUR_ADJUSTMENT_AP( iProtection );
 			break;
 		case AMMO_SUPER_AP:
+		case AMMO_FLECHETTE:
 			iProtection = AMMO_ARMOUR_ADJUSTMENT_SAP( iProtection );
 			break;
 		default:
@@ -3114,7 +3206,7 @@ INT32 BulletImpact( SOLDIERTYPE *pFirer, SOLDIERTYPE * pTarget, UINT8 ubHitLocat
 
 		if ( TANK( pTarget ) )
 		{
-			// HEAT round on tank, divide by 3 for damage
+			// HEAT round on tank, divide by 2 for damage
 			iOrigImpact /= 2;
 		}
 	}
@@ -3143,7 +3235,7 @@ INT32 BulletImpact( SOLDIERTYPE *pFirer, SOLDIERTYPE * pTarget, UINT8 ubHitLocat
 			iImpact = (iOrigImpact + 5) / 10;
 		}
 
-		if ( (ubAmmoType == AMMO_BUCKSHOT) && (pTarget->bNumPelletsHitBy > 0) )
+		if (IsPelletAmmo(ubAmmoType) && pTarget->bNumPelletsHitBy > 0)
 		{
 			iImpact += (pTarget->bNumPelletsHitBy - 1)  / 2;
 		}
@@ -4067,15 +4159,33 @@ bool HasLauncher(const SOLDIERTYPE* const s)
 }
 
 
+bool GunHasSingleShot(OBJECTTYPE const& o)
+{
+	ItemModel const* const item = GCM->getItem(o.usItem);
+	return !item->isGun() || item->asWeapon()->hasSingleShot();
+}
+
+
 // Can the main hand item be used in this weapon mode?
 static bool IsWeaponModeAvailable(SOLDIERTYPE const* const s, WeaponModes const mode)
 {
 	switch (mode)
 	{
-		case WM_NORMAL:   return true;
+		case WM_NORMAL:   return GunHasSingleShot(s->inv[HANDPOS]);
 		case WM_ATTACHED: return HasLauncher(s);
 		default:          return GunShotsPerBurst(s->inv[HANDPOS], mode) > 0;
 	}
+}
+
+
+WeaponModes DefaultWeaponMode(SOLDIERTYPE const& s)
+{
+	if (IsWeaponModeAvailable(&s, WM_NORMAL)) return WM_NORMAL;
+	for (WeaponModes const mode : { WM_BURST_SHORT, WM_BURST_LONG, WM_BURST_FULL })
+	{
+		if (IsWeaponModeAvailable(&s, mode)) return mode;
+	}
+	return WM_NORMAL; // can't happen: a burst-only gun has a burst mode (WeaponModel)
 }
 
 
@@ -4084,7 +4194,7 @@ void EnsureConsistentWeaponMode(SOLDIERTYPE* const s)
 {
 	if (!IsWeaponModeAvailable(s, s->bWeaponMode))
 	{
-		s->bWeaponMode = WM_NORMAL;
+		s->bWeaponMode = DefaultWeaponMode(*s);
 	}
 
 	s->bDoBurst = IsBurstMode(s->bWeaponMode);
@@ -4117,7 +4227,8 @@ static WeaponModes NextWeaponMode(WeaponModes const mode)
 
 
 // Change the soldier's weapon mode to the next possible in
-// the cycle NORMAL ➔ SHORT ➔ LONG ➔ FULL ➔ ATTACHED
+// the cycle NORMAL ➔ SHORT ➔ LONG ➔ FULL ➔ ATTACHED (a burst-only gun
+// skips NORMAL, docs/burst-modes.md)
 void ChangeWeaponMode(SOLDIERTYPE* const s)
 {
 	// ATE: Don't do this if in a fire amimation.....
@@ -4125,11 +4236,14 @@ void ChangeWeaponMode(SOLDIERTYPE* const s)
 
 	WeaponModes const previousMode = s->bWeaponMode;
 	WeaponModes mode = previousMode;
-	do
+	// at most once round the cycle: it ends at an available mode (a burst-only
+	// gun has no NORMAL, but at least one burst mode)
+	for (int i = 0; i != NUM_WEAPON_MODES; ++i)
 	{
 		mode = NextWeaponMode(mode);
+		if (IsWeaponModeAvailable(s, mode)) break;
 	}
-	while (!IsWeaponModeAvailable(s, mode)); // ends at WM_NORMAL at the latest
+	if (!IsWeaponModeAvailable(s, mode)) mode = DefaultWeaponMode(*s);
 
 	if (previousMode == mode)
 	{

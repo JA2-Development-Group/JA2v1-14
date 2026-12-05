@@ -66,20 +66,18 @@
   "drop_everything": true,
 
   //  Will enemies never leave behind an item before the game's highest progress (0-100)
-  //  reaches the item's own "minDropProgress"? Items without it always drop.
-  //  vanilla setting: false (there is no minDropProgress in vanilla)
-  "enemy_drop_progress_limits": true,
+  //  reaches the item's own "enemyDropUnlockAtProgress"? Items without it always drop.
+  //  vanilla setting: false (there is no enemyDropUnlockAtProgress in vanilla)
+  "enemy_drop_unlock_by_progress": true,
 
   //  Enemy and militia equipment by game progress (docs/enemy-equipment-progress-plan.md).
   //  Each soldier gets P = game progress + a random offset + the difficulty offset (enemies only),
-  //  and the item choice follows P and the items' "minEnemyProgress". Editor-placed soldiers use
+  //  and the item choice follows P and the items' "enemyUseUnlockAtProgress". Editor-placed soldiers use
   //  the offset of their editor equipment level, strategically created ones (reinforcements,
   //  counterattacks, autoresolve) the offset of their type; militia: green = admin, regular = army,
   //  elite = elite. Offsets are [min, max], both included.
-  //  "by_progress": false uses the original classes and army-gun-choice-extended.json.
   //  vanilla setting: none (new)
   "enemy_equipment": {
-    "by_progress": true,
     "level_offsets": { "bad": [-20, -10], "poor": [-10, 0], "average": [-10, 10], "good": [0, 10], "great": [10, 20] },
     "type_offsets": { "admin": [-20, -10], "army": [-10, 10], "elite": [0, 20] },
     "difficulty_offsets": { "easy": -10, "experienced": 0, "expert": 10 }
@@ -97,19 +95,110 @@
     "difficulty_modifiers": { "easy": -1, "experienced": 0, "expert": 1 }
   },
 
+  //  AP to reload a weapon by its type (docs/weapon-reload-ap-plan.md): the keys are the
+  //  weapons.json internalType values, HEAVY_WEAPON for the heavy weapons and launchers
+  //  (grenade launchers, mortar, rocket rifles, flamethrower, LAW, tank cannon). A weapon with its own
+  //  "ubAPCostPerReload" in weapons.json uses that instead. A magazine of another size than
+  //  the weapon's costs double. Every type of a weapon that reloads must be here.
+  //  vanilla setting: none (new; vanilla is 5 for every weapon)
+  "weapon_reload_ap": {
+    "PISTOL": 2,
+    "M_PISTOL": 3,
+    "SMG": 5,
+    "SHOTGUN": 10,
+    "ASRIFLE": 8,
+    "RIFLE": 10,
+    "SN_RIFLE": 12,
+    "LMG": 15,
+    "HEAVY_WEAPON": 15
+  },
+
+  //  Enemy and militia ammo by chance (docs/enemy-ammo-chances-plan.md): the row by the
+  //  soldier's equipment progress P (0-9, 10-19, ..., 80-89, 90-100; the game progress when P
+  //  is not rolled), the columns REGULAR, HP, AP, SUPER_AP in percent, each row 100. A type
+  //  the gun's calibre has no magazine of passes its chance to the nearest weaker type (else
+  //  the nearest stronger). Shotguns with a buckshot / flechette magazine: "buckshot_chance"
+  //  buckshot, the rest the others; rockets: "he_chance" HE, the rest HEAT. One roll per
+  //  soldier: the loaded and the spare magazines are of one type.
+  //  vanilla setting: none (new)
+  "enemy_ammo": {
+    "type_chances": [
+      [80, 20,  0,  0],
+      [40, 60,  0,  0],
+      [20, 80,  0,  0],
+      [10, 40, 50,  0],
+      [ 0, 30, 70,  0],
+      [ 0, 20, 80,  0],
+      [ 0, 10, 80, 10],
+      [ 0,  0, 70, 30],
+      [ 0,  0, 50, 50],
+      [ 0,  0, 30, 70]
+    ],
+    "buckshot_chance": 50,
+    "he_chance": 70
+  },
+
   //  Will every dealer (Bobby Ray new and used, Tony, Devin, Franz, Keith, Jake, Gabby,
   //  Howard, Sam, the bars...) stock an item only once the game progress (V line
-  //  "Drop progress") reaches the item's "minDropProgress"? For Tony, Devin and Bobby Ray this
-  //  replaces the "too cool for the progress" cut-off; their coolness windows still set how
-  //  often an item turns up (above the window: as often as inside it). Staple items
-  //  (common magazines, kits, canteen, crowbar, jars) are limited too.
-  //  vanilla setting: false (there is no minDropProgress in vanilla)
-  "dealer_stock_progress_limits": true,
+  //  "Game progress") reaches the item's "shopStockUnlockAtProgress"? Every item allowed
+  //  is as likely to turn up as any other; with false there is no progress limit.
+  //  Staple items (common magazines, kits, canteen, crowbar, jars) are limited too.
+  //  vanilla setting: false (there is no shopStockUnlockAtProgress in vanilla)
+  "shop_stock_unlock_by_progress": true,
 
-  //  Tony and Devin stock items whose "minDropProgress" is up to this many points above the
+  //  Tony and Devin stock items whose "shopStockUnlockAtProgress" is up to this many points above the
   //  game progress (progress 50 + 10: up to 60). Bobby Ray: no lead (up to the progress).
   //  vanilla setting: none (new)
-  "dealer_stock_progress_lead": 10,
+  "shop_stock_unlock_lead": 10,
+
+  //  Chances of the shops, in percent (0-100).
+  //
+  //  "delivery_chance": the chance to get an item.
+  //    New game: one roll for each piece on the shop's list ("SW38": 15 = 15 rolls).
+  //    Later: one roll per item, every day at 9:00, when the stock is low enough (see
+  //    "shop_orders") and nothing is on order. A failed roll is tried again the next day.
+  //
+  //  "sale_base_chance": the base chance that other customers buy a piece.
+  //    One roll for each piece in stock, every day at 9:00, before the orders. The formula:
+  //      chance = (sale_base_chance + shopStockUnlockAtProgress / 2) / 2
+  //    Used items: half of that.
+  //      Example, Bobby Ray (75): item with 0: 37%, with 40: 47%, with 100: 62%
+  //
+  //  "bobby_ray", "tony", "devin": these shops. Other dealers can be added by name: franz, keith,
+  //    jake, gabby, howard, sam, frank, herve, peter, alberto, carlo, micky, arnie, fredo,
+  //    perko, elgin, manny.
+  //  "default": every dealer that is not listed.
+  //  "staple": staple items (common magazines, kits, canteen, crowbar, jars), in every shop.
+  //
+  //  Items that are blocked or not unlocked yet are never delivered.
+  //  vanilla setting: 75, 50, 50, 50, 100 and 75, 50, 50, 50, 75 (the same numbers as here)
+  "shop_chances": {
+    "delivery_chance":  { "bobby_ray": 75, "tony": 50, "devin": 50, "default": 50, "staple": 100 },
+    "sale_base_chance": { "bobby_ray": 75, "tony": 50, "devin": 50, "default": 50, "staple": 75 }
+  },
+
+  //  Orders of the shops, the same for Bobby Ray and all local dealers.
+  //
+  //  "order_at_stock_percent": every day at 9:00, after the sales to other customers, a shop
+  //    orders an item when this percentage of the amount on its list or less is left
+  //    (0-100) and the roll of "delivery_chance" succeeds.
+  //      Example: list 10, 50: ordered at 5 or fewer; 80: at 8 or fewer
+  //
+  //  "delivery_hours": [min, max] hours from the order to the delivery (1-1000), a random
+  //    full hour. The first delivery after an item becomes available comes at once.
+  //
+  //  "amount_percent": how many pieces are ordered, in percent of the missing ones (1-300).
+  //    One value of the list is picked, each with the same chance; a value can be repeated.
+  //      missing = amount on the list - pieces in stock
+  //      order   = missing * value / 100 (fractions: up below 100, down above 100)
+  //      Example, 5 missing: 50 = 3, 100 = 5, 150 = 7 pieces; [100] = always 5
+  //
+  //  vanilla setting: 50, [24, 36] (Bobby Ray), [50, 100, 150]
+  "shop_orders": {
+    "order_at_stock_percent": 50,
+    "delivery_hours": [24, 48],
+    "amount_percent": [50, 100, 150]
+  },
 
   //  Guaranteed dealer deliveries: Tony always has a big gun, bars keep a minimum of alcohol,
   //  Sam keeps a jar, Franz keeps a video camera until sold, Jake gets 4-6 gas cans.
@@ -274,7 +363,8 @@
     "event_mike_min": 50,
     "event_iggy_min": 70,
 
-    //  Game progress for enemy drops ("minDropProgress", "enemy_drop_progress_limits"):
+    //  Game progress, which the items' three unlock fields compare with ("enemyUseUnlockAtProgress",
+    //  "enemyDropUnlockAtProgress", "shopStockUnlockAtProgress", docs/item-unlock-progress-plan.md):
     //  percent per first tactical visit of a town sector or SAM site sector (N4 counts as both)
     //  and per completed quest of the laptop History (without "Held in Alma"/"Interrogation").
     //  Capped at 100, never goes down. Not used by the original progress above.

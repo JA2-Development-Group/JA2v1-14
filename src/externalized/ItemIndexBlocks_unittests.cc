@@ -19,7 +19,7 @@ std::unique_ptr<ItemModel> MakeItem(uint16_t const index, uint32_t const itemCla
 		itemClass, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
-		0, 0, 0, 0, 0, 0, flags);
+		0, 0, 0, 0, 0, flags);
 }
 
 bool Allowed(uint16_t const index, ItemDataFile const file, uint32_t const itemClass = IC_MISC, uint16_t const flags = 0)
@@ -108,9 +108,11 @@ TEST_F(ItemIndexLoading, everyIndexHasAnItem)
 
 TEST_F(ItemIndexLoading, unusedIndicesArePlaceholders)
 {
+	// an index above the original items is either an item of the data or a placeholder
 	for (uint16_t i = VANILLA_MAXITEMS; i < MAXITEMS; ++i)
 	{
 		ItemModel const* const item = GCM->getItem(i);
+		if (!item->getInternalName().starts_with("__ITEM_")) continue;
 		EXPECT_EQ(item->getInternalName(), ST::format("__ITEM_{}", i));
 		EXPECT_EQ(item->getItemClass(), uint32_t{IC_NONE});
 		EXPECT_EQ(item->getFlags(), uint16_t{ITEM_NOT_BUYABLE | ITEM_NOT_EDITOR});

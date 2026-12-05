@@ -3254,16 +3254,25 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 			// IF ENOUGH APs TO BURST, RANDOM CHANCE OF DOING SO
 			//////////////////////////////////////////////////////////////////////////
 
+			// a burst-only gun has no single shot: it always bursts, also at a
+			// downed target or with one round left (docs/burst-modes.md)
+			bool const fBurstOnly = !GunHasSingleShot(pSoldier->inv[BestAttack.bWeaponIn]);
 			if (IsGunBurstCapable(pSoldier, BestAttack.bWeaponIn) &&
-				BestShot.opponent->bLife >= OKLIFE && // don't burst at downed targets
+				(fBurstOnly ||
+				(BestShot.opponent->bLife >= OKLIFE && // don't burst at downed targets
 				pSoldier->inv[BestAttack.bWeaponIn].ubGunShotsLeft > 1 &&
-				pSoldier->bTeam != OUR_TEAM)
+				pSoldier->bTeam != OUR_TEAM)))
 			{
-				UINT8 const ubBurstAPs = CalcAPsToBurst(pSoldier->inv[BestAttack.bWeaponIn], GetActiveBurstMode(*pSoldier));
+				// two one-handed guns burst together: the cost of the dual burst
+				// (docs/dual-burst-plan.md, D9)
+				WeaponModes const burst_mode = GetActiveBurstMode(*pSoldier);
+				UINT8 const ubBurstAPs = BestAttack.bWeaponIn == HANDPOS && CanDualBurst(*pSoldier) ?
+					CalcAPsToDualBurst(*pSoldier, burst_mode) :
+					CalcAPsToBurst(pSoldier->inv[BestAttack.bWeaponIn], burst_mode);
 				if (pSoldier->bActionPoints - (BestAttack.ubAPCost - BestAttack.ubAimTime) >= ubBurstAPs )
 				{
 					// Base chance of bursting is 25% if best shot was +0 aim, down to 8% at +4
-					if ( TANK( pSoldier ) )
+					if (TANK(pSoldier) || fBurstOnly)
 					{
 						iChance = 100;
 					}
@@ -3295,7 +3304,7 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 					if ( (INT32) PreRandom( 100 ) < iChance)
 					{
 						BestAttack.ubAimTime = BURSTING;
-						BestAttack.ubAPCost = BestAttack.ubAPCost - BestAttack.ubAimTime + CalcAPsToBurst(pSoldier->inv[HANDPOS], GetActiveBurstMode(*pSoldier));
+						BestAttack.ubAPCost = BestAttack.ubAPCost - BestAttack.ubAimTime + ubBurstAPs;
 						// check for spread burst possibilities
 						if (pSoldier->bAttitude != ATTACKSLAYONLY)
 						{

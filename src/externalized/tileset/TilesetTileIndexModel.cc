@@ -158,7 +158,12 @@ constexpr std::array<char const *, TileTypeDefines::NUMBEROFTILETYPES> namesArra
 	"FIRSTMISS",
 	"SECONDMISS",
 	"THIRDMISS",
-	"WIREFRAMES"
+	"WIREFRAMES",
+	"NEW_GUNS",
+	"NEW_ITEMS",
+	"P4ITEMS",
+	"P5ITEMS",
+	"P6ITEMS"
 };
 
 TileTypeDefines deserializeTileTypeDefine(ST::string const& str)
@@ -184,6 +189,16 @@ ST::string serializeTileTypeDefine(TileTypeDefines tt)
 		? namesArray[tt]
 		: "UNKNOWNTILETYPE";
 }
+}
+
+TileTypeDefines TileTypeFromName(ST::string const& name)
+{
+	return deserializeTileTypeDefine(name);
+}
+
+ST::string TileTypeName(TileTypeDefines const type)
+{
+	return serializeTileTypeDefine(type);
 }
 
 TilesetTileIndexModel TilesetTileIndexModel::deserialize(const JsonValue &json) {
