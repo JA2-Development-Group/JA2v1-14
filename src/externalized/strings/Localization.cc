@@ -190,6 +190,9 @@ L10n_t::L10n_t(SGPFile * const translationFile)
 	GetString(pLandMarkInSectorString);
 	GetString(pActivateCheatsQuestion);
 	GetString(pHeavyWeaponType);
+	GetString(pTripItemSetOff);
+	GetString(pTinCanHung);
+	GetString(pTinCanRattles);
 	GetArray(gzMercSkillText);
 	GetArray(gzNonPersistantPBIText);
 	GetArray(gzMiscString);

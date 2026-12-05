@@ -3,8 +3,10 @@ type: array
 title: Smoke Effects
 description: |
   **Limitations**: No smoke effects can be added or removed currently as they are referenced in source code.
-minItems: 4
-maxItems: 4
+  The order is fixed: SMOKE, TEARGAS, MUSTARDGAS, CREATUREGAS, CREPITGAS, SLEEPGAS, FLAMEGAS
+  (docs/explosives-plan.md E7).
+minItems: 7
+maxItems: 7
 items:
   allOf:
     - title: Smoke effect
@@ -63,6 +65,14 @@ items:
           description: Does this smoke effect affect monsters?
           type: boolean
           default: true
+        blindTurns:
+          title: Blind turns
+          description: A soldier in the gas is blind for at least this many turns; a working gas mask protects (docs/explosives-plan.md E7). Default 0.
+          $ref: types/uint8.schema.yaml
+        sleepTurns:
+          title: Sleep turns
+          description: A soldier in the gas loses all breath and stays unconscious for at least this many turns, like after a sleep dart; a working gas mask protects (docs/explosives-plan.md E7). Default 0.
+          $ref: types/uint8.schema.yaml
       required:
         - name
         - graphics

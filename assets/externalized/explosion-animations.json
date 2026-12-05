@@ -95,5 +95,41 @@
         ],
         "transparentKeyframe": 1,
         "waterAnimation": "WATER_BLAST"
+    },
+    {
+        "id": 9,
+        "name": "CREPIT_EXP",
+        "blastSpeed": 80,
+        "damageKeyframe": 18,
+        "graphics": "tilecache/crepit_grenade_exp.sti",
+        "sounds": [
+            "sounds/air escaping.wav"
+        ],
+        "transparentKeyframe": 1,
+        "waterAnimation": "WATER_BLAST"
+    },
+    {
+        "id": 10,
+        "name": "SLEEP_EXP",
+        "blastSpeed": 80,
+        "damageKeyframe": 18,
+        "graphics": "tilecache/sleep_grenade_exp.sti",
+        "sounds": [
+            "sounds/air escaping.wav"
+        ],
+        "transparentKeyframe": 1,
+        "waterAnimation": "WATER_BLAST"
+    },
+    {
+        "id": 11,
+        "name": "FLAME_EXP",
+        "blastSpeed": 80,
+        "damageKeyframe": 10,
+        "graphics": "tilecache/flame_grenade_exp.sti",
+        "sounds": [
+            "sounds/air escaping.wav"
+        ],
+        "transparentKeyframe": 1,
+        "waterAnimation": "WATER_BLAST"
     }
 ]

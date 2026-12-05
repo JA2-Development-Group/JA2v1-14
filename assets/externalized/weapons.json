@@ -1829,7 +1829,7 @@
                 "subImageIndex": 57
             },
             "big": {
-                "path": "bigitems/p1item57.sti"
+                "path": "bigitems/p1item57.png"
             }
         },
         "ubWeight": 5,
@@ -1856,22 +1856,24 @@
                 "subImageIndex": 37
             },
             "big": {
-                "path": "bigitems/gun37.sti"
+                "path": "bigitems/gun37.png"
             }
         },
-        "ubWeight": 26,
+        "ubWeight": 27,
         "ubPerPocket": 0,
         "usPrice": 900,
-        "enemyDropUnlockAtProgress": 70,
-        "shopStockUnlockAtProgress": 70,
+		"enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bReliability": 0,
         "bRepairEase": -1,
         "ubReadyTime": 3,
         "calibre": "40MM_GRENADE",
-        "ubAPCostPerSingleShot": 16,
-        "ubBulletSpeed": 30,
-        "ubDeadliness": 80,
-        "usRange": 500,
+        "ubAPCostPerSingleShot": 7,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 35,
+        "usRange": 400,
         "ubAttackVolume": 20,
         "ubHitVolume": 10,
         "sound": "sounds/weapons/mortar fire 01.wav",
@@ -1894,25 +1896,27 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 50
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun50.png"
             }
         },
-        "ubWeight": 77,
+        "ubWeight": 70,
         "ubPerPocket": 0,
-        "usPrice": 1800,
-        "enemyDropUnlockAtProgress": 100,
-        "shopStockUnlockAtProgress": 100,
+        "usPrice": 2200,
+		"enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bReliability": 0,
-        "bRepairEase": -2,
-        "ubReadyTime": 0,
+        "bRepairEase": -3,
+        "ubReadyTime": 2,
         "calibre": "MORTAR_SHELL",
-        "ubAPCostPerSingleShot": 16,
-        "ubBulletSpeed": 30,
-        "ubDeadliness": 100,
-        "usRange": 550,
+        "ubAPCostPerSingleShot": 14,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 90,
+        "usRange": 500,
         "ubAttackVolume": 20,
         "ubHitVolume": 10,
         "sound": "sounds/weapons/mortar fire 01.wav",
@@ -1925,7 +1929,7 @@
         "bTwoHanded": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 51
         }
     },
     {
@@ -1939,7 +1943,7 @@
                 "subImageIndex": 60
             },
             "big": {
-                "path": "bigitems/p1item60.sti"
+                "path": "bigitems/p1item60.png"
             }
         },
         "ubWeight": 4,
@@ -1963,10 +1967,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun52.png"
             }
         },
         "ubWeight": 0,
@@ -1976,7 +1980,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 14,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -1986,7 +1990,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -1996,10 +2000,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2009,7 +2013,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 18,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -2019,7 +2023,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2029,10 +2033,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2042,7 +2046,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 20,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -2052,7 +2056,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2062,10 +2066,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2075,7 +2079,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 24,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -2085,7 +2089,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2095,10 +2099,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2108,7 +2112,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 20,
         "ubDeadliness": 1,
         "usRange": 70,
@@ -2118,7 +2122,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2128,10 +2132,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2142,7 +2146,7 @@
         "bReliability": 0,
         "bRepairEase": 0,
         "calibre": "AMMOMONST",
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 20,
         "ubDeadliness": 1,
         "ubMagSize": 50,
@@ -2155,7 +2159,7 @@
         "usSmokeEffect": 159,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2209,22 +2213,23 @@
                 "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/gun39.sti"
+                "path": "bigitems/gun39.png"
             }
         },
-        "ubWeight": 13,
+        "ubWeight": 14,
         "ubPerPocket": 0,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 80,
-        "shopStockUnlockAtProgress": 80,
+        "usPrice": 700,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
         "bReliability": 0,
-        "bRepairEase": 0,
-        "ubReadyTime": 3,
+        "bRepairEase": -1,
+        "ubReadyTime": 2,
         "calibre": "40MM_GRENADE",
-        "ubAPCostPerSingleShot": 11,
-        "ubBulletSpeed": 30,
-        "ubDeadliness": 80,
-        "usRange": 450,
+        "ubAPCostPerSingleShot": 5,
+		"ubAPCostPerReload": 10,
+		"ubBulletSpeed": 50,
+        "ubDeadliness": 60,
+        "usRange": 300,
         "ubAttackVolume": 20,
         "ubHitVolume": 10,
         "sound": "sounds/weapons/mortar fire 01.wav",
@@ -2249,24 +2254,27 @@
                 "subImageIndex": 38
             },
             "big": {
-                "path": "bigitems/gun38.sti"
+                "path": "bigitems/gun38.png"
             }
         },
-        "ubWeight": 21,
+        "ubWeight": 30,
         "ubPerPocket": 0,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 90,
-        "shopStockUnlockAtProgress": 90,
-        "bReliability": 0,
-        "bRepairEase": -3,
-        "ubReadyTime": 0,
-        "ubAPCostPerSingleShot": 16,
-        "ubBulletSpeed": 30,
+        "usPrice": 1200,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 1,
+        "bRepairEase": -2,
+        "ubReadyTime": 3,
+        "ubAPCostPerSingleShot": 14,
+        "ubBulletSpeed": 40,
         "ubDeadliness": 80,
-        "usRange": 500,
+        "usRange": 300,
         "ubAttackVolume": 80,
         "ubHitVolume": 10,
         "sound": "sounds/weapons/rocket launcher.wav",
+        "impactExplosive": "ROCKET_LAUNCHER_EXP",
+        "discardedItem": "DISCARDED_LAW",
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,
@@ -2286,10 +2294,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 52
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun52.png"
             }
         },
         "ubWeight": 0,
@@ -2299,7 +2307,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 6,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 12,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -2309,7 +2317,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 53
         }
     },
     {
@@ -2319,10 +2327,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 53
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun53.png"
             }
         },
         "ubWeight": 0,
@@ -2332,7 +2340,7 @@
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
         "bRepairEase": 0,
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 24,
         "ubDeadliness": 1,
         "usRange": 10,
@@ -2342,7 +2350,7 @@
         "bDefaultUndroppable": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 54
         }
     },
     {
@@ -2393,25 +2401,26 @@
                 "subImageIndex": 45
             },
             "big": {
-                "path": "bigitems/gun45.sti"
+                "path": "bigitems/gun45.png"
             }
         },
         "ubWeight": 40,
         "ubPerPocket": 0,
-        "usPrice": 5000,
-        "enemyUseUnlockAtProgress": 100,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
-        "bReliability": 0,
+        "usPrice": 6770,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": -2,
         "bRepairEase": -5,
         "calibre": "AMMOROCKET",
-        "ubReadyTime": 2,
-        "ubAPCostPerSingleShot": 8,
-        "ubBulletSpeed": 20,
-        "ubImpact": 38,
-        "ubDeadliness": 62,
+        "ubReadyTime": 3,
+        "ubAPCostPerSingleShot": 10,
+		"ubAPCostPerReload": 10,
+		"ubBulletSpeed": 20,
+        "ubImpact": 40,
+        "ubDeadliness": 57,
         "ubMagSize": 5,
-        "usRange": 600,
+        "usRange": 450,
         "ubAttackVolume": 80,
         "ubHitVolume": 10,
         "bDamageable": true,
@@ -2421,7 +2430,6 @@
         "bSinks": true,
         "bShowStatus": true,
         "bTwoHanded": true,
-        "bNotBuyable": true,
         "bElectronic": true,
         "tileGraphic": {
             "type": "GUNS",
@@ -2479,10 +2487,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2493,7 +2501,7 @@
         "bReliability": 0,
         "bRepairEase": 0,
         "calibre": "AMMOMONST",
-        "ubAPCostPerSingleShot": 6,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 12,
         "ubDeadliness": 1,
         "ubMagSize": 5,
@@ -2506,7 +2514,7 @@
         "usSmokeEffect": 160,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2516,10 +2524,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2530,7 +2538,7 @@
         "bReliability": 0,
         "bRepairEase": 0,
         "calibre": "AMMOMONST",
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 16,
         "ubDeadliness": 1,
         "ubMagSize": 10,
@@ -2543,7 +2551,7 @@
         "usSmokeEffect": 160,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2553,10 +2561,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.png"
+                "path": "bigitems/gun51.png"
             }
         },
         "ubWeight": 0,
@@ -2567,7 +2575,7 @@
         "bReliability": 0,
         "bRepairEase": 0,
         "calibre": "AMMOMONST",
-        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerSingleShot": 10,
         "ubImpact": 20,
         "ubDeadliness": 1,
         "ubMagSize": 20,
@@ -2580,7 +2588,7 @@
         "usSmokeEffect": 158,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -2593,7 +2601,7 @@
                 "subImageIndex": 37
             },
             "big": {
-                "path": "bigitems/gun37.sti"
+                "path": "bigitems/gun37.png"
             }
         },
         "ubWeight": 26,
@@ -2605,7 +2613,7 @@
         "bRepairEase": 0,
         "ubReadyTime": 0,
         "calibre": "TANK_SHELL",
-        "ubAPCostPerSingleShot": 13,
+        "ubAPCostPerSingleShot": 15,
         "ubBulletSpeed": 30,
         "ubDeadliness": 80,
         "usRange": 800,
@@ -2704,44 +2712,43 @@
     {
         "itemIndex": 63,
         "internalName": "FLAMETHROWER",
-        "internalType": "SHOTGUN",
+        "internalType": "FLAMEGUN",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
                 "subImageIndex": 48
             },
             "big": {
-                "path": "bigitems/gun48.sti"
+                "path": "bigitems/gun48.png"
             }
         },
-        "ubWeight": 18,
+        "ubWeight": 27,
         "ubPerPocket": 0,
-        "usPrice": 0,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
-        "bReliability": 0,
-        "bRepairEase": 0,
+        "usPrice": 3580,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": -2,
+        "bRepairEase": -2,
         "calibre": "AMMOFLAME",
         "ubReadyTime": 2,
         "ubAPCostPerSingleShot": 8,
-        "ubShotsPerShortBurst": 0,
-        "ubShotsPerLongBurst": 0,
-        "ubShotsPerFullBurst": 0,
         "ubBurstPenalty": 0,
-        "ubBulletSpeed": 24,
+        "ubBulletSpeed": 50,
         "ubImpact": 60,
-        "ubDeadliness": 53,
+        "ubDeadliness": 47,
         "ubMagSize": 5,
-        "usRange": 130,
+        "usRange": 100,
         "ubAttackVolume": 40,
         "ubHitVolume": 8,
+        "sound": "sounds/weapons/flamethrower.wav",
+        "impactExplosive": "FLAMETHROWER_EXP",
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
-        "bNotBuyable": true,
+        "bTwoHanded": true,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 49
@@ -2791,31 +2798,33 @@
                 "subImageIndex": 45
             },
             "big": {
-                "path": "bigitems/gun45.sti"
+                "path": "bigitems/gun45.png"
             }
         },
         "ubWeight": 40,
         "ubPerPocket": 0,
-        "usPrice": 10000,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
-        "bReliability": 0,
+        "usPrice": 7770,
+		"enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": -4,
         "bRepairEase": -5,
         "calibre": "AMMOROCKET",
-        "ubReadyTime": 2,
-        "ubAPCostPerSingleShot": 7,
-        "ubAPCostPerShortBurst": 11,
-        "ubAPCostPerLongBurst": 11,
-        "ubAPCostPerFullBurst": 11,
+        "ubReadyTime": 3,
+        "ubAPCostPerSingleShot": 10,
+        "ubAPCostPerShortBurst": 12,
+        "ubAPCostPerLongBurst": 14,
+        "ubAPCostPerFullBurst": 20,
         "ubShotsPerShortBurst": 3,
-        "ubShotsPerLongBurst": 6,
+        "ubShotsPerLongBurst": 5,
         "ubShotsPerFullBurst": 5,
-        "ubBurstPenalty": 10,
+		"ubAPCostPerReload": 10,
+        "ubBurstPenalty": 50,
         "ubBulletSpeed": 20,
-        "ubImpact": 38,
-        "ubDeadliness": 97,
+        "ubImpact": 40,
+        "ubDeadliness": 63,
         "ubMagSize": 5,
-        "usRange": 600,
+        "usRange": 450,
         "ubAttackVolume": 80,
         "ubHitVolume": 10,
         "bDamageable": true,
@@ -2825,7 +2834,6 @@
         "bSinks": true,
         "bShowStatus": true,
         "bTwoHanded": true,
-        "bNotBuyable": true,
         "bElectronic": true,
         "tileGraphic": {
             "type": "GUNS",
@@ -5596,7 +5604,384 @@
 	// HEAVY WEAPONS: 2201 - 2400
 	
 	
-	
+	{
+        "itemIndex": 2201,
+        "internalName": "GP30_OBUVKA",
+        "attachmentFamily": "UNDER_GLAUNCHER",
+        "attachmentLevel": 1,
+        "internalType": "LAUNCHER",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1201
+            },
+            "big": {
+                "path": "bigitems/gun2201.png"
+            }
+        },
+        "ubWeight": 13,
+        "ubPerPocket": 0,
+        "usPrice": 550,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
+        "bReliability": 0,
+        "bRepairEase": -1,
+        "ubReadyTime": 2,
+        "calibre": "40MM_GRENADE",
+        "ubAPCostPerSingleShot": 6,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 50,
+        "usRange": 300,
+        "ubAttackVolume": 20,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/mortar fire 01.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1201
+        }
+    },
+	{
+        "itemIndex": 2202,
+        "internalName": "FN_EGLM",
+        "attachmentFamily": "UNDER_GLAUNCHER",
+        "attachmentLevel": 1,
+        "internalType": "LAUNCHER",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1202
+            },
+            "big": {
+                "path": "bigitems/gun2202.png"
+            }
+        },
+        "ubWeight": 14,
+        "ubPerPocket": 0,
+        "usPrice": 800,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
+        "bReliability": 0,
+        "bRepairEase": 0,
+        "ubReadyTime": 2,
+        "calibre": "40MM_GRENADE",
+        "ubAPCostPerSingleShot": 6,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 35,
+        "usRange": 350,
+        "ubAttackVolume": 20,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/mortar fire 01.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1202
+        }
+    },
+	{
+        "itemIndex": 2203,
+        "internalName": "RPG7",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1203
+            },
+            "big": {
+                "path": "bigitems/gun2203.png"
+            }
+        },
+        "ubWeight": 65,
+        "ubPerPocket": 0,
+        "usPrice": 2200,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": -1,
+        "bRepairEase": -3,
+        "ubReadyTime": 3,
+        "ubAPCostPerSingleShot": 15,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 90,
+        "usRange": 500,
+        "ubAttackVolume": 80,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "calibre": "RPG7_WARHEAD",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1203
+        }
+    },
+	{
+        "itemIndex": 2204,
+        "internalName": "CARLGUSTAF_M3",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1204
+            },
+            "big": {
+                "path": "bigitems/gun2204.png"
+            }
+        },
+        "ubWeight": 95,
+        "ubPerPocket": 0,
+        "usPrice": 6000,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": -1,
+        "bRepairEase": -4,
+        "ubReadyTime": 3,
+        "ubAPCostPerSingleShot": 16,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 100,
+        "usRange": 750,
+        "ubAttackVolume": 80,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "calibre": "CARLGUSTAF_84MM",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1204
+        }
+    },
+	{
+        "itemIndex": 2205,
+        "internalName": "JAVELIN",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1205
+            },
+            "big": {
+                "path": "bigitems/gun2205.sti"
+            }
+        },
+        "ubWeight": 95,
+        "ubPerPocket": 0,
+        "usPrice": 12000,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "ubReadyTime": 4,
+        "ubAPCostPerSingleShot": 17,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 90,
+        "usRange": 1000,
+        "ubAttackVolume": 80,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "impactExplosive": "JAVELIN_EXP",
+        "discardedItem": "DISCARDED_JAVELIN",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1205
+        }
+    },
+	{
+        "itemIndex": 2206,
+        "internalName": "MORTAR_M224",
+        "internalType": "LAUNCHER",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1206
+            },
+            "big": {
+                "path": "bigitems/gun2206.png"
+            }
+        },
+        "ubWeight": 210,
+        "ubPerPocket": 0,
+        "usPrice": 3000,
+		"enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "ubReadyTime": 3,
+        "calibre": "MORTAR_SHELL",
+        "ubAPCostPerSingleShot": 16,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 20,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/mortar fire 01.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1206
+        }
+    },
+	{
+        "itemIndex": 2207,
+        "internalName": "MILKOR_MGL140",
+        "internalType": "LAUNCHER",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1207
+            },
+            "big": {
+                "path": "bigitems/gun2207.sti"
+            }
+        },
+        "ubWeight": 53,
+        "ubPerPocket": 0,
+        "usPrice": 5000,
+		"enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "bReliability": -1,
+        "bRepairEase": -3,
+        "ubReadyTime": 3,
+        "calibre": "40MM_GRENADE",
+        "ubMagSize": 6,
+        "ubAPCostPerSingleShot": 8,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 75,
+        "usRange": 400,
+        "ubAttackVolume": 20,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/mortar fire 01.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1207
+        }
+    },
+	{
+        "itemIndex": 2208,
+        "internalName": "HAWK_MM1",
+        "internalType": "LAUNCHER",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1208
+            },
+            "big": {
+                "path": "bigitems/gun2208.png"
+            }
+        },
+        "ubWeight": 60,
+        "ubPerPocket": 0,
+        "usPrice": 5000,
+		"enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": -2,
+        "bRepairEase": -4,
+        "ubReadyTime": 3,
+        "calibre": "40MM_GRENADE",
+        "ubMagSize": 12,
+        "ubAPCostPerSingleShot": 9,
+		"ubAPCostPerReload": 10,
+        "ubBulletSpeed": 50,
+        "ubDeadliness": 100,
+        "usRange": 350,
+        "ubAttackVolume": 20,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/mortar fire 01.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1208
+        }
+    },
+	{
+        "itemIndex": 2209,
+        "internalName": "TANK_CANNON_ENEMY",
+        "internalType": "CANNON",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1209
+            },
+            "big": {
+                "path": "bigitems/gun2209.png"
+            }
+        },
+        "ubWeight": 26,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 0,
+        "bRepairEase": 0,
+        "ubReadyTime": 0,
+        "calibre": "TANK_SHELL_ENEMY",
+        "ubAPCostPerSingleShot": 15,
+        "ubBulletSpeed": 30,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/tank_cannon.wav",
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1209
+        }
+    },
 	
 	
 	
@@ -5763,7 +6148,7 @@
             "subIndex": 1404
         }
     },
-	
+		
 	
 	
 	

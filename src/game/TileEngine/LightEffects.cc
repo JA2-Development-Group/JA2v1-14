@@ -15,6 +15,9 @@
 
 #define NUM_LIGHT_EFFECT_SLOTS 25
 
+// the light templates Light1 - Light6 of the game data; above: a generated omni light
+#define MAX_LIGHT_EFFECT_TEMPLATE_RADIUS 6
+
 
 // GLOBAL FOR LIGHT LISTING
 static LIGHTEFFECT gLightEffectData[NUM_LIGHT_EFFECT_SLOTS];
@@ -47,9 +50,6 @@ static LIGHTEFFECT* GetFreeLightEffect(void)
 
 static void UpdateLightingSprite(LIGHTEFFECT* pLight)
 {
-	// Build light....
-	ST::string LightName = ST::format("Light{}", pLight->bRadius);
-
 	// Delete old one if one exists...
 	if (pLight->light != NULL)
 	{
@@ -57,8 +57,12 @@ static void UpdateLightingSprite(LIGHTEFFECT* pLight)
 		pLight->light = NULL;
 	}
 
-	// Effect light.....
-	LIGHT_SPRITE* const l = LightSpriteCreate(LightName);
+	// Effect light..... the game has the templates Light1 - Light6; a bigger
+	// radius (up to 10, e.g. GL_FLARE_GRENADE) gets a generated omni light
+	// (docs/explosives-plan.md)
+	LIGHT_SPRITE* const l = pLight->bRadius <= MAX_LIGHT_EFFECT_TEMPLATE_RADIUS ?
+		LightSpriteCreate(ST::format("Light{}", pLight->bRadius)) :
+		LightSpriteCreateOmni(pLight->bRadius);
 	pLight->light = l;
 	if (l == NULL)
 	{

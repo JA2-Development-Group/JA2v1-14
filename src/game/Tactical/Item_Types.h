@@ -266,7 +266,11 @@ static_assert(sizeof(OBJECTTYPE) == 272 && (offsetof(OBJECTTYPE, usAttachItem) -
 
 // item flag combinations
 
-#define EXPLOSIVE_GUN( x )		( x == ROCKET_LAUNCHER || x == TANK_CANNON )
+// a rocket launcher: weapon type LAW (docs/explosives-plan.md E4, E5; Items.cc)
+bool IsRocketLauncher(UINT16 usItem);
+// a tank cannon: weapon type CANNON (docs/explosives-plan.md E6; Items.cc)
+bool IsTankCannon(UINT16 usItem);
+#define EXPLOSIVE_GUN( x )		( IsRocketLauncher( x ) || IsTankCannon( x ) )
 
 // This limitation was lifted but the definition is still needed for
 // backwards compatibility.
@@ -668,26 +672,26 @@ enum ITEMDEFINE
 	VANILLA_MAXITEMS // 351: the item indices of the original game end here
 };
 
-// Item index space, see docs/item-limits-plan.md. 0-350 are the original items
-// (any data file, as before); 351-999 is a reserve the loader rejects; from 1000
-// on every data file has its own block. An item index, once given, never
-// changes: saves and maps from the editor store it.
-constexpr UINT16 FIRST_NEW_ITEM              = 1000;
-constexpr UINT16 FIRST_NEW_WEAPON            = 1000; // weapons.json
-constexpr UINT16 LAST_NEW_WEAPON             = 2999;
-constexpr UINT16 FIRST_NEW_AMMO              = 3000; // magazines.json
-constexpr UINT16 LAST_NEW_AMMO               = 3999;
-constexpr UINT16 FIRST_NEW_EXPLOSIVE         = 4000; // explosives.json
-constexpr UINT16 LAST_NEW_EXPLOSIVE          = 4999;
-constexpr UINT16 FIRST_NEW_ARMOUR            = 5000; // armours.json
-constexpr UINT16 LAST_NEW_ARMOUR             = 5999;
-constexpr UINT16 FIRST_NEW_MISC              = 6000; // items.json
-constexpr UINT16 LAST_NEW_MISC               = 6999;
-constexpr UINT16 FIRST_NEW_WEAPON_ATTACHMENT = 7000; // items.json, ITEM_ATTACHMENT
-constexpr UINT16 LAST_NEW_WEAPON_ATTACHMENT  = 7999;
-constexpr UINT16 FIRST_NEW_KEY               = 8000; // items.json, IC_KEY
-constexpr UINT16 LAST_NEW_KEY                = 8999;
-constexpr UINT16 MAXITEMS                    = 9000;
+// Item index space, see docs/item-limits-plan.md and docs/item-index-blocks-shift-plan.md.
+// 0-350 are the original items (any data file, as before); 351-1000 is a reserve the
+// loader rejects; from 1001 on every data file has its own block, x001-y000. An item
+// index, once given, never changes: saves and maps from the editor store it.
+constexpr UINT16 FIRST_NEW_ITEM              = 1001;
+constexpr UINT16 FIRST_NEW_WEAPON            = 1001; // weapons.json
+constexpr UINT16 LAST_NEW_WEAPON             = 3000;
+constexpr UINT16 FIRST_NEW_AMMO              = 3001; // magazines.json
+constexpr UINT16 LAST_NEW_AMMO               = 4000;
+constexpr UINT16 FIRST_NEW_EXPLOSIVE         = 4001; // explosives.json
+constexpr UINT16 LAST_NEW_EXPLOSIVE          = 5000;
+constexpr UINT16 FIRST_NEW_ARMOUR            = 5001; // armours.json
+constexpr UINT16 LAST_NEW_ARMOUR             = 6000;
+constexpr UINT16 FIRST_NEW_MISC              = 6001; // items.json
+constexpr UINT16 LAST_NEW_MISC               = 7000;
+constexpr UINT16 FIRST_NEW_WEAPON_ATTACHMENT = 7001; // items.json, ITEM_ATTACHMENT
+constexpr UINT16 LAST_NEW_WEAPON_ATTACHMENT  = 8000;
+constexpr UINT16 FIRST_NEW_KEY               = 8001; // items.json, IC_KEY
+constexpr UINT16 LAST_NEW_KEY                = 9000;
+constexpr UINT16 MAXITEMS                    = 9001; // the number of items: the highest index is 9000
 static_assert(LAST_NEW_KEY + 1 == MAXITEMS);
 
 grams Weight(OBJECTTYPE const& object);

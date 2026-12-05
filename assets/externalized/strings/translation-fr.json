@@ -1465,6 +1465,9 @@
     "pLandMarkInSectorString": "L'escouade %d a remarqué quelque chose dans le secteur %s",
     "pActivateCheatsQuestion": "Do you want to activate cheats?",
     "pHeavyWeaponType": "Heavy Weapon",
+    "pTripItemSetOff": "%s set off!",
+    "pTinCanHung": "Tin can hung on the door.",
+    "pTinCanRattles": "A tin can rattles!",
     "pLaptopIcons": [
         "E-mail",
         "Internet",

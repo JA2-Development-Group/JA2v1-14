@@ -5,7 +5,7 @@
         "itemClass": "GRENADE",
         "animation": "STUN_BLAST",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -21,19 +21,19 @@
             "structuralDamageDivisor": 3
         },
         "stunEffect": {
-            "breathDamage": 70,
+            "breathDamage": 80,
             "radius": 4
         },
         "noise": 0,
         "volatility": 0,
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 100,
-        "enemyUseUnlockAtProgress": 60,
-        "enemyDropUnlockAtProgress": 60,
-        "shopStockUnlockAtProgress": 60,
+        "enemyUseUnlockAtProgress": 20,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -50,7 +50,7 @@
         "animation": "TARGAS_EXP",
         "itemClass": "GRENADE",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -62,7 +62,7 @@
         },
         "smokeEffect": {
             "type": "TEARGAS",
-            "initialRadius": 1,
+            "initialRadius": 4,
             "maxRadius": 4,
             "duration": 5
         },
@@ -70,8 +70,8 @@
         "volatility": 0,
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 120,
         "enemyUseUnlockAtProgress": 50,
         "enemyDropUnlockAtProgress": 50,
@@ -92,7 +92,7 @@
         "itemClass": "GRENADE",
         "animation": "MUSTARD_EXP",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -104,7 +104,7 @@
         },
         "smokeEffect": {
             "type": "MUSTARDGAS",
-            "initialRadius": 1,
+            "initialRadius": 4,
             "maxRadius": 4,
             "duration": 5
         },
@@ -112,12 +112,12 @@
         "volatility": 0,
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 500,
-        "enemyUseUnlockAtProgress": 80,
-        "enemyDropUnlockAtProgress": 80,
-        "shopStockUnlockAtProgress": 80,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 600,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
         "bReliability": 0,
         "bRepairEase": -3,
         "bDamageable": true,
@@ -134,7 +134,7 @@
         "itemClass": "GRENADE",
         "animation": "BLAST_1",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -145,24 +145,24 @@
             }
         },
         "blastEffect": {
-            "damage": 15,
+            "damage": 20,
             "radius": 3,
             "structuralDamageDivisor": 3
         },
         "stunEffect": {
-            "breathDamage": 7,
+            "breathDamage": 10,
             "radius": 3
         },
-        "noise": 15,
+        "noise": 20,
         "volatility": 1,
         "ubWeight": 3,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 150,
-        "enemyUseUnlockAtProgress": 60,
-        "enemyDropUnlockAtProgress": 60,
-        "shopStockUnlockAtProgress": 60,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -179,7 +179,7 @@
         "itemClass": "GRENADE",
         "animation": "BLAST_1",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -195,19 +195,19 @@
             "structuralDamageDivisor": 3
         },
         "stunEffect": {
-            "breathDamage": 10,
+            "breathDamage": 15,
             "radius": 4
         },
         "noise": 25,
         "volatility": 1,
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 200,
-        "enemyUseUnlockAtProgress": 70,
-        "enemyDropUnlockAtProgress": 70,
-        "shopStockUnlockAtProgress": 70,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -234,19 +234,19 @@
             }
         },
         "blastEffect": {
-            "damage": 40,
-            "radius": 5
+            "damage": 70,
+            "radius": 7
         },
         "stunEffect": {
-            "breathDamage": 12,
-            "radius": 5
+            "breathDamage": 35,
+            "radius": 7
         },
-        "noise": 20,
+        "noise": 70,
         "volatility": 10,
         "ubWeight": 11,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 400,
         "enemyUseUnlockAtProgress": 70,
         "enemyDropUnlockAtProgress": 70,
@@ -276,23 +276,23 @@
             }
         },
         "blastEffect": {
-            "damage": 50,
+            "damage": 40,
             "radius": 5
         },
         "stunEffect": {
-            "breathDamage": 15,
+            "breathDamage": 20,
             "radius": 5
         },
-        "noise": 50,
+        "noise": 40,
         "volatility": 2,
         "ubWeight": 11,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 500,
-        "enemyUseUnlockAtProgress": 60,
-        "enemyDropUnlockAtProgress": 60,
-        "shopStockUnlockAtProgress": 60,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -318,23 +318,23 @@
             }
         },
         "blastEffect": {
-            "damage": 60,
-            "radius": 6
+            "damage": 100,
+            "radius": 10
         },
         "stunEffect": {
-            "breathDamage": 15,
-            "radius": 6
+            "breathDamage": 50,
+            "radius": 10
         },
-        "noise": 60,
+        "noise": 100,
         "volatility": 2,
         "ubWeight": 11,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 1000,
-        "enemyUseUnlockAtProgress": 80,
-        "enemyDropUnlockAtProgress": 80,
-        "shopStockUnlockAtProgress": 80,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -360,23 +360,23 @@
             }
         },
         "blastEffect": {
-            "damage": 55,
+            "damage": 60,
             "radius": 6
         },
         "stunEffect": {
-            "breathDamage": 15,
+            "breathDamage": 30,
             "radius": 6
         },
-        "noise": 55,
+        "noise": 60,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 750,
-        "enemyUseUnlockAtProgress": 70,
-        "enemyDropUnlockAtProgress": 70,
-        "shopStockUnlockAtProgress": 70,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -403,20 +403,20 @@
             }
         },
         "blastEffect": {
-            "damage": 50,
-            "radius": 6
+            "damage": 70,
+            "radius": 8
         },
         "stunEffect": {
-            "breathDamage": 22,
-            "radius": 6
+            "breathDamage": 40,
+            "radius": 8
         },
         "noise": 50,
         "volatility": 2,
-        "ubWeight": 41,
+        "ubWeight": 20,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 400,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 800,
         "enemyUseUnlockAtProgress": 90,
         "enemyDropUnlockAtProgress": 90,
         "shopStockUnlockAtProgress": 90,
@@ -447,23 +447,23 @@
         },
         "blastEffect": {
             "damage": 30,
-            "radius": 2
+            "radius": 3
         },
         "stunEffect": {
             "breathDamage": 30,
-            "radius": 2
+            "radius": 3
         },
         "noise": 30,
         "volatility": 2,
         "isPressureTriggered": true,
         "ubWeight": 8,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 300,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "enemyUseUnlockAtProgress": 20,
+        "enemyDropUnlockAtProgress": 20,
+        "shopStockUnlockAtProgress": 20,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -490,23 +490,23 @@
             }
         },
         "blastEffect": {
-            "damage": 65,
-            "radius": 7
+            "damage": 80,
+            "radius": 8
         },
         "stunEffect": {
-            "breathDamage": 30,
-            "radius": 7
+            "breathDamage": 40,
+            "radius": 8
         },
-        "noise": 65,
+        "noise": 80,
         "volatility": 0,
         "ubWeight": 11,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 1500,
-        "enemyUseUnlockAtProgress": 90,
-        "enemyDropUnlockAtProgress": 90,
-        "shopStockUnlockAtProgress": 90,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -532,17 +532,17 @@
             }
         },
         "lightEffect": {
-            "radius": 6,
-            "duration": 6
+            "radius": 5,
+            "duration": 5
         },
         "noise": 0,
         "volatility": 0,
         "isPressureTriggered": true,
         "ubWeight": 4,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 0,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 50,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
@@ -550,7 +550,6 @@
         "bDamageable": true,
         "bRepairable": true,
         "bMetal": true,
-        "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 43
@@ -576,9 +575,9 @@
         "isPressureTriggered": true,
         "ubWeight": 4,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 0,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 50,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
         "bReliability": 0,
@@ -586,7 +585,6 @@
         "bDamageable": true,
         "bRepairable": true,
         "bMetal": true,
-        "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
             "subIndex": 44
@@ -608,7 +606,7 @@
             }
         },
         "blastEffect": {
-            "damage": 20,
+            "damage": 50,
             "radius": 1
         },
         "stunEffect": {
@@ -619,8 +617,8 @@
         "volatility": 0,
         "ubWeight": 2,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 250,
         "enemyUseUnlockAtProgress": 60,
         "enemyDropUnlockAtProgress": 60,
@@ -641,7 +639,7 @@
         "itemClass": "GRENADE",
         "animation": "BLAST_1",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp2items.sti",
@@ -652,15 +650,15 @@
             }
         },
         "lightEffect": {
-            "radius": 6,
-            "duration": 6
+            "radius": 5,
+            "duration": 5
         },
         "noise": 0,
         "volatility": 0,
         "ubWeight": 1,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 50,
         "enemyUseUnlockAtProgress": 30,
         "enemyDropUnlockAtProgress": 30,
@@ -691,24 +689,24 @@
             }
         },
         "blastEffect": {
-            "damage": 25,
-            "radius": 4,
+            "damage": 30,
+            "radius": 6,
             "structuralDamageDivisor": 3
         },
         "stunEffect": {
-            "breathDamage": 5,
-            "radius": 4
+            "breathDamage": 20,
+            "radius": 6
         },
         "noise": 25,
         "volatility": 1,
-        "ubWeight": 10,
+        "ubWeight": 5,
         "ubPerPocket": 100,
         "ubBigPerPocket": 8,
         "ubSmallPerPocket": 4,
         "usPrice": 400,
-        "enemyUseUnlockAtProgress": 80,
-        "enemyDropUnlockAtProgress": 80,
-        "shopStockUnlockAtProgress": 80,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
         "bReliability": 0,
         "bRepairEase": -4,
         "bDamageable": true,
@@ -737,16 +735,16 @@
         },
         "smokeEffect": {
             "type": "TEARGAS",
-            "initialRadius": 1,
-            "maxRadius": 3,
+            "initialRadius": 6,
+            "maxRadius": 6,
             "duration": 5
         },
         "noise": 0,
         "volatility": 0,
-        "ubWeight": 10,
+        "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 250,
         "enemyUseUnlockAtProgress": 60,
         "enemyDropUnlockAtProgress": 60,
@@ -779,23 +777,23 @@
         },
         "blastEffect": {
             "damage": 1,
-            "radius": 4,
+            "radius": 8,
             "structuralDamageDivisor": 3
         },
         "stunEffect": {
-            "breathDamage": 50,
-            "radius": 4
+            "breathDamage": 80,
+            "radius": 8
         },
         "noise": 0,
         "volatility": 0,
-        "ubWeight": 10,
+        "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 200,
-        "enemyUseUnlockAtProgress": 50,
-        "enemyDropUnlockAtProgress": 50,
-        "shopStockUnlockAtProgress": 50,
+        "enemyUseUnlockAtProgress": 30,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -824,20 +822,20 @@
         },
         "smokeEffect": {
             "type": "SMOKE",
-            "initialRadius": 1,
-            "maxRadius": 3,
+            "initialRadius": 6,
+            "maxRadius": 6,
             "duration": 5
         },
         "noise": 0,
         "volatility": 0,
-        "ubWeight": 10,
+        "ubWeight": 5,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 100,
-        "enemyUseUnlockAtProgress": 70,
-        "enemyDropUnlockAtProgress": 70,
-        "shopStockUnlockAtProgress": 70,
+        "enemyUseUnlockAtProgress": 50,
+        "enemyDropUnlockAtProgress": 50,
+        "shopStockUnlockAtProgress": 50,
         "bReliability": 0,
         "bRepairEase": -2,
         "bDamageable": true,
@@ -854,7 +852,7 @@
         "itemClass": "GRENADE",
         "animation": "SMOKE_EXP",
         "cursor": "TOSS",
-        "ubAPCostPerThrow": 11,
+        "ubAPCostPerThrow": 10,
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
@@ -866,7 +864,7 @@
         },
         "smokeEffect": {
             "type": "SMOKE",
-            "initialRadius": 1,
+            "initialRadius": 4,
             "maxRadius": 4,
             "duration": 5
         },
@@ -874,8 +872,8 @@
         "volatility": 0,
         "ubWeight": 6,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
         "usPrice": 50,
         "enemyUseUnlockAtProgress": 40,
         "enemyDropUnlockAtProgress": 40,
@@ -900,38 +898,38 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
-                "subImageIndex": 40
+                "subImageIndex": 138
             },
             "big": {
-                "path": "bigitems/p1item40.sti"
+                "path": "bigitems/p1item138.sti"
             }
         },
         "blastEffect": {
-            "damage": 60,
-            "radius": 6
+            "damage": 100,
+            "radius": 10
         },
         "stunEffect": {
-            "breathDamage": 20,
-            "radius": 6
+            "breathDamage": 50,
+            "radius": 10
         },
-        "noise": 60,
+        "noise": 100,
         "volatility": 2,
-        "ubWeight": 41,
+        "ubWeight": 300,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 450,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 1200,
+		"enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
         "bReliability": 0,
-        "bRepairEase": -4,
+        "bRepairEase": -5,
         "bDamageable": true,
         "bMetal": true,
-        "bNotBuyable": true,
         "bNotEditor": true,
         "tileGraphic": {
             "type": "P1ITEMS",
-            "subIndex": 41
+            "subIndex": 139
         }
     },
     {
@@ -943,10 +941,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
-                "subImageIndex": 40
+                "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/p1item40.sti"
+                "path": "bigitems/p1item39.sti"
             }
         },
         "blastEffect": {
@@ -969,7 +967,7 @@
         "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
-            "subIndex": 41
+            "subIndex": 40
         }
     },
     {
@@ -982,10 +980,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp2items.sti",
-                "subImageIndex": 37
+                "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/p2item37.sti"
+                "path": "bigitems/p2item39.sti"
             }
         },
         "blastEffect": {
@@ -1008,7 +1006,7 @@
         "bMetal": true,
         "tileGraphic": {
             "type": "P2ITEMS",
-            "subIndex": 38
+            "subIndex": 40
         }
     },
     {
@@ -1020,10 +1018,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
-                "subImageIndex": 40
+                "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/p1item40.sti"
+                "path": "bigitems/p1item39.sti"
             }
         },
         "blastEffect": {
@@ -1050,7 +1048,7 @@
         "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
-            "subIndex": 41
+            "subIndex": 40
         }
     },
     {
@@ -1062,10 +1060,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
-                "subImageIndex": 40
+                "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/p1item40.sti"
+                "path": "bigitems/p1item39.sti"
             }
         },
         "blastEffect": {
@@ -1092,7 +1090,7 @@
         "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
-            "subIndex": 41
+            "subIndex": 40
         }
     },
     {
@@ -1105,10 +1103,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdp1items.sti",
-                "subImageIndex": 48
+                "subImageIndex": 39
             },
             "big": {
-                "path": "bigitems/p1item48.sti"
+                "path": "bigitems/p1item39.sti"
             }
         },
         "smokeEffect": {
@@ -1134,7 +1132,7 @@
         "bNotBuyable": true,
         "tileGraphic": {
             "type": "P1ITEMS",
-            "subIndex": 49
+            "subIndex": 40
         }
     },
     {
@@ -1145,10 +1143,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun51.sti"
             }
         },
         "smokeEffect": {
@@ -1169,7 +1167,7 @@
         "bNotEditor": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -1180,10 +1178,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun51.sti"
             }
         },
         "smokeEffect": {
@@ -1204,7 +1202,7 @@
         "bNotEditor": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
         }
     },
     {
@@ -1215,10 +1213,10 @@
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
-                "subImageIndex": 0
+                "subImageIndex": 51
             },
             "big": {
-                "path": "bigitems/gun00.sti"
+                "path": "bigitems/gun51.sti"
             }
         },
         "smokeEffect": {
@@ -1239,7 +1237,682 @@
         "bNotEditor": true,
         "tileGraphic": {
             "type": "GUNS",
-            "subIndex": 1
+            "subIndex": 52
+        }
+    },
+	
+	
+	
+	
+		
+	
+	
+	
+	
+	
+	// NEW EXPLOSIVES INDEX ALLOCATION
+
+	// 351–1000: Reserved index range, currently locked.
+
+	// 4001–5000: New index range reserved exclusively for additional explosives.
+	
+	
+	{
+        "itemIndex": 4001,
+        "internalName": "CREPIT_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "CREPIT_EXP",
+        "cursor": "TOSS",
+        "ubAPCostPerThrow": 10,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 401
+            },
+            "big": {
+                "path": "bigitems/new_item4001.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "CREPITGAS",
+            "initialRadius": 4,
+            "maxRadius": 4,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 6,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyUseUnlockAtProgress": 30,
+        "enemyDropUnlockAtProgress": 30,
+        "shopStockUnlockAtProgress": 30,
+        "bReliability": 0,
+        "bRepairEase": -3,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 401
+        }
+    },
+	{
+        "itemIndex": 4002,
+        "internalName": "SLEEP_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "SLEEP_EXP",
+        "cursor": "TOSS",
+        "ubAPCostPerThrow": 10,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 402
+            },
+            "big": {
+                "path": "bigitems/new_item4002.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "SLEEPGAS",
+            "initialRadius": 4,
+            "maxRadius": 4,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 6,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 400,
+        "enemyUseUnlockAtProgress": 60,
+        "enemyDropUnlockAtProgress": 60,
+        "shopStockUnlockAtProgress": 60,
+        "bReliability": 0,
+        "bRepairEase": -3,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 402
+        }
+    },
+	{
+        "itemIndex": 4003,
+        "internalName": "FLAME_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "FLAME_EXP",
+        "cursor": "TOSS",
+        "ubAPCostPerThrow": 10,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 403
+            },
+            "big": {
+                "path": "bigitems/new_item4003.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "FLAMEGAS",
+            "initialRadius": 2,
+            "maxRadius": 2,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 6,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 50,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 403
+        }
+    },
+	{
+        "itemIndex": 4004,
+        "internalName": "TNT_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "BLAST_1",
+        "cursor": "TOSS",
+        "ubAPCostPerThrow": 10,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 404
+            },
+            "big": {
+                "path": "bigitems/new_item4004.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 40,
+            "radius": 5,
+            "structuralDamageDivisor": 3
+        },
+        "stunEffect": {
+            "breathDamage": 20,
+            "radius": 5
+        },
+        "noise": 40,
+        "volatility": 1,
+        "ubWeight": 12,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 500,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 0,
+        "bRepairEase": -4,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 404
+        }
+    },
+	
+	{
+        "itemIndex": 4005,
+        "internalName": "GL_MUSTARD_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "MUSTARD_EXP",
+        "calibre": "40MM_GRENADE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 405
+            },
+            "big": {
+                "path": "bigitems/new_item4005.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "MUSTARDGAS",
+            "initialRadius": 6,
+            "maxRadius": 6,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 600,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 405
+        }
+    },
+	{
+        "itemIndex": 4006,
+        "internalName": "GL_CREPIT_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "CREPIT_EXP",
+        "calibre": "40MM_GRENADE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 406
+            },
+            "big": {
+                "path": "bigitems/new_item4006.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "CREPITGAS",
+            "initialRadius": 6,
+            "maxRadius": 6,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 300,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 406
+        }
+    },
+	{
+        "itemIndex": 4007,
+        "internalName": "GL_SLEEP_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "SLEEP_EXP",
+        "calibre": "40MM_GRENADE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 407
+            },
+            "big": {
+                "path": "bigitems/new_item4007.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "SLEEPGAS",
+            "initialRadius": 6,
+            "maxRadius": 6,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 400,
+        "enemyUseUnlockAtProgress": 70,
+        "enemyDropUnlockAtProgress": 70,
+        "shopStockUnlockAtProgress": 70,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 407
+        }
+    },
+	{
+        "itemIndex": 4008,
+        "internalName": "GL_FLAME_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "FLAME_EXP",
+        "calibre": "40MM_GRENADE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 408
+            },
+            "big": {
+                "path": "bigitems/new_item4008.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "FLAMEGAS",
+            "initialRadius": 4,
+            "maxRadius": 4,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 400,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 408
+        }
+    },
+	{
+        "itemIndex": 4009,
+        "internalName": "GL_FLARE_GRENADE",
+        "itemClass": "GRENADE",
+        "animation": "BLAST_1",
+        "calibre": "40MM_GRENADE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 409
+            },
+            "big": {
+                "path": "bigitems/new_item4009.sti"
+            }
+        },
+        "lightEffect": {
+            "radius": 10,
+            "duration": 10
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 5,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 150,
+        "enemyUseUnlockAtProgress": 40,
+        "enemyDropUnlockAtProgress": 40,
+        "shopStockUnlockAtProgress": 40,
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 409
+        }
+    },
+	{
+        "itemIndex": 4010,
+        "internalName": "RPG7_WARHEAD",
+        "itemClass": "BOMB",
+        "calibre": "RPG7_WARHEAD",
+        "animation": "BLAST_2",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 410
+            },
+            "big": {
+                "path": "bigitems/new_item4010.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 80,
+            "radius": 8
+        },
+        "stunEffect": {
+            "breathDamage": 40,
+            "radius": 8
+        },
+        "noise": 80,
+        "volatility": 0,
+        "ubWeight": 11,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 8,
+        "ubSmallPerPocket": 4,
+        "usPrice": 750,
+        "enemyUseUnlockAtProgress": 80,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
+        "bReliability": 0,
+        "bRepairEase": -4,
+        "bDamageable": true,
+        "bRepairable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 410
+        }
+    },
+	{
+        "itemIndex": 4011,
+        "internalName": "CARLGUSTAF_M3_WARHEAD",
+        "itemClass": "BOMB",
+        "calibre": "CARLGUSTAF_84MM",
+        "animation": "BLAST_2",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 411
+            },
+            "big": {
+                "path": "bigitems/new_item4011.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 90,
+            "radius": 9
+        },
+        "stunEffect": {
+            "breathDamage": 45,
+            "radius": 9
+        },
+        "noise": 90,
+        "volatility": 0,
+        "ubWeight": 11,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 8,
+        "ubSmallPerPocket": 4,
+        "usPrice": 750,
+        "enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": 0,
+        "bRepairEase": -4,
+        "bDamageable": true,
+        "bRepairable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 411
+        }
+    },
+	{
+        "itemIndex": 4012,
+        "internalName": "ROCKET_LAUNCHER_EXP",
+        "itemClass": "BOMB",
+        "animation": "BLAST_2",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 412
+            },
+            "big": {
+                "path": "bigitems/new_item4012.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 60,
+            "radius": 6
+        },
+        "stunEffect": {
+            "breathDamage": 30,
+            "radius": 6
+        },
+        "noise": 60,
+        "volatility": 0,
+        "ubWeight": 11,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 8,
+        "ubSmallPerPocket": 4,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -4,
+        "bDamageable": true,
+        "bRepairable": true,
+		"bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 412
+        }
+    },
+	{
+        "itemIndex": 4013,
+        "internalName": "JAVELIN_EXP",
+        "itemClass": "BOMB",
+        "animation": "BLAST_2",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 413
+            },
+            "big": {
+                "path": "bigitems/new_item4013.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 100,
+            "radius": 10
+        },
+        "stunEffect": {
+            "breathDamage": 50,
+            "radius": 10
+        },
+        "noise": 100,
+        "volatility": 0,
+        "ubWeight": 11,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 8,
+        "ubSmallPerPocket": 4,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -4,
+        "bDamageable": true,
+        "bRepairable": true,
+		"bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 413
+        }
+    },
+	{
+        "itemIndex": 4014,
+        "internalName": "TANK_SHELL_ENEMY",
+        "itemClass": "BOMB",
+        "animation": "BLAST_2",
+        "calibre": "TANK_SHELL_ENEMY",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 414
+            },
+            "big": {
+                "path": "bigitems/new_item4014.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 100,
+            "radius": 10
+        },
+        "stunEffect": {
+            "breathDamage": 50,
+            "radius": 10
+        },
+        "noise": 100,
+        "volatility": 2,
+        "ubWeight": 300,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 1200,
+		"enemyUseUnlockAtProgress": 90,
+        "enemyDropUnlockAtProgress": 90,
+        "shopStockUnlockAtProgress": 90,
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "bNotBuyable": true,
+        "bNotEditor": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 414
+        }
+    },
+	{
+        "itemIndex": 4015,
+        "internalName": "FLAMETHROWER_EXP",
+        "itemClass": "GRENADE",
+        "animation": "FLAME_EXP",
+        "cursor": "TOSS",
+        "ubAPCostPerThrow": 10,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 415
+            },
+            "big": {
+                "path": "bigitems/new_item4015.sti"
+            }
+        },
+        "smokeEffect": {
+            "type": "FLAMEGAS",
+            "initialRadius": 4,
+            "maxRadius": 4,
+            "duration": 5
+        },
+        "noise": 0,
+        "volatility": 0,
+        "ubWeight": 6,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 50,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -2,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bMetal": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 415
         }
     }
+	
+	
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
 ]

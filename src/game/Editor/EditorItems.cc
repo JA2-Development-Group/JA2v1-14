@@ -791,7 +791,7 @@ void AddSelectedItemToWorld(INT16 sGridNo)
 	}
 	if (item->isGun())
 	{
-		obj.ubGunShotsLeft = obj.usItem == ROCKET_LAUNCHER ? 1 : Random(GCM->getWeapon(obj.usItem)->ubMagSize);
+		obj.ubGunShotsLeft = IsRocketLauncher(obj.usItem) ? (IsReloadableRocketLauncher(obj.usItem) ? 0 : 1) : Random(GCM->getWeapon(obj.usItem)->ubMagSize);
 	}
 
 	for (ITEM_POOL* ip = GetItemPool(sGridNo, 0); Assert(ip), ip; ip = ip->pNext)

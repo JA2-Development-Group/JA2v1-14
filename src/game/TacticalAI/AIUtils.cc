@@ -92,10 +92,10 @@ INT8 OKToAttack(const SOLDIERTYPE * pSoldier, int target)
 
 	if ( GCM->getItem(pSoldier->inv[HANDPOS].usItem)->getItemClass() == IC_GUN)
 	{
-		if ( pSoldier->inv[HANDPOS].usItem == TANK_CANNON )
+		if ( IsTankCannon( pSoldier->inv[HANDPOS].usItem ) )
 		{
 			// look for another tank shell ELSEWHERE IN INVENTORY
-			if ( FindLaunchable( pSoldier, TANK_CANNON ) == NO_SLOT )
+			if ( FindLaunchable( pSoldier, pSoldier->inv[HANDPOS].usItem ) == NO_SLOT )
 			{
 				return(NOSHOOT_NOLOAD);
 			}
@@ -1553,7 +1553,7 @@ bool InWaterOrGas(SOLDIERTYPE const* const s, GridNo const grid_no)
 bool InGas(SOLDIERTYPE const* const s, GridNo const grid_no)
 {
 	return
-		gpWorldLevelData[grid_no].ubExtFlags[s->bLevel] & (MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS) &&
+		gpWorldLevelData[grid_no].ubExtFlags[s->bLevel] & MAPELEMENT_EXT_HARMFUL_GAS &&
 		!IsWearingHeadGear(*s, GASMASK);
 }
 

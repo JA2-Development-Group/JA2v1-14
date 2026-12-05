@@ -4598,5 +4598,80 @@
             "type": "GUNS",
             "subIndex": 1
         }
+    },
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// NEW ITEMS INDEX ALLOCATION
+	
+    // 351–1000: Reserved index range, currently locked.
+	
+    // 6001-7000: New index range reserved only for new miscelaneos.
+	
+
+	
+	
+	
+	
+	
+	
+	
+	
+	{
+        "itemIndex": 6001,
+        "internalName": "DISCARDED_JAVELIN",
+        "usItemClass": 268435456,
+        "ubClassIndex": 0,
+        "ubCursor": 0,
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 601
+            },
+            "big": {
+                "path": "bigitems/new_item6001.sti"
+            }
+        },
+        "ubWeight": 20,
+        "ubPerPocket": 0,
+        "usPrice": 100,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": 0,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bTwoHanded": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 601
+        }
     }
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
 ]

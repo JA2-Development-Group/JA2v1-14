@@ -874,10 +874,10 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 
 			if (s->bWeaponMode == WM_ATTACHED)
 			{
-				INT8 const slot = FindAttachment(&o, UNDER_GLAUNCHER);
+				INT8 const slot = FindUnderbarrelLauncher(&o);
 				if (slot != NO_SLOT)
 				{
-					CreateItem(UNDER_GLAUNCHER, o.bAttachStatus[slot], &TempObject);
+					CreateItem(o.usAttachItem[slot], o.bAttachStatus[slot], &TempObject);
 				}
 			}
 

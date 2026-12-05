@@ -57,6 +57,12 @@ void LoadWeaponIfNeeded(SOLDIERTYPE *pSoldier)
 		return;
 	}
 
+	// a drum with grenades in it is loaded (docs/explosives-plan.md E3)
+	if (LauncherDrumSize(usInHand) > 1 && LaunchablesInLauncher(pSoldier->inv[HANDPOS]) > 0)
+	{
+		return;
+	}
+
 	INT8 bPayloadPocket = FindLaunchable( pSoldier, usInHand );
 	if (bPayloadPocket == NO_SLOT)
 	{
@@ -397,12 +403,13 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 		usGrenade = pSoldier->inv[bPayloadPocket].usItem;
 		ubSafetyMargin = GCM->getExplosive(usGrenade)->getSafetyMargin();
 	}
-	else if (usInHand == ROCKET_LAUNCHER)
+	else if (IsRocketLauncher(usInHand))
 	{
 		// put in hand
 		bPayloadPocket = HANDPOS;
-		// as C1
-		ubSafetyMargin = GCM->getExplosive(C1)->getBlastEffect()->radius;
+		// as its rocket's explosive (docs/explosives-plan.md E5)
+		ExplosiveModel const* const rocket = GCM->getExplosive(DefaultRocketExplosive(usInHand));
+		ubSafetyMargin = rocket->getBlastEffect() ? rocket->getBlastEffect()->radius : 0;
 	}
 	else
 	{
@@ -484,7 +491,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 		auto const bPersOL{ pSoldier->bOppList[pOpponent->ubID] };
 
-		if ((usInHand == MORTAR) || (usInHand == GLAUNCHER))
+		if (IsMortar(usInHand) || IsGrenadeLauncher(usInHand))
 		{
 			auto const bPublOL{ gbPublicOpplist[pSoldier->bTeam][pOpponent->ubID] };
 			// allow long range firing, where target doesn't PERSONALLY see opponent
@@ -668,8 +675,8 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 							}
 							break;
 						case TEARGAS_GRENADE:
-							// skip tear and mustard gas
-							if ( gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & (MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS) )
+							// skip tear, mustard and the other harmful gases
+							if ( gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & MAPELEMENT_EXT_HARMFUL_GAS )
 							{
 								continue;
 							}
@@ -682,7 +689,17 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 							}
 							break;
 						default:
+						{
+							// the other gas grenades (docs/explosives-plan.md E7): not into
+							// a harmful gas that is there already
+							ExplosiveModel const* const gas = GCM->getExplosive(usGrenade);
+							if ( gas && gas->getSmokeEffect() &&
+								gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & MAPELEMENT_EXT_HARMFUL_GAS )
+							{
+								continue;
+							}
 							break;
+						}
 					}
 				}
 
@@ -840,7 +857,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// this is try to minimize enemies wasting their (few) mortar shells or LAWs
 				// they won't use them on less than 2 targets as long as half life left
-				if ((usInHand == MORTAR || usInHand == ROCKET_LAUNCHER) && (ubOppsInRange < 2) &&
+				if ((IsMortar(usInHand) || IsRocketLauncher(usInHand)) && (ubOppsInRange < 2) &&
 					(pSoldier->bLife > (pSoldier->bLifeMax / 2)) && !fHeavyMilitia)
 				{
 					continue;              // next gridno
@@ -871,7 +888,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// mortars are inherently quite inaccurate, don't get proximity bonus
 				// rockets can go right past people too so...
-				if (usInHand != MORTAR && EXPLOSIVE_GUN( usInHand ) )
+				if (!IsMortar(usInHand) && EXPLOSIVE_GUN( usInHand ) )
 				{
 					// special 50% to Hit bonus: this reflects that even if a tossed item
 					// misses by a bit, it's still likely to affect the intended target(s)
@@ -1427,7 +1444,9 @@ static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIER
 	INT8  bSlot;
 
 	const ExplosiveModel* explosive = nullptr;
-	switch ( pSoldier->inv[ ubItemPos ].usItem )
+	// a rocket launcher: its rocket's explosive (docs/explosives-plan.md E5)
+	UINT16 const usRocket = RocketExplosive(pSoldier->inv[ubItemPos]);
+	switch ( usRocket != NOTHING ? UINT16(ROCKET_LAUNCHER) : pSoldier->inv[ ubItemPos ].usItem )
 	{
 		case GL_SMOKE_GRENADE:
 		case SMOKE_GRENADE:
@@ -1436,7 +1455,7 @@ static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIER
 			// too high
 			return( 5 );
 		case ROCKET_LAUNCHER:
-			explosive = GCM->getExplosive(C1);
+			explosive = GCM->getExplosive(usRocket);
 			break;
 		default:
 			explosive = GCM->getExplosive(pSoldier->inv[ubItemPos].usItem);
@@ -1616,11 +1635,26 @@ INT8 CanNPCAttack(SOLDIERTYPE *pSoldier)
 	return( bCanAttack );
 }
 
+// a rocket launcher the soldier can fire (docs/explosives-plan.md stage 8, H6): a loaded one,
+// or a reloadable one with a warhead for it in the pockets
+static INT8 FindUsableRocketLauncher(SOLDIERTYPE const* const s)
+{
+	for (INT8 i = 0; i < NUM_INV_SLOTS; ++i)
+	{
+		OBJECTTYPE const& o = s->inv[i];
+		if (!IsRocketLauncher(o.usItem)) continue;
+		if (RocketLauncherLoaded(o)) return i;
+		if (IsReloadableRocketLauncher(o.usItem) && FindLaunchable(s, o.usItem) != ITEM_NOT_FOUND) return i;
+	}
+	return NO_SLOT;
+}
+
+
 void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 {
 	if ( TANK( pSoldier ) )
 	{
-		pBestThrow->bWeaponIn = FindObj( pSoldier, TANK_CANNON );
+		pBestThrow->bWeaponIn = FindTankCannon( pSoldier );
 	}
 	else
 	{
@@ -1629,7 +1663,7 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 		if ( pBestThrow->bWeaponIn == NO_SLOT )
 		{
 			// Consider rocket launcher/cannon
-			pBestThrow->bWeaponIn = FindObj( pSoldier, ROCKET_LAUNCHER );
+			pBestThrow->bWeaponIn = FindUsableRocketLauncher( pSoldier );
 			if ( pBestThrow->bWeaponIn == NO_SLOT )
 			{
 				// no rocket launcher, consider grenades
@@ -1653,6 +1687,13 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 		if (pBestThrow->bWeaponIn != HANDPOS)
 		{
 			RearrangePocket(pSoldier, HANDPOS, pBestThrow->bWeaponIn, TEMPORARILY);
+		}
+
+		// an empty reloadable rocket launcher takes its warhead now, as the AI loads
+		// before the shot anyway (no AP), so its damage can be estimated
+		if (IsReloadableRocketLauncher(pSoldier->inv[HANDPOS].usItem) && !RocketLauncherLoaded(pSoldier->inv[HANDPOS]))
+		{
+			LoadWeaponIfNeeded(pSoldier);
 		}
 
 		// get the minimum cost to attack with this tossable item

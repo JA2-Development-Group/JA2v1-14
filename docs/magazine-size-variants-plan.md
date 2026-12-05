@@ -6,7 +6,7 @@ checks) done with the original 7.62 mm pairs and the 3000 test magazine of the
 `item-limits-test` mod. Written 2026-11-06 from an analysis of `ja2master` 029b77395
 (branch `Item_Limits` at 56cbdedf1); line numbers below are from that commit.
 
-Related: [item-limits-plan.md](item-limits-plan.md) (new ammo block 3000-3999). The
+Related: [item-limits-plan.md](item-limits-plan.md) (new ammo block 3001-4000, was 3000-3999 before docs/item-index-blocks-shift-plan.md). The
 adjacent-index rule is one more item limit, so this plan belongs to the same branch,
 `Item_Limits` (M5). It does not depend on the item limits stages and can be done
 before or after them.

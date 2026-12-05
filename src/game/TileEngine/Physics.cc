@@ -1498,7 +1498,7 @@ static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OB
 
 	UINT16 const usLauncher = GetLauncherFromLaunchable(pItem->usItem);
 
-	if ( fArmed && ( usLauncher == MORTAR || pItem->usItem == MORTAR ) )
+	if ( fArmed && ( IsMortar(usLauncher) || IsMortar(pItem->usItem) ) )
 	{
 		// Start at 0....
 		sStartZ = ( pSoldier->bLevel * 256 );
@@ -1506,7 +1506,7 @@ static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OB
 		sMinRange = MIN_MORTAR_RANGE;
 	}
 
-	if ( fArmed && ( usLauncher == GLAUNCHER || usLauncher == UNDER_GLAUNCHER || pItem->usItem == GLAUNCHER || pItem->usItem == UNDER_GLAUNCHER ) )
+	if ( fArmed && ( IsGrenadeLauncher(usLauncher) || IsUnderbarrelLauncher(usLauncher) || IsGrenadeLauncher(pItem->usItem) || IsUnderbarrelLauncher(pItem->usItem) ) )
 	{
 		// OK, look at target level and decide angle to use...
 		if ( ubLevel == 1 )
@@ -1818,7 +1818,7 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridN
 
 	sStartZ = GET_SOLDIER_THROW_HEIGHT( pSoldier->bLevel );
 	usLauncher = GetLauncherFromLaunchable( pItem->usItem );
-	if ( fArmed && usLauncher == MORTAR )
+	if ( fArmed && IsMortar(usLauncher) )
 	{
 		// Start at 0....
 		sStartZ = ( pSoldier->bLevel * 256 ) + 50;

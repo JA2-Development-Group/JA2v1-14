@@ -36,5 +36,37 @@
         "ignoresGasMask": true,
         "affectsRobot": true,
         "affectsMonsters": false
+    },
+    {
+        "name": "CREPITGAS",
+        "graphics": "tilecache/crepit_grenade_gas.sti",
+        "dissipatingGraphics": "tilecache/crepit_grenade_end.sti",
+        "staticGraphics": "tilecache/crepit_grenade_chze.sti",
+        "damage": 0,
+        "breathDamage": 0,
+        "blindTurns": 5,
+        "lostVisibilityPerTile": 2,
+        "maxVisibilityWhenAffected": 2
+    },
+    {
+        "name": "SLEEPGAS",
+        "graphics": "tilecache/sleep_grenade_gas.sti",
+        "dissipatingGraphics": "tilecache/sleep_grenade_end.sti",
+        "staticGraphics": "tilecache/sleep_grenade_chze.sti",
+        "damage": 0,
+        "breathDamage": 0,
+        "sleepTurns": 5,
+        "lostVisibilityPerTile": 2,
+        "maxVisibilityWhenAffected": 2
+    },
+    {
+        "name": "FLAMEGAS",
+        "graphics": "tilecache/flame_grenade_gas.sti",
+        "dissipatingGraphics": "tilecache/flame_grenade_end.sti",
+        "staticGraphics": "tilecache/flame_grenade_chze.sti",
+        "damage": 15,
+        "breathDamage": 40,
+        "lostVisibilityPerTile": 2,
+        "maxVisibilityWhenAffected": 2
     }
 ]

@@ -23,7 +23,7 @@
 	{ "family": "LASERSCOPE",                "weaponTypes": [] },
 	{ "family": "BIPOD",                     "weaponTypes": [] },
 	{ "family": "DUCKBILL",                  "weaponTypes": [] },
-	{ "family": "UNDER_GLAUNCHER",           "weaponTypes": [] },
+	{ "family": "UNDER_GLAUNCHER",           "weaponTypes": ["ASRIFLE"] },
 	{ "family": "SPRING_AND_BOLT_UPGRADE",   "weaponTypes": [], "skillCheck": "SPECIAL_ITEM" },
 	{ "family": "GUN_BARREL_EXTENDER",       "weaponTypes": [], "skillCheck": "SPECIAL_ITEM" },
 	{ "family": "BURST_EXTENDER_ATTACHMENT", "weaponTypes": [], "skillCheck": "SPECIAL_ITEM" }

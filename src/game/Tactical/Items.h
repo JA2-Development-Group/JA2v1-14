@@ -20,6 +20,56 @@ INT8 FindObj(const SOLDIERTYPE* pSoldier, UINT16 usItem);
 INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT16 ubMagSize, INT8 bExcludeSlot);
 
 INT8 FindAttachment(const OBJECTTYPE* pObj, UINT16 usItem);
+// Underbarrel grenade launchers: every launcher of the attachment family
+// UNDER_GLAUNCHER (UNDER_GLAUNCHER, GP30_OBUVKA, FN_EGLM ..., docs/explosives-plan.md E1)
+bool IsUnderbarrelLauncher(UINT16 usItem);
+// the attachment slot of the gun's underbarrel launcher, or ITEM_NOT_FOUND
+INT8 FindUnderbarrelLauncher(const OBJECTTYPE* pObj);
+// the gun's underbarrel launcher item, or NOTHING
+UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o);
+
+// docs/explosives-plan.md E2: the kind of a launcher by the explosive calibre it
+// fires, not by its item id: a grenade launcher is a standalone launcher of
+// 40MM_GRENADE (GLAUNCHER, MGL-140, HAWK), a mortar a launcher of MORTAR_SHELL
+// (MORTAR, M224)
+bool IsGrenadeLauncher(UINT16 usItem);
+bool IsMortar(UINT16 usItem);
+
+// docs/explosives-plan.md E3, the drum of a launcher (MGL-140, HAWK): its size
+// (ubMagSize, at least 1; 0 = not a launcher) and how many grenades are in it.
+// The loaded kind is the launcher's grenade attachment, the count its
+// ubGunShotsLeft; one kind at a time.
+UINT16 LauncherDrumSize(UINT16 usItem);
+UINT16 LaunchablesInLauncher(OBJECTTYPE const& o);
+
+// docs/explosives-plan.md E4, E5, rocket launchers (weapon type LAW;
+// IsRocketLauncher() is in Item_Types.h): a reloadable one has an explosive
+// calibre and fires the warhead loaded as its attachment (RPG-7, Carl-Gustaf);
+// a single-use one has one shot (ubGunShotsLeft), its rocket explodes as its
+// "impactExplosive" (C1 without), and it becomes its "discardedItem" (LAW, Javelin).
+bool IsReloadableRocketLauncher(UINT16 usItem);
+bool RocketLauncherLoaded(OBJECTTYPE const& o);
+// the explosive the next rocket carries; NOTHING for an empty reloadable launcher
+UINT16 RocketExplosive(OBJECTTYPE const& o);
+// the explosive of a rocket whose launcher is not known any more (impactExplosive / C1)
+UINT16 DefaultRocketExplosive(UINT16 usItem);
+// the damage the weapon box shows for a rocket launcher: the blast damage of the explosive
+// its next rocket carries; 0 for an empty reloadable launcher and for any other item
+UINT8 RocketDamage(OBJECTTYPE const& o);
+// after the shot: the warhead leaves a reloadable launcher, a single-use one
+// becomes its discarded item (or stays, empty)
+void DischargeRocketLauncher(OBJECTTYPE& o);
+// docs/explosives-plan.md E6: the shell a tank cannon fires, the explosive of its
+// calibre (TANK_CANNON: TANK_SHELL, TANK_CANNON_ENEMY: TANK_SHELL_ENEMY);
+// TANK_SHELL when nothing matches
+UINT16 CannonShell(UINT16 usCannon);
+// the slot of a soldier's tank cannon, NO_SLOT without one
+INT8 FindTankCannon(SOLDIERTYPE const* s);
+// docs/explosives-plan.md E10: a gun of the flame calibre (the flamethrower)
+bool IsFlameGun(UINT16 usItem);
+// the explosive a flame gun's flame explodes as where it hits ("impactExplosive",
+// FLAMETHROWER_EXP), NOTHING for any other weapon or without one (bullet damage)
+UINT16 FlameExplosive(UINT16 usItem);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

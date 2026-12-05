@@ -1198,14 +1198,16 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 	}
 
-	if ( usItemNum == ROCKET_LAUNCHER)
+	if ( IsRocketLauncher( usItemNum ) )
 	{
 		if ( WillExplosiveWeaponFail( pSoldier, &( pSoldier->inv[ HANDPOS ] ) ) )
 		{
-			CreateItem( DISCARDED_LAW, pSoldier->inv[ HANDPOS ].bStatus[ 0 ], &(pSoldier->inv[ HANDPOS ] ) );
+			// the rocket explodes in the launcher (docs/explosives-plan.md E4, E5)
+			UINT16 const usRocket = RocketExplosive( pSoldier->inv[ HANDPOS ] );
+			DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 			DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
-			IgniteExplosion(pSoldier, 0, pSoldier->sGridNo, C1, pSoldier->bLevel);
+			IgniteExplosion(pSoldier, 0, pSoldier->sGridNo, usRocket != NOTHING ? usRocket : DefaultRocketExplosive( usItemNum ), pSoldier->bLevel);
 
 			// Reduce again for attack end 'cause it has been incremented for a normal attack
 			//
@@ -1244,9 +1246,10 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 	}
-	else if ( usItemNum == ROCKET_LAUNCHER)
+	else if ( IsRocketLauncher( usItemNum ) )
 	{
-		CreateItem( DISCARDED_LAW, pSoldier->inv[ HANDPOS ].bStatus[ 0 ], &(pSoldier->inv[ HANDPOS ] ) );
+		// the warhead is gone, a single-use launcher is thrown away (docs/explosives-plan.md E4, E5)
+		DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
 		// Direction to center of explosion
@@ -1912,8 +1915,9 @@ void WeaponHit(SOLDIERTYPE* const pTargetSoldier, const UINT16 usWeaponIndex, co
 
 	if ( EXPLOSIVE_GUN( usWeaponIndex ) )
 	{
-		// Reduce attacker count!
-		const UINT16 item = (usWeaponIndex == ROCKET_LAUNCHER ? C1 : TANK_SHELL);
+		// Reduce attacker count! (a rocket's bullet explodes in LOS.cc with its own
+		// warhead; this is the event path, docs/explosives-plan.md E5)
+		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : CannonShell(usWeaponIndex));
 		IgniteExplosionXY(attacker, sXPos, sYPos, 0, GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, pTargetSoldier->bLevel);
 
 		SLOGD("Freeing up attacker - end of LAW fire");
@@ -1974,15 +1978,29 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 
 	if (fStopped)
 	{
-		if ( usWeaponIndex == ROCKET_LAUNCHER )
+		// a flame explodes where it stops: on a structure or the ground
+		// (docs/explosives-plan.md E10)
+		if (IsFlameGun(usWeaponIndex) && pBullet->usExplosive != NOTHING)
 		{
+			UINT16 const usFlame = pBullet->usExplosive;
+			RemoveBullet(pBullet);
+			SLOGD("Freeing up attacker - flame hit structure");
+			FreeUpAttacker(attacker);
+			IgniteExplosion(attacker, 0, sGridNo, usFlame, sZPos >= WALL_HEIGHT);
+			return;
+		}
+
+		if ( IsRocketLauncher( usWeaponIndex ) )
+		{
+			// the rocket's own explosive (docs/explosives-plan.md E4, E5)
+			UINT16 const usRocket = pBullet->usExplosive != NOTHING ? pBullet->usExplosive : DefaultRocketExplosive(usWeaponIndex);
 			RemoveBullet(pBullet);
 
 			// Reduce attacker count!
 			SLOGD("Freeing up attacker - end of LAW fire");
 			FreeUpAttacker(attacker);
 
-			IgniteExplosion(attacker, 0, sGridNo, C1, sZPos >= WALL_HEIGHT);
+			IgniteExplosion(attacker, 0, sGridNo, usRocket, sZPos >= WALL_HEIGHT);
 			//FreeUpAttacker(attacker);
 
 			return;
@@ -1999,7 +2017,7 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 			return;
 		}
 
-		if ( usWeaponIndex == TANK_CANNON )
+		if ( IsTankCannon( usWeaponIndex ) )
 		{
 			RemoveBullet(pBullet);
 
@@ -2007,7 +2025,7 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 			SLOGD("Freeing up attacker - end of TANK fire");
 			FreeUpAttacker(attacker);
 
-			IgniteExplosion(attacker, 0, sGridNo, TANK_SHELL, sZPos >= WALL_HEIGHT);
+			IgniteExplosion(attacker, 0, sGridNo, CannonShell(usWeaponIndex), sZPos >= WALL_HEIGHT);
 			//FreeUpAttacker(attacker);
 
 			return;
@@ -2374,14 +2392,15 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	usInHand = pSoldier->usAttackingWeapon;
 
 	// the penalties of a tank's cannon; the enemy's tanks have them with any weapon
-	bool const fTankPenalties = TANK( pSoldier ) && ( usInHand == TANK_CANNON || !IsPlayerTank( *pSoldier ) );
+	bool const fTankPenalties = TANK( pSoldier ) && ( IsTankCannon( usInHand ) || !IsPlayerTank( *pSoldier ) );
 
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );
 
-	if (usInHand == ROCKET_LAUNCHER)
+	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand))
 	{
-		// use the same calculation as for mechanical thrown weapons
+		// use the same calculation as for mechanical thrown weapons (also the
+		// flamethrower, docs/explosives-plan.md E10)
 		iMarksmanship = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;
 		// heavy weapons trait helps out
 		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(pSoldier, HEAVY_WEAPS);
@@ -3938,6 +3957,24 @@ bool IsGunBurstCapable(SOLDIERTYPE const* const s, UINT8 const inv_pos)
 }
 
 
+// The launcher that fires a launchable: the soldier's own, in the hand or under
+// its barrel (docs/explosives-plan.md stage 2: M224, HAWK and the underbarrel
+// launchers have their own range), else the first launcher of its calibre
+static UINT16 LauncherOfLaunchable(SOLDIERTYPE const* const s, UINT16 const launchable)
+{
+	if (s)
+	{
+		OBJECTTYPE const& hand = s->inv[HANDPOS];
+		UINT16 const underbarrel = UnderbarrelLauncherOf(hand);
+		bool const inHand = ValidLaunchable(launchable, hand.usItem);
+		bool const below  = underbarrel != NOTHING && ValidLaunchable(launchable, underbarrel);
+		if (below && (s->bWeaponMode == WM_ATTACHED || !inHand)) return underbarrel;
+		if (inHand) return hand.usItem;
+	}
+	return GetLauncherFromLaunchable(launchable);
+}
+
+
 INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArmed)
 {
 	INT32  iRange;
@@ -3951,7 +3988,7 @@ INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArme
 
 	// if item's fired mechanically
 	// ATE: If we are sent in a LAUNCHABLE, get the LAUCNHER, and sub ONLY if we are armed...
-	usSubItem = GetLauncherFromLaunchable( usItem );
+	usSubItem = LauncherOfLaunchable( pSoldier, usItem );
 
 	if ( fArmed && usSubItem != NOTHING )
 	{
@@ -3998,6 +4035,28 @@ INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArme
 }
 
 
+std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 const usItem)
+{
+	// CalcMaxTossRange() divides by bLifeMax and reads the soldier (D1: no number without one)
+	if (s == NULL || s->bLifeMax <= 0 || (s->uiStatusFlags & SOLDIER_VEHICLE)) return std::nullopt;
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	if (item == NULL) return std::nullopt;
+	switch (item->getItemClass())
+	{
+		case IC_THROWING_KNIFE:
+			return CalcMaxTossRange(s, usItem, TRUE);
+		case IC_THROWN:
+			return CalcMaxTossRange(s, usItem, FALSE);
+		case IC_GRENADE:
+			// a launcher's grenade or a mortar shell: the range belongs to the launcher
+			if (GetLauncherFromLaunchable(usItem) != NOTHING) return std::nullopt;
+			return CalcMaxTossRange(s, usItem, FALSE);
+		default:
+			return std::nullopt;
+	}
+}
+
+
 UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
 {
 	INT32  iChance, iMaxRange, iRange;
@@ -4006,7 +4065,8 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 
 	if ( pSoldier->bWeaponMode == WM_ATTACHED)
 	{
-		usHandItem = UNDER_GLAUNCHER;
+		UINT16 const launcher = UnderbarrelLauncherOf(pSoldier->inv[HANDPOS]);
+		usHandItem = launcher != NOTHING ? launcher : UINT16(UNDER_GLAUNCHER);
 	}
 	else
 	{
@@ -4077,7 +4137,7 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 
 	// ADJUST FOR RANGE
 
-	if ( usHandItem == MORTAR && iRange < MIN_MORTAR_RANGE)
+	if ( IsMortar(usHandItem) && iRange < MIN_MORTAR_RANGE)
 	{
 		return(0);
 	}
@@ -4154,8 +4214,9 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 bool HasLauncher(const SOLDIERTYPE* const s)
 {
 	OBJECTTYPE const& o = s->inv[HANDPOS];
-	return FindAttachment(&o, UNDER_GLAUNCHER) != ITEM_NOT_FOUND &&
-		FindLaunchableAttachment(&o, UNDER_GLAUNCHER) != ITEM_NOT_FOUND;
+	UINT16 const launcher = UnderbarrelLauncherOf(o);
+	return launcher != NOTHING &&
+		FindLaunchableAttachment(&o, launcher) != ITEM_NOT_FOUND;
 }
 
 

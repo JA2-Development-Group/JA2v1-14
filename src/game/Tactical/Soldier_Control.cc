@@ -882,7 +882,7 @@ static void CheckForFreeupFromHit(SOLDIERTYPE* pSoldier, UINT32 uiOldAnimFlags, 
 static bool IsRifle(UINT16 const item_id)
 {
 	return item_id != NOTHING &&
-		item_id != ROCKET_LAUNCHER &&
+		!IsRocketLauncher(item_id) &&
 		GCM->getItem(item_id)->getItemClass() == IC_GUN &&
 		GCM->getItem(item_id)->isTwoHanded();
 }
@@ -2237,7 +2237,7 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 				}
 
 				// Check if our weapon has no intermediate anim...
-				if (item->isLauncher() || item->getItemIndex() == ROCKET_LAUNCHER) {
+				if (item->isLauncher() || IsRocketLauncher(item->getItemIndex())) {
 					fDoFireRightAway = TRUE;
 				}
 
@@ -2315,20 +2315,20 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	}
 
 	// Check for rocket laucncher....
-	if ( pSoldier->inv[ HANDPOS ].usItem == ROCKET_LAUNCHER )
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
 		return( SHOOT_ROCKET );
 	}
 
 	// Check for rocket laucncher....
-	if ( pSoldier->inv[ HANDPOS ].usItem == MORTAR )
+	if ( IsMortar(pSoldier->inv[ HANDPOS ].usItem) )
 	{
 		return( SHOOT_MORTAR );
 	}
 
 	// Check for tank cannon -- also one shot of the player's tank's machine gun:
 	// TANK_BURST repeats until the burst is over (enemy tanks always burst)
-	if ( pSoldier->inv[ HANDPOS ].usItem == TANK_CANNON ||
+	if ( IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ||
 		( IsPlayerTank( *pSoldier ) && !pSoldier->bDoBurst ) )
 	{
 		return( TANK_SHOOT );
@@ -2569,7 +2569,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->inv[ HANDPOS ].usItem == ROCKET_LAUNCHER )
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
 		return( INVALID_ANIMATION );
 	}
@@ -8563,6 +8563,10 @@ void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 
 	// OK set flag!
 	pDoorStatus->ubFlags |= DOOR_HAS_TIN_CAN;
+
+	// docs/tin-can-alarm-plan.md: the AP of hanging it (T2), a message (D4)
+	DeductPoints(pSoldier, AP_ATTACH_CAN, 0);
+	if (pSoldier->bTeam == OUR_TEAM) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pTinCanHung);
 
 	// Do animation
 	EVENT_SetSoldierDesiredDirection( pSoldier, ubDirection );

@@ -69,6 +69,8 @@ void WeaponModel::serializeTo(JsonObject &obj) const
 
 	serializeSmallPerPocket(obj);
 	serializeBigPerPocket(obj);
+	// a flame gun's explosion (LAW::serialize() writes its own)
+	if (internalType != "LAW" && !impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
 }
 
 JsonValue WeaponModel::serialize() const {
@@ -568,6 +570,9 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 					AttackVolume,
 					HitVolume,
 					std::move(Sound));
+		// a drum of grenades (docs/explosives-plan.md E3): missing, 0 or 1 =
+		// one grenade, loaded as the launcher's attachment
+		wep->ubMagSize = static_cast<uint16_t>(obj.getOptionalInt("ubMagSize"));
 	}
 	else if (internalType == "LAW")
 	{
@@ -579,6 +584,10 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
 		ST::string Sound       = obj.getOptionalString("sound");
+		// a reloadable rocket launcher fires the warheads of its explosive calibre
+		// (docs/explosives-plan.md E4)
+		ExplosiveCalibreModel const* const explosiveCalibre = obj.has("calibre") ?
+			readExplosiveCalibreWithFallbacks(internalName, obj, explosiveCalibres, {}) : nullptr;
 		wep = new LAW(itemIndex, std::move(internalName),
 				BulletSpeed,
 				ReadyTime,
@@ -588,6 +597,35 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 				AttackVolume,
 				HitVolume,
 				std::move(Sound));
+		wep->explosiveCalibre    = explosiveCalibre;
+		wep->impactExplosiveName = obj.getOptionalString("impactExplosive");
+		wep->discardedItemName   = obj.getOptionalString("discardedItem");
+	}
+	else if (internalType == "FLAMEGUN")
+	{
+		const CalibreModel *calibre = getCalibre(obj.GetString("calibre"), calibreMap);
+		uint8_t  ReadyTime       = obj.GetInt("ubReadyTime");
+		uint8_t  APCostPerSingleShot = obj.GetInt("ubAPCostPerSingleShot");
+		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
+		uint8_t  Impact          = obj.GetInt("ubImpact");
+		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
+		uint16_t MagSize         = obj.GetInt("ubMagSize");
+		uint16_t Range           = obj.GetInt("usRange");
+		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
+		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
+		auto sound = readOptionalString(obj, "sound", calibre->sound);
+		wep = new FlameGun(itemIndex, std::move(internalName),
+					calibre,
+					BulletSpeed,
+					Impact,
+					ReadyTime,
+					APCostPerSingleShot,
+					Deadliness,
+					MagSize,
+					Range,
+					AttackVolume,
+					HitVolume,
+					std::move(sound));
 	}
 	else if (internalType == "CANNON")
 	{
@@ -732,6 +770,12 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 			throw DataError(ST::format("'{}' has \"bloodyItem\" but is not a THROWINGBLADE", wep->getInternalName()));
 		}
 		wep->bloodyItemName = obj.GetString("bloodyItem");
+	}
+	// docs/explosives-plan.md E10: a flame gun's explosion where the flame hits (the
+	// LAW type reads it above; ResolveRocketItems() checks who may have it)
+	if (wep->internalType != "LAW" && obj.has("impactExplosive"))
+	{
+		wep->impactExplosiveName = obj.GetString("impactExplosive");
 	}
 	wep->deserializeAttachmentFamily(obj);
 
@@ -1459,6 +1503,7 @@ JsonValue Launcher::serialize() const
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("ubHitVolume",          ubHitVolume);
 	obj.set("sound",                sound);
+	if (ubMagSize > 1) obj.set("ubMagSize", ubMagSize);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
@@ -1497,6 +1542,60 @@ JsonValue LAW::serialize() const
 	obj.set("ubAPCostPerSingleShot", ubAPCostPerSingleShot);
 	obj.set("ubBulletSpeed",        ubBulletSpeed);
 	obj.set("ubDeadliness",         ubDeadliness);
+	obj.set("usRange",              usRange);
+	obj.set("ubAttackVolume",       ubAttackVolume);
+	obj.set("ubHitVolume",          ubHitVolume);
+	obj.set("sound",                sound);
+	if (explosiveCalibre) obj.set("calibre", explosiveCalibre->getName());
+	if (!impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
+	if (!discardedItemName.empty()) obj.set("discardedItem", discardedItemName);
+	serializeAttachments(obj);
+	serializeFlags(obj);
+	return obj.toValue();
+}
+
+FlameGun::FlameGun(uint16_t itemIndex, ST::string&& internalName,
+		const CalibreModel *calibre,
+		uint8_t BulletSpeed,
+		uint8_t Impact,
+		uint8_t ReadyTime,
+		uint8_t APCostPerSingleShot,
+		uint8_t Deadliness,
+		uint16_t MagSize,
+		uint16_t Range,
+		uint8_t AttackVolume,
+		uint8_t HitVolume,
+		ST::string&& Sound)
+	:WeaponModel(IC_GUN, NOT_GUN, TARGETCURS, itemIndex, std::move(internalName))
+{
+	ubWeaponClass        = RIFLECLASS; // like the other heavy guns (LAW, cannon)
+	this->calibre        = calibre;
+	ubReadyTime          = ReadyTime;
+	ubAPCostPerSingleShot = APCostPerSingleShot;
+	ubBulletSpeed        = BulletSpeed;
+	ubImpact             = Impact;
+	ubDeadliness         = Deadliness;
+	ubMagSize            = MagSize;
+	usRange              = Range;
+	usReloadDelay        = 200;
+	ubAttackVolume       = AttackVolume;
+	ubHitVolume          = HitVolume;
+	this->sound          = std::move(Sound);
+	sReloadSound         = S_RELOAD_LMG;
+	sLocknLoadSound      = S_LNL_LMG;
+}
+
+JsonValue FlameGun::serialize() const
+{
+	JsonObject obj;
+	WeaponModel::serializeTo(obj); // with impactExplosive
+	obj.set("calibre",              calibre->internalName);
+	obj.set("ubReadyTime",          ubReadyTime);
+	obj.set("ubAPCostPerSingleShot", ubAPCostPerSingleShot);
+	obj.set("ubBulletSpeed",        ubBulletSpeed);
+	obj.set("ubImpact",             ubImpact);
+	obj.set("ubDeadliness",         ubDeadliness);
+	obj.set("ubMagSize",            ubMagSize);
 	obj.set("usRange",              usRange);
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("ubHitVolume",          ubHitVolume);
@@ -1610,6 +1709,12 @@ bool WeaponModel::isHeavyWeapon() const
 }
 
 
+bool WeaponModel::isFlameGun() const
+{
+	return isGun() && calibre && calibre->internalName == "AMMOFLAME";
+}
+
+
 bool WeaponModel::reloads() const
 {
 	if (isLauncher()) return true;
@@ -1680,5 +1785,73 @@ void ResolveBloodyItems(std::vector<const ItemModel*> const& items)
 		}
 		clean->bloodyItem = bloody;
 		bloody->cleanItem = clean;
+	}
+}
+
+
+void ResolveRocketItems(std::vector<const ItemModel*> const& items)
+{
+	std::map<ST::string, ItemModel const*> byName;
+	for (ItemModel const* const item : items)
+	{
+		if (item) byName[item->getInternalName()] = item;
+	}
+	auto const find = [&byName](ST::string const& launcher, char const* const field, ST::string const& name)
+	{
+		auto const it = byName.find(name);
+		if (it == byName.end())
+		{
+			throw DataError(ST::format("weapons.json: '{}' names the unknown {} '{}'", launcher, field, name));
+		}
+		return it->second;
+	};
+	for (ItemModel const* const item : items)
+	{
+		WeaponModel const* const w = item ? item->asWeapon() : nullptr;
+		if (w == nullptr) continue;
+		// the items are const after loading; the link is part of loading them
+		WeaponModel* const mw = const_cast<WeaponModel*>(w);
+		mw->impactExplosive = nullptr;
+		mw->discardedItem   = nullptr;
+		ST::string const& name = w->getInternalName();
+		if (w->internalType != "LAW")
+		{
+			// a flame gun may name the explosion of its flame (docs/explosives-plan.md E10)
+			bool const flame = w->isFlameGun() && !w->impactExplosiveName.empty();
+			if ((!flame && !w->impactExplosiveName.empty()) || !w->discardedItemName.empty())
+			{
+				throw DataError(ST::format("weapons.json: '{}' has impactExplosive / discardedItem but is neither a LAW nor a flame gun (impactExplosive only)", name));
+			}
+			if (flame)
+			{
+				ItemModel const* const explosive = find(name, "impactExplosive", w->impactExplosiveName);
+				if (!explosive->asExplosive())
+				{
+					throw DataError(ST::format("weapons.json: the impactExplosive '{}' of '{}' is not an explosive", w->impactExplosiveName, name));
+				}
+				mw->impactExplosive = explosive;
+			}
+			continue;
+		}
+		if (w->explosiveCalibre)
+		{
+			if (!w->impactExplosiveName.empty() || !w->discardedItemName.empty())
+			{
+				throw DataError(ST::format("weapons.json: the reloadable '{}' (calibre) can't have impactExplosive or discardedItem: its warhead explodes and it stays", name));
+			}
+			continue;
+		}
+		if (!w->impactExplosiveName.empty())
+		{
+			ItemModel const* const explosive = find(name, "impactExplosive", w->impactExplosiveName);
+			if (!explosive->asExplosive())
+			{
+				throw DataError(ST::format("weapons.json: the impactExplosive '{}' of '{}' is not an explosive", w->impactExplosiveName, name));
+			}
+			mw->impactExplosive = explosive;
+		}
+		ST::string const discarded = !w->discardedItemName.empty() ? w->discardedItemName :
+			name == "ROCKET_LAUNCHER" ? ST::string("DISCARDED_LAW") : ST::string();
+		if (!discarded.empty()) mw->discardedItem = find(name, "discardedItem", discarded);
 	}
 }

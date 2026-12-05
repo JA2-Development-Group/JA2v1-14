@@ -61,7 +61,7 @@ static bool EliteHeavyCanFireHeavyWeapon(SOLDIERTYPE const* const s)
 	for (OBJECTTYPE const& o : s->inv)
 	{
 		if (o.usItem == NOTHING || o.bStatus[0] < USABLE) continue;
-		if (o.usItem == ROCKET_LAUNCHER) return true;
+		if (RocketLauncherLoaded(o)) return true;
 		if (GCM->getItem(o.usItem)->getItemClass() == IC_LAUNCHER &&
 			FindLaunchable(s, o.usItem) != NO_SLOT)
 		{
@@ -1739,7 +1739,7 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 		if (BestThrow.ubPossible)
 		{
 			// if firing mortar make sure we have room
-			if ( pSoldier->inv[ BestThrow.bWeaponIn ].usItem == MORTAR )
+			if ( IsMortar(pSoldier->inv[ BestThrow.bWeaponIn ].usItem) )
 			{
 				const UINT8 ubOpponentDir = GetDirectionFromGridNo(BestThrow.sTarget, pSoldier);
 
@@ -2879,7 +2879,7 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 
 			if (BestThrow.ubPossible)
 			{
-				if ( pSoldier->inv[ BestThrow.bWeaponIn ].usItem == MORTAR )
+				if ( IsMortar(pSoldier->inv[ BestThrow.bWeaponIn ].usItem) )
 				{
 					ubOpponentDir = (UINT8)GetDirectionFromGridNo( BestThrow.sTarget, pSoldier );
 

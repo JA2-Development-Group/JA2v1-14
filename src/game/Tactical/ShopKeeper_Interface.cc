@@ -5343,7 +5343,7 @@ static void SplitComplexObjectIntoSubObjects(OBJECTTYPE* pComplexObject)
 		if ( GCM->getItem(pComplexObject->usItem)->getItemClass() == IC_GUN )
 		{
 			// Exception: don't do this with rocket launchers, their "shots left" are fake and this screws 'em up!
-			if ( pComplexObject->usItem != ROCKET_LAUNCHER )
+			if ( !IsRocketLauncher( pComplexObject->usItem ) )
 			{
 				pNextObj->ubGunShotsLeft = 0;
 				pNextObj->usGunAmmoItem = NONE;

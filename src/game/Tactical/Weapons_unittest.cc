@@ -6,16 +6,28 @@
 #include "Animation_Data.h"
 #include "DefaultContentManager.h"
 #include "DefaultContentManagerUT.h"
+#include "ExplosiveModel.h"
+#include "MagazineModel.h"
+#include "AmmoTypeModel.h"
+#include "CalibreModel.h"
 #include "GameInstance.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
 #include "ItemModel.h"
+#include "Items.h"
 #include "Points.h"
 #include "policy/GamePolicy.h"
 #include "Soldier_Control.h"
+#include "SmokeEffects.h"
+#include "WorldDef.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include "Exceptions.h"
+#include "Explosion_Control.h"
+#include "OppList.h"
+
+#include <tuple>
+#include <vector>
 
 
 TEST(WeaponsTest, EffectiveArmour)
@@ -202,7 +214,7 @@ TEST(WeaponsTest, FixedAPCosts)
 		s.inv[HANDPOS].usAttachItem[0] = UNDER_GLAUNCHER;
 		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
 		s.bWeaponMode = WM_ATTACHED;
-		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 3);
+		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
 	}
 
 	// A punch: brass knuckles and the crowbar their own cost, a bare fist 4 AP
@@ -218,7 +230,7 @@ TEST(WeaponsTest, FixedAPCosts)
 
 	auto cannon = OBJECTTYPE{};
 	cannon.usItem = TANK_CANNON;
-	EXPECT_EQ(BaseAPsToShootOrStab(cannon), 13);
+	EXPECT_EQ(BaseAPsToShootOrStab(cannon), 15);
 
 	auto minimi = OBJECTTYPE{};
 	minimi.usItem = MINIMI;
@@ -407,7 +419,7 @@ TEST(WeaponsTest, FixedThrowCost)
 	GCM = cm;
 
 	// every throwable item has its own entry
-	EXPECT_EQ(cm->getItem(HAND_GRENADE)->getAPCostPerThrow(), 11);
+	EXPECT_EQ(cm->getItem(HAND_GRENADE)->getAPCostPerThrow(), 10);
 	EXPECT_EQ(cm->getWeaponByName("ROCK")->getAPCostPerThrow(), 11);
 	EXPECT_EQ(cm->getItem(MORTAR_SHELL)->getAPCostPerThrow(), 0);
 
@@ -419,12 +431,12 @@ TEST(WeaponsTest, FixedThrowCost)
 	for (INT8 const dexterity : { INT8{0}, INT8{50}, INT8{100} })
 	{
 		s.bDexterity = dexterity;
-		EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 11);
+		EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 10);
 	}
 
 	// no AP for a new target
 	s.sLastTarget = 100;
-	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 11);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 10);
 
 	delete cm;
 }
@@ -547,7 +559,12 @@ TEST(WeaponsTest, ReloadAPByWeaponType)
 	for (char const* const heavy : { "ROCKET_RIFLE", "AUTO_ROCKET_RIFLE", "GLAUNCHER", "MORTAR", "UNDER_GLAUNCHER", "FLAMETHROWER" })
 	{
 		EXPECT_EQ(cm->getWeaponByName(heavy)->reloadType(), "HEAVY_WEAPON") << heavy;
-		EXPECT_EQ(reload(heavy), 15) << heavy;
+	}
+	// the class's 15, or the weapon's own ubAPCostPerReload (10 for these)
+	EXPECT_EQ(reload("FLAMETHROWER"), 15);
+	for (char const* const own : { "ROCKET_RIFLE", "AUTO_ROCKET_RIFLE", "GLAUNCHER", "MORTAR", "UNDER_GLAUNCHER" })
+	{
+		EXPECT_EQ(reload(own), 10) << own;
 	}
 	for (const ItemModel* const item : items)
 	{
@@ -743,4 +760,596 @@ TEST(WeaponsTest, ThrowingItemPairs)
 	EXPECT_NO_THROW(ResolveBloodyItems(items));
 
 	delete cm;
+}
+
+TEST(WeaponsTest, UnderbarrelLaunchers)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the family UNDER_GLAUNCHER makes a launcher an underbarrel one
+	// (docs/explosives-plan.md, stage 1)
+	for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+	{
+		EXPECT_TRUE(IsUnderbarrelLauncher(idx(ugl))) << ugl;
+		EXPECT_TRUE(ValidLaunchable(idx("GL_HE_GRENADE"), idx(ugl))) << ugl;
+	}
+	for (char const* const other : { "GLAUNCHER", "AK74", "GL_HE_GRENADE" })
+	{
+		EXPECT_FALSE(IsUnderbarrelLauncher(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsUnderbarrelLauncher(NOTHING));
+
+	// the attached launcher is found in any slot, and its own ready time counts
+	auto s = SOLDIERTYPE{};
+	OBJECTTYPE& o = s.inv[HANDPOS];
+	o.usItem = idx("AK74");
+	EXPECT_EQ(UnderbarrelLauncherOf(o), NOTHING);
+	EXPECT_EQ(FindUnderbarrelLauncher(&o), ITEM_NOT_FOUND);
+	o.usAttachItem[2] = idx("GP30_OBUVKA");
+	o.bAttachStatus[2] = 100;
+	EXPECT_EQ(UnderbarrelLauncherOf(o), idx("GP30_OBUVKA"));
+	EXPECT_EQ(FindUnderbarrelLauncher(&o), 2);
+	s.bWeaponMode = WM_ATTACHED;
+	EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), cm->getWeaponByName("GP30_OBUVKA")->ubReadyTime);
+
+	// one underbarrel launcher per gun: the attached one blocks the others
+	for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+	{
+		bool sameFamily = false;
+		EXPECT_EQ(FindConflictingAttachment(o, idx(ugl), &sameFamily), idx("GP30_OBUVKA")) << ugl;
+		EXPECT_TRUE(sameFamily) << ugl;
+	}
+
+	// every assault rifle takes all three, other weapon types only by their
+	// own flag or allow list
+	for (ItemModel const* const item : cm->getItems())
+	{
+		WeaponModel const* const weapon = item->asWeapon();
+		if (!weapon || weapon->internalType != "ASRIFLE") continue;
+		for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+		{
+			if (weapon->attachmentsDeny.count("UNDER_GLAUNCHER") != 0) continue;
+			EXPECT_TRUE(weapon->canBeAttached(cm->getGamePolicy(), cm->getItemByName(ugl)))
+				<< weapon->getInternalName().c_str() << " / " << ugl;
+		}
+	}
+	EXPECT_FALSE(cm->getWeaponByName("GLOCK_17")->canBeAttached(cm->getGamePolicy(), cm->getItemByName("GP30_OBUVKA")));
+
+	delete cm;
+}
+
+TEST(WeaponsTest, LaunchersByCalibre)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the kind of a launcher comes from its calibre (docs/explosives-plan.md E2)
+	for (char const* const gl : { "GLAUNCHER", "MILKOR_MGL140", "HAWK_MM1" })
+	{
+		EXPECT_TRUE(IsGrenadeLauncher(idx(gl))) << gl;
+		EXPECT_FALSE(IsMortar(idx(gl))) << gl;
+	}
+	for (char const* const mortar : { "MORTAR", "MORTAR_M224" })
+	{
+		EXPECT_TRUE(IsMortar(idx(mortar))) << mortar;
+		EXPECT_FALSE(IsGrenadeLauncher(idx(mortar))) << mortar;
+	}
+	for (char const* const other : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "AK74", "ROCKET_LAUNCHER", "GL_HE_GRENADE", "MORTAR_SHELL" })
+	{
+		EXPECT_FALSE(IsGrenadeLauncher(idx(other))) << other;
+		EXPECT_FALSE(IsMortar(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsGrenadeLauncher(NOTHING));
+	EXPECT_FALSE(IsMortar(NOTHING));
+
+	// the range of a launched grenade or shell is the launcher's own, the one in
+	// the soldier's hand or under its barrel
+	auto range = [&](char const* const launcher) { return INT32(cm->getWeaponByName(launcher)->usRange / CELL_X_SIZE); };
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 100;
+	s.bBreath = 100;
+	s.bLife = 100;
+	s.bLifeMax = 100;
+	for (char const* const launcher : { "GLAUNCHER", "MILKOR_MGL140", "HAWK_MM1" })
+	{
+		s.inv[HANDPOS] = OBJECTTYPE{};
+		s.inv[HANDPOS].usItem = idx(launcher);
+		EXPECT_EQ(CalcMaxTossRange(&s, idx("GL_HE_GRENADE"), TRUE), range(launcher)) << launcher;
+	}
+	for (char const* const launcher : { "MORTAR", "MORTAR_M224" })
+	{
+		s.inv[HANDPOS] = OBJECTTYPE{};
+		s.inv[HANDPOS].usItem = idx(launcher);
+		EXPECT_EQ(CalcMaxTossRange(&s, idx("MORTAR_SHELL"), TRUE), range(launcher)) << launcher;
+	}
+	s.inv[HANDPOS] = OBJECTTYPE{};
+	s.inv[HANDPOS].usItem = idx("AK74");
+	s.inv[HANDPOS].usAttachItem[1] = idx("FN_EGLM");
+	s.bWeaponMode = WM_ATTACHED;
+	EXPECT_EQ(CalcMaxTossRange(&s, idx("GL_HE_GRENADE"), TRUE), range("FN_EGLM"));
+
+	delete cm;
+}
+
+TEST(WeaponsTest, LauncherDrums)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the drum sizes of the data (docs/explosives-plan.md E3), one grenade elsewhere
+	EXPECT_EQ(LauncherDrumSize(idx("MILKOR_MGL140")), 6);
+	EXPECT_EQ(LauncherDrumSize(idx("HAWK_MM1")), 12);
+	EXPECT_EQ(LauncherDrumSize(idx("GLAUNCHER")), 1);
+	EXPECT_EQ(LauncherDrumSize(idx("MORTAR")), 1);
+	EXPECT_EQ(LauncherDrumSize(idx("AK74")), 0);
+	EXPECT_EQ(cm->getWeaponByName("HAWK_MM1")->serialize().toObject().GetInt("ubMagSize"), 12);
+	EXPECT_FALSE(cm->getWeaponByName("GLAUNCHER")->serialize().toObject().has("ubMagSize"));
+
+	// loading: one grenade per slot, each with its own status, as many as fit
+	// (docs/launcher-drum-slots-plan.md; out of combat, no AP)
+	OBJECTTYPE mgl;
+	CreateItem(idx("MILKOR_MGL140"), 100, &mgl);
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 0);
+	OBJECTTYPE he;
+	CreateItems(idx("GL_HE_GRENADE"), 100, 4, &he);
+	he.bStatus[0] = 90;
+	he.bStatus[1] = 80;
+	EXPECT_TRUE(AttachObject(nullptr, &mgl, &he));
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 4);
+	EXPECT_EQ(he.usItem, NOTHING); // all four went in
+	for (INT8 i = 0; i < 4; ++i) EXPECT_EQ(mgl.usAttachItem[i], idx("GL_HE_GRENADE")) << int(i);
+	EXPECT_EQ(mgl.bAttachStatus[0], 90);
+	EXPECT_EQ(mgl.bAttachStatus[1], 80);
+	EXPECT_EQ(mgl.bAttachStatus[2], 100);
+
+	// another kind beside them (D1), as many as fit
+	OBJECTTYPE smoke;
+	CreateItems(idx("GL_SMOKE_GRENADE"), 100, 5, &smoke);
+	EXPECT_TRUE(AttachObject(nullptr, &mgl, &smoke));
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 6);
+	EXPECT_EQ(smoke.ubNumberOfObjects, 3); // two more fitted
+	EXPECT_EQ(mgl.usAttachItem[4], idx("GL_SMOKE_GRENADE"));
+	EXPECT_EQ(mgl.usAttachItem[5], idx("GL_SMOKE_GRENADE"));
+	EXPECT_FALSE(AttachObject(nullptr, &mgl, &smoke)); // full
+	EXPECT_EQ(mgl.ubGunShotsLeft, 6);
+
+	// firing takes the grenade of the first slot (D2) and frees it; the last one empties the drum
+	auto s = SOLDIERTYPE{};
+	s.inv[HANDPOS] = mgl;
+	s.usAttackingWeapon = mgl.usItem;
+	OBJECTTYPE& drum = s.inv[HANDPOS];
+	EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS));
+	DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 5);
+	EXPECT_EQ(drum.usAttachItem[0], NOTHING);
+	EXPECT_EQ(FindLaunchableAttachment(&drum, drum.usItem), 1);
+	for (int i = 0; i < 3; ++i) DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(drum.usAttachItem[FindLaunchableAttachment(&drum, drum.usItem)], idx("GL_SMOKE_GRENADE"));
+	for (int i = 0; i < 2; ++i) DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 0);
+	EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
+
+	// a dropped grenade goes into the requested free slot, the rest into the first free ones
+	CreateItems(idx("GL_HE_GRENADE"), 100, 2, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &drum, &he, 0, 7));
+	EXPECT_EQ(drum.usAttachItem[7], idx("GL_HE_GRENADE"));
+	EXPECT_EQ(drum.usAttachItem[0], idx("GL_HE_GRENADE"));
+
+	// taking off: one grenade per click (D3)
+	OBJECTTYPE out;
+	EXPECT_TRUE(RemoveAttachment(&drum, 7, &out));
+	EXPECT_EQ(out.usItem, idx("GL_HE_GRENADE"));
+	EXPECT_EQ(out.ubNumberOfObjects, 1);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 1);
+	EXPECT_EQ(drum.ubGunShotsLeft, 1);
+
+	// the drum takes only the free slots (D6): a HAWK with 9 other attachments takes 11
+	OBJECTTYPE hawk;
+	CreateItem(idx("HAWK_MM1"), 100, &hawk);
+	for (INT8 i = 0; i < 9; ++i) hawk.usAttachItem[i] = idx("DUCKBILL");
+	CreateItems(idx("GL_HE_GRENADE"), 100, 12, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &hawk, &he));
+	EXPECT_EQ(LaunchablesInLauncher(hawk), 11);
+	EXPECT_EQ(he.ubNumberOfObjects, 1);
+	EXPECT_FALSE(AttachObject(nullptr, &hawk, &he)); // no free slot
+
+	// a one-grenade launcher keeps its old rule
+	OBJECTTYPE gl;
+	CreateItem(idx("GLAUNCHER"), 100, &gl);
+	CreateItems(idx("GL_HE_GRENADE"), 100, 3, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &gl, &he));
+	EXPECT_EQ(LaunchablesInLauncher(gl), 1);
+	EXPECT_EQ(he.ubNumberOfObjects, 2);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, RocketLaunchers)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// rocket launchers by weapon type (docs/explosives-plan.md E4, E5)
+	for (char const* const law : { "ROCKET_LAUNCHER", "RPG7", "CARLGUSTAF_M3", "JAVELIN" })
+	{
+		EXPECT_TRUE(IsRocketLauncher(idx(law))) << law;
+		EXPECT_TRUE(EXPLOSIVE_GUN(idx(law))) << law;
+	}
+	for (char const* const other : { "GLAUNCHER", "AK74", "TANK_CANNON", "DISCARDED_LAW", "RPG7_WARHEAD" })
+	{
+		EXPECT_FALSE(IsRocketLauncher(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsRocketLauncher(NOTHING));
+	EXPECT_TRUE(IsReloadableRocketLauncher(idx("RPG7")));
+	EXPECT_TRUE(IsReloadableRocketLauncher(idx("CARLGUSTAF_M3")));
+	EXPECT_FALSE(IsReloadableRocketLauncher(idx("ROCKET_LAUNCHER")));
+	EXPECT_FALSE(IsReloadableRocketLauncher(idx("JAVELIN")));
+
+	// single use: one rocket of its own explosive, then the discarded item
+	for (auto const& [law, rocket, discarded] : {
+		std::tuple("ROCKET_LAUNCHER", "ROCKET_LAUNCHER_EXP", "DISCARDED_LAW"),
+		std::tuple("JAVELIN", "JAVELIN_EXP", "DISCARDED_JAVELIN") })
+	{
+		OBJECTTYPE o;
+		CreateItem(idx(law), 90, &o);
+		EXPECT_TRUE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), idx(rocket)) << law;
+		EXPECT_EQ(DefaultRocketExplosive(idx(law)), idx(rocket)) << law;
+		DischargeRocketLauncher(o);
+		EXPECT_EQ(o.usItem, idx(discarded)) << law;
+		EXPECT_EQ(o.bStatus[0], 90) << law;
+	}
+
+	// reloadable: the warhead of its own calibre, the launcher stays
+	for (auto const& [law, warhead, other] : {
+		std::tuple("RPG7", "RPG7_WARHEAD", "CARLGUSTAF_M3_WARHEAD"),
+		std::tuple("CARLGUSTAF_M3", "CARLGUSTAF_M3_WARHEAD", "RPG7_WARHEAD") })
+	{
+		auto s = SOLDIERTYPE{};
+		OBJECTTYPE& o = s.inv[HANDPOS];
+		CreateItem(idx(law), 100, &o);
+		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), NOTHING) << law;
+		EXPECT_EQ(RocketDamage(o), 0) << law; // the weapon box shows no damage
+		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
+		EXPECT_TRUE(ValidLaunchable(idx(warhead), idx(law))) << law;
+		EXPECT_FALSE(ValidLaunchable(idx(other), idx(law))) << law;
+
+		OBJECTTYPE warheads;
+		CreateItems(idx(warhead), 100, 2, &warheads);
+		EXPECT_TRUE(AttachObject(nullptr, &o, &warheads)) << law;
+		EXPECT_EQ(warheads.ubNumberOfObjects, 1) << law; // one at a time
+		EXPECT_TRUE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), idx(warhead)) << law;
+		EXPECT_EQ(RocketDamage(o), cm->getItem(idx(warhead))->asExplosive()->getBlastEffect()->damage) << law;
+		EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
+
+		DischargeRocketLauncher(o);
+		EXPECT_EQ(o.usItem, idx(law)) << law;
+		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
+	}
+
+	// the weapon box's damage of a single-use launcher: its impactExplosive's blast (from the data)
+	for (char const* const law : { "ROCKET_LAUNCHER", "JAVELIN" })
+	{
+		OBJECTTYPE o;
+		CreateItem(idx(law), 100, &o);
+		EXPECT_EQ(RocketDamage(o), cm->getWeaponByName(law)->impactExplosive->asExplosive()->getBlastEffect()->damage) << law;
+	}
+	{
+		OBJECTTYPE o;
+		CreateItem(idx("GLOCK_17"), 100, &o);
+		EXPECT_EQ(RocketDamage(o), 0); // no rocket launcher
+	}
+
+	// the fields are written back to JSON
+	EXPECT_EQ(cm->getWeaponByName("RPG7")->serialize().toObject().GetString("calibre"), "RPG7_WARHEAD");
+	EXPECT_EQ(cm->getWeaponByName("JAVELIN")->serialize().toObject().GetString("impactExplosive"), "JAVELIN_EXP");
+	EXPECT_EQ(cm->getWeaponByName("JAVELIN")->serialize().toObject().GetString("discardedItem"), "DISCARDED_JAVELIN");
+
+	// the refusals: unknown items, not an explosive, a reloadable one with them
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+	WeaponModel* const javelin = const_cast<WeaponModel*>(cm->getWeaponByName("JAVELIN"));
+	WeaponModel* const rpg     = const_cast<WeaponModel*>(cm->getWeaponByName("RPG7"));
+	javelin->discardedItemName = "NO_SUCH_ITEM";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	javelin->discardedItemName = "DISCARDED_JAVELIN";
+	javelin->impactExplosiveName = "FIRSTAIDKIT";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	javelin->impactExplosiveName = "JAVELIN_EXP";
+	rpg->impactExplosiveName = "C1";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	rpg->impactExplosiveName = "";
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+
+	delete cm;
+}
+
+TEST(WeaponsTest, NewGases)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	// the gases by their place in smoke-effects.json (docs/explosives-plan.md E7)
+	for (auto const& [id, name] : {
+		std::tuple(SmokeEffectID::SMOKE, "SMOKE"), std::tuple(SmokeEffectID::TEARGAS, "TEARGAS"),
+		std::tuple(SmokeEffectID::MUSTARDGAS, "MUSTARDGAS"), std::tuple(SmokeEffectID::CREATUREGAS, "CREATUREGAS"),
+		std::tuple(SmokeEffectID::CREPITGAS, "CREPITGAS"), std::tuple(SmokeEffectID::SLEEPGAS, "SLEEPGAS"),
+		std::tuple(SmokeEffectID::FLAMEGAS, "FLAMEGAS") })
+	{
+		SmokeEffectModel const* const gas = cm->getSmokeEffect(id);
+		ASSERT_NE(gas, nullptr) << name;
+		EXPECT_EQ(gas->getID(), id) << name;
+		EXPECT_EQ(gas->getName(), name);
+	}
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::CREPITGAS)->getBlindTurns(), 0);
+	EXPECT_EQ(cm->getSmokeEffect(SmokeEffectID::CREPITGAS)->getSleepTurns(), 0);
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::SLEEPGAS)->getSleepTurns(), 0);
+	EXPECT_EQ(cm->getSmokeEffect(SmokeEffectID::SLEEPGAS)->getBlindTurns(), 0);
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::FLAMEGAS)->getDamage(), 0);
+
+	// the new map flags read back as their gases, each gas marks its own victims
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_CREPITGAS), SmokeEffectID::CREPITGAS);
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_SLEEPGAS), SmokeEffectID::SLEEPGAS);
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_FLAMEGAS), SmokeEffectID::FLAMEGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::CREPITGAS), HIT_BY_CREPITGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::SLEEPGAS), HIT_BY_SLEEPGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::FLAMEGAS), HIT_BY_FLAMEGAS);
+	for (UINT16 const flag : { MAPELEMENT_EXT_CREPITGAS, MAPELEMENT_EXT_SLEEPGAS, MAPELEMENT_EXT_FLAMEGAS })
+	{
+		EXPECT_TRUE(flag & ANY_SMOKE_EFFECT);
+		EXPECT_TRUE(flag & MAPELEMENT_EXT_HARMFUL_GAS);
+	}
+	EXPECT_FALSE(MAPELEMENT_EXT_SMOKE & MAPELEMENT_EXT_HARMFUL_GAS);
+
+	// the grenades and explosions use their new gases
+	for (auto const& [item, gas] : {
+		std::tuple("CREPIT_GRENADE", SmokeEffectID::CREPITGAS), std::tuple("GL_CREPIT_GRENADE", SmokeEffectID::CREPITGAS),
+		std::tuple("SLEEP_GRENADE", SmokeEffectID::SLEEPGAS), std::tuple("GL_SLEEP_GRENADE", SmokeEffectID::SLEEPGAS),
+		std::tuple("FLAME_GRENADE", SmokeEffectID::FLAMEGAS), std::tuple("GL_FLAME_GRENADE", SmokeEffectID::FLAMEGAS),
+		std::tuple("FLAMETHROWER_EXP", SmokeEffectID::FLAMEGAS) })
+	{
+		ItemModel const* const model = cm->getItemByName(item);
+		ASSERT_NE(model, nullptr) << item;
+		ASSERT_NE(model->asExplosive(), nullptr) << item;
+		ExplosiveSmokeEffect const* const smoke = model->asExplosive()->getSmokeEffect();
+		ASSERT_NE(smoke, nullptr) << item;
+		EXPECT_EQ(smoke->smokeEffect->getID(), gas) << item;
+	}
+
+	delete cm;
+}
+
+TEST(WeaponsTest, TankCannons)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// tank cannons by weapon type CANNON, each fires the shell of its calibre
+	// (docs/explosives-plan.md E6)
+	for (auto const& [cannon, shell] : {
+		std::tuple("TANK_CANNON", "TANK_SHELL"),
+		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY") })
+	{
+		EXPECT_TRUE(IsTankCannon(idx(cannon))) << cannon;
+		EXPECT_TRUE(EXPLOSIVE_GUN(idx(cannon))) << cannon;
+		EXPECT_EQ(CannonShell(idx(cannon)), idx(shell)) << cannon;
+		EXPECT_TRUE(ValidLaunchable(idx(shell), idx(cannon))) << cannon;
+	}
+	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL"), idx("TANK_CANNON_ENEMY")));
+	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL_ENEMY"), idx("TANK_CANNON")));
+	for (char const* const other : { "RPG7", "ROCKET_LAUNCHER", "GLAUNCHER", "MINIMI", "TANK_SHELL" })
+	{
+		EXPECT_FALSE(IsTankCannon(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsTankCannon(NOTHING));
+	EXPECT_EQ(CannonShell(idx("AK74")), TANK_SHELL);
+
+	// a soldier's cannon is found in any slot
+	SOLDIERTYPE s{};
+	EXPECT_EQ(FindTankCannon(&s), NO_SLOT);
+	CreateItem(idx("TANK_CANNON_ENEMY"), 100, &s.inv[BIGPOCK1POS]);
+	EXPECT_EQ(FindTankCannon(&s), BIGPOCK1POS);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, Flamethrower)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// a flame gun by calibre, its flame explodes as FLAMETHROWER_EXP, a flame gas cloud
+	// (docs/explosives-plan.md E10)
+	EXPECT_TRUE(IsFlameGun(FLAMETHROWER));
+	EXPECT_TRUE(IsHeavyWeapon(FLAMETHROWER));
+	for (char const* const other : { "AK74", "M870", "ROCKET_LAUNCHER", "TANK_CANNON", "FLAMETHROWER_EXP" })
+	{
+		EXPECT_FALSE(IsFlameGun(idx(other))) << other;
+		EXPECT_EQ(FlameExplosive(idx(other)), NOTHING) << other;
+	}
+	EXPECT_FALSE(IsFlameGun(NOTHING));
+	EXPECT_EQ(FlameExplosive(FLAMETHROWER), idx("FLAMETHROWER_EXP"));
+	ExplosiveSmokeEffect const* const smoke = cm->getItemByName("FLAMETHROWER_EXP")->asExplosive()->getSmokeEffect();
+	ASSERT_NE(smoke, nullptr);
+	EXPECT_EQ(smoke->smokeEffect->getID(), SmokeEffectID::FLAMEGAS);
+
+	// one flame per shot: the magazine's 5 shots are no pellets
+	MagazineModel const* const clip = cm->getItemByName("CLIPFLAME")->asAmmo();
+	ASSERT_NE(clip, nullptr);
+	EXPECT_EQ(clip->capacity, 5);
+	EXPECT_FALSE(IsPelletAmmo(clip->ammoType->index));
+	EXPECT_EQ(clip->ammoType->index, AMMO_FLAME);
+
+	// the weapon type FLAMEGUN: a heavy gun, no shotgun, no bursts, no gun attachments
+	WeaponModel const* const flameGun = cm->getWeapon(FLAMETHROWER);
+	EXPECT_EQ(flameGun->internalType, "FLAMEGUN");
+	EXPECT_EQ(flameGun->getItemClass(), IC_GUN);
+	EXPECT_EQ(flameGun->ubWeaponType, NOT_GUN);
+	EXPECT_EQ(flameGun->ubWeaponClass, RIFLECLASS);
+	EXPECT_EQ(flameGun->ubShotsPerShortBurst, 0);
+	EXPECT_EQ(flameGun->calibre->internalName, "AMMOFLAME");
+	EXPECT_EQ(flameGun->ubImpact, 60);
+	EXPECT_EQ(flameGun->ubMagSize, 5);
+	EXPECT_TRUE(flameGun->isTwoHanded());
+	JsonObject const json = flameGun->serialize().toObject();
+	EXPECT_EQ(json.GetString("internalType"), "FLAMEGUN");
+	EXPECT_EQ(json.GetString("calibre"), "AMMOFLAME");
+	EXPECT_EQ(json.GetString("impactExplosive"), "FLAMETHROWER_EXP");
+
+	// written back to JSON; the field is refused on other guns, discardedItem on a flame gun
+	EXPECT_EQ(cm->getWeaponByName("FLAMETHROWER")->serialize().toObject().GetString("impactExplosive"), "FLAMETHROWER_EXP");
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+	WeaponModel* const flamer = const_cast<WeaponModel*>(cm->getWeaponByName("FLAMETHROWER"));
+	WeaponModel* const ak     = const_cast<WeaponModel*>(cm->getWeaponByName("AK74"));
+	flamer->impactExplosiveName = "FIRSTAIDKIT";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	flamer->impactExplosiveName = "FLAMETHROWER_EXP";
+	flamer->discardedItemName = "DISCARDED_LAW";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	flamer->discardedItemName = "";
+	ak->impactExplosiveName = "C1";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	ak->impactExplosiveName = "";
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+
+	delete cm;
+}
+
+
+// docs/throw-range-display-plan.md: the throw range the interface shows, strength 80
+TEST(WeaponsTest, ThrowRangeForDisplay)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+	auto range = [](SOLDIERTYPE const& s, UINT16 const item) { return GetThrowRangeForDisplay(&s, item); };
+
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 80;
+	s.bBreath   = 100;
+	s.bLife     = 100;
+	s.bLifeMax  = 100;
+
+	UINT16 const knife = idx("THROWING_KNIFE"); // weight 1
+	EXPECT_EQ(range(s, knife), 15);
+	EXPECT_EQ(range(s, idx("ROCK")), 10); // IC_THROWN, weight 5
+
+	// grenades: weight 1 and weight 3 or more
+	EXPECT_EQ(range(s, idx("BREAK_LIGHT")), 30);
+	EXPECT_EQ(range(s, idx("HAND_GRENADE")), 23);
+
+	s.bBreath = 50;
+	EXPECT_EQ(range(s, knife), 12);
+	s.bBreath = 100;
+
+	// half life, not bandaged and bandaged
+	s.bLife     = 50;
+	s.bBleeding = 50;
+	EXPECT_EQ(range(s, knife), 12);
+	s.bBleeding = 0;
+	EXPECT_EQ(range(s, knife), 13);
+	s.bLife = 100;
+
+	s.ubSkillTrait1 = THROWING;
+	EXPECT_EQ(range(s, knife), 16);
+	s.ubSkillTrait1 = NO_SKILLTRAIT;
+
+	// none: a launcher's grenade, a mortar shell, a bomb, a gun
+	for (char const* const none : { "GL_HE_GRENADE", "MORTAR_SHELL", "TNT", "GLOCK_17" })
+	{
+		EXPECT_FALSE(range(s, idx(none))) << none;
+	}
+
+	// none without a soldier, without bLifeMax and for a vehicle
+	EXPECT_FALSE(GetThrowRangeForDisplay(NULL, knife));
+	s.bLifeMax = 0;
+	EXPECT_FALSE(range(s, knife));
+	s.bLifeMax = 100;
+	s.uiStatusFlags = SOLDIER_VEHICLE;
+	EXPECT_FALSE(range(s, knife));
+
+	delete cm;
+}
+
+
+// docs/trip-flare-klaxon-plan.md: the trip items are pressure-triggered alarms without a
+// blast; the one a soldier planted is the player's alarm
+TEST(WeaponsTest, TripFlareAndKlaxon)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	for (UINT16 const trip : { UINT16{TRIP_FLARE}, UINT16{TRIP_KLAXON} })
+	{
+		ExplosiveModel const* const e = cm->getItem(trip)->asExplosive();
+		ASSERT_NE(e, nullptr) << trip;
+		EXPECT_TRUE(e->isPressureTriggered()) << trip;
+		EXPECT_EQ(e->getBlastEffect(), nullptr) << trip;
+		EXPECT_EQ(e->getStunEffect(), nullptr) << trip;
+		EXPECT_EQ(e->getSmokeEffect(), nullptr) << trip;
+	}
+	EXPECT_NE(cm->getItem(TRIP_FLARE)->asExplosive()->getLightEffect(), nullptr);
+	EXPECT_GT(cm->getItem(TRIP_KLAXON)->asExplosive()->getNoise(), 0);
+
+	OBJECTTYPE o;
+	CreateItem(TRIP_KLAXON, 100, &o);
+	o.ubBombOwner = 0; // a map's item
+	EXPECT_FALSE(PlantedBySoldier(o));
+	o.ubBombOwner = 1;
+	EXPECT_FALSE(PlantedBySoldier(o));
+	o.ubBombOwner = 2; // soldier 0 + 2
+	EXPECT_TRUE(PlantedBySoldier(o));
+
+	delete cm;
+}
+
+
+// docs/tin-can-alarm-plan.md: the tin can on a door rattles for the enemies, sneaking or
+// not, louder than the door; the player's mercs and the militia know their cans
+TEST(WeaponsTest, TinCanOnDoor)
+{
+	auto s = SOLDIERTYPE{};
+	for (INT8 const team : { ENEMY_TEAM, CREATURE_TEAM, CIV_TEAM })
+	{
+		s.bTeam = team;
+		EXPECT_TRUE(TinCanRattlesFor(s)) << int(team);
+	}
+	for (INT8 const team : { OUR_TEAM, MILITIA_TEAM })
+	{
+		s.bTeam = team;
+		EXPECT_FALSE(TinCanRattlesFor(s)) << int(team);
+	}
+
+	EXPECT_EQ(DoorOpeningNoiseVolume(false, false), DOOR_NOISE_VOLUME);
+	EXPECT_EQ(DoorOpeningNoiseVolume(false, true), 0);
+	EXPECT_EQ(DoorOpeningNoiseVolume(true, false), 15);
+	EXPECT_EQ(DoorOpeningNoiseVolume(true, true), 15); // stealth doesn't silence it (D1)
 }

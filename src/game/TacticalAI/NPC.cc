@@ -670,7 +670,7 @@ static UINT8 NPCConsiderReceivingItemFromMerc(UINT8 const ubNPC, UINT8 const ubM
 	UINT8 const ubTalkDesire = CalcDesireToTalk(ubNPC, ubMerc, APPROACH_GIVINGITEM);
 
 	UINT16 item_to_consider = o->usItem;
-	if (GCM->getItem(item_to_consider)->getItemClass() == IC_GUN && item_to_consider != ROCKET_LAUNCHER)
+	if (GCM->getItem(item_to_consider)->getItemClass() == IC_GUN && !IsRocketLauncher(item_to_consider))
 	{
 		UINT8 const weapon_class = GCM->getWeapon(item_to_consider)->ubWeaponClass;
 		if (weapon_class == RIFLECLASS || weapon_class == MGCLASS)

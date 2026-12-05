@@ -1036,7 +1036,7 @@ static MercPreviewWeaponCategory GetMercPreviewWeaponCategory(SOLDIERTYPE const&
 	ItemModel const* const item       = GCM->getItem(usHeldItem);
 	bool        const  isGun       = item->getItemClass() == IC_GUN || item->getItemClass() == IC_LAUNCHER;
 
-	if (!isGun || usHeldItem == ROCKET_LAUNCHER) return MERC_PREVIEW_KNIFE;
+	if (!isGun || IsRocketLauncher(usHeldItem)) return MERC_PREVIEW_KNIFE;
 	return item->isTwoHanded() ? MERC_PREVIEW_LONG_GUN : MERC_PREVIEW_SHORT_GUN;
 }
 
@@ -1128,7 +1128,7 @@ static const INV_DESC_STATS gGenericItemStats[] =
 {
 	{ 273, 117, 87 },  // [0] Weight
 	{ 273, 100, 87 },  // [1] Status / ammo amount
-	{ 0,   0,   0  },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 273,  19, 87 },  // [2] Throw range of a hand grenade or a rock, in the top box (never a key there)
 	{ 273,  19, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -1196,7 +1196,7 @@ static const INV_DESC_STATS gMapGenericItemStats_Big[] =
 {
 	{ 317, 172, 91 },  // [0] Weight
 	{ 317, 151, 91 },  // [1] Status / ammo amount
-	{   0,   0,  0 },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 317, 193, 91 },  // [2] Throw range of a hand grenade or a rock, the third line (10 px below Weight)
 	{ 467, 151, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -1204,7 +1204,7 @@ static const INV_DESC_STATS gMapGenericItemStats[] =
 {
 	{ 273, 117, 87 },  // [0] Weight
 	{ 273, 100, 87 },  // [1] Status / ammo amount
-	{ 0,   0,   0  },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 273,  19, 87 },  // [2] Throw range of a hand grenade or a rock, in the top box (never a key there)
 	{ 273,  19, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -2067,7 +2067,7 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
 	// laid out for the cannon in the main hand
-	if (s.inv[HANDPOS].usItem != TANK_CANNON)
+	if (!IsTankCannon(s.inv[HANDPOS].usItem))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);
@@ -3070,7 +3070,21 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 		SetFont(text_font);
 		SetFontBackground(FONT_MCOLOR_BLACK);
 
-		if (item->getItemClass() == IC_GUN && o.usItem != ROCKET_LAUNCHER && o.usItem != TANK_CANNON)
+		// the grenades in a launcher's drum (docs/explosives-plan.md E3)
+		if (LauncherDrumSize(o.usItem) > 1)
+		{
+			SetFontForeground(layout ? layout->colAmmoDefault : FONT_MCOLOR_DKGRAY);
+			ST::string const ammo = ST::format("{}", LaunchablesInLauncher(o));
+			const INT16 sNewX = sX + ammo_x;
+			const INT16 sNewY = sY + sHeight - ammo_from_bottom;
+			if (buffer == guiSAVEBUFFER)
+			{
+				RestoreExternBackgroundRect(sNewX, sNewY, std::max<INT16>(20, StringPixLength(ammo, text_font) + 2), text_h);
+			}
+			GPrintInvalidate(sNewX, sNewY, ammo);
+		}
+
+		if (item->getItemClass() == IC_GUN && !IsRocketLauncher(o.usItem) && !IsTankCannon(o.usItem))
 		{
 			// Display free rounds remianing
 			UINT8 colour;
@@ -3083,6 +3097,7 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 				case AMMO_BUCKSHOT: colour = layout ? layout->colHP          : ITEMDESC_FONTHPFORE;   break;
 				case AMMO_HE:       colour = layout ? layout->colHE          : ITEMDESC_FONTHEFORE;   break;
 				case AMMO_HEAT:
+				case AMMO_FLAME: // orange, like HEAT
 				case AMMO_EXPL:     colour = layout ? layout->colHEAP        : ITEMDESC_FONTHEAPFORE; break;
 				default:            colour = layout ? layout->colAmmoDefault : FONT_MCOLOR_DKGRAY;    break;
 			}
@@ -3461,7 +3476,7 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 		}
 	}
 
-	if (GCM->getItem(o->usItem)->isGun()&& o->usItem != ROCKET_LAUNCHER)
+	if (GCM->getItem(o->usItem)->isGun()&& !IsRocketLauncher(o->usItem))
 	{
 		ST::string pStr = ST::format("{}/{}", o->ubGunShotsLeft, GCM->getWeapon(o->usItem)->ubMagSize);
 
@@ -4704,13 +4719,18 @@ void RenderItemDescriptionBox(void)
 			ids = tac_ids.data();
 		}
 
+		// a throwing knife's range is its thrower's (docs/throw-range-display-plan.md); none
+		// without a merc (D1)
+		std::optional<INT32> const throwRange = item->getItemClass() == IC_THROWING_KNIFE ?
+			GetThrowRangeForDisplay(gpItemDescSoldier, obj.usItem) : std::nullopt;
+
 		//LABELS
 		MPrint(dx + ids[0].sX, dy + ids[0].sY, st_format_printf(gWeaponStatsDesc[0], GetWeightUnitString())); // mass
-		if (item->getItemClass() & (IC_GUN | IC_LAUNCHER))
+		if (item->getItemClass() & (IC_GUN | IC_LAUNCHER) || throwRange)
 		{
 			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]); // range
 		}
-		if (!(item->isLauncher()) && obj.usItem != ROCKET_LAUNCHER)
+		if (!(item->isLauncher()) || IsRocketLauncher(obj.usItem))
 		{
 			MPrint(dx + ids[3].sX, dy + ids[3].sY, gWeaponStatsDesc[4]); // damage
 		}
@@ -4753,12 +4773,24 @@ void RenderItemDescriptionBox(void)
 			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
 			MPrint(usX, usY, pStr);
 		}
+		else if (throwRange)
+		{
+			// Throw range, in tiles like the guns' (no highlight, D2)
+			SetFontForeground(value_colour);
+			pStr = ST::format("{2d}", *throwRange);
+			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
+			MPrint(usX, usY, pStr);
+		}
 
-		if (!(item->isLauncher()) && obj.usItem != ROCKET_LAUNCHER)
+		// a rocket launcher's damage is the blast of its rocket's explosive; none for an
+		// empty reloadable one (grenade launchers and mortars: none, their grenade decides)
+		UINT8 const damage = IsRocketLauncher(obj.usItem) ? RocketDamage(obj) :
+			!item->isLauncher() ? w->ubImpact : 0;
+		if (damage != 0)
 		{
 			// Damage
-			HighlightIf(w->ubImpact >= EXCEPTIONAL_DAMAGE, value_colour);
-			pStr = ST::format("{2d}", w->ubImpact);
+			HighlightIf(damage >= EXCEPTIONAL_DAMAGE, value_colour);
+			pStr = ST::format("{2d}", damage);
 			FindFontRightCoordinates(dx + ids[3].sX + ids[3].sValDx, dy + ids[3].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
 			MPrint(usX, usY, pStr);
 		}
@@ -5073,6 +5105,18 @@ void RenderItemDescriptionBox(void)
 		pStr = ST::format("{1.1f}", convertedWeight);
 		FindFontRightCoordinates(dx + ids[0].sX + ids[0].sValDx, dy + ids[0].sY, ITEM_STATS_WIDTH, misc_h, pStr, misc_font, &usX, &usY);
 		MPrint(usX, usY, pStr);
+
+		// the throw range of a hand grenade or a rock, the thrower's (docs/throw-range-display-plan.md
+		// D3); none without a merc (D1), no highlight (D2); in slot [2] of the box's table
+		if (std::optional<INT32> const throwRange = GetThrowRangeForDisplay(gpItemDescSoldier, obj.usItem))
+		{
+			SetFontForeground(misc_label_colour);
+			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]);
+			SetFontForeground(misc_value_colour);
+			pStr = ST::format("{2d}", *throwRange);
+			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, misc_h, pStr, misc_font, &usX, &usY);
+			MPrint(usX, usY, pStr);
+		}
 
 		if (InKeyRingPopup() || item->isKey())
 		{

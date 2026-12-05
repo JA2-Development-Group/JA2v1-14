@@ -112,12 +112,26 @@
 		"M60E4": 1,
         "HK21E": 1,
 		"M134": 1,
+		        
+        "UNDER_GLAUNCHER": 2,
+		"GP30_OBUVKA": 2,
+		"FN_EGLM": 2,
 		
-        "GLAUNCHER": 1,
-        "MORTAR": 1,
-        "UNDER_GLAUNCHER": 1,
-        "ROCKET_LAUNCHER": 3,
-        
+		"GLAUNCHER": 2,
+		"MILKOR_MGL140": 2,
+		"HAWK_MM1": 2,
+		
+        "ROCKET_LAUNCHER": 2,
+		"RPG7": 2,
+		"CARLGUSTAF_M3": 2,
+		"JAVELIN": 2,
+		
+		"MORTAR": 2,
+		"MORTAR_M224": 2,
+		
+		"FLAMETHROWER": 2,
+		
+        "CLIPDART_SLEEP": 10,
 		
 		"CLIP38_6": 50,
 		"CLIP38_6_HP": 40,
@@ -280,6 +294,12 @@
 		"CLIP127_99_10_SUPER_AP": 5,
 		
 		"CLIP127_108_5_EXPL": 5,
+		
+		"CLIPROCKET_AP": 3,
+		"CLIPROCKET_HE": 3,
+		"CLIPROCKET_HEAT": 3,
+		
+		"CLIPFLAME": 3,
 		
 		        
         

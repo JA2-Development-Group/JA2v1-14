@@ -11,6 +11,7 @@
 #define MAX_MISC_NOISE_DURATION				12 // max dur for VERY loud NOBODY noises
 
 #define DOOR_NOISE_VOLUME       				2
+#define TIN_CAN_NOISE_VOLUME					15 // docs/tin-can-alarm-plan.md D2
 #define WINDOW_CRACK_VOLUME					4
 #define WINDOW_SMASH_VOLUME					8
 #define MACHETE_VOLUME						9
@@ -105,6 +106,10 @@ void DebugSoldierPage4(void);
 
 UINT8 MovementNoise( SOLDIERTYPE const *pSoldier );
 UINT8 DoorOpeningNoise( SOLDIERTYPE *pSoldier );
+// docs/tin-can-alarm-plan.md
+bool  TinCanRattlesFor(SOLDIERTYPE const& s);
+UINT8 DoorOpeningNoiseVolume(bool tinCan, bool stealthy);
+void  TinCanFallsOffDoor(SOLDIERTYPE const& opener, INT16 sDoorGridNo);
 void MakeNoise(SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
 void OurNoise(SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
 

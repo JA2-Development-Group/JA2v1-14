@@ -14,7 +14,7 @@ std::set<ST::string> const& WeaponAttachmentFamilyModel::knownWeaponTypes()
 	static std::set<ST::string> const types{
 		"PUNCH", "PISTOL", "M_PISTOL", "SMG", "RIFLE", "SN_RIFLE", "ASRIFLE", "SHOTGUN",
 		"LMG", "BLADE", "THROWINGBLADE", "THROWN", "LAUNCHER", "MONSTSPIT", "PUNCHWEAPON",
-		"LAW", "CANNON", "NOWEAPON"
+		"LAW", "CANNON", "FLAMEGUN", "NOWEAPON"
 	};
 	return types;
 }

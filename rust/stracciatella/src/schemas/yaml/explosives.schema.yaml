@@ -122,8 +122,9 @@ items:
               title: Radius
               type: integer
               minimum: 1
-              # This is currently limited by the light templates that are available
-              maximum: 6
+              # 1-6: the light templates Light1 - Light6 of the game data; 7-10: a
+              # generated omni light (docs/explosives-plan.md)
+              maximum: 10
             duration:
               title: Duration
               $ref: types/uint8.schema.yaml

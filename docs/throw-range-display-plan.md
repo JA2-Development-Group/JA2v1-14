@@ -1,6 +1,7 @@
 # Throw range of throwing knives, grenades and rocks in the interface: plan
 
-Status: **plan, not implemented** (2026-12-03), branch `Weapons`. Decisions D1-D4 made (section 4).
+Status: **COMPLETE** (2026-12-05), branch `Explosives` (planned on `Weapons`). Decisions D1-D4 made (section 4).
+Stage 1 32c54b5a1, stage 2 (positions accepted after the preview, section 3.4) checked in the game.
 Related: `docs/throwing-items-plan.md` (R4: the weight of the item in hand),
 `docs/throws-ap-plan.md`.
 
@@ -99,6 +100,16 @@ and the box graphics, and accepted by the user before the code is final:
 | `gMapGenericItemStats` | 273, 100 | 273, 83 |
 | `gMapGenericItemStats_Big` (map and tactical big) | 317, 151 | 317, 130 |
 | `gMapWeaponStats` (the shared map box) | - | its own range place, `[2]` |
+
+Checked with the interface preview tool (2026-12-05): 83 and 130 land outside the dark boxes.
+Accepted by the user, variant B in both boxes:
+
+| Table | Range, final |
+|---|---|
+| `gGenericItemStats` (tactical) | 273, 19, in the top box (only keys use it, never a thrown item) |
+| `gMapGenericItemStats` | 273, 19, likewise |
+| `gMapGenericItemStats_Big` (map and tactical big) | 317, 193, the third line, 10 px below Weight |
+| `gMapWeaponStats` (the shared map box) | its own range place, `[2]` |
 
 ## 4. Decisions
 

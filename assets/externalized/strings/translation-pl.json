@@ -1465,6 +1465,9 @@
     "pLandMarkInSectorString": "Oddział %d zauważył kogoś w sektorze %s",
     "pActivateCheatsQuestion": "Do you want to activate cheats?",
     "pHeavyWeaponType": "Heavy Weapon",
+    "pTripItemSetOff": "%s set off!",
+    "pTinCanHung": "Tin can hung on the door.",
+    "pTinCanRattles": "A tin can rattles!",
     "pLaptopIcons": [
         "E-mail",
         "Sieć",

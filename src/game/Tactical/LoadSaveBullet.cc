@@ -1,5 +1,6 @@
 #include "Debug.h"
 #include "LoadSaveBullet.h"
+#include "Items.h"
 #include "LoadSaveData.h"
 #include "Overhead.h"
 #include "SGPFile.h"
@@ -66,6 +67,7 @@ void ExtractBulletFromFile(HWFILE const file, BULLET* const b)
 	{
 		b->usWeapon   = b->pFirer->usAttackingWeapon;
 		b->ubAmmoType = b->pFirer->inv[b->pFirer->ubAttackingHand].ubGunAmmoType;
+		b->usExplosive = IsRocketLauncher(b->usWeapon) ? DefaultRocketExplosive(b->usWeapon) : FlameExplosive(b->usWeapon);
 	}
 }
 

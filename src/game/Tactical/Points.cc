@@ -1009,8 +1009,8 @@ UINT8 MinAPsToAttack(SOLDIERTYPE * const s, GridNo const grid_no, bool const add
 	UINT16            item    = in_hand.usItem;
 	if (s->bWeaponMode == WM_ATTACHED)
 	{ // Look for an attached grenade launcher
-		INT8 const attach_slot = FindAttachment(&in_hand, UNDER_GLAUNCHER);
-		if (attach_slot != NO_SLOT) item = UNDER_GLAUNCHER;
+		INT8 const attach_slot = FindUnderbarrelLauncher(&in_hand);
+		if (attach_slot != NO_SLOT) item = in_hand.usAttachItem[attach_slot];
 	}
 
 	switch (GCM->getItem(item)->getItemClass())
@@ -1083,12 +1083,12 @@ bool IsWeaponLoweredForAttack(SOLDIERTYPE const& s)
 // launchers.
 bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 {
-	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UNDER_GLAUNCHER : s.inv[HANDPOS].usItem;
+	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UINT16(UNDER_GLAUNCHER) : s.inv[HANDPOS].usItem;
 	return target != s.sLastTarget &&
 		!TANK(&s) &&
-		item != ROCKET_LAUNCHER &&
-		item != GLAUNCHER &&
-		item != UNDER_GLAUNCHER &&
+		!IsRocketLauncher(item) &&
+		!IsGrenadeLauncher(item) &&
+		!IsUnderbarrelLauncher(item) &&
 		!s.fRaisingWeaponForAttack &&
 		!s.fRaisedWithoutTarget && // raised with Q: the first target is free
 		!IsWeaponLoweredForAttack(s);
@@ -1098,8 +1098,9 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_cost)
 {
 	OBJECTTYPE const& in_hand = s.inv[HANDPOS];
+	UINT16     const  underbarrel = UnderbarrelLauncherOf(in_hand);
 	UINT16     const  item =
-	s.bWeaponMode == WM_ATTACHED ? UNDER_GLAUNCHER : in_hand.usItem;
+	s.bWeaponMode == WM_ATTACHED ? (underbarrel != NOTHING ? underbarrel : UINT16(UNDER_GLAUNCHER)) : in_hand.usItem;
 
 	BOOLEAN	adding_turning_cost;
 	BOOLEAN	adding_raise_gun_cost;
@@ -1108,7 +1109,7 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 	int	ap_cost = AP_MIN_AIM_ATTACK;
 
 	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE ||
-		item == ROCKET_LAUNCHER)
+		IsRocketLauncher(item))
 	{
 		// Do we need to stand up?
 		ap_cost += GetAPsToChangeStance(&s, ANIM_STAND);
@@ -1152,11 +1153,11 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 	if (s.bWeaponMode == WM_ATTACHED)
 	{
 		// Create temporary grenade launcher and use that
-		INT8 const attach_slot = FindAttachment(&in_hand, UNDER_GLAUNCHER);
+		INT8 const attach_slot = FindUnderbarrelLauncher(&in_hand);
 		INT8 const status      = attach_slot != NO_SLOT ? in_hand.bAttachStatus[attach_slot] :
 						100; // Fake it, use a 100 status
 		OBJECTTYPE grenade_launcher;
-		CreateItem(UNDER_GLAUNCHER, status, &grenade_launcher);
+		CreateItem(attach_slot != NO_SLOT ? in_hand.usAttachItem[attach_slot] : UINT16(UNDER_GLAUNCHER), status, &grenade_launcher);
 
 		ap_cost += BaseAPsToShootOrStab(grenade_launcher);
 	}
@@ -1346,23 +1347,25 @@ BOOLEAN EnoughAmmo(SOLDIERTYPE* const s, BOOLEAN const fDisplay, INT8 const inv_
 
 	if (s->bWeaponMode == WM_ATTACHED) return TRUE;
 
-	// hack... they turn empty afterwards anyways
-	if (item_idx == ROCKET_LAUNCHER) return TRUE;
+	// hack... they turn empty afterwards anyways; a reloadable rocket launcher
+	// needs its warhead (docs/explosives-plan.md E4)
+	if (IsRocketLauncher(item_idx) && (!IsReloadableRocketLauncher(item_idx) || RocketLauncherLoaded(o))) return TRUE;
 
 	const ItemModel * item = GCM->getItem(item_idx);
-	if (item_idx == TANK_CANNON && IsPlayerTank(*s))
+	if (IsTankCannon(item_idx) && IsPlayerTank(*s))
 	{
 		// shells come from the cargo, without loading (G2)
-		if (FindObj(s, TANK_SHELL) != NO_SLOT) return TRUE;
+		if (FindObj(s, CannonShell(item_idx)) != NO_SLOT) return TRUE;
 	}
-	else if (item->getItemClass() == IC_LAUNCHER || item_idx == TANK_CANNON)
+	else if (item->getItemClass() == IC_LAUNCHER || IsTankCannon(item_idx))
 	{
 		if (FindAttachmentByClass(&o, IC_GRENADE) != ITEM_NOT_FOUND) return TRUE;
 		if (FindAttachmentByClass(&o, IC_BOMB)    != ITEM_NOT_FOUND) return TRUE;
 	}
 	else if (item->getItemClass() == IC_GUN)
 	{
-		if (o.ubGunShotsLeft != 0) return TRUE;
+		// (an empty rocket launcher has no shots)
+		if (!IsRocketLauncher(item_idx) && o.ubGunShotsLeft != 0) return TRUE;
 	}
 	else
 	{
@@ -1380,7 +1383,7 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 
 	// enemy tanks never run out of MG ammo!
 	// unlimited cannon ammo is handled in AI
-	if ( TANK( pSoldier ) && !IsPlayerTank( *pSoldier ) && pSoldier->inv[bInvPos].usItem != TANK_CANNON )
+	if ( TANK( pSoldier ) && !IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[bInvPos].usItem ) )
 	{
 		return;
 	}
@@ -1388,16 +1391,16 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 	pObj = &(pSoldier->inv[ bInvPos ]);
 	if ( pObj->usItem != NOTHING )
 	{
-		if ( pObj->usItem == TANK_CANNON )
+		if ( IsTankCannon( pObj->usItem ) )
 		{
 			// the enemy's shells are endless, the player's tank uses one from its cargo
 			if (IsPlayerTank(*pSoldier))
 			{
-				INT8 const bShellPos = FindObj(pSoldier, TANK_SHELL);
+				INT8 const bShellPos = FindObj(pSoldier, CannonShell(pObj->usItem));
 				if (bShellPos != NO_SLOT) RemoveObjs(&pSoldier->inv[bShellPos], 1);
 			}
 		}
-		else if ( GCM->getItem(pObj->usItem)->getItemClass() == IC_GUN && pObj->usItem != TANK_CANNON )
+		else if ( GCM->getItem(pObj->usItem)->getItemClass() == IC_GUN && !IsTankCannon( pObj->usItem ) )
 		{
 			if ( pSoldier->usAttackingWeapon == pObj->usItem)
 			{
@@ -1412,11 +1415,14 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 				// firing an attachment?
 			}
 		}
-		else if ( GCM->getItem(pObj->usItem)->getItemClass() == IC_LAUNCHER || pObj->usItem == TANK_CANNON )
+		else if ( GCM->getItem(pObj->usItem)->getItemClass() == IC_LAUNCHER || IsTankCannon( pObj->usItem ) )
 		{
 			INT8 bAttachPos;
 
-			bAttachPos = FindAttachmentByClass( pObj, IC_GRENADE );
+			// a drum fires the grenade in its first slot, the others stay
+			// (docs/launcher-drum-slots-plan.md D2)
+			bAttachPos = LauncherDrumSize(pObj->usItem) > 1 ?
+				FindLaunchableAttachment(pObj, pObj->usItem) : FindAttachmentByClass(pObj, IC_GRENADE);
 			if (bAttachPos == ITEM_NOT_FOUND )
 			{
 				bAttachPos = FindAttachmentByClass( pObj, IC_BOMB );
@@ -1685,9 +1691,9 @@ INT16 GetAPsToReadyWeapon(const SOLDIERTYPE* const pSoldier, const UINT16 usAnim
 
 	// The underslung grenade launcher in use: its own ready time, not the gun's
 	if (pSoldier->bWeaponMode == WM_ATTACHED &&
-		FindAttachment(&pSoldier->inv[HANDPOS], UNDER_GLAUNCHER) != NO_SLOT)
+		FindUnderbarrelLauncher(&pSoldier->inv[HANDPOS]) != NO_SLOT)
 	{
-		return GCM->getWeapon(UNDER_GLAUNCHER)->ubReadyTime;
+		return GCM->getWeapon(UnderbarrelLauncherOf(pSoldier->inv[HANDPOS]))->ubReadyTime;
 	}
 
 	// Guns and launchers (grenade launcher, mortar, LAW)

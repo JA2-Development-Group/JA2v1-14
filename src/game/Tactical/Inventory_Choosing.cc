@@ -17,6 +17,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "MagazineModel.h"
+#include "ExplosiveModel.h"
 #include "WeaponModels.h"
 #include "policy/GamePolicy.h"
 #include "Logger.h"
@@ -63,17 +64,18 @@ static void MarkWeaponAsDropped(UINT16 const usWeapon)
 static void ChooseArmourForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bHelmetClass, INT8 bVestClass, INT8 bLeggingsClass, int iProgress, INT8 bProgressClass);
 static void ChooseBombsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bBombClass, int iProgress, INT8 bProgressClass);
 static void ChooseFaceGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp);
-static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bGrenades, INT8 bGrenadeClass, BOOLEAN fGrenadeLauncher, int iProgress, INT8 bProgressClass);
+static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bGrenades, INT8 bGrenadeClass, UINT16 usLauncher, int iProgress, INT8 bProgressClass);
 static void ChooseKitsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKitClass, int iProgress, INT8 bProgressClass);
 static void ChooseLocationSpecificGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp);
 static void ChooseMiscGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bMiscClass, int iProgress, INT8 bProgressClass);
-static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, BOOLEAN fGrenadeLauncher, BOOLEAN fLAW, BOOLEAN fMortar, int iProgress, INT8 bProgressClass);
+static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, UINT16 usLauncher, UINT16 usRocketLauncher, int iProgress, INT8 bProgressClass);
 static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bWeaponClass, INT8 bAmmoClips, INT8 bAttachClass, BOOLEAN fAttachment, int iProgress, INT8 bProgressClass);
 static void EquipTank(SOLDIERCREATE_STRUCT* pp);
 static void RandomlyChooseWhichItemsAreDroppable(SOLDIERCREATE_STRUCT* pp, INT8 bSoldierClass);
 static UINT8 RollEnemyEquipmentProgress(INT8 bSoldierClass, INT8 bEquipmentLevel);
 static int CategoryProgress(int iProgress, INT8 bCategoryClass, INT8 bProgressClass);
-static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* pp);
+static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* pp, int progress);
+static void LoadEnemyRocketLauncher(OBJECTTYPE& launcher, UINT16 usWarhead, INT8 bStatus);
 
 
 //Chooses equipment based on the relative equipment level (0-4) with best being 4.  It allocates a range
@@ -126,14 +128,14 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 	if ( bSoldierClass == SOLDIER_CLASS_ELITE_HEAVY_MILITIA )
 	{
 		// fixed kit, the equipment rating doesn't matter
-		EquipEliteHeavyMilitia( pp );
+		EquipEliteHeavyMilitia( pp, RollEnemyEquipmentProgress( SOLDIER_CLASS_ELITE_MILITIA, bEquipmentRating ) );
 		return;
 	}
 
 	if ( bSoldierClass == SOLDIER_CLASS_ELITE_HEAVY )
 	{
 		// enemy Elite Heavy (docs/enemy-elite-heavy-plan.md): fixed kit, LAWs or the mortar
-		EquipEliteHeavyEnemy( pp, NextEnemyEliteHeavyGetsMortar() );
+		EquipEliteHeavyEnemy( pp, NextEnemyEliteHeavyGetsMortar(), RollEnemyEquipmentProgress( SOLDIER_CLASS_ELITE, bEquipmentRating ) );
 		return;
 	}
 
@@ -426,7 +428,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 			switch( GCM->getItem(pItem->usItem)->getItemClass() )
 			{
 				case IC_GUN:
-					if ( pItem->usItem != ROCKET_LAUNCHER )
+					if ( !IsRocketLauncher( pItem->usItem ) )
 					{
 						bWeaponClass *= -1;
 					}
@@ -480,11 +482,30 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 	}
 
 
+	// docs/explosives-plan.md stage 8 (H1): the weapon of the rolled kind by tiers; below
+	// the kind's lowest tier none (a launcher's grenades become hand grenades, a mortar's
+	// shells nothing)
+	UINT16 usLauncher       = NOTHING; // grenade launcher or mortar
+	UINT16 usRocketLauncher = NOTHING;
+	if (fGrenadeLauncher)
+	{
+		usLauncher = PickEnemyHeavyWeapon(HeavyWeaponKind::GRENADE_LAUNCHER, iProgress, false);
+	}
+	if (fMortar)
+	{
+		usLauncher = PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, iProgress, false);
+		if (usLauncher == NOTHING) bGrenades = 0;
+	}
+	if (fLAW)
+	{
+		usRocketLauncher = PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, iProgress, false);
+	}
+
 	//Now actually choose the equipment!
 	ChooseWeaponForSoldierCreateStruct( pp, bWeaponClass, bAmmoClips, bAttachClass, fAttachment, iProgress, bProgressClass );
-	ChooseGrenadesForSoldierCreateStruct( pp, bGrenades, bGrenadeClass, fGrenadeLauncher, iProgress, bProgressClass );
+	ChooseGrenadesForSoldierCreateStruct( pp, bGrenades, bGrenadeClass, usLauncher, iProgress, bProgressClass );
 	ChooseArmourForSoldierCreateStruct( pp, bHelmetClass, bVestClass, bLeggingClass, iProgress, bProgressClass );
-	ChooseSpecialWeaponsForSoldierCreateStruct( pp, bKnifeClass, fGrenadeLauncher, fLAW, fMortar, iProgress, bProgressClass );
+	ChooseSpecialWeaponsForSoldierCreateStruct( pp, bKnifeClass, usLauncher, usRocketLauncher, iProgress, bProgressClass );
 	ChooseFaceGearForSoldierCreateStruct( pp );
 	ChooseKitsForSoldierCreateStruct( pp, bKitClass, iProgress, bProgressClass );
 	ChooseMiscGearForSoldierCreateStruct( pp, bMiscClass, iProgress, bProgressClass );
@@ -534,7 +555,7 @@ static grams MaxLoad(SOLDIERCREATE_STRUCT const* const pp, UINT32 const percent)
 // LAWs) as fits into ELITE_HEAVY_MILITIA_MAX_LOAD_PERCENT of the strength limit (the rest of the
 // equipment included) and into the first ELITE_HEAVY_MILITIA_AMMO_BIG_POCKETS big pockets (as many
 // per pocket as a soldier's big pocket takes).  Nothing else.
-static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* const pp)
+static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* const pp, int const progress)
 {
 	CreateItem(SPECTRA_HELMET_18, ELITE_HEAVY_MILITIA_ITEM_STATUS, &pp->Inv[HELMETPOS]);
 	pp->Inv[HELMETPOS].fFlags |= OBJECT_UNDROPPABLE;
@@ -552,13 +573,22 @@ static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* const pp)
 	CreateItem(UVGOGGLES, ELITE_HEAVY_MILITIA_ITEM_STATUS, &pp->Inv[HEAD2POS]);
 	pp->Inv[HEAD2POS].fFlags |= OBJECT_UNDROPPABLE;
 
-	// one heavy weapon, equal chances; in the hand
+	// one heavy weapon, equal chances; in the hand; the weapon of the kind by progress
+	// (docs/explosives-plan.md stage 8, H5)
 	bool const   fMortar  = Random(2) == 0;
-	UINT16 const usWeapon = fMortar ? MORTAR       : ROCKET_LAUNCHER;
-	UINT16 const usAmmo   = fMortar ? MORTAR_SHELL : ROCKET_LAUNCHER; // the LAW's "ammunition" is more LAWs
+	UINT16       usWeapon = PickEnemyHeavyWeapon(fMortar ? HeavyWeaponKind::MORTAR : HeavyWeaponKind::ROCKET_LAUNCHER, progress, true);
+	if (usWeapon == NOTHING) usWeapon = fMortar ? MORTAR : ROCKET_LAUNCHER;
+	UINT16 const usAmmo   = HeavyWeaponAmmo(usWeapon, progress); // a single-use launcher's "ammunition" is more of them
 	INT8 const bWeaponStatus = ELITE_HEAVY_MILITIA_ITEM_STATUS;
 	CreateItem(usWeapon, bWeaponStatus, &pp->Inv[HANDPOS]);
 	pp->Inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	LoadEnemyRocketLauncher(pp->Inv[HANDPOS], usAmmo, ELITE_HEAVY_MILITIA_ITEM_STATUS);
+	if (usAmmo == NOTHING)
+	{
+		RandomlyChooseWhichItemsAreDroppable(pp, SOLDIER_CLASS_ELITE_HEAVY_MILITIA);
+		return;
+	}
+	bool const fAmmoIsWeapon = GCM->getItem(usAmmo)->isWeapon();
 
 	// the ammunition: pocket by pocket, as much as the weight limit allows
 	grams const max_load = MaxLoad(pp, ELITE_HEAVY_MILITIA_MAX_LOAD_PERCENT);
@@ -571,9 +601,9 @@ static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* const pp)
 		OBJECTTYPE& o = pp->Inv[slot];
 		if (o.usItem != NOTHING) continue;
 
-		// how many fit into this pocket (a LAW doesn't stack), and into the weight limit
+		// how many fit into this pocket (a launcher doesn't stack), and into the weight limit
 		int per_pocket = 1;
-		if (usAmmo != ROCKET_LAUNCHER)
+		if (!fAmmoIsWeapon)
 		{
 			per_pocket = std::min(int(ApplyBigPerPocketOverride(usAmmo, slot, ItemSlotLimit(usAmmo, slot))), int(MAX_OBJECTS_PER_SLOT));
 			per_pocket = std::max(per_pocket, 1);
@@ -582,7 +612,7 @@ static void EquipEliteHeavyMilitia(SOLDIERCREATE_STRUCT* const pp)
 		int const n         = std::min(per_pocket, by_weight);
 		if (n <= 0) break;
 
-		if (usAmmo == ROCKET_LAUNCHER)
+		if (fAmmoIsWeapon)
 		{
 			CreateItem(usAmmo, bWeaponStatus, &o);
 		}
@@ -622,9 +652,11 @@ static int PutIntoPockets(SOLDIERCREATE_STRUCT* const pp, UINT16 const usItem, i
 
 
 // Enemy Elite Heavy (docs/enemy-elite-heavy-plan.md, section 6): plain Spectra helmet, vest with
-// ceramic plates and leggings, gas mask, UV goggles; 3 LAWs or a mortar with 3 shells; a loaded
-// FN Minimi with 2 magazines, used only once the heavy weapon is spent. Everything at 100%.
-void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* const pp, bool const fMortar)
+// ceramic plates and leggings, gas mask, UV goggles; a rocket launcher (3 single-use ones, or a
+// reloadable one loaded with 2 more warheads) or a mortar with 3 shells, by progress
+// (docs/explosives-plan.md stage 8, H5); a loaded FN Minimi with 2 magazines, used only once the
+// heavy weapon is spent. Everything at 100%.
+void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* const pp, bool const fMortar, int const progress)
 {
 	CreateItem(SPECTRA_HELMET, 100, &pp->Inv[HELMETPOS]);
 	pp->Inv[HELMETPOS].fFlags |= OBJECT_UNDROPPABLE;
@@ -644,11 +676,14 @@ void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* const pp, bool const fMortar)
 	pp->Inv[HEAD2POS].fFlags |= OBJECT_UNDROPPABLE;
 
 	// the heavy weapon in the hand, its ammunition first in the big pockets (the AI
-	// takes the next LAW from there before it ever finds the Minimi)
-	CreateItem(fMortar ? MORTAR : ROCKET_LAUNCHER, 100, &pp->Inv[HANDPOS]);
+	// takes the next launcher or warhead from there before it ever finds the Minimi)
+	UINT16 usWeapon = PickEnemyHeavyWeapon(fMortar ? HeavyWeaponKind::MORTAR : HeavyWeaponKind::ROCKET_LAUNCHER, progress, true);
+	if (usWeapon == NOTHING) usWeapon = fMortar ? MORTAR : ROCKET_LAUNCHER;
+	UINT16 const usAmmo = HeavyWeaponAmmo(usWeapon, progress);
+	CreateItem(usWeapon, 100, &pp->Inv[HANDPOS]);
 	pp->Inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
-	if (fMortar) PutIntoPockets(pp, MORTAR_SHELL,    3, BIGPOCK1POS, BIGPOCK10POS);
-	else         PutIntoPockets(pp, ROCKET_LAUNCHER, 2, BIGPOCK1POS, BIGPOCK10POS);
+	LoadEnemyRocketLauncher(pp->Inv[HANDPOS], usAmmo, 100);
+	if (usAmmo != NOTHING) PutIntoPockets(pp, usAmmo, fMortar ? 3 : 2, BIGPOCK1POS, BIGPOCK10POS);
 
 	// the backup weapon (loaded) and two magazines
 	PutIntoPockets(pp, MINIMI, 1, BIGPOCK1POS, BIGPOCK10POS);
@@ -684,15 +719,20 @@ void GiveEnemyOnlyHeavyWeapon(SOLDIERTYPE& s, UINT16 const usWeapon)
 	DeleteObj(&s.inv[HANDPOS]);
 	CreateItem(usWeapon, 100, &s.inv[HANDPOS]);
 
-	UINT16 const usAmmo = usWeapon == MORTAR ? MORTAR_SHELL : ROCKET_LAUNCHER; // the LAW's "ammunition" is more LAWs
+	// the ammunition by progress (docs/explosives-plan.md stage 8, H3, H5); a
+	// single-use launcher's "ammunition" is more of them, a reloadable one comes loaded
+	UINT16 const usAmmo = HeavyWeaponAmmo(usWeapon, GameProgressPercentage());
+	LoadEnemyRocketLauncher(s.inv[HANDPOS], usAmmo, 100);
+	if (usAmmo == NOTHING) return;
+	bool const fAmmoIsWeapon = GCM->getItem(usAmmo)->isWeapon();
 	bool ammo_given = false;
 	for (INT8 slot = BIGPOCK1POS; slot <= BIGPOCK10POS; ++slot)
 	{
 		OBJECTTYPE& o = s.inv[slot];
 		if (o.usItem != NOTHING) continue;
 
-		int per_pocket = 1; // a LAW doesn't stack
-		if (usAmmo != ROCKET_LAUNCHER)
+		int per_pocket = 1; // a launcher doesn't stack
+		if (!fAmmoIsWeapon)
 		{
 			per_pocket = std::min(int(ApplyBigPerPocketOverride(usAmmo, slot, ItemSlotLimit(usAmmo, slot))), int(MAX_OBJECTS_PER_SLOT));
 			per_pocket = std::max(per_pocket, 1);
@@ -713,12 +753,12 @@ void GiveEnemyOnlyHeavyWeapon(SOLDIERTYPE& s, UINT16 const usWeapon)
 	}
 
 	// a mortar always gets a few shells, even over the weight limit
-	if (usAmmo == MORTAR_SHELL && !ammo_given)
+	if (IsMortar(usWeapon) && !ammo_given)
 	{
 		for (INT8 slot = BIGPOCK1POS; slot <= BIGPOCK10POS; ++slot)
 		{
 			if (s.inv[slot].usItem != NOTHING) continue;
-			CreateItems(MORTAR_SHELL, 100, 2, &s.inv[slot]);
+			CreateItems(usAmmo, 100, 2, &s.inv[slot]);
 			break;
 		}
 	}
@@ -888,7 +928,7 @@ static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bW
 }
 
 
-static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bGrenades, INT8 bGrenadeClass, BOOLEAN fGrenadeLauncher, int const iProgress, INT8 const bProgressClass)
+static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bGrenades, INT8 bGrenadeClass, UINT16 const usLauncher, int const iProgress, INT8 const bProgressClass)
 {
 	OBJECTTYPE Object;
 	if (bGrenades == 0 || bGrenadeClass == 0 || iProgress < 0) return;
@@ -897,7 +937,7 @@ static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 	// enemyUseUnlockAtProgress tiers among hand grenades, grenade launcher grenades
 	// or mortar shells
 	bool const fMortar = bGrenadeClass == MORTAR_GRENADE_CLASS;
-	std::vector<UINT16> const candidates = EnemyGrenadeCandidates(fMortar ? MORTAR : fGrenadeLauncher ? GLAUNCHER : NOTHING);
+	std::vector<UINT16> const candidates = EnemyGrenadeCandidates(usLauncher);
 	int const progress = fMortar ? iProgress : CategoryProgress(iProgress, bGrenadeClass, bProgressClass);
 	UINT8 const ubBase = fMortar ? 80 : (UINT8) std::min(45 + bGrenadeClass * 5, 90);
 	UINT8 const ubVariation = 101 - ubBase;
@@ -907,7 +947,7 @@ static void ChooseGrenadesForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 	{
 		// B2: a grenade launcher or a mortar always gets something to fire;
 		// hand grenades below their lowest tier: none
-		UINT16 const usPick = PickEnemyItemByProgress(candidates, progress, fMortar || fGrenadeLauncher);
+		UINT16 const usPick = PickEnemyItemByProgress(candidates, progress, usLauncher != NOTHING);
 		if (usPick == NOTHING) break;
 		++counts[usPick];
 	}
@@ -959,7 +999,33 @@ static void ChooseArmourForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bH
 }
 
 
-static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, BOOLEAN fGrenadeLauncher, BOOLEAN fLAW, BOOLEAN fMortar, int const iProgress, INT8 const bProgressClass)
+// a drum launcher (docs/explosives-plan.md E3, stage 8 H3) takes as many grenades of one
+// kind as fit, from the biggest stack the soldier got; the rest stay in the pockets
+static void FillEnemyLauncherDrum(SOLDIERCREATE_STRUCT* const pp, OBJECTTYPE& launcher)
+{
+	if (LauncherDrumSize(launcher.usItem) <= 1) return;
+	INT8 best = NO_SLOT;
+	for (INT8 i = 0; i < NUM_INV_SLOTS; ++i)
+	{
+		OBJECTTYPE const& o = pp->Inv[i];
+		if (o.usItem == NOTHING || !ValidLaunchable(o.usItem, launcher.usItem)) continue;
+		if (best == NO_SLOT || o.ubNumberOfObjects > pp->Inv[best].ubNumberOfObjects) best = i;
+	}
+	if (best != NO_SLOT) AttachObject(NULL, &launcher, &pp->Inv[best]);
+}
+
+
+// a reloadable rocket launcher (E4) gets its first warhead loaded
+static void LoadEnemyRocketLauncher(OBJECTTYPE& launcher, UINT16 const usWarhead, INT8 const bStatus)
+{
+	if (usWarhead == NOTHING || !IsReloadableRocketLauncher(launcher.usItem)) return;
+	OBJECTTYPE warhead;
+	CreateItem(usWarhead, bStatus, &warhead);
+	AttachObject(NULL, &launcher, &warhead);
+}
+
+
+static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, UINT16 const usLauncher, UINT16 const usRocketLauncher, int const iProgress, INT8 const bProgressClass)
 {
 	UINT16 usKnifeIndex = 0;
 	OBJECTTYPE Object;
@@ -983,31 +1049,32 @@ static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp,
 		PlaceObjectInSoldierCreateStruct( pp, &Object );
 	}
 
-	if (fGrenadeLauncher)
+	if (usLauncher != NOTHING)
 	{
-		// give grenade launcher
-		CreateItem( GLAUNCHER, (INT8)(50 + Random( 51 )), &Object );
+		// make sure we're not distributing mortars underground!
+		Assert(!IsMortar(usLauncher) || IsAutoResolveActive() || gWorldSector.z == 0);
+
+		// give the grenade launcher or the mortar; a drum is filled from the grenades
+		CreateItem( usLauncher, (INT8)(50 + Random( 51 )), &Object );
 		Object.fFlags |= OBJECT_UNDROPPABLE;
+		FillEnemyLauncherDrum( pp, Object );
 		PlaceObjectInSoldierCreateStruct( pp, &Object );
 	}
 
-	if (fLAW)
+	if (usRocketLauncher != NOTHING)
 	{
-		// give rocket launcher
-		CreateItem( ROCKET_LAUNCHER, (INT8)(50 + Random( 51 )), &Object );
+		// give the rocket launcher; a reloadable one is loaded and gets 1-2 more warheads
+		CreateItem( usRocketLauncher, (INT8)(50 + Random( 51 )), &Object );
 		Object.fFlags |= OBJECT_UNDROPPABLE;
+		UINT16 const usWarhead = IsReloadableRocketLauncher( usRocketLauncher ) ? HeavyWeaponAmmo( usRocketLauncher, iProgress ) : UINT16(NOTHING);
+		LoadEnemyRocketLauncher( Object, usWarhead, (INT8)(80 + Random( 21 )) );
 		PlaceObjectInSoldierCreateStruct( pp, &Object );
-	}
-
-	if (fMortar)
-	{
-		// make sure we're not distributing them underground!
-		Assert(IsAutoResolveActive() || gWorldSector.z == 0);
-
-		// give mortar
-		CreateItem( MORTAR, (INT8)(50 + Random( 51 )), &Object );
-		Object.fFlags |= OBJECT_UNDROPPABLE;
-		PlaceObjectInSoldierCreateStruct( pp, &Object );
+		if (usWarhead != NOTHING)
+		{
+			CreateItems( usWarhead, (INT8)(80 + Random( 21 )), (UINT8)(1 + Random( 2 )), &Object );
+			Object.fFlags |= OBJECT_UNDROPPABLE;
+			PlaceObjectInSoldierCreateStruct( pp, &Object );
+		}
 	}
 }
 
@@ -1175,7 +1242,11 @@ static void ChooseBombsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bBo
 	std::vector<UINT16> candidates;
 	for (auto pItem : GCM->getItems())
 	{
-		if (pItem->getItemClass() == IC_BOMB) candidates.push_back(pItem->getItemIndex());
+		// not the launchers' ammunition (mortar shells, rocket warheads)
+		if (pItem->getItemClass() == IC_BOMB && !(pItem->asExplosive() && pItem->asExplosive()->isLaunchable()))
+		{
+			candidates.push_back(pItem->getItemIndex());
+		}
 	}
 	UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bBombClass, bProgressClass));
 	if (usItem == NOTHING) return;
@@ -1635,8 +1706,9 @@ static void EquipTank(SOLDIERCREATE_STRUCT* pp)
 
 	// tanks get special equipment, and they drop nothing (MGs are hard-mounted & non-removable)
 
-	// main cannon
-	CreateItem( TANK_CANNON, ( INT8 )( 80 + Random( 21 ) ), &( pp->Inv[ HANDPOS ]) );
+	// main cannon: the enemy's own, its shells by its calibre (docs/explosives-plan.md E6)
+	UINT16 const usCannon = GCM->getItemByName("TANK_CANNON_ENEMY")->getItemIndex();
+	CreateItem( usCannon, ( INT8 )( 80 + Random( 21 ) ), &( pp->Inv[ HANDPOS ]) );
 	pp->Inv[ HANDPOS ].fFlags |= OBJECT_UNDROPPABLE;
 
 	// machine gun
@@ -1645,7 +1717,7 @@ static void EquipTank(SOLDIERCREATE_STRUCT* pp)
 	PlaceObjectInSoldierCreateStruct( pp, &Object );
 
 	// tanks don't deplete shells or ammo...
-	CreateItems( TANK_SHELL, 100, 1, &Object );
+	CreateItems( CannonShell( usCannon ), 100, 1, &Object );
 	Object.fFlags |= OBJECT_UNDROPPABLE;
 	PlaceObjectInSoldierCreateStruct( pp, &Object );
 
@@ -1742,12 +1814,23 @@ static UINT8 RollEnemyEquipmentProgress(INT8 const bSoldierClass, INT8 const bEq
 }
 
 
+// the main gun pool: guns with enemyUseUnlockAtProgress, but never a heavy weapon that
+// has its own roll (rocket launchers), a tank cannon or a flame gun (docs/explosives-plan.md
+// E8, stage 8)
+static bool InEnemyGunPool(ItemModel const* const item)
+{
+	if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) return false;
+	UINT16 const idx = item->getItemIndex();
+	return !IsRocketLauncher(idx) && !IsTankCannon(idx) && !IsFlameGun(idx);
+}
+
+
 UINT16 SelectEnemyGunByProgress(int const progress)
 {
 	std::vector<UINT8> tiers;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock()) tiers.push_back(item->getEnemyUseUnlockAtProgress());
+		if (InEnemyGunPool(item)) tiers.push_back(item->getEnemyUseUnlockAtProgress());
 	}
 	// B1: every soldier keeps a gun
 	int const tier = ChooseEnemyEquipmentTier(tiers, progress, true);
@@ -1756,7 +1839,7 @@ UINT16 SelectEnemyGunByProgress(int const progress)
 	std::vector<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier)
+		if (InEnemyGunPool(item) && item->getEnemyUseUnlockAtProgress() == tier)
 		{
 			guns.push_back(item->getItemIndex());
 		}
@@ -1770,13 +1853,13 @@ std::vector<UINT16> LowestEnemyGunTier()
 	int lowest = -1;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) continue;
+		if (!InEnemyGunPool(item)) continue;
 		if (lowest < 0 || item->getEnemyUseUnlockAtProgress() < lowest) lowest = item->getEnemyUseUnlockAtProgress();
 	}
 	std::vector<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == lowest)
+		if (InEnemyGunPool(item) && item->getEnemyUseUnlockAtProgress() == lowest)
 		{
 			guns.push_back(item->getItemIndex());
 		}
@@ -1811,6 +1894,37 @@ UINT16 PickEnemyItemByProgress(std::vector<UINT16> const& candidates, int const 
 		if (item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier) pool.push_back(c);
 	}
 	return pool[Random(static_cast<UINT32>(pool.size()))];
+}
+
+
+std::vector<UINT16> EnemyHeavyWeaponCandidates(HeavyWeaponKind const kind)
+{
+	std::vector<UINT16> candidates;
+	for (const ItemModel* const item : GCM->getItems())
+	{
+		if (!item->hasEnemyUseUnlock()) continue;
+		UINT16 const idx = item->getItemIndex();
+		bool const fits =
+			kind == HeavyWeaponKind::GRENADE_LAUNCHER ? IsGrenadeLauncher(idx) :
+			kind == HeavyWeaponKind::ROCKET_LAUNCHER  ? IsRocketLauncher(idx) :
+			IsMortar(idx);
+		if (fits) candidates.push_back(idx);
+	}
+	return candidates;
+}
+
+
+UINT16 PickEnemyHeavyWeapon(HeavyWeaponKind const kind, int const progress, bool const lowestWhenBelow)
+{
+	return PickEnemyItemByProgress(EnemyHeavyWeaponCandidates(kind), progress, lowestWhenBelow);
+}
+
+
+UINT16 HeavyWeaponAmmo(UINT16 const usWeapon, int const progress)
+{
+	if (usWeapon == NOTHING) return NOTHING;
+	if (IsRocketLauncher(usWeapon) && !IsReloadableRocketLauncher(usWeapon)) return usWeapon;
+	return PickEnemyItemByProgress(EnemyGrenadeCandidates(usWeapon), progress, true);
 }
 
 

@@ -7,7 +7,11 @@ enum class SmokeEffectID {
 	SMOKE,
 	TEARGAS,
 	MUSTARDGAS,
-	CREATUREGAS
+	CREATUREGAS,
+	// docs/explosives-plan.md E7: smoke-effects.json lists the gases in this order
+	CREPITGAS,
+	SLEEPGAS,
+	FLAMEGAS
 };
 
 class SmokeEffectModel {
@@ -25,7 +29,9 @@ class SmokeEffectModel {
 			uint8_t maxVisibilityWhenAffected,
 			bool ignoresGasMask,
 			bool affectsRobot,
-			bool affectsMonsters
+			bool affectsMonsters,
+			uint8_t blindTurns = 0,
+			uint8_t sleepTurns = 0
 		);
 		static SmokeEffectModel* deserialize(uint16_t index, const JsonValue& value);
 
@@ -43,6 +49,10 @@ class SmokeEffectModel {
 		bool getIgnoresGasMask() const;
 		bool getAffectsRobot() const;
 		bool getAffectsMonsters() const;
+		// docs/explosives-plan.md E7: turns a soldier in the gas is blinded /
+		// unconscious (each exposure sets at least that many, they never add up)
+		uint8_t getBlindTurns() const;
+		uint8_t getSleepTurns() const;
 	private:
 		SmokeEffectID id;
 		ST::string name;
@@ -57,4 +67,6 @@ class SmokeEffectModel {
 		bool ignoresGasMask;
 		bool affectsRobot;
 		bool affectsMonsters;
+		uint8_t blindTurns;
+		uint8_t sleepTurns;
 };

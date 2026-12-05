@@ -40,7 +40,7 @@ Stage 5 test data: the development mod `item-limits-test` (JSON patches in the g
 denies it, GLOCK_17 allows it; the 7000 silencer is SILENCER level 2 without the range
 penalty; the SILENCER family gets the rule PISTOL/M_PISTOL/SMG and excludes LASERSCOPE.
 
-Related: [item-limits-plan.md](item-limits-plan.md) (attachment block 7000-7999, D5:
+Related: [item-limits-plan.md](item-limits-plan.md) (attachment block 7001-8000, was 7000-7999 before docs/item-index-blocks-shift-plan.md, D5:
 items there need `ITEM_ATTACHMENT`). This is one more item limit, so it belongs to the
 branch `Item_Limits`.
 
@@ -197,7 +197,7 @@ only numbers needs none.
 | W4 | Variant B: free placement in any of the 20 positions, any combination of different families; only one level per family, plus optional symmetric `excludes` between families; no mounting points | decided by the user 2026-11-06 |
 | W5 | Numeric effects on the item (`attachmentEffects`), summed; special behaviour by family | decided by the user 2026-11-06 |
 | W6 | Legacy `attachment_Xxx` flags keep working as "allow" (vanilla data unchanged); new data uses rules | decided by the user 2026-11-06 |
-| W7 | Startup validation: unknown family or weapon type (also in `excludes`, allow/deny), attachment without family, item in block 7000-7999 without `ITEM_ATTACHMENT`, level outside 1-3, two families with the same name -> clear error | decided by the user 2026-11-06 |
+| W7 | Startup validation: unknown family or weapon type (also in `excludes`, allow/deny), attachment without family, item in block 7001-8000 (was 7000-7999) without `ITEM_ATTACHMENT`, level outside 1-3, two families with the same name -> clear error | decided by the user 2026-11-06 |
 | W8 | Editor attachment buttons built from the data (all families) instead of the fixed list of 6 | decided by the user 2026-11-06 |
 | W9 | No save format change: attachments stay item indices | follows from the design |
 

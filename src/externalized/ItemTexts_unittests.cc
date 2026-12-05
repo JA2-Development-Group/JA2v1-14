@@ -20,7 +20,7 @@ using ItemTextsData = DefaultContentManagerUT::BaseTest;
 std::unique_ptr<ItemModel> MakeItem(char const* internalName)
 {
 	return std::make_unique<ItemModel>(
-		7000, ST::string(internalName), ST::string("short"), ST::string("name"), ST::string("description"),
+		7001, ST::string(internalName), ST::string("short"), ST::string("name"), ST::string("description"),
 		IC_GUN, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),

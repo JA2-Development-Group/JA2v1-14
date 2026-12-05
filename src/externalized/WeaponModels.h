@@ -77,6 +77,9 @@ struct WeaponModel : ItemModel
 	/** A launcher, a rocket gun, a flame gun or a weapon without a gun type (LAW, tank cannon) */
 	bool isHeavyWeapon() const;
 
+	/** A gun of the flame calibre AMMOFLAME (the flamethrower, docs/explosives-plan.md E10) */
+	bool isFlameGun() const;
+
 	/** Does the weapon take a magazine or a launcher round (not blades, thrown
 	 * items or creature attacks)? */
 	bool reloads() const;
@@ -120,6 +123,16 @@ struct WeaponModel : ItemModel
 	/** The item that lands after a miss: the clean one of a bloody item, else the item
 	 * itself (R2, R6). */
 	const WeaponModel* itemAfterMiss() const { return cleanItem ? cleanItem : this; }
+	// rocket launchers (type LAW, docs/explosives-plan.md E4, E5): the explosion of the
+	// rocket of a single-use one ("impactExplosive", unset: C1) and the item it becomes
+	// after the shot ("discardedItem"); a reloadable one has an explosive calibre
+	// ("calibre") and its loaded warhead explodes. ResolveRocketItems() links them.
+	// A flame gun (E10) may have "impactExplosive" too: its flame explodes as it where
+	// it hits (unset: bullet damage).
+	ST::string impactExplosiveName;
+	ST::string discardedItemName;
+	const ItemModel* impactExplosive = nullptr;
+	const ItemModel* discardedItem   = nullptr;
 
 	ST::string internalType;
 	UINT8    ubWeaponClass;    // handgun/shotgun/rifle/knife
@@ -433,6 +446,28 @@ struct LAW : WeaponModel
 };
 
 
+// A flame gun (FLAMEGUN): a heavy weapon of the calibre AMMOFLAME, no gun type (no
+// shotgun class, no bursts, no gun attachments); one flame per shot
+struct FlameGun : WeaponModel
+{
+	FlameGun(uint16_t indexIndex,
+		ST::string&& internalName,
+		const CalibreModel *calibre,
+		uint8_t BulletSpeed,
+		uint8_t Impact,
+		uint8_t ReadyTime,
+		uint8_t APCostPerSingleShot,
+		uint8_t Deadliness,
+		uint16_t MagSize,
+		uint16_t Range,
+		uint8_t AttackVolume,
+		uint8_t HitVolume,
+		ST::string&& Sound);
+
+	JsonValue serialize() const override;
+};
+
+
 struct Cannon : WeaponModel
 {
 	Cannon(uint16_t indexIndex,
@@ -479,4 +514,11 @@ void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<S
  * item doesn't exist, isn't a THROWINGBLADE, is the item itself, is named by two items or
  * names a bloody item itself. */
 void ResolveBloodyItems(std::vector<const ItemModel*> const& items);
+
+/** Links the rocket launchers' "impactExplosive" and "discardedItem" (docs/explosives-plan.md
+ * E4, E5). Throws DataError when a named item doesn't exist, the impact item isn't an
+ * explosive, or a reloadable launcher (one with an explosive calibre) has either field.
+ * A flame gun may have "impactExplosive" (not "discardedItem"); other weapons neither.
+ * The old ROCKET_LAUNCHER without any of them becomes DISCARDED_LAW, as before. */
+void ResolveRocketItems(std::vector<const ItemModel*> const& items);
 

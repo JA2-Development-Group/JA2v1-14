@@ -411,12 +411,21 @@ void DisplayRangeToTarget(SOLDIERTYPE* s, INT16 const sTargetGridNo)
 	// Get the range to the target location
 	UINT16 const usRange = GetRangeInCellCoordsFromGridNoDiff(s->sGridNo, sTargetGridNo) / 10;
 
-	if (WeaponInHand(s))
+	// docs/throw-range-display-plan.md: a throwing knife, a hand grenade or a rock shows
+	// its thrower's range (the one InRange() checks); a gun or a launcher its range with
+	// attachments, as its description box (D4)
+	OBJECTTYPE const&          hand       = s->inv[HANDPOS];
+	std::optional<INT32> const throwRange = GetThrowRangeForDisplay(s, hand.usItem);
+	if (throwRange || WeaponInHand(s))
 	{
+		UINT16 const weaponRange =
+			throwRange ? UINT16(*throwRange) :
+			GCM->getItem(hand.usItem)->getItemClass() & (IC_GUN | IC_LAUNCHER) ? UINT16(GunRange(hand) / 10) :
+			UINT16(GCM->getWeapon(hand.usItem)->usRange / 10);
 		//display a string with the weapons range, then range to target
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
 				st_format_printf(zNewTacticalMessages[TCTL_MSG__RANGE_TO_TARGET_AND_GUN_RANGE],
-				GCM->getWeapon(s->inv[HANDPOS].usItem)->usRange / 10, usRange));
+				weaponRange, usRange));
 	}
 	else
 	{

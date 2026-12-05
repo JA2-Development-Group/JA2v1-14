@@ -24,7 +24,7 @@ using AttachmentFamilies = DefaultContentManagerUT::BaseTest;
 std::unique_ptr<ItemModel> MakeAttachment(WeaponAttachmentFamilyModel const* family)
 {
 	auto item = std::make_unique<ItemModel>(
-		7000, ST::string("TEST_ATTACHMENT"), ST::string(), ST::string(), ST::string(),
+		7001, ST::string("TEST_ATTACHMENT"), ST::string(), ST::string(), ST::string(),
 		IC_MISC, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
@@ -56,7 +56,8 @@ TEST_F(AttachmentFamilies, originalAttachmentsHaveTheirFamily)
 	EXPECT_EQ(cm->getItemByName("FIRSTAIDKIT")->getAttachmentFamily(), nullptr);
 }
 
-// The original weapons take exactly the attachments their attachment_Xxx flags name
+// The original weapons take exactly the attachments their attachment_Xxx flags name,
+// and the weapons of a family with weapon types its attachment
 TEST_F(AttachmentFamilies, originalWeaponsKeepTheirAttachments)
 {
 	struct Legacy { char const* attachment; bool WeaponModel::* flag; };
@@ -78,7 +79,11 @@ TEST_F(AttachmentFamilies, originalWeaponsKeepTheirAttachments)
 		for (Legacy const& l : legacy)
 		{
 			ItemModel const* const attachment = cm->getItemByName(l.attachment);
-			EXPECT_EQ(weapon->canBeAttached(cm->getGamePolicy(), attachment), weapon->*l.flag)
+			// a family with weapon types (UNDER_GLAUNCHER: assault rifles) adds its weapons
+			WeaponAttachmentFamilyModel const* const family = attachment->getAttachmentFamily();
+			bool const byFamily = weapon->attachmentsAllow.count(family->name) != 0 ||
+				(weapon->attachmentsDeny.count(family->name) == 0 && family->fitsWeapon(*weapon));
+			EXPECT_EQ(weapon->canBeAttached(cm->getGamePolicy(), attachment), weapon->*l.flag || byFamily)
 				<< weapon->getInternalName().c_str() << " / " << l.attachment;
 			++checked;
 		}

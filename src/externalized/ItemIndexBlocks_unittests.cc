@@ -44,45 +44,49 @@ TEST(ItemIndexBlocks, reserveIsRejected)
 {
 	EXPECT_FALSE(Allowed(VANILLA_MAXITEMS, ItemDataFile::WEAPONS, IC_GUN));
 	EXPECT_FALSE(Allowed(999, ItemDataFile::ITEMS));
+	EXPECT_FALSE(Allowed(1000, ItemDataFile::WEAPONS, IC_GUN)); // docs/item-index-blocks-shift-plan.md
 }
 
 TEST(ItemIndexBlocks, everyFileHasItsBlock)
 {
-	EXPECT_TRUE(Allowed(1000, ItemDataFile::WEAPONS, IC_GUN));
-	EXPECT_TRUE(Allowed(2999, ItemDataFile::WEAPONS, IC_GUN));
-	EXPECT_FALSE(Allowed(3000, ItemDataFile::WEAPONS, IC_GUN));
+	EXPECT_TRUE(Allowed(1001, ItemDataFile::WEAPONS, IC_GUN));
+	EXPECT_TRUE(Allowed(3000, ItemDataFile::WEAPONS, IC_GUN));
+	EXPECT_FALSE(Allowed(3001, ItemDataFile::WEAPONS, IC_GUN));
 
-	EXPECT_TRUE(Allowed(3000, ItemDataFile::MAGAZINES, IC_AMMO));
-	EXPECT_TRUE(Allowed(3999, ItemDataFile::MAGAZINES, IC_AMMO));
-	EXPECT_FALSE(Allowed(2999, ItemDataFile::MAGAZINES, IC_AMMO));
+	EXPECT_TRUE(Allowed(3001, ItemDataFile::MAGAZINES, IC_AMMO));
+	EXPECT_TRUE(Allowed(4000, ItemDataFile::MAGAZINES, IC_AMMO));
+	EXPECT_FALSE(Allowed(3000, ItemDataFile::MAGAZINES, IC_AMMO));
 
-	EXPECT_TRUE(Allowed(4000, ItemDataFile::EXPLOSIVES, IC_GRENADE));
-	EXPECT_FALSE(Allowed(5000, ItemDataFile::EXPLOSIVES, IC_GRENADE));
+	EXPECT_TRUE(Allowed(4001, ItemDataFile::EXPLOSIVES, IC_GRENADE));
+	EXPECT_TRUE(Allowed(5000, ItemDataFile::EXPLOSIVES, IC_GRENADE));
+	EXPECT_FALSE(Allowed(4000, ItemDataFile::EXPLOSIVES, IC_GRENADE));
+	EXPECT_FALSE(Allowed(5001, ItemDataFile::EXPLOSIVES, IC_GRENADE));
 
-	EXPECT_TRUE(Allowed(5000, ItemDataFile::ARMOURS, IC_ARMOUR));
-	EXPECT_TRUE(Allowed(5999, ItemDataFile::ARMOURS, IC_ARMOUR));
-	EXPECT_FALSE(Allowed(6000, ItemDataFile::ARMOURS, IC_ARMOUR));
+	EXPECT_TRUE(Allowed(5001, ItemDataFile::ARMOURS, IC_ARMOUR));
+	EXPECT_TRUE(Allowed(6000, ItemDataFile::ARMOURS, IC_ARMOUR));
+	EXPECT_FALSE(Allowed(6001, ItemDataFile::ARMOURS, IC_ARMOUR));
 }
 
 TEST(ItemIndexBlocks, itemsJsonSplitsByKind)
 {
-	EXPECT_TRUE(Allowed(6000, ItemDataFile::ITEMS));
-	EXPECT_TRUE(Allowed(6999, ItemDataFile::ITEMS, IC_KIT));
-	EXPECT_FALSE(Allowed(7000, ItemDataFile::ITEMS));
+	EXPECT_TRUE(Allowed(6001, ItemDataFile::ITEMS));
+	EXPECT_TRUE(Allowed(7000, ItemDataFile::ITEMS, IC_KIT));
+	EXPECT_FALSE(Allowed(7001, ItemDataFile::ITEMS));
 
-	EXPECT_TRUE(Allowed(7000, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
-	EXPECT_TRUE(Allowed(7999, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
-	EXPECT_FALSE(Allowed(6000, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
+	EXPECT_TRUE(Allowed(7001, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
+	EXPECT_TRUE(Allowed(8000, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
+	EXPECT_FALSE(Allowed(7000, ItemDataFile::ITEMS, IC_MISC, ITEM_ATTACHMENT));
 
-	EXPECT_TRUE(Allowed(8000, ItemDataFile::ITEMS, IC_KEY));
-	EXPECT_TRUE(Allowed(8999, ItemDataFile::ITEMS, IC_KEY));
-	EXPECT_FALSE(Allowed(7999, ItemDataFile::ITEMS, IC_KEY));
-	EXPECT_FALSE(Allowed(8000, ItemDataFile::ITEMS));
+	EXPECT_TRUE(Allowed(8001, ItemDataFile::ITEMS, IC_KEY));
+	EXPECT_TRUE(Allowed(9000, ItemDataFile::ITEMS, IC_KEY));
+	EXPECT_FALSE(Allowed(8000, ItemDataFile::ITEMS, IC_KEY));
+	EXPECT_FALSE(Allowed(8001, ItemDataFile::ITEMS));
 }
 
 TEST(ItemIndexBlocks, aboveTheLimitIsRejected)
 {
 	EXPECT_FALSE(Allowed(MAXITEMS, ItemDataFile::ITEMS, IC_KEY));
+	EXPECT_EQ(MAXITEMS, 9001); // the highest index is 9000
 	EXPECT_FALSE(Allowed(UINT16_MAX, ItemDataFile::WEAPONS, IC_GUN));
 }
 
@@ -91,7 +95,7 @@ TEST(ItemIndexBlocks, errorNamesFileItemAndRange)
 	ST::string const err = CheckItemIndexBlock(*MakeItem(3500, IC_GUN), ItemDataFile::WEAPONS);
 	EXPECT_NE(err.find("weapons.json"), -1);
 	EXPECT_NE(err.find("TEST_ITEM"), -1);
-	EXPECT_NE(err.find("1000-2999"), -1);
+	EXPECT_NE(err.find("1001-3000"), -1);
 }
 
 using ItemIndexLoading = DefaultContentManagerUT::BaseTest;

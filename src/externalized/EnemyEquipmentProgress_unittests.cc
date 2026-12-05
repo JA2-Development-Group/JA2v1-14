@@ -18,7 +18,7 @@ using EnemyEquipmentProgress = DefaultContentManagerUT::BaseTest;
 std::unique_ptr<ItemModel> MakeItem(uint32_t const itemClass, int const enemyUseUnlockAtProgress)
 {
 	auto item = std::make_unique<ItemModel>(
-		7000, ST::string("TEST_ITEM"), ST::string(), ST::string(), ST::string(),
+		7001, ST::string("TEST_ITEM"), ST::string(), ST::string(), ST::string(),
 		itemClass, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
@@ -96,10 +96,10 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 	// copied from enemyDropUnlockAtProgress (rounded to 5); ROCKET_RIFLE has no drop limit, so its table row
 	struct { char const* name; int progress; } const expected[] =
 	{
-		{ "GLOCK_17", 5 }, { "SW38", 0 }, { "FNFAL", 75 }, { "ROCKET_RIFLE", 100 },
+		{ "GLOCK_17", 5 }, { "SW38", 0 }, { "FNFAL", 75 }, { "ROCKET_RIFLE", 80 },
 		{ "COMBAT_KNIFE", 5 }, { "BRASS_KNUCKLES", 0 },
 		{ "FLAK_JACKET", 20 }, { "SPECTRA_HELMET", 70 },
-		{ "HAND_GRENADE", 70 }, { "BREAK_LIGHT", 30 }, { "MORTAR_SHELL", 90 }, { "TNT", 60 },
+		{ "HAND_GRENADE", 60 }, { "BREAK_LIGHT", 30 }, { "MORTAR_SHELL", 90 }, { "TNT", 40 },
 		{ "FIRSTAIDKIT", 10 }, { "LASERSCOPE", 80 }, { "CANTEEN", 10 },
 	};
 	for (auto const& e : expected)
@@ -109,8 +109,9 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 		ASSERT_TRUE(item->hasEnemyUseUnlock()) << e.name;
 		EXPECT_EQ(item->getEnemyUseUnlockAtProgress(), e.progress) << e.name;
 	}
-	// never given to enemies: treated armour, toolkits, detonators, quest guns
-	for (char const* const name : { "FLAK_JACKET_18", "TOOLKIT", "DETONATOR", "ROCKET_LAUNCHER", "TANK_CANNON" })
+	// never given to enemies: treated armour, toolkits, detonators, quest guns (the LAW has
+	// a tier since docs/explosives-plan.md stage 8: the rocket launchers come by tiers)
+	for (char const* const name : { "FLAK_JACKET_18", "TOOLKIT", "DETONATOR", "TANK_CANNON" })
 	{
 		ItemModel const* const item = cm->getItemByName(name);
 		ASSERT_NE(item, nullptr) << name;

@@ -449,7 +449,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 			}
 
 			// ATE: Here to make cursor go back to move after LAW shot...
-			if (fFromUI && usHandItem == ROCKET_LAUNCHER)
+			if (fFromUI && IsRocketLauncher(usHandItem))
 			{
 				guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 			}
@@ -767,7 +767,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		}
 		else
 		{
-			EVENT_SoldierBeginTakeBlood(s, usGridNo, ubDirection);
+			// the can, not the blood of the block above (docs/tin-can-alarm-plan.md T1)
+			EVENT_SoldierBeginAttachCan(s, usGridNo, ubDirection);
 		}
 
 		SetUIBusy(s);
@@ -902,7 +903,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		const INT16 sAPCost       = MinAPsToAttack(s, sTargetGridNo, TRUE);
 
 		// Check if these is room to place mortar!
-		if (usHandItem == MORTAR)
+		if (IsMortar(usHandItem))
 		{
 			const UINT8 ubDirection  = (UINT8)GetDirectionFromGridNo(sTargetGridNo, s);
 			const GridNo sCheckGridNo = NewGridNo(s->sGridNo, DirectionInc(ubDirection));

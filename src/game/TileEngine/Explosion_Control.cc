@@ -29,6 +29,10 @@
 #include "Map_Information.h"
 #include "Morale.h"
 #include "OppList.h"
+#include "Soldier_Functions.h"
+#include "Dialogue_Control.h"
+
+#include <algorithm>
 #include "Overhead.h"
 #include "PathAI.h"
 #include "Pits.h"
@@ -59,6 +63,8 @@
 #include "WorldDef.h"
 #include "WorldMan.h"
 #include "World_Items.h"
+#include "Message.h"
+#include "Text.h"
 
 
 #define BOMB_QUEUE_DELAY (1000 + Random( 500 ) )
@@ -802,6 +808,18 @@ BOOLEAN DishOutGasDamage(SOLDIERTYPE* const pSoldier, const SmokeEffectModel* sm
 		}
 	}
 
+	// docs/explosives-plan.md E7: the blinding and sleep gases; a working gas mask
+	// keeps them out, a leaking one doesn't
+	bool const fMaskProtects = bPosOfMask != NO_SLOT && !smokeEffect->getIgnoresGasMask() &&
+		pSoldier->inv[ bPosOfMask ].bStatus[0] >= GASMASK_MIN_STATUS;
+	UINT8 const ubBlindTurns = fMaskProtects ? 0 : smokeEffect->getBlindTurns();
+	UINT8 const ubSleepTurns = fMaskProtects ? 0 : smokeEffect->getSleepTurns();
+	if ( ubSleepTurns > 0 )
+	{
+		// all breath at once, like a sleep dart
+		sBreathAmt = std::max<INT16>(sBreathAmt, pSoldier->bBreathMax * 100);
+	}
+
 	if ( bPosOfMask != NO_SLOT && !smokeEffect->getIgnoresGasMask()  )
 	{
 		if ( pSoldier->inv[ bPosOfMask ].bStatus[0] < GASMASK_MIN_STATUS )
@@ -850,24 +868,41 @@ BOOLEAN DishOutGasDamage(SOLDIERTYPE* const pSoldier, const SmokeEffectModel* sm
 
 	}
 
-	if ( sWoundAmt != 0 || sBreathAmt != 0 )
+	if ( sWoundAmt != 0 || sBreathAmt != 0 || ubBlindTurns != 0 || ubSleepTurns != 0 )
 	{
-		switch( smokeEffect->getID() )
+		pSoldier->fHitByGasFlags |= HitByGasFlag(smokeEffect->getID());
+
+		if ( ubBlindTurns > 0 )
 		{
-			case SmokeEffectID::CREATUREGAS:
-				pSoldier->fHitByGasFlags |= HIT_BY_CREATUREGAS;
-				break;
-			case SmokeEffectID::TEARGAS:
-				pSoldier->fHitByGasFlags |= HIT_BY_TEARGAS;
-				break;
-			case SmokeEffectID::MUSTARDGAS:
-				pSoldier->fHitByGasFlags |= HIT_BY_MUSTARDGAS;
-				break;
-			default:
-				break;
+			// blinded: at least this many turns, each exposure starts them again
+			if ( pSoldier->bBlindedCounter == 0 )
+			{
+				if (pSoldier->uiStatusFlags & SOLDIER_PC)
+				{
+					TacticalCharacterDialogue( pSoldier, QUOTE_BLINDED );
+				}
+				DecayIndividualOpplist( pSoldier );
+			}
+			pSoldier->bBlindedCounter = std::max<INT8>(pSoldier->bBlindedCounter, ubBlindTurns);
+			fInterfacePanelDirty = DIRTYLEVEL2;
 		}
+
+		if ( ubSleepTurns > 0 )
+		{
+			// unconscious: the sleep dart's counter keeps a collapsed soldier
+			// down without AP until it runs out (BeginSoldierGetup())
+			pSoldier->bSleepDrugCounter = std::max<INT8>(pSoldier->bSleepDrugCounter, ubSleepTurns);
+		}
+
 		// a gas effect, take damage directly...
-		SoldierTakeDamage(pSoldier, sWoundAmt, sBreathAmt, TAKE_DAMAGE_GAS, NULL);
+		if ( sWoundAmt != 0 || sBreathAmt != 0 )
+		{
+			SoldierTakeDamage(pSoldier, sWoundAmt, sBreathAmt, TAKE_DAMAGE_GAS, NULL);
+		}
+		if ( ubSleepTurns > 0 && pSoldier->bLife >= OKLIFE && !pSoldier->bCollapsed )
+		{
+			SoldierCollapse( pSoldier );
+		}
 		// (not the tank: a sound for a vehicle comes from someone aboard, who breathes
 		// no gas in there)
 		if ( pSoldier->bLife >= CONSCIOUSNESS && !IsPlayerTank( *pSoldier ) )
@@ -2000,14 +2035,40 @@ void HandleExplosionQueue()
 			}
 			auto causesExplosion = explosive->getBlastEffect() || explosive->getStunEffect() || explosive->getSmokeEffect();
 			if (!causesExplosion) {
+				// a trip flare or klaxon (docs/trip-flare-klaxon-plan.md): the player's one
+				// is the player's alarm, one of the map the enemy's
 				auto lightEffect = explosive->getLightEffect();
 				auto noise = explosive->getNoise();
+				bool const players = PlantedBySoldier(o);
 				if (noise) {
 					PlayLocationJA2Sample(gridno, KLAXON_ALARM, MIDVOLUME, 5);
-					CallAvailableEnemiesTo(gridno);
+					if (players)
+					{
+						// a real noise (D1): who hears it, mercs and enemies, locates it (D3)
+						MakeNoise(NULL, gridno, level, noise, NOISE_UNKNOWN);
+					}
+					else
+					{
+						CallAvailableEnemiesTo(gridno);
+					}
 				}
 				if (lightEffect) {
 					NewLightEffect(gridno, lightEffect->radius, lightEffect->duration);
+				}
+				if (players)
+				{
+					// D4: a line in the message log
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pTripItemSetOff, item->getName()));
+				}
+				// the flare burns out, the player's klaxon is used up (D2); the map's klaxon stays
+				if (lightEffect || players) {
+					// no blue flag and no "mine here" left behind (F2, F3)
+					UINT16& flags = gpWorldLevelData[gridno].uiFlags;
+					if (flags & MAPELEMENT_PLAYER_MINE_PRESENT)
+					{
+						RemoveBlueFlag(gridno, level);
+					}
+					flags &= ~MAPELEMENT_ENEMY_MINE_PRESENT;
 					RemoveItemFromPool(wi);
 				}
 			} else {
@@ -2187,6 +2248,12 @@ void SetOffPanicBombs(SOLDIERTYPE* const s, const INT8 bPanicTrigger)
 		// find a new "closest one"
 		MakeClosestEnemyChosenOne();
 	}
+}
+
+
+bool PlantedBySoldier(OBJECTTYPE const& o)
+{
+	return o.ubBombOwner > 1;
 }
 
 

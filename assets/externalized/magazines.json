@@ -1178,11 +1178,11 @@
         },
         "ubWeight": 10,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 90,
-        "shopStockUnlockAtProgress": 90,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1207,11 +1207,11 @@
         },
         "ubWeight": 10,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 90,
-        "shopStockUnlockAtProgress": 90,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1236,11 +1236,11 @@
         },
         "ubWeight": 10,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 500,
-        "enemyDropUnlockAtProgress": 90,
-        "shopStockUnlockAtProgress": 90,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bMetal": true,
         "bSinks": true,
         "tileGraphic": {
@@ -1282,7 +1282,7 @@
         "internalName": "CLIPFLAME",
         "calibre": "AMMOFLAME",
         "capacity": 5,
-        "ammoType": "AMMO_BUCKSHOT",
+        "ammoType": "AMMO_FLAME",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",
@@ -1292,16 +1292,15 @@
                 "path": "bigitems/gun49.sti"
             }
         },
-        "ubWeight": 8,
+        "ubWeight": 26,
         "ubPerPocket": 100,
-        "ubBigPerPocket": 8,
-        "ubSmallPerPocket": 4,
-        "usPrice": 0,
-        "enemyDropUnlockAtProgress": 0,
-        "shopStockUnlockAtProgress": 0,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 750,
+        "enemyDropUnlockAtProgress": 80,
+        "shopStockUnlockAtProgress": 80,
         "bMetal": true,
         "bSinks": true,
-        "bNotBuyable": true,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 50
@@ -4168,6 +4167,9 @@
         }
     }
 	
+	
+	
+
 	
 	
 	

@@ -2241,7 +2241,9 @@ static void UIHandleMercAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTargetSoldie
 	ItemHandleResult iHandleReturn;
 	if (pSoldier->bWeaponMode == WM_ATTACHED)
 	{
-		iHandleReturn = HandleItem( pSoldier, sTargetGridNo, bTargetLevel, UNDER_GLAUNCHER, TRUE );
+		// the gun's own underbarrel launcher (docs/explosives-plan.md E1)
+		UINT16 const launcher = UnderbarrelLauncherOf(pSoldier->inv[HANDPOS]);
+		iHandleReturn = HandleItem( pSoldier, sTargetGridNo, bTargetLevel, launcher != NOTHING ? launcher : UINT16(UNDER_GLAUNCHER), TRUE );
 	}
 	else
 	{

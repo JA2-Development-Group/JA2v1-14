@@ -327,12 +327,12 @@ static void GiveTestSamCounterattackKit(SOLDIERTYPE& s)
 	if (g_test_sam_laws_given < 4)
 	{
 		++g_test_sam_laws_given;
-		GiveEnemyOnlyHeavyWeapon(s, ROCKET_LAUNCHER);
+		GiveEnemyOnlyHeavyWeapon(s, PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, GameProgressPercentage(), true));
 	}
 	else if (g_test_sam_mortars_given < 3)
 	{
 		++g_test_sam_mortars_given;
-		GiveEnemyOnlyHeavyWeapon(s, MORTAR);
+		GiveEnemyOnlyHeavyWeapon(s, PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, GameProgressPercentage(), true));
 	}
 }
 #endif
