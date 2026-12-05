@@ -2233,6 +2233,16 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 		return( fStopped );
 	}
 
+	// a rocket explodes as its own warhead (docs/explosives-plan.md E4, E5)
+	if (IsRocketLauncher(pBullet->usWeapon) && pBullet->usExplosive != NOTHING)
+	{
+		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
+		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, pBullet->usExplosive, tgt.bLevel);
+		SLOGD("Freeing up attacker - end of LAW fire");
+		FreeUpAttacker(pFirer);
+		return( fStopped );
+	}
+
 	// handle hit!
 	WeaponHit(&tgt, pBullet->usWeapon, iDamage, breath_loss, hit_direction, tgt.dXPos, tgt.dYPos, 20, sRange, pFirer, ubSpecial, ubHitLocation);
 	return( fStopped );
@@ -3344,7 +3354,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	{
 		usBulletFlags |= BULLET_FLAG_KNIFE;
 	}
-	else if (usHandItem == ROCKET_LAUNCHER)
+	else if (IsRocketLauncher(usHandItem))
 	{
 		usBulletFlags |= BULLET_FLAG_MISSILE;
 	}
@@ -3399,6 +3409,13 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 		pBullet->sHitBy	= sHitBy;
 		pBullet->usWeapon   = usHandItem;
 		pBullet->ubAmmoType = pFirer->inv[pFirer->ubAttackingHand].ubGunAmmoType;
+		// the rocket's explosive: the warhead still in the launcher (docs/explosives-plan.md E4, E5)
+		pBullet->usExplosive = NOTHING;
+		if (IsRocketLauncher(usHandItem))
+		{
+			UINT16 const usRocket = RocketExplosive(pFirer->inv[pFirer->ubAttackingHand]);
+			pBullet->usExplosive = usRocket != NOTHING ? usRocket : DefaultRocketExplosive(usHandItem);
+		}
 
 		if (dStartZ < WALL_HEIGHT_UNITS)
 		{

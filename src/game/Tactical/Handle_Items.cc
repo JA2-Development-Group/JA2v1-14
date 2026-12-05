@@ -449,7 +449,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 			}
 
 			// ATE: Here to make cursor go back to move after LAW shot...
-			if (fFromUI && usHandItem == ROCKET_LAUNCHER)
+			if (fFromUI && IsRocketLauncher(usHandItem))
 			{
 				guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 			}

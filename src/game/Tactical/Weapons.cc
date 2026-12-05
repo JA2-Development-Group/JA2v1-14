@@ -1198,14 +1198,16 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 	}
 
-	if ( usItemNum == ROCKET_LAUNCHER)
+	if ( IsRocketLauncher( usItemNum ) )
 	{
 		if ( WillExplosiveWeaponFail( pSoldier, &( pSoldier->inv[ HANDPOS ] ) ) )
 		{
-			CreateItem( DISCARDED_LAW, pSoldier->inv[ HANDPOS ].bStatus[ 0 ], &(pSoldier->inv[ HANDPOS ] ) );
+			// the rocket explodes in the launcher (docs/explosives-plan.md E4, E5)
+			UINT16 const usRocket = RocketExplosive( pSoldier->inv[ HANDPOS ] );
+			DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 			DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
-			IgniteExplosion(pSoldier, 0, pSoldier->sGridNo, C1, pSoldier->bLevel);
+			IgniteExplosion(pSoldier, 0, pSoldier->sGridNo, usRocket != NOTHING ? usRocket : DefaultRocketExplosive( usItemNum ), pSoldier->bLevel);
 
 			// Reduce again for attack end 'cause it has been incremented for a normal attack
 			//
@@ -1244,9 +1246,10 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 	}
-	else if ( usItemNum == ROCKET_LAUNCHER)
+	else if ( IsRocketLauncher( usItemNum ) )
 	{
-		CreateItem( DISCARDED_LAW, pSoldier->inv[ HANDPOS ].bStatus[ 0 ], &(pSoldier->inv[ HANDPOS ] ) );
+		// the warhead is gone, a single-use launcher is thrown away (docs/explosives-plan.md E4, E5)
+		DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
 		// Direction to center of explosion
@@ -1912,8 +1915,9 @@ void WeaponHit(SOLDIERTYPE* const pTargetSoldier, const UINT16 usWeaponIndex, co
 
 	if ( EXPLOSIVE_GUN( usWeaponIndex ) )
 	{
-		// Reduce attacker count!
-		const UINT16 item = (usWeaponIndex == ROCKET_LAUNCHER ? C1 : TANK_SHELL);
+		// Reduce attacker count! (a rocket's bullet explodes in LOS.cc with its own
+		// warhead; this is the event path, docs/explosives-plan.md E5)
+		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : TANK_SHELL);
 		IgniteExplosionXY(attacker, sXPos, sYPos, 0, GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, pTargetSoldier->bLevel);
 
 		SLOGD("Freeing up attacker - end of LAW fire");
@@ -1974,15 +1978,17 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 
 	if (fStopped)
 	{
-		if ( usWeaponIndex == ROCKET_LAUNCHER )
+		if ( IsRocketLauncher( usWeaponIndex ) )
 		{
+			// the rocket's own explosive (docs/explosives-plan.md E4, E5)
+			UINT16 const usRocket = pBullet->usExplosive != NOTHING ? pBullet->usExplosive : DefaultRocketExplosive(usWeaponIndex);
 			RemoveBullet(pBullet);
 
 			// Reduce attacker count!
 			SLOGD("Freeing up attacker - end of LAW fire");
 			FreeUpAttacker(attacker);
 
-			IgniteExplosion(attacker, 0, sGridNo, C1, sZPos >= WALL_HEIGHT);
+			IgniteExplosion(attacker, 0, sGridNo, usRocket, sZPos >= WALL_HEIGHT);
 			//FreeUpAttacker(attacker);
 
 			return;
@@ -2379,7 +2385,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );
 
-	if (usInHand == ROCKET_LAUNCHER)
+	if (IsRocketLauncher(usInHand))
 	{
 		// use the same calculation as for mechanical thrown weapons
 		iMarksmanship = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;

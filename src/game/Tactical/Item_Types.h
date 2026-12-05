@@ -266,7 +266,9 @@ static_assert(sizeof(OBJECTTYPE) == 272 && (offsetof(OBJECTTYPE, usAttachItem) -
 
 // item flag combinations
 
-#define EXPLOSIVE_GUN( x )		( x == ROCKET_LAUNCHER || x == TANK_CANNON )
+// a rocket launcher: weapon type LAW (docs/explosives-plan.md E4, E5; Items.cc)
+bool IsRocketLauncher(UINT16 usItem);
+#define EXPLOSIVE_GUN( x )		( IsRocketLauncher( x ) || (x) == TANK_CANNON )
 
 // This limitation was lifted but the definition is still needed for
 // backwards compatibility.

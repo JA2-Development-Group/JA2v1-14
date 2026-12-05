@@ -62,6 +62,9 @@ struct BULLET
 	// the firer may already hold another item when the bullet hits
 	UINT16  usWeapon;
 	UINT8   ubAmmoType;
+	// a rocket's explosive, the warhead loaded at the moment of firing
+	// (docs/explosives-plan.md E4, E5); NOTHING for other bullets
+	UINT16  usExplosive;
 };
 
 extern UINT32 guiNumBullets;

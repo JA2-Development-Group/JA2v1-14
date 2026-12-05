@@ -17,6 +17,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "MagazineModel.h"
+#include "ExplosiveModel.h"
 #include "WeaponModels.h"
 #include "policy/GamePolicy.h"
 #include "Logger.h"
@@ -1175,7 +1176,11 @@ static void ChooseBombsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bBo
 	std::vector<UINT16> candidates;
 	for (auto pItem : GCM->getItems())
 	{
-		if (pItem->getItemClass() == IC_BOMB) candidates.push_back(pItem->getItemIndex());
+		// not the launchers' ammunition (mortar shells, rocket warheads)
+		if (pItem->getItemClass() == IC_BOMB && !(pItem->asExplosive() && pItem->asExplosive()->isLaunchable()))
+		{
+			candidates.push_back(pItem->getItemIndex());
+		}
 	}
 	UINT16 const usItem = PickEnemyItemByProgress(candidates, CategoryProgress(iProgress, bBombClass, bProgressClass));
 	if (usItem == NOTHING) return;

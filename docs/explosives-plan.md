@@ -218,6 +218,29 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   drum launchers before stage 8.
 - Tests: `WeaponsTest.LauncherDrums`. 336 of 336 pass.
 
+## Stage 4 - done 2026-12-05
+
+- A rocket launcher is any weapon of type `LAW` (`IsRocketLauncher()`, the ~40 checks of
+  the id `ROCKET_LAUNCHER` and `EXPLOSIVE_GUN` use it: animations, AP, chance to hit,
+  interface, shops, AI).
+- Single use (E5-A): new `weapons.json` fields `"impactExplosive"` (the rocket explodes
+  as it, default `C1`) and `"discardedItem"` (what the launcher becomes after the shot;
+  `ROCKET_LAUNCHER` without it: `DISCARDED_LAW`). Data: LAW `ROCKET_LAUNCHER_EXP` +
+  `DISCARDED_LAW`, Javelin `JAVELIN_EXP` + `DISCARDED_JAVELIN`. Also the misfire
+  explosion. `ResolveRocketItems()` checks the names when the game loads.
+- Reloadable (E4-A): a `LAW` with an explosive `"calibre"`: new
+  `explosive-calibres.json` entries `RPG7_WARHEAD` and `CARLGUSTAF_84MM`; RPG-7 and the
+  warhead `RPG7_WARHEAD`, Carl-Gustaf and `CARLGUSTAF_M3_WARHEAD` have them. A warhead
+  is loaded like a grenade into a launcher (dropped on it, the description box, the
+  reload key: one, the reload AP), the shot fires it, the launcher stays, empty. An
+  empty one says "out of ammo".
+- The rocket's bullet carries its explosive (`BULLET::usExplosive`, set when it is
+  fired), so the warhead that left the launcher explodes where it hits a soldier, a
+  structure or the ground.
+- Enemies don't get the rocket warheads and mortar shells as bombs any more (launcher
+  ammunition is no bomb).
+- Tests: `WeaponsTest.RocketLaunchers`. 337 of 337 pass.
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

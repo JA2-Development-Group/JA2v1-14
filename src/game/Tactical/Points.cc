@@ -1086,7 +1086,7 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UINT16(UNDER_GLAUNCHER) : s.inv[HANDPOS].usItem;
 	return target != s.sLastTarget &&
 		!TANK(&s) &&
-		item != ROCKET_LAUNCHER &&
+		!IsRocketLauncher(item) &&
 		!IsGrenadeLauncher(item) &&
 		!IsUnderbarrelLauncher(item) &&
 		!s.fRaisingWeaponForAttack &&
@@ -1109,7 +1109,7 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 	int	ap_cost = AP_MIN_AIM_ATTACK;
 
 	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE ||
-		item == ROCKET_LAUNCHER)
+		IsRocketLauncher(item))
 	{
 		// Do we need to stand up?
 		ap_cost += GetAPsToChangeStance(&s, ANIM_STAND);
@@ -1347,8 +1347,9 @@ BOOLEAN EnoughAmmo(SOLDIERTYPE* const s, BOOLEAN const fDisplay, INT8 const inv_
 
 	if (s->bWeaponMode == WM_ATTACHED) return TRUE;
 
-	// hack... they turn empty afterwards anyways
-	if (item_idx == ROCKET_LAUNCHER) return TRUE;
+	// hack... they turn empty afterwards anyways; a reloadable rocket launcher
+	// needs its warhead (docs/explosives-plan.md E4)
+	if (IsRocketLauncher(item_idx) && (!IsReloadableRocketLauncher(item_idx) || RocketLauncherLoaded(o))) return TRUE;
 
 	const ItemModel * item = GCM->getItem(item_idx);
 	if (item_idx == TANK_CANNON && IsPlayerTank(*s))
@@ -1363,7 +1364,8 @@ BOOLEAN EnoughAmmo(SOLDIERTYPE* const s, BOOLEAN const fDisplay, INT8 const inv_
 	}
 	else if (item->getItemClass() == IC_GUN)
 	{
-		if (o.ubGunShotsLeft != 0) return TRUE;
+		// (an empty rocket launcher has no shots)
+		if (!IsRocketLauncher(item_idx) && o.ubGunShotsLeft != 0) return TRUE;
 	}
 	else
 	{

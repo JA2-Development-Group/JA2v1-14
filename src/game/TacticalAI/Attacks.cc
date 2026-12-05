@@ -403,12 +403,13 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 		usGrenade = pSoldier->inv[bPayloadPocket].usItem;
 		ubSafetyMargin = GCM->getExplosive(usGrenade)->getSafetyMargin();
 	}
-	else if (usInHand == ROCKET_LAUNCHER)
+	else if (IsRocketLauncher(usInHand))
 	{
 		// put in hand
 		bPayloadPocket = HANDPOS;
-		// as C1
-		ubSafetyMargin = GCM->getExplosive(C1)->getBlastEffect()->radius;
+		// as its rocket's explosive (docs/explosives-plan.md E5)
+		ExplosiveModel const* const rocket = GCM->getExplosive(DefaultRocketExplosive(usInHand));
+		ubSafetyMargin = rocket->getBlastEffect() ? rocket->getBlastEffect()->radius : 0;
 	}
 	else
 	{
@@ -846,7 +847,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// this is try to minimize enemies wasting their (few) mortar shells or LAWs
 				// they won't use them on less than 2 targets as long as half life left
-				if ((IsMortar(usInHand) || usInHand == ROCKET_LAUNCHER) && (ubOppsInRange < 2) &&
+				if ((IsMortar(usInHand) || IsRocketLauncher(usInHand)) && (ubOppsInRange < 2) &&
 					(pSoldier->bLife > (pSoldier->bLifeMax / 2)) && !fHeavyMilitia)
 				{
 					continue;              // next gridno
@@ -1433,7 +1434,9 @@ static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIER
 	INT8  bSlot;
 
 	const ExplosiveModel* explosive = nullptr;
-	switch ( pSoldier->inv[ ubItemPos ].usItem )
+	// a rocket launcher: its rocket's explosive (docs/explosives-plan.md E5)
+	UINT16 const usRocket = RocketExplosive(pSoldier->inv[ubItemPos]);
+	switch ( usRocket != NOTHING ? UINT16(ROCKET_LAUNCHER) : pSoldier->inv[ ubItemPos ].usItem )
 	{
 		case GL_SMOKE_GRENADE:
 		case SMOKE_GRENADE:
@@ -1442,7 +1445,7 @@ static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIER
 			// too high
 			return( 5 );
 		case ROCKET_LAUNCHER:
-			explosive = GCM->getExplosive(C1);
+			explosive = GCM->getExplosive(usRocket);
 			break;
 		default:
 			explosive = GCM->getExplosive(pSoldier->inv[ubItemPos].usItem);

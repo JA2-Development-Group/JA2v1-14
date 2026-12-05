@@ -882,7 +882,7 @@ static void CheckForFreeupFromHit(SOLDIERTYPE* pSoldier, UINT32 uiOldAnimFlags, 
 static bool IsRifle(UINT16 const item_id)
 {
 	return item_id != NOTHING &&
-		item_id != ROCKET_LAUNCHER &&
+		!IsRocketLauncher(item_id) &&
 		GCM->getItem(item_id)->getItemClass() == IC_GUN &&
 		GCM->getItem(item_id)->isTwoHanded();
 }
@@ -2237,7 +2237,7 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 				}
 
 				// Check if our weapon has no intermediate anim...
-				if (item->isLauncher() || item->getItemIndex() == ROCKET_LAUNCHER) {
+				if (item->isLauncher() || IsRocketLauncher(item->getItemIndex())) {
 					fDoFireRightAway = TRUE;
 				}
 
@@ -2315,7 +2315,7 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	}
 
 	// Check for rocket laucncher....
-	if ( pSoldier->inv[ HANDPOS ].usItem == ROCKET_LAUNCHER )
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
 		return( SHOOT_ROCKET );
 	}
@@ -2569,7 +2569,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->inv[ HANDPOS ].usItem == ROCKET_LAUNCHER )
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
 		return( INVALID_ANIMATION );
 	}

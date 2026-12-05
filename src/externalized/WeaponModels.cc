@@ -582,6 +582,10 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
 		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
 		ST::string Sound       = obj.getOptionalString("sound");
+		// a reloadable rocket launcher fires the warheads of its explosive calibre
+		// (docs/explosives-plan.md E4)
+		ExplosiveCalibreModel const* const explosiveCalibre = obj.has("calibre") ?
+			readExplosiveCalibreWithFallbacks(internalName, obj, explosiveCalibres, {}) : nullptr;
 		wep = new LAW(itemIndex, std::move(internalName),
 				BulletSpeed,
 				ReadyTime,
@@ -591,6 +595,9 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 				AttackVolume,
 				HitVolume,
 				std::move(Sound));
+		wep->explosiveCalibre    = explosiveCalibre;
+		wep->impactExplosiveName = obj.getOptionalString("impactExplosive");
+		wep->discardedItemName   = obj.getOptionalString("discardedItem");
 	}
 	else if (internalType == "CANNON")
 	{
@@ -1505,6 +1512,9 @@ JsonValue LAW::serialize() const
 	obj.set("ubAttackVolume",       ubAttackVolume);
 	obj.set("ubHitVolume",          ubHitVolume);
 	obj.set("sound",                sound);
+	if (explosiveCalibre) obj.set("calibre", explosiveCalibre->getName());
+	if (!impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
+	if (!discardedItemName.empty()) obj.set("discardedItem", discardedItemName);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
@@ -1684,5 +1694,62 @@ void ResolveBloodyItems(std::vector<const ItemModel*> const& items)
 		}
 		clean->bloodyItem = bloody;
 		bloody->cleanItem = clean;
+	}
+}
+
+
+void ResolveRocketItems(std::vector<const ItemModel*> const& items)
+{
+	std::map<ST::string, ItemModel const*> byName;
+	for (ItemModel const* const item : items)
+	{
+		if (item) byName[item->getInternalName()] = item;
+	}
+	auto const find = [&byName](ST::string const& launcher, char const* const field, ST::string const& name)
+	{
+		auto const it = byName.find(name);
+		if (it == byName.end())
+		{
+			throw DataError(ST::format("weapons.json: '{}' names the unknown {} '{}'", launcher, field, name));
+		}
+		return it->second;
+	};
+	for (ItemModel const* const item : items)
+	{
+		WeaponModel const* const w = item ? item->asWeapon() : nullptr;
+		if (w == nullptr) continue;
+		// the items are const after loading; the link is part of loading them
+		WeaponModel* const mw = const_cast<WeaponModel*>(w);
+		mw->impactExplosive = nullptr;
+		mw->discardedItem   = nullptr;
+		if (w->internalType != "LAW")
+		{
+			if (!w->impactExplosiveName.empty() || !w->discardedItemName.empty())
+			{
+				throw DataError(ST::format("weapons.json: '{}' has impactExplosive / discardedItem but is not a LAW", w->getInternalName()));
+			}
+			continue;
+		}
+		ST::string const& name = w->getInternalName();
+		if (w->explosiveCalibre)
+		{
+			if (!w->impactExplosiveName.empty() || !w->discardedItemName.empty())
+			{
+				throw DataError(ST::format("weapons.json: the reloadable '{}' (calibre) can't have impactExplosive or discardedItem: its warhead explodes and it stays", name));
+			}
+			continue;
+		}
+		if (!w->impactExplosiveName.empty())
+		{
+			ItemModel const* const explosive = find(name, "impactExplosive", w->impactExplosiveName);
+			if (!explosive->asExplosive())
+			{
+				throw DataError(ST::format("weapons.json: the impactExplosive '{}' of '{}' is not an explosive", w->impactExplosiveName, name));
+			}
+			mw->impactExplosive = explosive;
+		}
+		ST::string const discarded = !w->discardedItemName.empty() ? w->discardedItemName :
+			name == "ROCKET_LAUNCHER" ? ST::string("DISCARDED_LAW") : ST::string();
+		if (!discarded.empty()) mw->discardedItem = find(name, "discardedItem", discarded);
 	}
 }

@@ -10,5 +10,11 @@
     },
     {
         "internalName": "TANK_SHELL_ENEMY"
+    },
+    {
+        "internalName": "RPG7_WARHEAD"
+    },
+    {
+        "internalName": "CARLGUSTAF_84MM"
     }
 ]

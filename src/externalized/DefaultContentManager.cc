@@ -1235,6 +1235,9 @@ bool DefaultContentManager::loadGameData(BinaryData const& binaryData)
 	// docs/throwing-items-plan.md, R1
 	ResolveBloodyItems(m_items);
 
+	// docs/explosives-plan.md E4, E5
+	ResolveRocketItems(m_items);
+
 	// docs/tilesets-json-and-item-tile-types-plan.md, stage 2 (T7)
 	CheckItemTileFiles(m_items, m_tilesets, [this](uint8_t const tileset, ST::string const& file)
 		{ return itemTileFileExists(tileset, file); });

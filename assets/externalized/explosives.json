@@ -1641,6 +1641,7 @@
         "itemIndex": 4010,
         "internalName": "RPG7_WARHEAD",
         "itemClass": "BOMB",
+        "calibre": "RPG7_WARHEAD",
         "animation": "BLAST_2",
         "cursor": "INVALID",
         "inventoryGraphics": {
@@ -1683,6 +1684,7 @@
         "itemIndex": 4011,
         "internalName": "CARLGUSTAF_M3_WARHEAD",
         "itemClass": "BOMB",
+        "calibre": "CARLGUSTAF_84MM",
         "animation": "BLAST_2",
         "cursor": "INVALID",
         "inventoryGraphics": {

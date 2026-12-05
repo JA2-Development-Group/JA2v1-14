@@ -2871,7 +2871,7 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 		{
 			if ((GCM->getItem(usItem)->getItemClass() == IC_GUN
 				|| GCM->getItem(usItem)->getItemClass() == IC_LAUNCHER) &&
-				usItem != ROCKET_LAUNCHER)
+				!IsRocketLauncher(usItem))
 			{
 				if ( (GCM->getItem(usItem)->isTwoHanded()) )
 				{
@@ -2896,7 +2896,7 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 		if ((!(GCM->getItem(usItem)->getItemClass() == IC_GUN) &&
 			!(GCM->getItem(usItem)->getItemClass() == IC_LAUNCHER)) ||
-			usItem == ROCKET_LAUNCHER)
+			IsRocketLauncher(usItem))
 		{
 			if ( usAnimState == STANDING )
 			{
@@ -2919,7 +2919,7 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 			// CHECK FOR HANDGUN
 			if ((GCM->getItem(usItem)->getItemClass() == IC_GUN
 				|| GCM->getItem(usItem)->getItemClass() == IC_LAUNCHER) &&
-				usItem != ROCKET_LAUNCHER)
+				!IsRocketLauncher(usItem))
 			{
 				if ( !(GCM->getItem(usItem)->isTwoHanded()) )
 				{

@@ -120,6 +120,14 @@ struct WeaponModel : ItemModel
 	/** The item that lands after a miss: the clean one of a bloody item, else the item
 	 * itself (R2, R6). */
 	const WeaponModel* itemAfterMiss() const { return cleanItem ? cleanItem : this; }
+	// rocket launchers (type LAW, docs/explosives-plan.md E4, E5): the explosion of the
+	// rocket of a single-use one ("impactExplosive", unset: C1) and the item it becomes
+	// after the shot ("discardedItem"); a reloadable one has an explosive calibre
+	// ("calibre") and its loaded warhead explodes. ResolveRocketItems() links them.
+	ST::string impactExplosiveName;
+	ST::string discardedItemName;
+	const ItemModel* impactExplosive = nullptr;
+	const ItemModel* discardedItem   = nullptr;
 
 	ST::string internalType;
 	UINT8    ubWeaponClass;    // handgun/shotgun/rifle/knife
@@ -479,4 +487,10 @@ void CheckWeaponReloadAPs(std::vector<const ItemModel*> const& items, std::map<S
  * item doesn't exist, isn't a THROWINGBLADE, is the item itself, is named by two items or
  * names a bloody item itself. */
 void ResolveBloodyItems(std::vector<const ItemModel*> const& items);
+
+/** Links the rocket launchers' "impactExplosive" and "discardedItem" (docs/explosives-plan.md
+ * E4, E5). Throws DataError when a named item doesn't exist, the impact item isn't an
+ * explosive, or a reloadable launcher (one with an explosive calibre) has either field.
+ * The old ROCKET_LAUNCHER without any of them becomes DISCARDED_LAW, as before. */
+void ResolveRocketItems(std::vector<const ItemModel*> const& items);
 

@@ -690,6 +690,68 @@ UINT16 LaunchablesInLauncher(OBJECTTYPE const& o)
 }
 
 
+bool IsRocketLauncher(UINT16 const usItem)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	WeaponModel const* const weapon = item ? item->asWeapon() : nullptr;
+	return weapon && weapon->internalType == "LAW";
+}
+
+
+bool IsReloadableRocketLauncher(UINT16 const usItem)
+{
+	return IsRocketLauncher(usItem) && GCM->getWeapon(usItem)->explosiveCalibre != nullptr;
+}
+
+
+bool RocketLauncherLoaded(OBJECTTYPE const& o)
+{
+	if (!IsRocketLauncher(o.usItem)) return false;
+	if (IsReloadableRocketLauncher(o.usItem)) return FindLaunchableAttachment(&o, o.usItem) != ITEM_NOT_FOUND;
+	return o.ubGunShotsLeft > 0;
+}
+
+
+UINT16 DefaultRocketExplosive(UINT16 const usItem)
+{
+	WeaponModel const* const w = IsRocketLauncher(usItem) ? GCM->getWeapon(usItem) : nullptr;
+	return w && w->impactExplosive ? w->impactExplosive->getItemIndex() : UINT16(C1);
+}
+
+
+UINT16 RocketExplosive(OBJECTTYPE const& o)
+{
+	if (!IsRocketLauncher(o.usItem)) return NOTHING;
+	if (IsReloadableRocketLauncher(o.usItem))
+	{
+		INT8 const pos = FindLaunchableAttachment(&o, o.usItem);
+		return pos == ITEM_NOT_FOUND ? UINT16(NOTHING) : o.usAttachItem[pos];
+	}
+	return DefaultRocketExplosive(o.usItem);
+}
+
+
+void DischargeRocketLauncher(OBJECTTYPE& o)
+{
+	if (!IsRocketLauncher(o.usItem)) return;
+	if (IsReloadableRocketLauncher(o.usItem))
+	{
+		INT8 const pos = FindLaunchableAttachment(&o, o.usItem);
+		if (pos != ITEM_NOT_FOUND) RemoveAttachment(&o, pos, nullptr);
+		return;
+	}
+	ItemModel const* const discarded = GCM->getWeapon(o.usItem)->discardedItem;
+	if (discarded)
+	{
+		CreateItem(discarded->getItemIndex(), o.bStatus[0], &o);
+	}
+	else
+	{
+		o.ubGunShotsLeft = 0;
+	}
+}
+
+
 // Grenades into a launcher's drum (docs/explosives-plan.md E3): as many as fit,
 // of the kind already in it; in combat each one costs the launcher's reload AP,
 // so only as many as the soldier's AP pay for.
@@ -1586,7 +1648,8 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 	INT8    bReloadType;
 	UINT16  usNewAmmoItem;
 
-	if (pGun->usItem == ROCKET_LAUNCHER) return( FALSE ); // IC_GUN but uses no ammo (LAW)
+	// IC_GUN but uses no ammo (LAW), a reloadable one takes a warhead
+	if (IsRocketLauncher(pGun->usItem) && !IsReloadableRocketLauncher(pGun->usItem)) return( FALSE );
 
 	if (pGun->ubNumberOfObjects > 1)
 	{
@@ -1610,7 +1673,8 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 
 	}
 
-	if ( GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER || pGun->usItem == TANK_CANNON )
+	if ( GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER || pGun->usItem == TANK_CANNON ||
+		IsReloadableRocketLauncher(pGun->usItem) )
 	{
 		if (!AttachObject(pSoldier, pGun, pAmmo))
 		{
@@ -2673,6 +2737,11 @@ static BOOLEAN PlaceObjectInSlot(SOLDIERTYPE* pSoldier, INT8 bPos, OBJECTTYPE* p
 							break;
 						}
 					}
+					// a warhead into a reloadable rocket launcher
+					if (IsReloadableRocketLauncher(pInSlot->usItem) && ValidLaunchable(pObj->usItem, pInSlot->usItem))
+					{
+						return( ReloadGun( pSoldier, pInSlot, pObj ) );
+					}
 					break;
 				case IC_LAUNCHER:
 				{
@@ -3279,9 +3348,10 @@ static void CreateGun(UINT16 usItem, INT8 bStatus, OBJECTTYPE* pObj)
 	}
 	else if ( EXPLOSIVE_GUN( usItem ) )
 	{
-		if ( usItem == ROCKET_LAUNCHER )
+		if ( IsRocketLauncher( usItem ) )
 		{
-			pObj->ubGunShotsLeft = 1;
+			// a single-use one has its rocket, a reloadable one gets a warhead
+			pObj->ubGunShotsLeft = IsReloadableRocketLauncher( usItem ) ? 0 : 1;
 		}
 		else
 		{

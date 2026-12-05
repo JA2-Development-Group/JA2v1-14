@@ -18,6 +18,9 @@
 #include "Weapons.h"
 #include "Exceptions.h"
 
+#include <tuple>
+#include <vector>
+
 
 TEST(WeaponsTest, EffectiveArmour)
 {
@@ -933,6 +936,97 @@ TEST(WeaponsTest, LauncherDrums)
 	EXPECT_TRUE(AttachObject(nullptr, &gl, &he));
 	EXPECT_EQ(LaunchablesInLauncher(gl), 1);
 	EXPECT_EQ(he.ubNumberOfObjects, 2);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, RocketLaunchers)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// rocket launchers by weapon type (docs/explosives-plan.md E4, E5)
+	for (char const* const law : { "ROCKET_LAUNCHER", "RPG7", "CARLGUSTAF_M3", "JAVELIN" })
+	{
+		EXPECT_TRUE(IsRocketLauncher(idx(law))) << law;
+		EXPECT_TRUE(EXPLOSIVE_GUN(idx(law))) << law;
+	}
+	for (char const* const other : { "GLAUNCHER", "AK74", "TANK_CANNON", "DISCARDED_LAW", "RPG7_WARHEAD" })
+	{
+		EXPECT_FALSE(IsRocketLauncher(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsRocketLauncher(NOTHING));
+	EXPECT_TRUE(IsReloadableRocketLauncher(idx("RPG7")));
+	EXPECT_TRUE(IsReloadableRocketLauncher(idx("CARLGUSTAF_M3")));
+	EXPECT_FALSE(IsReloadableRocketLauncher(idx("ROCKET_LAUNCHER")));
+	EXPECT_FALSE(IsReloadableRocketLauncher(idx("JAVELIN")));
+
+	// single use: one rocket of its own explosive, then the discarded item
+	for (auto const& [law, rocket, discarded] : {
+		std::tuple("ROCKET_LAUNCHER", "ROCKET_LAUNCHER_EXP", "DISCARDED_LAW"),
+		std::tuple("JAVELIN", "JAVELIN_EXP", "DISCARDED_JAVELIN") })
+	{
+		OBJECTTYPE o;
+		CreateItem(idx(law), 90, &o);
+		EXPECT_TRUE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), idx(rocket)) << law;
+		EXPECT_EQ(DefaultRocketExplosive(idx(law)), idx(rocket)) << law;
+		DischargeRocketLauncher(o);
+		EXPECT_EQ(o.usItem, idx(discarded)) << law;
+		EXPECT_EQ(o.bStatus[0], 90) << law;
+	}
+
+	// reloadable: the warhead of its own calibre, the launcher stays
+	for (auto const& [law, warhead, other] : {
+		std::tuple("RPG7", "RPG7_WARHEAD", "CARLGUSTAF_M3_WARHEAD"),
+		std::tuple("CARLGUSTAF_M3", "CARLGUSTAF_M3_WARHEAD", "RPG7_WARHEAD") })
+	{
+		auto s = SOLDIERTYPE{};
+		OBJECTTYPE& o = s.inv[HANDPOS];
+		CreateItem(idx(law), 100, &o);
+		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), NOTHING) << law;
+		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
+		EXPECT_TRUE(ValidLaunchable(idx(warhead), idx(law))) << law;
+		EXPECT_FALSE(ValidLaunchable(idx(other), idx(law))) << law;
+
+		OBJECTTYPE warheads;
+		CreateItems(idx(warhead), 100, 2, &warheads);
+		EXPECT_TRUE(AttachObject(nullptr, &o, &warheads)) << law;
+		EXPECT_EQ(warheads.ubNumberOfObjects, 1) << law; // one at a time
+		EXPECT_TRUE(RocketLauncherLoaded(o)) << law;
+		EXPECT_EQ(RocketExplosive(o), idx(warhead)) << law;
+		EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
+
+		DischargeRocketLauncher(o);
+		EXPECT_EQ(o.usItem, idx(law)) << law;
+		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
+	}
+
+	// the fields are written back to JSON
+	EXPECT_EQ(cm->getWeaponByName("RPG7")->serialize().toObject().GetString("calibre"), "RPG7_WARHEAD");
+	EXPECT_EQ(cm->getWeaponByName("JAVELIN")->serialize().toObject().GetString("impactExplosive"), "JAVELIN_EXP");
+	EXPECT_EQ(cm->getWeaponByName("JAVELIN")->serialize().toObject().GetString("discardedItem"), "DISCARDED_JAVELIN");
+
+	// the refusals: unknown items, not an explosive, a reloadable one with them
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+	WeaponModel* const javelin = const_cast<WeaponModel*>(cm->getWeaponByName("JAVELIN"));
+	WeaponModel* const rpg     = const_cast<WeaponModel*>(cm->getWeaponByName("RPG7"));
+	javelin->discardedItemName = "NO_SUCH_ITEM";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	javelin->discardedItemName = "DISCARDED_JAVELIN";
+	javelin->impactExplosiveName = "FIRSTAIDKIT";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	javelin->impactExplosiveName = "JAVELIN_EXP";
+	rpg->impactExplosiveName = "C1";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	rpg->impactExplosiveName = "";
+	EXPECT_NO_THROW(ResolveRocketItems(items));
 
 	delete cm;
 }

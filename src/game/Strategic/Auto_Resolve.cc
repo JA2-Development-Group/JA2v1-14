@@ -3469,11 +3469,28 @@ static bool FireHeavyWeaponShot(SOLDIERCELL* const attacker)
 		if (o.usItem == NOTHING || o.bStatus[0] < USABLE) continue;
 
 		UINT16 payload = NOTHING;
-		if (o.usItem == ROCKET_LAUNCHER)
+		if (IsReloadableRocketLauncher(o.usItem))
+		{
+			// the loaded warhead, else one from the pockets (docs/explosives-plan.md E4)
+			payload = RocketExplosive(o);
+			if (payload != NOTHING)
+			{
+				DischargeRocketLauncher(o);
+			}
+			else
+			{
+				INT8 const ammo_slot = FindLaunchable(&s, o.usItem);
+				if (ammo_slot == NO_SLOT) continue;
+				OBJECTTYPE& ammo = s.inv[ammo_slot];
+				payload = ammo.usItem;
+				if (--ammo.ubNumberOfObjects == 0) DeleteObj(&ammo);
+			}
+		}
+		else if (IsRocketLauncher(o.usItem))
 		{
 			if (o.ubGunShotsLeft == 0) continue; // fired already
 			o.ubGunShotsLeft = 0;
-			payload = C1; // a LAW explodes like C1, as in tactical
+			payload = RocketExplosive(o); // as in tactical (docs/explosives-plan.md E5)
 		}
 		else if (GCM->getItem(o.usItem)->getItemClass() == IC_LAUNCHER)
 		{

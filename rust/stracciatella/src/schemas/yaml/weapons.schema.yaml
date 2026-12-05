@@ -56,6 +56,20 @@ items:
             becomes after a hit; a miss leaves the clean one (docs/throwing-items-plan.md).
             Without it the item lands as itself.
           type: string
+        impactExplosive:
+          title: Impact explosive
+          description: |
+            LAW only: the internalName of the explosive (explosives.json) the rocket of a
+            single-use rocket launcher explodes as. Default: C1 (docs/explosives-plan.md E5).
+          type: string
+        discardedItem:
+          title: Discarded item
+          description: |
+            LAW only: the internalName of the item a single-use rocket launcher becomes after
+            its shot (ROCKET_LAUNCHER: DISCARDED_LAW without it). A reloadable rocket
+            launcher has a `calibre` (explosive-calibres.json) instead: it fires the warhead
+            loaded into it and stays (docs/explosives-plan.md E4).
+          type: string
         stackSize:
           title: Stack size
           description: |

@@ -41,6 +41,21 @@ bool IsMortar(UINT16 usItem);
 // ubGunShotsLeft; one kind at a time.
 UINT16 LauncherDrumSize(UINT16 usItem);
 UINT16 LaunchablesInLauncher(OBJECTTYPE const& o);
+
+// docs/explosives-plan.md E4, E5, rocket launchers (weapon type LAW;
+// IsRocketLauncher() is in Item_Types.h): a reloadable one has an explosive
+// calibre and fires the warhead loaded as its attachment (RPG-7, Carl-Gustaf);
+// a single-use one has one shot (ubGunShotsLeft), its rocket explodes as its
+// "impactExplosive" (C1 without), and it becomes its "discardedItem" (LAW, Javelin).
+bool IsReloadableRocketLauncher(UINT16 usItem);
+bool RocketLauncherLoaded(OBJECTTYPE const& o);
+// the explosive the next rocket carries; NOTHING for an empty reloadable launcher
+UINT16 RocketExplosive(OBJECTTYPE const& o);
+// the explosive of a rocket whose launcher is not known any more (impactExplosive / C1)
+UINT16 DefaultRocketExplosive(UINT16 usItem);
+// after the shot: the warhead leaves a reloadable launcher, a single-use one
+// becomes its discarded item (or stays, empty)
+void DischargeRocketLauncher(OBJECTTYPE& o);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

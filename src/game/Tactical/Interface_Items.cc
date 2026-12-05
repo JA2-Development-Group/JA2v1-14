@@ -1036,7 +1036,7 @@ static MercPreviewWeaponCategory GetMercPreviewWeaponCategory(SOLDIERTYPE const&
 	ItemModel const* const item       = GCM->getItem(usHeldItem);
 	bool        const  isGun       = item->getItemClass() == IC_GUN || item->getItemClass() == IC_LAUNCHER;
 
-	if (!isGun || usHeldItem == ROCKET_LAUNCHER) return MERC_PREVIEW_KNIFE;
+	if (!isGun || IsRocketLauncher(usHeldItem)) return MERC_PREVIEW_KNIFE;
 	return item->isTwoHanded() ? MERC_PREVIEW_LONG_GUN : MERC_PREVIEW_SHORT_GUN;
 }
 
@@ -3084,7 +3084,7 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 			GPrintInvalidate(sNewX, sNewY, ammo);
 		}
 
-		if (item->getItemClass() == IC_GUN && o.usItem != ROCKET_LAUNCHER && o.usItem != TANK_CANNON)
+		if (item->getItemClass() == IC_GUN && !IsRocketLauncher(o.usItem) && o.usItem != TANK_CANNON)
 		{
 			// Display free rounds remianing
 			UINT8 colour;
@@ -3475,7 +3475,7 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 		}
 	}
 
-	if (GCM->getItem(o->usItem)->isGun()&& o->usItem != ROCKET_LAUNCHER)
+	if (GCM->getItem(o->usItem)->isGun()&& !IsRocketLauncher(o->usItem))
 	{
 		ST::string pStr = ST::format("{}/{}", o->ubGunShotsLeft, GCM->getWeapon(o->usItem)->ubMagSize);
 
@@ -4724,7 +4724,7 @@ void RenderItemDescriptionBox(void)
 		{
 			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]); // range
 		}
-		if (!(item->isLauncher()) && obj.usItem != ROCKET_LAUNCHER)
+		if (!(item->isLauncher()) && !IsRocketLauncher(obj.usItem))
 		{
 			MPrint(dx + ids[3].sX, dy + ids[3].sY, gWeaponStatsDesc[4]); // damage
 		}
@@ -4768,7 +4768,7 @@ void RenderItemDescriptionBox(void)
 			MPrint(usX, usY, pStr);
 		}
 
-		if (!(item->isLauncher()) && obj.usItem != ROCKET_LAUNCHER)
+		if (!(item->isLauncher()) && !IsRocketLauncher(obj.usItem))
 		{
 			// Damage
 			HighlightIf(w->ubImpact >= EXCEPTIONAL_DAMAGE, value_colour);

@@ -61,7 +61,7 @@ static bool EliteHeavyCanFireHeavyWeapon(SOLDIERTYPE const* const s)
 	for (OBJECTTYPE const& o : s->inv)
 	{
 		if (o.usItem == NOTHING || o.bStatus[0] < USABLE) continue;
-		if (o.usItem == ROCKET_LAUNCHER) return true;
+		if (RocketLauncherLoaded(o)) return true;
 		if (GCM->getItem(o.usItem)->getItemClass() == IC_LAUNCHER &&
 			FindLaunchable(s, o.usItem) != NO_SLOT)
 		{
