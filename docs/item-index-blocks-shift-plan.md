@@ -1,6 +1,6 @@
 # Item index blocks from 1001 to 9000: plan
 
-Status: **plan, not implemented** (2026-12-03), branch `Weapons`.
+Status: **done** (2026-12-05) on branch `Explosives` (the user's choice; planned for `Weapons`).
 Changes the blocks of `docs/item-limits-plan.md` (D1, D2).
 
 ## 1. Goal
@@ -68,3 +68,15 @@ In the game:
 1. The game starts with the current data.
 2. An existing save loads; new weapons, magazines and the shops are as before.
 3. A temporary weapon at 1000: the game stops with an error that names 1001-3000.
+
+## 6. Done (2026-12-05)
+
+- Checked again before the change, in the repo and in `E:\Release1\externalized`: no item
+  on a round index; the items added since (2201-2209, 4001-4015, 6001) already fit.
+- `Item_Types.h` blocks as in section 1, `MAXITEMS` 9001; the tests as in section 3, plus
+  1000 rejected for weapons and the explosives block edges; the test items 7000 -> 7001.
+- Docs: the block table and decisions in `item-limits-plan.md`, the block ranges in
+  `magazine-size-variants-plan.md` and `weapon-attachments-plan.md`.
+- The test mods in `E:\Release1\mods` (`item-limits-test` and its variants) still use
+  1000, 2000 ...; they are not enabled (`ja2.json` `"mods": []`). Enabled, they stop the
+  game at start until renumbered.

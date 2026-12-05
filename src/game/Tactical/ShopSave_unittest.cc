@@ -146,14 +146,14 @@ TEST_F(ShopSaveTest, dealerItemNotInDataIsRejected)
 
 TEST(BobbyRRestock, usedFlagDoesNotCollideWithItemIndices)
 {
-	for (UINT16 const item : { UINT16{GLOCK_17}, UINT16{999}, FIRST_NEW_WEAPON, UINT16{1500}, LAST_NEW_KEY })
+	for (UINT16 const item : { UINT16{GLOCK_17}, UINT16{999}, UINT16{1000}, FIRST_NEW_WEAPON, UINT16{1500}, LAST_NEW_KEY })
 	{
 		EXPECT_EQ(BobbyRRestockItem(BobbyRRestockParam(item, false)), item);
 		EXPECT_FALSE(BobbyRRestockIsUsed(BobbyRRestockParam(item, false)));
 		EXPECT_EQ(BobbyRRestockItem(BobbyRRestockParam(item, true)), item);
 		EXPECT_TRUE(BobbyRRestockIsUsed(BobbyRRestockParam(item, true)));
 	}
-	// a new weapon at 1000 was a used GLOCK_17 + 1000 before
+	// a new weapon at 1001 (1000 before docs/item-index-blocks-shift-plan.md) was a used GLOCK_17 + 1000 before
 	EXPECT_FALSE(BobbyRRestockIsUsed(FIRST_NEW_WEAPON));
 }
 

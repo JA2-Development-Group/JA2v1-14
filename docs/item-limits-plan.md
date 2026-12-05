@@ -134,11 +134,11 @@ All decisions were taken by the user on 2026-11-06 (D3-D7 as recommended).
 
 | ID | Decision |
 |----|----------|
-| D1 | Block layout (below); weapons get two blocks (1000-2999), the rest one block each |
-| D2 | `MAXITEMS` = 9000 |
+| D1 | Block layout (below); weapons get two blocks (1001-3000 since docs/item-index-blocks-shift-plan.md, was 1000-2999), the rest one block each |
+| D2 | `MAXITEMS` = 9000 (9001 since docs/item-index-blocks-shift-plan.md: the highest index is 9000) |
 | D3 | Loader rejects an item outside its block with a clear error naming file, item and allowed range |
-| D4 | 351-999 is a reserve: rejected by the loader until assigned to something |
-| D5 | 7000-7999 (weapon attachments) are `items.json` entries that must have the `ITEM_ATTACHMENT` flag; 6000-6999 takes the other `items.json` items except keys; 8000-8999 takes `IC_KEY` items |
+| D4 | 351-999 (351-1000 since the shift) is a reserve: rejected by the loader until assigned to something |
+| D5 | 7001-8000 (weapon attachments) are `items.json` entries that must have the `ITEM_ATTACHMENT` flag; 6001-7000 takes the other `items.json` items except keys; 8001-9000 takes `IC_KEY` items (each block one number later since docs/item-index-blocks-shift-plan.md) |
 | D6 | Unused indices are filled automatically with a placeholder item (`IC_NONE`, `ITEM_NOT_BUYABLE`, `ITEM_NOT_EDITOR`, internal name `__ITEM_<n>`); the vanilla `NOTHING` / `UNUSED_*` JSON entries may stay |
 | D7 | Bobby Ray name / description: JSON `name` / `description` first, `braydesc.edt` only for vanilla indices < 351 |
 | D8 | Save format changes -> `SAVE_GAME_VERSION` bump, new game required, no migration (project rule) |
@@ -149,14 +149,16 @@ All decisions were taken by the user on 2026-11-06 (D3-D7 as recommended).
 | Range     | Category                         | Defined in          |
 |-----------|----------------------------------|---------------------|
 | 0-350     | vanilla items, unchanged         | all files (as today) |
-| 351-999   | reserve                          | -                   |
-| 1000-2999 | weapons                          | `weapons.json`      |
-| 3000-3999 | ammo (magazines)                 | `magazines.json`    |
-| 4000-4999 | explosives                       | `explosives.json`   |
-| 5000-5999 | armour                           | `armours.json`      |
-| 6000-6999 | misc (kits, misc, quest items)   | `items.json`        |
-| 7000-7999 | weapon attachments               | `items.json` (`ITEM_ATTACHMENT`) |
-| 8000-8999 | keys                             | `items.json` (`IC_KEY`) |
+| 351-1000  | reserve                          | -                   |
+| 1001-3000 | weapons                          | `weapons.json`      |
+| 3001-4000 | ammo (magazines)                 | `magazines.json`    |
+| 4001-5000 | explosives                       | `explosives.json`   |
+| 5001-6000 | armour                           | `armours.json`      |
+| 6001-7000 | misc (kits, misc, quest items)   | `items.json`        |
+| 7001-8000 | weapon attachments               | `items.json` (`ITEM_ATTACHMENT`) |
+| 8001-9000 | keys                             | `items.json` (`IC_KEY`) |
+
+The table shows the blocks since docs/item-index-blocks-shift-plan.md (2026-12-05): each block starts one number later (x001-y000), `MAXITEMS` 9001. The rest of this plan keeps the old numbers of the time.
 
 `MAXITEMS` = 9000. Vanilla indices 0-350 keep their current rules (any category, as
 today), so vanilla maps and the existing placeholders keep working.

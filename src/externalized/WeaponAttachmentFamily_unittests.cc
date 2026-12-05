@@ -24,7 +24,7 @@ using AttachmentFamilies = DefaultContentManagerUT::BaseTest;
 std::unique_ptr<ItemModel> MakeAttachment(WeaponAttachmentFamilyModel const* family)
 {
 	auto item = std::make_unique<ItemModel>(
-		7000, ST::string("TEST_ATTACHMENT"), ST::string(), ST::string(), ST::string(),
+		7001, ST::string("TEST_ATTACHMENT"), ST::string(), ST::string(), ST::string(),
 		IC_MISC, 0, INVALIDCURS,
 		InventoryGraphicsModel(GraphicModel("interface/mdguns.sti", 0), GraphicModel("bigitems/gun00.sti", 0)),
 		TilesetTileIndexModel(TileTypeDefines::GUNS, 1),
