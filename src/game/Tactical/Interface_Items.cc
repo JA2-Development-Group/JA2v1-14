@@ -4718,9 +4718,14 @@ void RenderItemDescriptionBox(void)
 			ids = tac_ids.data();
 		}
 
+		// a throwing knife's range is its thrower's (docs/throw-range-display-plan.md); none
+		// without a merc (D1)
+		std::optional<INT32> const throwRange = item->getItemClass() == IC_THROWING_KNIFE ?
+			GetThrowRangeForDisplay(gpItemDescSoldier, obj.usItem) : std::nullopt;
+
 		//LABELS
 		MPrint(dx + ids[0].sX, dy + ids[0].sY, st_format_printf(gWeaponStatsDesc[0], GetWeightUnitString())); // mass
-		if (item->getItemClass() & (IC_GUN | IC_LAUNCHER))
+		if (item->getItemClass() & (IC_GUN | IC_LAUNCHER) || throwRange)
 		{
 			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]); // range
 		}
@@ -4764,6 +4769,14 @@ void RenderItemDescriptionBox(void)
 			UINT16 const range = GunRange(obj);
 			HighlightIf(range >= EXCEPTIONAL_RANGE, value_colour);
 			pStr = ST::format("{2d}", range / 10);
+			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
+			MPrint(usX, usY, pStr);
+		}
+		else if (throwRange)
+		{
+			// Throw range, in tiles like the guns' (no highlight, D2)
+			SetFontForeground(value_colour);
+			pStr = ST::format("{2d}", *throwRange);
 			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
 			MPrint(usX, usY, pStr);
 		}

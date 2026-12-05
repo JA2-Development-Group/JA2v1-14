@@ -4035,6 +4035,28 @@ INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArme
 }
 
 
+std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 const usItem)
+{
+	// CalcMaxTossRange() divides by bLifeMax and reads the soldier (D1: no number without one)
+	if (s == NULL || s->bLifeMax <= 0 || (s->uiStatusFlags & SOLDIER_VEHICLE)) return std::nullopt;
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	if (item == NULL) return std::nullopt;
+	switch (item->getItemClass())
+	{
+		case IC_THROWING_KNIFE:
+			return CalcMaxTossRange(s, usItem, TRUE);
+		case IC_THROWN:
+			return CalcMaxTossRange(s, usItem, FALSE);
+		case IC_GRENADE:
+			// a launcher's grenade or a mortar shell: the range belongs to the launcher
+			if (GetLauncherFromLaunchable(usItem) != NOTHING) return std::nullopt;
+			return CalcMaxTossRange(s, usItem, FALSE);
+		default:
+			return std::nullopt;
+	}
+}
+
+
 UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
 {
 	INT32  iChance, iMaxRange, iRange;

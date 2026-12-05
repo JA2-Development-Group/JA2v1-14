@@ -4,6 +4,7 @@
 #include "Item_Types.h"
 #include "JA2Types.h"
 #include "Sound_Control.h"
+#include <optional>
 #include <vector>
 
 struct CalibreModel;
@@ -197,6 +198,12 @@ FireWeaponResult OKFireWeapon(SOLDIERTYPE *);
 FireWeaponResult CheckForGunJam(SOLDIERTYPE *);
 
 INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArmed);
+
+// docs/throw-range-display-plan.md: the throw range in tiles the interface shows for a
+// throwing knife, a hand grenade (no launcher fires it) or a rock (IC_THROWN), from
+// CalcMaxTossRange(); empty for any other item, without a soldier, for a vehicle and
+// for a soldier without bLifeMax
+std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* s, UINT16 usItem);
 
 /** The items a merc takes in hand, in this order, after throwing the last of usThrown
  * (docs/throwing-items-plan.md, R3): its pair bloody first, as the original knife did,

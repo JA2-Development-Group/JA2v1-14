@@ -1179,3 +1179,61 @@ TEST(WeaponsTest, Flamethrower)
 
 	delete cm;
 }
+
+
+// docs/throw-range-display-plan.md: the throw range the interface shows, strength 80
+TEST(WeaponsTest, ThrowRangeForDisplay)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+	auto range = [](SOLDIERTYPE const& s, UINT16 const item) { return GetThrowRangeForDisplay(&s, item); };
+
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 80;
+	s.bBreath   = 100;
+	s.bLife     = 100;
+	s.bLifeMax  = 100;
+
+	UINT16 const knife = idx("THROWING_KNIFE"); // weight 1
+	EXPECT_EQ(range(s, knife), 15);
+	EXPECT_EQ(range(s, idx("ROCK")), 10); // IC_THROWN, weight 5
+
+	// grenades: weight 1 and weight 3 or more
+	EXPECT_EQ(range(s, idx("BREAK_LIGHT")), 30);
+	EXPECT_EQ(range(s, idx("HAND_GRENADE")), 23);
+
+	s.bBreath = 50;
+	EXPECT_EQ(range(s, knife), 12);
+	s.bBreath = 100;
+
+	// half life, not bandaged and bandaged
+	s.bLife     = 50;
+	s.bBleeding = 50;
+	EXPECT_EQ(range(s, knife), 12);
+	s.bBleeding = 0;
+	EXPECT_EQ(range(s, knife), 13);
+	s.bLife = 100;
+
+	s.ubSkillTrait1 = THROWING;
+	EXPECT_EQ(range(s, knife), 16);
+	s.ubSkillTrait1 = NO_SKILLTRAIT;
+
+	// none: a launcher's grenade, a mortar shell, a bomb, a gun
+	for (char const* const none : { "GL_HE_GRENADE", "MORTAR_SHELL", "TNT", "GLOCK_17" })
+	{
+		EXPECT_FALSE(range(s, idx(none))) << none;
+	}
+
+	// none without a soldier, without bLifeMax and for a vehicle
+	EXPECT_FALSE(GetThrowRangeForDisplay(NULL, knife));
+	s.bLifeMax = 0;
+	EXPECT_FALSE(range(s, knife));
+	s.bLifeMax = 100;
+	s.uiStatusFlags = SOLDIER_VEHICLE;
+	EXPECT_FALSE(range(s, knife));
+
+	delete cm;
+}
