@@ -4006,7 +4006,8 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 
 	if ( pSoldier->bWeaponMode == WM_ATTACHED)
 	{
-		usHandItem = UNDER_GLAUNCHER;
+		UINT16 const launcher = UnderbarrelLauncherOf(pSoldier->inv[HANDPOS]);
+		usHandItem = launcher != NOTHING ? launcher : UINT16(UNDER_GLAUNCHER);
 	}
 	else
 	{
@@ -4154,8 +4155,9 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 bool HasLauncher(const SOLDIERTYPE* const s)
 {
 	OBJECTTYPE const& o = s->inv[HANDPOS];
-	return FindAttachment(&o, UNDER_GLAUNCHER) != ITEM_NOT_FOUND &&
-		FindLaunchableAttachment(&o, UNDER_GLAUNCHER) != ITEM_NOT_FOUND;
+	UINT16 const launcher = UnderbarrelLauncherOf(o);
+	return launcher != NOTHING &&
+		FindLaunchableAttachment(&o, launcher) != ITEM_NOT_FOUND;
 }
 
 

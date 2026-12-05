@@ -1565,7 +1565,7 @@ static void UpdateSMBurstButton(SOLDIERTYPE const& s)
 		!gfSMDisableForItems)
 	{
 		EnableButton(burst, IsGunBurstCapable(&s, HANDPOS) ||
-			FindAttachment(&s.inv[HANDPOS], UNDER_GLAUNCHER) != ITEM_NOT_FOUND);
+			FindUnderbarrelLauncher(&s.inv[HANDPOS]) != ITEM_NOT_FOUND);
 	}
 }
 
@@ -1815,7 +1815,7 @@ static void UpdateSMPanel()
 	else
 	{
 		bool const enable_burst = IsGunBurstCapable(&s, HANDPOS) ||
-						FindAttachment(&s.inv[HANDPOS], UNDER_GLAUNCHER) != ITEM_NOT_FOUND;
+						FindUnderbarrelLauncher(&s.inv[HANDPOS]) != ITEM_NOT_FOUND;
 		EnableButton(iSMPanelButtons[BURSTMODE_BUTTON], enable_burst);
 		EnableButton(iSMPanelButtons[LOOK_BUTTON]);
 		EnableButton(iSMPanelButtons[UPDOWN_BUTTON]);
@@ -8170,7 +8170,7 @@ void HandleTacticalEffectsOfEquipmentChange(SOLDIERTYPE* pSoldier, UINT32 uiInvP
 {
 	// if in attached weapon mode and don't have weapon with GL attached in hand, reset weapon mode
 	if (pSoldier->bWeaponMode == WM_ATTACHED &&
-		FindAttachment(&(pSoldier->inv[HANDPOS]), UNDER_GLAUNCHER) == NO_SLOT)
+		FindUnderbarrelLauncher(&(pSoldier->inv[HANDPOS])) == NO_SLOT)
 	{
 		pSoldier->bWeaponMode = WM_NORMAL;
 		pSoldier->bDoBurst = FALSE;

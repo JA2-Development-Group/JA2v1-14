@@ -56,7 +56,8 @@ TEST_F(AttachmentFamilies, originalAttachmentsHaveTheirFamily)
 	EXPECT_EQ(cm->getItemByName("FIRSTAIDKIT")->getAttachmentFamily(), nullptr);
 }
 
-// The original weapons take exactly the attachments their attachment_Xxx flags name
+// The original weapons take exactly the attachments their attachment_Xxx flags name,
+// and the weapons of a family with weapon types its attachment
 TEST_F(AttachmentFamilies, originalWeaponsKeepTheirAttachments)
 {
 	struct Legacy { char const* attachment; bool WeaponModel::* flag; };
@@ -78,7 +79,11 @@ TEST_F(AttachmentFamilies, originalWeaponsKeepTheirAttachments)
 		for (Legacy const& l : legacy)
 		{
 			ItemModel const* const attachment = cm->getItemByName(l.attachment);
-			EXPECT_EQ(weapon->canBeAttached(cm->getGamePolicy(), attachment), weapon->*l.flag)
+			// a family with weapon types (UNDER_GLAUNCHER: assault rifles) adds its weapons
+			WeaponAttachmentFamilyModel const* const family = attachment->getAttachmentFamily();
+			bool const byFamily = weapon->attachmentsAllow.count(family->name) != 0 ||
+				(weapon->attachmentsDeny.count(family->name) == 0 && family->fitsWeapon(*weapon));
+			EXPECT_EQ(weapon->canBeAttached(cm->getGamePolicy(), attachment), weapon->*l.flag || byFamily)
 				<< weapon->getInternalName().c_str() << " / " << l.attachment;
 			++checked;
 		}

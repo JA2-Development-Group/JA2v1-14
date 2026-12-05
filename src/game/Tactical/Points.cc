@@ -1009,8 +1009,8 @@ UINT8 MinAPsToAttack(SOLDIERTYPE * const s, GridNo const grid_no, bool const add
 	UINT16            item    = in_hand.usItem;
 	if (s->bWeaponMode == WM_ATTACHED)
 	{ // Look for an attached grenade launcher
-		INT8 const attach_slot = FindAttachment(&in_hand, UNDER_GLAUNCHER);
-		if (attach_slot != NO_SLOT) item = UNDER_GLAUNCHER;
+		INT8 const attach_slot = FindUnderbarrelLauncher(&in_hand);
+		if (attach_slot != NO_SLOT) item = in_hand.usAttachItem[attach_slot];
 	}
 
 	switch (GCM->getItem(item)->getItemClass())
@@ -1083,12 +1083,12 @@ bool IsWeaponLoweredForAttack(SOLDIERTYPE const& s)
 // launchers.
 bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 {
-	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UNDER_GLAUNCHER : s.inv[HANDPOS].usItem;
+	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UINT16(UNDER_GLAUNCHER) : s.inv[HANDPOS].usItem;
 	return target != s.sLastTarget &&
 		!TANK(&s) &&
 		item != ROCKET_LAUNCHER &&
 		item != GLAUNCHER &&
-		item != UNDER_GLAUNCHER &&
+		!IsUnderbarrelLauncher(item) &&
 		!s.fRaisingWeaponForAttack &&
 		!s.fRaisedWithoutTarget && // raised with Q: the first target is free
 		!IsWeaponLoweredForAttack(s);
@@ -1098,8 +1098,9 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_cost)
 {
 	OBJECTTYPE const& in_hand = s.inv[HANDPOS];
+	UINT16     const  underbarrel = UnderbarrelLauncherOf(in_hand);
 	UINT16     const  item =
-	s.bWeaponMode == WM_ATTACHED ? UNDER_GLAUNCHER : in_hand.usItem;
+	s.bWeaponMode == WM_ATTACHED ? (underbarrel != NOTHING ? underbarrel : UINT16(UNDER_GLAUNCHER)) : in_hand.usItem;
 
 	BOOLEAN	adding_turning_cost;
 	BOOLEAN	adding_raise_gun_cost;
@@ -1152,11 +1153,11 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 	if (s.bWeaponMode == WM_ATTACHED)
 	{
 		// Create temporary grenade launcher and use that
-		INT8 const attach_slot = FindAttachment(&in_hand, UNDER_GLAUNCHER);
+		INT8 const attach_slot = FindUnderbarrelLauncher(&in_hand);
 		INT8 const status      = attach_slot != NO_SLOT ? in_hand.bAttachStatus[attach_slot] :
 						100; // Fake it, use a 100 status
 		OBJECTTYPE grenade_launcher;
-		CreateItem(UNDER_GLAUNCHER, status, &grenade_launcher);
+		CreateItem(attach_slot != NO_SLOT ? in_hand.usAttachItem[attach_slot] : UINT16(UNDER_GLAUNCHER), status, &grenade_launcher);
 
 		ap_cost += BaseAPsToShootOrStab(grenade_launcher);
 	}
@@ -1685,9 +1686,9 @@ INT16 GetAPsToReadyWeapon(const SOLDIERTYPE* const pSoldier, const UINT16 usAnim
 
 	// The underslung grenade launcher in use: its own ready time, not the gun's
 	if (pSoldier->bWeaponMode == WM_ATTACHED &&
-		FindAttachment(&pSoldier->inv[HANDPOS], UNDER_GLAUNCHER) != NO_SLOT)
+		FindUnderbarrelLauncher(&pSoldier->inv[HANDPOS]) != NO_SLOT)
 	{
-		return GCM->getWeapon(UNDER_GLAUNCHER)->ubReadyTime;
+		return GCM->getWeapon(UnderbarrelLauncherOf(pSoldier->inv[HANDPOS]))->ubReadyTime;
 	}
 
 	// Guns and launchers (grenade launcher, mortar, LAW)

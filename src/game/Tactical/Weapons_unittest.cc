@@ -10,6 +10,7 @@
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
 #include "ItemModel.h"
+#include "Items.h"
 #include "Points.h"
 #include "policy/GamePolicy.h"
 #include "Soldier_Control.h"
@@ -746,6 +747,66 @@ TEST(WeaponsTest, ThrowingItemPairs)
 	}
 	axe->bloodyItemName = "BLOODY_THROWING_AXE";
 	EXPECT_NO_THROW(ResolveBloodyItems(items));
+
+	delete cm;
+}
+
+TEST(WeaponsTest, UnderbarrelLaunchers)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the family UNDER_GLAUNCHER makes a launcher an underbarrel one
+	// (docs/explosives-plan.md, stage 1)
+	for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+	{
+		EXPECT_TRUE(IsUnderbarrelLauncher(idx(ugl))) << ugl;
+		EXPECT_TRUE(ValidLaunchable(idx("GL_HE_GRENADE"), idx(ugl))) << ugl;
+	}
+	for (char const* const other : { "GLAUNCHER", "AK74", "GL_HE_GRENADE" })
+	{
+		EXPECT_FALSE(IsUnderbarrelLauncher(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsUnderbarrelLauncher(NOTHING));
+
+	// the attached launcher is found in any slot, and its own ready time counts
+	auto s = SOLDIERTYPE{};
+	OBJECTTYPE& o = s.inv[HANDPOS];
+	o.usItem = idx("AK74");
+	EXPECT_EQ(UnderbarrelLauncherOf(o), NOTHING);
+	EXPECT_EQ(FindUnderbarrelLauncher(&o), ITEM_NOT_FOUND);
+	o.usAttachItem[2] = idx("GP30_OBUVKA");
+	o.bAttachStatus[2] = 100;
+	EXPECT_EQ(UnderbarrelLauncherOf(o), idx("GP30_OBUVKA"));
+	EXPECT_EQ(FindUnderbarrelLauncher(&o), 2);
+	s.bWeaponMode = WM_ATTACHED;
+	EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), cm->getWeaponByName("GP30_OBUVKA")->ubReadyTime);
+
+	// one underbarrel launcher per gun: the attached one blocks the others
+	for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+	{
+		bool sameFamily = false;
+		EXPECT_EQ(FindConflictingAttachment(o, idx(ugl), &sameFamily), idx("GP30_OBUVKA")) << ugl;
+		EXPECT_TRUE(sameFamily) << ugl;
+	}
+
+	// every assault rifle takes all three, other weapon types only by their
+	// own flag or allow list
+	for (ItemModel const* const item : cm->getItems())
+	{
+		WeaponModel const* const weapon = item->asWeapon();
+		if (!weapon || weapon->internalType != "ASRIFLE") continue;
+		for (char const* const ugl : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "FN_EGLM" })
+		{
+			if (weapon->attachmentsDeny.count("UNDER_GLAUNCHER") != 0) continue;
+			EXPECT_TRUE(weapon->canBeAttached(cm->getGamePolicy(), cm->getItemByName(ugl)))
+				<< weapon->getInternalName().c_str() << " / " << ugl;
+		}
+	}
+	EXPECT_FALSE(cm->getWeaponByName("GLOCK_17")->canBeAttached(cm->getGamePolicy(), cm->getItemByName("GP30_OBUVKA")));
 
 	delete cm;
 }

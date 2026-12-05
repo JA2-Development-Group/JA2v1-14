@@ -160,6 +160,26 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   `E:\ToBeMerged\Tilecache` to `Tilecache` (`SLEPP_GRENADE_CHZE.sti` as
   `SLEEP_GRENADE_CHZE.sti`), `FLAMETHROWER.WAV` to `Sounds\Weapons`.
 
+## Stage 1 - done 2026-12-05
+
+- Code: an underbarrel launcher is any launcher (`IC_LAUNCHER`) of the attachment
+  family `UNDER_GLAUNCHER` (`IsUnderbarrelLauncher`, `FindUnderbarrelLauncher`,
+  `UnderbarrelLauncherOf` in `Items.cc/.h`). The places that asked for the item
+  `UNDER_GLAUNCHER` ask for the family: attaching a grenade, moving and removing the
+  launcher, gun stacks, the attached weapon mode, its AP and ready time, the cursor,
+  the chance to hit, the flight (`Physics.cc`). The grenade is checked against the
+  attached launcher's own calibre (`ValidLaunchable`).
+- Data: `GP30_OBUVKA` and `FN_EGLM` have `"attachmentFamily": "UNDER_GLAUNCHER"`,
+  `"attachmentLevel": 1` and no longer `bTwoHanded`.
+- The family `UNDER_GLAUNCHER` has `"weaponTypes": ["ASRIFLE"]`: every assault rifle
+  takes M203, GP-30 and EGLM (user decision 2026-12-05); other weapons only by
+  `"attachmentsAllow": ["UNDER_GLAUNCHER"]` or, for the M203, the old flag
+  `attachment_UnderGLauncher`; `attachmentsDeny` takes it away from a rifle. One
+  level per family: an attached launcher blocks the other two ("already attached").
+- Tests: `WeaponsTest.UnderbarrelLaunchers` (helpers, ready time, one launcher per gun,
+  every assault rifle), `AttachmentFamilies.originalWeaponsKeepTheirAttachments` counts
+  the family weapons. 334 of 334 pass.
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

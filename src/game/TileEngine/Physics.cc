@@ -1506,7 +1506,7 @@ static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OB
 		sMinRange = MIN_MORTAR_RANGE;
 	}
 
-	if ( fArmed && ( usLauncher == GLAUNCHER || usLauncher == UNDER_GLAUNCHER || pItem->usItem == GLAUNCHER || pItem->usItem == UNDER_GLAUNCHER ) )
+	if ( fArmed && ( usLauncher == GLAUNCHER || IsUnderbarrelLauncher(usLauncher) || pItem->usItem == GLAUNCHER || IsUnderbarrelLauncher(pItem->usItem) ) )
 	{
 		// OK, look at target level and decide angle to use...
 		if ( ubLevel == 1 )

@@ -20,6 +20,13 @@ INT8 FindObj(const SOLDIERTYPE* pSoldier, UINT16 usItem);
 INT8 FindAmmo(const SOLDIERTYPE*, const CalibreModel *, UINT16 ubMagSize, INT8 bExcludeSlot);
 
 INT8 FindAttachment(const OBJECTTYPE* pObj, UINT16 usItem);
+// Underbarrel grenade launchers: every launcher of the attachment family
+// UNDER_GLAUNCHER (UNDER_GLAUNCHER, GP30_OBUVKA, FN_EGLM ..., docs/explosives-plan.md E1)
+bool IsUnderbarrelLauncher(UINT16 usItem);
+// the attachment slot of the gun's underbarrel launcher, or ITEM_NOT_FOUND
+INT8 FindUnderbarrelLauncher(const OBJECTTYPE* pObj);
+// the gun's underbarrel launcher item, or NOTHING
+UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

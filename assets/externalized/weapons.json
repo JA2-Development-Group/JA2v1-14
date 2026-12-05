@@ -5602,6 +5602,8 @@
 	{
         "itemIndex": 2201,
         "internalName": "GP30_OBUVKA",
+        "attachmentFamily": "UNDER_GLAUNCHER",
+        "attachmentLevel": 1,
         "internalType": "LAUNCHER",
         "inventoryGraphics": {
             "small": {
@@ -5636,7 +5638,6 @@
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
-        "bTwoHanded": true,
         "tileGraphic": {
             "type": "NEW_GUNS",
             "subIndex": 1201
@@ -5645,6 +5646,8 @@
 	{
         "itemIndex": 2202,
         "internalName": "FN_EGLM",
+        "attachmentFamily": "UNDER_GLAUNCHER",
+        "attachmentLevel": 1,
         "internalType": "LAUNCHER",
         "inventoryGraphics": {
             "small": {
@@ -5679,7 +5682,6 @@
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
-        "bTwoHanded": true,
         "tileGraphic": {
             "type": "NEW_GUNS",
             "subIndex": 1202

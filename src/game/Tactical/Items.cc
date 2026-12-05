@@ -629,6 +629,28 @@ INT8 FindAttachment(const OBJECTTYPE* pObj, UINT16 usItem)
 }
 
 
+bool IsUnderbarrelLauncher(UINT16 const usItem)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	if (!item || item->getItemClass() != IC_LAUNCHER) return false;
+	WeaponAttachmentFamilyModel const* const family = item->getAttachmentFamily();
+	return family && family->name == "UNDER_GLAUNCHER";
+}
+
+
+INT8 FindUnderbarrelLauncher(const OBJECTTYPE* const pObj)
+{
+	return FindAttachmentByFunction(pObj, [](UINT16 item) { return IsUnderbarrelLauncher(item); });
+}
+
+
+UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o)
+{
+	INT8 const slot = FindUnderbarrelLauncher(&o);
+	return slot == ITEM_NOT_FOUND ? UINT16(NOTHING) : o.usAttachItem[slot];
+}
+
+
 INT8 FindAttachmentByClass(OBJECTTYPE const* const pObj, UINT32 const uiItemClass)
 {
 	return FindAttachmentByFunction(pObj, [uiItemClass](UINT16 item) {
@@ -893,7 +915,8 @@ BOOLEAN ValidItemAttachment(const OBJECTTYPE* const pObj, const UINT16 usAttachm
 	if ( !ValidAttachment( usAttachment, pObj->usItem ) )
 	{
 		// check for an underslung grenade launcher attached to the gun
-		if ( (FindAttachment( pObj, UNDER_GLAUNCHER ) != ITEM_NOT_FOUND) && ValidLaunchable( usAttachment, UNDER_GLAUNCHER ) )
+		UINT16 const launcher = UnderbarrelLauncherOf(*pObj);
+		if ( launcher != NOTHING && ValidLaunchable( usAttachment, launcher ) )
 		{
 			return ( TRUE );
 		}
@@ -1963,7 +1986,8 @@ bool AttachObject(SOLDIERTYPE* const s, OBJECTTYPE* const pTargetObj, OBJECTTYPE
 	OBJECTTYPE& target     = *pTargetObj;
 	OBJECTTYPE& attachment = *pAttachment;
 	bool const validLaunchable = ValidLaunchable(attachment.usItem, target.usItem);
-	bool validUGGrenade = ValidLaunchable(attachment.usItem, UNDER_GLAUNCHER);
+	UINT16 const underbarrel = UnderbarrelLauncherOf(target);
+	bool validUGGrenade = underbarrel != NOTHING && ValidLaunchable(attachment.usItem, underbarrel);
 	if (validLaunchable || ValidItemAttachment(&target, attachment.usItem, TRUE))
 	{
 		// find an attachment position...
@@ -2034,7 +2058,7 @@ bool AttachObject(SOLDIERTYPE* const s, OBJECTTYPE* const pTargetObj, OBJECTTYPE
 		target.bAttachStatus[attach_pos] = attachment.bStatus[0];
 
 		// Transfer any attachment (max 1) from the grenade launcher to the gun
-		if (attachment.usItem == UNDER_GLAUNCHER &&
+		if (IsUnderbarrelLauncher(attachment.usItem) &&
 			attachment.usAttachItem[0] != NOTHING)
 		{
 			INT8 const second_attach_pos = FindAttachment(&target, NOTHING);
@@ -3394,7 +3418,7 @@ BOOLEAN RemoveAttachment( OBJECTTYPE * pObj, INT8 bAttachPos, OBJECTTYPE * pNewO
 	// one, so removing it gives one per gun (docs/gun-stacking-plan.md); a
 	// grenade launcher with its grenade stays on the stack
 	UINT8 const n_units = GCM->getItem(pObj->usItem)->isGun() ? std::max<UINT8>(1, pObj->ubNumberOfObjects) : 1;
-	if (n_units > 1 && pObj->usAttachItem[bAttachPos] == UNDER_GLAUNCHER)
+	if (n_units > 1 && IsUnderbarrelLauncher(pObj->usAttachItem[bAttachPos]))
 	{
 		return( FALSE );
 	}
@@ -3408,7 +3432,7 @@ BOOLEAN RemoveAttachment( OBJECTTYPE * pObj, INT8 bAttachPos, OBJECTTYPE * pNewO
 	pObj->usAttachItem[bAttachPos] = NOTHING;
 	pObj->bAttachStatus[bAttachPos] = 0;
 
-	if (pNewObj && pNewObj->usItem == UNDER_GLAUNCHER)
+	if (pNewObj && IsUnderbarrelLauncher(pNewObj->usItem))
 	{
 		// look for any grenade; if it exists, we must make it an
 		// attachment of the grenade launcher
