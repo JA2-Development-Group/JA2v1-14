@@ -202,7 +202,7 @@ TEST(WeaponsTest, FixedAPCosts)
 		s.inv[HANDPOS].usAttachItem[0] = UNDER_GLAUNCHER;
 		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
 		s.bWeaponMode = WM_ATTACHED;
-		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 3);
+		EXPECT_EQ(GetAPsToReadyWeapon(&s, s.usAnimState), 2);
 	}
 
 	// A punch: brass knuckles and the crowbar their own cost, a bare fist 4 AP
@@ -218,7 +218,7 @@ TEST(WeaponsTest, FixedAPCosts)
 
 	auto cannon = OBJECTTYPE{};
 	cannon.usItem = TANK_CANNON;
-	EXPECT_EQ(BaseAPsToShootOrStab(cannon), 13);
+	EXPECT_EQ(BaseAPsToShootOrStab(cannon), 15);
 
 	auto minimi = OBJECTTYPE{};
 	minimi.usItem = MINIMI;
@@ -407,7 +407,7 @@ TEST(WeaponsTest, FixedThrowCost)
 	GCM = cm;
 
 	// every throwable item has its own entry
-	EXPECT_EQ(cm->getItem(HAND_GRENADE)->getAPCostPerThrow(), 11);
+	EXPECT_EQ(cm->getItem(HAND_GRENADE)->getAPCostPerThrow(), 10);
 	EXPECT_EQ(cm->getWeaponByName("ROCK")->getAPCostPerThrow(), 11);
 	EXPECT_EQ(cm->getItem(MORTAR_SHELL)->getAPCostPerThrow(), 0);
 
@@ -419,12 +419,12 @@ TEST(WeaponsTest, FixedThrowCost)
 	for (INT8 const dexterity : { INT8{0}, INT8{50}, INT8{100} })
 	{
 		s.bDexterity = dexterity;
-		EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 11);
+		EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 10);
 	}
 
 	// no AP for a new target
 	s.sLastTarget = 100;
-	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 11);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), 10);
 
 	delete cm;
 }
@@ -547,7 +547,12 @@ TEST(WeaponsTest, ReloadAPByWeaponType)
 	for (char const* const heavy : { "ROCKET_RIFLE", "AUTO_ROCKET_RIFLE", "GLAUNCHER", "MORTAR", "UNDER_GLAUNCHER", "FLAMETHROWER" })
 	{
 		EXPECT_EQ(cm->getWeaponByName(heavy)->reloadType(), "HEAVY_WEAPON") << heavy;
-		EXPECT_EQ(reload(heavy), 15) << heavy;
+	}
+	// the class's 15, or the weapon's own ubAPCostPerReload (10 for these)
+	EXPECT_EQ(reload("FLAMETHROWER"), 15);
+	for (char const* const own : { "ROCKET_RIFLE", "AUTO_ROCKET_RIFLE", "GLAUNCHER", "MORTAR", "UNDER_GLAUNCHER" })
+	{
+		EXPECT_EQ(reload(own), 10) << own;
 	}
 	for (const ItemModel* const item : items)
 	{

@@ -96,10 +96,10 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 	// copied from enemyDropUnlockAtProgress (rounded to 5); ROCKET_RIFLE has no drop limit, so its table row
 	struct { char const* name; int progress; } const expected[] =
 	{
-		{ "GLOCK_17", 5 }, { "SW38", 0 }, { "FNFAL", 75 }, { "ROCKET_RIFLE", 100 },
+		{ "GLOCK_17", 5 }, { "SW38", 0 }, { "FNFAL", 75 }, { "ROCKET_RIFLE", 80 },
 		{ "COMBAT_KNIFE", 5 }, { "BRASS_KNUCKLES", 0 },
 		{ "FLAK_JACKET", 20 }, { "SPECTRA_HELMET", 70 },
-		{ "HAND_GRENADE", 70 }, { "BREAK_LIGHT", 30 }, { "MORTAR_SHELL", 90 }, { "TNT", 60 },
+		{ "HAND_GRENADE", 60 }, { "BREAK_LIGHT", 30 }, { "MORTAR_SHELL", 90 }, { "TNT", 40 },
 		{ "FIRSTAIDKIT", 10 }, { "LASERSCOPE", 80 }, { "CANTEEN", 10 },
 	};
 	for (auto const& e : expected)

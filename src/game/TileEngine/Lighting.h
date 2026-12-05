@@ -110,6 +110,10 @@ const SGPPaletteEntry* LightGetColor(void);
 	* If this function fails (out of sprites, or bad template name) it returns
 	* NULL. */
 LIGHT_SPRITE* LightSpriteCreate(const ST::string& pName);
+/* Creates an instance of an omni (circular) light of this radius, made by
+	* LightCreateOmni() once and then kept like a loaded template (radii without a
+	* template file, docs/explosives-plan.md). NULL on failure. */
+LIGHT_SPRITE* LightSpriteCreateOmni(INT16 iRadius);
 // Removes an instance of a light. If it was on, it is erased from the scene.
 BOOLEAN LightSpriteDestroy(LIGHT_SPRITE* l);
 // Sets the X,Y position (IN TILES) of a light instance.

@@ -1875,6 +1875,27 @@ catch (const std::runtime_error& err) {
 }
 
 
+LIGHT_SPRITE* LightSpriteCreateOmni(INT16 const iRadius)
+try
+{
+	// the name LightCreateOmni() gives its template, so that the next light of
+	// this radius finds it among the loaded ones
+	ST::string const name = ST::format("LTO{}.LHT", iRadius);
+	bool found = false;
+	FOR_EACH_LIGHT_TEMPLATE(t)
+	{
+		if (name.compare_i(t->name) == 0) { found = true; break; }
+	}
+	// the intensity the map editor uses for its omni lights (PlaceLight)
+	if (!found) LightCreateOmni((UINT8)(iRadius / LIGHT_DECAY), iRadius);
+	return LightSpriteCreate(name);
+}
+catch (const std::runtime_error& err) {
+	SLOGE("Failed to create omni light sprite of radius {}: {}", iRadius, err.what());
+	return nullptr;
+}
+
+
 BOOLEAN LightSpriteFake(LIGHT_SPRITE* const l)
 {
 	if (l->uiFlags & LIGHT_SPR_ACTIVE)

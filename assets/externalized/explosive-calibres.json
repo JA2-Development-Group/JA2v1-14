@@ -7,5 +7,8 @@
     },
     {
         "internalName": "TANK_SHELL"
+    },
+    {
+        "internalName": "TANK_SHELL_ENEMY"
     }
 ]

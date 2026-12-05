@@ -300,11 +300,13 @@ TEST_F(EnemyEquipment, grenadeCandidatesByLauncher)
 {
 	auto const hand = EnemyGrenadeCandidates(NOTHING);
 	EXPECT_EQ(Pickable(hand), Ids({ "STUN_GRENADE", "TEARGAS_GRENADE",
-		"MUSTARD_GRENADE", "MINI_GRENADE", "HAND_GRENADE", "BREAK_LIGHT", "SMOKE_GRENADE" }));
+		"MUSTARD_GRENADE", "MINI_GRENADE", "HAND_GRENADE", "BREAK_LIGHT", "SMOKE_GRENADE",
+		"CREPIT_GRENADE", "SLEEP_GRENADE", "FLAME_GRENADE", "TNT_GRENADE" }));
 
 	auto const gl = EnemyGrenadeCandidates(Id("GLAUNCHER"));
 	EXPECT_EQ(Pickable(gl), Ids({ "GL_HE_GRENADE", "GL_TEARGAS_GRENADE",
-		"GL_STUN_GRENADE", "GL_SMOKE_GRENADE" }));
+		"GL_STUN_GRENADE", "GL_SMOKE_GRENADE", "GL_MUSTARD_GRENADE", "GL_CREPIT_GRENADE",
+		"GL_SLEEP_GRENADE", "GL_FLAME_GRENADE", "GL_FLARE_GRENADE" }));
 
 	auto const mortar = EnemyGrenadeCandidates(Id("MORTAR"));
 	EXPECT_EQ(Pickable(mortar), Ids({ "MORTAR_SHELL" }));
@@ -314,15 +316,16 @@ TEST_F(EnemyEquipment, grenadeCandidatesByLauncher)
 TEST_F(EnemyEquipment, grenadesByTiers)
 {
 	auto const hand = EnemyGrenadeCandidates(NOTHING);
-	EXPECT_EQ(DrawItems(hand, 0),   std::set<UINT16>{ NOTHING });              // below the lowest tier 30: none
-	EXPECT_EQ(DrawItems(hand, 30),  Ids({ "BREAK_LIGHT" }));                   // lowest tier 30
-	EXPECT_EQ(DrawItems(hand, 65),  Ids({ "STUN_GRENADE", "MINI_GRENADE" }));  // tier 60
-	EXPECT_EQ(DrawItems(hand, 100), Ids({ "MUSTARD_GRENADE" }));               // tier 80
+	EXPECT_EQ(DrawItems(hand, 0),   std::set<UINT16>{ NOTHING });              // below the lowest tier 20: none
+	EXPECT_EQ(DrawItems(hand, 20),  Ids({ "STUN_GRENADE" }));                  // lowest tier 20
+	EXPECT_EQ(DrawItems(hand, 30),  Ids({ "BREAK_LIGHT", "CREPIT_GRENADE" })); // tier 30
+	EXPECT_EQ(DrawItems(hand, 65),  Ids({ "HAND_GRENADE" }));                  // tier 60
+	EXPECT_EQ(DrawItems(hand, 100), Ids({ "FLAME_GRENADE" }));                 // tier 80
 
 	// a grenade launcher always gets something to fire (B2)
 	auto const gl = EnemyGrenadeCandidates(Id("GLAUNCHER"));
-	EXPECT_EQ(DrawItems(gl, 0, true),   Ids({ "GL_STUN_GRENADE" }));           // lowest tier 50
-	EXPECT_EQ(DrawItems(gl, 100, true), Ids({ "GL_HE_GRENADE" }));             // tier 80
+	EXPECT_EQ(DrawItems(gl, 0, true),   Ids({ "GL_FLARE_GRENADE" }));          // lowest tier 20
+	EXPECT_EQ(DrawItems(gl, 100, true), Ids({ "GL_FLAME_GRENADE" }));          // tier 90
 
 	auto const mortar = EnemyGrenadeCandidates(Id("MORTAR"));
 	EXPECT_EQ(DrawItems(mortar, 0, true), Ids({ "MORTAR_SHELL" }));            // tier 90

@@ -332,10 +332,10 @@
     },
     {
         "internalName": "MORTAR",
-        "shortName": "Mortar",
-        "name": "Mortar",
+        "shortName": "Commando Mortar",
+        "name": "Commando Mortar",
         "description": "The M224 is a 60mm caliber lightweight mortar with a finned barrel, sight, M7 base plate, and a bipod. It was built to handle HE bombs.",
-        "bobbyRayName": "Mortar",
+        "bobbyRayName": "Commando Mortar",
         "bobbyRayDescription": "Commonly referred to as the battalion commander's artillery, the M224 mortar is a must-have for the serious mercenary commandant. It is a 60mm caliber lightweight mortar with a finned barrel, sight, M7 base plate and bipod, that was built to specifically accommodate HE shells."
     },
     {
@@ -508,8 +508,9 @@
         "internalName": "FLAMETHROWER",
         "shortName": "Flamethrower",
         "name": "Flamethrower",
-        "description": "Sorry, guys, but this item didn't make it into the game!",
-        "bobbyRayName": "Flamethrower"
+        "description": "A portable flamethrower that uses highly flammable napalm as fuel. Perhaps not the most reliable weapon on the market, but certainly a fearsome and devastating one.",
+        "bobbyRayName": "Flamethrower",
+		"bobbyRayDescription": "A portable flamethrower that uses highly flammable napalm as fuel. Perhaps not the most reliable weapon on the market, but certainly a fearsome and devastating one."
     },
     {
         "internalName": "CROWBAR",
@@ -879,9 +880,10 @@
     },
     {
         "internalName": "CLIPFLAME",
-        "shortName": "'small name'",
-        "description": "NO DESCRIPTION NECESSARY!",
-        "bobbyRayName": "unused"
+        "shortName": "'Flamethrower Clip",
+        "description": "This highly flammable napalm is used for a portable flamethrower.",
+        "bobbyRayName": "Flamethrower Clip",
+		"bobbyRayName": "This highly flammable napalm is used for a portable flamethrower."
     },
     {
         "internalName": "STUN_GRENADE",
@@ -3048,6 +3050,87 @@
 
 	// HEAVY WEAPONS: 2201 - 2400
 
+	// 2201
+    {
+        "internalName": "GP30_OBUVKA",
+        "shortName": "GP-30",
+        "name": "GP-30 Obuvka Grenade Launcher",
+        "description": "An underbarrel-mounted grenade launcher for Russian-made assault rifles, the GP-30 Obuvka fires 40mm VOG-25 and VOG-25P grenades.",
+        "bobbyRayName": "GP-30 Obuvka Grenade Launcher",
+        "bobbyRayDescription": "An improved model of the GP-25 Kostyor, the GP-30 Obuvka features a sighting reticle and a recoil buffer to protect the rifle to which it is attached. The GP-30 fires 40mm VOG-25 and VOG-25P grenades."
+    },
+	// 2202
+    {
+        "internalName": "FN_EGLM",
+        "shortName": "FN EGLM",
+        "name": "FN EGLM Grenade Launcher",
+        "description": "FN Herstal's underbarrel grenade launcher for the SCAR. Obviously developed from the F2000 launcher.",
+        "bobbyRayName": "FN EGLM Grenade Launcher",
+        "bobbyRayDescription": "FN Herstal redeveloped their F2000 launcher to make it fit on the SCAR. Will fire grenades of any length and can use future medium velocity grenades."
+    },
+	// 2203
+    {
+        "internalName": "RPG7",
+        "shortName": "RPG-7",
+        "name": "RPG-7",
+        "description": "The Rocket Propelled Grenade, or RPG, is a cheap, single-shot weapon. Its main purpose is to provide an inexpensive, albeit devastating weapon against soft targets.",
+        "bobbyRayName": "RPG-7",
+        "bobbyRayDescription": "The Rocket Propelled Grenade, or RPG, is a cheap, single-shot weapon. Its main purpose is to provide an inexpensive, albeit devastating weapon against soft targets."
+    },
+	// 2204
+    {
+        "internalName": "CARLGUSTAF_M3",
+        "shortName": "Carl-Gustaf M3",
+        "name": "Carl-Gustaf M3",
+        "description": "The Carl-Gustaf recoilless rifle is a single shot, breech loading multi-role weapon nicknamed the Goose. It has been a popular anti-tank/bunker weapon since 1948.",
+        "bobbyRayName": "Carl-Gustaf M3",
+        "bobbyRayDescription": "Blowin' things up since 1948! The upgraded Carl-Gustaf M3 is a first choice for every merc and soldier around the world who requires a reliable yet affordable anti-tank weapon. NOTICE: NAPALM shells are currently available."
+    },
+	// 2205
+    {
+        "internalName": "JAVELIN",
+        "shortName": "Javelin",
+        "name": "Javelin Antitank Missile",
+        "description": "The Javelin is a manportable, fire-and-forget, anti-tank missile employed by dismounted infantry to defeat current and future armored combat vehicles.",
+        "bobbyRayName": "Javelin Antitank Missile",
+        "bobbyRayDescription": "The Javelin is a manportable, fire-and-forget, anti-tank missile employed by dismounted infantry to defeat current and future armored combat vehicles."
+    },
+	// 2206
+    {
+        "internalName": "MORTAR_M224",
+        "shortName": "M224 Mortar",
+        "name": "M224 Mortar",
+        "description": "The M224 is a 60mm caliber lightweight mortar with a finned barrel, sight, M7 base plate, and a bipod. It was built to handle HE bombs.",
+        "bobbyRayName": "M224 Mortar",
+        "bobbyRayDescription": "Commonly referred to as the battalion commander's artillery, the M224 mortar is a must-have for the serious mercenary commandant. It is a 60mm caliber lightweight mortar with a finned barrel, sight, M7 base plate, and bipod, that was built to specifically accommodate HE shells."
+    },
+	// 2207
+    {
+        "internalName": "MILKOR_MGL140",
+        "shortName": "MGL-140",
+        "name": "Milkor MGL-140 Grenade Launcher",
+        "description": "The Milkor MGL six-shot 40mm grenade launcher is the world's first mass-produced, multi-shot, rapid-fire, 40mm hand-held weapon.",
+        "bobbyRayName": "Milkor MGL-140 Grenade Launcher",
+        "bobbyRayDescription": "The Milkor MGL six-shot 40mm grenade launcher is the world's first mass-produced, multi-shot, rapid-fire, 40mm hand-held weapon. The MGL can fire six shots in less than three seconds, making it essential in dealing with ambush situations and urban warfare."
+    },
+	// 2208
+    {
+        "internalName": "HAWK_MM1",
+        "shortName": "HAWK MM1",
+        "name": "HAWK MM1",
+        "description": "A heavy, revolver-style multi-shot grenade launcher featuring a massive 12-round drum cylinder. Capable of saturating enemy positions with a devastating barrage of explosives before needing a reload.",
+        "bobbyRayName": "HAWK MM1",
+        "bobbyRayDescription": "A semi-automatic revolver grenade launcher holding an impressive 12 rounds. Unmatched for rapid area suppression and clearing entrenched squads, at the cost of heavy weight and a lengthy reload."
+    },
+	// 2209
+	{
+        "internalName": "TANK_CANNON_ENEMY",
+        "shortName": "Cannon",
+        "name": "Tank Cannon",
+        "description": "NO DESCRIPTION NECESSARY!",
+        "bobbyRayName": "Tank Cannon",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
 
 
 
@@ -3083,7 +3166,7 @@
         "bobbyRayName": "Combat Machete",
         "bobbyRayDescription": "Slice 'em, dice 'em, cook 'em 'n' clean 'em. Whether it be man, plant, or beast, this all purpose machete chops can fillet anything."
     },
-	// 244
+	// 2404
     {
         "internalName": "AXE",
         "shortName": "Axe",
@@ -3919,18 +4002,149 @@
         "description": "This drum contains 75 rounds of 5.45 super armor piercing ammo. Although use of this round against light armored opponents can sway a battle in your favor, it's less effective against heavy armor.",
         "bobbyRayName": "5.45x39mm Drum, Super AP",
         "bobbyRayDescription": "When killing them is simply not enough, a huge 75 round drum of 5.45mm super armor piercing is a great way to send the point home, in true brain-splattering style."
+    },
+
+
+
+
+
+
+
+
+
+
+	// NEW EXPLOSIVES DESCRIPTION INDEX ALLOCATION
+
+	// 4001–5000: New index range reserved exclusively for descriptions of additional explosives.
+
+	// The explosive description index must match the corresponding explosive index in the explosives.json file exactly.
+
+
+	// 4001
+    {
+        "internalName": "CREPIT_GRENADE",
+        "shortName": "Blinding Gas Grenade",
+        "name": "Blinding Gas Grenade",
+        "description": "A gas grenade that releases a cloud of blinding gas, temporarily impairing the vision of anyone caught in its area of effect for 5 turns.",
+        "bobbyRayName": "Blinding Gas Grenade",
+        "bobbyRayDescription": "A gas grenade that releases a cloud of blinding gas, temporarily impairing the vision of anyone caught in its area of effect for 5 turns."
+    },
+	// 4002
+    {
+        "internalName": "SLEEP_GRENADE",
+        "shortName": "Sleeping Gas Grenade",
+        "name": "Sleeping Gas Grenade",
+        "description": "A gas grenade that releases a cloud of sleeping gas, temporarily putting anyone caught in its area of effect to sleep for 5 turns.",
+        "bobbyRayName": "Sleeping Gas Grenade",
+        "bobbyRayDescription": "A gas grenade that releases a cloud of sleeping gas, temporarily putting anyone caught in its area of effect to sleep for 5 turns."
+    },
+	// 4003
+    {
+        "internalName": "FLAME_GRENADE",
+        "shortName": "Molotov Cocktail",
+        "name": "Molotov Cocktail",
+        "description": "An improvised incendiary weapon made from a glass bottle filled with flammable liquid. Upon impact, it bursts into flames, setting the surrounding area on fire.",
+        "bobbyRayName": "Molotov Cocktail",
+        "bobbyRayDescription": "An improvised incendiary weapon made from a glass bottle filled with flammable liquid. Upon impact, it bursts into flames, setting the surrounding area on fire."
+    },
+	// 4004
+    {
+        "internalName": "TNT_GRENADE",
+        "shortName": "TNT Bundle",
+        "name": "TNT Bundle",
+        "description": "A bundle of TNT explosives that can be thrown at enemies or targets. It detonates on impact, causing heavy explosive damage.",
+        "bobbyRayName": "TNT Bundle",
+        "bobbyRayDescription": "A bundle of TNT explosives that can be thrown at enemies or targets. It detonates on impact, causing heavy explosive damage."
+    },
+	// 4005
+    {
+        "internalName": "GL_MUSTARD_GRENADE",
+        "shortName": "40mm Mustard",
+        "name": "40mm Mustard Gas Grenade",
+        "description": "A 40mm grenade containing mustard gas, designed for use with grenade launchers. Releases a toxic gas upon detonation, affecting anyone caught in the area.",
+        "bobbyRayName": "40mm Mustard Gas Grenade",
+        "bobbyRayDescription": "A 40mm grenade containing mustard gas, designed for use with grenade launchers. Releases a toxic gas upon detonation, affecting anyone caught in the area."
+    },
+	// 4006
+    {
+        "internalName": "GL_CREPIT_GRENADE",
+        "shortName": "40mm Blinding",
+        "name": "40mm Blinding Gas Grenade",
+        "description": "A 40mm grenade containing blinding gas, designed for use with grenade launchers. Releases a cloud of gas upon detonation, temporarily impairing the vision of anyone caught in its area of effect for 10 turns.",
+        "bobbyRayName": "40mm Blinding Gas Grenade",
+        "bobbyRayDescription": "A 40mm grenade containing blinding gas, designed for use with grenade launchers. Releases a cloud of gas upon detonation, temporarily impairing the vision of anyone caught in its area of effect for 10 turns."
+    },
+	// 4007
+    {
+        "internalName": "GL_SLEEP_GRENADE",
+        "shortName": "40mm Sleeping",
+        "name": "40mm Sleeping Gas Grenade",
+        "description": "A 40mm grenade containing sleeping gas, designed for use with grenade launchers. Releases a cloud of gas upon detonation, temporarily putting anyone caught in its area of effect to sleep for 10 turns.",
+        "bobbyRayName": "40mm Sleeping Gas Grenade",
+        "bobbyRayDescription": "A 40mm grenade containing sleeping gas, designed for use with grenade launchers. Releases a cloud of gas upon detonation, temporarily putting anyone caught in its area of effect to sleep for 10 turns."
+    },
+	// 4008
+    {
+        "internalName": "GL_FLAME_GRENADE",
+        "shortName": "40mm Napalm",
+        "name": "40mm Napalm Grenade",
+        "description": "A 40mm grenade containing napalm, designed for use with grenade launchers. Upon detonation, it spreads burning napalm over the surrounding area, setting it on fire.",
+        "bobbyRayName": "40mm Napalm Grenade",
+        "bobbyRayDescription": "A 40mm grenade containing napalm, designed for use with grenade launchers. Upon detonation, it spreads burning napalm over the surrounding area, setting it on fire."
+    },
+	// 4009
+    {
+        "internalName": "GL_FLARE_GRENADE",
+        "shortName": "40mm Flare",
+        "name": "40mm Flare Grenade",
+        "description": "A 40mm flare grenade designed for use with grenade launchers. Upon detonation, it releases a bright flare that illuminates the surrounding area.",
+        "bobbyRayName": "40mm Flare Grenade",
+        "bobbyRayDescription": "A 40mm flare grenade designed for use with grenade launchers. Upon detonation, it releases a bright flare that illuminates the surrounding area."
+    },
+	// 4010
+    {
+        "internalName": "RPG7_WARHEAD",
+        "shortName": "PG-7V Warhead",
+        "name": "PG-7V Warhead",
+        "description": "A shaped-charge warhead for the RPG-7, designed to penetrate armored vehicles. Its high-explosive charge delivers effective armor-piercing capabilities.",
+        "bobbyRayName": "PG-7V Warhead",
+        "bobbyRayDescription": "A shaped-charge warhead for the RPG-7, designed to penetrate armored vehicles. Its high-explosive charge delivers effective armor-piercing capabilities."
+    },
+	// 4011
+    {
+        "internalName": "CARLGUSTAF_M3_WARHEAD",
+        "shortName": "FFV551 HEAT",
+        "name": "FFV551 HEAT 84mm",
+        "description": "An 84mm HEAT (High-Explosive Anti-Tank) warhead for the Carl Gustaf recoilless rifle. Its shaped-charge design allows it to penetrate armored vehicles.",
+        "bobbyRayName": "FFV551 HEAT 84mm",
+        "bobbyRayDescription": "An 84mm HEAT (High-Explosive Anti-Tank) warhead for the Carl Gustaf recoilless rifle. Its shaped-charge design allows it to penetrate armored vehicles."
+    },
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// NEW ITEMS INDEX ALLOCATION
+	
+    // 351–1000: Reserved index range, currently locked.
+	
+    // 6001-7000: New index range reserved only for new miscelaneos.
+	
+	
+	
+	{
+        "internalName": "DISCARDED_JAVELIN",
+        "shortName": "Discarded Javelin",
+        "name": "Discarded Javelin",
+        "description": "Having already delivered the hammer of justice upon its target, this empty Javelin rocket launcher will live out the rest of its Dredd-ful existence as a glorified paper weight.",
+        "bobbyRayName": "Discarded Javelin",
+        "bobbyRayDescription": "Not for sale through BR."
     }
-
-
-
-
-
-
-
-	
-
-	
-	
 
 
 ]
