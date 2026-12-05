@@ -2713,7 +2713,7 @@
     {
         "itemIndex": 63,
         "internalName": "FLAMETHROWER",
-        "internalType": "SHOTGUN",
+        "internalType": "FLAMEGUN",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",

@@ -29,6 +29,7 @@ items:
           - PUNCHWEAPON
           - LAW
           - CANNON
+          - FLAMEGUN
           - NOWEAPON
         attachmentsAllow:
           title: Attachment families this weapon takes

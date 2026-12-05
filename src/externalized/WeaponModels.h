@@ -446,6 +446,28 @@ struct LAW : WeaponModel
 };
 
 
+// A flame gun (FLAMEGUN): a heavy weapon of the calibre AMMOFLAME, no gun type (no
+// shotgun class, no bursts, no gun attachments); one flame per shot
+struct FlameGun : WeaponModel
+{
+	FlameGun(uint16_t indexIndex,
+		ST::string&& internalName,
+		const CalibreModel *calibre,
+		uint8_t BulletSpeed,
+		uint8_t Impact,
+		uint8_t ReadyTime,
+		uint8_t APCostPerSingleShot,
+		uint8_t Deadliness,
+		uint16_t MagSize,
+		uint16_t Range,
+		uint8_t AttackVolume,
+		uint8_t HitVolume,
+		ST::string&& Sound);
+
+	JsonValue serialize() const override;
+};
+
+
 struct Cannon : WeaponModel
 {
 	Cannon(uint16_t indexIndex,

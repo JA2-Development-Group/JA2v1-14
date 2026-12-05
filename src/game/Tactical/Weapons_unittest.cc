@@ -9,6 +9,7 @@
 #include "ExplosiveModel.h"
 #include "MagazineModel.h"
 #include "AmmoTypeModel.h"
+#include "CalibreModel.h"
 #include "GameInstance.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
@@ -1173,6 +1174,21 @@ TEST(WeaponsTest, Flamethrower)
 	EXPECT_EQ(clip->capacity, 5);
 	EXPECT_FALSE(IsPelletAmmo(clip->ammoType->index));
 	EXPECT_EQ(clip->ammoType->index, AMMO_FLAME);
+
+	// the weapon type FLAMEGUN: a heavy gun, no shotgun, no bursts, no gun attachments
+	WeaponModel const* const flameGun = cm->getWeapon(FLAMETHROWER);
+	EXPECT_EQ(flameGun->internalType, "FLAMEGUN");
+	EXPECT_EQ(flameGun->getItemClass(), IC_GUN);
+	EXPECT_EQ(flameGun->ubWeaponType, NOT_GUN);
+	EXPECT_EQ(flameGun->ubWeaponClass, RIFLECLASS);
+	EXPECT_EQ(flameGun->ubShotsPerShortBurst, 0);
+	EXPECT_EQ(flameGun->calibre->internalName, "AMMOFLAME");
+	EXPECT_EQ(flameGun->ubImpact, 60);
+	EXPECT_EQ(flameGun->ubMagSize, 5);
+	JsonObject const json = flameGun->serialize().toObject();
+	EXPECT_EQ(json.GetString("internalType"), "FLAMEGUN");
+	EXPECT_EQ(json.GetString("calibre"), "AMMOFLAME");
+	EXPECT_EQ(json.GetString("impactExplosive"), "FLAMETHROWER_EXP");
 
 	// written back to JSON; the field is refused on other guns, discardedItem on a flame gun
 	EXPECT_EQ(cm->getWeaponByName("FLAMETHROWER")->serialize().toObject().GetString("impactExplosive"), "FLAMETHROWER_EXP");

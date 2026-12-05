@@ -601,6 +601,32 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		wep->impactExplosiveName = obj.getOptionalString("impactExplosive");
 		wep->discardedItemName   = obj.getOptionalString("discardedItem");
 	}
+	else if (internalType == "FLAMEGUN")
+	{
+		const CalibreModel *calibre = getCalibre(obj.GetString("calibre"), calibreMap);
+		uint8_t  ReadyTime       = obj.GetInt("ubReadyTime");
+		uint8_t  APCostPerSingleShot = obj.GetInt("ubAPCostPerSingleShot");
+		uint8_t  BulletSpeed     = obj.GetInt("ubBulletSpeed");
+		uint8_t  Impact          = obj.GetInt("ubImpact");
+		uint8_t  Deadliness      = obj.GetInt("ubDeadliness");
+		uint16_t MagSize         = obj.GetInt("ubMagSize");
+		uint16_t Range           = obj.GetInt("usRange");
+		uint8_t  AttackVolume    = obj.GetInt("ubAttackVolume");
+		uint8_t  HitVolume       = obj.GetInt("ubHitVolume");
+		auto sound = readOptionalString(obj, "sound", calibre->sound);
+		wep = new FlameGun(itemIndex, std::move(internalName),
+					calibre,
+					BulletSpeed,
+					Impact,
+					ReadyTime,
+					APCostPerSingleShot,
+					Deadliness,
+					MagSize,
+					Range,
+					AttackVolume,
+					HitVolume,
+					std::move(sound));
+	}
 	else if (internalType == "CANNON")
 	{
 		auto calibre = readExplosiveCalibreWithFallbacks(internalName, obj, explosiveCalibres, {
@@ -1523,6 +1549,57 @@ JsonValue LAW::serialize() const
 	if (explosiveCalibre) obj.set("calibre", explosiveCalibre->getName());
 	if (!impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
 	if (!discardedItemName.empty()) obj.set("discardedItem", discardedItemName);
+	serializeAttachments(obj);
+	serializeFlags(obj);
+	return obj.toValue();
+}
+
+FlameGun::FlameGun(uint16_t itemIndex, ST::string&& internalName,
+		const CalibreModel *calibre,
+		uint8_t BulletSpeed,
+		uint8_t Impact,
+		uint8_t ReadyTime,
+		uint8_t APCostPerSingleShot,
+		uint8_t Deadliness,
+		uint16_t MagSize,
+		uint16_t Range,
+		uint8_t AttackVolume,
+		uint8_t HitVolume,
+		ST::string&& Sound)
+	:WeaponModel(IC_GUN, NOT_GUN, TARGETCURS, itemIndex, std::move(internalName))
+{
+	ubWeaponClass        = RIFLECLASS; // like the other heavy guns (LAW, cannon)
+	this->calibre        = calibre;
+	ubReadyTime          = ReadyTime;
+	ubAPCostPerSingleShot = APCostPerSingleShot;
+	ubBulletSpeed        = BulletSpeed;
+	ubImpact             = Impact;
+	ubDeadliness         = Deadliness;
+	ubMagSize            = MagSize;
+	usRange              = Range;
+	usReloadDelay        = 200;
+	ubAttackVolume       = AttackVolume;
+	ubHitVolume          = HitVolume;
+	this->sound          = std::move(Sound);
+	sReloadSound         = S_RELOAD_LMG;
+	sLocknLoadSound      = S_LNL_LMG;
+}
+
+JsonValue FlameGun::serialize() const
+{
+	JsonObject obj;
+	WeaponModel::serializeTo(obj); // with impactExplosive
+	obj.set("calibre",              calibre->internalName);
+	obj.set("ubReadyTime",          ubReadyTime);
+	obj.set("ubAPCostPerSingleShot", ubAPCostPerSingleShot);
+	obj.set("ubBulletSpeed",        ubBulletSpeed);
+	obj.set("ubImpact",             ubImpact);
+	obj.set("ubDeadliness",         ubDeadliness);
+	obj.set("ubMagSize",            ubMagSize);
+	obj.set("usRange",              usRange);
+	obj.set("ubAttackVolume",       ubAttackVolume);
+	obj.set("ubHitVolume",          ubHitVolume);
+	obj.set("sound",                sound);
 	serializeAttachments(obj);
 	serializeFlags(obj);
 	return obj.toValue();
