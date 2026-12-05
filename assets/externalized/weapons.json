@@ -2740,6 +2740,8 @@
         "usRange": 100,
         "ubAttackVolume": 40,
         "ubHitVolume": 8,
+        "sound": "sounds/weapons/flamethrower.wav",
+        "impactExplosive": "FLAMETHROWER_EXP",
         "bDamageable": true,
         "bRepairable": true,
         "bWaterDamages": true,

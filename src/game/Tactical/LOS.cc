@@ -2233,8 +2233,9 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 		return( fStopped );
 	}
 
-	// a rocket explodes as its own warhead (docs/explosives-plan.md E4, E5)
-	if (IsRocketLauncher(pBullet->usWeapon) && pBullet->usExplosive != NOTHING)
+	// a rocket explodes as its own warhead (docs/explosives-plan.md E4, E5), a flame as
+	// its weapon's impactExplosive (E10)
+	if (pBullet->usExplosive != NOTHING && (IsRocketLauncher(pBullet->usWeapon) || IsFlameGun(pBullet->usWeapon)))
 	{
 		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
 		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, pBullet->usExplosive, tgt.bLevel);
@@ -3366,7 +3367,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	{
 		usBulletFlags |= BULLET_FLAG_SMALL_MISSILE;
 	}
-	else if (usHandItem == FLAMETHROWER)
+	else if (IsFlameGun(usHandItem))
 	{
 		usBulletFlags |= BULLET_FLAG_FLAME;
 		ubSpreadIndex = 2;
@@ -3415,6 +3416,11 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 		{
 			UINT16 const usRocket = RocketExplosive(pFirer->inv[pFirer->ubAttackingHand]);
 			pBullet->usExplosive = usRocket != NOTHING ? usRocket : DefaultRocketExplosive(usHandItem);
+		}
+		else
+		{
+			// the flame's explosion (docs/explosives-plan.md E10)
+			pBullet->usExplosive = FlameExplosive(usHandItem);
 		}
 
 		if (dStartZ < WALL_HEIGHT_UNITS)

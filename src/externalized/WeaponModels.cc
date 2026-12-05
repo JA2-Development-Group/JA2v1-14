@@ -69,6 +69,8 @@ void WeaponModel::serializeTo(JsonObject &obj) const
 
 	serializeSmallPerPocket(obj);
 	serializeBigPerPocket(obj);
+	// a flame gun's explosion (LAW::serialize() writes its own)
+	if (internalType != "LAW" && !impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
 }
 
 JsonValue WeaponModel::serialize() const {
@@ -742,6 +744,12 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 			throw DataError(ST::format("'{}' has \"bloodyItem\" but is not a THROWINGBLADE", wep->getInternalName()));
 		}
 		wep->bloodyItemName = obj.GetString("bloodyItem");
+	}
+	// docs/explosives-plan.md E10: a flame gun's explosion where the flame hits (the
+	// LAW type reads it above; ResolveRocketItems() checks who may have it)
+	if (wep->internalType != "LAW" && obj.has("impactExplosive"))
+	{
+		wep->impactExplosiveName = obj.GetString("impactExplosive");
 	}
 	wep->deserializeAttachmentFamily(obj);
 
@@ -1624,6 +1632,12 @@ bool WeaponModel::isHeavyWeapon() const
 }
 
 
+bool WeaponModel::isFlameGun() const
+{
+	return isGun() && calibre && calibre->internalName == "AMMOFLAME";
+}
+
+
 bool WeaponModel::reloads() const
 {
 	if (isLauncher()) return true;
@@ -1722,15 +1736,26 @@ void ResolveRocketItems(std::vector<const ItemModel*> const& items)
 		WeaponModel* const mw = const_cast<WeaponModel*>(w);
 		mw->impactExplosive = nullptr;
 		mw->discardedItem   = nullptr;
+		ST::string const& name = w->getInternalName();
 		if (w->internalType != "LAW")
 		{
-			if (!w->impactExplosiveName.empty() || !w->discardedItemName.empty())
+			// a flame gun may name the explosion of its flame (docs/explosives-plan.md E10)
+			bool const flame = w->isFlameGun() && !w->impactExplosiveName.empty();
+			if ((!flame && !w->impactExplosiveName.empty()) || !w->discardedItemName.empty())
 			{
-				throw DataError(ST::format("weapons.json: '{}' has impactExplosive / discardedItem but is not a LAW", w->getInternalName()));
+				throw DataError(ST::format("weapons.json: '{}' has impactExplosive / discardedItem but is neither a LAW nor a flame gun (impactExplosive only)", name));
+			}
+			if (flame)
+			{
+				ItemModel const* const explosive = find(name, "impactExplosive", w->impactExplosiveName);
+				if (!explosive->asExplosive())
+				{
+					throw DataError(ST::format("weapons.json: the impactExplosive '{}' of '{}' is not an explosive", w->impactExplosiveName, name));
+				}
+				mw->impactExplosive = explosive;
 			}
 			continue;
 		}
-		ST::string const& name = w->getInternalName();
 		if (w->explosiveCalibre)
 		{
 			if (!w->impactExplosiveName.empty() || !w->discardedItemName.empty())

@@ -59,8 +59,11 @@ items:
         impactExplosive:
           title: Impact explosive
           description: |
-            LAW only: the internalName of the explosive (explosives.json) the rocket of a
+            LAW: the internalName of the explosive (explosives.json) the rocket of a
             single-use rocket launcher explodes as. Default: C1 (docs/explosives-plan.md E5).
+            A gun of the flame calibre AMMOFLAME (flamethrower): the explosive its flame
+            explodes as where it hits a soldier, a structure or the ground, instead of
+            bullet damage (docs/explosives-plan.md E10). Not allowed on other weapons.
           type: string
         discardedItem:
           title: Discarded item

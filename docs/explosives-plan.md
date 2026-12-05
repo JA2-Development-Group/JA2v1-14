@@ -281,6 +281,25 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   (`EquipPlayerTank()`). Enemy shells stay endless as before.
 - No data change.
 
+## Stage 7 - done 2026-12-05
+
+- A flame gun is a gun of the calibre `AMMOFLAME` (`IsFlameGun()`), in place of the id
+  `FLAMETHROWER`; its bullet keeps the flame flag and flight (range 100, falls after
+  its range).
+- `weapons.json` `"impactExplosive"` is allowed on a flame gun too (still not
+  `"discardedItem"`; any other weapon with it is a loading error): `FLAMETHROWER` has
+  `FLAMETHROWER_EXP`. The bullet carries it (`BULLET::usExplosive`, `FlameExplosive()`);
+  where the flame hits a soldier, stops on a structure or lands on the ground it
+  explodes as it (the FLAMEGAS cloud of `FLAMETHROWER_EXP`), no bullet damage. A flame
+  gun without the field keeps bullet damage.
+- `CLIPFLAME` has `AMMO_FLAME` (was `AMMO_BUCKSHOT`, which fired 9 pellets, each its own
+  flame): one flame per shot, 5 shots. Because of that the flamethrower spread table
+  (spread 2) is not used any more: one flame, no pellets.
+- The trail is `tilecache/flamethrower_shot.sti`; the shot sound
+  `sounds/weapons/flamethrower.wav`.
+- Chance to hit: like the LAW (dexterity, marksmanship, wisdom, level; heavy weapons
+  trait bonus).
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

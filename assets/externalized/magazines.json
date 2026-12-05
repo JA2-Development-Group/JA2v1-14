@@ -1282,7 +1282,7 @@
         "internalName": "CLIPFLAME",
         "calibre": "AMMOFLAME",
         "capacity": 5,
-        "ammoType": "AMMO_BUCKSHOT",
+        "ammoType": "AMMO_FLAME",
         "inventoryGraphics": {
             "small": {
                 "path": "interface/mdguns.sti",

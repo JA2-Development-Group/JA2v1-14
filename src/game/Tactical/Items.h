@@ -62,6 +62,11 @@ void DischargeRocketLauncher(OBJECTTYPE& o);
 UINT16 CannonShell(UINT16 usCannon);
 // the slot of a soldier's tank cannon, NO_SLOT without one
 INT8 FindTankCannon(SOLDIERTYPE const* s);
+// docs/explosives-plan.md E10: a gun of the flame calibre (the flamethrower)
+bool IsFlameGun(UINT16 usItem);
+// the explosive a flame gun's flame explodes as where it hits ("impactExplosive",
+// FLAMETHROWER_EXP), NOTHING for any other weapon or without one (bullet damage)
+UINT16 FlameExplosive(UINT16 usItem);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

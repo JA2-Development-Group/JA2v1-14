@@ -1978,6 +1978,18 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 
 	if (fStopped)
 	{
+		// a flame explodes where it stops: on a structure or the ground
+		// (docs/explosives-plan.md E10)
+		if (IsFlameGun(usWeaponIndex) && pBullet->usExplosive != NOTHING)
+		{
+			UINT16 const usFlame = pBullet->usExplosive;
+			RemoveBullet(pBullet);
+			SLOGD("Freeing up attacker - flame hit structure");
+			FreeUpAttacker(attacker);
+			IgniteExplosion(attacker, 0, sGridNo, usFlame, sZPos >= WALL_HEIGHT);
+			return;
+		}
+
 		if ( IsRocketLauncher( usWeaponIndex ) )
 		{
 			// the rocket's own explosive (docs/explosives-plan.md E4, E5)
@@ -2385,9 +2397,10 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );
 
-	if (IsRocketLauncher(usInHand))
+	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand))
 	{
-		// use the same calculation as for mechanical thrown weapons
+		// use the same calculation as for mechanical thrown weapons (also the
+		// flamethrower, docs/explosives-plan.md E10)
 		iMarksmanship = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;
 		// heavy weapons trait helps out
 		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(pSoldier, HEAVY_WEAPS);

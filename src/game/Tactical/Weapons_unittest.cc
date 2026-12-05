@@ -7,6 +7,8 @@
 #include "DefaultContentManager.h"
 #include "DefaultContentManagerUT.h"
 #include "ExplosiveModel.h"
+#include "MagazineModel.h"
+#include "AmmoTypeModel.h"
 #include "GameInstance.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
@@ -1123,6 +1125,57 @@ TEST(WeaponsTest, TankCannons)
 	EXPECT_EQ(FindTankCannon(&s), NO_SLOT);
 	CreateItem(idx("TANK_CANNON_ENEMY"), 100, &s.inv[BIGPOCK1POS]);
 	EXPECT_EQ(FindTankCannon(&s), BIGPOCK1POS);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, Flamethrower)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// a flame gun by calibre, its flame explodes as FLAMETHROWER_EXP, a flame gas cloud
+	// (docs/explosives-plan.md E10)
+	EXPECT_TRUE(IsFlameGun(FLAMETHROWER));
+	EXPECT_TRUE(IsHeavyWeapon(FLAMETHROWER));
+	for (char const* const other : { "AK74", "M870", "ROCKET_LAUNCHER", "TANK_CANNON", "FLAMETHROWER_EXP" })
+	{
+		EXPECT_FALSE(IsFlameGun(idx(other))) << other;
+		EXPECT_EQ(FlameExplosive(idx(other)), NOTHING) << other;
+	}
+	EXPECT_FALSE(IsFlameGun(NOTHING));
+	EXPECT_EQ(FlameExplosive(FLAMETHROWER), idx("FLAMETHROWER_EXP"));
+	ExplosiveSmokeEffect const* const smoke = cm->getItemByName("FLAMETHROWER_EXP")->asExplosive()->getSmokeEffect();
+	ASSERT_NE(smoke, nullptr);
+	EXPECT_EQ(smoke->smokeEffect->getID(), SmokeEffectID::FLAMEGAS);
+
+	// one flame per shot: the magazine's 5 shots are no pellets
+	MagazineModel const* const clip = cm->getItemByName("CLIPFLAME")->asAmmo();
+	ASSERT_NE(clip, nullptr);
+	EXPECT_EQ(clip->capacity, 5);
+	EXPECT_FALSE(IsPelletAmmo(clip->ammoType->index));
+	EXPECT_EQ(clip->ammoType->index, AMMO_FLAME);
+
+	// written back to JSON; the field is refused on other guns, discardedItem on a flame gun
+	EXPECT_EQ(cm->getWeaponByName("FLAMETHROWER")->serialize().toObject().GetString("impactExplosive"), "FLAMETHROWER_EXP");
+	std::vector<const ItemModel*> items;
+	for (const ItemModel* const item : cm->getItems()) items.push_back(item);
+	EXPECT_NO_THROW(ResolveRocketItems(items));
+	WeaponModel* const flamer = const_cast<WeaponModel*>(cm->getWeaponByName("FLAMETHROWER"));
+	WeaponModel* const ak     = const_cast<WeaponModel*>(cm->getWeaponByName("AK74"));
+	flamer->impactExplosiveName = "FIRSTAIDKIT";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	flamer->impactExplosiveName = "FLAMETHROWER_EXP";
+	flamer->discardedItemName = "DISCARDED_LAW";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	flamer->discardedItemName = "";
+	ak->impactExplosiveName = "C1";
+	EXPECT_THROW(ResolveRocketItems(items), DataError);
+	ak->impactExplosiveName = "";
+	EXPECT_NO_THROW(ResolveRocketItems(items));
 
 	delete cm;
 }

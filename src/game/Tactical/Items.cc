@@ -698,6 +698,22 @@ bool IsRocketLauncher(UINT16 const usItem)
 }
 
 
+bool IsFlameGun(UINT16 const usItem)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	WeaponModel const* const weapon = item ? item->asWeapon() : nullptr;
+	return weapon && weapon->isFlameGun();
+}
+
+
+UINT16 FlameExplosive(UINT16 const usItem)
+{
+	if (!IsFlameGun(usItem)) return NOTHING;
+	ItemModel const* const explosive = GCM->getWeapon(usItem)->impactExplosive;
+	return explosive ? explosive->getItemIndex() : UINT16(NOTHING);
+}
+
+
 bool IsTankCannon(UINT16 const usItem)
 {
 	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);

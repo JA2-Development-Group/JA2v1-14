@@ -67,7 +67,7 @@ void ExtractBulletFromFile(HWFILE const file, BULLET* const b)
 	{
 		b->usWeapon   = b->pFirer->usAttackingWeapon;
 		b->ubAmmoType = b->pFirer->inv[b->pFirer->ubAttackingHand].ubGunAmmoType;
-		b->usExplosive = IsRocketLauncher(b->usWeapon) ? DefaultRocketExplosive(b->usWeapon) : UINT16(NOTHING);
+		b->usExplosive = IsRocketLauncher(b->usWeapon) ? DefaultRocketExplosive(b->usWeapon) : FlameExplosive(b->usWeapon);
 	}
 }
 
