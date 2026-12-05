@@ -1185,6 +1185,7 @@ TEST(WeaponsTest, Flamethrower)
 	EXPECT_EQ(flameGun->calibre->internalName, "AMMOFLAME");
 	EXPECT_EQ(flameGun->ubImpact, 60);
 	EXPECT_EQ(flameGun->ubMagSize, 5);
+	EXPECT_TRUE(flameGun->isTwoHanded());
 	JsonObject const json = flameGun->serialize().toObject();
 	EXPECT_EQ(json.GetString("internalType"), "FLAMEGUN");
 	EXPECT_EQ(json.GetString("calibre"), "AMMOFLAME");

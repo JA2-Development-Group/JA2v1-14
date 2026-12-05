@@ -2749,6 +2749,7 @@
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
+        "bTwoHanded": true,
         "tileGraphic": {
             "type": "GUNS",
             "subIndex": 49
