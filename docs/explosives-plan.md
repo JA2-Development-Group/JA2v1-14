@@ -1,8 +1,8 @@
 # Explosives and heavy weapons plan
 
 Branch `Explosives` (from `ja2master` 40bb82ad0), 2026-12-05. Status: decisions E1-E10
-all A (2026-12-05); stage 0 done (not committed, waiting for the game check); stages
-1-8 not started.
+all A (2026-12-05); stages 0-7 done and committed (2026-12-05); stage 8 ("Stage 8
+plan" below): decisions H1-H8 all A (2026-12-05), done and committed. All stages COMPLETE.
 
 The user's new data (`weapons.json`, `explosives.json`, `items.json`, `magazines.json`,
 `bobby-ray-inventory-new.json`, `strings/item-texts-eng.json`) adds heavy weapons
@@ -299,6 +299,138 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   `sounds/weapons/flamethrower.wav`.
 - Chance to hit: like the LAW (dexterity, marksmanship, wisdom, level; heavy weapons
   trait bonus).
+
+## Stage 8 plan - enemy heavy weapons by progress (2026-12-05, H1-H8 all A)
+
+### What the code does today
+
+- **The roll.** `ChooseWeaponForSoldierCreateStruct()` (Inventory_Choosing.cc): a
+  regular or elite soldier with a great equipment rating gets a "special weapon" in
+  1 of 5 cases. The roll picks a kind: grenade launcher (regular: level 3+), LAW
+  (regular: level 4+) or mortar (level 5+ for regulars, at most one per team, not
+  underground). Elite militia share the elite branch.
+- **The items are fixed ids.** `GLAUNCHER`, `ROCKET_LAUNCHER`, `MORTAR` (around line
+  990). The new launchers (MGL-140, HAWK, M224), RPG-7, Carl-Gustaf and Javelin never
+  reach an enemy.
+- **Ammunition.** The launcher's grenades and the mortar's shells already come by
+  calibre and `enemyUseUnlockAtProgress` tiers (`EnemyGrenadeCandidates()`,
+  `ValidLaunchable()`), so 40mm gas, flare and flame grenades already work. A LAW gets
+  nothing more: it is its own single shot.
+- **Main gun pool.** `SelectEnemyGunByProgress()` takes every `IC_GUN` with
+  `enemyUseUnlockAtProgress`. The rocket launchers (type LAW, `IC_GUN`) and the
+  flamethrower have no such value, so they stay out. The `IC_LAUNCHER` items have 80
+  but are never in this pool.
+- **Elite Heavy.**
+  - `EquipEliteHeavyEnemy()` gives a mortar with 3 shells or 3 LAWs.
+  - The Elite Heavy militia gets a mortar or LAWs, as many as its weight limit allows.
+  - The D15 test kit (`GiveEnemyOnlyHeavyWeapon()`) gives LAWs or a mortar.
+
+  All of these use fixed ids.
+- **The AI.**
+  - `CheckIfTossPossible()` takes any `IC_LAUNCHER` (so every launcher by calibre
+    already works).
+  - For rocket launchers it asks only `FindObj(ROCKET_LAUNCHER)`, so an RPG-7,
+    Carl-Gustaf or Javelin is never fired.
+  - `LoadWeaponIfNeeded()` loads a launcher or a reloadable rocket launcher with a
+    matching round from the pockets, without AP. A drum counts as loaded while it has
+    grenades.
+- **Underbarrel launchers.** Enemy attachments are taken only from `IC_MISC`, so an
+  enemy never gets M203, GP-30 or EGLM.
+
+### Decisions
+
+- **H1 - which weapon of the rolled kind.**
+  - A: the kind stays from the old roll; the weapon is picked among all weapons of
+    that kind by `enemyUseUnlockAtProgress` tiers (`PickEnemyItemByProgress()`, like
+    guns and grenades):
+    - grenade launcher = `IsGrenadeLauncher()`: GLAUNCHER, MGL-140, HAWK;
+    - rocket launcher = `IsRocketLauncher()`: LAW, RPG-7, Carl-Gustaf, Javelin;
+    - mortar = `IsMortar()`: MORTAR, M224.
+
+    The rocket launchers get `enemyUseUnlockAtProgress` (proposal: `ROCKET_LAUNCHER`
+    50, `RPG7` 60, `CARLGUSTAF_M3` 75, `JAVELIN` 90; the user tunes them). The
+    launchers keep their 80 or get their own values. Below the lowest tier of a kind
+    the soldier gets nothing of that kind.
+  - B: fixed ids as today, only the data changes.
+- **H2 - how often.**
+  - A: the old roll unchanged (rating, 20%, experience level, one mortar per team).
+  - B: a new `game.json` table of chances per kind and soldier class.
+- **H3 - ammunition.**
+  - A:
+    - grenade launcher: the grenades as today; a drum launcher gets its drum filled
+      with one kind (by tiers) and the rest of the grenades in the pockets;
+    - reloadable rocket launcher (RPG-7, Carl-Gustaf): one warhead loaded and 1-2 in
+      the pockets, by calibre and tiers;
+    - single-use one (LAW, Javelin): one shot, nothing more;
+    - mortar: shells as today.
+  - B: like A, but the single-use ones also get 1-2 more launchers of the same kind,
+    as the Elite Heavy gets LAWs.
+- **H4 - underbarrel launchers.**
+  - A: not in this stage (enemies keep their gun without one).
+  - B: when the roll gives "grenade launcher" and the soldier's gun takes the family
+    `UNDER_GLAUNCHER`, one of M203/GP-30/EGLM (by tiers) is attached instead of a
+    standalone launcher, with the same grenades.
+- **H5 - Elite Heavy and the D15 kit.**
+  - A: the rocket launcher and the mortar are picked by tiers (H1-A) and loaded or
+    given ammunition by H3. The Elite Heavy keeps "3 rocket launchers" for single-use
+    ones; a reloadable one gets 1 loaded + 2 warheads.
+  - B: they keep `ROCKET_LAUNCHER` and `MORTAR`.
+- **H6 - the AI fires every rocket launcher.**
+  - A: `CheckIfTossPossible()` takes any rocket launcher that is loaded
+    (`RocketLauncherLoaded()`) or that `LoadWeaponIfNeeded()` can load. An empty
+    single-use one (discarded) is never chosen.
+  - B: no other choice really (without it the new ones are dead weight); listed for
+    completeness.
+- **H7 - the flamethrower for enemies.**
+  - A: none (it stays a drop/shop item, `enemyUse` missing).
+  - B: a fourth kind in the special weapon roll for elites from a progress value,
+    with 2-3 `CLIPFLAME`, fired like a gun.
+- **H8 - drops.**
+  - A: unchanged: a heavy weapon is droppable by the usual rules
+    (`MakeOneItemOfClassDroppable`, `enemyDropUnlockAtProgress`). Loaded warheads and
+    drum grenades drop with it.
+  - B: heavy weapons never drop.
+
+### Decided
+
+The user's answer (2026-12-05): H1-H8 all A.
+
+### Work (with all A)
+
+1. Data: `enemyUseUnlockAtProgress` for the four rocket launchers (H1). The schema
+   needs no change.
+2. Inventory_Choosing: pick the weapon of the rolled kind by tiers (H1), ammunition
+   by H3, drum filling, warhead loading; Elite Heavy enemy/militia and the D15 kit by
+   H5.
+3. AI: `CheckIfTossPossible()` by `IsRocketLauncher()` (H6).
+4. Unit tests: candidates per kind and tier, drum and warhead loading of a created
+   soldier, Elite Heavy with a reloadable launcher, the AI's choice.
+
+## Stage 8 - done 2026-12-05
+
+- `HeavyWeaponKind` (grenade launcher, rocket launcher, mortar),
+  `EnemyHeavyWeaponCandidates()`, `PickEnemyHeavyWeapon()` and `HeavyWeaponAmmo()`
+  (Inventory_Choosing). The special weapon roll stays as it was (H2). The weapon of the
+  rolled kind comes by tiers (H1); below the kind's lowest tier the soldier gets none.
+  A missing launcher turns its grenades into hand grenades; a missing mortar means no
+  shells.
+- The grenades come by the actual launcher's calibre. A drum launcher (MGL-140, HAWK)
+  is filled from the biggest grenade stack, one kind. A reloadable rocket launcher is
+  loaded with a warhead by tiers, and gets 1-2 more in the pockets; a single-use one
+  has its one shot (H3).
+- Elite Heavy enemy and militia, and the D15 test kit (H5): the rocket launcher or the
+  mortar by tiers, the lowest one below them. The ammunition by `HeavyWeaponAmmo()`:
+  more single-use launchers, or warheads (one loaded), or shells.
+- The main gun pool leaves out rocket launchers, tank cannons and flame guns
+  (`InEnemyGunPool()`).
+- Data: `enemyUseUnlockAtProgress` for `ROCKET_LAUNCHER` 50, `RPG7` 60,
+  `CARLGUSTAF_M3` 75, `JAVELIN` 90 (the user tunes them). The launchers keep their 80,
+  so before progress 80 (soldier's P) no grenade launcher or mortar is rolled any more
+  (the old code always gave `GLAUNCHER` / `MORTAR`).
+- AI (H6): `CheckIfTossPossible()` takes any rocket launcher that is loaded, or a
+  reloadable one with a warhead in the pockets. An empty one is loaded as the AI
+  considers it (`LoadWeaponIfNeeded()`, no AP, as before the shot).
+- H4, H7, H8 A: no underbarrel launchers or flamethrowers for enemies; drops unchanged.
 
 ## Data review (2026-12-05)
 

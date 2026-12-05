@@ -1635,6 +1635,21 @@ INT8 CanNPCAttack(SOLDIERTYPE *pSoldier)
 	return( bCanAttack );
 }
 
+// a rocket launcher the soldier can fire (docs/explosives-plan.md stage 8, H6): a loaded one,
+// or a reloadable one with a warhead for it in the pockets
+static INT8 FindUsableRocketLauncher(SOLDIERTYPE const* const s)
+{
+	for (INT8 i = 0; i < NUM_INV_SLOTS; ++i)
+	{
+		OBJECTTYPE const& o = s->inv[i];
+		if (!IsRocketLauncher(o.usItem)) continue;
+		if (RocketLauncherLoaded(o)) return i;
+		if (IsReloadableRocketLauncher(o.usItem) && FindLaunchable(s, o.usItem) != ITEM_NOT_FOUND) return i;
+	}
+	return NO_SLOT;
+}
+
+
 void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 {
 	if ( TANK( pSoldier ) )
@@ -1648,7 +1663,7 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 		if ( pBestThrow->bWeaponIn == NO_SLOT )
 		{
 			// Consider rocket launcher/cannon
-			pBestThrow->bWeaponIn = FindObj( pSoldier, ROCKET_LAUNCHER );
+			pBestThrow->bWeaponIn = FindUsableRocketLauncher( pSoldier );
 			if ( pBestThrow->bWeaponIn == NO_SLOT )
 			{
 				// no rocket launcher, consider grenades
@@ -1672,6 +1687,13 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 		if (pBestThrow->bWeaponIn != HANDPOS)
 		{
 			RearrangePocket(pSoldier, HANDPOS, pBestThrow->bWeaponIn, TEMPORARILY);
+		}
+
+		// an empty reloadable rocket launcher takes its warhead now, as the AI loads
+		// before the shot anyway (no AP), so its damage can be estimated
+		if (IsReloadableRocketLauncher(pSoldier->inv[HANDPOS].usItem) && !RocketLauncherLoaded(pSoldier->inv[HANDPOS]))
+		{
+			LoadWeaponIfNeeded(pSoldier);
 		}
 
 		// get the minimum cost to attack with this tossable item

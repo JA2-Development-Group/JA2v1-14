@@ -167,13 +167,21 @@ std::set<UINT16> Draw(int const progress)
 
 // The guns of one enemyUseUnlockAtProgress tier, and the tier a progress takes (the highest one
 // at most the progress, the lowest one below it), from the data: weapons keep being
-// added and tuned, so the test doesn't name them.
+// added and tuned, so the test doesn't name them. Rocket launchers, tank cannons and
+// flame guns are no main guns (docs/explosives-plan.md stage 8).
+bool MainGun(ItemModel const* const item)
+{
+	UINT16 const idx = item->getItemIndex();
+	return item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() &&
+		!IsRocketLauncher(idx) && !IsTankCannon(idx) && !IsFlameGun(idx);
+}
+
 std::set<UINT16> GunsOfTier(int const tier)
 {
 	std::set<UINT16> guns;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() == IC_GUN && item->hasEnemyUseUnlock() && item->getEnemyUseUnlockAtProgress() == tier)
+		if (MainGun(item) && item->getEnemyUseUnlockAtProgress() == tier)
 		{
 			guns.insert(item->getItemIndex());
 		}
@@ -186,7 +194,7 @@ int TierFor(int const progress)
 	int best = -1, lowest = -1;
 	for (const ItemModel* const item : GCM->getItems())
 	{
-		if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) continue;
+		if (!MainGun(item)) continue;
 		int const t = item->getEnemyUseUnlockAtProgress();
 		if (lowest < 0 || t < lowest) lowest = t;
 		if (t <= progress && t > best) best = t;
@@ -214,6 +222,9 @@ TEST_F(EnemyEquipment, gunsWithoutMinEnemyProgressNeverChosen)
 		{
 			EXPECT_TRUE(GCM->getItem(gun)->hasEnemyUseUnlock()) << p;
 			EXPECT_LE(GCM->getItem(gun)->getEnemyUseUnlockAtProgress(), std::max(p, 10)) << p;
+			// never a heavy weapon of its own roll (docs/explosives-plan.md stage 8)
+			EXPECT_FALSE(IsRocketLauncher(gun)) << p;
+			EXPECT_FALSE(IsFlameGun(gun)) << p;
 		}
 	}
 }
@@ -521,7 +532,7 @@ void ExpectCommonKit(SOLDIERCREATE_STRUCT const& pp)
 TEST_F(EnemyEquipment, eliteHeavyLawKit)
 {
 	SOLDIERCREATE_STRUCT pp{};
-	EquipEliteHeavyEnemy(&pp, false);
+	EquipEliteHeavyEnemy(&pp, false, 0); // below every tier: the lowest one, the LAW
 	ExpectCommonKit(pp);
 	EXPECT_EQ(pp.Inv[HANDPOS].usItem, ROCKET_LAUNCHER);
 	EXPECT_EQ(CountOf(pp, ROCKET_LAUNCHER), 3);
@@ -536,11 +547,59 @@ TEST_F(EnemyEquipment, eliteHeavyLawKit)
 TEST_F(EnemyEquipment, eliteHeavyMortarKit)
 {
 	SOLDIERCREATE_STRUCT pp{};
-	EquipEliteHeavyEnemy(&pp, true);
+	EquipEliteHeavyEnemy(&pp, true, 0);
 	ExpectCommonKit(pp);
-	EXPECT_EQ(pp.Inv[HANDPOS].usItem, MORTAR);
+	EXPECT_TRUE(IsMortar(pp.Inv[HANDPOS].usItem)); // MORTAR or M224, one tier
 	EXPECT_EQ(CountOf(pp, MORTAR_SHELL), 3);
 	EXPECT_EQ(CountOf(pp, ROCKET_LAUNCHER), 0);
+}
+
+
+// docs/explosives-plan.md stage 8 (H5): a reloadable rocket launcher comes loaded, with
+// two more warheads
+TEST_F(EnemyEquipment, eliteHeavyReloadableRocketLauncher)
+{
+	SOLDIERCREATE_STRUCT pp{};
+	EquipEliteHeavyEnemy(&pp, false, 65);
+	ExpectCommonKit(pp);
+	EXPECT_EQ(pp.Inv[HANDPOS].usItem, Id("RPG7"));
+	EXPECT_TRUE(RocketLauncherLoaded(pp.Inv[HANDPOS]));
+	EXPECT_EQ(RocketExplosive(pp.Inv[HANDPOS]), Id("RPG7_WARHEAD"));
+	EXPECT_EQ(CountOf(pp, Id("RPG7_WARHEAD")), 2);
+	EXPECT_EQ(CountOf(pp, ROCKET_LAUNCHER), 0);
+}
+
+
+// docs/explosives-plan.md stage 8 (H1, H3): the special weapons of a kind by tiers, and
+// their ammunition
+TEST_F(EnemyEquipment, heavyWeaponsByKindAndTier)
+{
+	auto const set = [](std::vector<UINT16> const& v) { return std::set<UINT16>(v.begin(), v.end()); };
+	EXPECT_EQ(set(EnemyHeavyWeaponCandidates(HeavyWeaponKind::GRENADE_LAUNCHER)),
+		Ids({ "GLAUNCHER", "MILKOR_MGL140", "HAWK_MM1" })); // no underbarrel launcher
+	EXPECT_EQ(set(EnemyHeavyWeaponCandidates(HeavyWeaponKind::ROCKET_LAUNCHER)),
+		Ids({ "ROCKET_LAUNCHER", "RPG7", "CARLGUSTAF_M3", "JAVELIN" }));
+	EXPECT_EQ(set(EnemyHeavyWeaponCandidates(HeavyWeaponKind::MORTAR)),
+		Ids({ "MORTAR", "MORTAR_M224" }));
+
+	// below the lowest tier: none, or the lowest one for the fixed kits
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 40, false), NOTHING);
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 40, true), ROCKET_LAUNCHER);
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 65, false), Id("RPG7"));
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 80, false), Id("CARLGUSTAF_M3"));
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::ROCKET_LAUNCHER, 100, false), Id("JAVELIN"));
+	EXPECT_EQ(PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, 50, false), NOTHING);
+	EXPECT_TRUE(IsMortar(PickEnemyHeavyWeapon(HeavyWeaponKind::MORTAR, 80, false)));
+	EXPECT_TRUE(IsGrenadeLauncher(PickEnemyHeavyWeapon(HeavyWeaponKind::GRENADE_LAUNCHER, 80, false)));
+
+	// the ammunition: more single-use launchers, warheads, shells, grenades
+	EXPECT_EQ(HeavyWeaponAmmo(ROCKET_LAUNCHER, 50), ROCKET_LAUNCHER);
+	EXPECT_EQ(HeavyWeaponAmmo(Id("JAVELIN"), 50), Id("JAVELIN"));
+	EXPECT_EQ(HeavyWeaponAmmo(Id("RPG7"), 0), Id("RPG7_WARHEAD"));
+	EXPECT_EQ(HeavyWeaponAmmo(Id("CARLGUSTAF_M3"), 0), Id("CARLGUSTAF_M3_WARHEAD"));
+	EXPECT_EQ(HeavyWeaponAmmo(MORTAR, 0), MORTAR_SHELL);
+	EXPECT_TRUE(ValidLaunchable(HeavyWeaponAmmo(Id("HAWK_MM1"), 0), Id("HAWK_MM1")));
+	EXPECT_EQ(HeavyWeaponAmmo(NOTHING, 50), NOTHING);
 }
 
 

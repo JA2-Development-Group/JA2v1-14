@@ -56,14 +56,33 @@ void AssignCreatureInventory( SOLDIERTYPE *pSoldier );
 void ResetMortarsOnTeamCount( void );
 
 // An enemy soldier keeps his armour and other gear but loses every weapon, ammo
-// and explosive; instead he gets the heavy weapon (ROCKET_LAUNCHER or MORTAR) in
-// the hand and its ammunition (more LAWs, mortar shells) in his empty big
-// pockets, as much as his strength carries (100%).  Everything at 100%.
+// and explosive; instead he gets the heavy weapon (a rocket launcher or a mortar) in
+// the hand and its ammunition (HeavyWeaponAmmo(): more single-use launchers, warheads,
+// mortar shells) in his empty big pockets, as much as his strength carries (100%).
+// A reloadable rocket launcher comes loaded.  Everything at 100%.
 void GiveEnemyOnlyHeavyWeapon(SOLDIERTYPE& s, UINT16 usWeapon);
 
 // The fixed kit of the enemy Elite Heavy (docs/enemy-elite-heavy-plan.md, section 6):
-// fMortar = the mortar with 3 shells, else 3 LAWs
-void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* pp, bool fMortar);
+// fMortar = a mortar with 3 shells, else a rocket launcher: a single-use one 3 times, a
+// reloadable one loaded with 2 more warheads; the weapon of the kind by progress
+// (docs/explosives-plan.md stage 8, H5), the lowest tier below it
+void EquipEliteHeavyEnemy(SOLDIERCREATE_STRUCT* pp, bool fMortar, int progress);
+
+// docs/explosives-plan.md stage 8 (H1): the kinds of the special weapon roll
+enum class HeavyWeaponKind { GRENADE_LAUNCHER, ROCKET_LAUNCHER, MORTAR };
+
+// the weapons of a kind that have enemyUseUnlockAtProgress (IsGrenadeLauncher(),
+// IsRocketLauncher(), IsMortar())
+std::vector<UINT16> EnemyHeavyWeaponCandidates(HeavyWeaponKind kind);
+
+// one of them by enemyUseUnlockAtProgress tiers; below the lowest tier NOTHING unless
+// lowestWhenBelow
+UINT16 PickEnemyHeavyWeapon(HeavyWeaponKind kind, int progress, bool lowestWhenBelow);
+
+// the ammunition of a heavy weapon (H3): a single-use rocket launcher's is more of itself,
+// a reloadable one's its warhead, a launcher's or mortar's its grenade or shell, by tiers
+// (the lowest below them); NOTHING if it has none
+UINT16 HeavyWeaponAmmo(UINT16 usWeapon, int progress);
 
 
 // --- Enemy equipment by game progress (docs/enemy-equipment-progress-plan.md) ---

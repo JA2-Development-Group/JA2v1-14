@@ -109,8 +109,9 @@ TEST_F(EnemyEquipmentProgress, baseDataForTodaysEnemyItems)
 		ASSERT_TRUE(item->hasEnemyUseUnlock()) << e.name;
 		EXPECT_EQ(item->getEnemyUseUnlockAtProgress(), e.progress) << e.name;
 	}
-	// never given to enemies: treated armour, toolkits, detonators, quest guns
-	for (char const* const name : { "FLAK_JACKET_18", "TOOLKIT", "DETONATOR", "ROCKET_LAUNCHER", "TANK_CANNON" })
+	// never given to enemies: treated armour, toolkits, detonators, quest guns (the LAW has
+	// a tier since docs/explosives-plan.md stage 8: the rocket launchers come by tiers)
+	for (char const* const name : { "FLAK_JACKET_18", "TOOLKIT", "DETONATOR", "TANK_CANNON" })
 	{
 		ItemModel const* const item = cm->getItemByName(name);
 		ASSERT_NE(item, nullptr) << name;
