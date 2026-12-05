@@ -63,6 +63,8 @@
 #include "WorldDef.h"
 #include "WorldMan.h"
 #include "World_Items.h"
+#include "Message.h"
+#include "Text.h"
 
 
 #define BOMB_QUEUE_DELAY (1000 + Random( 500 ) )
@@ -2033,14 +2035,40 @@ void HandleExplosionQueue()
 			}
 			auto causesExplosion = explosive->getBlastEffect() || explosive->getStunEffect() || explosive->getSmokeEffect();
 			if (!causesExplosion) {
+				// a trip flare or klaxon (docs/trip-flare-klaxon-plan.md): the player's one
+				// is the player's alarm, one of the map the enemy's
 				auto lightEffect = explosive->getLightEffect();
 				auto noise = explosive->getNoise();
+				bool const players = PlantedBySoldier(o);
 				if (noise) {
 					PlayLocationJA2Sample(gridno, KLAXON_ALARM, MIDVOLUME, 5);
-					CallAvailableEnemiesTo(gridno);
+					if (players)
+					{
+						// a real noise (D1): who hears it, mercs and enemies, locates it (D3)
+						MakeNoise(NULL, gridno, level, noise, NOISE_UNKNOWN);
+					}
+					else
+					{
+						CallAvailableEnemiesTo(gridno);
+					}
 				}
 				if (lightEffect) {
 					NewLightEffect(gridno, lightEffect->radius, lightEffect->duration);
+				}
+				if (players)
+				{
+					// D4: a line in the message log
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pTripItemSetOff, item->getName()));
+				}
+				// the flare burns out, the player's klaxon is used up (D2); the map's klaxon stays
+				if (lightEffect || players) {
+					// no blue flag and no "mine here" left behind (F2, F3)
+					UINT16& flags = gpWorldLevelData[gridno].uiFlags;
+					if (flags & MAPELEMENT_PLAYER_MINE_PRESENT)
+					{
+						RemoveBlueFlag(gridno, level);
+					}
+					flags &= ~MAPELEMENT_ENEMY_MINE_PRESENT;
 					RemoveItemFromPool(wi);
 				}
 			} else {
@@ -2220,6 +2248,12 @@ void SetOffPanicBombs(SOLDIERTYPE* const s, const INT8 bPanicTrigger)
 		// find a new "closest one"
 		MakeClosestEnemyChosenOne();
 	}
+}
+
+
+bool PlantedBySoldier(OBJECTTYPE const& o)
+{
+	return o.ubBombOwner > 1;
 }
 
 

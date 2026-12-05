@@ -366,6 +366,7 @@ struct L10n_t
 	ST::string pLandMarkInSectorString;
 	ST::string pActivateCheatsQuestion;
 	ST::string pHeavyWeaponType; // weapon type line of launchers, rocket rifles, LAW...
+	ST::string pTripItemSetOff; // "<trip flare/klaxon> set off!" (docs/trip-flare-klaxon-plan.md)
 	STRARRAY(gzMercSkillText);
 	STRARRAY(gzNonPersistantPBIText);
 	STRARRAY(gzMiscString);

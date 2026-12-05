@@ -59,6 +59,10 @@ void SpreadEffectSmoke(const SMOKEEFFECT* s, BOOLEAN subsequent, INT8 level);
 void DecayBombTimers( void );
 void SetOffBombsByFrequency(SOLDIERTYPE* s, INT8 bFrequency);
 BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* s, INT16 sGridNo, BOOLEAN fAllBombs, INT8 bLevel);
+
+// docs/trip-flare-klaxon-plan.md: a bomb a soldier planted (ubBombOwner > 1), not one of
+// the map; the player's trip flare or klaxon is an alarm for the player
+bool PlantedBySoldier(OBJECTTYPE const& o);
 void ActivateSwitchInGridNo(SOLDIERTYPE* s, INT16 sGridNo);
 void SetOffPanicBombs(SOLDIERTYPE* s, INT8 bPanicTrigger);
 

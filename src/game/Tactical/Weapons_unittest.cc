@@ -23,6 +23,7 @@
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include "Exceptions.h"
+#include "Explosion_Control.h"
 
 #include <tuple>
 #include <vector>
@@ -1292,6 +1293,39 @@ TEST(WeaponsTest, ThrowRangeForDisplay)
 	s.bLifeMax = 100;
 	s.uiStatusFlags = SOLDIER_VEHICLE;
 	EXPECT_FALSE(range(s, knife));
+
+	delete cm;
+}
+
+
+// docs/trip-flare-klaxon-plan.md: the trip items are pressure-triggered alarms without a
+// blast; the one a soldier planted is the player's alarm
+TEST(WeaponsTest, TripFlareAndKlaxon)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	for (UINT16 const trip : { UINT16{TRIP_FLARE}, UINT16{TRIP_KLAXON} })
+	{
+		ExplosiveModel const* const e = cm->getItem(trip)->asExplosive();
+		ASSERT_NE(e, nullptr) << trip;
+		EXPECT_TRUE(e->isPressureTriggered()) << trip;
+		EXPECT_EQ(e->getBlastEffect(), nullptr) << trip;
+		EXPECT_EQ(e->getStunEffect(), nullptr) << trip;
+		EXPECT_EQ(e->getSmokeEffect(), nullptr) << trip;
+	}
+	EXPECT_NE(cm->getItem(TRIP_FLARE)->asExplosive()->getLightEffect(), nullptr);
+	EXPECT_GT(cm->getItem(TRIP_KLAXON)->asExplosive()->getNoise(), 0);
+
+	OBJECTTYPE o;
+	CreateItem(TRIP_KLAXON, 100, &o);
+	o.ubBombOwner = 0; // a map's item
+	EXPECT_FALSE(PlantedBySoldier(o));
+	o.ubBombOwner = 1;
+	EXPECT_FALSE(PlantedBySoldier(o));
+	o.ubBombOwner = 2; // soldier 0 + 2
+	EXPECT_TRUE(PlantedBySoldier(o));
 
 	delete cm;
 }

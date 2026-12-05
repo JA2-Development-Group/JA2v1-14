@@ -150,6 +150,7 @@ extern FLOAT GetWeightBasedOnMetricOption( UINT32 uiObjectWeight );
 #define pLandMarkInSectorString                             (g_langRes->pLandMarkInSectorString)
 #define pActivateCheatsQuestion                             (g_langRes->pActivateCheatsQuestion)
 #define pHeavyWeaponType                                    (g_langRes->pHeavyWeaponType)
+#define pTripItemSetOff                                     (g_langRes->pTripItemSetOff)
 #define gzMercSkillText                                     (g_langRes->gzMercSkillText)
 #define gzNonPersistantPBIText                              (g_langRes->gzNonPersistantPBIText)
 #define gzMiscString                                        (g_langRes->gzMiscString)
