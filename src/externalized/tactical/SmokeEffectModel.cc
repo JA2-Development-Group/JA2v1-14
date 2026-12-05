@@ -1,4 +1,9 @@
 #include "SmokeEffectModel.h"
+#include "Exceptions.h"
+
+#include <string_theory/format>
+
+#include <iterator>
 
 SmokeEffectModel::SmokeEffectModel(
 	SmokeEffectID id,
@@ -13,7 +18,9 @@ SmokeEffectModel::SmokeEffectModel(
 	uint8_t maxVisibilityWhenAffected,
 	bool ignoresGasMask,
 	bool affectsRobot,
-	bool affectsMonsters
+	bool affectsMonsters,
+	uint8_t blindTurns,
+	uint8_t sleepTurns
 ) {
 	this->id = id;
 	this->name = std::move(name);
@@ -28,12 +35,21 @@ SmokeEffectModel::SmokeEffectModel(
 	this->ignoresGasMask = ignoresGasMask;
 	this->affectsRobot = affectsRobot;
 	this->affectsMonsters = affectsMonsters;
+	this->blindTurns = blindTurns;
+	this->sleepTurns = sleepTurns;
 }
 
 SmokeEffectModel* SmokeEffectModel::deserialize(uint16_t index, const JsonValue& value) {
 	auto obj = value.toObject();
 	auto id = static_cast<SmokeEffectID>(index);
 	auto name = obj.GetString("name");
+	// the game knows the gases by their place in the file (SmokeEffectID)
+	static char const* const names[] = { "", "SMOKE", "TEARGAS", "MUSTARDGAS", "CREATUREGAS", "CREPITGAS", "SLEEPGAS", "FLAMEGAS" };
+	if (index == 0 || index >= std::size(names) || name != names[index])
+	{
+		throw DataError(ST::format("smoke-effects.json: entry {} must be {}, not '{}'",
+			index, index < std::size(names) ? names[index] : "nothing (too many entries)", name));
+	}
 	auto graphics = obj.GetString("graphics");
 	auto dissipatingGraphics = obj.GetString("dissipatingGraphics");
 	auto staticGraphics = obj.GetString("staticGraphics");
@@ -45,6 +61,8 @@ SmokeEffectModel* SmokeEffectModel::deserialize(uint16_t index, const JsonValue&
 	bool ignoresGasMask = obj.getOptionalBool("ignoresGasMask");
 	bool affectsRobot = obj.getOptionalBool("affectsRobot");
 	bool affectsMonsters = obj.getOptionalBool("affectsMonsters", true);
+	uint8_t blindTurns = obj.getOptionalUInt("blindTurns");
+	uint8_t sleepTurns = obj.getOptionalUInt("sleepTurns");
 
 	return new SmokeEffectModel(
 		id,
@@ -59,7 +77,9 @@ SmokeEffectModel* SmokeEffectModel::deserialize(uint16_t index, const JsonValue&
 		maxVisibilityWhenAffected,
 		ignoresGasMask,
 		affectsRobot,
-		affectsMonsters
+		affectsMonsters,
+		blindTurns,
+		sleepTurns
 	);
 }
 
@@ -105,7 +125,7 @@ uint8_t SmokeEffectModel::getMaxVisibilityWhenAffected() const {
 }
 
 bool SmokeEffectModel::dealsAnyDamage() const {
-	return damage > 0 || breathDamage > 0;
+	return damage > 0 || breathDamage > 0 || blindTurns > 0 || sleepTurns > 0;
 }
 
 bool SmokeEffectModel::getIgnoresGasMask() const {
@@ -118,4 +138,12 @@ bool SmokeEffectModel::getAffectsRobot() const {
 
 bool SmokeEffectModel::getAffectsMonsters() const {
 	return affectsMonsters;
+}
+
+uint8_t SmokeEffectModel::getBlindTurns() const {
+	return blindTurns;
+}
+
+uint8_t SmokeEffectModel::getSleepTurns() const {
+	return sleepTurns;
 }

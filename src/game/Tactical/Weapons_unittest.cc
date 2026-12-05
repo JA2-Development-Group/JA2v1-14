@@ -6,6 +6,7 @@
 #include "Animation_Data.h"
 #include "DefaultContentManager.h"
 #include "DefaultContentManagerUT.h"
+#include "ExplosiveModel.h"
 #include "GameInstance.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
@@ -14,6 +15,8 @@
 #include "Points.h"
 #include "policy/GamePolicy.h"
 #include "Soldier_Control.h"
+#include "SmokeEffects.h"
+#include "WorldDef.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include "Exceptions.h"
@@ -1027,6 +1030,62 @@ TEST(WeaponsTest, RocketLaunchers)
 	EXPECT_THROW(ResolveRocketItems(items), DataError);
 	rpg->impactExplosiveName = "";
 	EXPECT_NO_THROW(ResolveRocketItems(items));
+
+	delete cm;
+}
+
+TEST(WeaponsTest, NewGases)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	// the gases by their place in smoke-effects.json (docs/explosives-plan.md E7)
+	for (auto const& [id, name] : {
+		std::tuple(SmokeEffectID::SMOKE, "SMOKE"), std::tuple(SmokeEffectID::TEARGAS, "TEARGAS"),
+		std::tuple(SmokeEffectID::MUSTARDGAS, "MUSTARDGAS"), std::tuple(SmokeEffectID::CREATUREGAS, "CREATUREGAS"),
+		std::tuple(SmokeEffectID::CREPITGAS, "CREPITGAS"), std::tuple(SmokeEffectID::SLEEPGAS, "SLEEPGAS"),
+		std::tuple(SmokeEffectID::FLAMEGAS, "FLAMEGAS") })
+	{
+		SmokeEffectModel const* const gas = cm->getSmokeEffect(id);
+		ASSERT_NE(gas, nullptr) << name;
+		EXPECT_EQ(gas->getID(), id) << name;
+		EXPECT_EQ(gas->getName(), name);
+	}
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::CREPITGAS)->getBlindTurns(), 0);
+	EXPECT_EQ(cm->getSmokeEffect(SmokeEffectID::CREPITGAS)->getSleepTurns(), 0);
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::SLEEPGAS)->getSleepTurns(), 0);
+	EXPECT_EQ(cm->getSmokeEffect(SmokeEffectID::SLEEPGAS)->getBlindTurns(), 0);
+	EXPECT_GT(cm->getSmokeEffect(SmokeEffectID::FLAMEGAS)->getDamage(), 0);
+
+	// the new map flags read back as their gases, each gas marks its own victims
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_CREPITGAS), SmokeEffectID::CREPITGAS);
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_SLEEPGAS), SmokeEffectID::SLEEPGAS);
+	EXPECT_EQ(FromWorldFlagsToSmokeType(MAPELEMENT_EXT_FLAMEGAS), SmokeEffectID::FLAMEGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::CREPITGAS), HIT_BY_CREPITGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::SLEEPGAS), HIT_BY_SLEEPGAS);
+	EXPECT_EQ(HitByGasFlag(SmokeEffectID::FLAMEGAS), HIT_BY_FLAMEGAS);
+	for (UINT16 const flag : { MAPELEMENT_EXT_CREPITGAS, MAPELEMENT_EXT_SLEEPGAS, MAPELEMENT_EXT_FLAMEGAS })
+	{
+		EXPECT_TRUE(flag & ANY_SMOKE_EFFECT);
+		EXPECT_TRUE(flag & MAPELEMENT_EXT_HARMFUL_GAS);
+	}
+	EXPECT_FALSE(MAPELEMENT_EXT_SMOKE & MAPELEMENT_EXT_HARMFUL_GAS);
+
+	// the grenades and explosions use their new gases
+	for (auto const& [item, gas] : {
+		std::tuple("CREPIT_GRENADE", SmokeEffectID::CREPITGAS), std::tuple("GL_CREPIT_GRENADE", SmokeEffectID::CREPITGAS),
+		std::tuple("SLEEP_GRENADE", SmokeEffectID::SLEEPGAS), std::tuple("GL_SLEEP_GRENADE", SmokeEffectID::SLEEPGAS),
+		std::tuple("FLAME_GRENADE", SmokeEffectID::FLAMEGAS), std::tuple("GL_FLAME_GRENADE", SmokeEffectID::FLAMEGAS),
+		std::tuple("FLAMETHROWER_EXP", SmokeEffectID::FLAMEGAS) })
+	{
+		ItemModel const* const model = cm->getItemByName(item);
+		ASSERT_NE(model, nullptr) << item;
+		ASSERT_NE(model->asExplosive(), nullptr) << item;
+		ExplosiveSmokeEffect const* const smoke = model->asExplosive()->getSmokeEffect();
+		ASSERT_NE(smoke, nullptr) << item;
+		EXPECT_EQ(smoke->smokeEffect->getID(), gas) << item;
+	}
 
 	delete cm;
 }

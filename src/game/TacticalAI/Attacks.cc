@@ -675,8 +675,8 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 							}
 							break;
 						case TEARGAS_GRENADE:
-							// skip tear and mustard gas
-							if ( gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & (MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS) )
+							// skip tear, mustard and the other harmful gases
+							if ( gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & MAPELEMENT_EXT_HARMFUL_GAS )
 							{
 								continue;
 							}
@@ -689,7 +689,17 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 							}
 							break;
 						default:
+						{
+							// the other gas grenades (docs/explosives-plan.md E7): not into
+							// a harmful gas that is there already
+							ExplosiveModel const* const gas = GCM->getExplosive(usGrenade);
+							if ( gas && gas->getSmokeEffect() &&
+								gpWorldLevelData[ sGridNo ].ubExtFlags[ bOpponentLevel[ubLoop] ] & MAPELEMENT_EXT_HARMFUL_GAS )
+							{
+								continue;
+							}
 							break;
+						}
 					}
 				}
 

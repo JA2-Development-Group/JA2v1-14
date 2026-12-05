@@ -241,6 +241,30 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   ammunition is no bomb).
 - Tests: `WeaponsTest.RocketLaunchers`. 337 of 337 pass.
 
+## Stage 5 - done 2026-12-05
+
+- `SmokeEffectID` gains `CREPITGAS`, `SLEEPGAS`, `FLAMEGAS`; `smoke-effects.json` has
+  them in this fixed order (checked when loading, schema 7 entries). Graphics:
+  `tilecache/<name>_gas.sti` (cloud), `_end.sti` (dissipating), `_chze.sti` (static).
+- The map's `ubExtFlags` are `UINT16`: new bits `MAPELEMENT_EXT_CREPITGAS` 0x100,
+  `SLEEPGAS` 0x200, `FLAMEGAS` 0x400; `MAPELEMENT_EXT_HARMFUL_GAS` = tear, mustard and
+  the three new ones. Soldier flags `HIT_BY_CREPITGAS/SLEEPGAS/FLAMEGAS`
+  (`HitByGasFlag()`).
+- New optional `smoke-effects.json` fields:
+  - `"blindTurns": 5` (CREPITGAS): `bBlindedCounter` is set to at least 5 (never adds
+    up), `QUOTE_BLINDED` when it starts, no breath loss;
+  - `"sleepTurns": 5` (SLEEPGAS): all breath at once and the soldier collapses; the
+    sleep dart's counter `bSleepDrugCounter` is set to at least 5, which keeps a
+    collapsed soldier down without AP and stops him getting up until it runs out.
+    (The plan named a new counter `bSleepGasCounter`; the existing one does exactly
+    this, so no new soldier field and no save layout change.)
+  - FLAMEGAS: like mustard gas (damage 15, breath 40), its own graphics.
+- A working gas mask (at least 70%) keeps blinding and sleep out; a leaking one doesn't.
+- The AI avoids all harmful gases (`InGas()`) and doesn't throw a gas grenade into a
+  harmful gas.
+- Data: the grenades and `FLAMETHROWER_EXP` use their real gases again (stage 0 had
+  them as TEARGAS / MUSTARDGAS).
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

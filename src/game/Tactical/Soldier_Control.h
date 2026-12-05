@@ -361,6 +361,10 @@ enum
 	HIT_BY_TEARGAS = 0x01,
 	HIT_BY_MUSTARDGAS = 0x02,
 	HIT_BY_CREATUREGAS = 0x04,
+	// docs/explosives-plan.md E7
+	HIT_BY_CREPITGAS = 0x08,
+	HIT_BY_SLEEPGAS = 0x10,
+	HIT_BY_FLAMEGAS = 0x20,
 };
 
 

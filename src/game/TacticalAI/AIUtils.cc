@@ -1553,7 +1553,7 @@ bool InWaterOrGas(SOLDIERTYPE const* const s, GridNo const grid_no)
 bool InGas(SOLDIERTYPE const* const s, GridNo const grid_no)
 {
 	return
-		gpWorldLevelData[grid_no].ubExtFlags[s->bLevel] & (MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS) &&
+		gpWorldLevelData[grid_no].ubExtFlags[s->bLevel] & MAPELEMENT_EXT_HARMFUL_GAS &&
 		!IsWearingHeadGear(*s, GASMASK);
 }
 

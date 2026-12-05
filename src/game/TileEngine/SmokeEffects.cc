@@ -60,9 +60,7 @@ static SMOKEEFFECT* GetFreeSmokeEffect(void)
 // Returns NO_SMOKE_EFFECT if none there...
 SmokeEffectID GetSmokeEffectOnTile(INT16 const sGridNo, INT8 const bLevel)
 {
-	UINT8		ubExtFlags;
-
-	ubExtFlags = gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ];
+	UINT16 const ubExtFlags = gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ];
 
 	// Look at worldleveldata to find flags..
 	if ( ubExtFlags & ANY_SMOKE_EFFECT )
@@ -75,7 +73,7 @@ SmokeEffectID GetSmokeEffectOnTile(INT16 const sGridNo, INT8 const bLevel)
 }
 
 
-SmokeEffectID FromWorldFlagsToSmokeType(UINT8 ubWorldFlags)
+SmokeEffectID FromWorldFlagsToSmokeType(UINT16 ubWorldFlags)
 {
 	if ( ubWorldFlags & MAPELEMENT_EXT_SMOKE )
 	{
@@ -93,6 +91,18 @@ SmokeEffectID FromWorldFlagsToSmokeType(UINT8 ubWorldFlags)
 	{
 		return( SmokeEffectID::CREATUREGAS );
 	}
+	else if ( ubWorldFlags & MAPELEMENT_EXT_CREPITGAS )
+	{
+		return( SmokeEffectID::CREPITGAS );
+	}
+	else if ( ubWorldFlags & MAPELEMENT_EXT_SLEEPGAS )
+	{
+		return( SmokeEffectID::SLEEPGAS );
+	}
+	else if ( ubWorldFlags & MAPELEMENT_EXT_FLAMEGAS )
+	{
+		return( SmokeEffectID::FLAMEGAS );
+	}
 	else
 	{
 		return( SmokeEffectID::NOTHING );
@@ -100,7 +110,7 @@ SmokeEffectID FromWorldFlagsToSmokeType(UINT8 ubWorldFlags)
 }
 
 
-static UINT8 FromSmokeTypeToWorldFlags(SmokeEffectID const bType)
+static UINT16 FromSmokeTypeToWorldFlags(SmokeEffectID const bType)
 {
 	switch( bType )
 	{
@@ -108,7 +118,24 @@ static UINT8 FromSmokeTypeToWorldFlags(SmokeEffectID const bType)
 		case SmokeEffectID::TEARGAS:    return MAPELEMENT_EXT_TEARGAS;
 		case SmokeEffectID::MUSTARDGAS: return MAPELEMENT_EXT_MUSTARDGAS;
 		case SmokeEffectID::CREATUREGAS:   return MAPELEMENT_EXT_CREATUREGAS;
+		case SmokeEffectID::CREPITGAS:  return MAPELEMENT_EXT_CREPITGAS;
+		case SmokeEffectID::SLEEPGAS:   return MAPELEMENT_EXT_SLEEPGAS;
+		case SmokeEffectID::FLAMEGAS:   return MAPELEMENT_EXT_FLAMEGAS;
 		default:                      return 0;
+	}
+}
+
+UINT8 HitByGasFlag(SmokeEffectID const id)
+{
+	switch (id)
+	{
+		case SmokeEffectID::CREATUREGAS: return HIT_BY_CREATUREGAS;
+		case SmokeEffectID::TEARGAS:     return HIT_BY_TEARGAS;
+		case SmokeEffectID::MUSTARDGAS:  return HIT_BY_MUSTARDGAS;
+		case SmokeEffectID::CREPITGAS:   return HIT_BY_CREPITGAS;
+		case SmokeEffectID::SLEEPGAS:    return HIT_BY_SLEEPGAS;
+		case SmokeEffectID::FLAMEGAS:    return HIT_BY_FLAMEGAS;
+		default:                         return 0;
 	}
 }
 
@@ -122,22 +149,7 @@ bool IsSoldierAlreadyAffectedBySmokeEffect(const SOLDIERTYPE* soldier, const Smo
 		return false;
 	}
 
-	uint8_t flag = 0;
-	switch (smokeEffect->getID()) {
-		case SmokeEffectID::CREATUREGAS:
-			flag = HIT_BY_CREATUREGAS;
-			break;
-		case SmokeEffectID::TEARGAS:
-			flag = HIT_BY_TEARGAS;
-			break;
-		case SmokeEffectID::MUSTARDGAS:
-			flag = HIT_BY_MUSTARDGAS;
-			break;
-		default:
-			break;
-	}
-
-	return soldier->fHitByGasFlags & flag;
+	return soldier->fHitByGasFlags & HitByGasFlag(smokeEffect->getID());
 }
 
 

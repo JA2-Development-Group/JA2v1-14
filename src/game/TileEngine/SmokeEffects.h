@@ -28,7 +28,9 @@ struct SMOKEEFFECT
 // Returns the smoke effect id for a specific tile on the current map or SmokeEffectID::NOTHING if no smoke effect is present.
 SmokeEffectID GetSmokeEffectOnTile(INT16 sGridNo, INT8 bLevel);
 // Returns the smoke effect id for the world flags of a tile or SmokeEffectID::NOTHING if no smoke effect is present.
-SmokeEffectID FromWorldFlagsToSmokeType(UINT8 ubWorldFlags);
+SmokeEffectID FromWorldFlagsToSmokeType(UINT16 ubWorldFlags);
+// the soldier's HIT_BY_* flag of a gas (0 for smoke)
+UINT8 HitByGasFlag(SmokeEffectID id);
 
 // Returns whether a soldier was already affected by a specific smoke effect in this round
 bool IsSoldierAlreadyAffectedBySmokeEffect(const SOLDIERTYPE*, const SmokeEffectModel*);
