@@ -1762,12 +1762,14 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						pSoldier->fAIFlags &= ~(AI_LOCK_DOOR_INCLUDES_CLOSE);
 
 						pSoldier->ubDoorOpeningNoise = DoorOpeningNoise( pSoldier );
+						INT16 const sDoorGridNo = pSoldier->sPendingActionData2;
 
 						if (SoldierHandleInteractiveObject(*pSoldier))
 						{
 							InitOpplistForDoorOpening();
 
 							MakeNoise(pSoldier, pSoldier->sGridNo, pSoldier->bLevel, pSoldier->ubDoorOpeningNoise, NOISE_CREAKING);
+							TinCanFallsOffDoor(*pSoldier, sDoorGridNo); // docs/tin-can-alarm-plan.md
 							//gfDelayResolvingBestSighting = FALSE;
 
 							gInterruptProvoker = pSoldier;

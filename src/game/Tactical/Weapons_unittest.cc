@@ -24,6 +24,7 @@
 #include "Weapons.h"
 #include "Exceptions.h"
 #include "Explosion_Control.h"
+#include "OppList.h"
 
 #include <tuple>
 #include <vector>
@@ -1328,4 +1329,27 @@ TEST(WeaponsTest, TripFlareAndKlaxon)
 	EXPECT_TRUE(PlantedBySoldier(o));
 
 	delete cm;
+}
+
+
+// docs/tin-can-alarm-plan.md: the tin can on a door rattles for the enemies, sneaking or
+// not, louder than the door; the player's mercs and the militia know their cans
+TEST(WeaponsTest, TinCanOnDoor)
+{
+	auto s = SOLDIERTYPE{};
+	for (INT8 const team : { ENEMY_TEAM, CREATURE_TEAM, CIV_TEAM })
+	{
+		s.bTeam = team;
+		EXPECT_TRUE(TinCanRattlesFor(s)) << int(team);
+	}
+	for (INT8 const team : { OUR_TEAM, MILITIA_TEAM })
+	{
+		s.bTeam = team;
+		EXPECT_FALSE(TinCanRattlesFor(s)) << int(team);
+	}
+
+	EXPECT_EQ(DoorOpeningNoiseVolume(false, false), DOOR_NOISE_VOLUME);
+	EXPECT_EQ(DoorOpeningNoiseVolume(false, true), 0);
+	EXPECT_EQ(DoorOpeningNoiseVolume(true, false), 15);
+	EXPECT_EQ(DoorOpeningNoiseVolume(true, true), 15); // stealth doesn't silence it (D1)
 }

@@ -48,6 +48,7 @@
 #include "Drugs_And_Alcohol.h"
 #include "Debug.h"
 #include "Items.h"
+#include "Handle_Items.h"
 #include "GameRes.h"
 #include "MercProfile.h"
 
@@ -3371,34 +3372,59 @@ UINT8 MovementNoise(SOLDIERTYPE const * const pSoldier)
 	return( ubVolume );
 }
 
+// docs/tin-can-alarm-plan.md D3: a tin can on a door rattles for everyone but the
+// player's mercs and the militia, who know their cans
+bool TinCanRattlesFor(SOLDIERTYPE const& s)
+{
+	return s.bTeam != OUR_TEAM && s.bTeam != MILITIA_TEAM;
+}
+
+
+// the door's own creak by the stealth check; a tin can the opener sets off always
+// rattles, louder (docs/tin-can-alarm-plan.md D1, D2)
+UINT8 DoorOpeningNoiseVolume(bool const tinCan, bool const stealthy)
+{
+	UINT8 const creak = stealthy ? 0 : DOOR_NOISE_VOLUME;
+	return tinCan ? std::max<UINT8>(creak, TIN_CAN_NOISE_VOLUME) : creak;
+}
+
+
 UINT8 DoorOpeningNoise( SOLDIERTYPE *pSoldier )
 {
-	INT16 sGridNo;
-	DOOR_STATUS *pDoorStatus;
-	UINT8 ubDoorNoise;
-
 	// door being opened gridno is always the pending-action-data2 value
-	sGridNo = pSoldier->sPendingActionData2;
-	pDoorStatus = GetDoorStatus( sGridNo );
+	DOOR_STATUS const* const pDoorStatus = GetDoorStatus(pSoldier->sPendingActionData2);
+	bool const tinCan = pDoorStatus && (pDoorStatus->ubFlags & DOOR_HAS_TIN_CAN) && TinCanRattlesFor(*pSoldier);
+	return DoorOpeningNoiseVolume(tinCan, !MovementNoise(pSoldier));
+}
 
-	if ( pDoorStatus && pDoorStatus->ubFlags & DOOR_HAS_TIN_CAN )
+
+// after the door opened: the can it set off falls, its tin can and string lie at the
+// opener's feet, and a merc who heard it gets a message (docs/tin-can-alarm-plan.md D4, D5)
+static UINT8 CalcEffVolume(const SOLDIERTYPE* pSoldier, INT16 sGridNo, INT8 bLevel, NoiseKind, UINT8 ubBaseVolume, UINT8 ubTerrType1, UINT8 ubTerrType2);
+
+void TinCanFallsOffDoor(SOLDIERTYPE const& opener, INT16 const sDoorGridNo)
+{
+	DOOR_STATUS* const d = GetDoorStatus(sDoorGridNo);
+	if (d == NULL || !(d->ubFlags & DOOR_HAS_TIN_CAN) || !TinCanRattlesFor(opener)) return;
+	d->ubFlags &= ~DOOR_HAS_TIN_CAN;
+
+	for (UINT16 const usItem : { UINT16{TIN_CAN}, UINT16{STRING} })
 	{
-		// double noise possible!
-		ubDoorNoise = DOOR_NOISE_VOLUME * 3;
+		OBJECTTYPE o;
+		CreateItem(usItem, 100, &o);
+		AddItemToPool(opener.sGridNo, &o, INVISIBLE, opener.bLevel, 0, 0);
 	}
-	else
+
+	UINT8 const ubSourceTerrType = gpWorldLevelData[opener.sGridNo].ubTerrainID;
+	FOR_EACH_IN_TEAM(m, OUR_TEAM)
 	{
-		ubDoorNoise = DOOR_NOISE_VOLUME;
-	}
-	if ( MovementNoise( pSoldier ) )
-	{
-		// failed any stealth checks
-		return( ubDoorNoise );
-	}
-	else
-	{
-		// succeeded in being stealthy!
-		return( 0 );
+		if (!m->bInSector || m->bLife < OKLIFE) continue;
+		if (CalcEffVolume(m, opener.sGridNo, opener.bLevel, NOISE_CREAKING, TIN_CAN_NOISE_VOLUME,
+			m->bOverTerrainType, ubSourceTerrType) > 0)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pTinCanRattles);
+			break;
+		}
 	}
 }
 

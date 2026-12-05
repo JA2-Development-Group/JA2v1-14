@@ -767,7 +767,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		}
 		else
 		{
-			EVENT_SoldierBeginTakeBlood(s, usGridNo, ubDirection);
+			// the can, not the blood of the block above (docs/tin-can-alarm-plan.md T1)
+			EVENT_SoldierBeginAttachCan(s, usGridNo, ubDirection);
 		}
 
 		SetUIBusy(s);

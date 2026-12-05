@@ -8564,6 +8564,10 @@ void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 	// OK set flag!
 	pDoorStatus->ubFlags |= DOOR_HAS_TIN_CAN;
 
+	// docs/tin-can-alarm-plan.md: the AP of hanging it (T2), a message (D4)
+	DeductPoints(pSoldier, AP_ATTACH_CAN, 0);
+	if (pSoldier->bTeam == OUR_TEAM) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pTinCanHung);
+
 	// Do animation
 	EVENT_SetSoldierDesiredDirection( pSoldier, ubDirection );
 	EVENT_SetSoldierDirection( pSoldier, ubDirection );
