@@ -56,6 +56,12 @@ UINT16 DefaultRocketExplosive(UINT16 usItem);
 // after the shot: the warhead leaves a reloadable launcher, a single-use one
 // becomes its discarded item (or stays, empty)
 void DischargeRocketLauncher(OBJECTTYPE& o);
+// docs/explosives-plan.md E6: the shell a tank cannon fires, the explosive of its
+// calibre (TANK_CANNON: TANK_SHELL, TANK_CANNON_ENEMY: TANK_SHELL_ENEMY);
+// TANK_SHELL when nothing matches
+UINT16 CannonShell(UINT16 usCannon);
+// the slot of a soldier's tank cannon, NO_SLOT without one
+INT8 FindTankCannon(SOLDIERTYPE const* s);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

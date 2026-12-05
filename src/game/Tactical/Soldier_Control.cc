@@ -2328,7 +2328,7 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 
 	// Check for tank cannon -- also one shot of the player's tank's machine gun:
 	// TANK_BURST repeats until the burst is over (enemy tanks always burst)
-	if ( pSoldier->inv[ HANDPOS ].usItem == TANK_CANNON ||
+	if ( IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ||
 		( IsPlayerTank( *pSoldier ) && !pSoldier->bDoBurst ) )
 	{
 		return( TANK_SHOOT );

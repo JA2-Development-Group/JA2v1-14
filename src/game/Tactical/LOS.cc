@@ -3358,7 +3358,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	{
 		usBulletFlags |= BULLET_FLAG_MISSILE;
 	}
-	else if (usHandItem == TANK_CANNON)
+	else if (IsTankCannon(usHandItem))
 	{
 		usBulletFlags |= BULLET_FLAG_TANK_CANNON;
 	}

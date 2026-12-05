@@ -1917,7 +1917,7 @@ void WeaponHit(SOLDIERTYPE* const pTargetSoldier, const UINT16 usWeaponIndex, co
 	{
 		// Reduce attacker count! (a rocket's bullet explodes in LOS.cc with its own
 		// warhead; this is the event path, docs/explosives-plan.md E5)
-		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : TANK_SHELL);
+		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : CannonShell(usWeaponIndex));
 		IgniteExplosionXY(attacker, sXPos, sYPos, 0, GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, pTargetSoldier->bLevel);
 
 		SLOGD("Freeing up attacker - end of LAW fire");
@@ -2005,7 +2005,7 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 			return;
 		}
 
-		if ( usWeaponIndex == TANK_CANNON )
+		if ( IsTankCannon( usWeaponIndex ) )
 		{
 			RemoveBullet(pBullet);
 
@@ -2013,7 +2013,7 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 			SLOGD("Freeing up attacker - end of TANK fire");
 			FreeUpAttacker(attacker);
 
-			IgniteExplosion(attacker, 0, sGridNo, TANK_SHELL, sZPos >= WALL_HEIGHT);
+			IgniteExplosion(attacker, 0, sGridNo, CannonShell(usWeaponIndex), sZPos >= WALL_HEIGHT);
 			//FreeUpAttacker(attacker);
 
 			return;
@@ -2380,7 +2380,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	usInHand = pSoldier->usAttackingWeapon;
 
 	// the penalties of a tank's cannon; the enemy's tanks have them with any weapon
-	bool const fTankPenalties = TANK( pSoldier ) && ( usInHand == TANK_CANNON || !IsPlayerTank( *pSoldier ) );
+	bool const fTankPenalties = TANK( pSoldier ) && ( IsTankCannon( usInHand ) || !IsPlayerTank( *pSoldier ) );
 
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );

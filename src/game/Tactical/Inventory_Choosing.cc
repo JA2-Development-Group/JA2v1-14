@@ -1640,8 +1640,9 @@ static void EquipTank(SOLDIERCREATE_STRUCT* pp)
 
 	// tanks get special equipment, and they drop nothing (MGs are hard-mounted & non-removable)
 
-	// main cannon
-	CreateItem( TANK_CANNON, ( INT8 )( 80 + Random( 21 ) ), &( pp->Inv[ HANDPOS ]) );
+	// main cannon: the enemy's own, its shells by its calibre (docs/explosives-plan.md E6)
+	UINT16 const usCannon = GCM->getItemByName("TANK_CANNON_ENEMY")->getItemIndex();
+	CreateItem( usCannon, ( INT8 )( 80 + Random( 21 ) ), &( pp->Inv[ HANDPOS ]) );
 	pp->Inv[ HANDPOS ].fFlags |= OBJECT_UNDROPPABLE;
 
 	// machine gun
@@ -1650,7 +1651,7 @@ static void EquipTank(SOLDIERCREATE_STRUCT* pp)
 	PlaceObjectInSoldierCreateStruct( pp, &Object );
 
 	// tanks don't deplete shells or ammo...
-	CreateItems( TANK_SHELL, 100, 1, &Object );
+	CreateItems( CannonShell( usCannon ), 100, 1, &Object );
 	Object.fFlags |= OBJECT_UNDROPPABLE;
 	PlaceObjectInSoldierCreateStruct( pp, &Object );
 

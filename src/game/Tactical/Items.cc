@@ -698,6 +698,46 @@ bool IsRocketLauncher(UINT16 const usItem)
 }
 
 
+bool IsTankCannon(UINT16 const usItem)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	WeaponModel const* const weapon = item ? item->asWeapon() : nullptr;
+	return weapon && weapon->internalType == "CANNON";
+}
+
+
+UINT16 CannonShell(UINT16 const usCannon)
+{
+	if (IsTankCannon(usCannon))
+	{
+		WeaponModel const* const cannon = GCM->getWeapon(usCannon);
+		if (cannon->explosiveCalibre)
+		{
+			for (auto const item : GCM->getItems())
+			{
+				ExplosiveModel const* const explosive = item->asExplosive();
+				if (explosive && explosive->getExplosiveCalibre() &&
+					explosive->getExplosiveCalibre()->getID() == cannon->explosiveCalibre->getID())
+				{
+					return explosive->getItemIndex();
+				}
+			}
+		}
+	}
+	return TANK_SHELL;
+}
+
+
+INT8 FindTankCannon(SOLDIERTYPE const* const s)
+{
+	for (INT8 i = 0; i < NUM_INV_SLOTS; ++i)
+	{
+		if (IsTankCannon(s->inv[i].usItem)) return i;
+	}
+	return NO_SLOT;
+}
+
+
 bool IsReloadableRocketLauncher(UINT16 const usItem)
 {
 	return IsRocketLauncher(usItem) && GCM->getWeapon(usItem)->explosiveCalibre != nullptr;
@@ -1673,7 +1713,7 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 
 	}
 
-	if ( GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER || pGun->usItem == TANK_CANNON ||
+	if ( GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER || IsTankCannon(pGun->usItem) ||
 		IsReloadableRocketLauncher(pGun->usItem) )
 	{
 		if (!AttachObject(pSoldier, pGun, pAmmo))

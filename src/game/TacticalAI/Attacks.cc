@@ -1639,7 +1639,7 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 {
 	if ( TANK( pSoldier ) )
 	{
-		pBestThrow->bWeaponIn = FindObj( pSoldier, TANK_CANNON );
+		pBestThrow->bWeaponIn = FindTankCannon( pSoldier );
 	}
 	else
 	{

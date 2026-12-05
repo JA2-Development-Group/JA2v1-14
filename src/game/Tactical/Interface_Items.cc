@@ -2067,7 +2067,7 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
 	// laid out for the cannon in the main hand
-	if (s.inv[HANDPOS].usItem != TANK_CANNON)
+	if (!IsTankCannon(s.inv[HANDPOS].usItem))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);
@@ -3084,7 +3084,7 @@ void INVRenderItem(SGPVSurface* const buffer, SOLDIERTYPE const* const s, OBJECT
 			GPrintInvalidate(sNewX, sNewY, ammo);
 		}
 
-		if (item->getItemClass() == IC_GUN && !IsRocketLauncher(o.usItem) && o.usItem != TANK_CANNON)
+		if (item->getItemClass() == IC_GUN && !IsRocketLauncher(o.usItem) && !IsTankCannon(o.usItem))
 		{
 			// Display free rounds remianing
 			UINT8 colour;

@@ -265,6 +265,22 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
 - Data: the grenades and `FLAMETHROWER_EXP` use their real gases again (stage 0 had
   them as TEARGAS / MUSTARDGAS).
 
+## Stage 6 - done 2026-12-05
+
+- A tank cannon is any weapon of type `CANNON` (`IsTankCannon()` in `Item_Types.h`,
+  also in `EXPLOSIVE_GUN`), in place of the id `TANK_CANNON`: shot animation, recoil,
+  hand regions of the tank panel, ammo count display, loading, ammo check and
+  deduction, bullet flag, tank penalties to hit, AI (out-of-ammo check, cannon slot
+  `FindTankCannon()`).
+- The explosion is the shell the cannon fires, found by calibre (`CannonShell()`):
+  `TANK_CANNON` - `TANK_SHELL`, `TANK_CANNON_ENEMY` - `TANK_SHELL_ENEMY`; used where the
+  round hits a soldier and a structure, and for the shells of the player's tank in its
+  cargo.
+- `EquipTank()` gives every created tank (enemy, militia) `TANK_CANNON_ENEMY` and a
+  stack of `TANK_SHELL_ENEMY`; the player's tank keeps `TANK_CANNON` / `TANK_SHELL`
+  (`EquipPlayerTank()`). Enemy shells stay endless as before.
+- No data change.
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

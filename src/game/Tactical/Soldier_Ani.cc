@@ -362,7 +362,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 					// (TANK_SHOOT's recoil: only the cannon's, not the machine gun's of
 					// the player's tank)
-					if ( IsPlayerTank( *pSoldier ) && pSoldier->inv[ HANDPOS ].usItem != TANK_CANNON ) break;
+					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
 
 					// CODE: HANDLING PRONE DOWN - NEED TO MOVE GUY BACKWARDS!
 					MoveMercFacingDirection( pSoldier , FALSE, (FLOAT).2 );
@@ -371,7 +371,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 413:
 
 					// (TANK_SHOOT's recoil, as above)
-					if ( IsPlayerTank( *pSoldier ) && pSoldier->inv[ HANDPOS ].usItem != TANK_CANNON ) break;
+					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
 
 					// CODE: HANDLING PRONE UP - NEED TO MOVE GUY FORWARDS!
 					MoveMercFacingDirection( pSoldier , TRUE, (FLOAT).2 );

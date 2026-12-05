@@ -1089,3 +1089,40 @@ TEST(WeaponsTest, NewGases)
 
 	delete cm;
 }
+
+TEST(WeaponsTest, TankCannons)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// tank cannons by weapon type CANNON, each fires the shell of its calibre
+	// (docs/explosives-plan.md E6)
+	for (auto const& [cannon, shell] : {
+		std::tuple("TANK_CANNON", "TANK_SHELL"),
+		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY") })
+	{
+		EXPECT_TRUE(IsTankCannon(idx(cannon))) << cannon;
+		EXPECT_TRUE(EXPLOSIVE_GUN(idx(cannon))) << cannon;
+		EXPECT_EQ(CannonShell(idx(cannon)), idx(shell)) << cannon;
+		EXPECT_TRUE(ValidLaunchable(idx(shell), idx(cannon))) << cannon;
+	}
+	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL"), idx("TANK_CANNON_ENEMY")));
+	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL_ENEMY"), idx("TANK_CANNON")));
+	for (char const* const other : { "RPG7", "ROCKET_LAUNCHER", "GLAUNCHER", "MINIMI", "TANK_SHELL" })
+	{
+		EXPECT_FALSE(IsTankCannon(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsTankCannon(NOTHING));
+	EXPECT_EQ(CannonShell(idx("AK74")), TANK_SHELL);
+
+	// a soldier's cannon is found in any slot
+	SOLDIERTYPE s{};
+	EXPECT_EQ(FindTankCannon(&s), NO_SLOT);
+	CreateItem(idx("TANK_CANNON_ENEMY"), 100, &s.inv[BIGPOCK1POS]);
+	EXPECT_EQ(FindTankCannon(&s), BIGPOCK1POS);
+
+	delete cm;
+}
