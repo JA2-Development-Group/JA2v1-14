@@ -53,6 +53,9 @@ bool RocketLauncherLoaded(OBJECTTYPE const& o);
 UINT16 RocketExplosive(OBJECTTYPE const& o);
 // the explosive of a rocket whose launcher is not known any more (impactExplosive / C1)
 UINT16 DefaultRocketExplosive(UINT16 usItem);
+// the damage the weapon box shows for a rocket launcher: the blast damage of the explosive
+// its next rocket carries; 0 for an empty reloadable launcher and for any other item
+UINT8 RocketDamage(OBJECTTYPE const& o);
 // after the shot: the warhead leaves a reloadable launcher, a single-use one
 // becomes its discarded item (or stays, empty)
 void DischargeRocketLauncher(OBJECTTYPE& o);

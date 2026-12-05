@@ -43,6 +43,7 @@
 #include "MagazineModel.h"
 #include "WeaponAttachmentFamilyModel.h"
 #include "ExplosiveCalibreModel.h"
+#include "ExplosiveModel.h"
 #include "WeaponModels.h"
 #include <algorithm>
 #include <array>
@@ -784,6 +785,15 @@ UINT16 RocketExplosive(OBJECTTYPE const& o)
 		return pos == ITEM_NOT_FOUND ? UINT16(NOTHING) : o.usAttachItem[pos];
 	}
 	return DefaultRocketExplosive(o.usItem);
+}
+
+
+UINT8 RocketDamage(OBJECTTYPE const& o)
+{
+	UINT16 const usExplosive = RocketExplosive(o);
+	if (usExplosive == NOTHING) return 0;
+	ExplosiveModel const* const e = GCM->getItem(usExplosive)->asExplosive();
+	return e && e->getBlastEffect() ? e->getBlastEffect()->damage : 0;
 }
 
 

@@ -994,6 +994,7 @@ TEST(WeaponsTest, RocketLaunchers)
 		CreateItem(idx(law), 100, &o);
 		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
 		EXPECT_EQ(RocketExplosive(o), NOTHING) << law;
+		EXPECT_EQ(RocketDamage(o), 0) << law; // the weapon box shows no damage
 		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
 		EXPECT_TRUE(ValidLaunchable(idx(warhead), idx(law))) << law;
 		EXPECT_FALSE(ValidLaunchable(idx(other), idx(law))) << law;
@@ -1004,11 +1005,25 @@ TEST(WeaponsTest, RocketLaunchers)
 		EXPECT_EQ(warheads.ubNumberOfObjects, 1) << law; // one at a time
 		EXPECT_TRUE(RocketLauncherLoaded(o)) << law;
 		EXPECT_EQ(RocketExplosive(o), idx(warhead)) << law;
+		EXPECT_EQ(RocketDamage(o), cm->getItem(idx(warhead))->asExplosive()->getBlastEffect()->damage) << law;
 		EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS)) << law;
 
 		DischargeRocketLauncher(o);
 		EXPECT_EQ(o.usItem, idx(law)) << law;
 		EXPECT_FALSE(RocketLauncherLoaded(o)) << law;
+	}
+
+	// the weapon box's damage of a single-use launcher: its impactExplosive's blast
+	for (char const* const law : { "ROCKET_LAUNCHER", "JAVELIN" })
+	{
+		OBJECTTYPE o;
+		CreateItem(idx(law), 100, &o);
+		EXPECT_EQ(RocketDamage(o), 55) << law;
+	}
+	{
+		OBJECTTYPE o;
+		CreateItem(idx("GLOCK_17"), 100, &o);
+		EXPECT_EQ(RocketDamage(o), 0); // no rocket launcher
 	}
 
 	// the fields are written back to JSON

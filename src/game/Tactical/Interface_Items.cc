@@ -4729,7 +4729,7 @@ void RenderItemDescriptionBox(void)
 		{
 			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]); // range
 		}
-		if (!(item->isLauncher()) && !IsRocketLauncher(obj.usItem))
+		if (!(item->isLauncher()) || IsRocketLauncher(obj.usItem))
 		{
 			MPrint(dx + ids[3].sX, dy + ids[3].sY, gWeaponStatsDesc[4]); // damage
 		}
@@ -4781,11 +4781,15 @@ void RenderItemDescriptionBox(void)
 			MPrint(usX, usY, pStr);
 		}
 
-		if (!(item->isLauncher()) && !IsRocketLauncher(obj.usItem))
+		// a rocket launcher's damage is the blast of its rocket's explosive; none for an
+		// empty reloadable one (grenade launchers and mortars: none, their grenade decides)
+		UINT8 const damage = IsRocketLauncher(obj.usItem) ? RocketDamage(obj) :
+			!item->isLauncher() ? w->ubImpact : 0;
+		if (damage != 0)
 		{
 			// Damage
-			HighlightIf(w->ubImpact >= EXCEPTIONAL_DAMAGE, value_colour);
-			pStr = ST::format("{2d}", w->ubImpact);
+			HighlightIf(damage >= EXCEPTIONAL_DAMAGE, value_colour);
+			pStr = ST::format("{2d}", damage);
 			FindFontRightCoordinates(dx + ids[3].sX + ids[3].sValDx, dy + ids[3].sY, ITEM_STATS_WIDTH, stats_h, pStr, stats_font, &usX, &usY);
 			MPrint(usX, usY, pStr);
 		}
