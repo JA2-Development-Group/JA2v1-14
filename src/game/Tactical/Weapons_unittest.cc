@@ -893,47 +893,73 @@ TEST(WeaponsTest, LauncherDrums)
 	EXPECT_EQ(cm->getWeaponByName("HAWK_MM1")->serialize().toObject().GetInt("ubMagSize"), 12);
 	EXPECT_FALSE(cm->getWeaponByName("GLAUNCHER")->serialize().toObject().has("ubMagSize"));
 
-	// loading: as many as fit, one kind at a time (out of combat, no AP)
+	// loading: one grenade per slot, each with its own status, as many as fit
+	// (docs/launcher-drum-slots-plan.md; out of combat, no AP)
 	OBJECTTYPE mgl;
 	CreateItem(idx("MILKOR_MGL140"), 100, &mgl);
 	EXPECT_EQ(LaunchablesInLauncher(mgl), 0);
 	OBJECTTYPE he;
 	CreateItems(idx("GL_HE_GRENADE"), 100, 4, &he);
+	he.bStatus[0] = 90;
+	he.bStatus[1] = 80;
 	EXPECT_TRUE(AttachObject(nullptr, &mgl, &he));
 	EXPECT_EQ(LaunchablesInLauncher(mgl), 4);
 	EXPECT_EQ(he.usItem, NOTHING); // all four went in
-	CreateItems(idx("GL_HE_GRENADE"), 100, 5, &he);
-	EXPECT_TRUE(AttachObject(nullptr, &mgl, &he));
-	EXPECT_EQ(LaunchablesInLauncher(mgl), 6);
-	EXPECT_EQ(he.ubNumberOfObjects, 3); // two more fitted
-	EXPECT_FALSE(AttachObject(nullptr, &mgl, &he)); // full
-	OBJECTTYPE smoke;
-	CreateItems(idx("GL_SMOKE_GRENADE"), 100, 2, &smoke);
-	EXPECT_FALSE(AttachObject(nullptr, &mgl, &smoke)); // another kind
-	EXPECT_EQ(smoke.ubNumberOfObjects, 2);
+	for (INT8 i = 0; i < 4; ++i) EXPECT_EQ(mgl.usAttachItem[i], idx("GL_HE_GRENADE")) << int(i);
+	EXPECT_EQ(mgl.bAttachStatus[0], 90);
+	EXPECT_EQ(mgl.bAttachStatus[1], 80);
+	EXPECT_EQ(mgl.bAttachStatus[2], 100);
 
-	// firing takes one grenade, the last one empties the drum
+	// another kind beside them (D1), as many as fit
+	OBJECTTYPE smoke;
+	CreateItems(idx("GL_SMOKE_GRENADE"), 100, 5, &smoke);
+	EXPECT_TRUE(AttachObject(nullptr, &mgl, &smoke));
+	EXPECT_EQ(LaunchablesInLauncher(mgl), 6);
+	EXPECT_EQ(smoke.ubNumberOfObjects, 3); // two more fitted
+	EXPECT_EQ(mgl.usAttachItem[4], idx("GL_SMOKE_GRENADE"));
+	EXPECT_EQ(mgl.usAttachItem[5], idx("GL_SMOKE_GRENADE"));
+	EXPECT_FALSE(AttachObject(nullptr, &mgl, &smoke)); // full
+	EXPECT_EQ(mgl.ubGunShotsLeft, 6);
+
+	// firing takes the grenade of the first slot (D2) and frees it; the last one empties the drum
 	auto s = SOLDIERTYPE{};
 	s.inv[HANDPOS] = mgl;
 	s.usAttackingWeapon = mgl.usItem;
+	OBJECTTYPE& drum = s.inv[HANDPOS];
 	EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS));
 	DeductAmmo(&s, HANDPOS);
-	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 5);
-	for (int i = 0; i < 5; ++i) DeductAmmo(&s, HANDPOS);
-	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 0);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 5);
+	EXPECT_EQ(drum.usAttachItem[0], NOTHING);
+	EXPECT_EQ(FindLaunchableAttachment(&drum, drum.usItem), 1);
+	for (int i = 0; i < 3; ++i) DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(drum.usAttachItem[FindLaunchableAttachment(&drum, drum.usItem)], idx("GL_SMOKE_GRENADE"));
+	for (int i = 0; i < 2; ++i) DeductAmmo(&s, HANDPOS);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 0);
 	EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
 
-	// unloading gives back all the grenades in one stack
-	EXPECT_TRUE(AttachObject(nullptr, &s.inv[HANDPOS], &smoke));
-	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 2);
-	INT8 const pos = FindLaunchableAttachment(&s.inv[HANDPOS], s.inv[HANDPOS].usItem);
-	ASSERT_NE(pos, ITEM_NOT_FOUND);
+	// a dropped grenade goes into the requested free slot, the rest into the first free ones
+	CreateItems(idx("GL_HE_GRENADE"), 100, 2, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &drum, &he, 0, 7));
+	EXPECT_EQ(drum.usAttachItem[7], idx("GL_HE_GRENADE"));
+	EXPECT_EQ(drum.usAttachItem[0], idx("GL_HE_GRENADE"));
+
+	// taking off: one grenade per click (D3)
 	OBJECTTYPE out;
-	EXPECT_TRUE(RemoveAttachment(&s.inv[HANDPOS], pos, &out));
-	EXPECT_EQ(out.usItem, idx("GL_SMOKE_GRENADE"));
-	EXPECT_EQ(out.ubNumberOfObjects, 2);
-	EXPECT_EQ(LaunchablesInLauncher(s.inv[HANDPOS]), 0);
-	EXPECT_EQ(FindLaunchableAttachment(&s.inv[HANDPOS], s.inv[HANDPOS].usItem), ITEM_NOT_FOUND);
+	EXPECT_TRUE(RemoveAttachment(&drum, 7, &out));
+	EXPECT_EQ(out.usItem, idx("GL_HE_GRENADE"));
+	EXPECT_EQ(out.ubNumberOfObjects, 1);
+	EXPECT_EQ(LaunchablesInLauncher(drum), 1);
+	EXPECT_EQ(drum.ubGunShotsLeft, 1);
+
+	// the drum takes only the free slots (D6): a HAWK with 9 other attachments takes 11
+	OBJECTTYPE hawk;
+	CreateItem(idx("HAWK_MM1"), 100, &hawk);
+	for (INT8 i = 0; i < 9; ++i) hawk.usAttachItem[i] = idx("DUCKBILL");
+	CreateItems(idx("GL_HE_GRENADE"), 100, 12, &he);
+	EXPECT_TRUE(AttachObject(nullptr, &hawk, &he));
+	EXPECT_EQ(LaunchablesInLauncher(hawk), 11);
+	EXPECT_EQ(he.ubNumberOfObjects, 1);
+	EXPECT_FALSE(AttachObject(nullptr, &hawk, &he)); // no free slot
 
 	// a one-grenade launcher keeps its old rule
 	OBJECTTYPE gl;

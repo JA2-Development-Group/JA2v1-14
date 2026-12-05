@@ -1419,7 +1419,10 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 		{
 			INT8 bAttachPos;
 
-			bAttachPos = FindAttachmentByClass( pObj, IC_GRENADE );
+			// a drum fires the grenade in its first slot, the others stay
+			// (docs/launcher-drum-slots-plan.md D2)
+			bAttachPos = LauncherDrumSize(pObj->usItem) > 1 ?
+				FindLaunchableAttachment(pObj, pObj->usItem) : FindAttachmentByClass(pObj, IC_GRENADE);
 			if (bAttachPos == ITEM_NOT_FOUND )
 			{
 				bAttachPos = FindAttachmentByClass( pObj, IC_BOMB );
@@ -1427,15 +1430,7 @@ void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos )
 
 			if (bAttachPos != ITEM_NOT_FOUND)
 			{
-				// a drum keeps the rest of its grenades (docs/explosives-plan.md E3)
-				if (LauncherDrumSize(pObj->usItem) > 1 && LaunchablesInLauncher(*pObj) > 1)
-				{
-					pObj->ubGunShotsLeft = LaunchablesInLauncher(*pObj) - 1;
-				}
-				else
-				{
-					RemoveAttachment( pObj, bAttachPos, NULL );
-				}
+				RemoveAttachment( pObj, bAttachPos, NULL );
 			}
 		}
 

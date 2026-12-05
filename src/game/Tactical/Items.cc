@@ -686,8 +686,13 @@ UINT16 LaunchablesInLauncher(OBJECTTYPE const& o)
 {
 	UINT16 const drum = LauncherDrumSize(o.usItem);
 	if (drum == 0) return 0;
-	if (FindLaunchableAttachment(&o, o.usItem) == ITEM_NOT_FOUND) return 0;
-	return drum > 1 ? std::clamp<UINT16>(o.ubGunShotsLeft, 1, drum) : 1;
+	// one grenade per attachment slot (docs/launcher-drum-slots-plan.md)
+	UINT16 n = 0;
+	for (INT8 i = 0; i < MAX_ATTACHMENTS; ++i)
+	{
+		if (o.usAttachItem[i] != NOTHING && ValidLaunchable(o.usAttachItem[i], o.usItem)) ++n;
+	}
+	return std::min(n, drum);
 }
 
 
@@ -818,26 +823,22 @@ void DischargeRocketLauncher(OBJECTTYPE& o)
 }
 
 
-// Grenades into a launcher's drum (docs/explosives-plan.md E3): as many as fit,
-// of the kind already in it; in combat each one costs the launcher's reload AP,
-// so only as many as the soldier's AP pay for.
-static bool LoadLauncherDrum(SOLDIERTYPE* const s, OBJECTTYPE& launcher, OBJECTTYPE& grenades)
+// Grenades into a launcher's drum (docs/explosives-plan.md E3,
+// docs/launcher-drum-slots-plan.md): one grenade per free attachment slot, as many as
+// the drum and the free slots take (D6), any kind of the calibre beside the others
+// (D1); the first one in the requested slot if it is free. In combat each one costs
+// the launcher's reload AP, so only as many as the soldier's AP pay for.
+static bool LoadLauncherDrum(SOLDIERTYPE* const s, OBJECTTYPE& launcher, OBJECTTYPE& grenades, INT8 const bRequestedAttachPos)
 {
 	UINT16 const drum   = LauncherDrumSize(launcher.usItem);
 	UINT16 const inDrum = LaunchablesInLauncher(launcher);
-	INT8   const loaded = FindLaunchableAttachment(&launcher, launcher.usItem);
-	if (loaded != ITEM_NOT_FOUND && launcher.usAttachItem[loaded] != grenades.usItem)
+	UINT16 freeSlots = 0;
+	for (INT8 i = 0; i < MAX_ATTACHMENTS; ++i)
 	{
-		// one kind at a time: the drum has to be unloaded first
-		if (s)
-		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(g_langRes->Message[STR_CANT_USE_TWO_ITEMS],
-				GCM->getItem(launcher.usAttachItem[loaded])->getName(), GCM->getItem(grenades.usItem)->getName()));
-		}
-		return false;
+		if (launcher.usAttachItem[i] == NOTHING) ++freeSlots;
 	}
 
-	UINT16 n = std::min<UINT16>(drum - inDrum, grenades.ubNumberOfObjects);
+	UINT16 n = std::min<UINT16>({ UINT16(drum - inDrum), freeSlots, UINT16(grenades.ubNumberOfObjects) });
 	if (n == 0) return false;
 
 	if (s && (gTacticalStatus.uiFlags & INCOMBAT))
@@ -855,14 +856,14 @@ static bool LoadLauncherDrum(SOLDIERTYPE* const s, OBJECTTYPE& launcher, OBJECTT
 		}
 	}
 
-	INT8 const pos = loaded != ITEM_NOT_FOUND ? loaded : FindAttachment(&launcher, NOTHING);
-	if (pos == ITEM_NOT_FOUND) return false;
-	if (loaded == ITEM_NOT_FOUND)
+	for (UINT16 i = 0; i < n; ++i)
 	{
+		INT8 const pos = i == 0 && bRequestedAttachPos != NO_SLOT && launcher.usAttachItem[bRequestedAttachPos] == NOTHING ?
+			bRequestedAttachPos : FindAttachment(&launcher, NOTHING);
 		launcher.usAttachItem[pos]  = grenades.usItem;
-		launcher.bAttachStatus[pos] = grenades.bStatus[0];
+		launcher.bAttachStatus[pos] = grenades.bStatus[i]; // each grenade keeps its own status
 	}
-	launcher.ubGunShotsLeft = inDrum + n;
+	launcher.ubGunShotsLeft = LaunchablesInLauncher(launcher);
 	RemoveObjs(&grenades, static_cast<UINT8>(n));
 	return true;
 }
@@ -2050,11 +2051,13 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 	}
 	else if (weapon->shootsExplosiveCalibre())
 	{
-		// a drum takes more of the kind in it (docs/explosives-plan.md E3)
+		// a drum takes more of the kind that fires next, else any grenade of the
+		// calibre (docs/launcher-drum-slots-plan.md D5)
 		if (LauncherDrumSize(pObj->usItem) > 1 && LaunchablesInLauncher(*pObj) > 0)
 		{
 			INT8 const loaded = FindLaunchableAttachment(pObj, pObj->usItem);
-			return FindObjExcludingSlot(pSoldier, pObj->usAttachItem[loaded], bExcludeSlot);
+			INT8 const slot   = FindObjExcludingSlot(pSoldier, pObj->usAttachItem[loaded], bExcludeSlot);
+			if (slot != NO_SLOT) return slot;
 		}
 		for (auto item : GCM->getItems()) {
 			auto explosive = item->asExplosive();
@@ -2215,7 +2218,7 @@ bool AttachObject(SOLDIERTYPE* const s, OBJECTTYPE* const pTargetObj, OBJECTTYPE
 	bool const validLaunchable = ValidLaunchable(attachment.usItem, target.usItem);
 	if (validLaunchable && LauncherDrumSize(target.usItem) > 1)
 	{
-		return LoadLauncherDrum(s, target, attachment);
+		return LoadLauncherDrum(s, target, attachment, bRequestedAttachPos);
 	}
 	UINT16 const underbarrel = UnderbarrelLauncherOf(target);
 	bool validUGGrenade = underbarrel != NOTHING && ValidLaunchable(attachment.usItem, underbarrel);
@@ -3660,27 +3663,6 @@ BOOLEAN RemoveAttachment( OBJECTTYPE * pObj, INT8 bAttachPos, OBJECTTYPE * pNewO
 		return( FALSE );
 	}
 
-	// the grenades of a launcher's drum come out together, as many as one
-	// object holds; the rest stays loaded (docs/explosives-plan.md E3)
-	if (LauncherDrumSize(pObj->usItem) > 1 && ValidLaunchable(pObj->usAttachItem[bAttachPos], pObj->usItem))
-	{
-		UINT16 const inDrum = LaunchablesInLauncher(*pObj);
-		UINT8  const n      = static_cast<UINT8>(std::min<UINT16>(inDrum, MAX_OBJECTS_PER_SLOT));
-		if (pNewObj != NULL)
-		{
-			CreateItems(pObj->usAttachItem[bAttachPos], pObj->bAttachStatus[bAttachPos], n, pNewObj);
-		}
-		if (inDrum > n)
-		{
-			pObj->ubGunShotsLeft = inDrum - n;
-			return( TRUE );
-		}
-		pObj->ubGunShotsLeft = 0;
-		pObj->usAttachItem[bAttachPos] = NOTHING;
-		pObj->bAttachStatus[bAttachPos] = 0;
-		return( TRUE );
-	}
-
 	// if pNewObj is passed in NULL, then we just delete the attachment
 	if (pNewObj != NULL)
 	{
@@ -3689,6 +3671,8 @@ BOOLEAN RemoveAttachment( OBJECTTYPE * pObj, INT8 bAttachPos, OBJECTTYPE * pNewO
 
 	pObj->usAttachItem[bAttachPos] = NOTHING;
 	pObj->bAttachStatus[bAttachPos] = 0;
+	// a drum's grenade comes out alone (docs/launcher-drum-slots-plan.md D3)
+	if (LauncherDrumSize(pObj->usItem) > 1) pObj->ubGunShotsLeft = LaunchablesInLauncher(*pObj);
 
 	if (pNewObj && IsUnderbarrelLauncher(pNewObj->usItem))
 	{
