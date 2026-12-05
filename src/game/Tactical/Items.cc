@@ -42,6 +42,7 @@
 #include "ItemModel.h"
 #include "MagazineModel.h"
 #include "WeaponAttachmentFamilyModel.h"
+#include "ExplosiveCalibreModel.h"
 #include "WeaponModels.h"
 #include <algorithm>
 #include <array>
@@ -648,6 +649,27 @@ UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o)
 {
 	INT8 const slot = FindUnderbarrelLauncher(&o);
 	return slot == ITEM_NOT_FOUND ? UINT16(NOTHING) : o.usAttachItem[slot];
+}
+
+
+static bool LauncherFires(UINT16 const usItem, char const* const explosiveCalibre)
+{
+	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	if (!item || item->getItemClass() != IC_LAUNCHER) return false;
+	WeaponModel const* const weapon = item->asWeapon();
+	return weapon && weapon->explosiveCalibre && weapon->explosiveCalibre->getName() == explosiveCalibre;
+}
+
+
+bool IsGrenadeLauncher(UINT16 const usItem)
+{
+	return LauncherFires(usItem, "40MM_GRENADE") && !IsUnderbarrelLauncher(usItem);
+}
+
+
+bool IsMortar(UINT16 const usItem)
+{
+	return LauncherFires(usItem, "MORTAR_SHELL");
 }
 
 

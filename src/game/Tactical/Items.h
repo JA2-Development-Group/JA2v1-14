@@ -27,6 +27,13 @@ bool IsUnderbarrelLauncher(UINT16 usItem);
 INT8 FindUnderbarrelLauncher(const OBJECTTYPE* pObj);
 // the gun's underbarrel launcher item, or NOTHING
 UINT16 UnderbarrelLauncherOf(OBJECTTYPE const& o);
+
+// docs/explosives-plan.md E2: the kind of a launcher by the explosive calibre it
+// fires, not by its item id: a grenade launcher is a standalone launcher of
+// 40MM_GRENADE (GLAUNCHER, MGL-140, HAWK), a mortar a launcher of MORTAR_SHELL
+// (MORTAR, M224)
+bool IsGrenadeLauncher(UINT16 usItem);
+bool IsMortar(UINT16 usItem);
 INT8 FindObjClass(const SOLDIERTYPE* s, UINT32 usItemClass);
 extern INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass );
 extern INT8 FindAIUsableObjClassWithin( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass, INT8 bLower, INT8 bUpper );

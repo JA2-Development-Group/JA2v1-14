@@ -180,6 +180,24 @@ Each stage: build, unit tests, game check by the user, commit after the user's O
   every assault rifle), `AttachmentFamilies.originalWeaponsKeepTheirAttachments` counts
   the family weapons. 334 of 334 pass.
 
+## Stage 2 - done 2026-12-05
+
+- Code: `IsGrenadeLauncher()` (a standalone launcher of `40MM_GRENADE`: GLAUNCHER,
+  MGL-140, HAWK) and `IsMortar()` (a launcher of `MORTAR_SHELL`: MORTAR, M224) in
+  `Items.cc/.h` replace the ids `GLAUNCHER` and `MORTAR` in: room to set up a mortar
+  (`Handle_Items.cc`), the mortar animation (`Soldier_Control.cc`), the minimum
+  mortar range (`Weapons.cc`), no AP for a new target (`Points.cc`), the AI (firing at
+  unseen targets, saving shells, no proximity bonus, room for the mortar), the flight
+  start height and angle (`Physics.cc`).
+- Range: a launched grenade or shell flies as far as the soldier's own launcher, the
+  one in the hand or, in the attached mode, under the barrel (`LauncherOfLaunchable()`
+  in `CalcMaxTossRange()`). Before, it took the first launcher of the calibre
+  (GLAUNCHER 40 tiles, MORTAR 50): now M224 100, HAWK 35, MGL-140 40, M203 / GP-30 30,
+  EGLM 35.
+- MGL-140 and HAWK still hold one grenade; their drums are stage 3.
+- Enemy equipment still gives GLAUNCHER / MORTAR by id (stage 8).
+- Tests: `WeaponsTest.LaunchersByCalibre`. 335 of 335 pass.
+
 ## Data review (2026-12-05)
 
 Checked on a copy in `_bin` with the blocking errors fixed: 327 of 333 tests pass, the

@@ -902,7 +902,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		const INT16 sAPCost       = MinAPsToAttack(s, sTargetGridNo, TRUE);
 
 		// Check if these is room to place mortar!
-		if (usHandItem == MORTAR)
+		if (IsMortar(usHandItem))
 		{
 			const UINT8 ubDirection  = (UINT8)GetDirectionFromGridNo(sTargetGridNo, s);
 			const GridNo sCheckGridNo = NewGridNo(s->sGridNo, DirectionInc(ubDirection));

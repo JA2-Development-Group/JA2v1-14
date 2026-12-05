@@ -2321,7 +2321,7 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	}
 
 	// Check for rocket laucncher....
-	if ( pSoldier->inv[ HANDPOS ].usItem == MORTAR )
+	if ( IsMortar(pSoldier->inv[ HANDPOS ].usItem) )
 	{
 		return( SHOOT_MORTAR );
 	}

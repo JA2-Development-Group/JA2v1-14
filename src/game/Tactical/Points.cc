@@ -1087,7 +1087,7 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 	return target != s.sLastTarget &&
 		!TANK(&s) &&
 		item != ROCKET_LAUNCHER &&
-		item != GLAUNCHER &&
+		!IsGrenadeLauncher(item) &&
 		!IsUnderbarrelLauncher(item) &&
 		!s.fRaisingWeaponForAttack &&
 		!s.fRaisedWithoutTarget && // raised with Q: the first target is free

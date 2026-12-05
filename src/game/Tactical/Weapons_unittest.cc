@@ -810,3 +810,59 @@ TEST(WeaponsTest, UnderbarrelLaunchers)
 
 	delete cm;
 }
+
+TEST(WeaponsTest, LaunchersByCalibre)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	auto idx = [&](char const* const name) { return cm->getItemByName(name)->getItemIndex(); };
+
+	// the kind of a launcher comes from its calibre (docs/explosives-plan.md E2)
+	for (char const* const gl : { "GLAUNCHER", "MILKOR_MGL140", "HAWK_MM1" })
+	{
+		EXPECT_TRUE(IsGrenadeLauncher(idx(gl))) << gl;
+		EXPECT_FALSE(IsMortar(idx(gl))) << gl;
+	}
+	for (char const* const mortar : { "MORTAR", "MORTAR_M224" })
+	{
+		EXPECT_TRUE(IsMortar(idx(mortar))) << mortar;
+		EXPECT_FALSE(IsGrenadeLauncher(idx(mortar))) << mortar;
+	}
+	for (char const* const other : { "UNDER_GLAUNCHER", "GP30_OBUVKA", "AK74", "ROCKET_LAUNCHER", "GL_HE_GRENADE", "MORTAR_SHELL" })
+	{
+		EXPECT_FALSE(IsGrenadeLauncher(idx(other))) << other;
+		EXPECT_FALSE(IsMortar(idx(other))) << other;
+	}
+	EXPECT_FALSE(IsGrenadeLauncher(NOTHING));
+	EXPECT_FALSE(IsMortar(NOTHING));
+
+	// the range of a launched grenade or shell is the launcher's own, the one in
+	// the soldier's hand or under its barrel
+	auto range = [&](char const* const launcher) { return INT32(cm->getWeaponByName(launcher)->usRange / CELL_X_SIZE); };
+	auto s = SOLDIERTYPE{};
+	s.bStrength = 100;
+	s.bBreath = 100;
+	s.bLife = 100;
+	s.bLifeMax = 100;
+	for (char const* const launcher : { "GLAUNCHER", "MILKOR_MGL140", "HAWK_MM1" })
+	{
+		s.inv[HANDPOS] = OBJECTTYPE{};
+		s.inv[HANDPOS].usItem = idx(launcher);
+		EXPECT_EQ(CalcMaxTossRange(&s, idx("GL_HE_GRENADE"), TRUE), range(launcher)) << launcher;
+	}
+	for (char const* const launcher : { "MORTAR", "MORTAR_M224" })
+	{
+		s.inv[HANDPOS] = OBJECTTYPE{};
+		s.inv[HANDPOS].usItem = idx(launcher);
+		EXPECT_EQ(CalcMaxTossRange(&s, idx("MORTAR_SHELL"), TRUE), range(launcher)) << launcher;
+	}
+	s.inv[HANDPOS] = OBJECTTYPE{};
+	s.inv[HANDPOS].usItem = idx("AK74");
+	s.inv[HANDPOS].usAttachItem[1] = idx("FN_EGLM");
+	s.bWeaponMode = WM_ATTACHED;
+	EXPECT_EQ(CalcMaxTossRange(&s, idx("GL_HE_GRENADE"), TRUE), range("FN_EGLM"));
+
+	delete cm;
+}

@@ -3938,6 +3938,24 @@ bool IsGunBurstCapable(SOLDIERTYPE const* const s, UINT8 const inv_pos)
 }
 
 
+// The launcher that fires a launchable: the soldier's own, in the hand or under
+// its barrel (docs/explosives-plan.md stage 2: M224, HAWK and the underbarrel
+// launchers have their own range), else the first launcher of its calibre
+static UINT16 LauncherOfLaunchable(SOLDIERTYPE const* const s, UINT16 const launchable)
+{
+	if (s)
+	{
+		OBJECTTYPE const& hand = s->inv[HANDPOS];
+		UINT16 const underbarrel = UnderbarrelLauncherOf(hand);
+		bool const inHand = ValidLaunchable(launchable, hand.usItem);
+		bool const below  = underbarrel != NOTHING && ValidLaunchable(launchable, underbarrel);
+		if (below && (s->bWeaponMode == WM_ATTACHED || !inHand)) return underbarrel;
+		if (inHand) return hand.usItem;
+	}
+	return GetLauncherFromLaunchable(launchable);
+}
+
+
 INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArmed)
 {
 	INT32  iRange;
@@ -3951,7 +3969,7 @@ INT32 CalcMaxTossRange(const SOLDIERTYPE* pSoldier, UINT16 usItem, BOOLEAN fArme
 
 	// if item's fired mechanically
 	// ATE: If we are sent in a LAUNCHABLE, get the LAUCNHER, and sub ONLY if we are armed...
-	usSubItem = GetLauncherFromLaunchable( usItem );
+	usSubItem = LauncherOfLaunchable( pSoldier, usItem );
 
 	if ( fArmed && usSubItem != NOTHING )
 	{
@@ -4078,7 +4096,7 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 
 	// ADJUST FOR RANGE
 
-	if ( usHandItem == MORTAR && iRange < MIN_MORTAR_RANGE)
+	if ( IsMortar(usHandItem) && iRange < MIN_MORTAR_RANGE)
 	{
 		return(0);
 	}

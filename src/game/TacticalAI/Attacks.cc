@@ -484,7 +484,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 		auto const bPersOL{ pSoldier->bOppList[pOpponent->ubID] };
 
-		if ((usInHand == MORTAR) || (usInHand == GLAUNCHER))
+		if (IsMortar(usInHand) || IsGrenadeLauncher(usInHand))
 		{
 			auto const bPublOL{ gbPublicOpplist[pSoldier->bTeam][pOpponent->ubID] };
 			// allow long range firing, where target doesn't PERSONALLY see opponent
@@ -840,7 +840,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// this is try to minimize enemies wasting their (few) mortar shells or LAWs
 				// they won't use them on less than 2 targets as long as half life left
-				if ((usInHand == MORTAR || usInHand == ROCKET_LAUNCHER) && (ubOppsInRange < 2) &&
+				if ((IsMortar(usInHand) || usInHand == ROCKET_LAUNCHER) && (ubOppsInRange < 2) &&
 					(pSoldier->bLife > (pSoldier->bLifeMax / 2)) && !fHeavyMilitia)
 				{
 					continue;              // next gridno
@@ -871,7 +871,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// mortars are inherently quite inaccurate, don't get proximity bonus
 				// rockets can go right past people too so...
-				if (usInHand != MORTAR && EXPLOSIVE_GUN( usInHand ) )
+				if (!IsMortar(usInHand) && EXPLOSIVE_GUN( usInHand ) )
 				{
 					// special 50% to Hit bonus: this reflects that even if a tossed item
 					// misses by a bit, it's still likely to affect the intended target(s)
