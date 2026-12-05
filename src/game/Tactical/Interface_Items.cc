@@ -1128,7 +1128,7 @@ static const INV_DESC_STATS gGenericItemStats[] =
 {
 	{ 273, 117, 87 },  // [0] Weight
 	{ 273, 100, 87 },  // [1] Status / ammo amount
-	{ 0,   0,   0  },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 273,  19, 87 },  // [2] Throw range of a hand grenade or a rock, in the top box (never a key there)
 	{ 273,  19, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -1196,7 +1196,7 @@ static const INV_DESC_STATS gMapGenericItemStats_Big[] =
 {
 	{ 317, 172, 91 },  // [0] Weight
 	{ 317, 151, 91 },  // [1] Status / ammo amount
-	{   0,   0,  0 },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 317, 193, 91 },  // [2] Throw range of a hand grenade or a rock, the third line (10 px below Weight)
 	{ 467, 151, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -1204,7 +1204,7 @@ static const INV_DESC_STATS gMapGenericItemStats[] =
 {
 	{ 273, 117, 87 },  // [0] Weight
 	{ 273, 100, 87 },  // [1] Status / ammo amount
-	{ 0,   0,   0  },  // [2] unused in this branch -- kept only so [3] lines up
+	{ 273,  19, 87 },  // [2] Throw range of a hand grenade or a rock, in the top box (never a key there)
 	{ 273,  19, 31 },  // [3] Key description box (sector found / date found)
 };
 
@@ -5100,6 +5100,18 @@ void RenderItemDescriptionBox(void)
 		pStr = ST::format("{1.1f}", convertedWeight);
 		FindFontRightCoordinates(dx + ids[0].sX + ids[0].sValDx, dy + ids[0].sY, ITEM_STATS_WIDTH, misc_h, pStr, misc_font, &usX, &usY);
 		MPrint(usX, usY, pStr);
+
+		// the throw range of a hand grenade or a rock, the thrower's (docs/throw-range-display-plan.md
+		// D3); none without a merc (D1), no highlight (D2); in slot [2] of the box's table
+		if (std::optional<INT32> const throwRange = GetThrowRangeForDisplay(gpItemDescSoldier, obj.usItem))
+		{
+			SetFontForeground(misc_label_colour);
+			MPrint(dx + ids[2].sX, dy + ids[2].sY, gWeaponStatsDesc[3]);
+			SetFontForeground(misc_value_colour);
+			pStr = ST::format("{2d}", *throwRange);
+			FindFontRightCoordinates(dx + ids[2].sX + ids[2].sValDx, dy + ids[2].sY, ITEM_STATS_WIDTH, misc_h, pStr, misc_font, &usX, &usY);
+			MPrint(usX, usY, pStr);
+		}
 
 		if (InKeyRingPopup() || item->isKey())
 		{
