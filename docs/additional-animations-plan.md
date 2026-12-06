@@ -1,7 +1,8 @@
 # Additional animations plan (branch `Additional_Animations`)
 
 Status: decisions D1-D7 made by the user 2026-12-06; stages 1-2 game-verified
-and committed (5c267c4c4); stage 3 implemented, awaiting game verification.
+and committed (5c267c4c4), stage 3 committed (2d3dc51e9), stage 4
+game-verified and committed - COMPLETE.
 
 ## Goal
 
@@ -112,5 +113,20 @@ test `WeaponsTest.CrouchedRocketLauncher`.
 - Every place that checks `START_AID` / `GIVING_AID` / `END_AID`
   (`Auto_Bandage.cc`, `Overhead.cc`, AP deduction, cancel services, end of aid)
   accepts the prone states too (a helper `IsGivingAidAnimation`).
+
+Done: `AidAnimation()` (`Soldier_Control.cc`) gives the prone variant of
+START_AID / GIVING_AID / END_AID for a prone merc of a body type with the
+graphics; used when the aid starts, when it goes on to its loop
+(`SoldierGotoStationaryStance`) and at both ends of it (giver and receiver
+cancel); `IsGivingAidAnimation()` in `Overhead.cc` (`HandlePlayerServices`,
+the healing itself), `Auto_Bandage.cc` and the UI unlock; `START_AID_PRONE`
+pays `AP_START_FIRST_AID` as START_AID. Unit test `WeaponsTest.ProneFirstAid`.
+
+Fix after the game test: a stationary prone merc gets up to crouch to turn
+(`EVENT_InternalSetSoldierDesiredDirection`), so a prone medic next to the
+patient who did not face him yet gave the crouched first aid (one crawling in
+turns at once and stayed prone). `EVENT_SoldierBeginFirstAid` now chooses the
+animation before the turn and turns a prone medic lying down, paying
+`AP_LOOK_PRONE` as any stationary prone turn (user's decision).
 
 Each stage: build + unit tests, then game verification by the user before commit.

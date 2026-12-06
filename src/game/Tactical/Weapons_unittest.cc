@@ -1429,3 +1429,41 @@ TEST(WeaponsTest, CrouchedRocketLauncher)
 
 	delete cm;
 }
+
+TEST(WeaponsTest, ProneFirstAid)
+{
+	// docs/additional-animations-plan.md, stage 4: a prone medic gives first
+	// aid prone, a crouched or standing one crouched (D3), a body type without
+	// the graphics as before
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+	InitAnimationSurfacesPerBodytype();
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = REGFEMALE;
+
+	s.usAnimState = PRONE;
+	EXPECT_EQ(AidAnimation(s, START_AID), START_AID_PRONE);
+	s.usAnimState = START_AID_PRONE;
+	EXPECT_EQ(AidAnimation(s, GIVING_AID), GIVING_AID_PRONE);
+	s.usAnimState = GIVING_AID_PRONE;
+	EXPECT_EQ(AidAnimation(s, END_AID), END_AID_PRONE);
+	EXPECT_TRUE(IsGivingAidAnimation(GIVING_AID_PRONE));
+	EXPECT_TRUE(IsGivingAidAnimation(GIVING_AID));
+	EXPECT_FALSE(IsGivingAidAnimation(START_AID_PRONE));
+
+	for (UINT16 const state : { STANDING, CROUCHING, START_AID, GIVING_AID })
+	{
+		s.usAnimState = state;
+		EXPECT_EQ(AidAnimation(s, START_AID), START_AID) << state;
+		EXPECT_EQ(AidAnimation(s, GIVING_AID), GIVING_AID) << state;
+		EXPECT_EQ(AidAnimation(s, END_AID), END_AID) << state;
+	}
+
+	s.usAnimState = PRONE;
+	s.ubBodyType = FATCIV;
+	EXPECT_EQ(AidAnimation(s, START_AID), START_AID);
+
+	delete cm;
+}

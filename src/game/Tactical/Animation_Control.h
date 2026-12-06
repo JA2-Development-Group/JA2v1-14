@@ -555,6 +555,8 @@ bool IsDualBurstAnimation(UINT16 anim_state);
 // Throw and rocket launcher from the crouched position, first aid in the
 // prone position (docs/additional-animations-plan.md)
 bool IsAdditionalAnimation(UINT16 anim_state);
+// GIVING_AID or GIVING_AID_PRONE (docs/additional-animations-plan.md)
+bool IsGivingAidAnimation(UINT16 anim_state);
 bool AddLastBurstShotEnd(UINT16* script);
 bool EvenLastBurstShot(UINT16* script);
 

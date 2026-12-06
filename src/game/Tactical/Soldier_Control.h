@@ -989,6 +989,9 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, INT16 sDam
 void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+// START_AID / GIVING_AID / END_AID, or its prone variant for a prone merc
+// (docs/additional-animations-plan.md, D3)
+UINT16 AidAnimation(SOLDIERTYPE const&, UINT16 crouched_state);
 void EVENT_StopMerc(SOLDIERTYPE*);
 void EVENT_StopMerc(SOLDIERTYPE*, GridNo, INT8 direction);
 void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );

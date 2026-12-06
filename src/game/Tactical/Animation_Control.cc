@@ -2470,6 +2470,12 @@ bool IsAdditionalAnimation(UINT16 const anim_state)
 }
 
 
+bool IsGivingAidAnimation(UINT16 const anim_state)
+{
+	return anim_state == GIVING_AID || anim_state == GIVING_AID_PRONE;
+}
+
+
 // The scripts of the additional states (docs/additional-animations-plan.md,
 // stage 1), after the standing / crouched originals in ja2bin.dat:
 // - the crouched throw is THROW_ITEM's (14 frames, the item leaves after

@@ -1129,7 +1129,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 		}
 
 		// Alrighty, check if we should free buddy up!
-		if ( usNewState == GIVING_AID )
+		if (IsGivingAidAnimation(usNewState))
 		{
 			UnSetUIBusy(pSoldier);
 		}
@@ -1514,6 +1514,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			//break;
 
 		case START_AID:
+		case START_AID_PRONE:
 
 			DeductPoints( pSoldier, AP_START_FIRST_AID, BP_START_FIRST_AID );
 			break;
@@ -3693,7 +3694,7 @@ void SoldierGotoStationaryStance( SOLDIERTYPE *pSoldier )
 	}
 	else if (pSoldier->service_partner != NULL && pSoldier->bLife >= OKLIFE && pSoldier->bBreath > 0)
 	{
-		EVENT_InitNewSoldierAnim( pSoldier, GIVING_AID, 0 , FALSE );
+		EVENT_InitNewSoldierAnim( pSoldier, AidAnimation(*pSoldier, GIVING_AID), 0 , FALSE );
 	}
 	else
 	{
@@ -7059,6 +7060,23 @@ void EVENT_SoldierBeginUseDetonator( SOLDIERTYPE *pSoldier )
 	}
 }
 
+UINT16 AidAnimation(SOLDIERTYPE const& s, UINT16 const crouched_state)
+{
+	// docs/additional-animations-plan.md, D3: a prone medic gives first aid
+	// prone (a standing one still crouches); a body type without the
+	// graphics as before
+	if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_PRONE) return crouched_state;
+	if (!IsAnimationValidForBodyType(s, START_AID_PRONE)) return crouched_state;
+	switch (crouched_state)
+	{
+		case START_AID:  return START_AID_PRONE;
+		case GIVING_AID: return GIVING_AID_PRONE;
+		case END_AID:    return END_AID_PRONE;
+		default:         return crouched_state;
+	}
+}
+
+
 void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
@@ -7102,8 +7120,30 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 		// any now...
 		InternalGivingSoldierCancelServices( pSoldier, FALSE );
 
+		// The first aid's animation is chosen before the turn: a stationary prone
+		// merc gets up to crouch to turn (EVENT_InternalSetSoldierDesiredDirection),
+		// so the prone first aid would turn into the crouched one whenever the
+		// medic doesn't face the patient yet (docs/additional-animations-plan.md, D3)
+		UINT16 const usAidAnim = AidAnimation(*pSoldier, START_AID);
+
 		// CHANGE DIRECTION AND GOTO ANIMATION NOW
-		EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+		if (usAidAnim == START_AID_PRONE)
+		{
+			// turn lying down, paying the prone turn as any stationary prone turn
+			if (pSoldier->bDirection != ubDirection &&
+				(gAnimControl[pSoldier->usAnimState].uiFlags & (ANIM_BREATH | ANIM_OK_CHARGE_AP_FOR_TURN | ANIM_FIREREADY)) &&
+				!pSoldier->fDontChargeTurningAPs)
+			{
+				DeductPoints(pSoldier, AP_LOOK_PRONE, 0);
+			}
+			pSoldier->fDontChargeTurningAPs = FALSE;
+			pSoldier->bReverse              = FALSE;
+			pSoldier->bDesiredDirection     = ubDirection;
+		}
+		else
+		{
+			EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+		}
 		EVENT_SetSoldierDirection( pSoldier, ubDirection );
 
 		// CHECK OUR STANCE AND GOTO CROUCH IF NEEDED
@@ -7116,7 +7156,8 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 		//else
 		{
 			// CHANGE TO ANIMATION
-			EVENT_InitNewSoldierAnim( pSoldier, START_AID, 0 , FALSE );
+			// prone: the prone first aid (docs/additional-animations-plan.md, D3)
+			EVENT_InitNewSoldierAnim( pSoldier, usAidAnim, 0 , FALSE );
 		}
 
 		// SET TARGET GRIDNO
@@ -7380,7 +7421,7 @@ static void InternalReceivingSoldierCancelServices(SOLDIERTYPE* pSoldier, BOOLEA
 				// don't use end aid animation in autobandage
 				if (pTSoldier->bLife >= OKLIFE && pTSoldier->bBreath > 0 && fPlayEndAnim)
 				{
-					EVENT_InitNewSoldierAnim(pTSoldier, END_AID, 0, FALSE);
+					EVENT_InitNewSoldierAnim(pTSoldier, AidAnimation(*pTSoldier, END_AID), 0, FALSE);
 				}
 			}
 		}
@@ -7416,7 +7457,7 @@ void InternalGivingSoldierCancelServices( SOLDIERTYPE *pSoldier, BOOLEAN fPlayEn
 			if ( pSoldier->bLife >= OKLIFE && pSoldier->bBreath > 0 && fPlayEndAnim )
 			{
 				// don't use end aid animation in autobandage
-				EVENT_InitNewSoldierAnim( pSoldier, END_AID, 0 , FALSE );
+				EVENT_InitNewSoldierAnim( pSoldier, AidAnimation(*pSoldier, END_AID), 0 , FALSE );
 			}
 		}
 	}

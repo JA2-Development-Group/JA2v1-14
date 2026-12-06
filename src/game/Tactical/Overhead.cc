@@ -3993,7 +3993,7 @@ void HandleTeamServices( UINT8 ubTeamNum )
 void HandlePlayerServices(SOLDIERTYPE& s)
 {
 	if (s.bLife < OKLIFE)            return;
-	if (s.usAnimState != GIVING_AID) return;
+	if (!IsGivingAidAnimation(s.usAnimState)) return;
 
 	SOLDIERTYPE* const tgt = WhoIsThere2(s.sTargetGridNo, s.bLevel);
 	if (!tgt) return;
