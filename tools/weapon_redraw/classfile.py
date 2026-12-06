@@ -20,7 +20,7 @@ from PIL import Image  # noqa: E402
 
 import sti  # noqa: E402
 from ja2sprite import Frame  # noqa: E402
-from weapon import N8, SHADOW, axis, erase, grip, part, weapon_mask  # noqa: E402
+from weapon import N8, SHADOW, axis, erase, grip, part, weapon_candidates, weapon_mask  # noqa: E402
 
 SHADOW_RGBA = (0, 0, 0, 110)      # the shadow of a full colour character
 ALPHA_OPAQUE = 128                # weapon picture pixels from this alpha on are drawn
@@ -31,9 +31,20 @@ TRIM_RADIUS = 1.2                 # to the pixels this many medians from the han
 LINE_REACH = 6                    # weapon_mask(): blobs on the weapon's line at most this far
 
 
+NEIGHBOURS = 2                    # frames on each side compared within a direction
+FREE_MOVE = 3                     # follow_the_hand(): the hand moves this far between frames freely,
+JUMP_COST = 1.0                   # a jump further costs this many weapon pixels per pixel
+ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
+
+
 def find_weapon(f):
     """The old weapon's pixels: the grey group held in the hand."""
     return weapon_mask(f, at_hand=True, line_reach=LINE_REACH)
+
+
+def find_weapons(f):
+    """The possible old weapons of a frame, the most likely first."""
+    return weapon_candidates(f, at_hand=True, line_reach=LINE_REACH)
 
 
 class WeaponError(Exception):
@@ -158,6 +169,14 @@ class Placement:
         self.length = max(u1 - u0 + 1, 1.0)
         self.behind_hand = not hands
 
+    def point_to(self, ux, uy):
+        """Turns the axis to the unit vector (ux, uy) about the grip point."""
+        self.ux, self.uy = ux, uy
+        nx, ny = uy, -ux
+        if ny > 0 or (ny == 0 and nx < 0):
+            nx, ny = -nx, -ny
+        self.nx, self.ny = nx, ny
+
     def to_picture(self, view, k, x, y):
         """Picture point of screen point (x, y); k: foreshortening along the axis."""
         dx, dy = x - self.gx, y - self.gy
@@ -180,6 +199,7 @@ class ClassFrame:
         self.px = px                 # px[y][x]: palette index
         self.colours = colours       # (x, y) -> (r, g, b) of the new weapon
         self.found = found           # False: no weapon in the original frame, copied
+        self.old_weapon = set()      # the old weapon's pixels in the original frame
 
 
 def median_lengths(anim, placements):
@@ -214,6 +234,92 @@ def trim_outliers(anim, masks, placements):
         if len(near) >= MIN_WEAPON_PIXELS:
             masks[i] = near
             placements[i] = Placement(f, near)
+
+
+def neighbours(anim, placements, i):
+    """The placements of the frames near frame i in its direction."""
+    d = anim.direction(i)
+    first = d * anim.per_direction
+    lo = max(first, i - NEIGHBOURS)
+    hi = min(first + anim.per_direction - 1, i + NEIGHBOURS)
+    return [(j, placements[j]) for j in range(lo, hi + 1) if j != i and placements[j]]
+
+
+def follow_the_hand(anim, candidates, masks, placements):
+    """Within a direction the hand moves little from frame to frame: of the
+    grey groups of each frame (the gun, but also greys of the body near the
+    other hand) the chain through the frames is taken that has the most
+    weapon pixels less JUMP_COST per pixel the hand point jumps beyond
+    FREE_MOVE between frames (in the frames' common anchor)."""
+    per = anim.per_direction
+    for d in range(len(anim.frames) // per):
+        idx = list(range(d * per, (d + 1) * per))
+        pl = {i: [Placement(anim.frames[i], m) for m in candidates[i]] for i in idx}
+
+        def anchor(i, q):
+            return q.gx + anim.frames[i].ox, q.gy + anim.frames[i].oy
+
+        best = {}            # (frame, candidate) -> (score, previous candidate)
+        prev = None
+        for i in idx:
+            for c, q in enumerate(pl[i]):
+                gain = len(candidates[i][c])
+                if prev is None or not pl[prev]:
+                    best[(i, c)] = (gain, None)
+                    continue
+                ax, ay = anchor(i, q)
+                options = []
+                for pc, pq in enumerate(pl[prev]):
+                    px_, py_ = anchor(prev, pq)
+                    jump = max(0.0, math.hypot(ax - px_, ay - py_) - FREE_MOVE)
+                    options.append((best[(prev, pc)][0] - JUMP_COST * jump, pc))
+                score, pc = max(options)
+                best[(i, c)] = (score + gain, pc)
+            prev = i
+        # back from the last frame; a frame without candidates starts a new chain
+        c = None
+        for i in reversed(idx):
+            if not pl[i]:
+                c = None
+                continue
+            if c is None:
+                c = max(range(len(pl[i])), key=lambda k: best[(i, k)][0])
+            masks[i], placements[i] = candidates[i][c], pl[i][c]
+            c = best[(i, c)][1]
+
+
+def same_muzzle_side(anim, placements):
+    """Within a direction the muzzle points the same way: a frame whose
+    weapon is near the body (towards or away from the viewer) may have taken
+    the wrong end; it is turned to agree with the direction's other frames."""
+    for d in range(len(anim.frames) // anim.per_direction):
+        frames = [p for p in placements[d * anim.per_direction:(d + 1) * anim.per_direction] if p]
+        for _ in range(2):
+            sx = sum(p.ux for p in frames)
+            sy = sum(p.uy for p in frames)
+            for p in frames:
+                if p.ux * sx + p.uy * sy < 0:
+                    p.point_to(-p.ux, -p.uy)
+
+
+def smooth_angles(anim, placements):
+    """A weapon turned far from its neighbours (a few greys of a small gun
+    give a wrong axis) takes their mean direction."""
+    turns = []
+    for i, p in enumerate(placements):
+        near = neighbours(anim, placements, i)
+        if not p or len(near) < 2:
+            continue
+        sx = sum(q.ux for _, q in near)
+        sy = sum(q.uy for _, q in near)
+        n = math.hypot(sx, sy)
+        if n < 1e-6:
+            continue
+        sx, sy = sx / n, sy / n
+        if math.degrees(math.acos(max(-1.0, min(1.0, p.ux * sx + p.uy * sy)))) > ANGLE_JUMP:
+            turns.append((p, sx, sy))
+    for p, sx, sy in turns:
+        p.point_to(sx, sy)
 
 
 def redraw_frame(f, mask, place, view, k, behind):
@@ -256,12 +362,16 @@ def redraw_frame(f, mask, place, view, k, behind):
 def redraw(anim, weapon, behind=()):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings)."""
-    masks, placements, warnings = [], [], []
+    masks, placements, candidates, warnings = [], [], [], []
     for i, f in enumerate(anim.frames):
-        m = find_weapon(f)
-        masks.append(m)
-        placements.append(Placement(f, m) if len(m) >= MIN_WEAPON_PIXELS else None)
+        c = [m for m in find_weapons(f) if len(m) >= MIN_WEAPON_PIXELS]
+        candidates.append(c)
+        masks.append(c[0] if c else set())
+        placements.append(Placement(f, c[0]) if c else None)
+    follow_the_hand(anim, candidates, masks, placements)
     trim_outliers(anim, masks, placements)
+    same_muzzle_side(anim, placements)
+    smooth_angles(anim, placements)
     k = foreshortening(anim, placements)
     out = []
     for i, (f, m, p) in enumerate(zip(anim.frames, masks, placements)):
@@ -271,6 +381,7 @@ def redraw(anim, weapon, behind=()):
             out.append(ClassFrame(f.ox, f.oy, f.w, f.h, [r[:] for r in f.px], {}, False))
             continue
         out.append(redraw_frame(f, m, p, weapon.view(d), k[d], d in behind))
+        out[-1].old_weapon = m
     return out, warnings
 
 

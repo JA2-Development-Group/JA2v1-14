@@ -30,7 +30,7 @@ writes, for the SMG class of `assets/externalized/weapon-class-animations.json`
 | `out/anims/s_merc/s_n_shot_smg.png` | full colour sheet, one row per direction |
 | `out/anims/s_merc/s_n_shot_smg.mask.png` | colour mask: the character's replaceable indices (hair, skin, vest, pants), 0 elsewhere |
 | `out/anims/s_merc/s_n_shot_smg.png.json` | the frames (position, size, offsets) and `"animation": { "framesPerDirection": N }` |
-| `out/preview/s_n_shot_smg.dirs.png` | one frame of every direction: the original (old weapon outlined in magenta) and the new one |
+| `out/preview/s_n_shot_smg.dirs.png` | one frame of every direction: the original (the old weapon taken outlined in magenta) and the new one |
 | `out/preview/s_n_shot_smg.anim.gif` | every frame, the 8 directions: originals above, new ones below |
 
 The game uses the PNG instead of `s_n_shot_smg.sti` (also when no STI exists,
@@ -83,24 +83,33 @@ the tool.
 1. **Old weapon.** The grey pixels (indices 197-202 and their 203 edge) as in
    the prototype (below), but the group held in the hand (touching skin) is
    taken, not the biggest one, and blobs on its line count only within 6 pixels:
-   a pistol is small and the body has other greys. A frame whose weapon is more
-   than 1.5 times as long as the median of its direction is cut to the pixels
-   within 1.2 medians of the hand.
-2. **Placement.** The axis (PCA) of the old weapon, the muzzle away from the
+   a pistol is small and the body has other greys (e.g. near the other hand).
+2. **The same weapon through the frames.** Of the grey groups touching skin in
+   each frame, the chain through the frames of a direction is taken that has
+   the most weapon pixels less 1 pixel for every pixel the hand point jumps
+   more than 3 pixels from frame to frame (in the frames' common anchor, the
+   offsets): a grey patch elsewhere on the body loses even where it is bigger.
+   A frame whose weapon is more than 1.5 times as long as the median of its
+   direction is cut to the pixels within 1.2 medians of the hand.
+3. **Placement.** The axis (PCA) of the old weapon, the muzzle away from the
    vest and pants, the hand point where the weapon touches skin (else the end
-   near the body). The picture's grip goes to the hand point, its row along the
+   near the body). Within a direction the muzzle points the same way: a frame
+   pointing against the sum of the others is turned round (a weapon over the
+   body, towards or away from the viewer, has no clear far end). A frame
+   turned more than 60 degrees from the mean of its 2 + 2 neighbours takes
+   their direction (a few greys give a wrong axis). The picture's grip goes to the hand point, its row along the
    axis, its top up on the screen (a weapon pointing left is mirrored, not
    turned upside down).
-3. **Foreshortening.** Along the axis the picture is shortened by the median
+4. **Foreshortening.** Along the axis the picture is shortened by the median
    length of the old weapon in that direction over the longest direction (the
    side view); across the axis it keeps its size.
-4. **Erase and draw.** The old weapon is erased as in the prototype; the
+5. **Erase and draw.** The old weapon is erased as in the prototype; the
    picture is sampled 4 times per pixel (a pixel is drawn when 2 samples hit
    it, in their commonest colour). Skin and hair stay over it; in the
    `--behind` directions it is drawn only on empty, shadow or old weapon pixels.
    Where it sticks out of the frame, the frame grows and its offsets move with
    it.
-5. **Output.** Body pixels keep the colours of the base file's palette, the
+6. **Output.** Body pixels keep the colours of the base file's palette, the
    replaceable ones also go to the mask (the game paints them with the
    character's colours), the shadow (254) becomes black with alpha 110, the
    weapon has the picture's colours.

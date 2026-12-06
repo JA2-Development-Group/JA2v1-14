@@ -214,6 +214,16 @@ Done (`tools/weapon_redraw`, see its README):
   `s_merc` too).
 - Fixes of the tool from what the game shows.
 
+Work (2026-12-06), from the review of all 168 frames of `s_n_shot`: in the
+directions where the pistol is over the body (4, 7) the muzzle side jumped
+from frame to frame, a few frames had a wrong axis, and in direction 7 a grey
+patch at the hip (touching the other hand) was taken instead of the pistol in
+some frames. The tool now takes the same weapon through the frames (a chain
+of the grey groups with the most pixels and the smallest jumps of the hand),
+one muzzle side per direction and the neighbours' direction for a frame
+turned far from them; the previews outline the weapon taken. Python unit
+tests for the three rules. Game-verified by the user (2026-12-07): the SMG works in the game.
+
 ### Stage 4 — the rest by data
 
 - The other files of SMG (the one-handed `s_n_c_ai`, `s_n_prne`, low shot,

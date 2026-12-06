@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from classfile import (Animation, Weapon, WeaponError, class_file_name, find_weapon,  # noqa: E402
+from classfile import (Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
                        redraw, write_class_file)
 from weapon import SHADOW, read_palreps, slf_file  # noqa: E402
 
@@ -83,7 +83,7 @@ def write_previews(anim, frames, pal, out_dir, stem, zoom, frame_no):
     tiles = []
     for d in range(8):
         i = d * per + min(frame_no, per - 1)
-        a, b = pair(anim.frames[i], frames[i], pal, zoom, find_weapon(anim.frames[i]))
+        a, b = pair(anim.frames[i], frames[i], pal, zoom, frames[i].old_weapon)
         t = Image.new('RGB', (a.width * 2 + 6, a.height + 14), (235, 235, 235))
         t.paste(a, (0, 14))
         t.paste(b, (a.width + 6, 14))

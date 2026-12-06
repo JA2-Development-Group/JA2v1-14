@@ -32,6 +32,12 @@ def weapon_mask(f, at_hand=False, line_reach=None):
     held in the hand, other greys on the body), if any group does;
     line_reach: blobs on the weapon's line count only up to this many pixels
     from the group (None: any distance)."""
+    c = weapon_candidates(f, at_hand, line_reach)
+    return c[0] if c else set()
+
+def weapon_candidates(f, at_hand=False, line_reach=None):
+    """The possible weapons of weapon_mask(), the most likely first (the
+    biggest; with at_hand only the groups touching skin, if any)."""
     px, w, h = f.px, f.w, f.h
     core = {(x, y) for y in range(h) for x in range(w) if px[y][x] in GUN_CORE}
     # blobs of the grey core; the weapon is the biggest group of blobs lying
@@ -58,8 +64,13 @@ def weapon_mask(f, at_hand=False, line_reach=None):
     if at_hand:
         held = [g for g in groups if touches_skin(f, [p for b in g for p in b])]
         pool = held or groups
-    best = max(pool, key=lambda g: sum(len(b) for b in g)) if pool else []
-    keep = {p for b in best for p in b}
+    pool = sorted(pool, key=lambda g: -sum(len(b) for b in g))
+    return [grown_mask(f, {p for b in g for p in b}, blobs, line_reach) for g in pool]
+
+def grown_mask(f, keep, blobs, line_reach):
+    """A group of grey blobs with the blobs on its line and its dark edge."""
+    px, w, h = f.px, f.w, f.h
+    keep = set(keep)
     # blobs further away but lying on the weapon's line (a muzzle cut off by
     # a gap) belong to it too
     if len(keep) >= 6:

@@ -114,6 +114,36 @@ class Redraw(unittest.TestCase):
         self.assertFalse(frames[3].colours)
         self.assertEqual(frames[3].px, anim.frames[3].px)
 
+    def test_follow_the_hand(self):
+        """A bigger grey patch touching skin far from the hand in one frame
+        is not taken: the chain through the frames keeps the gun."""
+        frames = []
+        for i in range(24):
+            f = soldier_frame()
+            if i % 3 == 1:
+                for y in range(1, 4):              # another hand with greys, top left
+                    f.px[y][2] = SKIN
+                    for x in range(3, 8):
+                        f.px[y][x] = GREY
+            frames.append(f)
+        anim = animation(frames, per_direction=3)
+        self.assertIn((4, 2), classfile.find_weapon(frames[1]), 'the patch is the biggest group alone')
+        out, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)))
+        self.assertIn((15, 10), out[1].old_weapon)
+        self.assertNotIn((4, 2), out[1].old_weapon)
+        self.assertEqual(out[1].px[2][4], GREY, 'the patch stays')
+
+    def test_same_muzzle_side_and_smooth_angles(self):
+        anim = animation([soldier_frame() for _ in range(40)], per_direction=5)
+        places = [classfile.Placement(f, classfile.find_weapon(f)) for f in anim.frames]
+        places[2].point_to(-places[2].ux, -places[2].uy)     # the wrong end
+        classfile.same_muzzle_side(anim, places)
+        self.assertAlmostEqual(places[2].ux, places[0].ux)
+        places[7].point_to(0.0, -1.0)                         # turned 90 degrees
+        classfile.smooth_angles(anim, places)
+        self.assertAlmostEqual(places[7].ux, places[6].ux)
+        self.assertLessEqual(places[7].ny, 0, 'the top stays up')
+
     def test_weapon_at_hand_preferred(self):
         f = soldier_frame()
         for y in range(5, 9):          # a bigger grey patch on the vest, away from the hand
