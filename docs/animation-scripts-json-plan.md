@@ -1,7 +1,7 @@
 # Animation scripts in JSON plan (on branch `Additional_Animations`)
 
-Status: PLAN — written 2026-12-06; decisions S1-S5 made by the user
-(recommendations accepted); nothing implemented yet.
+Status: decisions S1-S5 made by the user 2026-12-06 (recommendations
+accepted); plan committed a6335cafe; stage 1 implemented (not committed).
 
 ## Goal
 
@@ -93,6 +93,16 @@ class animations) and changes of the existing ones simple text edits.
   shared by the tool and the game (a table in C++, generated list in the tool,
   or both read from a small JSON; decided while implementing).
 - The code-built scripts are added to the export (S4).
+
+Done: `tools/animation_scripts/export_ja2bin.py` (+ README) and the code
+dictionary `assets/externalized/animation-script-codes.json` (one file for the
+tool and, in stage 2, the game): 152 named codes; the only code in the data
+without a meaning is 755 (no case in `Soldier_Ani.cc`, does nothing), written
+as `CODE_755`. Code 414 (`ANI_CODE_GOTO_GIVING_AID_PRONE`) is written as
+`{"goto": "GIVING_AID_PRONE"}`. The export
+`assets/externalized/animation-scripts.json`: 316 scripts (308 of ja2bin.dat
++ 8 code-built), `--check` gives 0 differences code by code. The game doesn't
+read it yet (stage 2).
 
 ### Stage 2 — the game reads the JSON
 
