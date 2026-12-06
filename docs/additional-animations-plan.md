@@ -130,3 +130,13 @@ animation before the turn and turns a prone medic lying down, paying
 `AP_LOOK_PRONE` as any stationary prone turn (user's decision).
 
 Each stage: build + unit tests, then game verification by the user before commit.
+
+## After the plan: the medic stays in position after first aid
+
+User's decision 2026-12-06: after first aid ends (END_AID / END_AID_PRONE),
+the medic stays in the position he gave it in (crouched or prone), also in
+real time in a cleared sector, where the original game stood him up (script
+code 768: stand up when `NumCapableEnemyInSector() == 0`). Code 768 (used only
+by END_AID and END_AID_PRONE) now does nothing. With enemies in the sector
+(real time or turn-based) nothing changes: he stayed already. The end of auto
+bandage (everyone stands up, `Auto_Bandage.cc`) is unchanged.

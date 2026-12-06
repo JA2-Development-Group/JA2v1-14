@@ -2557,13 +2557,9 @@ no_cry:
 
 				case 768:
 
-					// OK, after ending first aid, stand up if not in combat....
-					if ( NumCapableEnemyInSector( ) == 0 )
-					{
-						// Stand up...
-						ChangeSoldierStance( pSoldier, ANIM_STAND );
-						return( FALSE );
-					}
+					// After ending first aid (END_AID, END_AID_PRONE): the medic stays
+					// in the position he gave it in, also in a cleared sector, where he
+					// used to stand up (docs/additional-animations-plan.md)
 					break;
 
 				case 769:
