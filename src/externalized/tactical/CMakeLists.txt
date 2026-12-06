@@ -6,6 +6,7 @@ set(JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/SmokeEffectModel.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/MapItemReplacementModel.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/NpcActionParamsModel.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/WeaponClassAnimationModel.cc
     PARENT_SCOPE
 )
 set(JA2_INCLUDES

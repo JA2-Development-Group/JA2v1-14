@@ -1,0 +1,43 @@
+$schema: http://json-schema.org/schema#
+type: array
+title: Weapon class animations
+description: |
+  The weapon classes of the character animations (docs/weapon-class-animations-plan.md): a
+  character holding a weapon of a class gets the class's animation file instead of the base
+  file, in every animation state using the base file. A base file without a replacement stays
+  (today's rifle files). A class file that is missing, cannot be loaded or has another number
+  of frames than its base file is logged and not used.
+
+  **Limitations**: a weapon type in one class only; file paths up to 49 characters.
+items:
+  title: Weapon class
+  type: object
+  properties:
+    name:
+      title: Name
+      description: The name of the class (for the logs and the data).
+      type: string
+      minLength: 1
+    weaponTypes:
+      title: Weapon types
+      description: The weapon types of the class, as `internalType` in `weapons.json`.
+      type: array
+      items:
+        type: string
+        enum: [PISTOL, M_PISTOL, SMG, RIFLE, SN_RIFLE, ASRIFLE, LMG, SHOTGUN]
+    files:
+      title: Files
+      description: |
+        Base animation file -> the class's animation file, as paths in the game data
+        (`anims/s_merc/s_sr_aim.sti`). The class file has the same frames as the base file
+        (number per direction and directions); a PNG next to it replaces it as for any
+        animation (docs/png-images.md, full colour with a colour mask).
+      type: object
+      additionalProperties:
+        type: string
+        minLength: 1
+        maxLength: 49
+  required:
+    - name
+    - weaponTypes
+  additionalProperties: false

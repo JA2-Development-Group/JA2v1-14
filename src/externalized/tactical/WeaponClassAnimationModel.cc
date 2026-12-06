@@ -1,0 +1,132 @@
+#include "WeaponClassAnimationModel.h"
+
+#include "Exceptions.h"
+#include "WeaponModels.h"
+
+#include <string_theory/format>
+
+#include <map>
+#include <set>
+
+
+uint8_t WeaponClassAnimationModel::weaponTypeFromName(ST::string const& name)
+{
+	static std::map<ST::string, uint8_t> const types =
+	{
+		{ "PISTOL",   GUN_PISTOL   },
+		{ "M_PISTOL", GUN_M_PISTOL },
+		{ "SMG",      GUN_SMG      },
+		{ "RIFLE",    GUN_RIFLE    },
+		{ "SN_RIFLE", GUN_SN_RIFLE },
+		{ "ASRIFLE",  GUN_AS_RIFLE },
+		{ "LMG",      GUN_LMG      },
+		{ "SHOTGUN",  GUN_SHOTGUN  },
+	};
+	auto const it = types.find(name);
+	return it == types.end() ? uint8_t{ NOT_GUN } : it->second;
+}
+
+
+std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll(JsonValue const& json)
+{
+	std::vector<WeaponClassAnimationModel> classes;
+	std::map<uint8_t, ST::string> classOfType;
+	std::set<ST::string> names;
+	for (JsonValue const& element : json.toVec())
+	{
+		JsonObject const obj = element.toObject();
+		WeaponClassAnimationModel c;
+		c.name = obj.GetString("name");
+		if (!names.insert(c.name).second)
+		{
+			throw DataError(ST::format("weapon-class-animations.json: the class `{}` is there twice", c.name));
+		}
+
+		for (JsonValue const& t : obj["weaponTypes"].toVec())
+		{
+			ST::string const typeName = t.toString();
+			uint8_t const type = weaponTypeFromName(typeName);
+			if (type == NOT_GUN)
+			{
+				throw DataError(ST::format("weapon-class-animations.json: class `{}`: unknown weapon type `{}`", c.name, typeName));
+			}
+			auto const other = classOfType.find(type);
+			if (other != classOfType.end())
+			{
+				throw DataError(ST::format("weapon-class-animations.json: the weapon type `{}` is in the classes `{}` and `{}`",
+					typeName, other->second, c.name));
+			}
+			classOfType[type] = c.name;
+			c.weaponTypes.push_back(type);
+		}
+
+		if (obj.has("files"))
+		{
+			JsonObject const files = obj["files"].toObject();
+			for (ST::string const& base : files.keys())
+			{
+				ST::string const file = files.GetString(base.c_str());
+				for (ST::string const& path : { base, file })
+				{
+					if (path.empty() || path.size() > MAX_FILE_NAME)
+					{
+						throw DataError(ST::format("weapon-class-animations.json: class `{}`: the file name `{}` must have 1-{} characters",
+							c.name, path, MAX_FILE_NAME));
+					}
+				}
+				for (auto const& f : c.files)
+				{
+					if (f.first.compare_i(base) == 0)
+					{
+						throw DataError(ST::format("weapon-class-animations.json: class `{}`: the base file `{}` is there twice", c.name, base));
+					}
+				}
+				c.files.emplace_back(base, file);
+			}
+		}
+		classes.push_back(std::move(c));
+	}
+	return classes;
+}
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+TEST(WeaponClassAnimationModel, deserialize)
+{
+	auto const classes = WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(R"([
+		{ "name": "SMG", "weaponTypes": ["SMG", "M_PISTOL"],
+		  "files": { "anims/s_merc/s_sr_aim.sti": "anims/s_merc/s_sr_aim_smg.sti" } },
+		{ "name": "LMG", "weaponTypes": ["LMG"] }
+	])"));
+	ASSERT_EQ(classes.size(), 2u);
+	EXPECT_EQ(classes[0].weaponTypes, (std::vector<uint8_t>{ GUN_SMG, GUN_M_PISTOL }));
+	ASSERT_EQ(classes[0].files.size(), 1u);
+	EXPECT_EQ(classes[0].files[0].first, "anims/s_merc/s_sr_aim.sti");
+	EXPECT_EQ(classes[0].files[0].second, "anims/s_merc/s_sr_aim_smg.sti");
+	EXPECT_TRUE(classes[1].files.empty());
+
+	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("ASRIFLE"), GUN_AS_RIFLE);
+	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("SN_RIFLE"), GUN_SN_RIFLE);
+	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("BLADE"), NOT_GUN);
+}
+
+TEST(WeaponClassAnimationModel, errors)
+{
+	auto const load = [](char const* const json)
+	{
+		return WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(json));
+	};
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": ["BLADE"] }])"), DataError);
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": ["SMG"] }, { "name": "B", "weaponTypes": ["SMG"] }])"), DataError);
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [] }, { "name": "A", "weaponTypes": [] }])"), DataError);
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [],
+		"files": { "anims/a.sti": "anims/1234567890123456789012345678901234567890.sti" } }])"), DataError);
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [],
+		"files": { "anims/a.sti": "anims/b.sti", "ANIMS/A.STI": "anims/c.sti" } }])"), DataError);
+	EXPECT_NO_THROW(load(R"([{ "name": "A", "weaponTypes": [],
+		"files": { "anims/a.sti": "anims/123456789012345678901234567890123456789.sti" } }])"));
+}
+
+#endif

@@ -1,7 +1,8 @@
 # Weapon class animations plan
 
-Status: plan written 2026-12-06; decisions A1-A9 taken by the user as
-recommended ("reszta wedle rekomendacji"). Nothing implemented yet.
+Status: plan written 2026-12-06 (ee5b03519); decisions A1-A9 taken by the user
+as recommended ("reszta wedle rekomendacji"), A9 changed: work on
+`Additional_Animations`. Stage 1 implemented and game-verified by the user (2026-12-06, not committed).
 
 ## Goal
 
@@ -93,9 +94,15 @@ Classes wanted: SMG, shotgun, rifle, sniper rifle, LMG (pistols stay as they are
   only later, if a class really needs them.
 - **A9** First the **shooting files** (the 4 files above); walking, running,
   standing still with the weapon, hits, deaths keep the rifle until later
-  (same mechanism, data only). Work on a new branch `Weapon_Class_Animations`
-  from `ja2master`, after `Additional_Animations` (animation scripts in JSON)
-  is merged into it.
+  (same mechanism, data only). Work on the branch `Additional_Animations`
+  (changed by the user 2026-12-06; first a new branch `Weapon_Class_Animations`
+  after the merge into `ja2master` was planned).
+
+- **A10** (user, 2026-12-06) A **two-handed SMG** (THOMPSON, TYPE85) always
+  has today's long gun animations, as before: the SMG class files are for the
+  one-handed SMGs and replace the **pistol files** (one hand: `s_n_shot` standing,
+  `s_n_c_ai` crouched, `s_n_prne` prone and crawling, the low shot); the game
+  never gives a two-handed SMG an SMG class file (`HandWeaponType`).
 
 ## Stages
 
@@ -116,6 +123,50 @@ Classes wanted: SMG, shotgun, rifle, sniper rifle, LMG (pistols stay as they are
   weapon, by the tool of stage 2 or by hand); unit tests for the JSON, the
   choice and the fallback.
 
+Done (game-verified 2026-12-06: a one-handed SMG shows the orange test weapon):
+- `WeaponClassAnimationModel` (`src/externalized/tactical`) + schema
+  `weapon-class-animations.schema.yaml`; the content manager loads
+  `weapon-class-animations.json` (`getWeaponClassAnimations()`). Errors: an
+  unknown weapon type, a weapon type in two classes, a class twice, a path
+  longer than 49 characters, a base file twice in a class.
+- The data: classes SMG (`s_merc/s_n_shot.sti` -> `s_merc/s_n_shot_smg.sti`,
+  the one-handed standing shot, A10), SHOTGUN, SNIPER_RIFLE, LMG (no files yet).
+- `gAnimSurfaceDatabase` has 512 more places after the built-in surfaces
+  (`NUM_ANIMATION_SURFACES`); `InitWeaponClassAnimationSurfaces()` (at
+  `InitAnimationSystem`) makes one class surface per built-in surface of a base
+  file: a copy of it with the class file. `BaseAnimationSurface()` gives the
+  built-in one for the special cases keyed by surface (colours of a PNG, the
+  palette of a full colour file, the prone z-strip start frame).
+- The check at start (A5, A8): both files are read (animation data only); a
+  class file that is missing, cannot be loaded (e.g. a full colour PNG without
+  its mask) or has other frames is logged and not used.
+- `DetermineSoldierAnimationSurface()` ends with `WeaponClassAnimationSurface()`:
+  the hand weapon's type (guns and grenade launchers, not rocket launchers)
+  with a class surface for the chosen surface gets it, in water too.
+- Unit tests: `WeaponClassAnimationModel.deserialize` / `.errors`,
+  `WeaponClassAnimations.choiceByWeaponClass` / `.gameData`.
+- A two-handed SMG gets no class file (A10).
+- The start check found an old bug of the STI reader (`STCI.cc`): reading the
+  application data alone (without the pictures) skipped the picture data but
+  not the subimage structures of an ETRLE file, so the data came from the
+  wrong place (0 frames per direction) and the first game test rejected the
+  SMG file. Fixed; unit test `PNGLoadTest.stiApplicationDataOnly`. A class file
+  used is logged at start (INFO: "Weapon class SMG: ... instead of ...").
+- Test file for the game: `s_n_shot_smg.png` + `.png.json` + `.mask.png` in the
+  game data (`Data/Anims/S_MERC`): `s_n_shot` as full colour with an orange
+  weapon (pixels of indices 197-202), made by `sti_tool.py png-sheet --mask` and
+  a recolouring; not part of the repository.
+
+Found in stage 1: 11 of the 13 SMGs of `weapons.json` are one-handed (only
+THOMPSON and TYPE85 have `bTwoHanded`): they use the pistol files
+(`gubAnimSurfaceItemSubIndex`, e.g. `s_merc/s_n_shot.sti` for the standing shot), not
+`s_sr_aim`. Their SMG look needs SMG versions of the pistol files too (the
+same mechanism: the pistol file as base file in the SMG class), or making
+SMGs two-handed (a game rule, not graphics). Decided: A10 (the one-handed
+SMGs get SMG versions of the pistol files, the two-handed keep the long gun
+files). Not yet covered: two one-handed SMGs at once (the two pistols files,
+`gDoubleHandledSub`), later by data the same way.
+
 ### Stage 2 — the tool writes class files
 
 - `tools/weapon_redraw` grows from preview to output: for one base file and
@@ -130,15 +181,16 @@ Classes wanted: SMG, shotgun, rifle, sniper rifle, LMG (pistols stay as they are
 
 ### Stage 3 — first class in the game
 
-- SMG, regular male body set (`s_merc`), standing shot `s_sr_aim` only; check in
-  the game: aiming, single shot, burst, unjam, all 8 directions, lighting,
+- SMG (one-handed, A10), regular male body set (`s_merc`), standing shot
+  `s_n_shot` only; check in the game: aiming, single shot, burst, all 8 directions, lighting,
   enemy glow, behind walls, other mercs of the same body set (stocky male uses
   `s_merc` too).
 - Fixes of the tool from what the game shows.
 
 ### Stage 4 — the rest by data
 
-- The other files of SMG (`cr_aim`, `r_prn`, `shtlo`, water), then the other
+- The other files of SMG (the one-handed `s_n_c_ai`, `s_n_prne`, low shot,
+  water, two SMGs at once), then the other
   body sets (`m_merc`, `f_merc`), then the other classes; each a data change.
 - Later, as wanted: walking / running / standing files with the weapon,
   weapon override per gun in `weapons.json`, own frame counts (A8).

@@ -1532,6 +1532,20 @@ TEST_F(PNGLoadTest, worldAnimationReplacesSTI)
 }
 
 
+TEST_F(PNGLoadTest, stiApplicationDataOnly)
+{
+	// the application data alone (without the pictures) is that of the whole
+	// file: the subimage structures of an ETRLE file are skipped too
+	AutoSGPImage const all(LoadSTCIFileToImage("pngtest/anim_tile.sti", IMAGE_ALLDATA));
+	AutoSGPImage const app(LoadSTCIFileToImage("pngtest/anim_tile.sti", IMAGE_APPDATA));
+	ASSERT_GT(all->uiAppDataSize, 0u);
+	ASSERT_EQ(app->uiAppDataSize, all->uiAppDataSize);
+	UINT8 const* const allData = all->pAppData;
+	UINT8 const* const appData = app->pAppData;
+	EXPECT_EQ(std::memcmp(appData, allData, all->uiAppDataSize), 0);
+}
+
+
 TEST_F(PNGLoadTest, worldAnimationKeepsSTI)
 {
 	// without IMAGE_ANIMATION_METADATA (tilesets): no PNG for application data

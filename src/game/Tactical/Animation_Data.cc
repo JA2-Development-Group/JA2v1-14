@@ -12,6 +12,12 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include "WeaponClassAnimationModel.h"
+#include "WeaponModels.h"
+
+#include <string_theory/string>
+#include <cstring>
+#include <map>
 
 #include <algorithm>
 #include <iterator>
@@ -30,12 +36,12 @@
 ANIM_PROF *gpAnimProfiles = NULL;
 static UINT8 gubNumAnimProfiles = 0;
 
-INT8 gbAnimUsageHistory[ NUMANIMATIONSURFACETYPES ][ MAX_NUM_SOLDIERS ];
+INT8 gbAnimUsageHistory[ NUM_ANIMATION_SURFACES ][ MAX_NUM_SOLDIERS ];
 
 
 #define M(name, file, type, flags, dir, profile)	{ name, file, type, flags, dir, TO_INIT, NULL, 0, profile }
 
-AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES] =
+AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 {
 	M(RGMBASICWALKING,      ANIMSDIR "/s_merc/s_r_walk.sti",    S_STRUCT,  0,                        8, -1),
 	M(RGMSTANDING,          ANIMSDIR "/s_merc/s_r_std.sti",     S_STRUCT,  0,                        8, -1),
@@ -553,6 +559,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 
 
 static void LoadAnimationProfiles(void);
+static bool WeaponClassFileUsable(UINT16 base_surface, char const* file);
 
 
 void InitAnimationSystem()
@@ -561,6 +568,7 @@ void InitAnimationSystem()
 
 	LoadAnimationStateInstructions();
 	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces(GCM->getWeaponClassAnimations(), WeaponClassFileUsable);
 	LoadAnimationProfiles();
 
 	// OK, Load all animation structures.....
@@ -602,6 +610,148 @@ void InitAnimationSystem()
 
 
 static void DeleteAnimationProfiles(void);
+
+
+// docs/weapon-class-animations-plan.md: the weapon class surfaces
+static UINT16 gusNumWeaponClassSurfaces = 0;
+static UINT16 gusWeaponClassBaseSurface[MAX_WEAPON_CLASS_ANIMATION_SURFACES];
+// (weapon type, built-in surface) -> weapon class surface
+static std::map<std::pair<UINT8, UINT16>, UINT16> gWeaponClassSurfaces;
+
+
+UINT16 NumWeaponClassAnimationSurfaces()
+{
+	return gusNumWeaponClassSurfaces;
+}
+
+
+UINT16 BaseAnimationSurface(UINT16 const surface)
+{
+	if (surface < NUMANIMATIONSURFACETYPES) return surface;
+	UINT16 const i = surface - NUMANIMATIONSURFACETYPES;
+	return i < gusNumWeaponClassSurfaces ? gusWeaponClassBaseSurface[i] : surface;
+}
+
+
+UINT16 WeaponClassAnimationSurface(UINT16 const surface, UINT8 const weapon_type)
+{
+	if (weapon_type == NOT_GUN || gWeaponClassSurfaces.empty()) return surface;
+	auto const it = gWeaponClassSurfaces.find({ weapon_type, surface });
+	return it == gWeaponClassSurfaces.end() ? surface : it->second;
+}
+
+
+// Same path, with / or \ and any case
+static bool SameAnimationFile(char const* const a, ST::string const& b)
+{
+	return ST::string(a).replace("\\", "/").compare_i(b.replace("\\", "/")) == 0;
+}
+
+
+void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
+	std::function<bool(UINT16 base_surface, char const* file)> const& isUsable)
+{
+	// forget the ones of an earlier start
+	for (UINT16 i = 0; i != gusNumWeaponClassSurfaces; ++i)
+	{
+		AnimationSurfaceType& a = gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES + i];
+		if (a.hVideoObject) DeleteVideoObject(a.hVideoObject);
+		a = AnimationSurfaceType{};
+		std::fill(std::begin(gbAnimUsageHistory[NUMANIMATIONSURFACETYPES + i]),
+			std::end(gbAnimUsageHistory[NUMANIMATIONSURFACETYPES + i]), 0);
+	}
+	gusNumWeaponClassSurfaces = 0;
+	gWeaponClassSurfaces.clear();
+
+	for (WeaponClassAnimationModel const& c : classes)
+	{
+		for (auto const& [base_file, class_file] : c.files)
+		{
+			bool found = false;
+			for (UINT16 base = 0; base != NUMANIMATIONSURFACETYPES; ++base)
+			{
+				if (!SameAnimationFile(gAnimSurfaceDatabase[base].Filename, base_file)) continue;
+				found = true;
+				if (!isUsable(base, class_file.c_str()))
+				{
+					SLOGW("Weapon class {}: {} is not used instead of {} (missing, cannot be loaded or other frames)",
+						c.name, class_file, base_file);
+					continue;
+				}
+				if (gusNumWeaponClassSurfaces == MAX_WEAPON_CLASS_ANIMATION_SURFACES)
+				{
+					SLOGE("Weapon class {}: more than {} class animation files, {} is not used",
+						c.name, MAX_WEAPON_CLASS_ANIMATION_SURFACES, class_file);
+					continue;
+				}
+
+				UINT16 const surface = NUMANIMATIONSURFACETYPES + gusNumWeaponClassSurfaces;
+				AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
+				a = gAnimSurfaceDatabase[base];
+				a.ubName       = surface;
+				std::fill(std::begin(a.Filename), std::end(a.Filename), '\0');
+				std::strncpy(a.Filename, class_file.c_str(), sizeof(a.Filename) - 1);
+				a.hVideoObject = NULL;
+				a.bUsageCount  = 0;
+				gusWeaponClassBaseSurface[gusNumWeaponClassSurfaces++] = base;
+				for (UINT8 const type : c.weaponTypes)
+				{
+					gWeaponClassSurfaces[{ type, base }] = surface;
+				}
+				SLOGI("Weapon class {}: {} instead of {} (surface {})", c.name, class_file, base_file, surface);
+			}
+			if (!found)
+			{
+				SLOGE("Weapon class {}: {} is no animation file of the game", c.name, base_file);
+			}
+		}
+	}
+}
+
+
+// The number of frames: the entries of the auxiliary data and the frames per
+// direction of the first one
+static std::pair<UINT32, UINT32> AnimationFileFrames(char const* const file, UINT16 const flags)
+{
+	AutoSGPImage const img(CreateImage(file, IMAGE_APPDATA | IMAGE_ANIMATION_METADATA | flags));
+	if (!img->pAppData || img->uiAppDataSize < sizeof(AuxObjectData))
+	{
+		throw std::runtime_error(ST::format("{} has no animation data", file).to_std_string());
+	}
+	AuxObjectData const* const aux = reinterpret_cast<AuxObjectData const*>(static_cast<UINT8 const*>(img->pAppData));
+	return { img->uiAppDataSize / UINT32(sizeof(AuxObjectData)), aux->ubNumberOfFrames };
+}
+
+
+// The game's check of a class file (A5, A8): it loads, and has the frames of the
+// base file. Loads the animation data of both files once at start.
+static bool WeaponClassFileUsable(UINT16 const base_surface, char const* const file)
+{
+	UINT16 flags = 0;
+	switch (GetAnimationSurfaceColours(base_surface))
+	{
+		case AnimationColours::Palette:    flags = IMAGE_NEEDS_PALETTE; break;
+		case AnimationColours::FullColour: flags = 0;                   break;
+		case AnimationColours::ColourMask: flags = IMAGE_COLOUR_MASK;   break;
+	}
+	try
+	{
+		auto const base  = AnimationFileFrames(gAnimSurfaceDatabase[base_surface].Filename, flags);
+		auto const other = AnimationFileFrames(file, flags);
+		if (base != other)
+		{
+			SLOGW("{}: {} frames, {} per direction; its base file {}: {}, {}", file, other.first, other.second,
+				gAnimSurfaceDatabase[base_surface].Filename, base.first, base.second);
+			return false;
+		}
+		return true;
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("{}: {}", file, e.what());
+		return false;
+	}
+}
 
 
 void DeInitAnimationSystem()
@@ -676,7 +826,7 @@ STRUCTURE_FILE_REF* GetAnimationStructureRef(const SOLDIERTYPE* const s, const U
 
 AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 {
-	switch (usSurfaceIndex)
+	switch (BaseAnimationSurface(usSurfaceIndex))
 	{
 		// the adult creatures (GetBodyTypePaletteSubstitution(): .COL palettes)
 		case AFMONSTERSTANDING:
@@ -775,8 +925,9 @@ void GetAnimationSurfacePalette(UINT16 const usSurfaceIndex, SGPPaletteEntry pal
 	}
 	else
 	{
-		// the STI itself: CreateImage() would try the PNG again
-		original.reset(LoadSTCIFileToImage(a.Filename, IMAGE_PALETTE));
+		// the STI itself: CreateImage() would try the PNG again; a weapon class
+		// file has the palette of its base file
+		original.reset(LoadSTCIFileToImage(gAnimSurfaceDatabase[BaseAnimationSurface(usSurfaceIndex)].Filename, IMAGE_PALETTE));
 		src = original->pPalette;
 	}
 	std::copy_n(src, 256, pal);
@@ -786,7 +937,7 @@ void GetAnimationSurfacePalette(UINT16 const usSurfaceIndex, SGPPaletteEntry pal
 // Surface mamagement functions
 void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex, UINT16 const usAnimState)
 {
-	if (usSurfaceIndex >= NUMANIMATIONSURFACETYPES)
+	if (usSurfaceIndex >= NUMANIMATIONSURFACETYPES + NumWeaponClassAnimationSurfaces())
 	{
 		throw std::logic_error("Invalid surface index");
 	}
@@ -845,11 +996,12 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 			if (pStructureFileRef != NULL)
 			{
 				INT16 sStartFrame = 0;
-				if (usSurfaceIndex == RGMPRONE)
+				UINT16 const base = BaseAnimationSurface(usSurfaceIndex);
+				if (base == RGMPRONE)
 				{
 					sStartFrame = 5;
 				}
-				else if (usSurfaceIndex >= QUEENMONSTERSTANDING && usSurfaceIndex <= QUEENMONSTERSWIPE)
+				else if (base >= QUEENMONSTERSTANDING && base <= QUEENMONSTERSWIPE)
 				{
 					sStartFrame = -1;
 				}
@@ -954,7 +1106,7 @@ void ClearAnimationSurfacesUsageHistory( UINT16 usSoldierID )
 {
 	UINT32 cnt;
 
-	for( cnt = 0; cnt < NUMANIMATIONSURFACETYPES; cnt++ )
+	for( cnt = 0; cnt < NUM_ANIMATION_SURFACES; cnt++ )
 	{
 		gbAnimUsageHistory[ cnt ][ usSoldierID ] = 0;
 	}
@@ -1029,7 +1181,7 @@ void ZeroAnimSurfaceCounts( )
 {
 	INT32 cnt;
 
-	for ( cnt = 0; cnt < NUMANIMATIONSURFACETYPES; cnt++ )
+	for ( cnt = 0; cnt < NUM_ANIMATION_SURFACES; cnt++ )
 	{
 		gAnimSurfaceDatabase[ cnt ].bUsageCount   = 0;
 		gAnimSurfaceDatabase[ cnt ].hVideoObject  = NULL;
@@ -1043,7 +1195,106 @@ void ZeroAnimSurfaceCounts( )
 
 
 #ifdef WITH_UNITTESTS
+#include "DefaultContentManagerUT.h"
+#include "Items.h"
 #include "gtest/gtest.h"
+
+// docs/weapon-class-animations-plan.md, stage 1
+using WeaponClassAnimations = DefaultContentManagerUT::BaseTest;
+
+TEST_F(WeaponClassAnimations, choiceByWeaponClass)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
+
+	SOLDIERTYPE s{};
+	s.ubBodyType  = REGMALE;
+	s.usAnimState = AIM_RIFLE_STAND;
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	UINT16 const smgBase = DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND);
+	ASSERT_NE(smgBase, INVALID_ANIMATION_SURFACE);
+	ASSERT_LT(smgBase, NUMANIMATIONSURFACETYPES);
+	// a two-handed SMG: the long gun file
+	SOLDIERTYPE t = s;
+	CreateItem(cm->getWeaponByName("THOMPSON")->getItemIndex(), 100, &t.inv[HANDPOS]);
+	ASSERT_TRUE(GCM->getItem(t.inv[HANDPOS].usItem)->isTwoHanded());
+	UINT16 const longBase = DetermineSoldierAnimationSurface(&t, AIM_RIFLE_STAND);
+	ASSERT_NE(longBase, smgBase);
+
+	WeaponClassAnimationModel smg;
+	smg.name        = "SMG";
+	smg.weaponTypes = { GUN_SMG };
+	smg.files       = {
+		{ ST::string(gAnimSurfaceDatabase[smgBase].Filename).to_upper(), "anims/s_merc/test_smg.sti" },
+		{ gAnimSurfaceDatabase[longBase].Filename, "anims/s_merc/test_long_smg.sti" },
+		{ "anims/s_merc/s_cr_aim.sti", "anims/s_merc/test_unusable.sti" },
+		{ "anims/no_such_file.sti", "anims/s_merc/test_other.sti" }
+	};
+	InitWeaponClassAnimationSurfaces({ smg }, [](UINT16, char const* const file)
+	{
+		return ST::string(file) != "anims/s_merc/test_unusable.sti";
+	});
+	// two class surfaces: the base files are those of one built-in surface each,
+	// the unusable file and the unknown base file give none (A5)
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 2);
+	UINT16 const smgSurface = NUMANIMATIONSURFACETYPES;
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[smgSurface];
+	EXPECT_STREQ(a.Filename, "anims/s_merc/test_smg.sti");
+	EXPECT_EQ(a.bStructDataType, gAnimSurfaceDatabase[smgBase].bStructDataType);
+	EXPECT_EQ(a.uiNumDirections, gAnimSurfaceDatabase[smgBase].uiNumDirections);
+	EXPECT_EQ(a.bProfile, gAnimSurfaceDatabase[smgBase].bProfile);
+	EXPECT_EQ(a.hVideoObject, nullptr);
+	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgBase);
+	EXPECT_EQ(BaseAnimationSurface(smgBase), smgBase);
+	EXPECT_EQ(GetAnimationSurfaceColours(smgSurface), GetAnimationSurfaceColours(smgBase));
+
+	// the SMG gets the class file, in every state of the base file
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND), smgSurface);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_SMG), smgSurface);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_RIFLE), smgBase);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, NOT_GUN), smgBase);
+
+	// a two-handed SMG keeps the long gun file, even with an SMG class file for
+	// it (A10)
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&t, AIM_RIFLE_STAND), longBase);
+	EXPECT_EQ(WeaponClassAnimationSurface(longBase, GUN_SMG), NUMANIMATIONSURFACETYPES + 1);
+
+	// another weapon class (a rifle) keeps its file
+	CreateItem(cm->getWeaponByName("SKS")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	EXPECT_LT(DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND), NUMANIMATIONSURFACETYPES);
+
+	// a new start forgets them
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_SMG), smgBase);
+	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
+}
+
+TEST_F(WeaponClassAnimations, gameData)
+{
+	// weapon-class-animations.json (A7): the classes and their weapon types
+	auto const& classes = GCM->getWeaponClassAnimations();
+	ASSERT_EQ(classes.size(), 4u);
+	EXPECT_EQ(classes[0].name, "SMG");
+	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
+	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
+	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
+	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
+	// every base file is a file of the game
+	for (auto const& c : classes)
+	{
+		for (auto const& f : c.files)
+		{
+			bool found = false;
+			for (UINT16 i = 0; i != NUMANIMATIONSURFACETYPES; ++i)
+			{
+				if (f.first.compare_i(gAnimSurfaceDatabase[i].Filename) == 0) found = true;
+			}
+			EXPECT_TRUE(found) << c.name.c_str() << " " << f.first.c_str();
+		}
+	}
+}
 
 TEST(AnimationData, VehicleSurfaceDirections)
 {

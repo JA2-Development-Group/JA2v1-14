@@ -354,6 +354,11 @@ const std::vector<std::vector<uint16_t>>& DefaultContentManager::getAnimationScr
 	return m_animationScripts;
 }
 
+const std::vector<WeaponClassAnimationModel>& DefaultContentManager::getWeaponClassAnimations() const
+{
+	return m_weaponClassAnimations;
+}
+
 /** Open map for reading. */
 SGPFile* DefaultContentManager::openMapForReading(const ST::string& mapName) const
 {
@@ -775,6 +780,13 @@ bool DefaultContentManager::loadAnimationScripts()
 	auto const codes = AnimationScriptModel::deserializeCodes(readJsonDataFileWithSchema("animation-script-codes.json"));
 	m_animationScripts = AnimationScriptModel::deserialize(readJsonDataFileWithSchema("animation-scripts.json"),
 		codes, stateNames, MAX_FRAMES_PER_ANIM);
+	return true;
+}
+
+// docs/weapon-class-animations-plan.md, stage 1
+bool DefaultContentManager::loadWeaponClassAnimations()
+{
+	m_weaponClassAnimations = WeaponClassAnimationModel::deserializeAll(readJsonDataFileWithSchema("weapon-class-animations.json"));
 	return true;
 }
 
@@ -1248,7 +1260,8 @@ bool DefaultContentManager::loadGameData(BinaryData const& binaryData)
 		&& loadArmyData()
 		&& loadMusic()
 		&& loadTilesets()
-		&& loadAnimationScripts();
+		&& loadAnimationScripts()
+		&& loadWeaponClassAnimations();
 
 	fillUnusedItemIndices();
 

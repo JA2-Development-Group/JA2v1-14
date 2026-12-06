@@ -11,6 +11,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include "WeaponModels.h"
 #include <algorithm>
 #include <initializer_list>
 
@@ -2759,6 +2760,23 @@ UINT16	gusQueenMonsterSpitAnimPerDir[] =
 };
 
 
+// The weapon type (GUN_*) of a gun or grenade launcher in the hand, else
+// NOT_GUN; rocket launchers have the animations of their own (docs/weapon-class-animations-plan.md).
+// A two-handed SMG is NOT_GUN too: it always has the long gun animations as
+// before, the SMG class files are for the one-handed ones (A10).
+static UINT8 HandWeaponType(SOLDIERTYPE const& s)
+{
+	UINT16 const item = s.inv[HANDPOS].usItem;
+	if (item == NOTHING) return NOT_GUN;
+	ItemModel const* const model = GCM->getItem(item);
+	if ((model->getItemClass() != IC_GUN && model->getItemClass() != IC_LAUNCHER) || IsRocketLauncher(item)) return NOT_GUN;
+	WeaponModel const* const weapon = GCM->getWeapon(item);
+	if (!weapon) return NOT_GUN;
+	if (weapon->ubWeaponType == GUN_SMG && model->isTwoHanded()) return NOT_GUN;
+	return weapon->ubWeaponType;
+}
+
+
 UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAnimState)
 {
 	UINT16 usAnimSurface;
@@ -2989,7 +3007,10 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 
 	}
-	return( usAnimSurface );
+
+	// docs/weapon-class-animations-plan.md: a gun in hand of a weapon class with
+	// its own file for this one gets it (A4, A5); in water too
+	return WeaponClassAnimationSurface(usAnimSurface, HandWeaponType(*pSoldier));
 }
 
 

@@ -3,6 +3,11 @@
 
 #include "JA2Types.h"
 
+#include <functional>
+#include <vector>
+
+struct WeaponClassAnimationModel;
+
 
 // DEFINES FOR ANIMATION PROFILES
 #define TILE_FLAG_FEET			0x0001
@@ -522,6 +527,12 @@ enum AnimationSurfaceTypes
 	NUMANIMATIONSURFACETYPES
 };
 
+// The animation files of the weapon classes (weapon-class-animations.json,
+// docs/weapon-class-animations-plan.md) are additional surfaces after the
+// built-in ones: NUMANIMATIONSURFACETYPES .. NUM_ANIMATION_SURFACES - 1.
+#define MAX_WEAPON_CLASS_ANIMATION_SURFACES 512
+#define NUM_ANIMATION_SURFACES (NUMANIMATIONSURFACETYPES + MAX_WEAPON_CLASS_ANIMATION_SURFACES)
+
 // Enumerations for struct data
 enum
 {
@@ -536,21 +547,39 @@ enum
 };
 
 // Struct for animation 'surface' information
+// (not const: the weapon class surfaces are copies of their base surfaces with
+// another file, made at start)
 struct AnimationSurfaceType
 {
-	const UINT16 ubName;
-	const char   Filename[50];
-	const CHAR8  bStructDataType;
-	const UINT8  ubFlags;
+	UINT16       ubName;
+	char         Filename[50];
+	CHAR8        bStructDataType;
+	UINT8        ubFlags;
 	UINT32       uiNumDirections; // a vehicle's: from the file, once loaded
 	UINT32       uiNumFramesPerDir;
 	HVOBJECT     hVideoObject;
 	INT16        bUsageCount; // soldiers holding the surface (was INT8: up to 127)
-	const INT8   bProfile;
+	INT8         bProfile;
 };
 
 
-extern AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES];
+extern AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES];
+
+// docs/weapon-class-animations-plan.md, stage 1: makes the surfaces of the class
+// files, a copy of the base surface (structure data, flags, directions,
+// profile) with the class file, for every built-in surface of the base file.
+// isUsable(base surface, class file): the class file exists, loads and has the
+// frames of the base file (A8); a file that isn't is logged and not used (A5).
+void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
+	std::function<bool(UINT16 base_surface, char const* file)> const& isUsable);
+// The surface for a character holding a weapon of this type (GUN_*): the class
+// file of the surface, or the surface itself.
+UINT16 WeaponClassAnimationSurface(UINT16 surface, UINT8 weapon_type);
+// The built-in surface a weapon class surface replaces, or the surface itself:
+// what the special cases of the built-in surfaces are keyed by.
+UINT16 BaseAnimationSurface(UINT16 surface);
+// The number of weapon class surfaces made by InitWeaponClassAnimationSurfaces().
+UINT16 NumWeaponClassAnimationSurfaces();
 
 
 void InitAnimationSystem(void);

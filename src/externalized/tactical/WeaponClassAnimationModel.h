@@ -1,0 +1,34 @@
+#pragma once
+
+#include "Json.h"
+
+#include <string_theory/string>
+
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+// One weapon class of weapon-class-animations.json (docs/weapon-class-animations-plan.md,
+// A4-A7): the weapon types it covers and the animation files it replaces. A
+// character holding a weapon of the class gets the class file instead of the
+// base file, in every state using the base file; a file without a replacement
+// stays (the rifle files, A5).
+struct WeaponClassAnimationModel
+{
+	ST::string name;
+	std::vector<uint8_t> weaponTypes; // GUN_* (WeaponModels.h)
+	// base file -> class file, as the paths of the animation files ("anims/s_merc/s_sr_aim.sti")
+	std::vector<std::pair<ST::string, ST::string>> files;
+
+	// The longest path of an animation file (AnimationSurfaceType::Filename).
+	static constexpr size_t MAX_FILE_NAME = 49;
+
+	// The whole file; a DataError for an unknown weapon type, a weapon type in
+	// two classes, a class name twice, a path too long or a base file twice in
+	// one class.
+	static std::vector<WeaponClassAnimationModel> deserializeAll(JsonValue const& json);
+
+	// GUN_* of a weapon type name as in weapons.json's "internalType" (SMG,
+	// SHOTGUN, RIFLE, ASRIFLE, SN_RIFLE, LMG, PISTOL, M_PISTOL); 0 (NOT_GUN) if unknown.
+	static uint8_t weaponTypeFromName(ST::string const& name);
+};

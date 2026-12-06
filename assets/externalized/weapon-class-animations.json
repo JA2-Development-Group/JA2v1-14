@@ -1,0 +1,24 @@
+[
+	{
+		"name": "SMG",
+		"weaponTypes": ["SMG"],
+		"files": {
+			"anims/s_merc/s_n_shot.sti": "anims/s_merc/s_n_shot_smg.sti"
+		}
+	},
+	{
+		"name": "SHOTGUN",
+		"weaponTypes": ["SHOTGUN"],
+		"files": {}
+	},
+	{
+		"name": "SNIPER_RIFLE",
+		"weaponTypes": ["SN_RIFLE"],
+		"files": {}
+	},
+	{
+		"name": "LMG",
+		"weaponTypes": ["LMG"],
+		"files": {}
+	}
+]
