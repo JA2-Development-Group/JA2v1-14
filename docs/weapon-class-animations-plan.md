@@ -1,0 +1,147 @@
+# Weapon class animations plan
+
+Status: plan written 2026-12-06; decisions A1-A9 taken by the user as
+recommended ("reszta wedle rekomendacji"). Nothing implemented yet.
+
+## Goal
+
+Characters hold and fire the weapon of its class: an SMG looks like an SMG, a
+sniper rifle like a sniper rifle, and the weapons can have their own colours.
+Today every two-handed gun is the same grey rifle painted into the character
+animations. New classes must be addable later without new code and without
+redrawing whole characters by hand.
+
+Classes wanted: SMG, shotgun, rifle, sniper rifle, LMG (pistols stay as they are).
+
+## Facts (analysis 2026-12-06)
+
+- **One palette per character** (`CreateSoldierPalettes`, `Soldier_Control.cc`):
+  taken from the standing animation (`s_r_std.sti`); only the hair, skin, vest
+  and pants ranges change (`ja2pal.dat`). All character STIs share that layout,
+  so the weapon pixels can only use its fixed colours: greys and black. That is
+  why every gun is grey.
+- **Full colour characters already work**: a full colour PNG with a colour mask
+  (`name.mask.png`, docs/png-images.md). Mask index 0 = the colour of the PNG
+  (any colour, e.g. the weapon), the replacement ranges = the character's colours.
+- **One sprite per character**: the renderer (`RenderWorld.cc`) draws one frame of
+  one animation file per character, with one z level; the shadow is part of the
+  frame (index 254).
+- **The file is chosen by state and hand item** (`DetermineSoldierAnimationSurface`,
+  `Animation_Control.cc`): two-handed gun = the rifle files (`gubAnimSurfaceIndex`),
+  one-handed gun or nothing = `gubAnimSurfaceItemSubIndex`, two pistols =
+  `gDoubleHandledSub`, water files apart. Weapon type of a gun: `ubWeaponType`
+  (`GUN_SMG`, `GUN_RIFLE`, `GUN_SN_RIFLE`, `GUN_AS_RIFLE`, `GUN_LMG`, `GUN_SHOTGUN`, ...).
+- **The rifle shooting files** per body set (regular male `s_merc/s_`, big male
+  `m_merc/m_`, female `f_merc/f_`), frames per direction, 8 directions:
+
+| File | Frames | States using it |
+|---|---|---|
+| `*_sr_aim.sti` | 21 | READY/AIM/SHOOT/END_RIFLE_STAND, STANDING_BURST, FIRE_STAND_BURST_SPREAD, STANDING_SHOOT_UNJAM |
+| `*_cr_aim.sti` | 18 | READY/AIM/SHOOT/END_RIFLE_CROUCH, CROUCHED_BURST, CROUCH_SHOOT_UNJAM |
+| `*_r_prn.sti` | 29 | PRONE, CRAWLING, PRONE_DOWN/UP, READY/AIM/SHOOT/END_RIFLE_PRONE, PRONE_BURST, ... |
+| `*_shtlo.sti` | 8 | FIRE_LOW_STAND, FIRE_BURST_LOW_STAND, STANDING_SHOOT_LOW_UNJAM |
+| `sw_sr_aim.sti` (water) | 21 | the standing shots in water |
+
+  Shooting of one class: 4 files x 3 body sets = 12 files, 608 frames per body
+  set, about 1800 frames (+ about 500 in water).
+- Scripts (`animation-scripts.json`) refer to frame numbers; the structure data
+  (`anims/structdata/*.jsd`) belongs to the size of the figure.
+- `tools/weapon_redraw` (prototype): finds the weapon in each frame, measures
+  its axis, erases it and draws another shape in its place; tried on
+  `s_r_std.sti`, writes previews only.
+
+## Two approaches compared
+
+| | (a) whole character animations per class | (b) separate weapon layer drawn by the game |
+|---|---|---|
+| Frames per class | about 1800 (shooting, 3 body sets) | about the same number of weapon frames (one per body frame and direction, per body set), smaller pictures |
+| One-time work | small: class choice of the file, table class -> files | very large: every armed body animation redrawn without the rifle (else the old rifle shows under a smaller gun), second draw per character in the renderer |
+| Reuse | whole files copied, only the weapon changed; scripts, `.jsd`, timing unchanged | in theory one body for all weapons, in practice only after the redraw above |
+| Fits the engine | yes: as rifle / pistol today, with more cases | no: one sprite per character; a second layer needs the same z level, lighting shades, enemy glow, translucency behind walls, its own shadow, draw order |
+| Technical limits | memory and disk (full colour PNGs are larger) | a held weapon is partly **in front of** the arm and partly **behind** the torso: one layer above or below the body cannot show it (two layers or a per-pixel depth mask per frame); anchor data per frame, direction and body set |
+| Synchronisation | none needed (one frame, one file) | at run time none (weapon frame = body frame), the work is placing it right in every frame |
+
+## Decisions
+
+- **A1** In the game approach **(a)**: own animation files per weapon class,
+  chosen by the weapon in hand; no weapon layer drawn at run time.
+- **A2** Production approach **(b) offline**: the weapon is drawn as a separate
+  layer and a tool (from `tools/weapon_redraw`) puts it into the body frames
+  (erasing the old rifle, in front of / behind the arm by a mask) and writes
+  finished files; the game sees only whole frames.
+- **A3** Graphics: **full colour PNG + colour mask** (docs/png-images.md), so the
+  weapons have their own colours; the characters' colours keep working.
+- **A4** Replacement **per animation file**, not per state: "for class X use
+  `s_sr_aim_smg` instead of `s_sr_aim`". Every state using the file gets it
+  (e.g. a new `*_r_prn` also changes lying and crawling, which is wanted: the
+  weapon looks the same in every prone animation).
+- **A5** **Fallback**: a class without a file for a body set, state or water
+  uses today's rifle file; classes can be added file by file. A missing or
+  wrong file is logged, not an error.
+- **A6** Data in JSON: `weapon-class-animations.json` in `assets/externalized`
+  with a schema: the classes (name, weapon types), and per class the
+  replacement files (base file -> class file). A new class or file = data
+  only, no code.
+- **A7** Classes and weapon types: SMG = `GUN_SMG`; shotgun = `GUN_SHOTGUN`;
+  rifle = `GUN_RIFLE`, `GUN_AS_RIFLE` (today's files, nothing to do); sniper
+  rifle = `GUN_SN_RIFLE`; LMG = `GUN_LMG`. Pistols, launchers, rocket
+  launchers unchanged. A weapon can name its class in `weapons.json` later
+  (an override), not in the first stages.
+- **A8** A class file has the **same frames as its base file** (count and
+  meaning), so scripts, structure data and timing stay; the loader checks the
+  count. Other frame counts (own states and scripts in `animation-scripts.json`)
+  only later, if a class really needs them.
+- **A9** First the **shooting files** (the 4 files above); walking, running,
+  standing still with the weapon, hits, deaths keep the rifle until later
+  (same mechanism, data only). Work on a new branch `Weapon_Class_Animations`
+  from `ja2master`, after `Additional_Animations` (animation scripts in JSON)
+  is merged into it.
+
+## Stages
+
+### Stage 1 — the game chooses files by weapon class
+
+- `weapon-class-animations.json` + schema; loaded by the content manager.
+- The class files become additional animation surfaces after the built-in
+  ones (`gAnimSurfaceDatabase` today is a fixed table by enum: it gets a
+  dynamic part for the data files), with the structure data, flags and
+  profile of their base file.
+- `DetermineSoldierAnimationSurface`: after the choice by hand item, a
+  two-handed gun of a class with a replacement for the chosen file gets the
+  class file (also in water, if the class has a water file). Enemies and
+  militia the same.
+- Load check: the file exists, the same number of frames per direction as the
+  base (A8); else log and fallback (A5).
+- Test with a placeholder class file (e.g. the rifle file with a tinted
+  weapon, by the tool of stage 2 or by hand); unit tests for the JSON, the
+  choice and the fallback.
+
+### Stage 2 — the tool writes class files
+
+- `tools/weapon_redraw` grows from preview to output: for one base file and
+  one weapon (picture of the weapon per direction, full colour, with its grip
+  point and axis), every frame: find and erase the rifle, place the weapon
+  along the measured axis at the hands, in front of / behind the arm (mask from
+  the frame, per direction), keep the shadow (index 254) with the new outline.
+- Output: full colour PNG + `name.mask.png` + `png.json` with the `animation`
+  section (as `sti_tool.py png-sheet --mask`), named for the JSON of stage 1.
+- Preview sheets and an animated GIF per direction for checking, before the
+  files go to the game data.
+
+### Stage 3 — first class in the game
+
+- SMG, regular male body set (`s_merc`), standing shot `s_sr_aim` only; check in
+  the game: aiming, single shot, burst, unjam, all 8 directions, lighting,
+  enemy glow, behind walls, other mercs of the same body set (stocky male uses
+  `s_merc` too).
+- Fixes of the tool from what the game shows.
+
+### Stage 4 — the rest by data
+
+- The other files of SMG (`cr_aim`, `r_prn`, `shtlo`, water), then the other
+  body sets (`m_merc`, `f_merc`), then the other classes; each a data change.
+- Later, as wanted: walking / running / standing files with the weapon,
+  weapon override per gun in `weapons.json`, own frame counts (A8).
+
+Each stage: build + unit tests, then game verification by the user before
+commit.
