@@ -470,6 +470,18 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES] =
 	// OneCDirection(), as its structures in HELI.JSD and the z-strips of a
 	// multi-tile sprite), 2 pictures -- one for N/NE/S/NW, one for E/SE/SW/W
 	M(HELICOPTER_BASIC,     ANIMSDIR "/vehicles/heli.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md)
+	M(RGMCROUCHTHROW,       ANIMSDIR "/s_merc/s_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGMCROUCHROCKET,      ANIMSDIR "/s_merc/s_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGMPRONEMEDIC,        ANIMSDIR "/s_merc/s_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+	M(BGMCROUCHTHROW,       ANIMSDIR "/m_merc/m_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(BGMCROUCHROCKET,      ANIMSDIR "/m_merc/m_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(BGMPRONEMEDIC,        ANIMSDIR "/m_merc/m_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+	M(RGFCROUCHTHROW,       ANIMSDIR "/f_merc/f_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGFCROUCHROCKET,      ANIMSDIR "/f_merc/f_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGFPRONEMEDIC,        ANIMSDIR "/f_merc/f_prn_med.sti",   P_STRUCT,  0,                        8, -1),
 };
 
 #undef M

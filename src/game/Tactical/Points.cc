@@ -1781,7 +1781,9 @@ INT16 MinAPsToThrow(SOLDIERTYPE const& s, GridNo gridno, bool const add_turning_
 	// No AP for a new target: every throw is aimed from scratch
 	// (docs/throws-ap-plan.md, T4)
 
-	ap += GetAPsToChangeStance(&s, ANIM_STAND);
+	// a crouched or prone merc throws crouched: no stand-up cost
+	// (docs/additional-animations-plan.md, D5)
+	ap += GetAPsToChangeStance(&s, ThrowHeight(s));
 
 	// The turn, as a standing merc (T5); HandleItem() takes it at the start
 	if (add_turning_cost && ThrowNeedsTurn(s, gridno)) ap += AP_LOOK_STANDING;

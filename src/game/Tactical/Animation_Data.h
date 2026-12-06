@@ -507,6 +507,18 @@ enum AnimationSurfaceTypes
 	// Skyrider's helicopter standing in tactical (8 directions, no frames)
 	HELICOPTER_BASIC,
 
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md)
+	RGMCROUCHTHROW,
+	RGMCROUCHROCKET,
+	RGMPRONEMEDIC,
+	BGMCROUCHTHROW,
+	BGMCROUCHROCKET,
+	BGMPRONEMEDIC,
+	RGFCROUCHTHROW,
+	RGFCROUCHROCKET,
+	RGFPRONEMEDIC,
+
 	NUMANIMATIONSURFACETYPES
 };
 

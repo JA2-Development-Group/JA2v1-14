@@ -11,6 +11,8 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include <algorithm>
+#include <initializer_list>
 
 // Defines for Anim inst reading, taken from orig Jagged
 #define ANIMFILENAME						BINARYDATADIR "/ja2bin.dat"
@@ -348,7 +350,12 @@ const ANIMCONTROLTYPE gAnimControl[NUMANIMATIONSTATES] =
 	{"CROUCH PICK LOCK",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                                    70, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH PICK LOCK
 	{"DUAL BURST STAND",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_STAND,  ANIM_STAND}, //DUAL_BURST_STAND
 	{"DUAL BURST CROUCH",              0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_CROUCH, ANIM_CROUCH}, //DUAL_BURST_CROUCH
-	{"DUAL BURST PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_PRONE,  ANIM_PRONE} //DUAL_BURST_PRONE
+	{"DUAL BURST PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_PRONE,  ANIM_PRONE}, //DUAL_BURST_PRONE
+	{"CROUCH THROW ITEM",              0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH_THROW_ITEM
+	{"CROUCH LAUNCH ROCKET",           0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       110, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH_SHOOT_ROCKET
+	{"START AID PRONE",                0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_NONINTERRUPT | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                90, ANIM_PRONE,  ANIM_PRONE}, //START_AID_PRONE
+	{"GIVING AID PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       120, ANIM_PRONE,  ANIM_PRONE}, //GIVING_AID_PRONE
+	{"END AID PRONE",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_RAISE_WEAPON | ANIM_NO_EFFORT | ANIM_NOCHANGE_PENDINGCOUNT,                                          90, ANIM_PRONE,  ANIM_PRONE} //END_AID_PRONE
 };
 
 
@@ -2427,6 +2434,71 @@ void InitAnimationSurfacesPerBodytype( )
 			gubAnimSurfaceCorpseID[body][to]            = gubAnimSurfaceCorpseID[body][from];
 		}
 	}
+
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md): s_merc graphics for
+	// the regular and the stocky male, m_merc for the big male, f_merc for the
+	// female
+	struct AdditionalSurfaces
+	{
+		SoldierBodyType body;
+		UINT16          throw_crouch, rocket_crouch, medic_prone;
+	};
+	static AdditionalSurfaces const additional[] =
+	{
+		{ REGMALE,    RGMCROUCHTHROW, RGMCROUCHROCKET, RGMPRONEMEDIC },
+		{ BIGMALE,    BGMCROUCHTHROW, BGMCROUCHROCKET, BGMPRONEMEDIC },
+		{ STOCKYMALE, RGMCROUCHTHROW, RGMCROUCHROCKET, RGMPRONEMEDIC },
+		{ REGFEMALE,  RGFCROUCHTHROW, RGFCROUCHROCKET, RGFPRONEMEDIC }
+	};
+	for (AdditionalSurfaces const& a : additional)
+	{
+		gubAnimSurfaceIndex[a.body][CROUCH_THROW_ITEM]   = a.throw_crouch;
+		gubAnimSurfaceIndex[a.body][CROUCH_SHOOT_ROCKET] = a.rocket_crouch;
+		gubAnimSurfaceIndex[a.body][START_AID_PRONE]     = a.medic_prone;
+		gubAnimSurfaceIndex[a.body][GIVING_AID_PRONE]    = a.medic_prone;
+		gubAnimSurfaceIndex[a.body][END_AID_PRONE]       = a.medic_prone;
+	}
+}
+
+
+bool IsAdditionalAnimation(UINT16 const anim_state)
+{
+	return anim_state == CROUCH_THROW_ITEM || anim_state == CROUCH_SHOOT_ROCKET ||
+		anim_state == START_AID_PRONE || anim_state == GIVING_AID_PRONE ||
+		anim_state == END_AID_PRONE;
+}
+
+
+// The scripts of the additional states (docs/additional-animations-plan.md,
+// stage 1), after the standing / crouched originals in ja2bin.dat:
+// - the crouched throw is THROW_ITEM's (14 frames, the item leaves after
+//   frame 9), but goes back to the stationary animation of its height (499)
+//   instead of STANDING (601);
+// - the crouched rocket is SHOOT_ROCKET's unchanged (20 frames, the rocket
+//   leaves after frame 12; it already ends with 499);
+// - the prone first aid has 7 frames, the crouched one 8: frame 8 becomes 7,
+//   and START_AID_PRONE goes on to GIVING_AID_PRONE with its own code, as a
+//   state above 299 cannot be reached by the jump codes (START_AID's 694).
+static void BuildAdditionalScripts()
+{
+	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
+	auto const set = [](UINT16 const state, std::initializer_list<UINT16> const codes)
+	{
+		UINT16* const out = gusAnimInst[state];
+		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
+		Assert(codes.size() <= MAX_FRAMES_PER_ANIM);
+		std::copy(codes.begin(), codes.end(), out);
+	};
+
+	set(CROUCH_THROW_ITEM, { 1, 2, 3, 4, 5, 6, 7, 8, 9, 460, 10, 11, 12, 13, 14, 442, 499, 999 });
+	set(CROUCH_SHOOT_ROCKET, { 757, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 470, 430,
+		13, 14, 15, 16, 477, 17, 18, 19, 20, 753, 499, 999 });
+	set(START_AID_PRONE, { 1, 2, 3, 4, 442, ANI_CODE_GOTO_GIVING_AID_PRONE, 999 });
+	// GIVING_AID's loop with frame 8 as 7; 501 jumps back to its start
+	set(GIVING_AID_PRONE, { 4, 5, 6, 7, 7, 7, 6, 5, 4, 5, 6, 7, 7, 6, 7, 7, 6, 5, 4, 5, 6, 6,
+		7, 7, 7, 7, 7, 6, 7, 7, 6, 5, 4, 3, 2, 3, 4, 501, 999 });
+	set(END_AID_PRONE, { 4, 3, 2, 1, 768, 499, 999 });
 }
 
 
@@ -2563,6 +2635,7 @@ void LoadAnimationStateInstructions()
 		EvenLastBurstShot(gusAnimInst[FIRE_BURST_LOW_STAND]);
 	}
 	BuildDualBurstScripts();
+	BuildAdditionalScripts();
 }
 
 
@@ -3094,6 +3167,55 @@ TEST(AnimationControl, dualBurstScripts)
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 896);
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 981);
 	EXPECT_FALSE(IsDualBurstAnimation(SHOOT_DUAL_STAND));
+}
+
+TEST(AnimationControl, additionalScripts)
+{
+	// docs/additional-animations-plan.md, stage 1: every frame within the new
+	// graphics (14 / 20 / 7 frames per direction), every script ends
+	BuildAdditionalScripts();
+	struct { UINT16 state, frames; } const scripts[] =
+	{
+		{ CROUCH_THROW_ITEM, 14 }, { CROUCH_SHOOT_ROCKET, 20 },
+		{ START_AID_PRONE, 7 }, { GIVING_AID_PRONE, 7 }, { END_AID_PRONE, 7 }
+	};
+	for (auto const& sc : scripts)
+	{
+		UINT16 const* const s = gusAnimInst[sc.state];
+		size_t i = 0;
+		while (i < MAX_FRAMES_PER_ANIM && s[i] != 999) ++i;
+		EXPECT_LT(i, size_t(MAX_FRAMES_PER_ANIM)) << sc.state;
+		UINT16 max_frame = 0;
+		for (size_t j = 0; j < i; ++j) if (s[j] < 399) max_frame = std::max(max_frame, s[j]);
+		EXPECT_LE(max_frame, sc.frames) << sc.state;
+		if (sc.state != START_AID_PRONE && sc.state != END_AID_PRONE)
+		{
+			EXPECT_EQ(max_frame, sc.frames) << sc.state; // the loop / action uses them all
+		}
+		EXPECT_TRUE(IsAdditionalAnimation(sc.state));
+	}
+	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][9], 460);   // the item leaves after frame 9
+	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][16], 499);  // back to crouching, not to STANDING
+	EXPECT_EQ(gusAnimInst[CROUCH_SHOOT_ROCKET][13], 470); // the rocket leaves after frame 12
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][5], ANI_CODE_GOTO_GIVING_AID_PRONE);
+	EXPECT_EQ(gusAnimInst[GIVING_AID_PRONE][37], 501);   // the loop
+	EXPECT_EQ(gusAnimInst[END_AID_PRONE][4], 768);
+	EXPECT_FALSE(IsAdditionalAnimation(THROW_ITEM));
+
+	// the heights of the new states
+	EXPECT_EQ(gAnimControl[CROUCH_THROW_ITEM].ubHeight, ANIM_CROUCH);
+	EXPECT_EQ(gAnimControl[CROUCH_SHOOT_ROCKET].ubEndHeight, ANIM_CROUCH);
+	EXPECT_EQ(gAnimControl[START_AID_PRONE].ubHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[GIVING_AID_PRONE].ubEndHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[END_AID_PRONE].ubHeight, ANIM_PRONE);
+
+	// the graphics per body type
+	InitAnimationSurfacesPerBodytype();
+	EXPECT_EQ(gubAnimSurfaceIndex[REGMALE][CROUCH_THROW_ITEM], RGMCROUCHTHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[STOCKYMALE][CROUCH_SHOOT_ROCKET], RGMCROUCHROCKET);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][GIVING_AID_PRONE], BGMPRONEMEDIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][END_AID_PRONE], RGFPRONEMEDIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[FATCIV][CROUCH_THROW_ITEM], INVALID_ANIMATION);
 }
 
 #endif

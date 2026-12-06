@@ -519,6 +519,15 @@ enum AnimationStates
 	DUAL_BURST_CROUCH,
 	DUAL_BURST_PRONE,
 
+	// throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md); their scripts are
+	// built in code (BuildAdditionalScripts()), not in ja2bin.dat
+	CROUCH_THROW_ITEM,
+	CROUCH_SHOOT_ROCKET,
+	START_AID_PRONE,
+	GIVING_AID_PRONE,
+	END_AID_PRONE,
+
 	NUMANIMATIONSTATES
 };
 
@@ -543,12 +552,18 @@ extern UINT16 gubAnimSurfaceCorpseID[][NUMANIMATIONSTATES];
 void LoadAnimationStateInstructions(void);
 void InitAnimationSurfacesPerBodytype(void);
 bool IsDualBurstAnimation(UINT16 anim_state);
+// Throw and rocket launcher from the crouched position, first aid in the
+// prone position (docs/additional-animations-plan.md)
+bool IsAdditionalAnimation(UINT16 anim_state);
 bool AddLastBurstShotEnd(UINT16* script);
 bool EvenLastBurstShot(UINT16* script);
 
 // Animation code of the dual burst scripts: chooses the hand of the next shot
 // (jumps to its block) or ends the burst (docs/dual-burst-plan.md)
 #define ANI_CODE_DUAL_BURST_NEXT_HAND 488
+// Animation code: go to GIVING_AID_PRONE (a state above 299, which the jump
+// codes 600-999 cannot reach; docs/additional-animations-plan.md)
+#define ANI_CODE_GOTO_GIVING_AID_PRONE 414
 // Index of the first hand's and the second hand's block in those scripts
 #define DUAL_BURST_FIRST_HAND_BLOCK   2
 #define DUAL_BURST_BLOCK_SIZE         8

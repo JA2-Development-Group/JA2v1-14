@@ -1509,6 +1509,13 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					pSoldier->usAniCode = static_cast<UINT16>(NextDualBurstBlock(pSoldier) - 1);
 					break;
 
+				case ANI_CODE_GOTO_GIVING_AID_PRONE:
+
+					// CODE: PRONE FIRST AID - FROM ITS START TO ITS LOOP
+					// (docs/additional-animations-plan.md), as START_AID's 694
+					EVENT_InitNewSoldierAnim(pSoldier, GIVING_AID_PRONE, 0, FALSE);
+					return TRUE;
+
 				case 489:
 
 

@@ -5160,6 +5160,7 @@ BOOLEAN SelectedGuyInBusyAnimation( )
 
 	return sel->usAnimState == LOB_ITEM                       ||
 		sel->usAnimState == THROW_ITEM                     ||
+		sel->usAnimState == CROUCH_THROW_ITEM              ||
 		sel->usAnimState == PICKUP_ITEM                    ||
 		sel->usAnimState == DROP_ITEM                      ||
 		sel->usAnimState == OPEN_DOOR                      ||

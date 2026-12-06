@@ -1018,6 +1018,18 @@ void SoldierHandleDropItem( SOLDIERTYPE *pSoldier )
 }
 
 
+UINT8 ThrowHeight(SOLDIERTYPE const& s)
+{
+	// docs/additional-animations-plan.md: a crouched or prone merc throws from
+	// the crouched position (D1, D4), in water as before standing (D6), and so
+	// does a body type without the crouched throw graphics
+	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND) return ANIM_STAND;
+	if (MercInWater(&s)) return ANIM_STAND;
+	if (!IsAnimationValidForBodyType(s, CROUCH_THROW_ITEM)) return ANIM_STAND;
+	return ANIM_CROUCH;
+}
+
+
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 {
 	// Determine what to do
@@ -1061,6 +1073,26 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 
 		case ANIM_CROUCH:
 		case ANIM_PRONE:
+
+			// A throw from the crouched position (docs/additional-animations-plan.md,
+			// D1): crouched, turn and throw; prone, get up to crouch first
+			if (sGridNo != pSoldier->sGridNo && ThrowHeight(*pSoldier) == ANIM_CROUCH)
+			{
+				ubDirection = (UINT8)GetDirectionFromGridNo( sGridNo, pSoldier );
+				if (gAnimControl[pSoldier->usAnimState].ubEndHeight == ANIM_CROUCH)
+				{
+					SoldierGotoStationaryStance( pSoldier );
+					EVENT_SetSoldierDesiredDirection( pSoldier, ubDirection );
+					pSoldier->fTurningUntilDone = TRUE;
+					pSoldier->usPendingAnimation = CROUCH_THROW_ITEM;
+				}
+				else
+				{
+					EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+					ChangeSoldierState( pSoldier, CROUCH_THROW_ITEM, 0 , FALSE );
+				}
+				break;
+			}
 
 			// CHECK IF WE ARE NOT ON THE SAME GRIDNO
 			if ( sGridNo == pSoldier->sGridNo )
