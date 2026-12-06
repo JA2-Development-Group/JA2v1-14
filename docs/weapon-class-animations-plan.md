@@ -224,6 +224,22 @@ one muzzle side per direction and the neighbours' direction for a frame
 turned far from them; the previews outline the weapon taken. Python unit
 tests for the three rules. Game-verified by the user (2026-12-07): the SMG works in the game.
 
+User remark after the game test (2026-12-07): the SMG is held too high (the
+old pistol is drawn raised) while the bullets fly level, and it swings up and
+down too much while firing. The tool now levels and steadies the aimed
+weapon (`level_weapons`, `--level` 0.8, `--steady` 0.75): in the aiming frames
+of a direction the mean angle turns most of the way to the screen direction
+of a level shot and each frame keeps only a quarter of its own turn; the
+frames with the arm hanging stay. Game test (2026-12-07): the up-down movement is right;
+the user asked for the shot to the right on the screen ("3 o'clock") exactly
+level: `--level-dir` (a level per row). The user's question about the
+direction numbers found a mistake: the rows of an animation file are world
+direction + 1 (`OneCDirection()`), so row 0 is NORTHWEST (up), row 2
+NORTHEAST (right, 3 o'clock); the tool's table of shot directions was one row
+off (it levelled the weapons towards the neighbouring direction) and is fixed;
+the file is made with `--level-dir 2=1`. Game-verified by the user (2026-12-07): the weapon is right in every
+direction.
+
 ### Stage 4 — the rest by data
 
 - The other files of SMG (the one-handed `s_n_c_ai`, `s_n_prne`, low shot,

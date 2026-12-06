@@ -34,6 +34,15 @@ LINE_REACH = 6                    # weapon_mask(): blobs on the weapon's line at
 NEIGHBOURS = 2                    # frames on each side compared within a direction
 FREE_MOVE = 3                     # follow_the_hand(): the hand moves this far between frames freely,
 JUMP_COST = 1.0                   # a jump further costs this many weapon pixels per pixel
+# the screen direction of a bullet fired level, per row (direction) of the
+# animation file: row = world direction + 1 (OneCDirection(), Isometric_Utils.h),
+# so row 0 is NORTHWEST = up, 1 NORTH = up right, 2 NORTHEAST = right,
+# 3 EAST = down right, 4 SOUTHEAST = down, 5 SOUTH = down left,
+# 6 SOUTHWEST = left, 7 WEST = up left (2:1 tiles)
+BULLET_PATH = [(0, -1), (2, -1), (1, 0), (2, 1), (0, 1), (-2, 1), (-1, 0), (-2, -1)]
+AIM_RANGE = 75                    # level_weapons(): frames aiming within this many degrees of the path
+LEVEL = 0.8                       # level_weapons(): how far towards the bullet path (0-1)
+STEADY = 0.75                     # level_weapons(): how much of the up-down turn is taken away (0-1)
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -322,6 +331,40 @@ def smooth_angles(anim, placements):
         p.point_to(sx, sy)
 
 
+def level_weapons(anim, placements, level, steady):
+    """The aimed weapon nearer the path of the bullets and calmer: of the
+    frames of a direction where the weapon points within AIM_RANGE of the
+    direction's bullet path on the screen (BULLET_PATH; the aiming frames, not
+    the arm hanging) the mean angle M moves by `level` (0-1) towards the path
+    and each frame's own turn from M is cut by `steady` (0-1), about the hand
+    point (`level` may be a dict: direction -> level, None -> the others'); a frame between the first and the last aiming frame pointing
+    further away gets M."""
+    per = anim.per_direction
+    for d in range(len(anim.frames) // per):
+        lv = level.get(d % 8, level.get(None, 0.0)) if isinstance(level, dict) else level
+        if not lv and not steady:
+            continue
+        bx, by = BULLET_PATH[d % 8]
+        path = math.atan2(by, bx)
+        frames = [(p, math.atan2(p.uy, p.ux)) for p in placements[d * per:(d + 1) * per] if p]
+        near = [abs(turn(a - path)) <= math.radians(AIM_RANGE) for _, a in frames]
+        if not any(near):
+            continue
+        first, last = near.index(True), len(near) - 1 - near[::-1].index(True)
+        aim = [(p, a) for (p, a), n in zip(frames, near) if n]
+        mean = path + math.atan2(sum(math.sin(a - path) for _, a in aim), sum(math.cos(a - path) for _, a in aim))
+        target = path + turn(mean - path) * (1 - lv)
+        for (p, a), n in zip(frames[first:last + 1], near[first:last + 1]):
+            # a frame between the aiming ones but far from the path took a wrong axis: the mean
+            b = target + (turn(a - mean) * (1 - steady) if n else 0.0)
+            p.point_to(math.cos(b), math.sin(b))
+
+
+def turn(a):
+    """An angle (radians) as -pi..pi."""
+    return math.atan2(math.sin(a), math.cos(a))
+
+
 def redraw_frame(f, mask, place, view, k, behind):
     """The frame with the old weapon erased and the new one drawn; the canvas
     grows where the new weapon sticks out."""
@@ -359,7 +402,7 @@ def redraw_frame(f, mask, place, view, k, behind):
     return ClassFrame(f.ox - left, f.oy - top, w, h, rows, colours, True)
 
 
-def redraw(anim, weapon, behind=()):
+def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings)."""
     masks, placements, candidates, warnings = [], [], [], []
@@ -372,6 +415,7 @@ def redraw(anim, weapon, behind=()):
     trim_outliers(anim, masks, placements)
     same_muzzle_side(anim, placements)
     smooth_angles(anim, placements)
+    level_weapons(anim, placements, level, steady)
     k = foreshortening(anim, placements)
     out = []
     for i, (f, m, p) in enumerate(zip(anim.frames, masks, placements)):

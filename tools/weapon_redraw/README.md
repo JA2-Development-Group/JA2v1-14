@@ -49,6 +49,9 @@ plan); the tool keeps the frames of the base file.
 | `--name` | | output PNG path instead of the name from `--class` |
 | `--out` | `out` | output directory |
 | `--behind` | none | directions where the weapon is behind the body |
+| `--level` | `0.8` | 0-1: how far the aimed weapon turns towards the direction of the shot |
+| `--level-dir` | | `ROW=V`: `--level` for one row (direction), repeatable; `2=1` makes the shot to the right exactly level |
+| `--steady` | `0.75` | 0-1: how much of the aimed weapon's up-down turn between frames is taken away |
 | `--preview` | `<out>/preview` | preview directory |
 | `--zoom` | `3` | zoom of the previews |
 | `--frame` | `10` | frame within each direction on the direction sheet |
@@ -100,16 +103,41 @@ the tool.
    their direction (a few greys give a wrong axis). The picture's grip goes to the hand point, its row along the
    axis, its top up on the screen (a weapon pointing left is mirrored, not
    turned upside down).
-4. **Foreshortening.** Along the axis the picture is shortened by the median
+4. **Level and steady.** The old pistol is drawn raised and swings up and
+   down while firing; a longer weapon makes that look exaggerated, and the
+   bullets fly level. In each direction the aiming frames (the weapon within
+   75 degrees of the screen direction of a level shot, below) turn about the
+   hand: their mean angle moves `--level` (0.8) of the way to
+   the shot's direction, and each frame's own turn from the mean is cut by
+   `--steady` (0.75). A frame between the first and the last aiming frame that
+   points further away (a wrong axis) gets the mean; the frames with the arm
+   hanging stay as they are. `--level 0 --steady 0` follows the old weapon.
+
+   The rows (directions) of an animation file are not the world directions:
+   row = world direction + 1 (`OneCDirection()`, `Isometric_Utils.h`), and the
+   world's north is up right on the screen (2:1 tiles). `--level-dir` and
+   `--behind` count rows:
+
+   | Row | World direction | Shot on the screen | Clock |
+   |---|---|---|---|
+   | 0 | NORTHWEST | up (away from the viewer) | 12 |
+   | 1 | NORTH | up right | about 2 |
+   | 2 | NORTHEAST | right | 3 |
+   | 3 | EAST | down right | about 4 |
+   | 4 | SOUTHEAST | down (towards the viewer) | 6 |
+   | 5 | SOUTH | down left | about 8 |
+   | 6 | SOUTHWEST | left | 9 |
+   | 7 | WEST | up left | about 10 |
+5. **Foreshortening.** Along the axis the picture is shortened by the median
    length of the old weapon in that direction over the longest direction (the
    side view); across the axis it keeps its size.
-5. **Erase and draw.** The old weapon is erased as in the prototype; the
+6. **Erase and draw.** The old weapon is erased as in the prototype; the
    picture is sampled 4 times per pixel (a pixel is drawn when 2 samples hit
    it, in their commonest colour). Skin and hair stay over it; in the
    `--behind` directions it is drawn only on empty, shadow or old weapon pixels.
    Where it sticks out of the frame, the frame grows and its offsets move with
    it.
-6. **Output.** Body pixels keep the colours of the base file's palette, the
+7. **Output.** Body pixels keep the colours of the base file's palette, the
    replaceable ones also go to the mask (the game paints them with the
    character's colours), the shadow (254) becomes black with alpha 110, the
    weapon has the picture's colours.

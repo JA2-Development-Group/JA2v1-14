@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from classfile import (Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
+from classfile import (LEVEL, STEADY, Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
                        redraw, write_class_file)
 from weapon import SHADOW, read_palreps, slf_file  # noqa: E402
 
@@ -122,6 +122,12 @@ def main(argv=None):
     ap.add_argument('--out', default='out', help='output directory (the file goes to <out>/<class file>.png)')
     ap.add_argument('--name', help='output PNG path instead of the name from --class')
     ap.add_argument('--behind', default='', help='directions where the weapon is behind the body, e.g. 0,7')
+    ap.add_argument('--level', type=float, default=LEVEL,
+                    help='0-1: how far the aimed weapon turns towards the bullet path (0: as the old weapon)')
+    ap.add_argument('--level-dir', action='append', default=[], metavar='D=V',
+                    help='--level for one row (direction) 0-7 of the file, e.g. 2=1 (the shot to the right exactly level); repeatable')
+    ap.add_argument('--steady', type=float, default=STEADY,
+                    help='0-1: how much of the up-down turn of the aimed weapon between frames is taken away')
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
     ap.add_argument('--zoom', type=int, default=3)
     ap.add_argument('--frame', type=int, default=10, help='frame within each direction on the direction sheet')
@@ -148,7 +154,18 @@ def main(argv=None):
         return 1
 
     behind = {int(d) for d in args.behind.split(',') if d}
-    frames, warnings = redraw(anim, weapon, behind)
+    level = {None: args.level}
+    for item in args.level_dir:
+        d, _, v = item.partition('=')
+        try:
+            level[int(d)] = float(v)
+        except ValueError:
+            ap.error(f'--level-dir {item}: give ROW=LEVEL, e.g. 2=1')
+        if not 0 <= int(d) <= 7:
+            ap.error(f'--level-dir {item}: the row is 0-7')
+    if not (all(0 <= v <= 1 for v in level.values()) and 0 <= args.steady <= 1):
+        ap.error('--level, --level-dir and --steady are 0-1')
+    frames, warnings = redraw(anim, weapon, behind, level, args.steady)
     mask_path, json_path = write_class_file(path, frames, anim.palette, anim.per_direction)
     for w in warnings:
         print('warning:', w)

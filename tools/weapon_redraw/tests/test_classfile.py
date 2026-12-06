@@ -7,6 +7,7 @@ The test with the game's Anims.slf is skipped when E:/JA2_Release1/Data (or
 JA2_DATA) does not have it.
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -143,6 +144,28 @@ class Redraw(unittest.TestCase):
         classfile.smooth_angles(anim, places)
         self.assertAlmostEqual(places[7].ux, places[6].ux)
         self.assertLessEqual(places[7].ny, 0, 'the top stays up')
+
+    def test_level_weapons(self):
+        """Row 2 (NORTHEAST) shoots to the right on the screen: aimed weapons
+        turned up move towards it, their spread shrinks; a hanging weapon stays."""
+        anim = animation([soldier_frame() for _ in range(40)], per_direction=5)
+        places = [classfile.Placement(f, classfile.find_weapon(f)) for f in anim.frames]
+        ups = [-40, -30, -50, -40]
+        for p, deg in zip(places[10:14], ups):
+            p.point_to(math.cos(math.radians(deg)), math.sin(math.radians(deg)))
+        places[14].point_to(0.0, 1.0)                        # hanging down, after the aiming frames
+        classfile.level_weapons(anim, places, 0.8, 0.75)
+        got = [math.degrees(math.atan2(p.uy, p.ux)) for p in places[10:14]]
+        self.assertAlmostEqual(got[0], -8.0, places=3)
+        self.assertAlmostEqual(got[1], -8.0 + 10 * 0.25, places=3)
+        self.assertAlmostEqual(got[2], -8.0 - 10 * 0.25, places=3)
+        self.assertAlmostEqual(math.degrees(math.atan2(places[14].uy, places[14].ux)), 90.0, places=3)
+        classfile.level_weapons(anim, places, {None: 0.0, 2: 1.0}, 0.0)
+        got = [math.degrees(math.atan2(p.uy, p.ux)) for p in places[10:14]]
+        self.assertAlmostEqual(sum(got) / 4, 0.0, places=3)     # row 2 exactly on the path
+        before = (places[0].ux, places[0].uy)
+        classfile.level_weapons(anim, places, 0.0, 0.0)
+        self.assertEqual((places[0].ux, places[0].uy), before)
 
     def test_weapon_at_hand_preferred(self):
         f = soldier_frame()
