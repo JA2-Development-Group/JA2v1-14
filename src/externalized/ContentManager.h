@@ -91,6 +91,10 @@ public:
 	/** The tilesets of tilesets.json (docs/tilesets-json-and-item-tile-types-plan.md). */
 	virtual const std::vector<TilesetModel>& getTilesets() const = 0;
 
+	/** The animation scripts of animation-scripts.json as the codes of the interpreter,
+	 * indexed by animation state (docs/animation-scripts-json-plan.md). */
+	virtual const std::vector<std::vector<uint16_t>>& getAnimationScripts() const = 0;
+
 	/** Get all files in a specified directory. */
 	virtual std::vector<ST::string> getAllFiles(const ST::string& directory, const ST::string& extension) const = 0;
 

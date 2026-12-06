@@ -14,9 +14,6 @@
 #include <algorithm>
 #include <initializer_list>
 
-// Defines for Anim inst reading, taken from orig Jagged
-#define ANIMFILENAME						BINARYDATADIR "/ja2bin.dat"
-
 #define EMPTY_INDEX						999
 
 
@@ -2476,95 +2473,10 @@ bool IsGivingAidAnimation(UINT16 const anim_state)
 }
 
 
-// The scripts of the additional states (docs/additional-animations-plan.md,
-// stage 1), after the standing / crouched originals in ja2bin.dat:
-// - the crouched throw is THROW_ITEM's (14 frames, the item leaves after
-//   frame 9), but goes back to the stationary animation of its height (499)
-//   instead of STANDING (601);
-// - the crouched rocket is SHOOT_ROCKET's unchanged (20 frames, the rocket
-//   leaves after frame 12; it already ends with 499);
-// - the prone first aid has 7 frames, the crouched one 8: frame 8 becomes 7,
-//   and START_AID_PRONE goes on to GIVING_AID_PRONE with its own code, as a
-//   state above 299 cannot be reached by the jump codes (START_AID's 694).
-static void BuildAdditionalScripts()
-{
-	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
-	auto const set = [](UINT16 const state, std::initializer_list<UINT16> const codes)
-	{
-		UINT16* const out = gusAnimInst[state];
-		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
-		Assert(codes.size() <= MAX_FRAMES_PER_ANIM);
-		std::copy(codes.begin(), codes.end(), out);
-	};
-
-	set(CROUCH_THROW_ITEM, { 1, 2, 3, 4, 5, 6, 7, 8, 9, 460, 10, 11, 12, 13, 14, 442, 499, 999 });
-	set(CROUCH_SHOOT_ROCKET, { 757, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 470, 430,
-		13, 14, 15, 16, 477, 17, 18, 19, 20, 753, 499, 999 });
-	set(START_AID_PRONE, { 1, 2, 3, 4, 442, ANI_CODE_GOTO_GIVING_AID_PRONE, 999 });
-	// GIVING_AID's loop with frame 8 as 7; 501 jumps back to its start
-	set(GIVING_AID_PRONE, { 4, 5, 6, 7, 7, 7, 6, 5, 4, 5, 6, 7, 7, 6, 7, 7, 6, 5, 4, 5, 6, 6,
-		7, 7, 7, 7, 7, 6, 7, 7, 6, 5, 4, 3, 2, 3, 4, 501, 999 });
-	set(END_AID_PRONE, { 4, 3, 2, 1, 768, 499, 999 });
-}
-
-
 bool IsDualBurstAnimation(UINT16 const anim_state)
 {
 	return anim_state == DUAL_BURST_STAND || anim_state == DUAL_BURST_CROUCH ||
 		anim_state == DUAL_BURST_PRONE;
-}
-
-
-// The scripts of the dual burst states (docs/dual-burst-plan.md, stage 2): a
-// block per hand with that hand's firing frames of the dual shot graphics,
-// the hand-choice code after each block, which jumps to the next hand's block
-// or to the end. Built here: ja2bin.dat has no free states of its own for them.
-static void BuildDualBurstScripts()
-{
-	struct DualBurstScript
-	{
-		UINT16 state;
-		UINT16 first_frames[2];  // right hand's shot
-		UINT16 second_frames[2]; // left hand's shot
-		UINT16 aim_goto;         // script code going to AIM_DUAL_*
-	};
-	// AIM_DUAL_STAND is state 99 (code 600 + 99), AIM_DUAL_CROUCH 196 and
-	// AIM_DUAL_PRONE 281 (code 700 + state), as in the dual shot's own scripts
-	static DualBurstScript const scripts[] =
-	{
-		{ DUAL_BURST_STAND,  { 17, 18 }, { 21, 22 }, 600 + AIM_DUAL_STAND  },
-		{ DUAL_BURST_CROUCH, { 17, 18 }, { 21, 22 }, 700 + AIM_DUAL_CROUCH },
-		{ DUAL_BURST_PRONE,  {  6,  7 }, { 10, 11 }, 700 + AIM_DUAL_PRONE  }
-	};
-	static_assert(AIM_DUAL_STAND < 100 && AIM_DUAL_CROUCH >= 100 && AIM_DUAL_PRONE < 300);
-	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
-
-	for (DualBurstScript const& s : scripts)
-	{
-		UINT16* const out = gusAnimInst[s.state];
-		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
-		size_t i = 0;
-		out[i++] = 757; // attacker busy
-		out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
-		for (int hand = 0; hand < 2; ++hand)
-		{
-			Assert(i == static_cast<size_t>(DUAL_BURST_FIRST_HAND_BLOCK + hand * DUAL_BURST_BLOCK_SIZE));
-			UINT16 const* const frames = hand == 0 ? s.first_frames : s.second_frames;
-			out[i++] = hand == 0 ? 459 : 458; // attack with the first / second hand
-			out[i++] = 441;                   // muzzle flash
-			out[i++] = 448;                   // burst check: length, ammo, jam
-			out[i++] = 430;                   // fire
-			out[i++] = frames[0];
-			out[i++] = frames[1];
-			out[i++] = 477;                   // shot end
-			out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
-		}
-		out[i++] = 449;        // burst end
-		out[i++] = 753;        // attacker free
-		out[i++] = 473;        // jammed / out of ammo: lower the guns
-		out[i++] = s.aim_goto; // back to aiming with two guns
-		out[i++] = 999;
-	}
 }
 
 
@@ -2631,17 +2543,28 @@ bool EvenLastBurstShot(UINT16* const script)
 }
 
 
+// The scripts of animation-scripts.json, as the content manager read them
+// (docs/animation-scripts-json-plan.md, stage 2; BinaryData/ja2bin.dat is no
+// longer read). The extended burst patches stay here, they depend on a game
+// option (S4).
 void LoadAnimationStateInstructions()
 {
-	AutoSGPFile hFile(GCM->openGameResForReading(ANIMFILENAME));
-	hFile->read(gusAnimInst, sizeof(gusAnimInst));
+	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
+	auto const& scripts = GCM->getAnimationScripts();
+	for (size_t state = 0; state != MAX_ANIMATIONS; ++state)
+	{
+		UINT16* const out = gusAnimInst[state];
+		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
+		if (state >= scripts.size()) continue;
+		auto const& codes = scripts[state];
+		Assert(codes.size() <= MAX_FRAMES_PER_ANIM);
+		std::copy(codes.begin(), codes.end(), out);
+	}
 	if (ENABLE_EXTENDED_BURST_FIRE)
 	{
 		AddLastBurstShotEnd(gusAnimInst[STANDING_BURST]);
 		EvenLastBurstShot(gusAnimInst[FIRE_BURST_LOW_STAND]);
 	}
-	BuildDualBurstScripts();
-	BuildAdditionalScripts();
 }
 
 
@@ -3108,6 +3031,8 @@ UINT16 GetSoldierAnimationSurface(SOLDIERTYPE const* const pSoldier)
 
 
 #ifdef WITH_UNITTESTS
+#include "DefaultContentManagerUT.h"
+#include "internals/enums.h"
 #include "gtest/gtest.h"
 
 TEST(AnimationControl, asserts)
@@ -3147,9 +3072,74 @@ TEST(AnimationControl, lowStandBurstEvenLastShot)
 	EXPECT_EQ(s[17], 6);
 }
 
-TEST(AnimationControl, dualBurstScripts)
+// the scripts of animation-scripts.json (docs/animation-scripts-json-plan.md)
+using AnimationScripts = DefaultContentManagerUT::BaseTest;
+
+TEST_F(AnimationScripts, wholeTable)
 {
-	BuildDualBurstScripts();
+	// docs/animation-scripts-json-plan.md, stage 3: animation-scripts.json gives
+	// the codes of BinaryData/ja2bin.dat and of the scripts built in code before
+	// (dual burst, additional animations), only START_AID_PRONE's goto is
+	// ANI_CODE_GOTO_STATE + the state. Checksum (FNV-1a 32 over every state's
+	// 100 codes, UINT16 little endian) of that table; after a wanted change of
+	// the JSON: python -I tools/animation_scripts/export_ja2bin.py --checksum
+	auto const& scripts = GCM->getAnimationScripts();
+	ASSERT_EQ(scripts.size(), size_t(NUMANIMATIONSTATES));
+	UINT32 hash = 0x811C9DC5;
+	size_t withScript = 0;
+	for (auto const& codes : scripts)
+	{
+		if (!codes.empty()) ++withScript;
+		for (size_t i = 0; i != MAX_FRAMES_PER_ANIM; ++i)
+		{
+			UINT16 const code = i < codes.size() ? codes[i] : 0;
+			for (UINT8 const byte : { UINT8(code & 0xFF), UINT8(code >> 8) })
+			{
+				hash = (hash ^ byte) * 16777619u;
+			}
+		}
+	}
+	EXPECT_EQ(withScript, 316u);
+	EXPECT_EQ(hash, 0xD3F74C73u);
+
+	// every script: no code 0 inside, ends with an action, a jump or the end
+	// (never with a frame, the interpreter would run into the empty codes),
+	// every jump to an existing state with a script or a position inside
+	for (size_t state = 0; state != scripts.size(); ++state)
+	{
+		auto const& codes = scripts[state];
+		if (codes.empty()) continue;
+		EXPECT_GE(codes.back(), 399) << Internals::getAnimationName(UINT16(state));
+		for (size_t i = 0; i != codes.size(); ++i)
+		{
+			UINT16 const c = codes[i];
+			EXPECT_NE(c, 0) << state << " " << i;
+			UINT32 target = NUMANIMATIONSTATES;
+			if (c == ANI_CODE_GOTO_STATE)
+			{
+				ASSERT_LT(i + 1, codes.size()) << state;
+				target = codes[++i];
+				EXPECT_GE(target, 299u) << state; // lower states use 600-998
+			}
+			else if (600 <= c && c <= 699) target = c - 600;
+			else if (800 <= c && c <= 998) target = c - 700;
+			else if (501 <= c && c <= 598)
+			{
+				EXPECT_LT(size_t(c - 501), codes.size()) << state << " " << i;
+				continue;
+			}
+			else continue;
+			ASSERT_LT(target, UINT32(NUMANIMATIONSTATES)) << state << " " << i;
+			EXPECT_FALSE(scripts[target].empty()) << state << " goes to " << target;
+		}
+	}
+	EXPECT_EQ(scripts[START_AID_PRONE][5], ANI_CODE_GOTO_STATE);
+	EXPECT_EQ(scripts[START_AID_PRONE][6], GIVING_AID_PRONE);
+}
+
+TEST_F(AnimationScripts, dualBurstScripts)
+{
+	LoadAnimationStateInstructions();
 	for (UINT16 const state : { DUAL_BURST_STAND, DUAL_BURST_CROUCH, DUAL_BURST_PRONE })
 	{
 		UINT16 const* const s = gusAnimInst[state];
@@ -3175,11 +3165,11 @@ TEST(AnimationControl, dualBurstScripts)
 	EXPECT_FALSE(IsDualBurstAnimation(SHOOT_DUAL_STAND));
 }
 
-TEST(AnimationControl, additionalScripts)
+TEST_F(AnimationScripts, additionalScripts)
 {
 	// docs/additional-animations-plan.md, stage 1: every frame within the new
 	// graphics (14 / 20 / 7 frames per direction), every script ends
-	BuildAdditionalScripts();
+	LoadAnimationStateInstructions();
 	struct { UINT16 state, frames; } const scripts[] =
 	{
 		{ CROUCH_THROW_ITEM, 14 }, { CROUCH_SHOOT_ROCKET, 20 },
@@ -3192,7 +3182,11 @@ TEST(AnimationControl, additionalScripts)
 		while (i < MAX_FRAMES_PER_ANIM && s[i] != 999) ++i;
 		EXPECT_LT(i, size_t(MAX_FRAMES_PER_ANIM)) << sc.state;
 		UINT16 max_frame = 0;
-		for (size_t j = 0; j < i; ++j) if (s[j] < 399) max_frame = std::max(max_frame, s[j]);
+		for (size_t j = 0; j < i; ++j)
+		{
+			if (s[j] == ANI_CODE_GOTO_STATE) { ++j; continue; } // its target state is no frame
+			if (s[j] < 399) max_frame = std::max(max_frame, s[j]);
+		}
 		EXPECT_LE(max_frame, sc.frames) << sc.state;
 		if (sc.state != START_AID_PRONE && sc.state != END_AID_PRONE)
 		{
@@ -3203,7 +3197,9 @@ TEST(AnimationControl, additionalScripts)
 	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][9], 460);   // the item leaves after frame 9
 	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][16], 499);  // back to crouching, not to STANDING
 	EXPECT_EQ(gusAnimInst[CROUCH_SHOOT_ROCKET][13], 470); // the rocket leaves after frame 12
-	EXPECT_EQ(gusAnimInst[START_AID_PRONE][5], ANI_CODE_GOTO_GIVING_AID_PRONE);
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][5], ANI_CODE_GOTO_STATE); // a state above 298
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][6], GIVING_AID_PRONE);
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][7], 999);
 	EXPECT_EQ(gusAnimInst[GIVING_AID_PRONE][37], 501);   // the loop
 	EXPECT_EQ(gusAnimInst[END_AID_PRONE][4], 768);
 	EXPECT_FALSE(IsAdditionalAnimation(THROW_ITEM));

@@ -514,14 +514,14 @@ enum AnimationStates
 	LOCKPICK_CROUCHED,
 
 	// burst with two one-handed guns at once (docs/dual-burst-plan.md); their
-	// scripts are built in code (BuildDualBurstScripts()), not in ja2bin.dat
+	// scripts are in animation-scripts.json
 	DUAL_BURST_STAND,
 	DUAL_BURST_CROUCH,
 	DUAL_BURST_PRONE,
 
 	// throw and rocket launcher from the crouched position, first aid in the
 	// prone position (docs/additional-animations-plan.md); their scripts are
-	// built in code (BuildAdditionalScripts()), not in ja2bin.dat
+	// in animation-scripts.json
 	CROUCH_THROW_ITEM,
 	CROUCH_SHOOT_ROCKET,
 	START_AID_PRONE,
@@ -563,9 +563,10 @@ bool EvenLastBurstShot(UINT16* script);
 // Animation code of the dual burst scripts: chooses the hand of the next shot
 // (jumps to its block) or ends the burst (docs/dual-burst-plan.md)
 #define ANI_CODE_DUAL_BURST_NEXT_HAND 488
-// Animation code: go to GIVING_AID_PRONE (a state above 299, which the jump
-// codes 600-999 cannot reach; docs/additional-animations-plan.md)
-#define ANI_CODE_GOTO_GIVING_AID_PRONE 414
+// Animation code: go to the state in the next code, for the states from 299
+// on, which the jump codes 600-998 cannot reach (the loader writes it for a
+// {"goto": STATE} of animation-scripts.json, docs/animation-scripts-json-plan.md)
+#define ANI_CODE_GOTO_STATE 414
 // Index of the first hand's and the second hand's block in those scripts
 #define DUAL_BURST_FIRST_HAND_BLOCK   2
 #define DUAL_BURST_BLOCK_SIZE         8

@@ -423,6 +423,14 @@ const char* Internals::getAnimationName(UINT16 animation)
 		case CRIPPLE_END_OPEN_DOOR:           return "CRIPPLE_END_OPEN_DOOR";
 		case CRIPPLE_END_OPEN_LOCKED_DOOR:    return "CRIPPLE_END_OPEN_LOCKED_DOOR";
 		case LOCKPICK_CROUCHED:               return "LOCKPICK_CROUCHED";
+		case DUAL_BURST_STAND:                return "DUAL_BURST_STAND";
+		case DUAL_BURST_CROUCH:               return "DUAL_BURST_CROUCH";
+		case DUAL_BURST_PRONE:                return "DUAL_BURST_PRONE";
+		case CROUCH_THROW_ITEM:               return "CROUCH_THROW_ITEM";
+		case CROUCH_SHOOT_ROCKET:             return "CROUCH_SHOOT_ROCKET";
+		case START_AID_PRONE:                 return "START_AID_PRONE";
+		case GIVING_AID_PRONE:                return "GIVING_AID_PRONE";
+		case END_AID_PRONE:                   return "END_AID_PRONE";
 		default:                              return "???";
 	}
 }

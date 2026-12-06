@@ -1,7 +1,8 @@
 # Animation scripts in JSON plan (on branch `Additional_Animations`)
 
 Status: decisions S1-S5 made by the user 2026-12-06 (recommendations
-accepted); plan committed a6335cafe; stage 1 implemented (not committed).
+accepted); plan committed a6335cafe; stage 1 committed ef94cce5e; stage 2
+game-verified by the user; stage 3 implemented. COMPLETE.
 
 ## Goal
 
@@ -75,8 +76,8 @@ class animations) and changes of the existing ones simple text edits.
   missing names: DUAL_BURST_*, the additional states); states without a script
   are left out.
 - A number is a frame, a string an action, an object a jump. `999` (end) is
-  written as `"END"`; it is added by the loader when the script ends without
-  a jump.
+  written as `"END"`, only where `ja2bin.dat` has it (stage 2: not added by
+  the loader, many scripts end with a jump or a state-changing action).
 - Names are mapped back to the same UINT16 codes, so the interpreter in
   `Soldier_Ani.cc` doesn't change; only the `goto` to a state above 298 needs
   a new internal code (an extra target table), replacing code 414.
@@ -116,6 +117,31 @@ read it yet (stage 2).
   the extended-burst patches stay (S4).
 - `ja2bin.dat` no longer read (S1).
 
+Done:
+- `src/externalized/tactical/AnimationScriptModel.cc`: reads
+  `animation-script-codes.json` and `animation-scripts.json` into the codes of
+  the interpreter, with a DataError naming the state and the item position for
+  an unknown state or action, a frame outside 1-398, a loop outside the script,
+  a script longer than 100 codes. No `"END"` is added: 186 scripts of
+  `ja2bin.dat` have no 999, they end with a jump or an action that changes the
+  state, and their codes stay exactly as they were (checked: all 316 scripts
+  give the codes of `ja2bin.dat` and of the former code-built scripts; only
+  START_AID_PRONE's goto is now 414 + the state).
+- Schemas `animation-scripts.schema.yaml`, `animation-script-codes.schema.yaml`
+  (rust/stracciatella/src/schemas/yaml); the content manager loads both at start
+  (`loadAnimationScripts`, `getAnimationScripts()`), state names from
+  `Internals::getAnimationName` (the 8 missing names added in `enums.cc`).
+- A `goto` to a state from 299 on is written as two codes: `ANI_CODE_GOTO_STATE`
+  (414, before only `ANI_CODE_GOTO_GIVING_AID_PRONE`) and the state number; the
+  interpreter (`Soldier_Ani.cc`) goes to the state in the next code. A `loop`
+  counts item positions; the loader turns them into code positions. Gotos to
+  states 0-298 keep the old codes 600-998, so the codes are those of
+  `ja2bin.dat`.
+- `LoadAnimationStateInstructions()` copies the scripts into `gusAnimInst`, then
+  the extended-burst patches as before; `BuildDualBurstScripts()`,
+  `BuildAdditionalScripts()` and the reading of `ja2bin.dat` are gone. The tests
+  of the dual burst and the additional scripts load the JSON.
+
 ### Stage 3 — tests and docs
 
 - Unit test: the JSON gives exactly the codes of `ja2bin.dat` + the formerly
@@ -123,6 +149,21 @@ read it yet (stage 2).
   every `goto` names an existing state; the existing animation tests still pass.
 - Short format description in `docs/` (codes, names, how to add a new
   animation script).
+
+Done:
+- `AnimationScriptModel.codes` / `.errors` (`AnimationScriptModel.cc`): every
+  kind of item, the two-code goto from state 299 on, a loop after it, no end
+  added; every error of the loader and of the code dictionary.
+- `AnimationScripts.wholeTable` (`Animation_Control.cc`): 316 scripts and a
+  checksum (FNV-1a 32) of the whole table instead of a reference table of 32000
+  codes (the values come from the JSON checked equal to `ja2bin.dat` and the
+  former code-built scripts in stage 2); no code 0 inside a script, no script
+  ends with a frame, every goto to an existing state with a script, every loop
+  inside its script. `export_ja2bin.py --checksum` prints the values after a
+  wanted change of the JSON.
+- [animation-scripts.md](animation-scripts.md): the format, the frequent
+  actions, how to add an animation, the warning that the export tool overwrites
+  the JSON.
 
 Each stage: build + unit tests, then game verification by the user before
 commit (animations look and act as before: shooting, bursts, throwing, first

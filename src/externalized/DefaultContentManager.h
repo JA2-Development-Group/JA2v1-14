@@ -62,6 +62,7 @@ public:
 
 	/** The tilesets of tilesets.json (docs/tilesets-json-and-item-tile-types-plan.md). */
 	virtual const std::vector<TilesetModel>& getTilesets() const override;
+	virtual const std::vector<std::vector<uint16_t>>& getAnimationScripts() const override;
 
 	/** Open map for reading. */
 	virtual SGPFile* openMapForReading(const ST::string& mapName) const override;
@@ -266,6 +267,7 @@ protected:
 
 	std::vector<const SmokeEffectModel*> m_smokeEffects;
 	std::vector<TilesetModel> m_tilesets;
+	std::vector<std::vector<uint16_t>> m_animationScripts;
 	std::vector<const ExplosionAnimationModel*> m_explosionAnimations;
 	std::vector<const ExplosiveCalibreModel*> m_explosiveCalibres;
 
@@ -337,6 +339,7 @@ protected:
 	bool loadArmours(const BinaryData& vanillaItemStrings);
 	bool loadSmokeEffects();
 	bool loadTilesets();
+	bool loadAnimationScripts();
 	bool loadExplosionAnimations();
 	bool loadExplosives(const BinaryData& vanillaItemStrings, const std::vector<const ExplosionAnimationModel*>& animations);
 	bool loadItems(const BinaryData& vanillaItemStrings);

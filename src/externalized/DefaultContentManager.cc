@@ -10,6 +10,9 @@
 
 #include "FileMan.h"
 
+#include "AnimationScriptModel.h"
+#include "internals/enums.h"
+#include "Animation_Control.h"
 #include "AmmoTypeModel.h"
 #include "ArmourModel.h"
 #include "CacheSectorsModel.h"
@@ -344,6 +347,11 @@ ST::string DefaultContentManager::getTilesetResourceName(int number, const ST::s
 const std::vector<TilesetModel>& DefaultContentManager::getTilesets() const
 {
 	return m_tilesets;
+}
+
+const std::vector<std::vector<uint16_t>>& DefaultContentManager::getAnimationScripts() const
+{
+	return m_animationScripts;
 }
 
 /** Open map for reading. */
@@ -753,6 +761,20 @@ INT32 DefaultContentManager::getMaxArmourPerClass(uint16_t armourClass) const {
 bool DefaultContentManager::loadTilesets()
 {
 	m_tilesets = TilesetModel::deserializeAll(readJsonDataFileWithSchema("tilesets.json"));
+	return true;
+}
+
+// docs/animation-scripts-json-plan.md, stage 2: replaces BinaryData/ja2bin.dat
+bool DefaultContentManager::loadAnimationScripts()
+{
+	std::vector<ST::string> stateNames;
+	for (UINT16 state = 0; state < NUMANIMATIONSTATES; ++state)
+	{
+		stateNames.emplace_back(Internals::getAnimationName(state));
+	}
+	auto const codes = AnimationScriptModel::deserializeCodes(readJsonDataFileWithSchema("animation-script-codes.json"));
+	m_animationScripts = AnimationScriptModel::deserialize(readJsonDataFileWithSchema("animation-scripts.json"),
+		codes, stateNames, MAX_FRAMES_PER_ANIM);
 	return true;
 }
 
@@ -1225,7 +1247,8 @@ bool DefaultContentManager::loadGameData(BinaryData const& binaryData)
 		&& loadWeaponAttachmentFamilies()
 		&& loadArmyData()
 		&& loadMusic()
-		&& loadTilesets();
+		&& loadTilesets()
+		&& loadAnimationScripts();
 
 	fillUnusedItemIndices();
 

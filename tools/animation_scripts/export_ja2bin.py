@@ -228,15 +228,58 @@ def check(path, rows, names, by_name):
     return errors == 0
 
 
+def game_codes(scripts, names, by_name):
+    """The codes the game makes of the JSON (AnimationScriptModel, stage 2): a
+    goto to a state from 299 on is 414 + the state, a loop counts code positions."""
+    idx = {n: i for i, n in enumerate(names)}
+    rows = [[] for _ in names]
+    for name, items in scripts.items():
+        long_goto = [isinstance(x, dict) and "goto" in x and idx[x["goto"]] >= 299 for x in items]
+        pos, at = [], 0
+        for is_long in long_goto:
+            pos.append(at)
+            at += 2 if is_long else 1
+        out = []
+        for item, is_long in zip(items, long_goto):
+            if is_long:
+                out += [414, idx[item["goto"]]]
+            elif isinstance(item, dict) and "loop" in item:
+                out.append(501 + pos[item["loop"]])
+            elif isinstance(item, dict):
+                s = idx[item["goto"]]
+                out.append(600 + s if s < 100 else 700 + s)
+            else:
+                out.append(item_to_code(item, names, by_name))
+        rows[idx[name]] = out
+    return rows
+
+
+def checksum(rows):
+    """FNV-1a 32 over every state's 100 codes (UINT16 little endian), as the
+    unit test AnimationScripts.wholeTable."""
+    h = 0x811C9DC5
+    for row in rows:
+        for code in (row + [0] * MAX_FRAMES_PER_ANIM)[:MAX_FRAMES_PER_ANIM]:
+            for byte in (code & 0xFF, code >> 8):
+                h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
+    return h
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", default="E:/JA2_Release1/Data", help="game data directory (Binarydata.slf or BinaryData/ja2bin.dat)")
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--check", action="store_true", help="read the written JSON back and compare")
+    ap.add_argument("--checksum", action="store_true",
+                    help="only print the checksum of the JSON (--out) as the game loads it, for the unit test")
     args = ap.parse_args()
 
     names = read_state_names()
     by_code, by_name = read_codes()
+    if args.checksum:
+        rows = game_codes(json.load(open(args.out, encoding="utf-8")), names, by_name)
+        print(f"{sum(1 for r in rows if r)} scripts, checksum 0x{checksum(rows):08X}")
+        return
     rows = scripts_from_ja2bin(read_ja2bin(args.data))
     add_code_built_scripts(rows, names)
 
