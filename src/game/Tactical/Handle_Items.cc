@@ -1030,6 +1030,17 @@ UINT8 ThrowHeight(SOLDIERTYPE const& s)
 }
 
 
+UINT8 RocketLauncherHeight(SOLDIERTYPE const& s)
+{
+	// docs/additional-animations-plan.md: a crouched or prone merc fires a
+	// rocket launcher from the crouched position (D2, D4), a body type without
+	// the graphics standing as before
+	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND) return ANIM_STAND;
+	if (!IsAnimationValidForBodyType(s, CROUCH_SHOOT_ROCKET)) return ANIM_STAND;
+	return ANIM_CROUCH;
+}
+
+
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 {
 	// Determine what to do

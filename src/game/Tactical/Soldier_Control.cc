@@ -2317,7 +2317,9 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	// Check for rocket laucncher....
 	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
-		return( SHOOT_ROCKET );
+		// crouched or prone: from the crouched position, prone gets up to it
+		// first (docs/additional-animations-plan.md, D2)
+		return RocketLauncherHeight(*pSoldier) == ANIM_CROUCH ? CROUCH_SHOOT_ROCKET : SHOOT_ROCKET;
 	}
 
 	// Check for rocket laucncher....
@@ -2698,6 +2700,7 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 	switch ( pSoldier->usAnimState )
 	{
 		case SHOOT_ROCKET:
+		case CROUCH_SHOOT_ROCKET:
 		case SHOOT_MORTAR:
 		case THROW_ITEM:
 		case LOB_ITEM:

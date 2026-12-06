@@ -1108,11 +1108,16 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 
 	int	ap_cost = AP_MIN_AIM_ATTACK;
 
-	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE ||
-		IsRocketLauncher(item))
+	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE)
 	{
 		// Do we need to stand up?
 		ap_cost += GetAPsToChangeStance(&s, ANIM_STAND);
+	}
+	else if (IsRocketLauncher(item))
+	{
+		// a crouched or prone merc fires crouched: no stand-up cost
+		// (docs/additional-animations-plan.md, D5)
+		ap_cost += GetAPsToChangeStance(&s, RocketLauncherHeight(s));
 	}
 
 	// Turning and raising the weapon are both paid, in every stance

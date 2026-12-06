@@ -1397,3 +1397,35 @@ TEST(WeaponsTest, CrouchedThrow)
 
 	delete cm;
 }
+
+TEST(WeaponsTest, CrouchedRocketLauncher)
+{
+	// docs/additional-animations-plan.md, stage 3: a crouched or prone merc
+	// fires a rocket launcher from the crouched position (D2), a body type
+	// without the graphics standing
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+	InitAnimationSurfacesPerBodytype();
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = REGMALE;
+	CreateItem(ROCKET_LAUNCHER, 100, &s.inv[HANDPOS]);
+
+	s.usAnimState = STANDING;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_STAND);
+	s.usAnimState = CROUCHING;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH);
+	s.usAnimState = PRONE;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH);
+
+	for (UINT8 const body : { BIGMALE, STOCKYMALE, REGFEMALE })
+	{
+		s.ubBodyType = body;
+		EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH) << int(body);
+	}
+	s.ubBodyType = FATCIV;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_STAND);
+
+	delete cm;
+}

@@ -1,7 +1,7 @@
 # Additional animations plan (branch `Additional_Animations`)
 
-Status: decisions D1-D7 made by the user 2026-12-06; stages 1-2 implemented (not
-committed, awaiting game verification): crouched throw works in code.
+Status: decisions D1-D7 made by the user 2026-12-06; stages 1-2 game-verified
+and committed (5c267c4c4); stage 3 implemented, awaiting game verification.
 
 ## Goal
 
@@ -95,6 +95,15 @@ stance change to `ThrowHeight()`; `EVENT_SoldierGotHit` and
 - Got-hit / attack-busy handling as for `SHOOT_ROCKET`.
 - The rocket's start height follows the merc's stance as for other shots (check
   in `LOS.cc` while implementing).
+
+Done: `RocketLauncherHeight()` (`Handle_Items.cc`; crouched / prone and a
+body type with the graphics -> ANIM_CROUCH); `SelectFireAnimation` returns
+`CROUCH_SHOOT_ROCKET` then, a prone merc gets up to crouch through the
+automatic stance change; `MinAPsToShootOrStab` charges the rocket
+launcher's stance change to `RocketLauncherHeight()` (the throwing knife
+still stands up); `EVENT_SoldierGotHit` knows the new state. The rocket
+leaves from the shooter's height like any bullet (`LOS.cc` unchanged). Unit
+test `WeaponsTest.CrouchedRocketLauncher`.
 
 ### Stage 4 — prone first aid (D3)
 
