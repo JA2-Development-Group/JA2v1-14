@@ -1,0 +1,198 @@
+"""Tests for the weapon class file tool (classfile.py, make_class_file.py).
+
+Run from the repository root:
+    py -3 -m unittest discover -s tools/weapon_redraw/tests -v
+
+The test with the game's Anims.slf is skipped when E:/JA2_Release1/Data (or
+JA2_DATA) does not have it.
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL_DIR = os.path.dirname(HERE)
+sys.path.insert(0, TOOL_DIR)
+
+from PIL import Image  # noqa: E402
+
+import classfile  # noqa: E402
+import make_class_file  # noqa: E402
+from ja2sprite import Frame  # noqa: E402
+from weapon import weapon_mask  # noqa: E402
+
+VEST, SKIN, GREY, SHADOW = 225, 238, 200, 254
+DATA = os.environ.get('JA2_DATA', 'E:/JA2_Release1/Data')
+GUN_RGB = (10, 200, 30)
+
+
+def soldier_frame(w=30, h=20, gun=True):
+    """A body (vest) on the left, a hand (skin) at x 12, a gun along row 10
+    from the hand to the right, a shadow at the bottom."""
+    px = [[0] * w for _ in range(h)]
+    for y in range(4, 16):
+        for x in range(2, 10):
+            px[y][x] = VEST
+    for x in range(10, 13):
+        px[10][x] = SKIN
+    if gun:
+        for x in range(13, 19):
+            px[10][x] = GREY
+            px[11][x] = GREY
+    for x in range(2, 12):
+        px[18][x] = SHADOW
+    return Frame(-5, -10, w, h, px)
+
+
+def animation(frames, per_direction=1):
+    a = classfile.Animation.__new__(classfile.Animation)
+    a.palette = [(i, i, i) for i in range(256)]
+    a.frames = frames
+    a.per_direction = per_direction
+    return a
+
+
+def weapon_file(tmp, w=8, h=3, grip=(0, 1), extra=None):
+    img = Image.new('RGBA', (w, h), GUN_RGB + (255,))
+    img.save(os.path.join(tmp, 'gun.png'))
+    d = {'picture': 'gun.png', 'grip': list(grip)}
+    d.update(extra or {})
+    path = os.path.join(tmp, 'gun.json')
+    with open(path, 'w') as fh:
+        json.dump(d, fh)
+    return path
+
+
+class Redraw(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_old_weapon_replaced_at_the_hand(self):
+        anim = animation([soldier_frame() for _ in range(8)])
+        frames, warnings = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)))
+        self.assertEqual(warnings, [])
+        self.assertEqual(len(frames), 8)
+        f = frames[0]
+        self.assertFalse(any(v == GREY for row in f.px for v in row), 'the old weapon is erased')
+        xs = [x for x, _ in f.colours]
+        self.assertTrue(f.colours, 'the new weapon is drawn')
+        self.assertGreaterEqual(min(xs), 10, 'the muzzle points away from the body')
+        self.assertTrue(all(f.px[y][x] != SKIN for x, y in f.colours), 'the hand stays over the weapon')
+        self.assertEqual(f.px[18][5], SHADOW)
+
+    def test_canvas_grows(self):
+        anim = animation([soldier_frame() for _ in range(8)])
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp, w=40)))
+        f = frames[0]
+        self.assertGreater(f.w, 30)
+        self.assertEqual(f.ox, -5, 'grown to the right only: the offset stays')
+        self.assertTrue(any(x >= 30 for x, _ in f.colours))
+
+    def test_canvas_grows_left_moves_offset(self):
+        anim = animation([soldier_frame() for _ in range(8)])
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp, w=40, grip=(30, 1))))
+        f = frames[0]
+        grow = f.w - 30
+        self.assertGreater(grow, 0)
+        self.assertEqual(f.ox, -5 - grow)
+        self.assertEqual(f.px[10][10 + grow], SKIN, 'the body moved with the canvas')
+
+    def test_behind_draws_only_on_empty_pixels(self):
+        anim = animation([soldier_frame() for _ in range(8)])
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp, w=20, grip=(15, 1))), behind={0})
+        self.assertTrue(all(frames[0].px[y][x] in (0, SHADOW) or (x, y) in {(c, r) for c in range(13, 19) for r in (10, 11)}
+                            for x, y in frames[0].colours))
+        self.assertTrue(any(frames[1].px[y][x] == VEST for x, y in frames[1].colours), 'in front elsewhere')
+
+    def test_frame_without_weapon_copied(self):
+        anim = animation([soldier_frame(gun=(i != 3)) for i in range(8)])
+        frames, warnings = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)))
+        self.assertEqual(len(warnings), 1)
+        self.assertIn('frame 3', warnings[0])
+        self.assertFalse(frames[3].colours)
+        self.assertEqual(frames[3].px, anim.frames[3].px)
+
+    def test_weapon_at_hand_preferred(self):
+        f = soldier_frame()
+        for y in range(5, 9):          # a bigger grey patch on the vest, away from the hand
+            for x in range(3, 8):
+                f.px[y][x] = GREY
+        held = weapon_mask(f, at_hand=True)
+        self.assertIn((15, 10), held)
+        self.assertNotIn((4, 6), held)
+        self.assertIn((4, 6), weapon_mask(f))
+
+
+class Output(unittest.TestCase):
+    def test_sheet_mask_and_json(self):
+        tmp = tempfile.mkdtemp()
+        anim = animation([soldier_frame() for _ in range(16)], per_direction=2)
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(tmp)))
+        path = os.path.join(tmp, 'anims', 'x_smg.png')
+        mask_path, json_path = classfile.write_class_file(path, frames, anim.palette, 2)
+        self.assertEqual(mask_path, os.path.join(tmp, 'anims', 'x_smg.mask.png'))
+        with open(json_path) as fh:
+            meta = json.load(fh)
+        self.assertEqual(meta['animation'], {'framesPerDirection': 2})
+        self.assertEqual(len(meta['frames']), 16)
+        fr = meta['frames'][0]
+        self.assertEqual((fr['w'], fr['h'], fr['offsetX'], fr['offsetY']), (frames[0].w, frames[0].h, -5, -10))
+        self.assertEqual(meta['frames'][2]['y'], meta['frames'][0]['h'] + 1, 'one row per direction')
+        sheet = Image.open(path)
+        mask = Image.open(mask_path)
+        self.assertEqual(sheet.mode, 'RGBA')
+        self.assertEqual(sheet.size, mask.size)
+        x0, y0 = fr['x'], fr['y']
+        self.assertEqual(sheet.getpixel((x0 + 5, y0 + 18)), classfile.SHADOW_RGBA)
+        self.assertEqual(mask.getpixel((x0 + 5, y0 + 18)), 0)
+        self.assertEqual(mask.getpixel((x0 + 5, y0 + 5)), VEST)
+        self.assertEqual(mask.getpixel((x0 + 11, y0 + 10)), SKIN)
+        gx, gy = next(iter(frames[0].colours))
+        self.assertEqual(sheet.getpixel((x0 + gx, y0 + gy)), GUN_RGB + (255,))
+        self.assertEqual(mask.getpixel((x0 + gx, y0 + gy)), 0)
+        self.assertEqual(sheet.getpixel((x0, y0))[3], 0)
+
+    def test_class_file_name(self):
+        name = classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'anims/s_merc/s_n_shot.sti')
+        self.assertEqual(name, 'anims/s_merc/s_n_shot_smg.png')
+        self.assertEqual(classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'ANIMS\\S_MERC\\S_N_SHOT.STI'),
+                         'anims/s_merc/s_n_shot_smg.png')
+        with self.assertRaises(classfile.WeaponError):
+            classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'anims/s_merc/s_r_std.sti')
+        with self.assertRaises(classfile.WeaponError):
+            classfile.class_file_name(make_class_file.CLASSES_JSON, 'NONE', 'anims/s_merc/s_n_shot.sti')
+
+    def test_weapon_errors(self):
+        tmp = tempfile.mkdtemp()
+        with self.assertRaises(classfile.WeaponError):
+            classfile.Weapon(weapon_file(tmp, grip=(9, 1)))
+        with self.assertRaises(classfile.WeaponError):
+            classfile.Weapon(weapon_file(tmp, extra={'directions': {'8': {'picture': 'gun.png', 'grip': [0, 0]}}}))
+        w = classfile.Weapon(weapon_file(tmp, extra={'directions': {'3': {'picture': 'gun.png', 'grip': [2, 2]}}}))
+        self.assertEqual((w.view(3).gx, w.view(3).gy), (2.5, 2.5))
+        self.assertIs(w.view(4), w.default)
+
+    def test_example_weapon_loads(self):
+        w = classfile.Weapon(os.path.join(TOOL_DIR, 'weapons', 'smg_example.json'))
+        self.assertIsNotNone(w.default.sample(w.default.gx, w.default.gy))
+
+
+@unittest.skipUnless(os.path.isfile(os.path.join(DATA, 'Anims.slf')), 'no game data')
+class GameData(unittest.TestCase):
+    def test_pistol_shot_to_smg(self):
+        tmp = tempfile.mkdtemp()
+        rc = make_class_file.main(['--data', DATA, '--anim', 's_merc/s_n_shot.sti', '--class', 'SMG',
+                                   '--weapon', os.path.join(TOOL_DIR, 'weapons', 'smg_example.json'),
+                                   '--out', tmp, '--zoom', '1'])
+        self.assertEqual(rc, 0)
+        with open(os.path.join(tmp, 'anims', 's_merc', 's_n_shot_smg.png.json')) as fh:
+            meta = json.load(fh)
+        self.assertEqual(meta['animation'], {'framesPerDirection': 21})
+        self.assertEqual(len(meta['frames']), 168)
+        self.assertTrue(os.path.isfile(os.path.join(tmp, 'preview', 's_n_shot_smg.anim.gif')))
+
+
+if __name__ == '__main__':
+    unittest.main()

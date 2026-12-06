@@ -2,7 +2,9 @@
 
 Status: plan written 2026-12-06 (ee5b03519); decisions A1-A9 taken by the user
 as recommended ("reszta wedle rekomendacji"), A9 changed: work on
-`Additional_Animations`. Stage 1 implemented and game-verified by the user (2026-12-06, not committed).
+`Additional_Animations`. Stage 1 implemented and game-verified by the user (2026-12-06, 67d0b51b4).
+Stage 2 implemented and game-verified by the user (2026-12-06): `tools/weapon_redraw/make_class_file.py`
+(the example SMG drawn into `s_n_shot`, shown in the game instead of the pistol).
 
 ## Goal
 
@@ -178,6 +180,31 @@ files). Not yet covered: two one-handed SMGs at once (the two pistols files,
   section (as `sti_tool.py png-sheet --mask`), named for the JSON of stage 1.
 - Preview sheets and an animated GIF per direction for checking, before the
   files go to the game data.
+
+Done (`tools/weapon_redraw`, see its README):
+- `make_class_file.py --anim s_merc/s_n_shot.sti --class SMG --weapon
+  weapons/smg_example.json` writes `anims/s_merc/s_n_shot_smg.png` +
+  `.mask.png` + `.png.json` (the name from `weapon-class-animations.json`), all
+  frames of the base file, and `preview/<name>.dirs.png` (one frame per
+  direction, original | new) and `preview/<name>.anim.gif` (every frame, 8
+  directions).
+- The weapon: one full colour side view picture (muzzle right, game scale) +
+  JSON with the grip pixel (the axis is its row), optional scale and own
+  pictures per direction. `weapons/smg_example.*`: a made-up 16 x 9 SMG.
+- Placement: the old weapon is the grey group held in the hand (a pistol is
+  small and the body has other greys; frames with a much longer weapon than
+  their direction's median are cut to the hand); the picture's grip at the
+  hand, along the old axis, top up on the screen, shortened along the axis by
+  the direction's median old length over the longest direction's; skin and
+  hair over it, `--behind` directions only on empty pixels; the frame grows
+  where the weapon sticks out (offsets moved).
+- Output: body pixels in the base palette's colours, the replaceable ranges
+  in the mask, the shadow black with alpha 110, the weapon in its own colours.
+- Python unit tests `tools/weapon_redraw/tests` (synthetic frames, output files,
+  names, the whole `s_n_shot` run with the game data).
+- Not done: the shadow keeps the old weapon's shape (the shadow pixels stay
+  shadow, the new outline is not projected into it); a weapon pointing at /
+  away from the viewer is only shortened.
 
 ### Stage 3 — first class in the game
 

@@ -20,9 +20,18 @@ def part(v):
 
 N8 = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
-def weapon_mask(f):
+def touches_skin(f, pts):
+    return any(0 <= x + dx < f.w and 0 <= y + dy < f.h and part(f.px[y + dy][x + dx]) == 'skin'
+               for x, y in pts for dx, dy in N8)
+
+def weapon_mask(f, at_hand=False, line_reach=None):
     """Weapon pixels: the grey core, plus outline pixels touching it that don't
-    border a body part on the far side (the gun's own dark edge)."""
+    border a body part on the far side (the gun's own dark edge).
+
+    at_hand: the weapon is the biggest group touching the skin (a small gun
+    held in the hand, other greys on the body), if any group does;
+    line_reach: blobs on the weapon's line count only up to this many pixels
+    from the group (None: any distance)."""
     px, w, h = f.px, f.w, f.h
     core = {(x, y) for y in range(h) for x in range(w) if px[y][x] in GUN_CORE}
     # blobs of the grey core; the weapon is the biggest group of blobs lying
@@ -45,7 +54,11 @@ def weapon_mask(f):
         hit = [g for g in groups if any(near(b, o) for o in g)]
         for g in hit: groups.remove(g)
         groups.append(sum(hit, []) + [b])
-    best = max(groups, key=lambda g: sum(len(b) for b in g)) if groups else []
+    pool = groups
+    if at_hand:
+        held = [g for g in groups if touches_skin(f, [p for b in g for p in b])]
+        pool = held or groups
+    best = max(pool, key=lambda g: sum(len(b) for b in g)) if pool else []
     keep = {p for b in best for p in b}
     # blobs further away but lying on the weapon's line (a muzzle cut off by
     # a gap) belong to it too
@@ -53,6 +66,9 @@ def weapon_mask(f):
         (cx, cy), (ux, uy), _, _ = axis(keep)
         for b in blobs:
             if b[0] in keep: continue
+            if line_reach is not None and not any(abs(x1 - x2) <= line_reach and abs(y1 - y2) <= line_reach
+                                                  for x1, y1 in b for x2, y2 in keep):
+                continue
             if all(abs(-(x - cx) * uy + (y - cy) * ux) <= 1.5 for x, y in b):
                 keep.update(b)
     mask = set(keep)

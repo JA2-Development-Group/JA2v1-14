@@ -1,17 +1,121 @@
-# Weapon redraw prototype
+# Weapon redraw
 
-A developer experiment (Python + Pillow): it tries to change the shape of the
-weapon a soldier holds in an animation, automatically. In JA2 the weapon is not
+A developer tool (Python + Pillow): it changes the weapon a soldier holds in an
+animation, automatically. In JA2 the weapon is not
 a separate graphic: it is painted into every frame of the soldier animation
 together with the arms and the body. The tool finds the weapon in each frame,
 measures where it is and how it is held, erases it and draws another weapon
 shape in its place. It is independent of the engine and not part of the build.
 
-Status: prototype, tried on `s_merc/s_r_std.sti` (regular male standing with a
-rifle, 8 directions x 8 frames). It writes preview pictures only; it does not
-write game files yet.
+It has two parts:
 
-## Usage
+- `make_class_file.py` writes **weapon class files** for the game
+  ([docs/weapon-class-animations-plan.md](../../docs/weapon-class-animations-plan.md),
+  stage 2): a base animation file with a weapon picture drawn in, as the full
+  colour PNG the game loads instead of the class STI;
+- `preview.py`, the first prototype, tried on `s_merc/s_r_std.sti` (regular male
+  standing with a rifle): it draws a made-up rifle shape and writes comparison
+  pictures only.
+
+## Class files: `make_class_file.py`
+
+    python -I -B make_class_file.py --anim s_merc/s_n_shot.sti --class SMG --weapon weapons/smg_example.json --out out
+
+writes, for the SMG class of `assets/externalized/weapon-class-animations.json`
+(the class file of `anims/s_merc/s_n_shot.sti` there is
+`anims/s_merc/s_n_shot_smg.sti`):
+
+| File | Content |
+|---|---|
+| `out/anims/s_merc/s_n_shot_smg.png` | full colour sheet, one row per direction |
+| `out/anims/s_merc/s_n_shot_smg.mask.png` | colour mask: the character's replaceable indices (hair, skin, vest, pants), 0 elsewhere |
+| `out/anims/s_merc/s_n_shot_smg.png.json` | the frames (position, size, offsets) and `"animation": { "framesPerDirection": N }` |
+| `out/preview/s_n_shot_smg.dirs.png` | one frame of every direction: the original (old weapon outlined in magenta) and the new one |
+| `out/preview/s_n_shot_smg.anim.gif` | every frame, the 8 directions: originals above, new ones below |
+
+The game uses the PNG instead of `s_n_shot_smg.sti` (also when no STI exists,
+docs/png-images.md); the three files go to `Data/Anims/S_MERC/` (or a mod) after
+checking the previews. The game takes a class file only if it has the same
+number of frames per direction and directions as its base file (stage 1 of the
+plan); the tool keeps the frames of the base file.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--data` | `E:/JA2_Release1/Data` | game data directory with `Anims.slf` and `Binarydata.slf` (preview outfit) |
+| `--anim` | (required) | the base animation inside `Anims.slf`, or an `.sti` file |
+| `--weapon` | (required) | the weapon definition (`.json`, below) |
+| `--class` | | the weapon class; names the output file from `weapon-class-animations.json` |
+| `--classes` | `assets/externalized/weapon-class-animations.json` | the class file list |
+| `--name` | | output PNG path instead of the name from `--class` |
+| `--out` | `out` | output directory |
+| `--behind` | none | directions where the weapon is behind the body |
+| `--preview` | `<out>/preview` | preview directory |
+| `--zoom` | `3` | zoom of the previews |
+| `--frame` | `10` | frame within each direction on the direction sheet |
+
+### The weapon
+
+A picture of the weapon in full colour, seen from the side, the muzzle to the
+right, at game scale (as long as it looks from the side in the game), with a
+transparent background, and a JSON next to it:
+
+```json
+{
+  "picture": "smg_example.png",
+  "grip": [3, 4],
+  "scale": 1.0,
+  "directions": { "3": { "picture": "smg_example_3.png", "grip": [3, 4] } }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `picture` | the side view, used in every direction without its own picture |
+| `grip` | the pixel `[x, y]` the hand holds; the weapon's axis is the picture row through it |
+| `scale` | screen pixels per picture pixel (optional, 1) |
+| `directions` | optional own pictures for directions 0-7 (each with `picture`, `grip`, `scale`) |
+
+`weapons/smg_example.png` is a small made-up SMG (16 x 9 pixels) for trying
+the tool.
+
+### How a frame is made
+
+1. **Old weapon.** The grey pixels (indices 197-202 and their 203 edge) as in
+   the prototype (below), but the group held in the hand (touching skin) is
+   taken, not the biggest one, and blobs on its line count only within 6 pixels:
+   a pistol is small and the body has other greys. A frame whose weapon is more
+   than 1.5 times as long as the median of its direction is cut to the pixels
+   within 1.2 medians of the hand.
+2. **Placement.** The axis (PCA) of the old weapon, the muzzle away from the
+   vest and pants, the hand point where the weapon touches skin (else the end
+   near the body). The picture's grip goes to the hand point, its row along the
+   axis, its top up on the screen (a weapon pointing left is mirrored, not
+   turned upside down).
+3. **Foreshortening.** Along the axis the picture is shortened by the median
+   length of the old weapon in that direction over the longest direction (the
+   side view); across the axis it keeps its size.
+4. **Erase and draw.** The old weapon is erased as in the prototype; the
+   picture is sampled 4 times per pixel (a pixel is drawn when 2 samples hit
+   it, in their commonest colour). Skin and hair stay over it; in the
+   `--behind` directions it is drawn only on empty, shadow or old weapon pixels.
+   Where it sticks out of the frame, the frame grows and its offsets move with
+   it.
+5. **Output.** Body pixels keep the colours of the base file's palette, the
+   replaceable ones also go to the mask (the game paints them with the
+   character's colours), the shadow (254) becomes black with alpha 110, the
+   weapon has the picture's colours.
+
+A frame where no weapon is found is copied unchanged (a warning names it).
+
+### Tests
+
+    py -3 -m unittest discover -s tools/weapon_redraw/tests -v
+
+Synthetic frames for the drawing rules and the output files; with the game's
+`Anims.slf` (in `E:/JA2_Release1/Data` or `JA2_DATA`) also the whole
+`s_n_shot.sti` -> SMG run.
+
+## Prototype: `preview.py`
 
     python -I -B preview.py --data E:/JA2_Release1/Data --out out
 
@@ -23,6 +127,7 @@ write game files yet.
 | `--zoom` | `4` | nearest-neighbour zoom of the pictures |
 | `--behind` | `0,7` | directions where the weapon is carried behind the body |
 | `--anim-dirs` | `2,5` | directions shown in the animated GIF |
+| `--frame` | `0` | frame within each direction shown in the pictures |
 
 Output:
 
@@ -35,14 +140,17 @@ Output:
 The soldier is drawn with a fixed outfit (`BROWNHEAD`, `PINKSKIN`, `greyVEST`,
 `GREENPANTS`), without the game's lighting.
 
-## How it works
+## How the prototype works
 
 Files:
 
 - `ja2sprite.py` - readers for SLF archives, 8-bit ETRLE STCI sprites and the
   palette replacements of `ja2pal.dat`;
 - `weapon.py` - weapon detection, erasing and drawing;
-- `preview.py` - the command line tool.
+- `preview.py` - the prototype's command line tool;
+- `classfile.py`, `make_class_file.py` - the class files (above); they read the
+  STI with `tools/sti_editor/sti.py` and write the sheet the way its
+  `png-sheet --mask` does.
 
 The soldier sprites use fixed palette index ranges, which makes the weapon
 separable from the body:
@@ -80,7 +188,7 @@ Steps, per frame:
 
 ## Known limits
 
-- The ground shadow still has the old weapon's shape.
+- The ground shadow still has the old weapon's shape (class files too).
 - In the back views (directions 0 and 7) only a small part of the weapon is
   visible, so its axis is less reliable; which directions are "behind" is
   given by hand.
@@ -88,5 +196,9 @@ Steps, per frame:
   areas (an arm partly behind the gun) are not rebuilt.
 - The shape is drawn flat, without the weapon's own 3D turn in the isometric
   directions, and the outlines are simpler than hand-made pixel art.
-- Animations where the weapon moves fast (firing, reloading) and other body
-  types have not been tried.
+- Class files: tried on `s_merc/s_n_shot.sti` (regular male, one-handed pistol
+  shot, 21 frames x 8 directions); other files and body types not yet. In the
+  frames with the arm down (start and end of the shot) the pistol points
+  downwards and the picture follows it; a weapon seen from the muzzle or the
+  stock end (towards or away from the viewer) is only shortened, not drawn
+  from the front.

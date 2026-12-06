@@ -26,6 +26,7 @@ def main():
     ap.add_argument('--zoom', type=int, default=4)
     ap.add_argument('--behind', default='0,7', help='directions where the weapon is behind the body')
     ap.add_argument('--anim-dirs', default='2,5', help='directions shown in the animated GIF')
+    ap.add_argument('--frame', type=int, default=0, help='frame within each direction shown in the pictures')
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -70,7 +71,7 @@ def main():
     # 1. the weapon mask (magenta), the hand pixels (yellow) and the axis (cyan)
     tiles = []
     for d in range(8):
-        f = frames[d * per]
+        f = frames[d * per + args.frame]
         m = weapon_mask(f)
         (cx, cy), (ux, uy), (u0, u1), _ = axis(m)
         im = to_img(f.px, f.w, f.h)
@@ -93,7 +94,7 @@ def main():
     # 2. per direction: original | weapon erased | new weapon
     tiles = []
     for d in range(8):
-        f = frames[d * per]
+        f = frames[d * per + args.frame]
         _, er, new = process(f, d)
         ims = [to_img(p, f.w, f.h) for p in (f.px, er, new)]
         t = Image.new('RGB', (ims[0].width * 3 + 8, ims[0].height + 14), (235, 235, 235))
