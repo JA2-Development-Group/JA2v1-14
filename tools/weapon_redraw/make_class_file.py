@@ -179,9 +179,10 @@ def main(argv=None):
     ap.add_argument('--black-weapon', action='store_true',
                     help='a weapon drawn in the black outline index only (no greys) is found too (s_r_swat)')
     ap.add_argument('--hidden-weapon', default='', metavar='ROWS',
-                    help='rows (directions 0-7 of the file) where a long gun is mostly hidden by the head, e.g. 7 '
-                         '(s_r_swat, the back turned): a frame with only its tip, or none, gets one placed from the '
-                         'frames around it, moving with the head; greys far from the hand of those frames are left alone')
+                    help='rows (directions 0-7 of the file) where a long gun is mostly hidden by the head, e.g. 1,7 '
+                         '(s_r_swat: raised behind the head, the back turned): a frame with only its tip, or none, gets one '
+                         'placed from the frames around it (the row a loop), moving with the head; greys far from the hand '
+                         'of those frames are left alone')
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')

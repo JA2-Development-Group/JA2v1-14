@@ -59,7 +59,7 @@ plan); the tool keeps the frames of the base file.
 | `--hair-holds` | | a grey group touching the hair counts as held, not only one touching skin (a long gun raised by the head while crawling) |
 | `--fill-gaps` | | a frame with no weapon in the hand (hidden by the body, or raised by the head) between frames with one (at most 3 away in its direction) gets a weapon placed between theirs; its old gun and small detached specks of it are erased |
 | `--black-weapon` | | a weapon drawn mostly in the black outline index (203, under a quarter greys) and held in the hand is found too (`s_r_swat`: the rifle at the eyes) |
-| `--hidden-weapon` | ROWS | rows 0-7 where a long gun is mostly hidden by the head (`s_r_swat` row 7: the back turned, the rifle at the eyes in front): a frame whose hand point lies over 6 px from those of the frames with a weapon just before and after it (which agree) took other greys, left alone; then every frame with only the tip (under 0.6 of the row's median length) or no weapon, between two frames with a whole one, gets one placed between theirs, moving with the head (the middle of the hair) |
+| `--hidden-weapon` | ROWS | rows 0-7 where a long gun is mostly hidden by the head (`s_r_swat` rows 1 and 7; row 7: the back turned, the rifle at the eyes in front): a frame whose hand point lies over 6 px from those of the frames with a weapon just before and after it (which agree) took other greys, left alone; then every frame with only the tip (under 0.6 of the row's median length) or no weapon, between two frames with a whole one, gets one placed between theirs, moving with the head (the middle of the hair); a row is a loop, the frames around one are looked for across its end too (`s_r_swat` row 1: the rifle raised upright behind the head from the last frames to the first) |
 | `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
 | `--muzzle-to-shot` | | a row whose weapons point clearly against its shot (mean cosine below -0.3) is turned round: long guns held across the body (the rifle files) |
 | `--move-flash` | | a muzzle flash drawn in a frame (the yellow ramp, palette 1-10) moves from the old muzzle to the new one |
@@ -234,7 +234,7 @@ the rifle's angle):
 | `s_r_walk` | walking | |
 | `s_r_run` | running | |
 | `s_r_c` | crouching | `--hair-holds --fill-gaps` |
-| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon --hidden-weapon 7` |
+| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon --hidden-weapon 1,7` |
 | `s_r_prn` | going prone, crawling | `--hair-holds --fill-gaps` |
 | `sw_r_std` | standing in water | |
 | `sw_r_walk` | walking in water | |

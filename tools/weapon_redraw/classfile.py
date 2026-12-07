@@ -696,12 +696,14 @@ def head_point(f):
     return (sum(x for x, _ in hair) / len(hair) + 0.5 + f.ox, sum(y for _, y in hair) / len(hair) + 0.5 + f.oy)
 
 
-def between(anim, placements, i, a, b, head=False):
+def between(anim, placements, i, a, b, head=False, t=None):
     """A placement for frame i between those of frames a < i < b of its
     direction: the hand point, the direction and the length in between (the
     hand point in the frames' common anchor; head: relative to the head, so
-    the weapon moves with it)."""
-    t = (i - a) / (b - a)
+    the weapon moves with it). t: the share of the way from a to b (None:
+    from the frame numbers)."""
+    if t is None:
+        t = (i - a) / (b - a)
     pa, pb, f = placements[a], placements[b], anim.frames[i]
     fa, fb = anim.frames[a], anim.frames[b]
     q = copy.copy(pa)
@@ -729,7 +731,9 @@ def hidden_weapons(anim, masks, placements, bare=(), rows=()):
     frame without a whole weapon (none, or one under HIDDEN_SHARE of the
     direction's median length: only its tip shows) between two frames with
     one gets a weapon placed between theirs, moving with the head (between()).
-    The tip it had is still erased."""
+    The tip it had is still erased. The frames of a row are a loop (the last
+    one is followed by the first): the frames around one are looked for
+    across the end too."""
     per = anim.per_direction
     med = median_lengths(anim, placements)
 
@@ -742,8 +746,8 @@ def hidden_weapons(anim, masks, placements, bare=(), rows=()):
             continue
         idx = [i for i in range(d * per, (d + 1) * per) if placements[i] and i % per not in bare]
         jumps = []
-        for n, i in enumerate(idx[1:-1], 1):
-            a, b = at(idx[n - 1]), at(idx[n + 1])
+        for n, i in enumerate(idx if len(idx) > 2 else []):
+            a, b = at(idx[n - 1]), at(idx[(n + 1) % len(idx)])
             g = at(i)
             if (math.dist(g, a) > HIDDEN_JUMP and math.dist(g, b) > HIDDEN_JUMP
                     and math.dist(a, b) <= HIDDEN_JUMP):
@@ -756,10 +760,12 @@ def hidden_weapons(anim, masks, placements, bare=(), rows=()):
         d = anim.direction(i)
         if whole[i] or i % per in bare or d % 8 not in rows:
             continue
-        before = [j for j in range(i - 1, d * per - 1, -1) if whole[j]]
-        after = [j for j in range(i + 1, (d + 1) * per) if whole[j]]
-        if before and after:
-            placements[i] = between(anim, placements, i, before[0], after[0], head=True)
+        k, first = i % per, d * per
+        back = next((s for s in range(1, per) if whole[first + (k - s) % per]), None)
+        ahead = next((s for s in range(1, per) if whole[first + (k + s) % per]), None)
+        if back and ahead:
+            placements[i] = between(anim, placements, i, first + (k - back) % per, first + (k + ahead) % per,
+                                    head=True, t=back / (back + ahead))
 
 
 def specks(f, removed=frozenset()):

@@ -45,7 +45,7 @@ they are.
 | `s_r_walk` | walking | |
 | `s_r_run` | running | |
 | `s_r_c` | crouching | `--hair-holds --fill-gaps` |
-| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon --hidden-weapon 7` |
+| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon --hidden-weapon 1,7` |
 | `s_r_prn` | going prone, crawling | `--hair-holds --fill-gaps` |
 | `sw_r_std` | standing in water | |
 | `sw_r_walk` | walking in water | |
@@ -56,7 +56,11 @@ direction 7 (the back turned, the rifle at the eyes in front of the body,
 mostly hidden by the head) 3 frames showed no launcher, 3 took greys of the
 vest for it and the frames with only the rifle's tip put it above the head,
 a flicker; now those frames get the launcher placed between the frames with
-a whole rifle, moving with the head. The prone shot frames of `s_r_prn`
+a whole rifle, moving with the head. Direction 1 the same way: the
+rifle raised upright behind the head in the last frames and the first
+(frame 0 showed no launcher, the others turned it every way); the frames
+of a row are a loop, so the frames around are looked for across its end.
+The prone shot frames of `s_r_prn`
 (19-28) are never used with a launcher.
 
 ## Design

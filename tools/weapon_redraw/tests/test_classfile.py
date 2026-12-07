@@ -374,6 +374,34 @@ class Redraw(unittest.TestCase):
             self.assertTrue(xs, f'frame {k} has a gun')
             self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[0].colours)), 1, f'frame {k}: the gun at the hand')
 
+    def test_hidden_weapon_loop(self):
+        """The frames of a row are a loop: a frame at the start or the end of
+        it gets a gun placed from the whole ones across the end."""
+        HAIR = 246
+
+        def head(f):
+            for x in range(3, 9):
+                f.px[1][x] = f.px[2][x] = HAIR
+            return f
+
+        def tip(f):
+            for x in range(15, 19):
+                f.px[10][x] = f.px[11][x] = 0
+            return f
+
+        def cycle():
+            return [head(soldier_frame(gun=False)), head(soldier_frame()), head(soldier_frame()),
+                    head(soldier_frame()), head(tip(soldier_frame()))]
+        anim = animation([f for _ in range(8) for f in cycle()], 5)
+        w = classfile.Weapon(weapon_file(self.tmp))
+        _, warnings = classfile.redraw(anim, w)
+        self.assertEqual(len(warnings), 8, 'without hidden: the first frame has no gun')
+        out, warnings = classfile.redraw(anim, w, hidden={0})
+        self.assertEqual(len(warnings), 7, 'the first frame of row 0 has one')
+        for k in (0, 4):
+            xs = [x for x, _ in out[k].colours]
+            self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[1].colours)), 1, f'frame {k}: the gun at the hand')
+
     def test_move_flash(self):
         def flashing(f):
             for x in (20, 21):
