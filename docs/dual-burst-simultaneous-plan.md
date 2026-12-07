@@ -8,7 +8,7 @@ recommended). Stage 1 (tool) done on Remote Control (b91d086c0); stage 2
 (game) done and game-verified by the user 2026-12-07 (6b067ac69): two SMGs
 and two machine pistols fire in pairs standing and in water. Stage 3: the
 crouched and prone files of the regular male and the docs done 2026-12-07;
-big male and female (D8) done 2026-12-07, not game-verified yet.
+big male and female (D8) done and game-verified 2026-12-07 (efc017034); plan COMPLETE.
 
 ## Goal
 
