@@ -14,6 +14,9 @@
 #include "Logger.h"
 #include "WeaponClassAnimationModel.h"
 #include "WeaponModels.h"
+#include "Json.h"
+#include "SGPFile.h"
+#include "policy/GamePolicy.h"
 
 #include <string_theory/string>
 #include <cstring>
@@ -625,6 +628,95 @@ UINT16 NumWeaponClassAnimationSurfaces()
 }
 
 
+// docs/bullet-muzzle-start-plan.md: the muzzle points of the loaded surfaces
+// with a muzzle file (only when game.json bullet_from_muzzle is 1)
+static std::vector<MuzzlePoint> gMuzzlePoints[NUM_ANIMATION_SURFACES];
+
+
+ST::string MuzzleFileName(char const* const animation_file)
+{
+	ST::string name = animation_file;
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + ".muzzle.json";
+}
+
+
+std::vector<MuzzlePoint> ParseMuzzlePoints(char const* const json, UINT32 const frames_per_dir, UINT32 const frames)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	int const per_dir = root.GetInt("framesPerDirection");
+	if (per_dir < 0 || UINT32(per_dir) != frames_per_dir)
+	{
+		throw std::runtime_error(ST::format("framesPerDirection {}, the animation has {}", per_dir, frames_per_dir).to_std_string());
+	}
+	std::vector<JsonValue> const list = root["muzzle"].toVec();
+	if (list.size() != frames)
+	{
+		throw std::runtime_error(ST::format("{} muzzle points, the animation has {} frames", list.size(), frames).to_std_string());
+	}
+	std::vector<MuzzlePoint> points;
+	points.reserve(frames);
+	for (JsonValue const& v : list)
+	{
+		if (!v.isVec())
+		{
+			points.push_back({ 0, 0, false });
+			continue;
+		}
+		std::vector<JsonValue> const xy = v.toVec();
+		if (xy.size() != 2 || !xy[0].isInt() || !xy[1].isInt())
+		{
+			throw std::runtime_error(ST::format("muzzle point {} is not [x, y]", points.size()).to_std_string());
+		}
+		int const x = xy[0].toInt();
+		int const y = xy[1].toInt();
+		if (x < -1000 || x > 1000 || y < -1000 || y > 1000)
+		{
+			throw std::runtime_error(ST::format("muzzle point {} [{}, {}] is out of range", points.size(), x, y).to_std_string());
+		}
+		points.push_back({ INT16(x), INT16(y), true });
+	}
+	return points;
+}
+
+
+static void LoadMuzzlePoints(UINT16 const surface)
+{
+	std::vector<MuzzlePoint>& points = gMuzzlePoints[surface];
+	points.clear();
+	if (!gamepolicy(bullet_from_muzzle)) return;
+
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+	ST::string const file = MuzzleFileName(a.Filename);
+	if (!GCM->doesGameResExists(file)) return;
+	try
+	{
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		points = ParseMuzzlePoints(f->readStringToEnd().c_str(), a.uiNumFramesPerDir, a.hVideoObject->SubregionCount());
+		SLOGI("Muzzle points: {} for {}", file, a.Filename);
+	}
+	catch (std::exception const& e)
+	{
+		points.clear();
+		SLOGW("Muzzle points: {} not used: {}", file, e.what());
+	}
+}
+
+
+bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT16& y)
+{
+	if (surface >= NUM_ANIMATION_SURFACES) return false;
+	std::vector<MuzzlePoint> const& points = gMuzzlePoints[surface];
+	if (frame >= points.size() || !points[frame].valid) return false;
+	x = points[frame].x;
+	y = points[frame].y;
+	return true;
+}
+
+
 UINT16 BaseAnimationSurface(UINT16 const surface)
 {
 	if (surface < NUMANIMATIONSURFACETYPES) return surface;
@@ -1012,6 +1104,8 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 			// Set video object index
 			a->hVideoObject = hVObject.release();
 
+			LoadMuzzlePoints(usSurfaceIndex);
+
 			// Determine if we have a problem with #frames + directions ( ie mismatch )
 			if (a->uiNumDirections * a->uiNumFramesPerDir != a->hVideoObject->SubregionCount())
 			{
@@ -1304,4 +1398,32 @@ TEST(AnimationData, VehicleSurfaceDirections)
 	EXPECT_EQ(VehicleSurfaceDirections(1, 8), 8u);
 }
 
+#endif
+
+
+#ifdef WITH_UNITTESTS
+// docs/bullet-muzzle-start-plan.md
+TEST(BulletMuzzle, muzzleFile)
+{
+	EXPECT_EQ(MuzzleFileName("anims/s_merc/s_n_shot_smg.sti"), "anims/s_merc/s_n_shot_smg.muzzle.json");
+	EXPECT_EQ(MuzzleFileName("ANIMS/S_MERC/S_N_SHOT.STI"), "ANIMS/S_MERC/S_N_SHOT.muzzle.json");
+
+	auto const points = ParseMuzzlePoints(R"({ "framesPerDirection": 2,
+		"muzzle": [ [1, -2], null, [-30, 40], [0, 0] ] })", 2, 4);
+	ASSERT_EQ(points.size(), 4u);
+	EXPECT_TRUE(points[0].valid);
+	EXPECT_EQ(points[0].x, 1);
+	EXPECT_EQ(points[0].y, -2);
+	EXPECT_FALSE(points[1].valid);
+	EXPECT_EQ(points[2].x, -30);
+
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 3, "muzzle": [ [1, 2], [1, 2] ] })", 2, 2), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 2, "muzzle": [ [1, 2] ] })", 2, 2), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 1, "muzzle": [ [1] ] })", 1, 1), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 1, "muzzle": [ [5000, 1] ] })", 1, 1), std::runtime_error);
+
+	INT16 x, y;
+	EXPECT_FALSE(GetAnimationMuzzle(0, 0, x, y));
+	EXPECT_FALSE(GetAnimationMuzzle(NUM_ANIMATION_SURFACES, 0, x, y));
+}
 #endif

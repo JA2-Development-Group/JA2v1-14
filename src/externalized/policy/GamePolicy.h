@@ -47,6 +47,11 @@ public:
 	// the gun its own stackSize (docs/gun-stacking-plan.md, G3)
 	uint8_t gun_stack_size;
 
+	// bullets are drawn from the muzzle of the weapon in the animation, where the
+	// animation file has a <name>.muzzle.json; only the picture, not the flight
+	// (docs/bullet-muzzle-start-plan.md); false: as in the original game
+	bool bullet_from_muzzle;
+
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
 	// an enemy never leaves behind an item below its enemyDropUnlockAtProgress

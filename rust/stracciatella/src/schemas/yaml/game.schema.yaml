@@ -276,6 +276,15 @@ properties:
     description: |
       Guns of one kind in one sector inventory slot, unless weapons.json gives the gun its own stackSize.
       Guns that differ only in condition share a slot; a merc still carries one gun per pocket.
+  bullet_from_muzzle:
+    type: integer
+    minimum: 0
+    maximum: 1
+    title: Bullets drawn from the muzzle
+    description: |
+      1: a fired bullet is drawn leaving the muzzle of the weapon in the animation, where the animation
+      file has a <name>.muzzle.json (made by tools/weapon_redraw), and joins its real path within 2 tiles.
+      Only the picture: the flight, hits and chances are the same. 0: as in the original game.
 
       Vanilla setting: `1`
   ai:

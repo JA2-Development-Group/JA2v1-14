@@ -232,6 +232,12 @@
   // vanilla value: 1 (guns didn't stack)
   "gun_stack_size": 94,
 
+  // 1: fired bullets are drawn leaving the muzzle of the weapon in the animation
+  // (animation files with a <name>.muzzle.json, made by tools/weapon_redraw) and
+  // join their real path within 2 tiles; only the picture, the flight and hits
+  // are the same (docs/bullet-muzzle-start-plan.md). 0: as in the original game.
+  "bullet_from_muzzle": 1,
+
   // Enable improvements over vanilla game's tactical AI
   "ai": {
     //  Make the AI a bit smarter and let it target heads and legs sometimes.

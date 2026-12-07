@@ -10,6 +10,12 @@
 #include "Random.h"
 #include "GameSettings.h"
 #include "Logger.h"
+#include "Animation_Data.h"
+#include "ContentManager.h"
+#include "GameInstance.h"
+#include "Isometric_Utils.h"
+#include "Soldier_Control.h"
+#include "policy/GamePolicy.h"
 
 #include <algorithm>
 #include <iterator>
@@ -49,6 +55,70 @@ static void RecountBullets(void)
 		}
 	}
 	guiNumBullets = 0;
+}
+
+
+void MuzzleScreenToWorld(FLOAT const sx, FLOAT const sy, FLOAT* const dx, FLOAT* const dy, FLOAT* const dz)
+{
+	// FloatFromCellToScreenCoordinates(): screen x = 2 (x - y), screen y = x + y
+	*dx =  sx / 4;
+	*dy = -sx / 4;
+	// a picture higher up by n pixels is n pixels up on the screen
+	*dz = -sy * HEIGHT_UNITS / MAX_STRUCTURE_HEIGHT;
+}
+
+
+void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const start_x, FLOAT const start_y, FLOAT const start_z)
+{
+	b->fFromMuzzle = false;
+	if (!gamepolicy(bullet_from_muzzle)) return;
+	if (b->usFlags & (BULLET_FLAG_CREATURE_SPIT | BULLET_FLAG_KNIFE | BULLET_FLAG_MISSILE |
+		BULLET_FLAG_SMALL_MISSILE | BULLET_FLAG_TANK_CANNON | BULLET_FLAG_FLAME)) return;
+
+	INT16 mx;
+	INT16 my;
+	if (!GetAnimationMuzzle(firer.usAnimSurface, firer.usAniFrame, mx, my)) return;
+
+	// the muzzle on the screen relative to the bullet's start as drawn: the
+	// firer's anchor is drawn at (dXPos, dYPos) less the tile height and his
+	// height adjustment (RenderWorld.cc, merc), a bullet at its cell position
+	// one CELL_Y_SIZE to the left less its height (absolute position, the tile
+	// height ignored)
+	FLOAT sx;
+	FLOAT sy;
+	FloatFromCellToScreenCoordinates(firer.dXPos - start_x + CELL_Y_SIZE, firer.dYPos - start_y, &sx, &sy);
+	INT16 const tile_height = firer.sGridNo != NOWHERE ? gpWorldLevelData[firer.sGridNo].sHeight : 0;
+	sx += mx;
+	sy += my - tile_height - firer.sHeightAdjustment + start_z * MAX_STRUCTURE_HEIGHT / HEIGHT_UNITS;
+
+	MuzzleScreenToWorld(sx, sy, &b->dMuzzleOffsetX, &b->dMuzzleOffsetY, &b->dMuzzleOffsetZ);
+	b->dMuzzleX = start_x + b->dMuzzleOffsetX;
+	b->dMuzzleY = start_y + b->dMuzzleOffsetY;
+	b->dMuzzleZ = start_z + b->dMuzzleOffsetZ;
+	b->ubMuzzlePictures = 0;
+	b->fFromMuzzle = true;
+}
+
+
+void BulletPicturePosition(BULLET const& b, FLOAT* const x, FLOAT* const y, FLOAT* const z)
+{
+	if (b.fFromMuzzle && b.ubMuzzlePictures == 0)
+	{
+		*x = b.dMuzzleX;
+		*y = b.dMuzzleY;
+		*z = b.dMuzzleZ;
+		return;
+	}
+	*x = FIXEDPT_TO_INT32(b.qCurrX);
+	*y = FIXEDPT_TO_INT32(b.qCurrY);
+	*z = FIXEDPT_TO_INT32(b.qCurrZ);
+	if (b.fFromMuzzle && b.ubMuzzlePictures < MUZZLE_FADE_PICTURES)
+	{
+		FLOAT const left = 1.0f - FLOAT(b.ubMuzzlePictures) / MUZZLE_FADE_PICTURES;
+		*x += b.dMuzzleOffsetX * left;
+		*y += b.dMuzzleOffsetY * left;
+		*z += b.dMuzzleOffsetZ * left;
+	}
 }
 
 
@@ -279,21 +349,32 @@ void UpdateBullets(void)
 					}
 					else
 					{
+						// from the muzzle (docs/bullet-muzzle-start-plan.md) or
+						// where the bullet is
+						FLOAT x;
+						FLOAT y;
+						FLOAT z;
+						BulletPicturePosition(*b, &x, &y, &z);
+						if (b->fFromMuzzle && ++b->ubMuzzlePictures >= MUZZLE_FADE_PICTURES)
+						{
+							b->fFromMuzzle = false;
+						}
+
 						pNode = AddStructToTail(b->sGridNo, BULLETTILE1);
 						pNode->ubShadeLevel=DEFAULT_SHADE_LEVEL;
 						pNode->ubNaturalShadeLevel=DEFAULT_SHADE_LEVEL;
 						pNode->uiFlags |= ( LEVELNODE_USEABSOLUTEPOS | LEVELNODE_IGNOREHEIGHT );
-						pNode->sRelativeX = FIXEDPT_TO_INT32(b->qCurrX);
-						pNode->sRelativeY = FIXEDPT_TO_INT32(b->qCurrY);
-						pNode->sRelativeZ = CONVERT_HEIGHTUNITS_TO_PIXELS(FIXEDPT_TO_INT32(b->qCurrZ));
+						pNode->sRelativeX = (INT16)x;
+						pNode->sRelativeY = (INT16)y;
+						pNode->sRelativeZ = CONVERT_HEIGHTUNITS_TO_PIXELS((INT32)z);
 
-						// Display shadow
+						// Display shadow: on the ground under the picture
 						pNode = AddStructToTail(b->sGridNo, BULLETTILE2);
 						pNode->ubShadeLevel=DEFAULT_SHADE_LEVEL;
 						pNode->ubNaturalShadeLevel=DEFAULT_SHADE_LEVEL;
 						pNode->uiFlags |= ( LEVELNODE_USEABSOLUTEPOS | LEVELNODE_IGNOREHEIGHT );
-						pNode->sRelativeX = FIXEDPT_TO_INT32(b->qCurrX);
-						pNode->sRelativeY = FIXEDPT_TO_INT32(b->qCurrY);
+						pNode->sRelativeX = (INT16)x;
+						pNode->sRelativeY = (INT16)y;
 						pNode->sRelativeZ = gpWorldLevelData[b->sGridNo].sHeight;
 					}
 				}
@@ -452,3 +533,44 @@ void DeleteAllBullets(void)
 
 	RecountBullets( );
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// docs/bullet-muzzle-start-plan.md
+TEST(BulletMuzzle, screenToWorld)
+{
+	FLOAT dx, dy, dz;
+	MuzzleScreenToWorld(12, -30, &dx, &dy, &dz);
+	FLOAT sx, sy;
+	FloatFromCellToScreenCoordinates(dx, dy, &sx, &sy);
+	EXPECT_FLOAT_EQ(sx, 12);  // sideways only ...
+	EXPECT_FLOAT_EQ(sy, 0);
+	EXPECT_FLOAT_EQ(dz * MAX_STRUCTURE_HEIGHT / HEIGHT_UNITS, 30); // ... and 30 pixels higher
+}
+
+TEST(BulletMuzzle, pictureFades)
+{
+	BULLET b{};
+	b.qCurrX = INT32_TO_FIXEDPT(100);
+	b.qCurrY = INT32_TO_FIXEDPT(200);
+	b.qCurrZ = INT32_TO_FIXEDPT(175);
+	FLOAT x, y, z;
+	BulletPicturePosition(b, &x, &y, &z);
+	EXPECT_EQ(x, 100); EXPECT_EQ(y, 200); EXPECT_EQ(z, 175);
+
+	b.fFromMuzzle = true;
+	b.dMuzzleX = 50; b.dMuzzleY = 60; b.dMuzzleZ = 70;
+	b.dMuzzleOffsetX = 8; b.dMuzzleOffsetY = -8; b.dMuzzleOffsetZ = 20;
+	BulletPicturePosition(b, &x, &y, &z);   // the first picture: at the muzzle
+	EXPECT_EQ(x, 50); EXPECT_EQ(y, 60); EXPECT_EQ(z, 70);
+	b.ubMuzzlePictures = 1;                  // then half the offset
+	BulletPicturePosition(b, &x, &y, &z);
+	EXPECT_FLOAT_EQ(x, 104); EXPECT_FLOAT_EQ(y, 196); EXPECT_FLOAT_EQ(z, 185);
+	b.ubMuzzlePictures = MUZZLE_FADE_PICTURES; // then where the bullet is
+	BulletPicturePosition(b, &x, &y, &z);
+	EXPECT_EQ(x, 100); EXPECT_EQ(y, 200); EXPECT_EQ(z, 175);
+}
+
+#endif

@@ -3,6 +3,8 @@
 
 #include "JA2Types.h"
 
+#include <string_theory/string>
+
 #include <functional>
 #include <vector>
 
@@ -580,6 +582,25 @@ UINT16 WeaponClassAnimationSurface(UINT16 surface, UINT8 weapon_type);
 UINT16 BaseAnimationSurface(UINT16 surface);
 // The number of weapon class surfaces made by InitWeaponClassAnimationSurfaces().
 UINT16 NumWeaponClassAnimationSurfaces();
+
+// docs/bullet-muzzle-start-plan.md: where the bullet leaves the weapon drawn in
+// a frame, in screen pixels relative to the frame's anchor (as the frame offsets).
+struct MuzzlePoint
+{
+	INT16 x;
+	INT16 y;
+	bool  valid; // false: no weapon in the frame
+};
+// <name>.muzzle.json of an animation file with frames_per_dir frames in each of
+// its directions, frames in all: one point per frame (null: none). A
+// std::runtime_error if the file doesn't fit.
+std::vector<MuzzlePoint> ParseMuzzlePoints(char const* json, UINT32 frames_per_dir, UINT32 frames);
+// <name>.muzzle.json for the animation file <name>.sti
+ST::string MuzzleFileName(char const* animation_file);
+// The muzzle of frame (the frame index in the file, as usAniFrame) of a loaded
+// surface; false if it has none (no muzzle file, a frame without a weapon, or
+// game.json bullet_from_muzzle 0 when the surface was loaded).
+bool GetAnimationMuzzle(UINT16 surface, UINT16 frame, INT16& x, INT16& y);
 
 
 void InitAnimationSystem(void);

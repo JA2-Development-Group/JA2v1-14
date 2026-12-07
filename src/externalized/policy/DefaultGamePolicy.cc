@@ -238,6 +238,15 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		gun_stack_size = static_cast<uint8_t>(n);
 	}
 
+	{
+		unsigned int const n = gp.getOptionalUInt("bullet_from_muzzle", 0);
+		if (n > 1)
+		{
+			throw DataError(ST::format("bullet_from_muzzle must be 0 or 1, not {}", n));
+		}
+		bullet_from_muzzle = n == 1;
+	}
+
 	auto ai = gp["ai"].toObject();
 	ai_better_aiming_choice = ai.getOptionalBool("better_aiming_choice");
 	ai_go_prone_more_often = ai.getOptionalBool("go_prone_more_often");

@@ -65,7 +65,20 @@ struct BULLET
 	// a rocket's explosive, the warhead loaded at the moment of firing
 	// (docs/explosives-plan.md E4, E5); NOTHING for other bullets
 	UINT16  usExplosive;
+	// docs/bullet-muzzle-start-plan.md: the picture starts at the muzzle drawn in
+	// the firer's animation and joins the real position (qCurrX/Y/Z) over
+	// MUZZLE_FADE_PICTURES pictures; the flight itself is not changed. Not saved.
+	bool    fFromMuzzle;
+	UINT8   ubMuzzlePictures;  // pictures drawn so far
+	FLOAT   dMuzzleX;          // the muzzle (cells, height units)
+	FLOAT   dMuzzleY;
+	FLOAT   dMuzzleZ;
+	FLOAT   dMuzzleOffsetX;    // muzzle - start of the flight
+	FLOAT   dMuzzleOffsetY;
+	FLOAT   dMuzzleOffsetZ;
 };
+
+#define MUZZLE_FADE_PICTURES 2
 
 extern UINT32 guiNumBullets;
 
@@ -73,6 +86,17 @@ BULLET* CreateBullet(SOLDIERTYPE* firer, BOOLEAN fFake, UINT16 usFlags);
 void    RemoveBullet(BULLET* b);
 void    StopBullet(BULLET* b);
 void    UpdateBullets(void);
+
+// docs/bullet-muzzle-start-plan.md: a screen offset of the bullet picture
+// (pixels, y down) as a world offset that changes nothing else on the screen:
+// sideways along (+1, -1) cells and up / down in height units.
+void MuzzleScreenToWorld(FLOAT sx, FLOAT sy, FLOAT* dx, FLOAT* dy, FLOAT* dz);
+// With game.json bullet_from_muzzle 1 and a muzzle point for the frame the firer
+// shows: the bullet's picture starts there (a bullet starting its flight at
+// start_x/y/z: cells, height units, as in FireBulletGivenTarget()).
+void SetBulletMuzzle(BULLET* b, SOLDIERTYPE const& firer, FLOAT start_x, FLOAT start_y, FLOAT start_z);
+// Where the bullet is drawn: its position, or on the way from the muzzle.
+void BulletPicturePosition(BULLET const& b, FLOAT* x, FLOAT* y, FLOAT* z);
 
 // A real bullet (not a chance-to-get-through test) is on its way; of this firer
 // only, or of anybody when firer is NULL

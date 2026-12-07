@@ -3,7 +3,8 @@
 Status: plan written 2026-12-07 on `Additional_Animations`, after the user's
 question whether bullets always leave from the same distance from the
 character. Decisions M1-M7 taken by the user as recommended (2026-12-07).
-Stage 1 implemented (2026-12-07).
+Stage 1 implemented (2026-12-07, 60f96e87e). Stage 2 implemented and game-verified by the user (2026-12-07); `game.json`
+`bullet_from_muzzle` set to 1 (M1).
 Requested by the user: a 0 / 1 switch to go back to today's system at once.
 
 ## Goal
@@ -128,6 +129,28 @@ pixel, the file, the whole `s_n_shot` run); README. The SMG file
   to world offset, the fading, a muzzle file with the wrong frame count).
 - Game check by the user with 1 and with 0: SMG standing shot, single and
   burst, all 8 directions, zoom levels; other weapons unchanged.
+
+Done (2026-12-07, game-verified by the user: bullets leave the SMG's muzzle):
+- `game.json` `"bullet_from_muzzle"` (0 / 1, schema 0-1; our value 1 after the
+  game check, M1), `GamePolicy::bullet_from_muzzle`.
+- `Animation_Data.cc`: with the switch on, `LoadAnimationSurface()` reads
+  `<name>.muzzle.json` of the surface's file (`MuzzleFileName()`, any loaded
+  surface, class files included; `ParseMuzzlePoints()`: the frames per
+  direction and the frame count must match, else logged at WARNING and not
+  used; a used file is logged at INFO); `GetAnimationMuzzle(surface, frame)`.
+- `Bullets.cc`: `SetBulletMuzzle()`, called by `FireBulletGivenTarget()` for
+  real bullets (not missiles, knives, flames, spit, tank shells) with the
+  firer's surface and `usAniFrame` (the frame shown when `FIRE` runs): the
+  muzzle relative to where the bullet's start is drawn (the merc's anchor:
+  `dXPos/dYPos` less tile height and `sHeightAdjustment`; the bullet: its cell
+  position one `CELL_Y_SIZE` left less its height, `RenderWorld.cc`) becomes a
+  world offset (`MuzzleScreenToWorld()`: sideways along (+1, -1) cells, up /
+  down in height units, the screen depth unchanged). `BulletPicturePosition()`:
+  the first picture at the muzzle, the second with half the offset, then the
+  real position (`MUZZLE_FADE_PICTURES` 2, one picture per tile); the shadow
+  under it. `BULLET`: the new fields, not saved (a loaded bullet is drawn as
+  before).
+- Unit tests `BulletMuzzle.screenToWorld`, `.pictureFades`, `.muzzleFile`.
 
 ### Stage 3 — docs and more files
 

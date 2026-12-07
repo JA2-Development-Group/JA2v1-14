@@ -3502,6 +3502,9 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 		pBullet->qCurrY = FloatToFixed( dStartY ) + pBullet->qIncrY;
 		pBullet->qCurrZ = FloatToFixed( dStartZ ) + pBullet->qIncrZ;
 
+		// the picture from the muzzle (docs/bullet-muzzle-start-plan.md)
+		if (!fFake) SetBulletMuzzle(pBullet, *pFirer, dStartX, dStartY, dStartZ);
+
 		// NB we can only apply correction for leftovers if the bullet is going to hit
 		// because otherwise the increments are not right for the calculations!
 		if (pBullet->sHitBy > 0)
