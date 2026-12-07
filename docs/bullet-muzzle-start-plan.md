@@ -3,6 +3,7 @@
 Status: plan written 2026-12-07 on `Additional_Animations`, after the user's
 question whether bullets always leave from the same distance from the
 character. Decisions M1-M7 taken by the user as recommended (2026-12-07).
+Stage 1 implemented (2026-12-07).
 Requested by the user: a 0 / 1 switch to go back to today's system at once.
 
 ## Goal
@@ -110,6 +111,14 @@ stay exactly as today. One switch in `game.json` turns it off (0 = today).
 - Weapon JSON `"muzzle"`, `<name>.muzzle.json` written by
   `make_class_file.py`, marked in the previews; Python tests; README.
 - The SMG file `s_n_shot_smg` again with its muzzle file.
+
+Done (2026-12-07, not committed): the weapon JSON's optional `"muzzle"` (else
+the middle of the rightmost opaque column of the picture);
+`make_class_file.py` writes `<name>.muzzle.json` (`write_muzzle_file`, one
+line per row, `null` without a weapon) and marks the muzzle in the direction
+previews (yellow square); Python unit tests (the point is the weapon's far
+pixel, the file, the whole `s_n_shot` run); README. The SMG file
+`s_n_shot_smg` made again (`--level-dir 2=1`) with its muzzle file.
 
 ### Stage 2 — the game draws bullets from the muzzle
 

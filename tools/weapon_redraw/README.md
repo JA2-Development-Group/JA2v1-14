@@ -30,7 +30,8 @@ writes, for the SMG class of `assets/externalized/weapon-class-animations.json`
 | `out/anims/s_merc/s_n_shot_smg.png` | full colour sheet, one row per direction |
 | `out/anims/s_merc/s_n_shot_smg.mask.png` | colour mask: the character's replaceable indices (hair, skin, vest, pants), 0 elsewhere |
 | `out/anims/s_merc/s_n_shot_smg.png.json` | the frames (position, size, offsets) and `"animation": { "framesPerDirection": N }` |
-| `out/preview/s_n_shot_smg.dirs.png` | one frame of every direction: the original (the old weapon taken outlined in magenta) and the new one |
+| `out/anims/s_merc/s_n_shot_smg.muzzle.json` | the muzzle pixel of every frame, relative to the frame's anchor (below) |
+| `out/preview/s_n_shot_smg.dirs.png` | one frame of every direction: the original (the old weapon taken outlined in magenta) and the new one (its muzzle in a yellow square) |
 | `out/preview/s_n_shot_smg.anim.gif` | every frame, the 8 directions: originals above, new ones below |
 
 The game uses the PNG instead of `s_n_shot_smg.sti` (also when no STI exists,
@@ -66,6 +67,7 @@ transparent background, and a JSON next to it:
 {
   "picture": "smg_example.png",
   "grip": [3, 4],
+  "muzzle": [15, 3],
   "scale": 1.0,
   "directions": { "3": { "picture": "smg_example_3.png", "grip": [3, 4] } }
 }
@@ -75,6 +77,7 @@ transparent background, and a JSON next to it:
 |---|---|
 | `picture` | the side view, used in every direction without its own picture |
 | `grip` | the pixel `[x, y]` the hand holds; the weapon's axis is the picture row through it |
+| `muzzle` | the pixel `[x, y]` the bullet leaves from (optional: the middle of the rightmost opaque column) |
 | `scale` | screen pixels per picture pixel (optional, 1) |
 | `directions` | optional own pictures for directions 0-7 (each with `picture`, `grip`, `scale`) |
 
@@ -143,6 +146,28 @@ the tool.
    weapon has the picture's colours.
 
 A frame where no weapon is found is copied unchanged (a warning names it).
+
+### The muzzle file
+
+For [docs/bullet-muzzle-start-plan.md](../../docs/bullet-muzzle-start-plan.md)
+(bullets drawn from the muzzle, switch `"bullet_from_muzzle"` in `game.json`)
+the tool also writes `<name>.muzzle.json` next to the graphic:
+
+```json
+{
+  "framesPerDirection": 21,
+  "muzzle": [
+    [-4, -30], [-5, -30], ...,
+    [16, -18], [20, -22], ...
+  ]
+}
+```
+
+One `[x, y]` per frame in the file's order (one line per row / direction), in
+screen pixels relative to the frame's anchor, like the frame offsets of the
+`png.json` (the anchor is the character's position on the ground); `null` for a
+frame where no weapon was found. The point is the weapon picture's muzzle
+placed like the picture (grip at the hand, levelled, foreshortened).
 
 ### Tests
 

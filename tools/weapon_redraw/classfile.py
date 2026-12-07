@@ -67,12 +67,21 @@ class WeaponView:
     """One picture of the weapon: RGBA rows, the grip point (hand) and the
     scale (screen pixels per picture pixel)."""
 
-    def __init__(self, img, grip_xy, scale=1.0):
+    def __init__(self, img, grip_xy, scale=1.0, muzzle_xy=None):
         img = img.convert('RGBA')
         self.w, self.h = img.size
         self.px = [[img.getpixel((x, y)) for x in range(self.w)] for y in range(self.h)]
         self.gx, self.gy = grip_xy
         self.scale = scale
+        self.mx, self.my = muzzle_xy if muzzle_xy else self.default_muzzle()
+
+    def default_muzzle(self):
+        """The middle of the rightmost opaque column (the muzzle points right)."""
+        for x in range(self.w - 1, -1, -1):
+            ys = [y for y in range(self.h) if self.px[y][x][3] >= ALPHA_OPAQUE]
+            if ys:
+                return x + 0.5, sum(ys) / len(ys) + 0.5
+        return self.gx, self.gy
 
     def sample(self, x, y):
         """The colour at picture point (x, y), None if outside or transparent."""
@@ -87,12 +96,13 @@ class WeaponView:
 class Weapon:
     """A weapon definition: <name>.json next to its pictures.
 
-        { "picture": "smg.png", "grip": [4, 5], "scale": 1.0,
+        { "picture": "smg.png", "grip": [4, 5], "muzzle": [15, 3], "scale": 1.0,
           "directions": { "3": { "picture": "smg_3.png", "grip": [3, 5] } } }
 
     "picture" is the side view used in every direction without its own entry
     in "directions"; "grip" the picture pixel held by the hand, the weapon's
-    axis is the picture row through it."""
+    axis is the picture row through it; "muzzle" the pixel the bullet leaves
+    from (optional: the middle of the rightmost opaque column)."""
 
     def __init__(self, path):
         with open(path, encoding='utf-8') as fh:
@@ -105,10 +115,15 @@ class Weapon:
             g = e['grip']
             if len(g) != 2:
                 raise WeaponError(f'{path}: {where}: "grip" is [x, y]')
+            mz = e.get('muzzle')
+            if mz is not None and len(mz) != 2:
+                raise WeaponError(f'{path}: {where}: "muzzle" is [x, y]')
             img = Image.open(os.path.join(base, e['picture']))
-            v = WeaponView(img, (g[0] + 0.5, g[1] + 0.5), float(e.get('scale', d.get('scale', 1.0))))
-            if not (0 <= g[0] < v.w and 0 <= g[1] < v.h):
-                raise WeaponError(f'{path}: {where}: the grip {g} is outside the picture {v.w}x{v.h}')
+            v = WeaponView(img, (g[0] + 0.5, g[1] + 0.5), float(e.get('scale', d.get('scale', 1.0))),
+                           (mz[0] + 0.5, mz[1] + 0.5) if mz is not None else None)
+            for name, p in (('grip', g), ('muzzle', mz)):
+                if p is not None and not (0 <= p[0] < v.w and 0 <= p[1] < v.h):
+                    raise WeaponError(f'{path}: {where}: the {name} {p} is outside the picture {v.w}x{v.h}')
             return v
 
         self.default = view(d, 'the weapon')
@@ -209,6 +224,13 @@ class ClassFrame:
         self.colours = colours       # (x, y) -> (r, g, b) of the new weapon
         self.found = found           # False: no weapon in the original frame, copied
         self.old_weapon = set()      # the old weapon's pixels in the original frame
+        self.muzzle = None           # (x, y) of the new weapon's muzzle in the frame, None: no weapon
+
+    def muzzle_from_anchor(self):
+        """The muzzle pixel relative to the frame's anchor (as the offsets), None if none."""
+        if self.muzzle is None:
+            return None
+        return [math.floor(self.muzzle[0]) + self.ox, math.floor(self.muzzle[1]) + self.oy]
 
 
 def median_lengths(anim, placements):
@@ -399,7 +421,10 @@ def redraw_frame(f, mask, place, view, k, behind):
         if behind and cur > 0 and (x, y) not in old and p != 'shadow':
             continue                  # behind the body: only where nothing else is
         colours[(x, y)] = c
-    return ClassFrame(f.ox - left, f.oy - top, w, h, rows, colours, True)
+    cf = ClassFrame(f.ox - left, f.oy - top, w, h, rows, colours, True)
+    mx, my = place.to_screen(view, k, view.mx, view.my)
+    cf.muzzle = (mx + left, my + top)
+    return cf
 
 
 def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY):
@@ -478,6 +503,32 @@ def write_class_file(path, frames, palette, per_direction, max_width=1024):
     sti.write_sheet_metadata(json_path, [{'x': fx, 'y': fy, 'w': f.w, 'h': f.h, 'offsetX': f.ox, 'offsetY': f.oy}
                                          for f, (fx, fy) in zip(frames, places)], 0, per_direction)
     return mask_path, json_path
+
+
+def muzzle_path(path):
+    """<name>.muzzle.json for the graphic <name>.png / <name>.sti
+    (docs/bullet-muzzle-start-plan.md)."""
+    path = str(path)
+    stem = path[:-4] if path.lower().endswith(('.png', '.sti')) else path
+    return stem + '.muzzle.json'
+
+
+def write_muzzle_file(path, frames, per_direction):
+    """<name>.muzzle.json for the graphic path: the muzzle pixel of every
+    frame relative to the frame's anchor, null for a frame without a weapon;
+    returns its path."""
+    out = muzzle_path(path)
+    points = [f.muzzle_from_anchor() for f in frames]
+    with open(out, 'w', encoding='utf-8') as fh:
+        fh.write('{\n')
+        fh.write(f'  "framesPerDirection": {int(per_direction)},\n')
+        fh.write('  "muzzle": [\n')
+        rows = []
+        for d in range(0, len(points), per_direction):
+            rows.append('    ' + ', '.join(json.dumps(p) for p in points[d:d + per_direction]))
+        fh.write(',\n'.join(rows))
+        fh.write('\n  ]\n}\n')
+    return out
 
 
 def class_file_name(classes_json, class_name, base):

@@ -167,6 +167,21 @@ class Redraw(unittest.TestCase):
         classfile.level_weapons(anim, places, 0.0, 0.0)
         self.assertEqual((places[0].ux, places[0].uy), before)
 
+    def test_muzzle_point(self):
+        """The muzzle (default: the rightmost column's middle) is a pixel of
+        the new weapon, at its far end from the body."""
+        anim = animation([soldier_frame() for _ in range(8)])
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)))
+        f = frames[0]
+        mx, my = math.floor(f.muzzle[0]), math.floor(f.muzzle[1])
+        self.assertIn((mx, my), f.colours)
+        self.assertEqual(mx, max(x for x, _ in f.colours))
+        self.assertEqual(f.muzzle_from_anchor(), [mx + f.ox, my + f.oy])
+        w = classfile.Weapon(weapon_file(self.tmp, extra={'muzzle': [3, 0]}))
+        self.assertEqual((w.default.mx, w.default.my), (3.5, 0.5))
+        with self.assertRaises(classfile.WeaponError):
+            classfile.Weapon(weapon_file(self.tmp, extra={'muzzle': [8, 0]}))
+
     def test_weapon_at_hand_preferred(self):
         f = soldier_frame()
         for y in range(5, 9):          # a bigger grey patch on the vest, away from the hand
@@ -207,6 +222,20 @@ class Output(unittest.TestCase):
         self.assertEqual(mask.getpixel((x0 + gx, y0 + gy)), 0)
         self.assertEqual(sheet.getpixel((x0, y0))[3], 0)
 
+    def test_muzzle_file(self):
+        tmp = tempfile.mkdtemp()
+        anim = animation([soldier_frame(gun=(i != 3)) for i in range(16)], per_direction=2)
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(tmp)))
+        path = classfile.write_muzzle_file(os.path.join(tmp, 'x_smg.png'), frames, 2)
+        self.assertEqual(path, os.path.join(tmp, 'x_smg.muzzle.json'))
+        self.assertEqual(classfile.muzzle_path('a/b.sti'), 'a/b.muzzle.json')
+        with open(path) as fh:
+            d = json.load(fh)
+        self.assertEqual(d['framesPerDirection'], 2)
+        self.assertEqual(len(d['muzzle']), 16)
+        self.assertIsNone(d['muzzle'][3])
+        self.assertEqual(d['muzzle'][0], frames[0].muzzle_from_anchor())
+
     def test_class_file_name(self):
         name = classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'anims/s_merc/s_n_shot.sti')
         self.assertEqual(name, 'anims/s_merc/s_n_shot_smg.png')
@@ -245,6 +274,8 @@ class GameData(unittest.TestCase):
         self.assertEqual(meta['animation'], {'framesPerDirection': 21})
         self.assertEqual(len(meta['frames']), 168)
         self.assertTrue(os.path.isfile(os.path.join(tmp, 'preview', 's_n_shot_smg.anim.gif')))
+        with open(os.path.join(tmp, 'anims', 's_merc', 's_n_shot_smg.muzzle.json')) as fh:
+            self.assertEqual(len(json.load(fh)['muzzle']), 168)
 
 
 if __name__ == '__main__':

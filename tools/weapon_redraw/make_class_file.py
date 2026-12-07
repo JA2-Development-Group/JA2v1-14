@@ -16,7 +16,7 @@ sys.path.insert(0, HERE)
 from PIL import Image, ImageDraw  # noqa: E402
 
 from classfile import (LEVEL, STEADY, Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
-                       redraw, write_class_file)
+                       redraw, write_class_file, write_muzzle_file)
 from weapon import SHADOW, read_palreps, slf_file  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -73,6 +73,10 @@ def pair(orig, new, pal, zoom, mask=None):
             X, Y = (x + orig.ox - left) * zoom, (y + orig.oy - top) * zoom
             dr.rectangle([X, Y, X + zoom - 1, Y + zoom - 1], outline=(255, 0, 255))
     b = render(new.px, new.w, new.h, pal, zoom, new.colours, (new.ox - left, new.oy - top), size)
+    m = getattr(new, 'muzzle_from_anchor', lambda: None)()
+    if m:   # the muzzle pixel: a yellow square
+        X, Y = (m[0] - left) * zoom, (m[1] - top) * zoom
+        ImageDraw.Draw(b).rectangle([X - 1, Y - 1, X + zoom, Y + zoom], outline=(255, 230, 0))
     return a, b
 
 
@@ -167,10 +171,11 @@ def main(argv=None):
         ap.error('--level, --level-dir and --steady are 0-1')
     frames, warnings = redraw(anim, weapon, behind, level, args.steady)
     mask_path, json_path = write_class_file(path, frames, anim.palette, anim.per_direction)
+    muzzle = write_muzzle_file(path, frames, anim.per_direction)
     for w in warnings:
         print('warning:', w)
     print(f'{len(frames)} frames ({anim.per_direction} per direction) written:')
-    for p in (path, mask_path, json_path):
+    for p in (path, mask_path, json_path, muzzle):
         print('  ' + os.path.abspath(p))
 
     pal = outfit_palette(anim.palette, args.data)
