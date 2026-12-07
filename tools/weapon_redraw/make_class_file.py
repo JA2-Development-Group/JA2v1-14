@@ -178,6 +178,10 @@ def main(argv=None):
                     help='a frame without a weapon in the hand between frames with one (3 frames at most) gets one placed between theirs')
     ap.add_argument('--black-weapon', action='store_true',
                     help='a weapon drawn in the black outline index only (no greys) is found too (s_r_swat)')
+    ap.add_argument('--hidden-weapon', default='', metavar='ROWS',
+                    help='rows (directions 0-7 of the file) where a long gun is mostly hidden by the head, e.g. 7 '
+                         '(s_r_swat, the back turned): a frame with only its tip, or none, gets one placed from the '
+                         'frames around it, moving with the head; greys far from the hand of those frames are left alone')
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
@@ -245,12 +249,18 @@ def main(argv=None):
         except (WeaponError, OSError) as e:
             print('error:', e, file=sys.stderr)
             return 1
+    try:
+        hidden = frame_set(args.hidden_weapon)
+        if any(r > 7 for r in hidden):
+            raise ValueError(args.hidden_weapon)
+    except ValueError:
+        ap.error(f'--hidden-weapon {args.hidden_weapon}: give rows 0-7 like 7 or 0,7')
     if args.pair_frames and not (args.two or args.keep_weapon):
         ap.error('--pair-frames needs --two or --keep-weapon')
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
                                   args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash, length, other,
-                                  args.hair_holds, args.fill_gaps, args.black_weapon)
+                                  args.hair_holds, args.fill_gaps, args.black_weapon, hidden)
     except WeaponError as e:
         print('error:', e, file=sys.stderr)
         return 1

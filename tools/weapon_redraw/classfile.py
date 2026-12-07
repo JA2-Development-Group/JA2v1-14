@@ -56,6 +56,8 @@ PAIR_FRAMES = 2                   # pair_frames(): frames added per direction
 AGAINST_SHOT = 0.3                # same_muzzle_side(): weapons pointing this clearly against the shot are turned
 FILL_GAP = 3                      # fill_gaps(): a frame without a weapon this many frames from ones with it
 SPECK = 6                         # fill_gaps(): a detached grey/outline speck of at most this many pixels is erased
+HIDDEN_SHARE = 0.6                # hidden_weapons(): a weapon under this share of its direction's median length shows only its tip
+HIDDEN_JUMP = 6                   # hidden_weapons(): a hand point this far from the frames around it took other greys
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -683,19 +685,81 @@ def fill_gaps(anim, masks, placements, bare=()):
         after = [j for j in range(i + 1, min((d + 1) * per, i + FILL_GAP + 1)) if found[j]]
         if not before or not after:
             continue
-        a, b = before[0], after[0]
-        t = (i - a) / (b - a)
-        pa, pb, f = placements[a], placements[b], anim.frames[i]
-        fa, fb = anim.frames[a], anim.frames[b]
-        q = copy.copy(pa)
-        ax, ay = pa.gx + fa.ox, pa.gy + fa.oy
-        bx, by = pb.gx + fb.ox, pb.gy + fb.oy
-        q.gx, q.gy = ax + (bx - ax) * t - f.ox, ay + (by - ay) * t - f.oy
-        ux, uy = pa.ux * (1 - t) + pb.ux * t, pa.uy * (1 - t) + pb.uy * t
-        n = math.hypot(ux, uy)
-        q.point_to(*((ux / n, uy / n) if n > 1e-6 else (pa.ux, pa.uy)))
-        q.length = pa.length + (pb.length - pa.length) * t
-        placements[i] = q
+        placements[i] = between(anim, placements, i, before[0], after[0])
+
+
+def head_point(f):
+    """The middle of the hair in the frame's anchor, None if no hair."""
+    hair = [(x, y) for y in range(f.h) for x in range(f.w) if part(f.px[y][x]) == 'hair']
+    if not hair:
+        return None
+    return (sum(x for x, _ in hair) / len(hair) + 0.5 + f.ox, sum(y for _, y in hair) / len(hair) + 0.5 + f.oy)
+
+
+def between(anim, placements, i, a, b, head=False):
+    """A placement for frame i between those of frames a < i < b of its
+    direction: the hand point, the direction and the length in between (the
+    hand point in the frames' common anchor; head: relative to the head, so
+    the weapon moves with it)."""
+    t = (i - a) / (b - a)
+    pa, pb, f = placements[a], placements[b], anim.frames[i]
+    fa, fb = anim.frames[a], anim.frames[b]
+    q = copy.copy(pa)
+    ax, ay = pa.gx + fa.ox, pa.gy + fa.oy
+    bx, by = pb.gx + fb.ox, pb.gy + fb.oy
+    hs = [head_point(g) for g in (fa, fb, f)] if head else [None]
+    if all(hs):
+        (hax, hay), (hbx, hby), (hx, hy) = hs
+        ax, ay, bx, by = ax - hax + hx, ay - hay + hy, bx - hbx + hx, by - hby + hy
+    q.gx, q.gy = ax + (bx - ax) * t - f.ox, ay + (by - ay) * t - f.oy
+    ux, uy = pa.ux * (1 - t) + pb.ux * t, pa.uy * (1 - t) + pb.uy * t
+    n = math.hypot(ux, uy)
+    q.point_to(*((ux / n, uy / n) if n > 1e-6 else (pa.ux, pa.uy)))
+    q.length = pa.length + (pb.length - pa.length) * t
+    return q
+
+
+def hidden_weapons(anim, masks, placements, bare=(), rows=()):
+    """A long gun mostly hidden by the head (the back turned, the gun at the
+    eyes in front of the body, s_r_swat row 7): within each of the given rows
+    (directions 0-7 of the file) a frame whose
+    hand point lies over HIDDEN_JUMP from those of the frames with a weapon
+    just before and after it (which lie within HIDDEN_JUMP of each other)
+    took other greys (the vest): they are kept, no weapon there. Then every
+    frame without a whole weapon (none, or one under HIDDEN_SHARE of the
+    direction's median length: only its tip shows) between two frames with
+    one gets a weapon placed between theirs, moving with the head (between()).
+    The tip it had is still erased."""
+    per = anim.per_direction
+    med = median_lengths(anim, placements)
+
+    def at(i):
+        p, f = placements[i], anim.frames[i]
+        return p.gx + f.ox, p.gy + f.oy
+
+    for d in range(len(anim.frames) // per):
+        if d % 8 not in rows:
+            continue
+        idx = [i for i in range(d * per, (d + 1) * per) if placements[i] and i % per not in bare]
+        jumps = []
+        for n, i in enumerate(idx[1:-1], 1):
+            a, b = at(idx[n - 1]), at(idx[n + 1])
+            g = at(i)
+            if (math.dist(g, a) > HIDDEN_JUMP and math.dist(g, b) > HIDDEN_JUMP
+                    and math.dist(a, b) <= HIDDEN_JUMP):
+                jumps.append(i)
+        for i in jumps:
+            masks[i], placements[i] = set(), None
+    whole = [p is not None and bool(m) and touches_skin(f, m) and p.length >= HIDDEN_SHARE * med[anim.direction(i)]
+             for i, (f, m, p) in enumerate(zip(anim.frames, masks, placements))]
+    for i in range(len(anim.frames)):
+        d = anim.direction(i)
+        if whole[i] or i % per in bare or d % 8 not in rows:
+            continue
+        before = [j for j in range(i - 1, d * per - 1, -1) if whole[j]]
+        after = [j for j in range(i + 1, (d + 1) * per) if whole[j]]
+        if before and after:
+            placements[i] = between(anim, placements, i, before[0], after[0], head=True)
 
 
 def specks(f, removed=frozenset()):
@@ -723,11 +787,13 @@ def specks(f, removed=frozenset()):
     return out
 
 
-def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=(), hair=False):
+def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=(), hair=False, hidden=()):
     """The old weapon of every frame and its placement, through the frames:
     returns (masks, placements). hair: a weapon touching the hair but no skin
     is raised by the head (held up behind it): marked `raised`, it keeps its
-    own direction (not smoothed, not levelled) and is drawn behind the body."""
+    own direction (not smoothed, not levelled) and is drawn behind the body.
+    hidden: rows (directions 0-7 of the file) where a weapon mostly hidden by
+    the head is placed from the frames around it (hidden_weapons())."""
     masks = [c[0] if c else set() for c in candidates]
     placements = [Placement(f, c[0]) if c else None for f, c in zip(anim.frames, candidates)]
     follow_the_hand(anim, candidates, masks, placements)
@@ -738,6 +804,9 @@ def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bar
                 p.raised = True
     if fill:
         fill_gaps(anim, masks, placements, bare)
+    if hidden:
+        hidden_weapons(anim, masks, placements, bare, hidden)
+    if fill:
         for i, f in enumerate(anim.frames):
             if i % anim.per_direction in bare or placements[i] is None:
                 continue
@@ -750,7 +819,7 @@ def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bar
 
 def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=False, scale=None,
            pair=False, keep=False, to_shot=False, move_flash=False, length=None, other=None,
-           hair=False, fill=False, black=False):
+           hair=False, fill=False, black=False, hidden=()):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings). bare: frames within each direction (0-based) that show no
     weapon (the greys there are the body's): copied as they are. two: a
@@ -772,7 +841,9 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     hair: a grey group touching the hair counts as held (a long gun raised by
     the head); fill: a frame without a weapon between frames with one gets
     one placed between theirs (fill_gaps()); black: a weapon drawn in black
-    only (black_weapons()) is found too."""
+    only (black_weapons()) is found too; hidden: rows (directions 0-7 of the
+    file) where a weapon mostly hidden by the head is placed from the frames
+    around it (hidden_weapons())."""
     if keep:
         two = True
     if scale is None:
@@ -787,9 +858,9 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     candidates = held_weapons(anim, candidates)
     if two:
         pairs = [split_two(anim, i, c) for i, c in enumerate(candidates)]
-        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare, hair) for t in (0, 1)]
+        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare, hair, hidden) for t in (0, 1)]
     else:
-        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare, hair)]
+        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare, hair, hidden)]
     ks = [foreshortening(anim, pl) for _, pl in tracks]
     for k in ks:
         for d in k:

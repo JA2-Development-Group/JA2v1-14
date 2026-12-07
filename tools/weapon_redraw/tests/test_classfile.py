@@ -332,6 +332,48 @@ class Redraw(unittest.TestCase):
         lys = [y for _, y in level.colours]
         self.assertLess(max(lys) - min(lys), max(ys) - min(ys), 'the held gun is levelled')
 
+    def test_hidden_weapon(self):
+        """A gun hidden by the head in some frames (only its tip, none, or
+        greys far from the hand taken instead): with hidden rows every frame
+        between two whole guns gets one at the hand, the far greys stay."""
+        HAIR = 246
+
+        def head(f):
+            for x in range(3, 9):
+                f.px[1][x] = f.px[2][x] = HAIR
+            return f
+
+        def tip(f):
+            for x in range(15, 19):
+                f.px[10][x] = f.px[11][x] = 0
+            return f
+
+        def far_greys(f):
+            f = tip(f)
+            for x in range(13, 15):
+                f.px[10][x] = f.px[11][x] = 0
+            f.px[3][25] = SKIN
+            for y in range(2, 5):
+                for x in range(22, 25):
+                    f.px[y][x] = GREY
+            return f
+
+        def cycle():
+            return [head(soldier_frame()), head(tip(soldier_frame())), head(far_greys(soldier_frame())),
+                    head(soldier_frame(gun=False)), head(soldier_frame())]
+        anim = animation([f for _ in range(8) for f in cycle()], 5)
+        w = classfile.Weapon(weapon_file(self.tmp))
+        out, warnings = classfile.redraw(anim, w)
+        self.assertEqual(len(warnings), 8, 'without hidden: the frame with no gun has none')
+        self.assertFalse(out[2].px[3][23], 'without hidden: the far greys are taken for the gun')
+        out, warnings = classfile.redraw(anim, w, hidden={0})
+        self.assertEqual(len(warnings), 7, 'hidden only in row 0')
+        self.assertEqual(out[2].px[3][23], GREY, 'the far greys stay')
+        for k in range(1, 4):
+            xs = [x for x, _ in out[k].colours]
+            self.assertTrue(xs, f'frame {k} has a gun')
+            self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[0].colours)), 1, f'frame {k}: the gun at the hand')
+
     def test_move_flash(self):
         def flashing(f):
             for x in (20, 21):

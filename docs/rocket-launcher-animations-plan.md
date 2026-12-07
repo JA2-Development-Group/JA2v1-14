@@ -45,16 +45,19 @@ they are.
 | `s_r_walk` | walking | |
 | `s_r_run` | running | |
 | `s_r_c` | crouching | `--hair-holds --fill-gaps` |
-| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon` |
+| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon --hidden-weapon 7` |
 | `s_r_prn` | going prone, crawling | `--hair-holds --fill-gaps` |
 | `sw_r_std` | standing in water | |
 | `sw_r_walk` | walking in water | |
 
 `--level 0 --steady 0`: these are no aiming files, the launcher keeps the
-rifle's angle. Known faults: in `s_r_swat` direction 7 (the back turned,
-the rifle in front of the body) 3 frames show no launcher and 2 show it
-above the head, a flicker; the prone shot frames of `s_r_prn` (19-28) are
-never used with a launcher.
+rifle's angle. `--hidden-weapon 7` (added 2026-12-07): in `s_r_swat`
+direction 7 (the back turned, the rifle at the eyes in front of the body,
+mostly hidden by the head) 3 frames showed no launcher, 3 took greys of the
+vest for it and the frames with only the rifle's tip put it above the head,
+a flicker; now those frames get the launcher placed between the frames with
+a whole rifle, moving with the head. The prone shot frames of `s_r_prn`
+(19-28) are never used with a launcher.
 
 ## Design
 
