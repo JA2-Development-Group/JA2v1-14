@@ -1,8 +1,9 @@
 # Rocket launchers in the hands: class animations
 
-Status: plan written 2026-12-07 on `Additional_Animations` (Remote Control:
-tool work and previews only, no game code yet). Decisions D1-D5 taken
-by the user 2026-12-07: all A.
+Status: COMPLETE 2026-12-07 on `Additional_Animations`: plan and tool work
+on Remote Control, the game part (stage 2) on the PC, game-verified by the
+user (stage 3), commit 28b030519. Decisions D1-D5 taken by the user
+2026-12-07: all A.
 
 ## Goal
 
@@ -89,12 +90,12 @@ The prone shot frames of `s_r_prn`
 
 ## Stages
 
-### Stage 1 - tool (done 2026-12-07, not committed)
+### Stage 1 - tool (done 2026-12-07)
 
 `weapons/law_example.png`, `--black-weapon` (black_weapons() in
 `classfile.py`), unit test, README; previews of the 8 files.
 
-### Stage 2 - game (on the PC)
+### Stage 2 - game (done 2026-12-07)
 
 `GUN_LAW` in the class model and its unit tests; `HandWeaponType()` and
 `DetermineSoldierAnimationSurface()` (rifle surface + class file, else
@@ -102,7 +103,15 @@ empty hands); the `LAW` class entries; the files copied to the game data
 (compare first, ask before overwriting); unit tests for the surface choice
 (a launcher with and without a class file, the shot unchanged).
 
-### Stage 3 - game check by the user
+Done: `GUN_LAW` in `WeaponModels.h` (not a `ubWeaponType`), the type name
+`LAW` in `WeaponClassAnimationModel` and in the schema of
+`weapon-class-animations.json`; `DetermineSoldierAnimationSurface()` keeps
+the two-handed gun file of the state (`usRifleSurface`: in water the rifle
+water file, injured the rifle injured file) and gives a rocket launcher its
+LAW class file, else the empty hands; unit test
+`WeaponClassAnimations.rocketLauncher`.
+
+### Stage 3 - game check by the user (done 2026-12-07)
 
 Each launcher standing, walking, running, crouching, sneaking, going prone,
 crawling, in water, all 8 directions; the shot standing and crouched
