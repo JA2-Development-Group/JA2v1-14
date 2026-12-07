@@ -1,7 +1,11 @@
 # Player's tank: firing the cannon — plan
 
-Status: **plan, not implemented, all decisions taken** (written 2026-11-03 on Remote
-Control, branch `Tanks`). Scope: profile 232 (`PROF_TANK`) fires its cannon while
+Status: **COMPLETE** (marked by the user 2026-12-07): stages 1-5 implemented and
+game-verified on branch `Tanks` (2026-11-03 to 2026-11-05), merged into `ja2master`
+50ae80da9; later changes: turning the turret costs 1 AP (2026-11-05), firing needs the
+whole crew and the Gunner's seat aims (bd570339f), every weapon of type CANNON counts as a
+tank cannon (Explosives stage 6, ad9464781). Balance values (stage 6) are tuned in play.
+Written 2026-11-03 on Remote Control, branch `Tanks`, all decisions taken. Scope: profile 232 (`PROF_TANK`) fires its cannon while
 standing, in turn-based combat and in real time.
 
 Related: `docs/tank-rotating-hull-plan.md` (D7 sends firing here),
@@ -180,6 +184,8 @@ cursor without a click could not give. Out of shells: the driver's quote, no new
 G5 is in `AddSoldierToVehicle` and `RemoveSoldierFromVehicle`.
 
 ### Stage 5: the shot in play
+
+Done: the player's tank fires its cannon in play (game-verified by the user).
 
 Fire through `HandleItem` as for any gun. Test: all directions; turn, AP, aiming clicks;
 hit, miss, wall, roof; a shot at a neutral or friend; interrupted by an enemy; tank
