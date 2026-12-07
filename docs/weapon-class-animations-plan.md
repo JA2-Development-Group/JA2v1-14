@@ -269,5 +269,11 @@ in some frames only its tip shows).
 Done 2026-12-07: walking in water (`sw_r_walk`) for the same four classes,
 options as for walking.
 
+Done 2026-12-07: standing in water at rest (`sw_r_std`) for the same four
+classes. New tool option `--one-angle ROWS` (`one_angle()`): in rows 0, 3
+and 4 the long gun is mostly hidden and its axis came out different in
+each frame of the breathing; every frame there takes the row's median
+direction.
+
 Each stage: build + unit tests, then game verification by the user before
 commit.

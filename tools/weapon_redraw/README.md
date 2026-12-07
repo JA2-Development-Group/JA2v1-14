@@ -60,6 +60,7 @@ plan); the tool keeps the frames of the base file.
 | `--fill-gaps` | | a frame with no weapon in the hand (hidden by the body, or raised by the head) between frames with one (at most 3 away in its direction) gets a weapon placed between theirs; its old gun and small detached specks of it are erased |
 | `--black-weapon` | | a weapon drawn mostly in the black outline index (203, under a quarter greys) and held in the hand is found too (`s_r_swat`: the rifle at the eyes) |
 | `--hidden-weapon` | ROWS | rows 0-7 where a long gun is mostly hidden by the head (`s_r_swat` rows 1 and 7; row 7: the back turned, the rifle at the eyes in front): a frame whose hand point lies over 6 px from those of the frames with a weapon just before and after it (which agree) took other greys, left alone (also a run of up to 3 such frames: `s_r_walk` row 0, the belt taken while the rifle stands behind the head); then every frame with only the tip (under 0.6 of the row's median length) or no weapon, between two frames with a whole one, gets one placed between theirs, moving with the head (the middle of the hair); a row is a loop, the frames around one are looked for across its end too (`s_r_swat` row 1: the rifle raised upright behind the head from the last frames to the first) |
+| `--one-angle` | ROWS | rows 0-7 where every frame takes the median direction of the row's weapons (`sw_r_std` rows 0, 3, 4: a breathing animation barely moves, but the long gun mostly hidden by the body gives another axis in each frame) |
 | `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
 | `--muzzle-to-shot` | | a row whose weapons point clearly against its shot (mean cosine below -0.3) is turned round: long guns held across the body (the rifle files) |
 | `--move-flash` | | a muzzle flash drawn in a frame (the yellow ramp, palette 1-10) moves from the old muzzle to the new one |
@@ -210,6 +211,7 @@ The SHOTGUN class, from the rifle files, all with
 | `s_r_swat` | sneaking (walking crouched) | `--level 0 --steady 1 --hair-holds --fill-gaps --black-weapon --hidden-weapon 1,7`, no `--muzzle-to-shot --move-flash` |
 | `s_r_run` | running | `--level 0 --steady 1 --hair-holds --fill-gaps --hidden-weapon 1`, no `--muzzle-to-shot --move-flash` |
 | `sw_r_walk` | walking in water | `--level 0 --steady 1 --hidden-weapon 0`, no `--muzzle-to-shot --move-flash` |
+| `sw_r_std` | standing in water at rest | `--level 0 --steady 1 --one-angle 0,3,4`, no `--muzzle-to-shot --move-flash` |
 
 The SNIPER_RIFLE class (weapon type `SN_RIFLE`), the same files and
 options as the shotgun with `--weapon weapons/sniper_example.json` and

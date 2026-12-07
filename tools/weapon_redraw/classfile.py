@@ -802,13 +802,37 @@ def specks(f, removed=frozenset()):
     return out
 
 
-def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=(), hair=False, hidden=()):
+def one_angle(anim, placements, rows=()):
+    """Within each of the given rows (directions 0-7 of the file) every
+    weapon takes the median direction of the row's weapons (a breathing
+    animation barely moves, but a long gun mostly hidden by the body gives a
+    different axis in each frame: sw_r_std rows 3 and 4). Raised weapons keep
+    their own direction."""
+    per = anim.per_direction
+    for d in range(len(anim.frames) // per):
+        if d % 8 not in rows:
+            continue
+        ps = [p for p in placements[d * per:(d + 1) * per] if p and not getattr(p, 'raised', False)]
+        if not ps:
+            continue
+        mx, my = sum(p.ux for p in ps), sum(p.uy for p in ps)
+        base = math.atan2(my, mx)
+        deltas = sorted((math.atan2(p.uy, p.ux) - base + math.pi) % (2 * math.pi) - math.pi for p in ps)
+        a = base + deltas[len(deltas) // 2]
+        for p in ps:
+            p.point_to(math.cos(a), math.sin(a))
+
+
+def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=(), hair=False, hidden=(),
+                 angle_rows=()):
     """The old weapon of every frame and its placement, through the frames:
     returns (masks, placements). hair: a weapon touching the hair but no skin
     is raised by the head (held up behind it): marked `raised`, it keeps its
     own direction (not smoothed, not levelled) and is drawn behind the body.
     hidden: rows (directions 0-7 of the file) where a weapon mostly hidden by
-    the head is placed from the frames around it (hidden_weapons())."""
+    the head is placed from the frames around it (hidden_weapons()).
+    angle_rows: rows where every weapon takes the row's median direction
+    (one_angle())."""
     masks = [c[0] if c else set() for c in candidates]
     placements = [Placement(f, c[0]) if c else None for f, c in zip(anim.frames, candidates)]
     follow_the_hand(anim, candidates, masks, placements)
@@ -828,13 +852,15 @@ def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bar
             masks[i] = set(masks[i]) | (specks(f, frozenset(masks[i])) if masks[i] else specks(f))
     same_muzzle_side(anim, placements, to_shot)
     smooth_angles(anim, placements)
+    if angle_rows:
+        one_angle(anim, placements, angle_rows)
     level_weapons(anim, placements, level, steady)
     return masks, placements
 
 
 def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=False, scale=None,
            pair=False, keep=False, to_shot=False, move_flash=False, length=None, other=None,
-           hair=False, fill=False, black=False, hidden=()):
+           hair=False, fill=False, black=False, hidden=(), angle_rows=()):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings). bare: frames within each direction (0-based) that show no
     weapon (the greys there are the body's): copied as they are. two: a
@@ -858,7 +884,8 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     one placed between theirs (fill_gaps()); black: a weapon drawn in black
     only (black_weapons()) is found too; hidden: rows (directions 0-7 of the
     file) where a weapon mostly hidden by the head is placed from the frames
-    around it (hidden_weapons())."""
+    around it (hidden_weapons()); angle_rows: rows where every weapon takes
+    the row's median direction (one_angle())."""
     if keep:
         two = True
     if two:
@@ -875,9 +902,9 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     candidates = held_weapons(anim, candidates)
     if two:
         pairs = [split_two(anim, i, c) for i, c in enumerate(candidates)]
-        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare, hair, hidden) for t in (0, 1)]
+        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare, hair, hidden, angle_rows) for t in (0, 1)]
     else:
-        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare, hair, hidden)]
+        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare, hair, hidden, angle_rows)]
     ks = [foreshortening(anim, pl) for _, pl in tracks]
     for k in ks:
         for d in k:

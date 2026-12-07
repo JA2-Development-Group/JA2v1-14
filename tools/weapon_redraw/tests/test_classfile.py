@@ -374,6 +374,18 @@ class Redraw(unittest.TestCase):
             self.assertTrue(xs, f'frame {k} has a gun')
             self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[0].colours)), 1, f'frame {k}: the gun at the hand')
 
+    def test_one_angle(self):
+        """In the given rows every weapon takes the median direction of the
+        row (sw_r_std: a gun mostly hidden gives another axis each frame)."""
+        anim = animation([soldier_frame() for _ in range(8 * 3)], 3)
+        ps = [classfile.Placement(f, {(x, 10) for x in range(13, 19)}) for f in anim.frames]
+        for i, a in ((0, 0.0), (1, 0.3), (2, 1.2), (3, 0.0), (4, 0.3), (5, 1.2)):
+            ps[i].point_to(math.cos(a), math.sin(a))
+        classfile.one_angle(anim, ps, {0})
+        for i in range(3):
+            self.assertAlmostEqual(math.atan2(ps[i].uy, ps[i].ux), 0.3, places=6)
+        self.assertAlmostEqual(math.atan2(ps[5].uy, ps[5].ux), 1.2, places=6, msg='other rows keep theirs')
+
     def test_hidden_weapon_run(self):
         """Two frames in a row with greys far from the hand taken (s_r_walk
         row 0: the belt while the rifle stands behind the head): both keep

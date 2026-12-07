@@ -183,6 +183,9 @@ def main(argv=None):
                          '(s_r_swat: raised behind the head, the back turned): a frame with only its tip, or none, gets one '
                          'placed from the frames around it (the row a loop), moving with the head; greys far from the hand '
                          'of those frames are left alone')
+    ap.add_argument('--one-angle', default='', metavar='ROWS',
+                    help='rows (directions 0-7 of the file) where every frame takes the median direction of the '
+                         "row's weapons, e.g. 3,4 (sw_r_std: a breathing animation, the long gun mostly hidden)")
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
@@ -256,12 +259,18 @@ def main(argv=None):
             raise ValueError(args.hidden_weapon)
     except ValueError:
         ap.error(f'--hidden-weapon {args.hidden_weapon}: give rows 0-7 like 7 or 0,7')
+    try:
+        angle_rows = frame_set(args.one_angle)
+        if any(r > 7 for r in angle_rows):
+            raise ValueError(args.one_angle)
+    except ValueError:
+        ap.error(f'--one-angle {args.one_angle}: give rows 0-7 like 4 or 3,4')
     if args.pair_frames and not (args.two or args.keep_weapon):
         ap.error('--pair-frames needs --two or --keep-weapon')
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
                                   args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash, length, other,
-                                  args.hair_holds, args.fill_gaps, args.black_weapon, hidden)
+                                  args.hair_holds, args.fill_gaps, args.black_weapon, hidden, angle_rows)
     except WeaponError as e:
         print('error:', e, file=sys.stderr)
         return 1
