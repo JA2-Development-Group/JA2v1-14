@@ -96,6 +96,9 @@ transparent background, and a JSON next to it:
 the tool; `weapons/shotgun_example.png` a made-up pump shotgun (32 x 7: the
 side view rifle's length + a longer barrel and tube magazine, the grip as the hands on
 the rifle), a placeholder until the real pictures are drawn;
+`weapons/rifle_example.png` a made-up rifle (37 x 10: the sniper
+rifle without the longer barrel, a brown stock as the shotgun's), also a
+placeholder, and
 `weapons/sniper_example.png` a made-up sniper rifle (42 x 10: a scope on
 rails, a long barrel with a muzzle brake, a grey and black stock, a wide box
 magazine), also a placeholder, and `weapons/sniper_bipod.png` the same rifle
@@ -202,6 +205,10 @@ knees); `s_r_prn` also with `--other-weapon weapons/sniper_bipod.json:19-28`
 `--hair-holds --fill-gaps` in `s_r_prn`: while going down and crawling the
 rifle is held up by the head or hidden by the body (frames 0-3, 10-12); the
 old one is erased and the new one stays at the hand.
+
+The RIFLE class (weapon type `RIFLE`, plain rifles), the same files and
+options as the sniper rifle with `--weapon weapons/rifle_example.json`
+and no `--other-weapon` (no bipod while lying).
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 
