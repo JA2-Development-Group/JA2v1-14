@@ -21,7 +21,7 @@ from PIL import Image  # noqa: E402
 
 import sti  # noqa: E402
 from ja2sprite import Frame  # noqa: E402
-from weapon import LIGHT_CORE, N8, SHADOW, axis, erase, grip, part, touches_hand, touches_skin, weapon_candidates, weapon_mask  # noqa: E402
+from weapon import GUN_CORE, LIGHT_CORE, OUTLINE as OUTLINE_INDEX, N8, SHADOW, axis, erase, grip, part, touches_hand, touches_skin, weapon_candidates, weapon_mask  # noqa: E402
 
 SHADOW_RGBA = (0, 0, 0, 110)      # the shadow of a full colour character
 ALPHA_OPAQUE = 128                # weapon picture pixels from this alpha on are drawn
@@ -64,14 +64,52 @@ def find_weapon(f):
     return weapon_mask(f, at_hand=True, line_reach=LINE_REACH)
 
 
-def find_weapons(f, two=False, hair=False):
+BLACK_MIN = 12                    # black_weapons(): pixels of a weapon drawn in the outline index only
+BLACK_LONG = 8                    # black_weapons(): its length at least
+BLACK_GREY = 0.25                 # black_weapons(): greys under this share of its pixels
+
+
+def black_weapons(f):
+    """Weapons drawn mostly in the outline index (203), with few greys (the
+    rifle held at the eyes in some directions of s_r_swat): groups of
+    outline and grey pixels where the greys are under BLACK_GREY of them, at
+    least BLACK_MIN pixels and BLACK_LONG long, touching the skin (held)."""
+    seen, out = set(), []
+    for y in range(f.h):
+        for x in range(f.w):
+            if f.px[y][x] != OUTLINE_INDEX or (x, y) in seen:
+                continue
+            group, todo = [], [(x, y)]
+            seen.add((x, y))
+            while todo:
+                cx, cy = todo.pop()
+                group.append((cx, cy))
+                for dx, dy in N8:
+                    nx, ny = cx + dx, cy + dy
+                    if (0 <= nx < f.w and 0 <= ny < f.h and (nx, ny) not in seen
+                            and (f.px[ny][nx] == OUTLINE_INDEX or f.px[ny][nx] in GUN_CORE)):
+                        seen.add((nx, ny)); todo.append((nx, ny))
+            greys = sum(1 for gx, gy in group if f.px[gy][gx] in GUN_CORE)
+            xs, ys = [p[0] for p in group], [p[1] for p in group]
+            if (greys < BLACK_GREY * len(group) and len(group) >= BLACK_MIN
+                    and max(max(xs) - min(xs), max(ys) - min(ys)) + 1 >= BLACK_LONG and touches_skin(f, group)):
+                out.append(set(group))
+    return out
+
+
+def find_weapons(f, two=False, hair=False, black=False):
     """The possible old weapons of a frame, the most likely first; two: two
     pistols (the dual shot files): their light greys count too, and grey blobs
     lying on the clothes (the belt) are left out before grouping, so a belt
     near a hand does not join its pistol."""
     if two:
         return weapon_candidates(f, at_hand=True, line_reach=LINE_REACH, core=LIGHT_CORE, drop=on_the_body, hair=hair)
-    return weapon_candidates(f, at_hand=True, line_reach=LINE_REACH, hair=hair)
+    found = weapon_candidates(f, at_hand=True, line_reach=LINE_REACH, hair=hair)
+    if black:
+        # black: a weapon drawn in black only, bigger than the greys found
+        blacks = sorted(black_weapons(f), key=len, reverse=True)
+        found = blacks + found if blacks and (not found or len(blacks[0]) > len(found[0])) else found + blacks
+    return found
 
 
 class WeaponError(Exception):
@@ -712,7 +750,7 @@ def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bar
 
 def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=False, scale=None,
            pair=False, keep=False, to_shot=False, move_flash=False, length=None, other=None,
-           hair=False, fill=False):
+           hair=False, fill=False, black=False):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings). bare: frames within each direction (0-based) that show no
     weapon (the greys there are the body's): copied as they are. two: a
@@ -733,7 +771,8 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     frames within each direction (0-based), e.g. the bipod down while lying.
     hair: a grey group touching the hair counts as held (a long gun raised by
     the head); fill: a frame without a weapon between frames with one gets
-    one placed between theirs (fill_gaps())."""
+    one placed between theirs (fill_gaps()); black: a weapon drawn in black
+    only (black_weapons()) is found too."""
     if keep:
         two = True
     if scale is None:
@@ -743,7 +782,7 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
         if i % anim.per_direction in bare:
             candidates.append([])
             continue
-        candidates.append([m for m in find_weapons(f, two, hair) if len(m) >= MIN_WEAPON_PIXELS
+        candidates.append([m for m in find_weapons(f, two, hair, black) if len(m) >= MIN_WEAPON_PIXELS
                            and not (two and on_the_body(f, m))])
     candidates = held_weapons(anim, candidates)
     if two:

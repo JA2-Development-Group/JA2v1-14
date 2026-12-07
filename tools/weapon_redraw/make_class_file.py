@@ -176,6 +176,8 @@ def main(argv=None):
                     help='a grey group touching the hair counts as held (a long gun raised by the head while crawling)')
     ap.add_argument('--fill-gaps', action='store_true',
                     help='a frame without a weapon in the hand between frames with one (3 frames at most) gets one placed between theirs')
+    ap.add_argument('--black-weapon', action='store_true',
+                    help='a weapon drawn in the black outline index only (no greys) is found too (s_r_swat)')
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
@@ -248,7 +250,7 @@ def main(argv=None):
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
                                   args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash, length, other,
-                                  args.hair_holds, args.fill_gaps)
+                                  args.hair_holds, args.fill_gaps, args.black_weapon)
     except WeaponError as e:
         print('error:', e, file=sys.stderr)
         return 1

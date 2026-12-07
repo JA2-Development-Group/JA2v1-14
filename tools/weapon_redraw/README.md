@@ -58,6 +58,7 @@ plan); the tool keeps the frames of the base file.
 | `--no-weapon` | | frames within each direction (from 0) that show no weapon, e.g. `3-25` or `3,5-9`: copied as they are |
 | `--hair-holds` | | a grey group touching the hair counts as held, not only one touching skin (a long gun raised by the head while crawling) |
 | `--fill-gaps` | | a frame with no weapon in the hand (hidden by the body, or raised by the head) between frames with one (at most 3 away in its direction) gets a weapon placed between theirs; its old gun and small detached specks of it are erased |
+| `--black-weapon` | | a weapon drawn mostly in the black outline index (203, under a quarter greys) and held in the hand is found too (`s_r_swat`: the rifle at the eyes) |
 | `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
 | `--muzzle-to-shot` | | a row whose weapons point clearly against its shot (mean cosine below -0.3) is turned round: long guns held across the body (the rifle files) |
 | `--move-flash` | | a muzzle flash drawn in a frame (the yellow ramp, palette 1-10) moves from the old muzzle to the new one |
@@ -218,6 +219,24 @@ The LMG class (weapon type `LMG`), the same files and options as the sniper
 rifle with `--weapon weapons/lmg_example.json`, `s_r_prn` with
 `--other-weapon weapons/lmg_bipod.json:19-28` (the bipod while lying and
 shooting). Assault rifles keep the original long gun animations for now.
+
+The rocket launchers (internal type `LAW`, [docs/rocket-launcher-animations-plan.md](../../docs/rocket-launcher-animations-plan.md)),
+`weapons/law_example.png` (28 x 5: the launcher of the game's LAW shot,
+`s_law` frame 8 facing right, the part hidden by the head filled in) on the
+rifle files of standing, walking, running, crouching, sneaking, prone and
+water, all with `--level 0 --steady 0` (no aiming files: the launcher keeps
+the rifle's angle):
+
+| Base file | Animation | Extra options |
+|---|---|---|
+| `s_r_std` | standing | |
+| `s_r_walk` | walking | |
+| `s_r_run` | running | |
+| `s_r_c` | crouching | `--hair-holds --fill-gaps` |
+| `s_r_swat` | sneaking | `--hair-holds --fill-gaps --black-weapon` |
+| `s_r_prn` | going prone, crawling | `--hair-holds --fill-gaps` |
+| `sw_r_std` | standing in water | |
+| `sw_r_walk` | walking in water | |
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 

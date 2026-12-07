@@ -285,6 +285,27 @@ class Redraw(unittest.TestCase):
         ys = sorted({y for _, y in out[2].colours})
         self.assertTrue(set(ys) & {10, 11}, 'and the new gun drawn at the hand, not by the head')
 
+    def test_black_weapon(self):
+        """A gun drawn in the outline index only is found with black=True
+        (and erased), not without; a grey gun's dark edge is not one."""
+        def black(f):
+            for x in range(13, 23):
+                f.px[10][x] = f.px[11][x] = 203
+            f.px[11][22] = GREY             # a few greys are allowed
+            return f
+        f = black(soldier_frame(gun=False))
+        self.assertEqual(len(classfile.black_weapons(f)), 1)
+        self.assertEqual(classfile.black_weapons(soldier_frame()), [])
+        anim = animation([black(soldier_frame(gun=False)) for _ in range(8)])
+        w = classfile.Weapon(weapon_file(self.tmp))
+        _, warnings = classfile.redraw(anim, w)
+        self.assertEqual(len(warnings), 8, 'without black: no weapon')
+        out, warnings = classfile.redraw(anim, w, black=True)
+        self.assertEqual(warnings, [])
+        left = [out[0].px[y][x] for y in range(out[0].h) for x in range(out[0].w)
+                if out[0].px[y][x] == 203 and (x, y) not in out[0].colours]
+        self.assertEqual(left, [], 'the black gun is erased')
+
     def test_raised_by_the_head(self):
         """A gun raised by the head (touching the hair only) with no frame
         holding it before: kept upright (not levelled towards the shot) and
