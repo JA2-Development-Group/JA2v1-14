@@ -49,9 +49,10 @@ BODY_SHARE = 0.75                 # on_the_body(): this share of the pixels arou
 EMPTY_SHARE = 0.15                # and less than this share empty: the belt, not a weapon
 LOOSE_REACH = 6                   # held_weapons(): a grey group not in the hand kept this near a held one
 TWO_SCALE = 0.75                  # redraw(two=True): the weapons drawn at this size (two guns at once look smaller)
-FLASH = {9}                       # palette indices of the muzzle flash drawn in the dual shot files
+FLASH = set(range(1, 11))         # palette indices of the muzzle flash drawn in the frames (the yellow ramp)
 FADE = 0.5                        # pair_frames(): the second pair frame keeps the flash this near its muzzle (share)
 PAIR_FRAMES = 2                   # pair_frames(): frames added per direction
+AGAINST_SHOT = 0.3                # same_muzzle_side(): weapons pointing this clearly against the shot are turned
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -378,10 +379,14 @@ def follow_the_hand(anim, candidates, masks, placements):
             c = best[(i, c)][1]
 
 
-def same_muzzle_side(anim, placements):
+def same_muzzle_side(anim, placements, to_shot=False):
     """Within a direction the muzzle points the same way: a frame whose
     weapon is near the body (towards or away from the viewer) may have taken
-    the wrong end; it is turned to agree with the direction's other frames."""
+    the wrong end; it is turned to agree with the direction's other frames.
+    to_shot: when the direction's weapons point clearly against its shot (their mean
+    cosine to it below -AGAINST_SHOT
+    BULLET_PATH: a long gun held across the body, its muzzle nearer the body
+    than its stock), all of them are turned round."""
     for d in range(len(anim.frames) // anim.per_direction):
         frames = [p for p in placements[d * anim.per_direction:(d + 1) * anim.per_direction] if p]
         for _ in range(2):
@@ -390,6 +395,11 @@ def same_muzzle_side(anim, placements):
             for p in frames:
                 if p.ux * sx + p.uy * sy < 0:
                     p.point_to(-p.ux, -p.uy)
+        bx, by = BULLET_PATH[d % 8]
+        n = math.hypot(bx, by)
+        if to_shot and frames and sum(p.ux * bx + p.uy * by for p in frames) / (n * len(frames)) < -AGAINST_SHOT:
+            for p in frames:
+                p.point_to(-p.ux, -p.uy)
 
 
 def smooth_angles(anim, placements):
@@ -613,33 +623,35 @@ def split_two(anim, i, groups):
     return (a, b) if key(a) <= key(b) else (b, a)
 
 
-def place_weapon(anim, candidates, level, steady):
+def place_weapon(anim, candidates, level, steady, to_shot=False):
     """The old weapon of every frame and its placement, through the frames:
     returns (masks, placements)."""
     masks = [c[0] if c else set() for c in candidates]
     placements = [Placement(f, c[0]) if c else None for f, c in zip(anim.frames, candidates)]
     follow_the_hand(anim, candidates, masks, placements)
     trim_outliers(anim, masks, placements)
-    same_muzzle_side(anim, placements)
+    same_muzzle_side(anim, placements, to_shot)
     smooth_angles(anim, placements)
     level_weapons(anim, placements, level, steady)
     return masks, placements
 
 
 def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=False, scale=None,
-           pair=False, keep=False):
+           pair=False, keep=False, to_shot=False, move_flash=False):
     """Every frame of the animation with the new weapon; returns (frames,
     warnings). bare: frames within each direction (0-based) that show no
     weapon (the greys there are the body's): copied as they are. two: a
     weapon in each hand (split_two()), each followed through the frames on
     its own, at TWO_SCALE; scale: the weapon's size times this (None: 1, with
-    two TWO_SCALE). With two the flash of each single-hand shot moves to the
+    two TWO_SCALE). move_flash: a flash drawn in a frame (FLASH) moves from
+    the old muzzle to the new one (one gun; with two always). With two the flash of each single-hand shot moves to the
     new muzzle of the firing gun and the muzzle points of those frames are
     the firing gun's (shot_frames()). keep: two guns found as with two, but
     nothing is redrawn (weapon may be None): the frames stay as they are.
     pair: PAIR_FRAMES frames added per direction after the base ones, both
     guns firing (pair_frames()); WeaponError if the file has no single-hand
-    shots to take the flashes from."""
+    shots to take the flashes from. to_shot: a direction whose weapons point
+    clearly against its shot is turned round (long guns, same_muzzle_side())."""
     if keep:
         two = True
     if scale is None:
@@ -654,9 +666,9 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     candidates = held_weapons(anim, candidates)
     if two:
         pairs = [split_two(anim, i, c) for i, c in enumerate(candidates)]
-        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady) for t in (0, 1)]
+        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot) for t in (0, 1)]
     else:
-        tracks = [place_weapon(anim, candidates, level, steady)]
+        tracks = [place_weapon(anim, candidates, level, steady, to_shot)]
     ks = [foreshortening(anim, pl) for _, pl in tracks]
     out = []
     for i, f in enumerate(anim.frames):
@@ -689,8 +701,14 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
             if not shots:
                 raise WeaponError('--pair-frames: the file has no right-hand and left-hand shot (frames with the flash)')
             out = pair_frames(anim, tracks, out, shots, hands, keep)
-    elif pair:
-        raise WeaponError('pair frames need two guns (--two or --keep-weapon)')
+    else:
+        if pair:
+            raise WeaponError('pair frames need two guns (--two or --keep-weapon)')
+        for i, cf in enumerate(out):      # a flash drawn in the frame leaves the new muzzle
+            src = flash_source(anim, tracks, i, 0) if move_flash and cf.found else None
+            if src:
+                clear_flash(cf)
+                put_flash(cf, src, cf.muzzle, 1.0)
     return out, warnings
 
 

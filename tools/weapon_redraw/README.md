@@ -55,6 +55,8 @@ plan); the tool keeps the frames of the base file.
 | `--steady` | `0.75` | 0-1: how much of the aimed weapon's up-down turn between frames is taken away |
 | `--no-weapon` | | frames within each direction (from 0) that show no weapon, e.g. `3-25` or `3,5-9`: copied as they are |
 | `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
+| `--muzzle-to-shot` | | a row whose weapons point clearly against its shot (mean cosine below -0.3) is turned round: long guns held across the body (the rifle files) |
+| `--move-flash` | | a muzzle flash drawn in a frame (the yellow ramp, palette 1-10) moves from the old muzzle to the new one |
 | `--scale` | `1`, with `--two` `0.75` | the weapon drawn this many times its size |
 | `--pair-frames` | | with `--two` or `--keep-weapon`: 2 frames added per direction, both guns firing |
 | `--keep-weapon` | | two guns found as with `--two` but not replaced (the machine pistol class) |
@@ -87,7 +89,9 @@ transparent background, and a JSON next to it:
 | `directions` | optional own pictures for directions 0-7 (each with `picture`, `grip`, `scale`) |
 
 `weapons/smg_example.png` is a small made-up SMG (16 x 9 pixels) for trying
-the tool.
+the tool; `weapons/shotgun_example.png` a made-up pump shotgun (32 x 7: the
+side view rifle's length + a longer barrel and tube magazine, the grip as the hands on
+the rifle), a placeholder until the real pictures are drawn.
 
 ### How a frame is made
 
@@ -169,6 +173,18 @@ The SMG class of the regular male body (`s_merc`), all with
 | `s_n_prne` | going prone, crawling, prone shot | `--no-weapon 3-25` (lying and crawling: the pistol is not drawn, the greys are the belt and the boots) |
 | `s_p_shlo` | low shot | |
 | `sw_n_shot` | shot in water | |
+
+The SHOTGUN class, from the rifle files, all with
+`--weapon weapons/shotgun_example.json --muzzle-to-shot --move-flash`
+(not in the game yet: no class entries):
+
+| Base file | Animation | Extra options |
+|---|---|---|
+| `s_sr_aim` | standing aim and shot | `--level-dir 2=1` |
+| `s_cr_aim` | crouched aim and shot | `--level-dir 2=1` |
+| `s_r_prn` | prone, crawling, prone shot | `--level-dir 2=1` |
+| `s_shtlo` | low shot (the gun points down) | `--level 0 --steady 0` |
+| `sw_sr_aim` | standing shot in water | `--level-dir 2=1` |
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 

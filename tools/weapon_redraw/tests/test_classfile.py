@@ -206,6 +206,32 @@ class Redraw(unittest.TestCase):
         with self.assertRaises(classfile.WeaponError):
             classfile.Weapon(weapon_file(self.tmp, extra={'muzzle': [8, 0]}))
 
+    def test_muzzle_to_shot(self):
+        """Row 6 shoots to the left: a gun pointing right (away from the body)
+        is turned round only with to_shot."""
+        anim = animation([soldier_frame() for _ in range(8)])
+        _, pl = classfile.place_weapon(anim, [[classfile.find_weapon(f)] for f in anim.frames], 0.0, 0.0)
+        self.assertGreater(pl[6].ux, 0)
+        _, pl = classfile.place_weapon(anim, [[classfile.find_weapon(f)] for f in anim.frames], 0.0, 0.0, True)
+        self.assertLess(pl[6].ux, 0, 'against the shot: turned')
+        self.assertGreater(pl[2].ux, 0, 'row 2 shoots to the right: kept')
+
+    def test_move_flash(self):
+        def flashing(f):
+            for x in (20, 21):
+                f.px[10][x] = 5             # the yellow ramp of the flash
+            return f
+        anim = animation([flashing(soldier_frame()) for _ in range(8)])
+        w = classfile.Weapon(weapon_file(self.tmp, w=14))
+        kept, _ = classfile.redraw(anim, w)
+        self.assertEqual(kept[0].px[10][20], 5, 'without move_flash the flash stays')
+        moved, _ = classfile.redraw(anim, w, move_flash=True)
+        f = moved[0]
+        flash = [(x, y) for y, r in enumerate(f.px) for x, v in enumerate(r) if v == 5]
+        self.assertEqual(len(flash), 2)
+        mx = f.muzzle[0]
+        self.assertLessEqual(abs(min(x for x, _ in flash) - math.floor(mx)), 1, 'the flash starts at the new muzzle')
+
     def test_weapon_at_hand_preferred(self):
         f = soldier_frame()
         for y in range(5, 9):          # a bigger grey patch on the vest, away from the hand

@@ -162,6 +162,11 @@ def main(argv=None):
     ap.add_argument('--keep-weapon', action='store_true',
                     help='two guns found as with --two, but not replaced: the frames stay as they are '
                          '(the machine pistol class: only the pair frames and the muzzle points are new)')
+    ap.add_argument('--muzzle-to-shot', action='store_true',
+                    help='a direction whose weapons point clearly against its shot is turned round '
+                         '(long guns held across the body: the rifle files)')
+    ap.add_argument('--move-flash', action='store_true',
+                    help='a muzzle flash drawn in a frame moves from the old muzzle to the new one (one gun)')
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
@@ -214,7 +219,7 @@ def main(argv=None):
         ap.error('--pair-frames needs --two or --keep-weapon')
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
-                                  args.pair_frames, args.keep_weapon)
+                                  args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash)
     except WeaponError as e:
         print('error:', e, file=sys.stderr)
         return 1
