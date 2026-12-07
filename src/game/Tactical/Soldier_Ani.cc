@@ -104,35 +104,22 @@ static UINT16 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
 
 
 // Dual burst (docs/dual-burst-plan.md): the script index of the block of the
-// hand that fires next, or of the burst end. The hands take turns (D2); a hand
-// that has fired its own length, jammed or has no rounds gives its turn to the
-// other one (D3, D4).
+// hand that fires next, both hands at once, or the burst end. The hands take
+// turns (D2); a hand that has fired its own length, jammed or has no rounds
+// gives its turn to the other one (D3, D4); two guns of the same type with the
+// pair frames loaded fire in pairs (docs/dual-burst-simultaneous-plan.md).
 static UINT16 NextDualBurstBlock(SOLDIERTYPE* const pSoldier)
 {
-	UINT16 const first_block  = DUAL_BURST_FIRST_HAND_BLOCK;
-	UINT16 const second_block = DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE;
-	UINT16 const end_block    = DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE;
+	if (pSoldier->bDoBurst > CurrentBurstLength(pSoldier)) return DUAL_BURST_END_BLOCK;
 
-	if (pSoldier->bDoBurst > CurrentBurstLength(pSoldier)) return end_block;
-
-	// after the first hand's block the second hand, otherwise the first
-	UINT16 const code = pSoldier->usAniCode;
-	bool const first_next = !(code >= first_block && code < second_block);
-	UINT8 const hands[2] =
+	bool can[2];
+	for (int h = 0; h != 2; ++h)
 	{
-		static_cast<UINT8>(first_next ? HANDPOS : SECONDHANDPOS),
-		static_cast<UINT8>(first_next ? SECONDHANDPOS : HANDPOS)
-	};
-	for (UINT8 const hand : hands)
-	{
-		int const h = hand == HANDPOS ? 0 : 1;
-		if (pSoldier->ubDualBurstShots[h] < pSoldier->ubDualBurstLength[h] &&
-			EnoughAmmo(pSoldier, FALSE, hand))
-		{
-			return hand == HANDPOS ? first_block : second_block;
-		}
+		UINT8 const hand = h == 0 ? HANDPOS : SECONDHANDPOS;
+		can[h] = pSoldier->ubDualBurstShots[h] < pSoldier->ubDualBurstLength[h] &&
+			EnoughAmmo(pSoldier, FALSE, hand);
 	}
-	return end_block;
+	return DualBurstBlock(pSoldier->usAniCode, can[0], can[1], DualBurstInPairs(*pSoldier));
 }
 
 

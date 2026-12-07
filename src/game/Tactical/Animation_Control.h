@@ -552,6 +552,15 @@ extern UINT16 gubAnimSurfaceCorpseID[][NUMANIMATIONSTATES];
 void LoadAnimationStateInstructions(void);
 void InitAnimationSurfacesPerBodytype(void);
 bool IsDualBurstAnimation(UINT16 anim_state);
+// Dual burst (docs/dual-burst-plan.md, docs/dual-burst-simultaneous-plan.md): the
+// script index of the next block, after the script index code. Both hands at
+// once when both can fire and pairs is true (D1, D6); else the hands take turns
+// (after the first hand's block the second's, otherwise the first's), a hand
+// that can't fire gives its turn to the other; the burst end when neither can.
+UINT16 DualBurstBlock(UINT16 code, bool can_first, bool can_second, bool pairs);
+// Both guns of a dual burst fire in pairs: the loaded animation surface has the
+// pair frames and both guns have the same weapon type (D6).
+bool DualBurstInPairs(SOLDIERTYPE const& s);
 // Throw and rocket launcher from the crouched position, first aid in the
 // prone position (docs/additional-animations-plan.md)
 bool IsAdditionalAnimation(UINT16 anim_state);
@@ -570,6 +579,14 @@ bool EvenLastBurstShot(UINT16* script);
 // Index of the first hand's and the second hand's block in those scripts
 #define DUAL_BURST_FIRST_HAND_BLOCK   2
 #define DUAL_BURST_BLOCK_SIZE         8
+// The "both hands" block after them (docs/dual-burst-simultaneous-plan.md):
+// the first hand fires at the first pair frame, the second hand at the second
+// one; then the burst end
+#define DUAL_BURST_PAIR_BLOCK         (DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE)
+#define DUAL_BURST_PAIR_BLOCK_SIZE    11
+#define DUAL_BURST_END_BLOCK          (DUAL_BURST_PAIR_BLOCK + DUAL_BURST_PAIR_BLOCK_SIZE)
+// The pair frames per direction a dual shot class file has after its base file's ones
+#define DUAL_BURST_PAIR_FRAMES        2
 bool IsAnimationValidForBodyType(SOLDIERTYPE const&, UINT16 new_state);
 UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* s, UINT16 anim_state);
 char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const*, UINT8 ubBodyType);

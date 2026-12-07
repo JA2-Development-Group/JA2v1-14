@@ -570,10 +570,12 @@ extern AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES];
 // docs/weapon-class-animations-plan.md, stage 1: makes the surfaces of the class
 // files, a copy of the base surface (structure data, flags, directions,
 // profile) with the class file, for every built-in surface of the base file.
-// isUsable(base surface, class file): the class file exists, loads and has the
-// frames of the base file (A8); a file that isn't is logged and not used (A5).
+// isUsable(base surface, class file, extra frames): the class file exists, loads
+// and has the frames of the base file (A8) plus the extra frames per direction
+// (docs/dual-burst-simultaneous-plan.md, D2); a file that isn't is logged and
+// not used (A5).
 void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
-	std::function<bool(UINT16 base_surface, char const* file)> const& isUsable);
+	std::function<bool(UINT16 base_surface, char const* file, UINT8 extra_frames)> const& isUsable);
 // The surface for a character holding a weapon of this type (GUN_*): the class
 // file of the surface, or the surface itself.
 UINT16 WeaponClassAnimationSurface(UINT16 surface, UINT8 weapon_type);
@@ -582,6 +584,9 @@ UINT16 WeaponClassAnimationSurface(UINT16 surface, UINT8 weapon_type);
 UINT16 BaseAnimationSurface(UINT16 surface);
 // The number of weapon class surfaces made by InitWeaponClassAnimationSurfaces().
 UINT16 NumWeaponClassAnimationSurfaces();
+// The frames per direction a weapon class surface has after its base file's
+// ones (the pair frames of a dual burst), 0 for any other surface.
+UINT8 AnimationSurfaceExtraFrames(UINT16 surface);
 
 // docs/bullet-muzzle-start-plan.md: where the bullet leaves the weapon drawn in
 // a frame, in screen pixels relative to the frame's anchor (as the frame offsets).

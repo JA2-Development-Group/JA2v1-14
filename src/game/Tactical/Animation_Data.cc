@@ -562,7 +562,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 
 
 static void LoadAnimationProfiles(void);
-static bool WeaponClassFileUsable(UINT16 base_surface, char const* file);
+static bool WeaponClassFileUsable(UINT16 base_surface, char const* file, UINT8 extra_frames);
 
 
 void InitAnimationSystem()
@@ -618,6 +618,7 @@ static void DeleteAnimationProfiles(void);
 // docs/weapon-class-animations-plan.md: the weapon class surfaces
 static UINT16 gusNumWeaponClassSurfaces = 0;
 static UINT16 gusWeaponClassBaseSurface[MAX_WEAPON_CLASS_ANIMATION_SURFACES];
+static UINT8  gubWeaponClassExtraFrames[MAX_WEAPON_CLASS_ANIMATION_SURFACES];
 // (weapon type, built-in surface) -> weapon class surface
 static std::map<std::pair<UINT8, UINT16>, UINT16> gWeaponClassSurfaces;
 
@@ -625,6 +626,14 @@ static std::map<std::pair<UINT8, UINT16>, UINT16> gWeaponClassSurfaces;
 UINT16 NumWeaponClassAnimationSurfaces()
 {
 	return gusNumWeaponClassSurfaces;
+}
+
+
+UINT8 AnimationSurfaceExtraFrames(UINT16 const surface)
+{
+	if (surface < NUMANIMATIONSURFACETYPES) return 0;
+	UINT16 const i = surface - NUMANIMATIONSURFACETYPES;
+	return i < gusNumWeaponClassSurfaces ? gubWeaponClassExtraFrames[i] : 0;
 }
 
 
@@ -741,7 +750,7 @@ static bool SameAnimationFile(char const* const a, ST::string const& b)
 
 
 void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
-	std::function<bool(UINT16 base_surface, char const* file)> const& isUsable)
+	std::function<bool(UINT16 base_surface, char const* file, UINT8 extra_frames)> const& isUsable)
 {
 	// forget the ones of an earlier start
 	for (UINT16 i = 0; i != gusNumWeaponClassSurfaces; ++i)
@@ -757,14 +766,16 @@ void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> con
 
 	for (WeaponClassAnimationModel const& c : classes)
 	{
-		for (auto const& [base_file, class_file] : c.files)
+		for (size_t f = 0; f != c.files.size(); ++f)
 		{
+			auto const& [base_file, class_file] = c.files[f];
+			UINT8 const extra = f < c.extraFrames.size() ? c.extraFrames[f] : 0;
 			bool found = false;
 			for (UINT16 base = 0; base != NUMANIMATIONSURFACETYPES; ++base)
 			{
 				if (!SameAnimationFile(gAnimSurfaceDatabase[base].Filename, base_file)) continue;
 				found = true;
-				if (!isUsable(base, class_file.c_str()))
+				if (!isUsable(base, class_file.c_str(), extra))
 				{
 					SLOGW("Weapon class {}: {} is not used instead of {} (missing, cannot be loaded or other frames)",
 						c.name, class_file, base_file);
@@ -785,6 +796,7 @@ void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> con
 				std::strncpy(a.Filename, class_file.c_str(), sizeof(a.Filename) - 1);
 				a.hVideoObject = NULL;
 				a.bUsageCount  = 0;
+				gubWeaponClassExtraFrames[gusNumWeaponClassSurfaces] = extra;
 				gusWeaponClassBaseSurface[gusNumWeaponClassSurfaces++] = base;
 				for (UINT8 const type : c.weaponTypes)
 				{
@@ -816,8 +828,10 @@ static std::pair<UINT32, UINT32> AnimationFileFrames(char const* const file, UIN
 
 
 // The game's check of a class file (A5, A8): it loads, and has the frames of the
-// base file. Loads the animation data of both files once at start.
-static bool WeaponClassFileUsable(UINT16 const base_surface, char const* const file)
+// base file, plus extra_frames per direction after them
+// (docs/dual-burst-simultaneous-plan.md, D2). Loads the animation data of both
+// files once at start.
+static bool WeaponClassFileUsable(UINT16 const base_surface, char const* const file, UINT8 const extra_frames)
 {
 	UINT16 flags = 0;
 	switch (GetAnimationSurfaceColours(base_surface))
@@ -830,10 +844,13 @@ static bool WeaponClassFileUsable(UINT16 const base_surface, char const* const f
 	{
 		auto const base  = AnimationFileFrames(gAnimSurfaceDatabase[base_surface].Filename, flags);
 		auto const other = AnimationFileFrames(file, flags);
-		if (base != other)
+		UINT32 const directions = base.second ? base.first / base.second : 0;
+		std::pair<UINT32, UINT32> const expected{ base.first + directions * extra_frames, base.second + extra_frames };
+		if (other != expected)
 		{
-			SLOGW("{}: {} frames, {} per direction; its base file {}: {}, {}", file, other.first, other.second,
-				gAnimSurfaceDatabase[base_surface].Filename, base.first, base.second);
+			SLOGW("{}: {} frames, {} per direction; its base file {}: {}, {}, with {} extra frames per direction",
+				file, other.first, other.second, gAnimSurfaceDatabase[base_surface].Filename, base.first, base.second,
+				extra_frames);
 			return false;
 		}
 		return true;
@@ -1299,7 +1316,7 @@ using WeaponClassAnimations = DefaultContentManagerUT::BaseTest;
 TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 {
 	InitAnimationSurfacesPerBodytype();
-	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
 	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
 
 	SOLDIERTYPE s{};
@@ -1325,7 +1342,7 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 		{ "anims/s_merc/s_cr_aim.sti", "anims/s_merc/test_unusable.sti" },
 		{ "anims/no_such_file.sti", "anims/s_merc/test_other.sti" }
 	};
-	InitWeaponClassAnimationSurfaces({ smg }, [](UINT16, char const* const file)
+	InitWeaponClassAnimationSurfaces({ smg }, [](UINT16, char const* const file, UINT8)
 	{
 		return ST::string(file) != "anims/s_merc/test_unusable.sti";
 	});
@@ -1359,7 +1376,7 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 	EXPECT_LT(DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND), NUMANIMATIONSURFACETYPES);
 
 	// a new start forgets them
-	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
 	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
 	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_SMG), smgBase);
 	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
@@ -1369,7 +1386,7 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 TEST_F(WeaponClassAnimations, rocketLauncher)
 {
 	InitAnimationSurfacesPerBodytype();
-	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
 
 	SOLDIERTYPE rifle{};
 	rifle.ubBodyType = REGMALE;
@@ -1392,7 +1409,7 @@ TEST_F(WeaponClassAnimations, rocketLauncher)
 	c.name        = "LAW";
 	c.weaponTypes = { GUN_LAW };
 	c.files       = { { gAnimSurfaceDatabase[rifleWalk].Filename, "anims/s_merc/test_walk_law.sti" } };
-	InitWeaponClassAnimationSurfaces({ c }, [](UINT16, char const*) { return true; });
+	InitWeaponClassAnimationSurfaces({ c }, [](UINT16, char const*, UINT8) { return true; });
 	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 1);
 	// the launcher in the hands where the class has the rifle file's replacement
 	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, WALKING), NUMANIMATIONSURFACETYPES);
@@ -1403,22 +1420,82 @@ TEST_F(WeaponClassAnimations, rocketLauncher)
 	EXPECT_EQ(DetermineSoldierAnimationSurface(&rifle, WALKING), rifleWalk);
 	EXPECT_EQ(DetermineSoldierAnimationSurface(&empty, WALKING), emptyWalk);
 
-	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+}
+
+// docs/dual-burst-simultaneous-plan.md: a class file with the pair frames
+TEST_F(WeaponClassAnimations, dualBurstPairs)
+{
+	InitAnimationSurfacesPerBodytype();
+	WeaponClassAnimationModel c;
+	c.name        = "SMG";
+	c.weaponTypes = { GUN_SMG, GUN_M_PISTOL };
+	c.files       = { { "anims/s_merc/s_dblsht.sti", "anims/s_merc/test_dblsht_smg.sti" },
+	                  { "anims/s_merc/s_n_shot.sti", "anims/s_merc/test_n_shot_smg.sti" } };
+	c.extraFrames = { DUAL_BURST_PAIR_FRAMES, 0 };
+	std::vector<UINT8> asked;
+	InitWeaponClassAnimationSurfaces({ c }, [&](UINT16, char const*, UINT8 const extra)
+	{
+		asked.push_back(extra);
+		return true;
+	});
+	EXPECT_EQ(asked, (std::vector<UINT8>{ DUAL_BURST_PAIR_FRAMES, 0 }));
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 2);
+	UINT16 const pairs = NUMANIMATIONSURFACETYPES;
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs), DUAL_BURST_PAIR_FRAMES);
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs + 1), 0);
+	EXPECT_EQ(AnimationSurfaceExtraFrames(BaseAnimationSurface(pairs)), 0);
+
+	SOLDIERTYPE s{};
+	s.ubBodyType     = REGMALE;
+	s.usAnimSurface  = pairs;
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[SECONDHANDPOS]);
+	// two SMGs with the pair frames loaded fire in pairs
+	EXPECT_TRUE(DualBurstInPairs(s));
+	// not without the pair frames
+	SOLDIERTYPE t = s;
+	t.usAnimSurface = BaseAnimationSurface(pairs);
+	EXPECT_FALSE(DualBurstInPairs(t));
+	// two machine pistols too, an SMG with a machine pistol not (D6)
+	t = s;
+	CreateItem(cm->getWeaponByName("GLOCK_18")->getItemIndex(), 100, &t.inv[SECONDHANDPOS]);
+	EXPECT_FALSE(DualBurstInPairs(t));
+	CreateItem(cm->getWeaponByName("GLOCK_18")->getItemIndex(), 100, &t.inv[HANDPOS]);
+	EXPECT_TRUE(DualBurstInPairs(t));
+	// no gun in the second hand
+	DeleteObj(&t.inv[SECONDHANDPOS]);
+	EXPECT_FALSE(DualBurstInPairs(t));
+
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs), 0);
 }
 
 TEST_F(WeaponClassAnimations, gameData)
 {
 	// weapon-class-animations.json (A7): the classes and their weapon types
 	auto const& classes = GCM->getWeaponClassAnimations();
-	ASSERT_EQ(classes.size(), 6u);
+	ASSERT_EQ(classes.size(), 7u);
 	EXPECT_EQ(classes[0].name, "SMG");
 	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
-	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
-	EXPECT_EQ(classes[2].name, "RIFLE");
-	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_RIFLE });
-	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
-	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
-	EXPECT_EQ(classes[5].weaponTypes, std::vector<uint8_t>{ GUN_LAW });
+	EXPECT_EQ(classes[1].name, "M_PISTOL");
+	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_M_PISTOL });
+	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
+	EXPECT_EQ(classes[3].name, "RIFLE");
+	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_RIFLE });
+	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
+	EXPECT_EQ(classes[5].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
+	EXPECT_EQ(classes[6].weaponTypes, std::vector<uint8_t>{ GUN_LAW });
+	// the dual shot files with the pair frames (docs/dual-burst-simultaneous-plan.md)
+	for (auto const& c : { classes[0], classes[1] })
+	{
+		size_t pairs = 0;
+		for (size_t f = 0; f != c.files.size(); ++f)
+		{
+			if (c.extraFrames[f] == DUAL_BURST_PAIR_FRAMES) ++pairs;
+		}
+		EXPECT_EQ(pairs, 2u) << c.name.c_str();
+	}
 	// every base file is a file of the game
 	for (auto const& c : classes)
 	{

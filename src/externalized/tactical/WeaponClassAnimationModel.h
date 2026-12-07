@@ -19,13 +19,20 @@ struct WeaponClassAnimationModel
 	std::vector<uint8_t> weaponTypes; // GUN_* (WeaponModels.h)
 	// base file -> class file, as the paths of the animation files ("anims/s_merc/s_sr_aim.sti")
 	std::vector<std::pair<ST::string, ST::string>> files;
+	// per file of files (same order): the frames per direction the class file
+	// has after the base file's ones, 0 for none (docs/dual-burst-simultaneous-plan.md, D2:
+	// the pair frames of a dual burst)
+	std::vector<uint8_t> extraFrames;
 
 	// The longest path of an animation file (AnimationSurfaceType::Filename).
 	static constexpr size_t MAX_FILE_NAME = 49;
+	// The most extra frames per direction of a class file.
+	static constexpr unsigned MAX_EXTRA_FRAMES = 10;
 
 	// The whole file; a DataError for an unknown weapon type, a weapon type in
-	// two classes, a class name twice, a path too long or a base file twice in
-	// one class.
+	// two classes, a class name twice, a path too long, a base file twice in
+	// one class or extra frames over MAX_EXTRA_FRAMES. A file is the class file's
+	// path, or { "file": path, "extraFrames": N }.
 	static std::vector<WeaponClassAnimationModel> deserializeAll(JsonValue const& json);
 
 	// GUN_* of a weapon type name as in weapons.json's "internalType" (SMG,

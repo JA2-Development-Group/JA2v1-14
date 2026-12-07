@@ -569,6 +569,9 @@ class Output(unittest.TestCase):
         self.assertEqual(name, 'anims/s_merc/s_n_shot_smg.png')
         self.assertEqual(classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'ANIMS\\S_MERC\\S_N_SHOT.STI'),
                          'anims/s_merc/s_n_shot_smg.png')
+        # a file with extra frames: { "file": ..., "extraFrames": 2 }
+        self.assertEqual(classfile.class_file_name(make_class_file.CLASSES_JSON, 'M_PISTOL', 'anims/s_merc/s_dblsht.sti'),
+                         'anims/s_merc/s_dblsht_mpistol.png')
         with self.assertRaises(classfile.WeaponError):
             classfile.class_file_name(make_class_file.CLASSES_JSON, 'SMG', 'anims/s_merc/s_r_std.sti')
         with self.assertRaises(classfile.WeaponError):

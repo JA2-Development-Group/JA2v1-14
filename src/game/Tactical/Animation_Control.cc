@@ -2481,6 +2481,30 @@ bool IsDualBurstAnimation(UINT16 const anim_state)
 }
 
 
+UINT16 DualBurstBlock(UINT16 const code, bool const can_first, bool const can_second, bool const pairs)
+{
+	UINT16 const first_block  = DUAL_BURST_FIRST_HAND_BLOCK;
+	UINT16 const second_block = DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE;
+	if (can_first && can_second && pairs) return DUAL_BURST_PAIR_BLOCK;
+	bool const second_next = code >= first_block && code < second_block;
+	if (second_next ? can_second : can_first) return second_next ? second_block : first_block;
+	if (second_next ? can_first : can_second) return second_next ? first_block : second_block;
+	return DUAL_BURST_END_BLOCK;
+}
+
+
+bool DualBurstInPairs(SOLDIERTYPE const& s)
+{
+	if (AnimationSurfaceExtraFrames(s.usAnimSurface) < DUAL_BURST_PAIR_FRAMES) return false;
+	ItemModel const* const a = GCM->getItem(s.inv[HANDPOS].usItem);
+	ItemModel const* const b = GCM->getItem(s.inv[SECONDHANDPOS].usItem);
+	if (a->getItemClass() != IC_GUN || b->getItemClass() != IC_GUN) return false;
+	WeaponModel const* const wa = a->asWeapon();
+	WeaponModel const* const wb = b->asWeapon();
+	return wa && wb && wa->ubWeaponType == wb->ubWeaponType;
+}
+
+
 // STANDING_BURST's last shot has no shot end (477) after its frames, unlike
 // the other bursts' ("... 430 19 20 21 20 18 449"): a burst longer than the
 // table's 6 shots then goes on from case 449 (after the gun has been lowered)
@@ -3146,7 +3170,7 @@ TEST_F(AnimationScripts, wholeTable)
 		}
 	}
 	EXPECT_EQ(withScript, 316u);
-	EXPECT_EQ(hash, 0xD3F74C73u);
+	EXPECT_EQ(hash, 0x725F7BE6u);
 
 	// every script: no code 0 inside, ends with an action, a jump or the end
 	// (never with a frame, the interpreter would run into the empty codes),
@@ -3192,12 +3216,26 @@ TEST_F(AnimationScripts, dualBurstScripts)
 		EXPECT_EQ(s[1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		UINT16 const first  = DUAL_BURST_FIRST_HAND_BLOCK;
 		UINT16 const second = first + DUAL_BURST_BLOCK_SIZE;
-		UINT16 const end    = second + DUAL_BURST_BLOCK_SIZE;
+		UINT16 const pair   = DUAL_BURST_PAIR_BLOCK;
+		UINT16 const end    = DUAL_BURST_END_BLOCK;
+		EXPECT_EQ(pair, second + DUAL_BURST_BLOCK_SIZE);
 		EXPECT_EQ(s[first], 459);
 		EXPECT_EQ(s[first + 3], 430);
 		EXPECT_EQ(s[second - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		EXPECT_EQ(s[second], 458);
 		EXPECT_EQ(s[second + 3], 430);
+		EXPECT_EQ(s[pair - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
+		// both hands (docs/dual-burst-simultaneous-plan.md): the first hand at
+		// the first pair frame, the second hand at the second one
+		EXPECT_EQ(s[pair], 459);
+		EXPECT_EQ(s[pair + 1], 441);
+		EXPECT_EQ(s[pair + 2], 448);
+		EXPECT_EQ(s[pair + 3], 430);
+		EXPECT_EQ(s[pair + 5], 458);
+		EXPECT_EQ(s[pair + 6], 448);
+		EXPECT_EQ(s[pair + 7], 430);
+		EXPECT_EQ(s[pair + 8], s[pair + 4] + 1);
+		EXPECT_EQ(s[pair + 9], 477);
 		EXPECT_EQ(s[end - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		EXPECT_EQ(s[end], 449);
 		EXPECT_EQ(s[end + 4], 999);
@@ -3205,10 +3243,37 @@ TEST_F(AnimationScripts, dualBurstScripts)
 	}
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 4], 17);
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE + 4], 10);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 699);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 896);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 981);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_END_BLOCK + 3], 699);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_END_BLOCK + 3], 896);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_END_BLOCK + 3], 981);
+	// the pair frames after the base file's 25 (prone 12) per direction
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_PAIR_BLOCK + 4], 26);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_PAIR_BLOCK + 4], 26);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_PAIR_BLOCK + 4], 13);
 	EXPECT_FALSE(IsDualBurstAnimation(SHOOT_DUAL_STAND));
+}
+
+TEST(AnimationControl, dualBurstBlock)
+{
+	UINT16 const first  = DUAL_BURST_FIRST_HAND_BLOCK;
+	UINT16 const second = first + DUAL_BURST_BLOCK_SIZE;
+	UINT16 const pair   = DUAL_BURST_PAIR_BLOCK;
+	UINT16 const end    = DUAL_BURST_END_BLOCK;
+	// taking turns, as before the pairs
+	EXPECT_EQ(DualBurstBlock(1, true, true, false), first);
+	EXPECT_EQ(DualBurstBlock(second - 1, true, true, false), second);
+	EXPECT_EQ(DualBurstBlock(pair - 1, true, true, false), first);
+	EXPECT_EQ(DualBurstBlock(second - 1, true, false, false), first);
+	EXPECT_EQ(DualBurstBlock(1, false, true, false), second);
+	EXPECT_EQ(DualBurstBlock(1, false, false, true), end);
+	// in pairs while both hands can fire
+	EXPECT_EQ(DualBurstBlock(1, true, true, true), pair);
+	EXPECT_EQ(DualBurstBlock(end - 1, true, true, true), pair);
+	// a hand drops out: the other one fires on alone
+	EXPECT_EQ(DualBurstBlock(end - 1, true, false, true), first);
+	EXPECT_EQ(DualBurstBlock(end - 1, false, true, true), second);
+	EXPECT_EQ(DualBurstBlock(pair + 2, false, true, true), second);
+	EXPECT_EQ(DualBurstBlock(end - 1, false, false, true), end);
 }
 
 TEST_F(AnimationScripts, additionalScripts)

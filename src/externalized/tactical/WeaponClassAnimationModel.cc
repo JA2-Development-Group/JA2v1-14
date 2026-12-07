@@ -66,7 +66,24 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll
 			JsonObject const files = obj["files"].toObject();
 			for (ST::string const& base : files.keys())
 			{
-				ST::string const file = files.GetString(base.c_str());
+				JsonValue const value = files[base.c_str()];
+				ST::string file;
+				unsigned extra = 0;
+				if (value.isObject())
+				{
+					JsonObject const o = value.toObject();
+					file  = o.GetString("file");
+					extra = o.getOptionalUInt("extraFrames");
+					if (extra > MAX_EXTRA_FRAMES)
+					{
+						throw DataError(ST::format("weapon-class-animations.json: class `{}`: {}: extraFrames must be 0-{}",
+							c.name, file, MAX_EXTRA_FRAMES));
+					}
+				}
+				else
+				{
+					file = value.toString();
+				}
 				for (ST::string const& path : { base, file })
 				{
 					if (path.empty() || path.size() > MAX_FILE_NAME)
@@ -83,6 +100,7 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll
 					}
 				}
 				c.files.emplace_back(base, file);
+				c.extraFrames.push_back(static_cast<uint8_t>(extra));
 			}
 		}
 		classes.push_back(std::move(c));
@@ -107,6 +125,17 @@ TEST(WeaponClassAnimationModel, deserialize)
 	EXPECT_EQ(classes[0].files[0].first, "anims/s_merc/s_sr_aim.sti");
 	EXPECT_EQ(classes[0].files[0].second, "anims/s_merc/s_sr_aim_smg.sti");
 	EXPECT_TRUE(classes[1].files.empty());
+	EXPECT_EQ(classes[0].extraFrames, std::vector<uint8_t>{ 0 });
+
+	// a file with extra frames (docs/dual-burst-simultaneous-plan.md)
+	auto const pairs = WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(R"([
+		{ "name": "M_PISTOL", "weaponTypes": ["M_PISTOL"],
+		  "files": { "anims/s_merc/s_dblsht.sti": { "file": "anims/s_merc/s_dblsht_mpistol.sti", "extraFrames": 2 },
+		             "anims/s_merc/s_n_shot.sti": "anims/s_merc/s_n_shot_mpistol.sti" } }
+	])"));
+	ASSERT_EQ(pairs[0].files.size(), 2u);
+	EXPECT_EQ(pairs[0].files[0].second, "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(pairs[0].extraFrames, (std::vector<uint8_t>{ 2, 0 }));
 
 	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("ASRIFLE"), GUN_AS_RIFLE);
 	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("SN_RIFLE"), GUN_SN_RIFLE);
@@ -129,6 +158,10 @@ TEST(WeaponClassAnimationModel, errors)
 		"files": { "anims/a.sti": "anims/b.sti", "ANIMS/A.STI": "anims/c.sti" } }])"), DataError);
 	EXPECT_NO_THROW(load(R"([{ "name": "A", "weaponTypes": [],
 		"files": { "anims/a.sti": "anims/123456789012345678901234567890123456789.sti" } }])"));
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [],
+		"files": { "anims/a.sti": { "file": "anims/b.sti", "extraFrames": 11 } } }])"), DataError);
+	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [],
+		"files": { "anims/a.sti": { "file": "anims/1234567890123456789012345678901234567890.sti", "extraFrames": 2 } } }])"), DataError);
 }
 
 #endif

@@ -35,12 +35,35 @@ items:
         Base animation file -> the class's animation file, as paths in the game data
         (`anims/s_merc/s_sr_aim.sti`). The class file has the same frames as the base file
         (number per direction and directions); a PNG next to it replaces it as for any
-        animation (docs/png-images.md, full colour with a colour mask).
+        animation (docs/png-images.md, full colour with a colour mask). A class file with extra
+        frames after the base file's ones in each direction is given as
+        `{ "file": path, "extraFrames": N }` (the pair frames of a dual burst,
+        docs/dual-burst-simultaneous-plan.md); its other frames must match the base file.
       type: object
       additionalProperties:
-        type: string
-        minLength: 1
-        maxLength: 49
+        oneOf:
+          - title: Class file
+            type: string
+            minLength: 1
+            maxLength: 49
+          - title: Class file with extra frames
+            type: object
+            properties:
+              file:
+                title: Class file
+                type: string
+                minLength: 1
+                maxLength: 49
+              extraFrames:
+                title: Extra frames
+                description: The frames per direction the class file has after the base file's ones.
+                type: integer
+                minimum: 0
+                maximum: 10
+            required:
+              - file
+              - extraFrames
+            additionalProperties: false
   required:
     - name
     - weaponTypes

@@ -1170,6 +1170,8 @@ def class_file_name(classes_json, class_name, base):
         if c['name'] != class_name:
             continue
         for b, f in c.get('files', {}).items():
+            if isinstance(f, dict):          # { "file": ..., "extraFrames": N }
+                f = f['file']
             if b.replace(chr(92), '/').lower() == norm:
                 return f[:-4] + '.png' if f.lower().endswith('.sti') else f
         raise WeaponError(f'class {class_name} has no file for {base} in {classes_json}')
