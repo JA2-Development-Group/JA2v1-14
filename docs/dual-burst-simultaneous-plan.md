@@ -1,16 +1,20 @@
 # Dual burst: both guns firing at the same moment
 
 Status: plan written 2026-12-07 on `Additional_Animations`, on the user's
-request (graphics variant A chosen: extra frames in the class file). Decisions
-below are open (recommendations marked); nothing is implemented yet.
+request (graphics variant A chosen: extra frames in the class file). Updated
+2026-12-07: machine pistols too (D1), mixed guns keep taking turns (D6 A);
+decisions D1-D8 taken by the user (D1 and D6 as below, the others as
+recommended). Nothing is implemented yet.
 
 ## Goal
 
-A burst with two one-handed SMGs (`DUAL_BURST_*`,
-[dual-burst-plan.md](dual-burst-plan.md)) looks like both guns firing at once:
-both muzzles flash in the same frames and the bullets leave both muzzles,
-instead of the right gun and the left gun taking turns. Two pistols, and all
-single dual shots, stay as they are today.
+A burst with two one-handed SMGs, or with two machine pistols (weapon type
+`M_PISTOL`) (`DUAL_BURST_*`, [dual-burst-plan.md](dual-burst-plan.md)), looks
+like both guns firing at once: both muzzles flash in the same frames and the
+bullets leave both muzzles, instead of the right gun and the left gun taking
+turns. Machine pistols keep today's pistol graphics. Two ordinary pistols, a
+mixed pair (an SMG and a machine pistol), and all single dual shots stay as
+they are today.
 
 ## Facts (analysis 2026-12-07)
 
@@ -49,6 +53,10 @@ single dual shots, stay as they are today.
   ([bullet-muzzle-start-plan.md](bullet-muzzle-start-plan.md));
   `SetBulletMuzzle()` takes the point of the frame shown when `FIRE` runs
   (`usAniFrame`).
+- **The class follows the main hand.** `WeaponClassAnimationSurface(surface,
+  HandWeaponType(soldier))` picks the class file by the weapon type of the gun
+  in `HANDPOS`; the second gun is drawn the same way. Class entries take any
+  weapon type, `M_PISTOL` included (`WeaponClassAnimationModel.cc`).
 - **The SMG class file of the dual shot** (`s_dblsht_smg`, stage 4 of
   [weapon-class-animations-plan.md](weapon-class-animations-plan.md)) is being
   made by `tools/weapon_redraw` (`--two`); it is not in the game yet.
@@ -89,25 +97,42 @@ single dual shots, stay as they are today.
   gun. The other frames keep the middle of the two muzzles (decided
   2026-12-07 for the two-SMG files), or the firing gun's muzzle in frames
   17-18 / 21-22 (D5).
+- **Machine pistols.** A new class `"M_PISTOL"` (`"weaponTypes":
+  ["M_PISTOL"]`) in `weapon-class-animations.json`, with files only for the
+  dual shot files (`s_dblsht`, `sw_dblsht`, then `sc_dblsh`, `s_db_prn`, other
+  bodies later). Its class file is the base file's graphics unchanged (the
+  pistols as today) plus the 2 pair frames: both pistols in the right-hand
+  firing pose, a flash at each muzzle. All other frames look exactly as
+  today; ordinary pistols (`PISTOL`) get no class file.
 - **Tool.** `make_class_file.py --two --pair-frames`: after redrawing the
   base frames, appends per direction two copies of the right-hand firing
   frame with the new weapons, the flash of the base frames' right-hand and
   left-hand shot moved to each new muzzle (D3), and their muzzle points;
   writes `framesPerDirection` 27 and the `extraFrames` note; previews show
-  them.
-- **Two pistols, pistol + SMG, single dual shots.** No class file with pair
-  frames is loaded, so nothing changes for them.
+  them. `--keep-weapon` (for the machine pistol class): the base frames are
+  copied unchanged (no weapon replaced), the old pistols' muzzles are found
+  from the far end of each old weapon (the detection of `--two`), and only
+  the pair frames, their flashes and the muzzle points are added.
+- **Mixed guns (D6 A).** `NextDualBurstBlock()` takes the "both hands" block
+  only when both guns have the same weapon type (both `SMG` or both
+  `M_PISTOL`); an SMG with a machine pistol takes turns as today, even though
+  the loaded file has pair frames.
+- **Ordinary pistols, single dual shots.** No class file with pair frames is
+  loaded (pistols) or the single dual shot scripts do not use the pair frames,
+  so nothing changes for them.
 
 ## Decisions
 
-| | Question | Options | Recommendation |
+Taken by the user 2026-12-07.
+
+| | Question | Options | Decision |
 |---|---|---|---|
-| D1 | Which dual bursts fire in pairs | **A** only where the loaded dual file has the pair frames (today: two SMGs, through the SMG class file); **B** every dual burst, pistols too (needs pair frames for the pistol files as well) | **A** |
+| D1 | Which dual bursts fire in pairs | **A** only where the loaded dual file has the pair frames: two SMGs (SMG class file); **B** every dual burst, ordinary pistols too; **C** (user) two SMGs and two machine pistols (`M_PISTOL` class file: today's pistol graphics plus pair frames), ordinary pistols not | **C** |
 | D2 | How a longer class file is allowed | **A** `"extraFrames": N` for the file in `weapon-class-animations.json`, checked; **B** any class file with more frames per direction than its base is accepted | **A** (a wrong file is still caught) |
 | D3 | The flash in the pair frames | **A** the flash pixels of the base frames (right-hand shot and left-hand shot), each moved to its new muzzle; **B** a flash picture next to the weapon JSON (`"flash"`), placed at each muzzle | **A** (same look as today's flashes); B later if a weapon needs its own |
 | D4 | Pair frames of which pose | **A** both copies from the right-hand firing frame (frame 17), the second with a smaller flash (the flash fading); **B** frame 17 then frame 21 (the arms recoil in turn) | **A** (both guns still, both flashing) |
-| D5 | Muzzle points of the single-hand frames 17-18 / 21-22 | **A** the firing gun's muzzle (bullets of a single-hand block leave the right gun); **B** the middle of the two, as decided for the two-SMG files | **A** |
-| D6 | A pistol in one hand, an SMG in the other | **A** as today (the class file follows the main hand's gun; pairs only if that file has the pair frames); **B** pairs only when both guns are SMGs | **B** (a pistol firing like an SMG would look wrong) |
+| D5 | Muzzle points of the single-hand frames 17-18 / 21-22 | **A** the firing gun's muzzle (bullets of a single-hand block leave the firing gun); **B** the middle of the two, as decided for the two-SMG files | **A** |
+| D6 | Mixed guns: an SMG in one hand, a machine pistol in the other (both drawn as the main hand's gun) | **A** pairs only when both guns have the same type (two SMGs or two machine pistols), a mixed pair takes turns as today; **B** pairs for any mix of SMG and machine pistol, drawn as the main hand's gun | **A** |
 | D7 | Speed | **A** the pair block at the speed of today's dual burst; **B** slower, one pair per two ticks | **A** |
 | D8 | Bodies | **A** the regular male first (`s_dblsht`, `sw_dblsht`, then `sc_dblsh`, `s_db_prn`), big male and female as data later | **A** |
 
@@ -116,21 +141,25 @@ single dual shots, stay as they are today.
 ### Stage 1 - the tool makes the pair frames
 
 - `--pair-frames` in `make_class_file.py` (D3, D4), the muzzle points (D5),
-  `extraFrames` written to the output summary; Python unit tests; README.
-- Previews of `s_dblsht_smg` and `sw_dblsht_smg` with the pair frames, sent
-  to the user for a visual check.
+  `--keep-weapon` for the machine pistol files, `extraFrames` written to the
+  output summary; Python unit tests; README.
+- Previews of `s_dblsht_smg`, `sw_dblsht_smg` and the machine pistol files
+  (`s_dblsht_mpistol`, `sw_dblsht_mpistol`) with the pair frames, sent to the
+  user for a visual check.
 
 ### Stage 2 - the game loads and plays them
 
 - `weapon-class-animations.json` `extraFrames` (schema), the check in
   `WeaponClassFileUsable()` (D2).
 - The "both hands" block in the three `DUAL_BURST_*` scripts of
-  `animation-scripts.json`; `NextDualBurstBlock()` chooses it (D1, D6); the
-  block constants; unit tests (script layout, the choice of the block with
-  and without pair frames, a hand dropping out).
-- Game check by the user: two SMGs Short, Long and Full bursts standing and in
-  water, all 8 directions, a jam and an empty gun in the middle of a burst,
-  bullets from both muzzles; two pistols and a single dual shot unchanged.
+  `animation-scripts.json`; `NextDualBurstBlock()` chooses it (D1, D6: both
+  guns of the same type and pair frames loaded); the `M_PISTOL` class entries;
+  the block constants; unit tests (script layout, the choice of the block with
+  and without pair frames, a mixed pair, a hand dropping out).
+- Game check by the user: two SMGs and two machine pistols, Short, Long and
+  Full bursts standing and in water, all 8 directions, a jam and an empty gun
+  in the middle of a burst, bullets from both muzzles; an SMG with a machine
+  pistol takes turns; two ordinary pistols and a single dual shot unchanged.
 
 ### Stage 3 - more files and docs
 
