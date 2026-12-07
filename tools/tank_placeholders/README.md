@@ -46,6 +46,24 @@ clockwise, as the turret file wants), palette and anchor, on one canvas (TNK2:
 300x200, offset -159, -105). `--shift DX DY` moves the turret; `--open` and
 `--core-max` tune the cut.
 
+`--hull HULL.STI` also writes the hull alone (one frame): each pixel's most common
+value over the frames the turret doesn't cover it, the part under the turret
+filled from around.
+
+## A trial hull in 32 directions
+
+`hull_3d.py` turns that one hull picture into 32 directions: the hull is taken as
+a box (measured off the picture, `BOX`), the picture projected onto it as a
+texture (top, east side, south end; the hidden side and end mirrored), the box
+turned around the anchor and drawn per pixel in the game's projection, with its
+shadow in a fixed light. An approximation for testing, not final art: slopes and
+details flatten, the front end shows the rear's texture.
+
+```
+python tools/tank_placeholders/extract_turret.py <...>/TNK2_ROT.STI turret.sti --hull hull.sti
+python tools/tank_placeholders/hull_3d.py hull.sti <...>/TNK2_ROT.STI tnk3_rot.sti --preview preview.png
+```
+
 ## Flashes
 
 For a finished turret (e.g. the one cut out above) `turret_flashes.py` makes the

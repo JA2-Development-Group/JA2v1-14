@@ -159,6 +159,34 @@ def extract(frames, w, h, core_max, open_r):
     return turrets
 
 
+def extract_hull(frames, turrets, w, h):
+    """The hull alone: each pixel's most common value over the frames in which
+    the turret doesn't cover it; a pixel the turret covers in every frame (under
+    its ring) is filled from its neighbours, layer by layer."""
+    hull, holes = [], []
+    for i in range(w * h):
+        free = Counter(f[i] for f, t in zip(frames, turrets) if t[i] == T)
+        if free:
+            hull.append(free.most_common(1)[0][0])
+        else:
+            hull.append(T)
+            holes.append(i)
+    todo = set(holes)
+    while todo:
+        done = {}
+        for i in todo:
+            around = Counter(hull[n] for n in neighbours(i, w, h) if n not in todo and hull[n] not in (T, SHADOW))
+            if around:
+                done[i] = around.most_common(1)[0][0]
+        if not done:
+            break
+        for i, v in done.items():
+            hull[i] = v
+        todo -= set(done)
+    print(f'hull: {len(holes)} pixels under the turret filled from around')
+    return hull
+
+
 def bbox(turrets, w, h):
     xs, ys = [], []
     for t in turrets:
@@ -177,6 +205,8 @@ def main():
     p.add_argument('--shift', nargs=2, type=int, default=(0, 0), metavar=('DX', 'DY'))
     p.add_argument('--core-max', type=int, default=8,
                    help='a pixel whose mode wins in at most this many frames is the turret (default 8)')
+    p.add_argument('--hull', help='also write the hull alone, one frame (as the source), to this STI')
+    p.add_argument('--hull-preview', help='a PNG of the hull alone')
     p.add_argument('--open', type=int, default=2,
                    help='strands of the hull thinner than 2 x this many pixels are cut off (default 2)')
     a = p.parse_args()
@@ -186,6 +216,33 @@ def main():
         raise SystemExit(f'{a.source}: {len(sti.frames)} frames, expected {FRAMES}')
     x0, y0, w, h, frames = load_frames(sti)
     turrets = extract(frames, w, h, a.core_max, a.open)
+    if a.hull:
+        hull = extract_hull(frames, turrets, w, h)
+        hx0, hy0, hx1, hy1 = bbox([hull], w, h)
+        hw, hh = hx1 - hx0, hy1 - hy0
+        if a.hull_preview:
+            img = Image.new('RGBA', (hw, hh), (60, 90, 60, 255))
+            pix = img.load()
+            for y in range(hh):
+                for x in range(hw):
+                    v = hull[(hy0 + y) * w + hx0 + x]
+                    if v != T:
+                        pix[x, y] = (0, 255, 255, 255) if v == SHADOW else (*sti.palette[v][:3], 255)
+            img.save(a.hull_preview)
+        hs = STIFile.load(a.source)
+        del hs.frames[1:]
+        pixels = bytearray(hw * hh)
+        mask = bytearray(hw * hh)
+        for y in range(hh):
+            for x in range(hw):
+                v = hull[(hy0 + y) * w + hx0 + x]
+                if v != T:
+                    pixels[y * hw + x] = v
+                    mask[y * hw + x] = 255
+        hs.frames[0].offset_x, hs.frames[0].offset_y = x0 + hx0, y0 + hy0
+        hs.frames[0].replace_pixels(bytes(pixels), bytes(mask), hw, hh)
+        hs.save(a.hull)
+        print(f'{a.hull}: the hull, {hw}x{hh}, offset {x0 + hx0}, {y0 + hy0}')
     bx0, by0, bx1, by1 = bbox(turrets, w, h)
     cw, ch = bx1 - bx0, by1 - by0
     ox, oy = x0 + bx0 + a.shift[0], y0 + by0 + a.shift[1]
