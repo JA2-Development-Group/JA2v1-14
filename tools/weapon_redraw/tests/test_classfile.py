@@ -216,6 +216,75 @@ class Redraw(unittest.TestCase):
         self.assertLess(pl[6].ux, 0, 'against the shot: turned')
         self.assertGreater(pl[2].ux, 0, 'row 2 shoots to the right: kept')
 
+    def test_length_dir(self):
+        anim = animation([soldier_frame() for _ in range(8)])
+        w = classfile.Weapon(weapon_file(self.tmp, w=14))
+        full, _ = classfile.redraw(anim, w)
+        half, _ = classfile.redraw(anim, w, length={4: 0.5})
+
+        def reach(f):
+            return max(x for x, _ in f.colours) - min(x for x, _ in f.colours)
+        self.assertEqual(reach(half[2]), reach(full[2]), 'other rows unchanged')
+        self.assertLess(reach(half[4]), reach(full[4]) * 0.7, 'row 4 shorter')
+
+    def test_other_weapon_frames(self):
+        anim = animation([soldier_frame() for _ in range(8)], 4)
+        w = classfile.Weapon(weapon_file(self.tmp, w=8))
+        os.rename(os.path.join(self.tmp, 'gun.json'), os.path.join(self.tmp, 'short.json'))
+        long_ = classfile.Weapon(weapon_file(self.tmp, w=14))
+        out, _ = classfile.redraw(anim, w, other=(long_, {2, 3}))
+        width = [max(x for x, _ in f.colours) - min(x for x, _ in f.colours) for f in out]
+        self.assertEqual(width[0], width[1])
+        self.assertGreater(width[2], width[1], 'frames 2-3 of each direction: the other weapon')
+        self.assertGreater(width[6], width[5])
+
+    def test_specks(self):
+        """The outline of an old gun's tip, left alone once the gun is
+        removed, is found; body pixels and a removed-free frame's big groups
+        are not."""
+        px = [[0] * 10 for _ in range(6)]
+        for x in range(4, 10):
+            px[4][x] = px[5][x] = 7          # body
+        px[0][0] = px[1][0] = px[1][1] = 203  # tip outline
+        for x in range(2, 5):
+            px[1][x] = 199                   # the gun, removed
+        px[2][4] = px[3][4] = 199
+        f = Frame(0, 0, 10, 6, px)
+        removed = frozenset({(2, 1), (3, 1), (4, 1), (4, 2), (4, 3)})
+        self.assertEqual(classfile.specks(f, removed), {(0, 0), (0, 1), (1, 1)})
+        self.assertEqual(classfile.specks(f), set())
+
+    def test_fill_gaps_and_hair(self):
+        """A frame with the gun hidden, and one with the gun raised by the
+        head (touching the hair only), get a gun between their neighbours'."""
+        HAIR = 246
+
+        def hidden(f):
+            for x in range(13, 19):
+                f.px[10][x] = f.px[11][x] = 0
+            return f
+
+        def raised(f):
+            hidden(f)
+            for y in range(0, 4):
+                f.px[y][24] = HAIR
+            for y in range(4, 9):
+                f.px[y][24] = GREY
+            return f
+        frames = [soldier_frame(), hidden(soldier_frame()), raised(soldier_frame()), soldier_frame()]
+        anim = animation(frames * 2, 4)
+        w = classfile.Weapon(weapon_file(self.tmp))
+        out, warnings = classfile.redraw(anim, w)
+        self.assertFalse(out[1].found)
+        self.assertEqual(len(warnings), 2, 'the hidden gun: no weapon')
+        self.assertFalse({y for _, y in out[2].colours} & {10, 11}, 'without fill the gun goes by the head')
+        out, warnings = classfile.redraw(anim, w, hair=True, fill=True)
+        self.assertEqual(warnings, [])
+        self.assertTrue(out[1].colours, 'the hidden gun is drawn')
+        self.assertNotEqual(out[2].px[5][24], GREY, 'the raised gun is erased')
+        ys = sorted({y for _, y in out[2].colours})
+        self.assertTrue(set(ys) & {10, 11}, 'and the new gun drawn at the hand, not by the head')
+
     def test_move_flash(self):
         def flashing(f):
             for x in (20, 21):

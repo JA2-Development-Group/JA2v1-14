@@ -52,8 +52,12 @@ plan); the tool keeps the frames of the base file.
 | `--behind` | none | directions where the weapon is behind the body |
 | `--level` | `0.8` | 0-1: how far the aimed weapon turns towards the direction of the shot |
 | `--level-dir` | | `ROW=V`: `--level` for one row (direction), repeatable; `2=1` makes the shot to the right exactly level |
+| `--length-dir` | | `ROW=K`: the weapon drawn K times as long in that row (direction), repeatable; `4=0.5` for a long gun pointing at the viewer |
+| `--other-weapon` | | `FILE.json:FRAMES`: another weapon definition drawn in those frames within each direction, e.g. the bipod down only while lying and shooting (`s_r_prn` frames 19-28; 0-2 going down, 3-18 crawling) |
 | `--steady` | `0.75` | 0-1: how much of the aimed weapon's up-down turn between frames is taken away |
 | `--no-weapon` | | frames within each direction (from 0) that show no weapon, e.g. `3-25` or `3,5-9`: copied as they are |
+| `--hair-holds` | | a grey group touching the hair counts as held, not only one touching skin (a long gun raised by the head while crawling) |
+| `--fill-gaps` | | a frame with no weapon in the hand (hidden by the body, or raised by the head) between frames with one (at most 3 away in its direction) gets a weapon placed between theirs; its old gun and small detached specks of it are erased |
 | `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
 | `--muzzle-to-shot` | | a row whose weapons point clearly against its shot (mean cosine below -0.3) is turned round: long guns held across the body (the rifle files) |
 | `--move-flash` | | a muzzle flash drawn in a frame (the yellow ramp, palette 1-10) moves from the old muzzle to the new one |
@@ -91,7 +95,11 @@ transparent background, and a JSON next to it:
 `weapons/smg_example.png` is a small made-up SMG (16 x 9 pixels) for trying
 the tool; `weapons/shotgun_example.png` a made-up pump shotgun (32 x 7: the
 side view rifle's length + a longer barrel and tube magazine, the grip as the hands on
-the rifle), a placeholder until the real pictures are drawn.
+the rifle), a placeholder until the real pictures are drawn;
+`weapons/sniper_example.png` a made-up sniper rifle (42 x 10: a scope on
+rails, a long barrel with a muzzle brake, a grey and black stock, a wide box
+magazine), also a placeholder, and `weapons/sniper_bipod.png` the same rifle
+with the bipod down (42 x 13), drawn only while lying and shooting.
 
 ### How a frame is made
 
@@ -185,6 +193,14 @@ The SHOTGUN class, from the rifle files, all with
 | `s_r_prn` | prone, crawling, prone shot | `--level-dir 2=1` |
 | `s_shtlo` | low shot (the gun points down) | `--level 0 --steady 0` |
 | `sw_sr_aim` | standing shot in water | `--level-dir 2=1` |
+
+The SNIPER_RIFLE class (weapon type `SN_RIFLE`), the same files and
+options as the shotgun with `--weapon weapons/sniper_example.json` and
+`--length-dir 4=0.5` (pointing at the viewer the long rifle would reach the
+knees); `s_r_prn` also with `--other-weapon weapons/sniper_bipod.json:19-28`
+(the bipod down while lying and shooting, not while going down or crawling)
+and `--hair-holds --fill-gaps` (crawling frames 10-12: the rifle hidden by the
+body or raised by the head; the new one stays at the hand).
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 

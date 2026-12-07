@@ -41,11 +41,12 @@ def weapon_mask(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=None):
     c = weapon_candidates(f, at_hand, line_reach, core, drop)
     return c[0] if c else set()
 
-def weapon_candidates(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=None):
+def weapon_candidates(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=None, hair=False):
     """The possible weapons of weapon_mask(), the most likely first (the
     biggest; with at_hand only the groups touching skin, if any); core: the
     palette indices of the weapon's greys; drop(f, blob): a blob that is no
-    weapon (left out before the blobs are grouped)."""
+    weapon (left out before the blobs are grouped); hair: a group touching
+    the hair counts as held too (a long gun raised by the head)."""
     px, w, h = f.px, f.w, f.h
     greys = core
     core = {(x, y) for y in range(h) for x in range(w) if px[y][x] in greys}
@@ -74,7 +75,7 @@ def weapon_candidates(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=Non
         groups.append(sum(hit, []) + [b])
     pool = groups
     if at_hand:
-        held = [g for g in groups if touches_skin(f, [p for b in g for p in b])]
+        held = [g for g in groups if (touches_hand if hair else touches_skin)(f, [p for b in g for p in b])]
         pool = held or groups
     pool = sorted(pool, key=lambda g: -sum(len(b) for b in g))
     return [grown_mask(f, {p for b in g for p in b}, blobs, line_reach) for g in pool]

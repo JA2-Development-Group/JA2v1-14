@@ -141,6 +141,9 @@ def main(argv=None):
     ap.add_argument('--data', default=r'E:/JA2_Release1/Data', help='game Data directory (Anims.slf, Binarydata.slf)')
     ap.add_argument('--anim', required=True, help='base animation inside Anims.slf (s_merc/s_n_shot.sti) or an .sti file')
     ap.add_argument('--weapon', help='weapon definition (.json); not with --keep-weapon')
+    ap.add_argument('--other-weapon', metavar='JSON:FRAMES',
+                    help='another weapon definition drawn in the given frames within each direction (from 0), '
+                         'e.g. weapons/sniper_bipod.json:19-28 (the bipod down while lying)')
     ap.add_argument('--class', dest='cls', help='weapon class of weapon-class-animations.json: names the output file')
     ap.add_argument('--classes', default=CLASSES_JSON, help='weapon-class-animations.json')
     ap.add_argument('--out', default='out', help='output directory (the file goes to <out>/<class file>.png)')
@@ -150,6 +153,8 @@ def main(argv=None):
                     help='0-1: how far the aimed weapon turns towards the bullet path (0: as the old weapon)')
     ap.add_argument('--level-dir', action='append', default=[], metavar='D=V',
                     help='--level for one row (direction) 0-7 of the file, e.g. 2=1 (the shot to the right exactly level); repeatable')
+    ap.add_argument('--length-dir', action='append', default=[], metavar='D=K',
+                    help='the weapon drawn K times as long in row (direction) 0-7, e.g. 4=0.5 (a long gun pointing at the viewer); repeatable')
     ap.add_argument('--steady', type=float, default=STEADY,
                     help='0-1: how much of the up-down turn of the aimed weapon between frames is taken away')
     ap.add_argument('--no-weapon', default='', metavar='FRAMES',
@@ -167,6 +172,10 @@ def main(argv=None):
                          '(long guns held across the body: the rifle files)')
     ap.add_argument('--move-flash', action='store_true',
                     help='a muzzle flash drawn in a frame moves from the old muzzle to the new one (one gun)')
+    ap.add_argument('--hair-holds', action='store_true',
+                    help='a grey group touching the hair counts as held (a long gun raised by the head while crawling)')
+    ap.add_argument('--fill-gaps', action='store_true',
+                    help='a frame without a weapon in the hand between frames with one (3 frames at most) gets one placed between theirs')
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
@@ -209,17 +218,37 @@ def main(argv=None):
             ap.error(f'--level-dir {item}: give ROW=LEVEL, e.g. 2=1')
         if not 0 <= int(d) <= 7:
             ap.error(f'--level-dir {item}: the row is 0-7')
+    length = {}
+    for item in args.length_dir:
+        d, _, v = item.partition('=')
+        try:
+            length[int(d)] = float(v)
+        except ValueError:
+            ap.error(f'--length-dir {item}: give ROW=FACTOR, e.g. 4=0.5')
+        if not 0 <= int(d) <= 7 or length[int(d)] <= 0:
+            ap.error(f'--length-dir {item}: the row is 0-7, the factor above 0')
     if not (all(0 <= v <= 1 for v in level.values()) and 0 <= args.steady <= 1):
         ap.error('--level, --level-dir and --steady are 0-1')
     try:
         bare = frame_set(args.no_weapon)
     except ValueError:
         ap.error(f'--no-weapon {args.no_weapon}: give frames like 3-25 or 3,5-9')
+    other = None
+    if args.other_weapon:
+        wf, _, fr = args.other_weapon.rpartition(':')
+        try:
+            other = (Weapon(wf), frame_set(fr))
+        except ValueError:
+            ap.error(f'--other-weapon {args.other_weapon}: give FILE.json:FRAMES, e.g. x.json:19-28')
+        except (WeaponError, OSError) as e:
+            print('error:', e, file=sys.stderr)
+            return 1
     if args.pair_frames and not (args.two or args.keep_weapon):
         ap.error('--pair-frames needs --two or --keep-weapon')
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
-                                  args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash)
+                                  args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash, length, other,
+                                  args.hair_holds, args.fill_gaps)
     except WeaponError as e:
         print('error:', e, file=sys.stderr)
         return 1
