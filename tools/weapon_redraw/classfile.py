@@ -20,7 +20,7 @@ from PIL import Image  # noqa: E402
 
 import sti  # noqa: E402
 from ja2sprite import Frame  # noqa: E402
-from weapon import N8, SHADOW, axis, erase, grip, part, weapon_candidates, weapon_mask  # noqa: E402
+from weapon import N8, SHADOW, axis, erase, grip, part, touches_hand, weapon_candidates, weapon_mask  # noqa: E402
 
 SHADOW_RGBA = (0, 0, 0, 110)      # the shadow of a full colour character
 ALPHA_OPAQUE = 128                # weapon picture pixels from this alpha on are drawn
@@ -43,6 +43,7 @@ BULLET_PATH = [(0, -1), (2, -1), (1, 0), (2, 1), (0, 1), (-2, 1), (-1, 0), (-2, 
 AIM_RANGE = 75                    # level_weapons(): frames aiming within this many degrees of the path
 LEVEL = 0.8                       # level_weapons(): how far towards the bullet path (0-1)
 STEADY = 0.75                     # level_weapons(): how much of the up-down turn is taken away (0-1)
+LOOSE_REACH = 6                   # held_weapons(): a grey group not in the hand kept this near a held one
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -276,6 +277,30 @@ def neighbours(anim, placements, i):
     return [(j, placements[j]) for j in range(lo, hi + 1) if j != i and placements[j]]
 
 
+def held_weapons(anim, candidates):
+    """A frame where no grey group touches the hand (skin or hair) shows no
+    weapon (a prone soldier crawling: the greys are the belt and the boots):
+    its groups are kept only if one lies within LOOSE_REACH of a held weapon of
+    a frame near it in its direction (the weapon briefly behind the body)."""
+    held = [any(touches_hand(f, m) for m in c) for f, c in zip(anim.frames, candidates)]
+
+    def centre(i, m):
+        f = anim.frames[i]
+        return (sum(x for x, _ in m) / len(m) + f.ox, sum(y for _, y in m) / len(m) + f.oy)
+
+    out = []
+    for i, c in enumerate(candidates):
+        if held[i] or not c:
+            out.append(c)
+            continue
+        d, per = anim.direction(i), anim.per_direction
+        near = [centre(j, m) for j in range(max(d * per, i - NEIGHBOURS), min((d + 1) * per, i + NEIGHBOURS + 1))
+                if j != i and held[j] for m in candidates[j] if touches_hand(anim.frames[j], m)]
+        out.append([m for m in c if any(math.hypot(cx - hx, cy - hy) <= LOOSE_REACH
+                                        for cx, cy in [centre(i, m)] for hx, hy in near)])
+    return out
+
+
 def follow_the_hand(anim, candidates, masks, placements):
     """Within a direction the hand moves little from frame to frame: of the
     grey groups of each frame (the gun, but also greys of the body near the
@@ -427,13 +452,18 @@ def redraw_frame(f, mask, place, view, k, behind):
     return cf
 
 
-def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY):
+def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=()):
     """Every frame of the animation with the new weapon; returns (frames,
-    warnings)."""
+    warnings). bare: frames within each direction (0-based) that show no
+    weapon (the greys there are the body's): copied as they are."""
     masks, placements, candidates, warnings = [], [], [], []
     for i, f in enumerate(anim.frames):
-        c = [m for m in find_weapons(f) if len(m) >= MIN_WEAPON_PIXELS]
-        candidates.append(c)
+        if i % anim.per_direction in bare:
+            candidates.append([])
+            continue
+        candidates.append([m for m in find_weapons(f) if len(m) >= MIN_WEAPON_PIXELS])
+    candidates = held_weapons(anim, candidates)
+    for f, c in zip(anim.frames, candidates):
         masks.append(c[0] if c else set())
         placements.append(Placement(f, c[0]) if c else None)
     follow_the_hand(anim, candidates, masks, placements)
@@ -446,7 +476,8 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY):
     for i, (f, m, p) in enumerate(zip(anim.frames, masks, placements)):
         d = anim.direction(i)
         if p is None:
-            warnings.append(f'frame {i} (direction {d}): no weapon found, copied as it is')
+            if i % anim.per_direction not in bare:
+                warnings.append(f'frame {i} (direction {d}): no weapon found, copied as it is')
             out.append(ClassFrame(f.ox, f.oy, f.w, f.h, [r[:] for r in f.px], {}, False))
             continue
         out.append(redraw_frame(f, m, p, weapon.view(d), k[d], d in behind))

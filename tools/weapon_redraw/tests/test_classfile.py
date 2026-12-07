@@ -115,6 +115,30 @@ class Redraw(unittest.TestCase):
         self.assertFalse(frames[3].colours)
         self.assertEqual(frames[3].px, anim.frames[3].px)
 
+    def test_loose_greys_are_no_weapon(self):
+        """Greys not touching the hand (a belt, boots) are no weapon when no
+        frame near has a held weapon there; near a held one they stay."""
+        def loose(f):
+            for x in range(10, 13):
+                f.px[10][x] = VEST      # no hand: the gun touches the vest only
+            return f
+        anim = animation([soldier_frame(), loose(soldier_frame()), soldier_frame(),
+                          loose(soldier_frame()), loose(soldier_frame()), loose(soldier_frame())], 6)
+        frames, warnings = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)))
+        self.assertEqual([f.found for f in frames], [True, True, True, True, True, False])
+        self.assertEqual(len(warnings), 1)
+
+    def test_no_weapon_frames(self):
+        anim = animation([soldier_frame() for _ in range(8)], 4)
+        frames, warnings = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)), bare={1, 2})
+        self.assertEqual([f.found for f in frames], [True, False, False, True] * 2)
+        self.assertFalse(warnings)
+        self.assertEqual(frames[1].px, anim.frames[1].px)
+        self.assertEqual(make_class_file.frame_set('3-5, 8'), {3, 4, 5, 8})
+        for bad in ('5-3', 'x', '-1'):
+            with self.assertRaises(ValueError):
+                make_class_file.frame_set(bad)
+
     def test_follow_the_hand(self):
         """A bigger grey patch touching skin far from the hand in one frame
         is not taken: the chain through the frames keeps the gun."""

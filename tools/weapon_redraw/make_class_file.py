@@ -116,6 +116,18 @@ def write_previews(anim, frames, pal, out_dir, stem, zoom, frame_no):
     return p1, p2
 
 
+def frame_set(text):
+    """'3-25' or '3,5-9' as a set of frame numbers; ValueError if wrong."""
+    out = set()
+    for item in filter(None, (t.strip() for t in text.split(','))):
+        a, _, b = item.partition('-')
+        lo, hi = int(a), int(b) if b else int(a)
+        if lo < 0 or hi < lo:
+            raise ValueError(item)
+        out.update(range(lo, hi + 1))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--data', default=r'E:/JA2_Release1/Data', help='game Data directory (Anims.slf, Binarydata.slf)')
@@ -132,6 +144,8 @@ def main(argv=None):
                     help='--level for one row (direction) 0-7 of the file, e.g. 2=1 (the shot to the right exactly level); repeatable')
     ap.add_argument('--steady', type=float, default=STEADY,
                     help='0-1: how much of the up-down turn of the aimed weapon between frames is taken away')
+    ap.add_argument('--no-weapon', default='', metavar='FRAMES',
+                    help='frames within each direction (from 0) that show no weapon, copied as they are, e.g. 3-25 or 3,5-9')
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
     ap.add_argument('--zoom', type=int, default=3)
     ap.add_argument('--frame', type=int, default=10, help='frame within each direction on the direction sheet')
@@ -169,7 +183,11 @@ def main(argv=None):
             ap.error(f'--level-dir {item}: the row is 0-7')
     if not (all(0 <= v <= 1 for v in level.values()) and 0 <= args.steady <= 1):
         ap.error('--level, --level-dir and --steady are 0-1')
-    frames, warnings = redraw(anim, weapon, behind, level, args.steady)
+    try:
+        bare = frame_set(args.no_weapon)
+    except ValueError:
+        ap.error(f'--no-weapon {args.no_weapon}: give frames like 3-25 or 3,5-9')
+    frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare)
     mask_path, json_path = write_class_file(path, frames, anim.palette, anim.per_direction)
     muzzle = write_muzzle_file(path, frames, anim.per_direction)
     for w in warnings:

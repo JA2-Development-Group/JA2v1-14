@@ -53,6 +53,7 @@ plan); the tool keeps the frames of the base file.
 | `--level` | `0.8` | 0-1: how far the aimed weapon turns towards the direction of the shot |
 | `--level-dir` | | `ROW=V`: `--level` for one row (direction), repeatable; `2=1` makes the shot to the right exactly level |
 | `--steady` | `0.75` | 0-1: how much of the aimed weapon's up-down turn between frames is taken away |
+| `--no-weapon` | | frames within each direction (from 0) that show no weapon, e.g. `3-25` or `3,5-9`: copied as they are |
 | `--preview` | `<out>/preview` | preview directory |
 | `--zoom` | `3` | zoom of the previews |
 | `--frame` | `10` | frame within each direction on the direction sheet |
@@ -90,6 +91,11 @@ the tool.
    the prototype (below), but the group held in the hand (touching skin) is
    taken, not the biggest one, and blobs on its line count only within 6 pixels:
    a pistol is small and the body has other greys (e.g. near the other hand).
+   A frame where no grey group touches the hand (skin or hair) shows no
+   weapon (the greys are the belt or the boots), unless a group lies within 6
+   pixels of a held weapon of a frame at most 2 away in its direction (the
+   weapon briefly behind the body). Frames named by `--no-weapon` are not
+   searched at all: where the belt touches the hand it would pass as a weapon.
 2. **The same weapon through the frames.** Of the grey groups touching skin in
    each frame, the chain through the frames of a direction is taken that has
    the most weapon pixels less 1 pixel for every pixel the hand point jumps
@@ -146,6 +152,19 @@ the tool.
    weapon has the picture's colours.
 
 A frame where no weapon is found is copied unchanged (a warning names it).
+
+### The files made for the game (stage 4)
+
+The SMG class of the regular male body (`s_merc`), all with
+`--weapon weapons/smg_example.json --level-dir 2=1 --class SMG`:
+
+| Base file | Animation | Extra options |
+|---|---|---|
+| `s_n_shot` | standing shot | |
+| `s_n_c_ai` | crouched shot | |
+| `s_n_prne` | going prone, crawling, prone shot | `--no-weapon 3-25` (lying and crawling: the pistol is not drawn, the greys are the belt and the boots) |
+| `s_p_shlo` | low shot | |
+| `sw_n_shot` | shot in water | |
 
 ### The muzzle file
 

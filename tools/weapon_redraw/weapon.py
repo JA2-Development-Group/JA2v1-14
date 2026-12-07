@@ -24,6 +24,11 @@ def touches_skin(f, pts):
     return any(0 <= x + dx < f.w and 0 <= y + dy < f.h and part(f.px[y + dy][x + dx]) == 'skin'
                for x, y in pts for dx, dy in N8)
 
+def touches_hand(f, pts):
+    """The pixels touch skin or hair (a gun held up by the head)."""
+    return any(0 <= x + dx < f.w and 0 <= y + dy < f.h and part(f.px[y + dy][x + dx]) in ('skin', 'hair')
+               for x, y in pts for dx, dy in N8)
+
 def weapon_mask(f, at_hand=False, line_reach=None):
     """Weapon pixels: the grey core, plus outline pixels touching it that don't
     border a body part on the far side (the gun's own dark edge).

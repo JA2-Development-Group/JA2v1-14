@@ -3,7 +3,11 @@
 		"name": "SMG",
 		"weaponTypes": ["SMG"],
 		"files": {
-			"anims/s_merc/s_n_shot.sti": "anims/s_merc/s_n_shot_smg.sti"
+			"anims/s_merc/s_n_shot.sti": "anims/s_merc/s_n_shot_smg.sti",
+			"anims/s_merc/s_n_c_ai.sti": "anims/s_merc/s_n_c_ai_smg.sti",
+			"anims/s_merc/s_n_prne.sti": "anims/s_merc/s_n_prne_smg.sti",
+			"anims/s_merc/s_p_shlo.sti": "anims/s_merc/s_p_shlo_smg.sti",
+			"anims/s_merc/sw_n_shot.sti": "anims/s_merc/sw_n_shot_smg.sti"
 		}
 	},
 	{
