@@ -99,6 +99,10 @@ the rifle), a placeholder until the real pictures are drawn;
 `weapons/rifle_example.png` a made-up rifle (37 x 10: the sniper
 rifle without the longer barrel, a brown stock as the shotgun's), also a
 placeholder, and
+`weapons/lmg_example.png` a made-up light machine gun (49 x 12: a
+perforated barrel jacket, a muzzle block, a solid stock, an ammo box with the
+belt under the receiver, no front sight), also a placeholder, and
+`weapons/lmg_bipod.png` the same with the bipod down (49 x 19);
 `weapons/sniper_example.png` a made-up sniper rifle (42 x 10: a scope on
 rails, a long barrel with a muzzle brake, a grey and black stock, a wide box
 magazine), also a placeholder, and `weapons/sniper_bipod.png` the same rifle
@@ -209,6 +213,11 @@ old one is erased and the new one stays at the hand.
 The RIFLE class (weapon type `RIFLE`, plain rifles), the same files and
 options as the sniper rifle with `--weapon weapons/rifle_example.json`
 and no `--other-weapon` (no bipod while lying).
+
+The LMG class (weapon type `LMG`), the same files and options as the sniper
+rifle with `--weapon weapons/lmg_example.json`, `s_r_prn` with
+`--other-weapon weapons/lmg_bipod.json:19-28` (the bipod while lying and
+shooting). Assault rifles keep the original long gun animations for now.
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 
