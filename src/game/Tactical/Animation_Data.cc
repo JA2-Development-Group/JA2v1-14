@@ -736,9 +736,15 @@ bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT1
 }
 
 
-UINT16 TankTurretSurface(UINT8 const body_type)
+UINT16 TankTurretSurface(UINT16 const hull_surface)
 {
-	return body_type == TANK_PLAYER ? TANKPL_TURRET : INVALID_ANIMATION_SURFACE;
+	return hull_surface == TANKPL_READY ? TANKPL_TURRET : INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT16 TankTurretFrame(UINT8 const hires_direction)
+{
+	return (hires_direction + 4) % 32;
 }
 
 
@@ -787,7 +793,7 @@ static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
 static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
 
 
-SGPVObject const* GetTankTurretObject(UINT16 const surface)
+SGPVObject* GetTankTurretObject(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
 	AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
@@ -1682,9 +1688,12 @@ TEST(BulletMuzzle, muzzleFile)
 
 TEST(TankTurret, offsets)
 {
-	EXPECT_EQ(TankTurretSurface(TANK_PLAYER), TANKPL_TURRET);
-	EXPECT_EQ(TankTurretSurface(TANK_NE), INVALID_ANIMATION_SURFACE);
-	EXPECT_EQ(TankTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(TANKPL_READY), TANKPL_TURRET);
+	EXPECT_EQ(TankTurretSurface(TANKPL_SHOOT), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(TANKNE_READY), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretFrame(0), 4);   // north
+	EXPECT_EQ(TankTurretFrame(28), 0);  // north-west, the first frame
+	EXPECT_EQ(TankTurretFrame(31), 3);
 	EXPECT_EQ(TurretOffsetsFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur.offsets.json");
 
 	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);

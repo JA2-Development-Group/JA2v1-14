@@ -623,8 +623,12 @@ struct TurretOffset
 	INT16 x;
 	INT16 y;
 };
-// The turret surface of a body type, INVALID_ANIMATION_SURFACE if it has none.
-UINT16 TankTurretSurface(UINT8 body_type);
+// The turret surface drawn over a hull surface, INVALID_ANIMATION_SURFACE if it
+// has none (a tank's shot and wreck are still whole pictures).
+UINT16 TankTurretSurface(UINT16 hull_surface);
+// The turret frame for a direction in 32 steps (ubHiResDirection), in the order
+// of the 32 direction vehicle files (as ExtOneCDirection()).
+UINT16 TankTurretFrame(UINT8 hires_direction);
 // <name>.offsets.json for the turret file <name>.sti
 ST::string TurretOffsetsFileName(char const* turret_file);
 // The turret's offset per hull frame, { "offsets": [ [x, y], ... ] }, in
@@ -633,7 +637,7 @@ ST::string TurretOffsetsFileName(char const* turret_file);
 std::vector<TurretOffset> ParseTurretOffsets(char const* json, UINT32 hull_frames);
 // The turret's video object, loaded at the first call (with its offsets) and
 // kept until the animation system shuts down; NULL if it can't be loaded.
-SGPVObject const* GetTankTurretObject(UINT16 turret_surface);
+SGPVObject* GetTankTurretObject(UINT16 turret_surface);
 // The turret's offset for a hull frame; 0, 0 without an offsets file.
 void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
 

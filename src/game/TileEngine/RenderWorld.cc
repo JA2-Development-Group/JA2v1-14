@@ -278,6 +278,47 @@ static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(UINT16* pBuffer, UI
 static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(UINT16* pBuffer, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect* clipregion, INT16 sZIndex, const UINT16* p16BPPPalette);
 
 
+// The turret of a tank drawn as two layers (docs/tank-hull-and-turret-layers-plan.md),
+// right after its hull: at the hull's anchor (x, y, plus the turret's offset),
+// with the hull's shade and z-strips, one Z sublayer above the hull so that it
+// passes over the hull's own pixels (the obscuring blitter needs a higher Z, not
+// an equal one) and still burns through as the hull behind walls. In the dirty
+// pass it registers its own background rectangle.
+static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y,
+	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
+	bool const z_strips, BOOLEAN const fObscuredBlitter, UINT16 const sZLevel, INT16 const z_index,
+	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
+{
+	if (uiFlags & TILES_DIRTY)
+	{
+		if (uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC) return;
+		ETRLEObject const& e = vo->SubregionProperties(frame);
+		INT16 const left = x + e.sOffsetX;
+		INT16 const top  = y + e.sOffsetY;
+		INT16 const h    = std::min((int)e.usHeight, std::max(0, gsVIEWPORT_WINDOW_END_Y - top));
+		RegisterBackgroundRect(uiDirtyFlags, left, top, e.usWidth, h);
+		if (fSaveZ) RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, left, top, e.usWidth, h);
+		return;
+	}
+
+	if (!z_strips) return; // a tank is always drawn with its z-strips
+	UINT16 const z = sZLevel + 1;
+	if (vo->IsRGBA())
+	{
+		RGBAShade const& shade = pRGBAShade ? *pRGBAShade : RGBA_SHADE_NONE;
+		Blt32BPPDataTo16BPPBufferShadeZStrips(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, Z_SUBLAYERS, shade, NULL, fObscuredBlitter);
+	}
+	else if (fObscuredBlitter)
+	{
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+	}
+	else
+	{
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+	}
+}
+
+
 class RenderTiles
 {
 	struct RenderFXType
@@ -466,6 +507,15 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						BOOLEAN fObscuredBlitter          = FALSE;
 						UINT32 uiAniTileFlags = 0;
 						INT16 gsForceSoldierZLevel = 0;
+
+						// a tank drawn as two layers: its turret, drawn after the hull
+						// (docs/tank-hull-and-turret-layers-plan.md)
+						SGPVObject* turret_vo = NULL;
+						UINT16 turret_frame = 0;
+						INT16  turret_dx = 0;
+						INT16  turret_dy = 0;
+						INT16  layer_x = 0;
+						INT16  layer_y = 0;
 
 						const UINT32 uiLevelNodeFlags = pNode->uiFlags;
 
@@ -1130,6 +1180,17 @@ zlevel_topmost:
 								hVObject = gAnimSurfaceDatabase[usAnimSurface].hVideoObject;
 								if (!hVObject) goto next_node;
 
+								{ // the turret over the hull, as the hull (same place, shade and z-strips)
+									UINT16 const turret_surface = TankTurretSurface(usAnimSurface);
+									if (turret_surface != INVALID_ANIMATION_SURFACE)
+									{
+										turret_vo    = GetTankTurretObject(turret_surface);
+										turret_frame = TankTurretFrame(s.ubHiResDirection);
+										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
+										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
+									}
+								}
+
 								// ATE: If we are in a gridno that we should not use obscure blitter, set!
 								if (!(me.ubExtFlags[0] & MAPELEMENT_EXT_NOBURN_STRUCT))
 								{
@@ -1176,6 +1237,9 @@ zlevel_topmost:
 							pNode->uiFlags &= ~LEVELNODE_LASTDYNAMIC;
 							fZWrite = TRUE;
 						}
+
+						layer_x = sXPos;
+						layer_y = sYPos;
 
 						// RENDER
 						if (uiLevelNodeFlags & LEVELNODE_WIREFRAME &&
@@ -1631,6 +1695,10 @@ zlevel_topmost:
 								}
 							}
 						}
+
+						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES);
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)
