@@ -5,6 +5,7 @@ from collections import deque
 from ja2sprite import read_sti, slf_file, read_palreps  # noqa: F401
 
 GUN_CORE = set(range(197, 203))   # 197..202: the weapon's greys
+LIGHT_CORE = set(range(189, 203)) # 189..202: with the light greys of the pistols of the dual shot files
 OUTLINE  = 203                    # darkest grey: weapon edge, also body outline
 SHADOW   = 254
 RANGES = {'hair': (245, 250), 'pants': (205, 219), 'skin': (235, 244), 'vest': (220, 234), 'boots': (173, 187)}
@@ -29,7 +30,7 @@ def touches_hand(f, pts):
     return any(0 <= x + dx < f.w and 0 <= y + dy < f.h and part(f.px[y + dy][x + dx]) in ('skin', 'hair')
                for x, y in pts for dx, dy in N8)
 
-def weapon_mask(f, at_hand=False, line_reach=None):
+def weapon_mask(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=None):
     """Weapon pixels: the grey core, plus outline pixels touching it that don't
     border a body part on the far side (the gun's own dark edge).
 
@@ -37,14 +38,17 @@ def weapon_mask(f, at_hand=False, line_reach=None):
     held in the hand, other greys on the body), if any group does;
     line_reach: blobs on the weapon's line count only up to this many pixels
     from the group (None: any distance)."""
-    c = weapon_candidates(f, at_hand, line_reach)
+    c = weapon_candidates(f, at_hand, line_reach, core, drop)
     return c[0] if c else set()
 
-def weapon_candidates(f, at_hand=False, line_reach=None):
+def weapon_candidates(f, at_hand=False, line_reach=None, core=GUN_CORE, drop=None):
     """The possible weapons of weapon_mask(), the most likely first (the
-    biggest; with at_hand only the groups touching skin, if any)."""
+    biggest; with at_hand only the groups touching skin, if any); core: the
+    palette indices of the weapon's greys; drop(f, blob): a blob that is no
+    weapon (left out before the blobs are grouped)."""
     px, w, h = f.px, f.w, f.h
-    core = {(x, y) for y in range(h) for x in range(w) if px[y][x] in GUN_CORE}
+    greys = core
+    core = {(x, y) for y in range(h) for x in range(w) if px[y][x] in greys}
     # blobs of the grey core; the weapon is the biggest group of blobs lying
     # within GAP pixels of each other (a hand over the gun splits it)
     GAP = 5
@@ -56,8 +60,11 @@ def weapon_candidates(f, at_hand=False, line_reach=None):
             x, y = q.popleft(); blob.append((x, y))
             for dx, dy in N8:
                 n = (x + dx, y + dy)
-                if n in core and n not in seen: seen.add(n); q.append(n)
-        blobs.append(blob)
+                # a blob is all light or all dark greys (a belt next to a light pistol is its own blob)
+                if n in core and n not in seen and (px[n[1]][n[0]] in GUN_CORE) == (px[y][x] in GUN_CORE):
+                    seen.add(n); q.append(n)
+        if drop is None or not drop(f, set(blob)):
+            blobs.append(blob)
     def near(a, b):
         return any(abs(x1 - x2) <= GAP and abs(y1 - y2) <= GAP for x1, y1 in a for x2, y2 in b)
     groups = []

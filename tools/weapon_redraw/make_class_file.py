@@ -15,8 +15,8 @@ sys.path.insert(0, HERE)
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from classfile import (LEVEL, STEADY, Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
-                       redraw, write_class_file, write_muzzle_file)
+from classfile import (LEVEL, PAIR_FRAMES, STEADY, TWO_SCALE, Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
+                       redraw, shot_frames, write_class_file, write_muzzle_file)
 from weapon import SHADOW, read_palreps, slf_file  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -80,14 +80,22 @@ def pair(orig, new, pal, zoom, mask=None):
     return a, b
 
 
-def write_previews(anim, frames, pal, out_dir, stem, zoom, frame_no):
+def originals(anim, n_out, right=None):
+    """The original frame of every result frame: the same frame, or for the
+    pair frames added after each direction's base frames the right-hand shot
+    frame (right, within the direction) they were made from."""
+    per, out_per = anim.per_direction, n_out // 8
+    return [anim.frames[d * per + (k if k < per else right)] for d in range(8) for k in range(out_per)]
+
+
+def write_previews(origs, frames, pal, out_dir, stem, zoom, frame_no):
     os.makedirs(out_dir, exist_ok=True)
-    per = anim.per_direction
+    per = len(frames) // 8
     # one frame per direction: original (old weapon outlined) | new
     tiles = []
     for d in range(8):
         i = d * per + min(frame_no, per - 1)
-        a, b = pair(anim.frames[i], frames[i], pal, zoom, frames[i].old_weapon)
+        a, b = pair(origs[i], frames[i], pal, zoom, frames[i].old_weapon)
         t = Image.new('RGB', (a.width * 2 + 6, a.height + 14), (235, 235, 235))
         t.paste(a, (0, 14))
         t.paste(b, (a.width + 6, 14))
@@ -103,7 +111,7 @@ def write_previews(anim, frames, pal, out_dir, stem, zoom, frame_no):
     # every frame: the 8 directions, originals above, new ones below
     gif = []
     for k in range(per):
-        pairs = [pair(anim.frames[d * per + k], frames[d * per + k], pal, zoom) for d in range(8)]
+        pairs = [pair(origs[d * per + k], frames[d * per + k], pal, zoom) for d in range(8)]
         W = max(a.width for a, _ in pairs)
         H = max(a.height for a, _ in pairs)
         fr = Image.new('RGB', (W * 8 + 4 * 7, H * 2 + 4), (235, 235, 235))
@@ -132,7 +140,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--data', default=r'E:/JA2_Release1/Data', help='game Data directory (Anims.slf, Binarydata.slf)')
     ap.add_argument('--anim', required=True, help='base animation inside Anims.slf (s_merc/s_n_shot.sti) or an .sti file')
-    ap.add_argument('--weapon', required=True, help='weapon definition (.json)')
+    ap.add_argument('--weapon', help='weapon definition (.json); not with --keep-weapon')
     ap.add_argument('--class', dest='cls', help='weapon class of weapon-class-animations.json: names the output file')
     ap.add_argument('--classes', default=CLASSES_JSON, help='weapon-class-animations.json')
     ap.add_argument('--out', default='out', help='output directory (the file goes to <out>/<class file>.png)')
@@ -146,6 +154,16 @@ def main(argv=None):
                     help='0-1: how much of the up-down turn of the aimed weapon between frames is taken away')
     ap.add_argument('--no-weapon', default='', metavar='FRAMES',
                     help='frames within each direction (from 0) that show no weapon, copied as they are, e.g. 3-25 or 3,5-9')
+    ap.add_argument('--two', action='store_true',
+                    help='a weapon in each hand (two guns at once): both are replaced, the muzzle file gets the middle of the two muzzles')
+    ap.add_argument('--pair-frames', action='store_true',
+                    help='with --two or --keep-weapon: %d frames added per direction, both guns firing '
+                         '(docs/dual-burst-simultaneous-plan.md)' % PAIR_FRAMES)
+    ap.add_argument('--keep-weapon', action='store_true',
+                    help='two guns found as with --two, but not replaced: the frames stay as they are '
+                         '(the machine pistol class: only the pair frames and the muzzle points are new)')
+    ap.add_argument('--scale', type=float, default=None,
+                    help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
     ap.add_argument('--zoom', type=int, default=3)
     ap.add_argument('--frame', type=int, default=10, help='frame within each direction on the direction sheet')
@@ -166,7 +184,12 @@ def main(argv=None):
         else:
             ap.error('give --class or --name')
         anim = Animation(data)
-        weapon = Weapon(args.weapon)
+        if args.keep_weapon:
+            weapon = None
+        elif args.weapon:
+            weapon = Weapon(args.weapon)
+        else:
+            ap.error('give --weapon (or --keep-weapon)')
     except (WeaponError, KeyError, OSError) as e:
         print('error:', e, file=sys.stderr)
         return 1
@@ -187,18 +210,30 @@ def main(argv=None):
         bare = frame_set(args.no_weapon)
     except ValueError:
         ap.error(f'--no-weapon {args.no_weapon}: give frames like 3-25 or 3,5-9')
-    frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare)
-    mask_path, json_path = write_class_file(path, frames, anim.palette, anim.per_direction)
-    muzzle = write_muzzle_file(path, frames, anim.per_direction)
+    if args.pair_frames and not (args.two or args.keep_weapon):
+        ap.error('--pair-frames needs --two or --keep-weapon')
+    try:
+        frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
+                                  args.pair_frames, args.keep_weapon)
+    except WeaponError as e:
+        print('error:', e, file=sys.stderr)
+        return 1
+    per = len(frames) // 8
+    mask_path, json_path = write_class_file(path, frames, anim.palette, per)
+    muzzle = write_muzzle_file(path, frames, per)
     for w in warnings:
         print('warning:', w)
-    print(f'{len(frames)} frames ({anim.per_direction} per direction) written:')
+    print(f'{len(frames)} frames ({per} per direction) written:')
     for p in (path, mask_path, json_path, muzzle):
         print('  ' + os.path.abspath(p))
+    if per != anim.per_direction:
+        print(f'  "extraFrames": {per - anim.per_direction} for this file in weapon-class-animations.json '
+              f'(frames {anim.per_direction + 1}-{per} of each direction in the scripts)')
 
     pal = outfit_palette(anim.palette, args.data)
     stem = os.path.splitext(os.path.basename(path))[0]
-    for p in write_previews(anim, frames, pal, args.preview or os.path.join(args.out, 'preview'), stem,
+    shots = shot_frames(anim)
+    for p in write_previews(originals(anim, len(frames), shots[0] if shots else None), frames, pal, args.preview or os.path.join(args.out, 'preview'), stem,
                             args.zoom, args.frame):
         print('  preview ' + os.path.abspath(p))
     return 0

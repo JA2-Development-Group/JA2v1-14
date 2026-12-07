@@ -20,7 +20,7 @@ from PIL import Image  # noqa: E402
 
 import sti  # noqa: E402
 from ja2sprite import Frame  # noqa: E402
-from weapon import N8, SHADOW, axis, erase, grip, part, touches_hand, weapon_candidates, weapon_mask  # noqa: E402
+from weapon import LIGHT_CORE, N8, SHADOW, axis, erase, grip, part, touches_hand, weapon_candidates, weapon_mask  # noqa: E402
 
 SHADOW_RGBA = (0, 0, 0, 110)      # the shadow of a full colour character
 ALPHA_OPAQUE = 128                # weapon picture pixels from this alpha on are drawn
@@ -43,7 +43,15 @@ BULLET_PATH = [(0, -1), (2, -1), (1, 0), (2, 1), (0, 1), (-2, 1), (-1, 0), (-2, 
 AIM_RANGE = 75                    # level_weapons(): frames aiming within this many degrees of the path
 LEVEL = 0.8                       # level_weapons(): how far towards the bullet path (0-1)
 STEADY = 0.75                     # level_weapons(): how much of the up-down turn is taken away (0-1)
+MIN_PISTOL = 6                    # split_two(): each of two weapons cut from one group has this many pixels
+SECOND_GROUP = 0.4                # split_two(): a second held group this big against the first is the other weapon
+BODY_SHARE = 0.75                 # on_the_body(): this share of the pixels around a grey group is clothes,
+EMPTY_SHARE = 0.15                # and less than this share empty: the belt, not a weapon
 LOOSE_REACH = 6                   # held_weapons(): a grey group not in the hand kept this near a held one
+TWO_SCALE = 0.75                  # redraw(two=True): the weapons drawn at this size (two guns at once look smaller)
+FLASH = {9}                       # palette indices of the muzzle flash drawn in the dual shot files
+FADE = 0.5                        # pair_frames(): the second pair frame keeps the flash this near its muzzle (share)
+PAIR_FRAMES = 2                   # pair_frames(): frames added per direction
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -52,8 +60,13 @@ def find_weapon(f):
     return weapon_mask(f, at_hand=True, line_reach=LINE_REACH)
 
 
-def find_weapons(f):
-    """The possible old weapons of a frame, the most likely first."""
+def find_weapons(f, two=False):
+    """The possible old weapons of a frame, the most likely first; two: two
+    pistols (the dual shot files): their light greys count too, and grey blobs
+    lying on the clothes (the belt) are left out before grouping, so a belt
+    near a hand does not join its pistol."""
+    if two:
+        return weapon_candidates(f, at_hand=True, line_reach=LINE_REACH, core=LIGHT_CORE, drop=on_the_body)
     return weapon_candidates(f, at_hand=True, line_reach=LINE_REACH)
 
 
@@ -83,6 +96,13 @@ class WeaponView:
             if ys:
                 return x + 0.5, sum(ys) / len(ys) + 0.5
         return self.gx, self.gy
+
+    def scaled(self, k):
+        """The same picture drawn k times as big."""
+        v = object.__new__(WeaponView)
+        v.__dict__.update(self.__dict__)
+        v.scale = self.scale * k
+        return v
 
     def sample(self, x, y):
         """The colour at picture point (x, y), None if outside or transparent."""
@@ -226,6 +246,7 @@ class ClassFrame:
         self.found = found           # False: no weapon in the original frame, copied
         self.old_weapon = set()      # the old weapon's pixels in the original frame
         self.muzzle = None           # (x, y) of the new weapon's muzzle in the frame, None: no weapon
+        self.muzzles = []            # two weapons: the muzzle of each, as redraw()'s tracks (None: not in the frame)
 
     def muzzle_from_anchor(self):
         """The muzzle pixel relative to the frame's anchor (as the offsets), None if none."""
@@ -275,6 +296,19 @@ def neighbours(anim, placements, i):
     lo = max(first, i - NEIGHBOURS)
     hi = min(first + anim.per_direction - 1, i + NEIGHBOURS)
     return [(j, placements[j]) for j in range(lo, hi + 1) if j != i and placements[j]]
+
+
+def on_the_body(f, m):
+    """A grey group lying on the clothes (the belt): of the pixels around it
+    at least BODY_SHARE vest, pants or boots and under EMPTY_SHARE empty; a
+    held weapon has the background or the hand around it."""
+    around = [part(f.px[y + dy][x + dx]) if 0 <= x + dx < f.w and 0 <= y + dy < f.h else None
+              for x, y in m for dx, dy in N8 if (x + dx, y + dy) not in m]
+    if not around:
+        return False
+    body = sum(p in ('vest', 'pants', 'boots') for p in around) / len(around)
+    empty = sum(p is None for p in around) / len(around)
+    return body >= BODY_SHARE and empty < EMPTY_SHARE
 
 
 def held_weapons(anim, candidates):
@@ -415,8 +449,16 @@ def turn(a):
 def redraw_frame(f, mask, place, view, k, behind):
     """The frame with the old weapon erased and the new one drawn; the canvas
     grows where the new weapon sticks out."""
-    px = erase(f, mask)
-    corners = [place.to_screen(view, k, x, y) for x in (0, view.w) for y in (0, view.h)]
+    return redraw_frame_weapons(f, [(mask, place, view, k)], behind)
+
+
+def redraw_frame_weapons(f, weapons, behind):
+    """redraw_frame() for several weapons (mask, placement, view,
+    foreshortening): all old ones erased, the new ones drawn in turn; the
+    muzzle is the middle of the new muzzles."""
+    old_all = set().union(*(m for m, _, _, _ in weapons))
+    px = erase(f, old_all)
+    corners = [p.to_screen(v, k, x, y) for _, p, v, k in weapons for x in (0, v.w) for y in (0, v.h)]
     left = max(0, -math.floor(min(c[0] for c in corners)))
     top = max(0, -math.floor(min(c[1] for c in corners)))
     right = max(0, math.ceil(max(c[0] for c in corners)) - f.w)
@@ -425,64 +467,400 @@ def redraw_frame(f, mask, place, view, k, behind):
     rows = [[0] * w for _ in range(top)]
     rows += [[0] * left + r + [0] * right for r in px]
     rows += [[0] * w for _ in range(bottom)]
-    old = {(x + left, y + top) for x, y in mask}
+    old = {(x + left, y + top) for x, y in old_all}
 
-    shape = {}
-    for y in range(h):
-        for x in range(w):
-            hits = []
-            for ox, oy in ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)):
-                c = view.sample(*place.to_picture(view, k, x - left + ox, y - top + oy))
-                if c:
-                    hits.append(c)
-            if len(hits) >= 2:
-                shape[(x, y)] = max(set(hits), key=hits.count)
     colours = {}
-    for (x, y), c in shape.items():
-        cur = rows[y][x]
-        p = part(cur)
-        if p in ('skin', 'hair'):
-            continue                  # the hands hold it
-        if behind and cur > 0 and (x, y) not in old and p != 'shadow':
-            continue                  # behind the body: only where nothing else is
-        colours[(x, y)] = c
+    muzzles = []
+    for _, place, view, k in weapons:
+        shape = {}
+        for y in range(h):
+            for x in range(w):
+                hits = []
+                for ox, oy in ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)):
+                    c = view.sample(*place.to_picture(view, k, x - left + ox, y - top + oy))
+                    if c:
+                        hits.append(c)
+                if len(hits) >= 2:
+                    shape[(x, y)] = max(set(hits), key=hits.count)
+        for (x, y), c in shape.items():
+            cur = rows[y][x]
+            p = part(cur)
+            if p in ('skin', 'hair'):
+                continue                  # the hands hold it
+            if behind and cur > 0 and (x, y) not in old and p != 'shadow':
+                continue                  # behind the body: only where nothing else is
+            colours[(x, y)] = c
+        mx, my = place.to_screen(view, k, view.mx, view.my)
+        muzzles.append((mx + left, my + top))
     cf = ClassFrame(f.ox - left, f.oy - top, w, h, rows, colours, True)
-    mx, my = place.to_screen(view, k, view.mx, view.my)
-    cf.muzzle = (mx + left, my + top)
+    cf.muzzles = muzzles
+    cf.muzzle = middle(muzzles)
     return cf
 
 
-def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=()):
-    """Every frame of the animation with the new weapon; returns (frames,
-    warnings). bare: frames within each direction (0-based) that show no
-    weapon (the greys there are the body's): copied as they are."""
-    masks, placements, candidates, warnings = [], [], [], []
-    for i, f in enumerate(anim.frames):
-        if i % anim.per_direction in bare:
-            candidates.append([])
+def middle(points):
+    """The middle of the points (x, y); None if there are none."""
+    points = [q for q in points if q is not None]
+    if not points:
+        return None
+    return sum(x for x, _ in points) / len(points), sum(y for _, y in points) / len(points)
+
+
+def two_lines(pts, seeds):
+    """Two weapons in one grey group: pixels given to the nearer of two lines
+    (each weapon a short straight piece), refitted until nothing changes;
+    starts from each seed split, keeps the one with the least squared
+    distance. Returns (a, b) or None."""
+    best = None
+    for a, b in seeds:
+        a, b = set(a), set(b)
+        for _ in range(12):
+            if len(a) < 2 or len(b) < 2:
+                break
+            lines = []
+            for m in (a, b):
+                (cx, cy), (ux, uy), _, _ = axis(m)
+                lines.append((cx, cy, -uy, ux))
+
+            def dist(p, ln):
+                return abs((p[0] - ln[0]) * ln[2] + (p[1] - ln[1]) * ln[3])
+            na = {p for p in pts if dist(p, lines[0]) <= dist(p, lines[1])}
+            nb = set(pts) - na
+            if na == a:
+                break
+            a, b = na, nb
+        if len(a) < MIN_WEAPON_PIXELS or len(b) < MIN_WEAPON_PIXELS:
             continue
-        candidates.append([m for m in find_weapons(f) if len(m) >= MIN_WEAPON_PIXELS])
-    candidates = held_weapons(anim, candidates)
-    for f, c in zip(anim.frames, candidates):
-        masks.append(c[0] if c else set())
-        placements.append(Placement(f, c[0]) if c else None)
+        err = 0.0
+        for m in (a, b):
+            (cx, cy), (ux, uy), _, _ = axis(m)
+            err += sum(((x - cx) * -uy + (y - cy) * ux) ** 2 for x, y in m)
+        if best is None or err < best[0]:
+            best = (err, a, b)
+    return best[1:] if best else None
+
+
+def side_by_side(anim, i, m):
+    """Two guns that touch no pixel of each other but lie within the
+    grouping gap (two pistols one above the other): the two biggest
+    connected pieces of the group, each at least MIN_PISTOL, lying further
+    apart across the direction's shot (BULLET_PATH) than along it (not one
+    gun cut by a hand); the other pieces go to the nearer one. None if not."""
+    seen, parts = set(), []
+    for p in sorted(m):
+        if p in seen:
+            continue
+        part_, todo = set(), [p]
+        seen.add(p)
+        while todo:
+            x, y = todo.pop()
+            part_.add((x, y))
+            for dx, dy in N8:
+                n = (x + dx, y + dy)
+                if n in m and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        parts.append(part_)
+    parts.sort(key=len, reverse=True)
+    if len(parts) < 2 or len(parts[1]) < MIN_PISTOL:
+        return None
+    a, b = set(parts[0]), set(parts[1])
+    bx, by = BULLET_PATH[anim.direction(i) % 8]
+    n = math.hypot(bx, by)
+    bx, by = bx / n, by / n
+    (ax_, ay_), (cx_, cy_) = [(sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q)) for q in (a, b)]
+    dx, dy = cx_ - ax_, cy_ - ay_
+    if abs(dx * -by + dy * bx) <= abs(dx * bx + dy * by):
+        return None
+    for q in parts[2:]:
+        da = min(math.hypot(x1 - x2, y1 - y2) for x1, y1 in q for x2, y2 in a)
+        db = min(math.hypot(x1 - x2, y1 - y2) for x1, y1 in q for x2, y2 in b)
+        (a if da <= db else b).update(q)
+    return a, b
+
+
+def split_two(anim, i, groups):
+    """Two weapons, one in each hand, of frame i: the two biggest held grey
+    groups, or the one group cut in two lines (two_lines(): two pistols close
+    together join into one group); ordered across the direction's shot
+    (BULLET_PATH), so each track keeps the same hand. One group too small to
+    cut is both (one weapon seen, the other hidden)."""
+    if not groups:
+        return None
+    if len(groups) >= 2 and len(groups[1]) >= SECOND_GROUP * len(groups[0]):
+        a, b = groups[0], groups[1]
+    else:
+        a = b = groups[0]
+        apart = side_by_side(anim, i, a)
+        if apart:
+            a, b = apart
+        elif len(a) >= 2 * MIN_PISTOL:
+            (cx, cy), (ux, uy), _, _ = axis(a)
+            seeds = []
+            for vx, vy in ((-uy, ux), (ux, uy)):
+                vals = sorted((x - cx) * vx + (y - cy) * vy for x, y in a)
+                mid = vals[len(vals) // 2]
+                lo = {(x, y) for x, y in a if (x - cx) * vx + (y - cy) * vy < mid}
+                seeds.append((lo, a - lo))
+            two = two_lines(a, seeds)
+            if two and min(len(two[0]), len(two[1])) >= MIN_PISTOL:
+                a, b = two
+    bx, by = BULLET_PATH[anim.direction(i) % 8]
+    nx, ny = -by, bx
+
+    def key(m):
+        return sum(x * nx + y * ny for x, y in m) / len(m)
+    return (a, b) if key(a) <= key(b) else (b, a)
+
+
+def place_weapon(anim, candidates, level, steady):
+    """The old weapon of every frame and its placement, through the frames:
+    returns (masks, placements)."""
+    masks = [c[0] if c else set() for c in candidates]
+    placements = [Placement(f, c[0]) if c else None for f, c in zip(anim.frames, candidates)]
     follow_the_hand(anim, candidates, masks, placements)
     trim_outliers(anim, masks, placements)
     same_muzzle_side(anim, placements)
     smooth_angles(anim, placements)
     level_weapons(anim, placements, level, steady)
-    k = foreshortening(anim, placements)
+    return masks, placements
+
+
+def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=False, scale=None,
+           pair=False, keep=False):
+    """Every frame of the animation with the new weapon; returns (frames,
+    warnings). bare: frames within each direction (0-based) that show no
+    weapon (the greys there are the body's): copied as they are. two: a
+    weapon in each hand (split_two()), each followed through the frames on
+    its own, at TWO_SCALE; scale: the weapon's size times this (None: 1, with
+    two TWO_SCALE). With two the flash of each single-hand shot moves to the
+    new muzzle of the firing gun and the muzzle points of those frames are
+    the firing gun's (shot_frames()). keep: two guns found as with two, but
+    nothing is redrawn (weapon may be None): the frames stay as they are.
+    pair: PAIR_FRAMES frames added per direction after the base ones, both
+    guns firing (pair_frames()); WeaponError if the file has no single-hand
+    shots to take the flashes from."""
+    if keep:
+        two = True
+    if scale is None:
+        scale = TWO_SCALE if two else 1.0
+    candidates, warnings = [], []
+    for i, f in enumerate(anim.frames):
+        if i % anim.per_direction in bare:
+            candidates.append([])
+            continue
+        candidates.append([m for m in find_weapons(f, two) if len(m) >= MIN_WEAPON_PIXELS
+                           and not (two and on_the_body(f, m))])
+    candidates = held_weapons(anim, candidates)
+    if two:
+        pairs = [split_two(anim, i, c) for i, c in enumerate(candidates)]
+        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady) for t in (0, 1)]
+    else:
+        tracks = [place_weapon(anim, candidates, level, steady)]
+    ks = [foreshortening(anim, pl) for _, pl in tracks]
     out = []
-    for i, (f, m, p) in enumerate(zip(anim.frames, masks, placements)):
+    for i, f in enumerate(anim.frames):
         d = anim.direction(i)
-        if p is None:
+        on = [t for t, (_, pl) in enumerate(tracks) if pl[i]]
+        if not on:
             if i % anim.per_direction not in bare:
                 warnings.append(f'frame {i} (direction {d}): no weapon found, copied as it is')
             out.append(ClassFrame(f.ox, f.oy, f.w, f.h, [r[:] for r in f.px], {}, False))
             continue
-        out.append(redraw_frame(f, m, p, weapon.view(d), k[d], d in behind))
-        out[-1].old_weapon = m
+        if keep:
+            cf = ClassFrame(f.ox, f.oy, f.w, f.h, [r[:] for r in f.px], {}, True)
+            cf.muzzles = [far_end(tracks[t][0][i], tracks[t][1][i]) if t in on else None for t in range(len(tracks))]
+            cf.muzzle = middle(cf.muzzles)
+            out.append(cf)
+            continue
+        view = weapon.view(d) if scale == 1.0 else weapon.view(d).scaled(scale)
+        items = [(tracks[t][0][i], tracks[t][1][i], view, ks[t][d]) for t in on]
+        cf = redraw_frame_weapons(f, items, d in behind)
+        got = dict(zip(on, cf.muzzles))
+        cf.muzzles = [got.get(t) for t in range(len(tracks))]
+        cf.old_weapon = set().union(*(m for m, _, _, _ in items))
+        out.append(cf)
+    if two:
+        shots = shot_frames(anim)
+        if shots:
+            hands = [hand_tracks(anim, tracks, d, shots[0]) for d in range(len(anim.frames) // anim.per_direction)]
+            single_shots(anim, tracks, out, shots, hands, keep)
+        if pair:
+            if not shots:
+                raise WeaponError('--pair-frames: the file has no right-hand and left-hand shot (frames with the flash)')
+            out = pair_frames(anim, tracks, out, shots, hands, keep)
+    elif pair:
+        raise WeaponError('pair frames need two guns (--two or --keep-weapon)')
     return out, warnings
+
+
+def far_end(mask, place):
+    """The old weapon's muzzle in its frame: the pixel of the mask furthest
+    along the placement's axis from the grip (pixel middle)."""
+    x, y = max(mask, key=lambda q: (q[0] + 0.5 - place.gx) * place.ux + (q[1] + 0.5 - place.gy) * place.uy)
+    return x + 0.5, y + 0.5
+
+
+def flash_pixels(f):
+    """{(x, y): index} of the muzzle flash (FLASH) drawn in a frame."""
+    return {(x, y): v for y, r in enumerate(f.px) for x, v in enumerate(r) if v in FLASH}
+
+
+def shot_frames(anim):
+    """(right, left): the frames within a direction (0-based) where the right
+    hand and the left hand fire, the first and the second frame with the
+    flash drawn (the dual shot files: the first hand fires first); None if
+    the file has not exactly two such frames."""
+    per = anim.per_direction
+    found = sorted({i % per for i, f in enumerate(anim.frames) if flash_pixels(f)})
+    return tuple(found) if len(found) == 2 else None
+
+
+def hand_tracks(anim, tracks, d, right):
+    """(right track, left track) of direction d: the right hand's gun is the
+    one whose old muzzle is nearest the flash of the right-hand shot."""
+    i = d * anim.per_direction + right
+    flash = flash_pixels(anim.frames[i])
+    ends = [far_end(ms[i], pl[i]) if pl[i] else None for ms, pl in tracks]
+    if not flash or None in ends or len(ends) < 2:
+        return 0, len(tracks) - 1
+    fx = sum(x + 0.5 for x, _ in flash) / len(flash)
+    fy = sum(y + 0.5 for _, y in flash) / len(flash)
+    near = min(range(len(ends)), key=lambda t: math.hypot(ends[t][0] - fx, ends[t][1] - fy))
+    return near, 1 - near
+
+
+def single_shots(anim, tracks, out, shots, hands, keep):
+    """The single-hand shots of the two-gun frames: the muzzle point of the
+    shot frame and the one after it is the firing gun's (D5 of
+    docs/dual-burst-simultaneous-plan.md); unless keep, the flash moves from
+    the old gun's muzzle to the new gun's."""
+    per = anim.per_direction
+    for d, hand in enumerate(hands):
+        for side, k in enumerate(shots):
+            t = hand[side]
+            i = d * per + k
+            if not keep:
+                src = flash_source(anim, tracks, i, t)
+                if src:
+                    clear_flash(out[i])
+                    put_flash(out[i], src, out[i].muzzles[t], 1.0)
+            for j in (i, i + 1):
+                if j < (d + 1) * per and out[j].muzzles and out[j].muzzles[t] is not None:
+                    out[j].muzzle = out[j].muzzles[t]
+
+
+def flash_source(anim, tracks, i, t):
+    """The flash of frame i fired by track t's gun: ({anchor point: index},
+    its base as an anchor point: the flash pixel nearest the old gun, where
+    it leaves the muzzle), None if there is none."""
+    f = anim.frames[i]
+    ms, pl = tracks[t]
+    flash = flash_pixels(f)
+    if not flash or not pl[i]:
+        return None
+    bx, by = min(flash, key=lambda q: min(math.hypot(q[0] - x, q[1] - y) for x, y in ms[i]))
+    return {(x + f.ox, y + f.oy): v for (x, y), v in flash.items()}, (bx + 0.5 + f.ox, by + 0.5 + f.oy)
+
+
+def moved_base(anim, tracks, src, i, j, t):
+    """keep: where the flash base of track t's gun fired in frame i lies when
+    the gun is posed as in frame j (moved as the gun's pixels moved)."""
+    (ms, _), fi, fj = tracks[t], anim.frames[i], anim.frames[j]
+    if not ms[i] or not ms[j]:
+        return None
+
+    def centre(m, f):
+        return sum(x for x, _ in m) / len(m) + f.ox, sum(y for _, y in m) / len(m) + f.oy
+    (ax, ay), (bx, by) = centre(ms[i], fi), centre(ms[j], fj)
+    return src[1][0] + bx - ax, src[1][1] + by - ay
+
+
+def clear_flash(cf):
+    """Removes the flash drawn in a result frame (the body behind it stays)."""
+    m = {(x, y) for y, r in enumerate(cf.px) for x, v in enumerate(r) if v in FLASH}
+    if m:
+        cf.px = erase(cf, m)
+
+
+def grow(cf, x0, y0, x1, y1):
+    """Grows the canvas of a result frame to hold the local box x0..x1, y0..y1."""
+    left, top = max(0, -x0), max(0, -y0)
+    right, bottom = max(0, x1 + 1 - cf.w), max(0, y1 + 1 - cf.h)
+    if not (left or top or right or bottom):
+        return
+    w = cf.w + left + right
+    cf.px = [[0] * w for _ in range(top)] + [[0] * left + r + [0] * right for r in cf.px] + \
+            [[0] * w for _ in range(bottom)]
+    cf.colours = {(x + left, y + top): c for (x, y), c in cf.colours.items()}
+    cf.old_weapon = {(x + left, y + top) for x, y in cf.old_weapon}
+    cf.muzzles = [(q[0] + left, q[1] + top) if q else None for q in cf.muzzles]
+    if cf.muzzle:
+        cf.muzzle = (cf.muzzle[0] + left, cf.muzzle[1] + top)
+    cf.ox, cf.oy, cf.w, cf.h = cf.ox - left, cf.oy - top, w, cf.h + top + bottom
+
+
+def put_flash(cf, src, muzzle, share):
+    """Draws a flash (flash_source()) with its base moved onto muzzle (local
+    point of cf); share < 1 keeps only the flash pixels within that share of
+    the flash's reach from the base (the flash fading)."""
+    if muzzle is None:
+        return
+    pix, (ax, ay) = src
+    reach = max(math.hypot(x + 0.5 - ax, y + 0.5 - ay) for x, y in pix)
+    keep = {p: v for p, v in pix.items() if math.hypot(p[0] + 0.5 - ax, p[1] + 0.5 - ay) <= share * reach + 0.5}
+    if not keep:
+        keep = dict([min(pix.items(), key=lambda e: math.hypot(e[0][0] + 0.5 - ax, e[0][1] + 0.5 - ay))])
+    dx = round(muzzle[0] + cf.ox - ax)
+    dy = round(muzzle[1] + cf.oy - ay)
+    pts = {(x + dx - cf.ox, y + dy - cf.oy): v for (x, y), v in keep.items()}
+    grow(cf, min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts))
+    ox, oy = dx - cf.ox, dy - cf.oy
+    for (x, y), v in keep.items():
+        cf.px[y + oy][x + ox] = v
+        cf.colours.pop((x + ox, y + oy), None)
+
+
+def copy_frame(cf):
+    c = ClassFrame(cf.ox, cf.oy, cf.w, cf.h, [r[:] for r in cf.px], dict(cf.colours), cf.found)
+    c.old_weapon, c.muzzle, c.muzzles = set(cf.old_weapon), cf.muzzle, list(cf.muzzles)
+    return c
+
+
+def pair_frames(anim, tracks, out, shots, hands, keep=False):
+    """The frames with PAIR_FRAMES pair frames added after each direction's
+    base frames: copies of the right-hand shot frame with both guns
+    flashing, the flashes of the right-hand and the left-hand shot moved to
+    each gun's muzzle (D3, D4 of docs/dual-burst-simultaneous-plan.md); the
+    second pair frame with the flashes fading (FADE). The muzzle point of the
+    first is the right gun's, of the second the left gun's. keep: the
+    guns are not redrawn, each flash moves as its gun moved between its
+    shot frame and the right-hand shot frame."""
+    per = anim.per_direction
+    right, left = shots
+    res = []
+    for d, (tr, tl) in enumerate(hands):
+        res.extend(out[d * per:(d + 1) * per])
+        base = out[d * per + right]
+        shot = [d * per + right, d * per + left]
+        srcs = [flash_source(anim, tracks, i, t) for i, t in zip(shot, (tr, tl))]
+        targets = []
+        for i, t, src in zip(shot, (tr, tl), srcs):
+            if not keep:
+                targets.append(base.muzzles[t] if base.muzzles else None)
+                continue
+            q = moved_base(anim, tracks, src, i, shot[0], t) if src else None
+            targets.append((q[0] - base.ox, q[1] - base.oy) if q else None)
+        for n, share in enumerate((1.0, FADE)):
+            cf = copy_frame(base)
+            clear_flash(cf)
+            for src, q in zip(srcs, targets):
+                if src and q:
+                    put_flash(cf, src, (q[0] - (cf.ox - base.ox), q[1] - (cf.oy - base.oy)), share)
+            if cf.muzzles:
+                cf.muzzle = cf.muzzles[(tr, tl)[n]]
+            res.append(cf)
+    return res
 
 
 # ---------------------------------------------------------------------------

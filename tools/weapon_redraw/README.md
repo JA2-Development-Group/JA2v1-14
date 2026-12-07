@@ -44,7 +44,7 @@ plan); the tool keeps the frames of the base file.
 |---|---|---|
 | `--data` | `E:/JA2_Release1/Data` | game data directory with `Anims.slf` and `Binarydata.slf` (preview outfit) |
 | `--anim` | (required) | the base animation inside `Anims.slf`, or an `.sti` file |
-| `--weapon` | (required) | the weapon definition (`.json`, below) |
+| `--weapon` | (required) | the weapon definition (`.json`, below); not with `--keep-weapon` |
 | `--class` | | the weapon class; names the output file from `weapon-class-animations.json` |
 | `--classes` | `assets/externalized/weapon-class-animations.json` | the class file list |
 | `--name` | | output PNG path instead of the name from `--class` |
@@ -54,6 +54,10 @@ plan); the tool keeps the frames of the base file.
 | `--level-dir` | | `ROW=V`: `--level` for one row (direction), repeatable; `2=1` makes the shot to the right exactly level |
 | `--steady` | `0.75` | 0-1: how much of the aimed weapon's up-down turn between frames is taken away |
 | `--no-weapon` | | frames within each direction (from 0) that show no weapon, e.g. `3-25` or `3,5-9`: copied as they are |
+| `--two` | | a gun in each hand (the dual shot files): both replaced, see "Two guns" below |
+| `--scale` | `1`, with `--two` `0.75` | the weapon drawn this many times its size |
+| `--pair-frames` | | with `--two` or `--keep-weapon`: 2 frames added per direction, both guns firing |
+| `--keep-weapon` | | two guns found as with `--two` but not replaced (the machine pistol class) |
 | `--preview` | `<out>/preview` | preview directory |
 | `--zoom` | `3` | zoom of the previews |
 | `--frame` | `10` | frame within each direction on the direction sheet |
@@ -165,6 +169,45 @@ The SMG class of the regular male body (`s_merc`), all with
 | `s_n_prne` | going prone, crawling, prone shot | `--no-weapon 3-25` (lying and crawling: the pistol is not drawn, the greys are the belt and the boots) |
 | `s_p_shlo` | low shot | |
 | `sw_n_shot` | shot in water | |
+
+### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
+
+For the dual shot files (`s_dblsht`, `sw_dblsht`: a pistol in each hand) and
+[docs/dual-burst-simultaneous-plan.md](../../docs/dual-burst-simultaneous-plan.md):
+
+- **Finding the two pistols.** The light greys (indices 189-196) of the
+  pistols count as weapon greys too; a blob is all light or all dark greys,
+  and a blob lying on the clothes (at least 75 % of the pixels around it vest,
+  pants or boots, under 15 % empty: the belt) is left out before the blobs are
+  grouped, so a belt next to a hand does not join its pistol. The two biggest
+  held groups are the two guns; one group is cut in two: into its two biggest
+  connected pieces when they lie further apart across the shot than along it
+  (two pistols one above the other), else into two straight lines (two
+  pistols close together). The two are ordered across the shot, so each is
+  followed through the frames of its direction on its own.
+- **Drawing.** Both are replaced by the weapon at `--scale` 0.75 (two guns at
+  once look smaller). The muzzle point is the middle of the two muzzles, but
+  in the frames of a single-hand shot it is the firing gun's.
+- **The flash.** The dual shot files draw the flash in the frames (palette
+  index 9): the first frame of a direction with it is the right-hand shot, the
+  second the left-hand shot (script frames 17 and 21 of the standing file).
+  The gun nearest the right-hand flash is the right hand's. With `--two` the
+  flash of each single-hand shot moves from its base (the flash pixel nearest
+  the old gun) to the new gun's muzzle.
+- **`--pair-frames`.** 2 frames are added after each direction's frames
+  (25 -> 27): copies of the right-hand shot frame with both flashes, the
+  right-hand shot's at the right gun and the left-hand shot's at the left
+  gun; the second pair frame keeps only the half of each flash nearest the
+  muzzle (the flash fading). Muzzle point: the right gun's in the first, the
+  left gun's in the second. The tool prints the `"extraFrames"` note for
+  `weapon-class-animations.json`.
+- **`--keep-weapon`.** The machine pistol class: the frames stay as they are
+  (today's pistols), only the pair frames and the muzzle points are new; in
+  the pair frames the left-hand flash moves as the left pistol moved between
+  its shot frame and the right-hand shot frame.
+
+    python -I -B make_class_file.py --anim s_merc/s_dblsht.sti --two --pair-frames         --weapon weapons/smg_example.json --level-dir 2=1 --name out/anims/s_merc/s_dblsht_smg.png
+    python -I -B make_class_file.py --anim s_merc/s_dblsht.sti --keep-weapon --pair-frames         --name out/anims/s_merc/s_dblsht_mpistol.png
 
 ### The muzzle file
 

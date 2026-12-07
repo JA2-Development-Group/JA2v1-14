@@ -217,6 +217,98 @@ class Redraw(unittest.TestCase):
         self.assertIn((4, 6), weapon_mask(f))
 
 
+FLASH = 9
+LIGHT = 193
+
+
+def two_gun_frame(shot=None, light=False):
+    """A body on the left, two hands (skin) at x 10-12 in rows 6 and 12, a gun
+    to the right of each (rows 6-7 and 12-13, x 13-20; light greys if light),
+    a flash beyond the lower gun (shot 'R') or the upper one (shot 'L')."""
+    px = [[0] * 40 for _ in range(24)]
+    for y in range(2, 21):
+        for x in range(2, 10):
+            px[y][x] = VEST
+    for top in (6, 12):
+        for x in range(10, 13):
+            px[top][x] = SKIN
+        for y in (top, top + 1):
+            for x in range(13, 21):
+                px[y][x] = LIGHT if light else GREY
+    if shot:
+        for y in ((12, 13) if shot == 'R' else (6, 7)):
+            for x in range(22, 26):
+                px[y][x] = FLASH
+    return Frame(-5, -12, 40, 24, px)
+
+
+def two_gun_animation():
+    """8 directions of 4 frames: aim, right-hand shot, aim, left-hand shot."""
+    return animation([two_gun_frame(s) for _ in range(8) for s in (None, 'R', None, 'L')], 4)
+
+
+class TwoGuns(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_light_pistols_and_side_by_side(self):
+        f = two_gun_frame(light=True)
+        self.assertFalse(classfile.find_weapons(f), 'light greys are no weapon of one gun')
+        groups = classfile.find_weapons(f, two=True)
+        self.assertEqual(len(groups), 1, 'the two pistols lie within the grouping gap')
+        anim = animation([f] * 8)
+        a, b = classfile.split_two(anim, 2, groups)      # row 2: the shot to the right
+        self.assertEqual({y for _, y in a}, {6, 7})
+        self.assertEqual({y for _, y in b}, {12, 13})
+
+    def test_shot_frames_and_hands(self):
+        anim = two_gun_animation()
+        self.assertEqual(classfile.shot_frames(anim), (1, 3))
+        self.assertIsNone(classfile.shot_frames(animation([two_gun_frame() for _ in range(8)])))
+
+    def test_pair_frames_keep(self):
+        anim = two_gun_animation()
+        frames, _ = classfile.redraw(anim, None, pair=True, keep=True)
+        self.assertEqual(len(frames), 8 * 6)
+        base = frames[2 * 6 + 1]
+        self.assertEqual(base.px, anim.frames[2 * 4 + 1].px, 'keep: the base frames stay')
+        self.assertLess(base.muzzle[1], 14, 'the right-hand shot: the lower gun muzzle')
+        self.assertGreater(base.muzzle[1], 11)
+        p1, p2 = frames[2 * 6 + 4], frames[2 * 6 + 5]
+        for y in (6, 7, 12, 13):
+            self.assertEqual(p1.px[y][22], FLASH, 'both guns flash')
+            self.assertEqual(p1.px[y][25], FLASH)
+            self.assertEqual(p2.px[y][22], FLASH)
+            self.assertEqual(p2.px[y][25], 0, 'the second pair frame: the flash fading')
+        self.assertGreater(p1.muzzle[1], 11, 'pair frame 1: the right (lower) gun')
+        self.assertLess(p2.muzzle[1], 9, 'pair frame 2: the left (upper) gun')
+        self.assertLess(frames[2 * 6 + 3].muzzle[1], 9, 'the left-hand shot: the upper gun')
+
+    def test_pair_frames_redrawn(self):
+        anim = two_gun_animation()
+        frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)), two=True, pair=True)
+        self.assertEqual(len(frames), 8 * 6)
+        p1 = frames[2 * 6 + 4]
+        self.assertTrue(p1.colours, 'the new guns are drawn')
+        flash = [(x, y) for y, r in enumerate(p1.px) for x, v in enumerate(r) if v == FLASH]
+        self.assertTrue(any(y < 9 for _, y in flash) and any(y > 10 for _, y in flash), 'a flash at each gun')
+        self.assertFalse(any(p in p1.colours for p in flash), 'the flash over the gun')
+        for mx, my in p1.muzzles:
+            self.assertTrue(any(math.hypot(x + 0.5 - mx, y + 0.5 - my) <= 1.5 for x, y in flash),
+                            'each flash leaves its gun\'s new muzzle')
+
+    def test_pair_frames_need_shots_and_two_guns(self):
+        with self.assertRaises(classfile.WeaponError):
+            classfile.redraw(animation([two_gun_frame() for _ in range(32)], 4), None, pair=True, keep=True)
+        with self.assertRaises(classfile.WeaponError):
+            classfile.redraw(two_gun_animation(), classfile.Weapon(weapon_file(self.tmp)), pair=True)
+
+    def test_two_scale(self):
+        w = classfile.Weapon(weapon_file(self.tmp))
+        self.assertEqual(w.default.scaled(classfile.TWO_SCALE).scale, classfile.TWO_SCALE)
+        self.assertEqual(w.default.scale, 1.0, 'the weapon itself is not changed')
+
+
 class Output(unittest.TestCase):
     def test_sheet_mask_and_json(self):
         tmp = tempfile.mkdtemp()
