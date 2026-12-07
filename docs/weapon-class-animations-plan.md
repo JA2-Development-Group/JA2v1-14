@@ -248,5 +248,12 @@ direction.
 - Later, as wanted: walking / running / standing files with the weapon,
   weapon override per gun in `weapons.json`, own frame counts (A8).
 
+Done 2026-12-07: standing at rest (`s_r_std`) and crouched at rest
+(`s_r_c`) for SHOTGUN, RIFLE, SNIPER_RIFLE and LMG (`*_shotgun`, `*_rifle`,
+`*_sniper`, `*_lmg`), so a merc holding such a gun no longer shows the
+original long gun when not aiming. Tool options in its README
+(`--level 0 --steady 1`: the gun keeps the old one's angle, without the
+frame-to-frame jumps of the breathing).
+
 Each stage: build + unit tests, then game verification by the user before
 commit.

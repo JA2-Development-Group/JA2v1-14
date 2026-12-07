@@ -204,6 +204,8 @@ The SHOTGUN class, from the rifle files, all with
 | `s_r_prn` | prone, crawling, prone shot | `--level-dir 2=1 --hair-holds --fill-gaps` |
 | `s_shtlo` | low shot (the gun points down) | `--level 0 --steady 0` |
 | `sw_sr_aim` | standing shot in water | `--level-dir 2=1` |
+| `s_r_std` | standing at rest (breath) | `--level 0 --steady 1`, no `--muzzle-to-shot --move-flash` |
+| `s_r_c` | crouching and crouched at rest | `--level 0 --steady 1 --hair-holds --fill-gaps`, no `--muzzle-to-shot --move-flash` |
 
 The SNIPER_RIFLE class (weapon type `SN_RIFLE`), the same files and
 options as the shotgun with `--weapon weapons/sniper_example.json` and
