@@ -46,6 +46,12 @@
 	{
 		"name": "LMG",
 		"weaponTypes": ["LMG"],
-		"files": {}
+		"files": {
+			"anims/s_merc/s_sr_aim.sti": "anims/s_merc/s_sr_aim_lmg.sti",
+			"anims/s_merc/s_cr_aim.sti": "anims/s_merc/s_cr_aim_lmg.sti",
+			"anims/s_merc/s_r_prn.sti": "anims/s_merc/s_r_prn_lmg.sti",
+			"anims/s_merc/s_shtlo.sti": "anims/s_merc/s_shtlo_lmg.sti",
+			"anims/s_merc/sw_sr_aim.sti": "anims/s_merc/sw_sr_aim_lmg.sti"
+		}
 	}
 ]
