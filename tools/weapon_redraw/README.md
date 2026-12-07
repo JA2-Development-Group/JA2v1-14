@@ -150,8 +150,9 @@ A frame where no weapon is found is copied unchanged (a warning names it).
 ### The muzzle file
 
 For [docs/bullet-muzzle-start-plan.md](../../docs/bullet-muzzle-start-plan.md)
-(bullets drawn from the muzzle, switch `"bullet_from_muzzle"` in `game.json`)
-the tool also writes `<name>.muzzle.json` next to the graphic:
+(bullets drawn from the muzzle, switch `"bullet_from_muzzle"` in `game.json`;
+the format and how the game uses it: [docs/png-images.md](../../docs/png-images.md),
+"Muzzle points") the tool also writes `<name>.muzzle.json` next to the graphic:
 
 ```json
 {

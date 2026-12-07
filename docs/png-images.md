@@ -350,6 +350,51 @@ sets their pace. The easiest start is exporting the original with the
 `png-sheet` command (below), which writes the `animation` section for
 animations itself and puts every direction in its own row of the sheet.
 
+### Muzzle points: `name.muzzle.json`
+
+A character animation (STI or PNG) can have a file `name.muzzle.json` next to
+it with the point of every frame where the weapon's muzzle is drawn
+([bullet-muzzle-start-plan.md](bullet-muzzle-start-plan.md)). With
+`"bullet_from_muzzle": 1` in `game.json`, a bullet fired while the character
+shows that frame is drawn leaving the muzzle: the first picture at the muzzle,
+the second halfway to the bullet's real position, from the third on where the
+bullet is (one picture per tile). Only the picture: the bullet's flight, what
+it hits and the chances to hit are the same. With 0 the file is not read, and
+an animation without a muzzle file is drawn as in the original game (the
+bullet appears about a tile from the middle of the character).
+
+```json
+{
+  "framesPerDirection": 21,
+  "muzzle": [
+    [-4, -30], [-5, -30], [-4, -30], null, ...,
+    [16, -18], [20, -22], [27, -31], ...
+  ]
+}
+```
+
+- `framesPerDirection`: as in the animation (its `animation` section or STI);
+- `muzzle`: one entry per frame of the file, in the file's order (all frames
+  of the first row, then the second, ...): `[x, y]` in screen pixels relative to
+  the frame's anchor, the point where the character stands on the ground (the
+  same reference as the frame offsets in `png.json`: the frame's top left pixel
+  is at `offsetX, offsetY`), or `null` for a frame without a weapon (the bullet
+  is drawn as without the file);
+- the rows of an animation file are the world directions plus one: row 0 is
+  north-west (up on the screen), 2 north-east (right), 4 south-east (down),
+  6 south-west (left);
+- the file is used only if the frames per direction and the number of points
+  match the animation; otherwise the game logs a warning ("Muzzle points: ...
+  not used") and draws the bullets as without it; a used file is logged as
+  "Muzzle points: ... for ...". It is read when the animation is loaded;
+- only bullets of guns: rockets, grenades, knives, flames, creature spit and
+  tank shells are drawn as before; the frame counts at the moment the gun
+  fires (each bullet of a burst uses the frame shown when it is fired).
+
+`tools/weapon_redraw/make_class_file.py` writes the muzzle file with each
+weapon class file (see its README); for another animation it can be written by
+hand from the frames' offsets.
+
 ## Tools
 
 Export of an STI to a palettised PNG, keeping indices, frames and offsets:

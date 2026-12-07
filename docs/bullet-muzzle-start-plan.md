@@ -3,8 +3,9 @@
 Status: plan written 2026-12-07 on `Additional_Animations`, after the user's
 question whether bullets always leave from the same distance from the
 character. Decisions M1-M7 taken by the user as recommended (2026-12-07).
-Stage 1 implemented (2026-12-07, 60f96e87e). Stage 2 implemented and game-verified by the user (2026-12-07); `game.json`
-`bullet_from_muzzle` set to 1 (M1).
+Stage 1 implemented (2026-12-07, 60f96e87e). Stage 2 implemented and game-verified by the user (2026-12-07, 1ca97ea6b);
+`game.json` `bullet_from_muzzle` set to 1 (M1). Stage 3 (docs) done 2026-12-07:
+COMPLETE; muzzle files for the old animations (M6 B) later, if wanted.
 Requested by the user: a 0 / 1 switch to go back to today's system at once.
 
 ## Goal
@@ -157,6 +158,11 @@ Done (2026-12-07, game-verified by the user: bullets leave the SMG's muzzle):
 - docs: the muzzle file format next to `docs/png-images.md`; status here.
 - Later, if wanted (M6 B): muzzle files for the base animations made by the
   tool from the old weapon, so rifles and pistols get it too.
+
+Done (2026-12-07): `docs/png-images.md`, section "Muzzle points:
+`name.muzzle.json`" (the switch, what is drawn, the format, rows and anchor,
+when the file is not used, which bullets); the tool's README links it. M6 B
+not done (as decided: later, if wanted).
 
 Each stage: build + unit tests, then game verification by the user before
 commit.
