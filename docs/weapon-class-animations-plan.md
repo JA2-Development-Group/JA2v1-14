@@ -262,5 +262,9 @@ the belt while the rifle stood behind the head); the approved LAW files
 were kept (regenerated, `s_r_swat_law` would differ by one pixel in one
 frame).
 
+Done 2026-12-07: running (`s_r_run`) for the same four classes
+(`--hidden-weapon 1`: in direction 1 the rifle stands behind the head and
+in some frames only its tip shows).
+
 Each stage: build + unit tests, then game verification by the user before
 commit.

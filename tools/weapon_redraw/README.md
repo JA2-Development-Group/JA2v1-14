@@ -208,6 +208,7 @@ The SHOTGUN class, from the rifle files, all with
 | `s_r_c` | crouching and crouched at rest | `--level 0 --steady 1 --hair-holds --fill-gaps`, no `--muzzle-to-shot --move-flash` |
 | `s_r_walk` | walking | `--level 0 --steady 1 --hidden-weapon 0`, no `--muzzle-to-shot --move-flash` |
 | `s_r_swat` | sneaking (walking crouched) | `--level 0 --steady 1 --hair-holds --fill-gaps --black-weapon --hidden-weapon 1,7`, no `--muzzle-to-shot --move-flash` |
+| `s_r_run` | running | `--level 0 --steady 1 --hair-holds --fill-gaps --hidden-weapon 1`, no `--muzzle-to-shot --move-flash` |
 
 The SNIPER_RIFLE class (weapon type `SN_RIFLE`), the same files and
 options as the shotgun with `--weapon weapons/sniper_example.json` and
