@@ -99,7 +99,7 @@ the tool; `weapons/shotgun_example.png` a made-up pump shotgun (32 x 7: the
 side view rifle's length + a longer barrel and tube magazine, the grip as the hands on
 the rifle), a placeholder until the real pictures are drawn;
 `weapons/rifle_example.png` a made-up rifle (37 x 10: the sniper
-rifle without the longer barrel, a brown stock as the shotgun's), also a
+rifle without the longer barrel, in the sniper rifle's black and dark greys), also a
 placeholder, and
 `weapons/lmg_example.png` a made-up light machine gun (49 x 12: a
 perforated barrel jacket, a muzzle block, a solid stock, an ammo box with the
