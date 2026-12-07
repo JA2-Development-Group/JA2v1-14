@@ -1494,7 +1494,7 @@ TEST_F(WeaponClassAnimations, gameData)
 		{
 			if (c.extraFrames[f] == DUAL_BURST_PAIR_FRAMES) ++pairs;
 		}
-		EXPECT_EQ(pairs, 2u) << c.name.c_str();
+		EXPECT_EQ(pairs, 4u) << c.name.c_str();
 	}
 	// every base file is a file of the game
 	for (auto const& c : classes)

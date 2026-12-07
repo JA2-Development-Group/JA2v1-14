@@ -985,10 +985,16 @@ def flash_source(anim, tracks, i, t):
 
 def moved_base(anim, tracks, src, i, j, t):
     """keep: where the flash base of track t's gun fired in frame i lies when
-    the gun is posed as in frame j (moved as the gun's pixels moved)."""
+    the gun is posed as in frame j (moved as the gun's pixels moved). Where
+    only one gun was found in frame i or j (both tracks have the same pixels
+    there: the other gun hidden or merged), its move says nothing about this
+    gun: the base stays where it is."""
     (ms, _), fi, fj = tracks[t], anim.frames[i], anim.frames[j]
     if not ms[i] or not ms[j]:
         return None
+    others = [o for n, (o, _) in enumerate(tracks) if n != t]
+    if any(o[k] == ms[k] for o in others for k in (i, j)):
+        return src[1]
 
     def centre(m, f):
         return sum(x for x, _ in m) / len(m) + f.ox, sum(y for _, y in m) / len(m) + f.oy

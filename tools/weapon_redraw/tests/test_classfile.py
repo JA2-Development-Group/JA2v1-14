@@ -496,6 +496,17 @@ class TwoGuns(unittest.TestCase):
         self.assertLess(p2.muzzle[1], 9, 'pair frame 2: the left (upper) gun')
         self.assertLess(frames[2 * 6 + 3].muzzle[1], 9, 'the left-hand shot: the upper gun')
 
+    def test_moved_base_one_gun_found(self):
+        """keep: a flash moves as its gun moved, but not where only one gun
+        was found for both hands (its move is the other gun's)."""
+        anim = animation([soldier_frame(gun=False), soldier_frame(gun=False)], 2)
+        a, b, c = {(5, 5), (6, 5)}, {(15, 5), (16, 5)}, {(20, 5), (21, 5)}
+        src = ({}, (30.0, 4.0))
+        tracks = [([a, b], [None, None]), ([c, c], [None, None])]
+        self.assertEqual(classfile.moved_base(anim, tracks, src, 0, 1, 0), (40.0, 4.0), 'moved with its gun')
+        shared = [([c, b], [None, None]), ([c, b], [None, None])]
+        self.assertEqual(classfile.moved_base(anim, shared, src, 0, 1, 0), (30.0, 4.0), 'one gun for both: kept')
+
     def test_pair_frames_redrawn(self):
         anim = two_gun_animation()
         frames, _ = classfile.redraw(anim, classfile.Weapon(weapon_file(self.tmp)), two=True, pair=True)

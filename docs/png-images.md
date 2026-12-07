@@ -395,6 +395,25 @@ bullet appears about a tile from the middle of the character).
 weapon class file (see its README); for another animation it can be written by
 hand from the frames' offsets.
 
+### Extra frames of a weapon class file
+
+A weapon class file (`weapon-class-animations.json`,
+[weapon-class-animations-plan.md](weapon-class-animations-plan.md)) has the
+frames of its base file. It may have more frames after the base file's ones in
+each direction when its entry says so:
+
+```json
+"anims/s_merc/s_dblsht.sti": { "file": "anims/s_merc/s_dblsht_smg.sti", "extraFrames": 2 }
+```
+
+The game checks at start that the file has the base file's frames per
+direction plus `extraFrames` (0-10), in as many directions; a file that
+doesn't is logged and not used. Only scripts that name those frames show
+them: the 2 "pair" frames of the dual shot files (both guns firing at once,
+[dual-burst-simultaneous-plan.md](dual-burst-simultaneous-plan.md)), frames
+26 and 27 (prone 13 and 14) of the `DUAL_BURST_*` scripts. The muzzle file
+has a point for the extra frames too.
+
 ## Tools
 
 Export of an STI to a palettised PNG, keeping indices, frames and offsets:

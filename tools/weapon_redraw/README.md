@@ -278,6 +278,11 @@ For the dual shot files (`s_dblsht`, `sw_dblsht`: a pistol in each hand) and
     python -I -B make_class_file.py --anim s_merc/s_dblsht.sti --two --pair-frames         --weapon weapons/smg_example.json --level-dir 2=1 --name out/anims/s_merc/s_dblsht_smg.png
     python -I -B make_class_file.py --anim s_merc/s_dblsht.sti --keep-weapon --pair-frames         --name out/anims/s_merc/s_dblsht_mpistol.png
 
+The same for `sw_dblsht` (in water), `sc_dblsh` (crouched) and `s_db_prn`
+(prone, 12 -> 14 frames per direction), with the same options. Where only one
+gun is found for both hands in a shot frame, `--keep-weapon` leaves that
+flash where it is instead of moving it with the other gun.
+
 ### The muzzle file
 
 For [docs/bullet-muzzle-start-plan.md](../../docs/bullet-muzzle-start-plan.md)

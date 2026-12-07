@@ -14,6 +14,13 @@ amended (cursor only). Implemented on the Weapons branch:
 
 Dual burst COMPLETE (2026-11-10).
 
+Later (2026-12-07, `Additional_Animations`): two SMGs or two machine pistols
+fire in pairs, both guns at once, with the "both hands" block of the
+`DUAL_BURST_*` scripts and the pair frames of the class files
+([dual-burst-simultaneous-plan.md](dual-burst-simultaneous-plan.md)); the
+scripts are in `animation-scripts.json` now
+([animation-scripts-json-plan.md](animation-scripts-json-plan.md)).
+
 ## 1. Current state (code facts)
 
 - Two-gun fire works only for single shots. `IsValidSecondHandShot()`

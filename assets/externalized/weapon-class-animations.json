@@ -9,7 +9,9 @@
 			"anims/s_merc/s_p_shlo.sti": "anims/s_merc/s_p_shlo_smg.sti",
 			"anims/s_merc/sw_n_shot.sti": "anims/s_merc/sw_n_shot_smg.sti",
 			"anims/s_merc/s_dblsht.sti": { "file": "anims/s_merc/s_dblsht_smg.sti", "extraFrames": 2 },
-			"anims/s_merc/sw_dblsht.sti": { "file": "anims/s_merc/sw_dblsht_smg.sti", "extraFrames": 2 }
+			"anims/s_merc/sw_dblsht.sti": { "file": "anims/s_merc/sw_dblsht_smg.sti", "extraFrames": 2 },
+			"anims/s_merc/sc_dblsh.sti": { "file": "anims/s_merc/sc_dblsh_smg.sti", "extraFrames": 2 },
+			"anims/s_merc/s_db_prn.sti": { "file": "anims/s_merc/s_db_prn_smg.sti", "extraFrames": 2 }
 		}
 	},
 	{
@@ -17,7 +19,9 @@
 		"weaponTypes": ["M_PISTOL"],
 		"files": {
 			"anims/s_merc/s_dblsht.sti": { "file": "anims/s_merc/s_dblsht_mpistol.sti", "extraFrames": 2 },
-			"anims/s_merc/sw_dblsht.sti": { "file": "anims/s_merc/sw_dblsht_mpistol.sti", "extraFrames": 2 }
+			"anims/s_merc/sw_dblsht.sti": { "file": "anims/s_merc/sw_dblsht_mpistol.sti", "extraFrames": 2 },
+			"anims/s_merc/sc_dblsh.sti": { "file": "anims/s_merc/sc_dblsh_mpistol.sti", "extraFrames": 2 },
+			"anims/s_merc/s_db_prn.sti": { "file": "anims/s_merc/s_db_prn_mpistol.sti", "extraFrames": 2 }
 		}
 	},
 	{

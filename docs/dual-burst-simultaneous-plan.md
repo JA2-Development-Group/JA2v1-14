@@ -6,8 +6,9 @@ request (graphics variant A chosen: extra frames in the class file). Updated
 decisions D1-D8 taken by the user (D1 and D6 as below, the others as
 recommended). Stage 1 (tool) done on Remote Control (b91d086c0); stage 2
 (game) done and game-verified by the user 2026-12-07 (6b067ac69): two SMGs
-and two machine pistols fire in pairs standing and in water. Stage 3
-(crouched and prone files, other bodies, docs) open.
+and two machine pistols fire in pairs standing and in water. Stage 3: the
+crouched and prone files of the regular male and the docs done 2026-12-07;
+big male and female (D8) later, as data.
 
 ## Goal
 
@@ -174,6 +175,15 @@ the new `M_PISTOL` class's `s_dblsht` / `sw_dblsht` files; unit tests
   pistol takes turns; two ordinary pistols and a single dual shot unchanged.
 
 ### Stage 3 - more files and docs
+
+Done 2026-12-07 for the regular male: `sc_dblsh` and `s_db_prn` of the SMG
+and `M_PISTOL` classes (`*_smg`, `*_mpistol`, 2 pair frames each, tool
+commands in its README). Tool fix: with `--keep-weapon` a flash no longer
+moves with the other gun where only one gun was found for both hands
+(`moved_base()`; crouched direction 4, the left-hand shot). Known: in that
+frame the muzzle point of the left-hand shot is the right gun's. Docs:
+[dual-burst-plan.md](dual-burst-plan.md), [png-images.md](png-images.md)
+("Extra frames of a weapon class file").
 
 - Crouched and prone dual files (`sc_dblsh`, `s_db_prn`), then big male and
   female (D8), each a data change.
