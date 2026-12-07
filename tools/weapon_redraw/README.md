@@ -107,7 +107,8 @@ belt under the receiver, no front sight), also a placeholder, and
 `weapons/lmg_bipod.png` the same with the bipod down (49 x 19);
 `weapons/sniper_example.png` a made-up sniper rifle (42 x 10: a scope on
 rails, a long barrel with a muzzle brake, a grey and black stock, a wide box
-magazine), also a placeholder, and `weapons/sniper_bipod.png` the same rifle
+magazine; black and dark greys 16-50 as the game's own rifle, no coloured scope
+lenses), also a placeholder, and `weapons/sniper_bipod.png` the same rifle
 with the bipod down (42 x 13), drawn only while lying and shooting.
 
 ### How a frame is made
