@@ -22,6 +22,17 @@
 		}
 	},
 	{
+		"name": "RIFLE",
+		"weaponTypes": ["RIFLE"],
+		"files": {
+			"anims/s_merc/s_sr_aim.sti": "anims/s_merc/s_sr_aim_rifle.sti",
+			"anims/s_merc/s_cr_aim.sti": "anims/s_merc/s_cr_aim_rifle.sti",
+			"anims/s_merc/s_r_prn.sti": "anims/s_merc/s_r_prn_rifle.sti",
+			"anims/s_merc/s_shtlo.sti": "anims/s_merc/s_shtlo_rifle.sti",
+			"anims/s_merc/sw_sr_aim.sti": "anims/s_merc/sw_sr_aim_rifle.sti"
+		}
+	},
+	{
 		"name": "SNIPER_RIFLE",
 		"weaponTypes": ["SN_RIFLE"],
 		"files": {}

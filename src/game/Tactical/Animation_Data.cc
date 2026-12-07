@@ -1369,12 +1369,14 @@ TEST_F(WeaponClassAnimations, gameData)
 {
 	// weapon-class-animations.json (A7): the classes and their weapon types
 	auto const& classes = GCM->getWeaponClassAnimations();
-	ASSERT_EQ(classes.size(), 4u);
+	ASSERT_EQ(classes.size(), 5u);
 	EXPECT_EQ(classes[0].name, "SMG");
 	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
 	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
-	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
-	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
+	EXPECT_EQ(classes[2].name, "RIFLE");
+	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_RIFLE });
+	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
+	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
 	// every base file is a file of the game
 	for (auto const& c : classes)
 	{
