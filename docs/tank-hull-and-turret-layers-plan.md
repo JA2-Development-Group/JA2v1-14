@@ -1,6 +1,7 @@
 # Player's tank: hull and turret drawn as two layers — plan
 
-Status: **plan, not implemented, decisions T1-T9 decided (all A, 2026-12-07)** (written 2026-12-07 on branch
+Status: **stages 0-5 done, stage 6 (final art) open; decisions T1-T9 decided (all A,
+2026-12-07); T9 done 2026-12-08** (section 8) (written 2026-12-07 on branch
 `Additional_Animations`, on the user's request). This is variant C of
 [tank-rotating-hull-plan.md](tank-rotating-hull-plan.md) (D1), which the user had kept
 for "a higher graphics level": a hull file and a turret file, 32 directions each, drawn
@@ -129,7 +130,8 @@ The rotating hull plan, stages 1 and 2: the `TANK_PLAYER` body and its footprint
 ### Stage 4: the turret's direction
 
 - New soldier field (turret direction, 32 steps), set from the hull at creation and on
-  boarding; saved (`LoadSaveSoldierType.cc`, `SAVE_GAME_VERSION` + 1, new game).
+  boarding; saved (`LoadSaveSoldierType.cc`; as done: in the spare byte after
+  `ubHiResDirection`, no version change).
 - Turning step by step with the turret sounds; it keeps its world direction while the
   hull turns (T6).
 - The L key turns the turret only (1 AP, T8).
@@ -146,6 +148,13 @@ The rotating hull plan, stages 1 and 2: the `TANK_PLAYER` body and its footprint
 The user's hull, turret and flash files replace the placeholders; the offsets table
 filled in; drift checked while the hull and the turret turn together.
 
+So far (2026-12-08): the turret cut out of the original `TNK2_ROT.STI`
+(`extract_turret.py`), its flashes and machine gun muzzle made from it
+(`turret_flashes.py`), and a trial hull in 32 directions (`hull_3d.py`: the hull cut
+out of `TNK2_ROT.STI` projected onto a box), all in `tools/tank_placeholders`. They
+work in the game; for the final quality a real 3D model of the tank is to be rendered
+in 32 directions (user, 2026-12-08).
+
 ## 7. Risks
 
 | Risk | Where it shows | Answer |
@@ -156,3 +165,16 @@ filled in; drift checked while the hull and the turret turn together.
 | Every place that reads the soldier's one surface | a hit flash, fade or highlight missing on the turret | stage 2 goes through the same flags for both blits |
 | A save format change | old saves | project rule: new game |
 | Work size | code in rendering, turning, firing | stages kept apart; variant A remains possible if this is stopped |
+
+## 8. Progress
+
+| Stage | Commit | Notes |
+|---|---|---|
+| 0 | 886cd9f28, 9a4a0d2de | `TANK_PLAYER` body; footprint `TNK3_ROT.JSD` (`tools/structure_jsd`) |
+| 1 | 07d9ed307 | turret surface, offsets file, placeholders (`tools/tank_placeholders`) |
+| 2 | baec2e41f | `RenderTankTurret()`: turret Z = hull Z + 1 (the obscured blitter compares strictly) |
+| 3 | c7838a329 | `OnTankTurret()` |
+| 4 | 4d95adc83 | `ubTurretDirection`, `TurnTankTurret()`, the L key |
+| 5 | e1bf6983d | the shot waits for the turret, the hull doesn't turn; flashes `<turret>_fla.sti` / `_mgf.sti`, machine gun muzzle `<turret>.muzzle.json` |
+| 6 | 65da04ee4, 560d1ccfb | turret from `TNK2_ROT.STI`, trial 3D hull; the real 3D model open |
+| T9 | (this change) | `docs/tank-firing-while-moving-plan.md`: F2 all around, F3 no limit, F4 the turret's flash, G1-G3 |
