@@ -17,6 +17,8 @@
 #include "UI_Cursors.h"
 #include "UILayout.h"
 #include "Viewport_Zoom.h"
+#include "HImage.h"
+#include "VObject.h"
 
 
 // This value is used to keep a small static array of uBID's which are stacked
@@ -102,6 +104,34 @@ SoldierFindFlags GetSoldierFindFlags(SOLDIERTYPE const& s)
 static void GetSoldierScreenRect(const SOLDIERTYPE* pSoldier, SGPRect* pRect);
 
 
+// Is the screen point on an opaque pixel of the turret of a tank drawn as two
+// layers (docs/tank-hull-and-turret-layers-plan.md)? The turret is drawn at
+// the soldier's anchor plus its offset per hull frame, as in RenderWorld.cc.
+static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const screen_y)
+{
+	UINT16 const surface = TankTurretSurface(GetSoldierAnimationSurface(&s));
+	if (surface == INVALID_ANIMATION_SURFACE) return false;
+	SGPVObject* const vo = GetTankTurretObject(surface);
+	if (!vo) return false;
+	UINT16 const frame = TankTurretFrame(s.ubHiResDirection);
+	if (frame >= vo->SubregionCount()) return false;
+
+	INT16 dx;
+	INT16 dy;
+	GetTankTurretOffset(surface, s.usAniFrame, dx, dy);
+	INT16 anchor_x;
+	INT16 anchor_y;
+	GetSoldierTRUEScreenPos(&s, &anchor_x, &anchor_y);
+
+	// as the hull's test: x from the frame's left, y up from its bottom
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	INT32 const x = screen_x - (anchor_x + dx + e.sOffsetX);
+	INT32 const y = (anchor_y + dy + e.sOffsetY + e.usHeight) - screen_y;
+	if (x < 0 || x >= e.usWidth || y < 1 || y > e.usHeight) return false;
+	return CheckVideoObjectScreenCoordinateInData(vo, frame, x, y);
+}
+
+
 // This function is called fairly regularly
 SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 {
@@ -140,6 +170,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			INT16 const screen_y = gusMouseYPos;
 
 			bool in_screen_rect = IsPointInScreenRect(screen_x, screen_y, soldier_rect);
+			// the turret of a tank may reach out of its hull's rectangle
+			bool const on_turret = s.uiStatusFlags & SOLDIER_VEHICLE && OnTankTurret(s, screen_x, screen_y);
+			if (on_turret) in_screen_rect = true;
 
 			// ATE: If we are an enemy
 			// (a vehicle is found by its whole body, not only on its centre tile:
@@ -165,7 +198,7 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			}
 
 			// Check if we are a vehicle and refine if so
-			if (s.uiStatusFlags & SOLDIER_VEHICLE)
+			if (s.uiStatusFlags & SOLDIER_VEHICLE && !on_turret)
 			{
 				UINT16 const anim_surface = GetSoldierAnimationSurface(&s);
 				if (anim_surface != INVALID_ANIMATION_SURFACE)
