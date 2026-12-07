@@ -788,9 +788,73 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 cons
 }
 
 
-// The turret surfaces tried so far (loaded or not) and their offsets
+// The turret surfaces tried so far (loaded or not), their offsets, flashes
+// (cannon, machine gun) and machine gun muzzle points
 static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
 static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
+static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
+static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
+
+
+ST::string TurretFlashFileName(char const* const turret_file, bool const machine_gun)
+{
+	ST::string name = turret_file;
+	ST::string ext  = ".sti";
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		ext  = name.substr(name.size() - 4);
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + (machine_gun ? "_mgf" : "_fla") + ext;
+}
+
+
+static SGPVObject* LoadTankTurretFlash(ST::string const& file)
+{
+	if (!GCM->doesGameResExists(file)) return NULL;
+	try
+	{
+		AutoSGPImage hImage(CreateImage(file, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		UINT32 const n = hVObject->SubregionCount();
+		if (n == 0 || n % 32 != 0)
+		{
+			throw std::runtime_error(ST::format("{} frames, a flash has 32 x N", n).to_std_string());
+		}
+		// the turret's z-strips: the same canvas
+		STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
+		if (sfr) AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+		SLOGI("Tank turret: flash {} loaded, {} frames per direction", file, n / 32);
+		return hVObject.release();
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank turret: flash {} not loaded: {}", file, e.what());
+		return NULL;
+	}
+}
+
+
+SGPVObject* GetTankTurretFlash(UINT16 const surface, bool const machine_gun, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	SGPVObject* const vo = gTurretFlash[surface][machine_gun ? 1 : 0];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
+bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16& x, INT16& y)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES) return false;
+	std::vector<MuzzlePoint> const& points = gTurretMuzzle[surface];
+	if (turret_frame >= points.size() || !points[turret_frame].valid) return false;
+	x = points[turret_frame].x;
+	y = points[turret_frame].y;
+	return true;
+}
 
 
 SGPVObject* GetTankTurretObject(UINT16 const surface)
@@ -838,6 +902,29 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 		{
 			offsets.clear();
 			SLOGW("Tank turret: offsets {} not used: {}", file, e.what());
+		}
+	}
+
+	for (int mg = 0; mg != 2; ++mg)
+	{
+		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0));
+	}
+
+	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
+	muzzle.clear();
+	ST::string const muzzle_file = MuzzleFileName(a.Filename);
+	if (GCM->doesGameResExists(muzzle_file))
+	{
+		try
+		{
+			AutoSGPFile f(GCM->openGameResForReading(muzzle_file));
+			muzzle = ParseMuzzlePoints(f->readStringToEnd().c_str(), 1, 32);
+			SLOGI("Tank turret: muzzle points {}", muzzle_file);
+		}
+		catch (std::exception const& e)
+		{
+			muzzle.clear();
+			SLOGW("Tank turret: muzzle points {} not used: {}", muzzle_file, e.what());
 		}
 	}
 	return a.hVideoObject;
@@ -1002,6 +1089,14 @@ void DeInitAnimationSystem()
 		vo = 0;
 	}
 	std::fill(std::begin(gTurretTried), std::end(gTurretTried), false);
+	for (auto& flashes : gTurretFlash)
+	{
+		for (SGPVObject*& vo : flashes)
+		{
+			if (vo) DeleteVideoObject(vo);
+			vo = NULL;
+		}
+	}
 
 	// Delete all animation structures
 	// ATE: Don't delete here, will be deleted when the structure database is destoryed
@@ -1695,6 +1790,9 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TankTurretFrame(28), 0);  // north-west, the first frame
 	EXPECT_EQ(TankTurretFrame(31), 3);
 	EXPECT_EQ(TurretOffsetsFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur.offsets.json");
+	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", false), "anims/vehicles/tnk3_tur_fla.sti");
+	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", true), "anims/vehicles/tnk3_tur_mgf.sti");
+	EXPECT_EQ(TurretFlashFileName("ANIMS/VEHICLES/TNK3_TUR.PNG", true), "ANIMS/VEHICLES/TNK3_TUR_mgf.PNG");
 
 	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
 	ASSERT_EQ(offsets.size(), 3u);

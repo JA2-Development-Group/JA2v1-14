@@ -2840,9 +2840,11 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 
 	// The shot frames show the cannon firing: for the machine gun of the player's
-	// tank the tank stays as it stands, the animation only times the shots
+	// tank the tank stays as it stands, the animation only times the shots; a tank
+	// with a turret layer stays for the cannon too, its turret fires with a flash
+	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5)
 	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerTank( *pSoldier ) &&
-		!IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) )
+		( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) )
 	{
 		return( gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] );
 	}

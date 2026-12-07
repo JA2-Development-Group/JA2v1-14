@@ -348,8 +348,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 412:
 
 					// (TANK_SHOOT's recoil: only the cannon's, not the machine gun's of
-					// the player's tank)
-					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
+					// the player's tank; none for a tank with a turret layer, its hull
+					// doesn't face the shot)
+					if ( IsPlayerTank( *pSoldier ) && ( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE DOWN - NEED TO MOVE GUY BACKWARDS!
 					MoveMercFacingDirection( pSoldier , FALSE, (FLOAT).2 );
@@ -358,7 +359,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 413:
 
 					// (TANK_SHOOT's recoil, as above)
-					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
+					if ( IsPlayerTank( *pSoldier ) && ( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE UP - NEED TO MOVE GUY FORWARDS!
 					MoveMercFacingDirection( pSoldier , TRUE, (FLOAT).2 );
@@ -372,6 +373,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// loaded animation data can loop back here for another shot
 					// (see case 448 below).
 					pSoldier->usBurstFireAniCodeAnchor = pSoldier->usAniCode;
+
+					// the turret's muzzle flash (docs/tank-hull-and-turret-layers-plan.md)
+					if ( HasTankTurret( *pSoldier ) ) StartTankTurretFlash( *pSoldier );
 
 					// MAKE AN EVENT, BUT ONLY DO STUFF IF WE OWN THE GUY!
 					EV_S_FIREWEAPON SFireWeapon;

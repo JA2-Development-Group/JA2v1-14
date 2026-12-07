@@ -1047,9 +1047,17 @@ void GetAPChargeForShootOrStabWRTGunRaises(SOLDIERTYPE const* const s, GridNo gr
 			SOLDIERTYPE const* const tgt = FindSoldier(grid_no, FIND_SOLDIER_GRIDNO);
 			if (tgt) grid_no = tgt->sGridNo;
 
-			// Is it the same as he's facing?
-			UINT8 const direction = GetDirectionFromGridNo(grid_no, s);
-			adding_turning_cost = direction != s->bDirection;
+			// Is it the same as he's facing? (a tank with a turret layer: its
+			// turret, the hull doesn't turn to fire)
+			if (HasTankTurret(*s))
+			{
+				adding_turning_cost = TankTurretDirectionTo(*s, grid_no) != s->ubTurretDirection;
+			}
+			else
+			{
+				UINT8 const direction = GetDirectionFromGridNo(grid_no, s);
+				adding_turning_cost = direction != s->bDirection;
+			}
 		}
 		else
 		{

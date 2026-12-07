@@ -9,6 +9,10 @@ a turret with its barrel, 32 directions each, so the code stages need no final a
 - tnk3_tur.sti: the turret, a box on the point of rotation with a barrel, drawn
   at the height of the hull's top (it lies on the hull in the game).
 - tnk3_tur.offsets.json: the turret's offset per hull frame, all [0, 0] (T2).
+- tnk3_tur_fla.sti: the cannon's muzzle flash at the barrel's end, 32 x 4 frames
+  (stage 5, T5); tnk3_tur_mgf.sti: the machine gun's, 32 x 2 frames, at the
+  turret's front right; tnk3_tur.muzzle.json: the machine gun's muzzle point per
+  turret frame (where its bullets start).
 
 Both files: 32 frames on the same canvas (T3), frame f = half direction
 (f + 28) % 32 (frame 0 north-west, then clockwise in 11.25 degree steps), the
@@ -18,6 +22,7 @@ Usage: make_tank_placeholders.py TNK2_ROT.STI OUT_DIR
 """
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -39,6 +44,9 @@ HULL_TOP = 16                                            # pixels
 FRONT_STRIP = 0.35                                       # tiles
 TURRET_HALF, TURRET_TOP = 0.8, 30
 BARREL_FROM, BARREL_TO, BARREL_Z, BARREL_W = 0.7, 3.2, 24, 4
+CANNON_FLASH = [5, 10, 8, 4]                             # radius per frame, pixels
+MG_ALONG, MG_ACROSS, MG_Z = 0.9, 0.45, 22                # the machine gun's muzzle
+MG_FLASH = [4, 3]
 
 COLOURS = {                     # wanted RGB, the nearest palette entry is used
     'hull_side': (64, 70, 54),
@@ -47,6 +55,8 @@ COLOURS = {                     # wanted RGB, the nearest palette entry is used
     'turret_side': (84, 90, 72),
     'turret_top': (130, 138, 112),
     'barrel': (40, 42, 36),
+    'flash_outer': (240, 140, 30),
+    'flash_inner': (255, 240, 170),
 }
 
 
@@ -123,6 +133,28 @@ def draw_turret(front, right, pal):
     return img
 
 
+def draw_flash(centre, radius, pal):
+    img = Image.new('L', (CANVAS_W, CANVAS_H), 0)
+    d = ImageDraw.Draw(img)
+    x, y = centre
+    d.ellipse([x - radius, y - radius * 0.75, x + radius, y + radius * 0.75], fill=pal['flash_outer'])
+    r = max(1, radius // 2)
+    d.ellipse([x - r, y - r * 0.75, x + r, y + r * 0.75], fill=pal['flash_inner'])
+    return img
+
+
+def cannon_flash(front, right, pal, step):
+    return draw_flash(screen(front, right, BARREL_TO + 0.2, 0, BARREL_Z), CANNON_FLASH[step], pal)
+
+
+def mg_muzzle(front, right):
+    return screen(front, right, MG_ALONG, MG_ACROSS, MG_Z)
+
+
+def mg_flash(front, right, pal, step):
+    return draw_flash(mg_muzzle(front, right), MG_FLASH[step], pal)
+
+
 def nearest(palette, rgb):
     best, best_d = 1, None
     for i, c in enumerate(palette):
@@ -134,19 +166,23 @@ def nearest(palette, rgb):
     return best
 
 
-def make(template, draw_frame, out_path):
+def make(template, draw_frame, out_path, per_dir=1):
+    """draw_frame(front, right, pal, step); per_dir frames per direction,
+    direction after direction."""
     sti = STIFile.load(template)
     if len(sti.frames) != FRAMES:
         raise SystemExit(f'{template}: {len(sti.frames)} frames, expected {FRAMES}')
     pal = {k: nearest(sti.palette, v) for k, v in COLOURS.items()}
+    while len(sti.frames) < FRAMES * per_dir:
+        sti.frames.append(copy.deepcopy(sti.frames[0]))
     for i, frame in enumerate(sti.frames):
-        front, right = axes(half_direction(i))
-        pixels = draw_frame(front, right, pal).tobytes()
+        front, right = axes(half_direction(i // per_dir))
+        pixels = draw_frame(front, right, pal, i % per_dir).tobytes()
         mask = bytes(255 if p else 0 for p in pixels)
         frame.offset_x, frame.offset_y = CANVAS_X, CANVAS_Y
         frame.replace_pixels(pixels, mask, CANVAS_W, CANVAS_H)
     sti.save(out_path)
-    print(f'{out_path}: {FRAMES} frames {CANVAS_W}x{CANVAS_H}')
+    print(f'{out_path}: {FRAMES} x {per_dir} frames {CANVAS_W}x{CANVAS_H}')
 
 
 def main():
@@ -155,8 +191,19 @@ def main():
     p.add_argument('out_dir')
     a = p.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
-    make(a.template, draw_hull, os.path.join(a.out_dir, 'tnk3_rot.sti'))
-    make(a.template, draw_turret, os.path.join(a.out_dir, 'tnk3_tur.sti'))
+    make(a.template, lambda f, r, p, s: draw_hull(f, r, p), os.path.join(a.out_dir, 'tnk3_rot.sti'))
+    make(a.template, lambda f, r, p, s: draw_turret(f, r, p), os.path.join(a.out_dir, 'tnk3_tur.sti'))
+    make(a.template, cannon_flash, os.path.join(a.out_dir, 'tnk3_tur_fla.sti'), len(CANNON_FLASH))
+    make(a.template, mg_flash, os.path.join(a.out_dir, 'tnk3_tur_mgf.sti'), len(MG_FLASH))
+    muzzle = os.path.join(a.out_dir, 'tnk3_tur.muzzle.json')
+    points = []
+    for i in range(FRAMES):
+        x, y = mg_muzzle(*axes(half_direction(i)))
+        points.append([round(x) + CANVAS_X, round(y) + CANVAS_Y])
+    with open(muzzle, 'w', newline='\n') as f:
+        json.dump({'framesPerDirection': 1, 'muzzle': points}, f)
+        f.write('\n')
+    print(f'{muzzle}: {FRAMES} machine gun muzzle points')
     offsets = os.path.join(a.out_dir, 'tnk3_tur.offsets.json')
     with open(offsets, 'w', newline='\n') as f:
         json.dump({'offsets': [[0, 0]] * FRAMES}, f)

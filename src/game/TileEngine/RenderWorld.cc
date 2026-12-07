@@ -287,7 +287,8 @@ static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(UINT16* pBuf
 static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y,
 	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
 	bool const z_strips, BOOLEAN const fObscuredBlitter, UINT16 const sZLevel, INT16 const z_index,
-	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
+	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES,
+	UINT16 const z_above = 1)
 {
 	if (uiFlags & TILES_DIRTY)
 	{
@@ -302,7 +303,7 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
-	UINT16 const z = sZLevel + 1;
+	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
 		RGBAShade const& shade = pRGBAShade ? *pRGBAShade : RGBA_SHADE_NONE;
@@ -512,6 +513,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						// (docs/tank-hull-and-turret-layers-plan.md)
 						SGPVObject* turret_vo = NULL;
 						UINT16 turret_frame = 0;
+						SGPVObject* flash_vo = NULL;
+						UINT16 flash_frame = 0;
 						INT16  turret_dx = 0;
 						INT16  turret_dy = 0;
 						INT16  layer_x = 0;
@@ -1188,6 +1191,18 @@ zlevel_topmost:
 										turret_frame = TankTurretFrame(s.ubTurretDirection);
 										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
 										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
+
+										// its muzzle flash, a few frames after a shot
+										bool machine_gun = false;
+										INT32 const ms = turret_vo ? TankTurretFlashTime(s, machine_gun) : -1;
+										UINT16 per_dir = 0;
+										if (ms >= 0) flash_vo = GetTankTurretFlash(turret_surface, machine_gun, per_dir);
+										if (flash_vo)
+										{
+											UINT32 const step = UINT32(ms) / (machine_gun ? TURRET_FLASH_MG_MS : TURRET_FLASH_CANNON_MS);
+											flash_frame = UINT16(turret_frame * per_dir + step);
+											if (step >= per_dir || flash_frame >= flash_vo->SubregionCount()) flash_vo = NULL;
+										}
 									}
 								}
 
@@ -1699,6 +1714,10 @@ zlevel_topmost:
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES);
+						// the flash over the turret, unshaded (it shines)
+						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2);
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)

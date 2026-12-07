@@ -77,7 +77,18 @@ void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const star
 
 	INT16 mx;
 	INT16 my;
-	if (!GetAnimationMuzzle(firer.usAnimSurface, firer.usAniFrame, mx, my)) return;
+	if (HasTankTurret(firer))
+	{
+		// the machine gun in the turret (docs/tank-hull-and-turret-layers-plan.md)
+		UINT16 const turret = TankTurretSurface(firer.usAnimSurface);
+		if (!GetTankTurretMuzzle(turret, TankTurretFrame(firer.ubTurretDirection), mx, my)) return;
+		INT16 dx;
+		INT16 dy;
+		GetTankTurretOffset(turret, firer.usAniFrame, dx, dy);
+		mx += dx;
+		my += dy;
+	}
+	else if (!GetAnimationMuzzle(firer.usAnimSurface, firer.usAniFrame, mx, my)) return;
 
 	// the muzzle on the screen relative to the bullet's start as drawn: the
 	// firer's anchor is drawn at (dXPos, dYPos) less the tile height and his

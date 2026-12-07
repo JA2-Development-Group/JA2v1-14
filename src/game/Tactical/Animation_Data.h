@@ -640,6 +640,19 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* json, UINT32 hull_frame
 SGPVObject* GetTankTurretObject(UINT16 turret_surface);
 // The turret's offset for a hull frame; 0, 0 without an offsets file.
 void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
+// <name>_fla.sti (the cannon) or <name>_mgf.sti (the machine gun) for the
+// turret file <name>.sti: the muzzle flash, 32 directions x N frames on the
+// turret's canvas
+ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
+// how long each frame of a flash shows
+constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
+constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
+// The turret's flash and its frames per direction, loaded with the turret; NULL
+// without the file.
+SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& frames_per_dir);
+// The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
+// 32 points, relative to the anchor without the turret's offset); false without.
+bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);
 
 
 void InitAnimationSystem(void);

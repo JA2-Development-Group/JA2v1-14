@@ -2243,6 +2243,9 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 					fDoFireRightAway = TRUE;
 				}
 
+				// a tank with a turret layer fires once its turret faces the target
+				if (HasTankTurret(*pSoldier)) fDoFireRightAway = FALSE;
+
 				if ( fDoFireRightAway )
 				{
 					// Set to true so we don't get toasted twice for APs..
@@ -2494,6 +2497,13 @@ UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE* const s, const UINT8 ubStanc
 
 BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, const BOOLEAN fEndReady)
 {
+	// a tank with a turret layer aims its turret, the hull stays
+	// (docs/tank-hull-and-turret-layers-plan.md, stage 5)
+	if (HasTankTurret(*pSoldier))
+	{
+		if (!fEndReady) pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
+		return FALSE;
+	}
 	const INT16 sFacingDir = GetDirectionFromGridNo(tgt_pos, pSoldier);
 	return InternalSoldierReadyWeapon(pSoldier, sFacingDir, fEndReady);
 }
@@ -4301,10 +4311,35 @@ UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
 }
 
 
+// The turret flashes (not saved): start time and kind (0 none, 1 cannon,
+// 2 machine gun) per soldier
+static UINT32 gTurretFlashStart[TOTAL_SOLDIERS];
+static UINT8  gTurretFlashKind[TOTAL_SOLDIERS];
+
+
 void ResetTankTurret(SOLDIERTYPE& s)
 {
 	s.ubTurretDirection        = s.ubHiResDirection % 32;
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
+	gTurretFlashKind[s.ubID]   = 0;
+}
+
+
+void StartTankTurretFlash(SOLDIERTYPE const& s)
+{
+	gTurretFlashStart[s.ubID] = GetJA2Clock();
+	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
+}
+
+
+INT32 TankTurretFlashTime(SOLDIERTYPE const& s, bool& machine_gun)
+{
+	UINT8 const kind = gTurretFlashKind[s.ubID];
+	if (kind == 0) return -1;
+	UINT32 const ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
+	if (ms > 10000) return -1; // long over (or a clock from before a load)
+	machine_gun = kind == 2;
+	return INT32(ms);
 }
 
 
@@ -4364,7 +4399,10 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 
 	if ( pSoldier->fTurningToShoot )
 	{
-		if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
+		// (a tank with a turret layer waits for its turret, the hull doesn't turn)
+		if ( HasTankTurret( *pSoldier ) ?
+			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
+			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||

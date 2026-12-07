@@ -1028,6 +1028,12 @@ UINT8 TankTurretDirectionTo(SOLDIERTYPE const&, GridNo);
 void ResetTankTurret(SOLDIERTYPE&);
 // one step of the turret towards its desired direction, with the turret sounds
 void TurnTankTurret(SOLDIERTYPE&);
+// the turret's muzzle flash starts: a shot of the cannon or the machine gun
+// (the weapon in the tank's hand)
+void StartTankTurretFlash(SOLDIERTYPE const&);
+// the time in ms since the turret's last flash started, -1 without one; the
+// flash of the machine gun if machine_gun
+INT32 TankTurretFlashTime(SOLDIERTYPE const&, bool& machine_gun);
 void EVENT_BeginMercTurn(SOLDIERTYPE&);
 void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance );
 void ModifySoldierAniSpeed( SOLDIERTYPE *pSoldier );
