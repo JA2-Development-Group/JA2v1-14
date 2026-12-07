@@ -1365,11 +1365,52 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
 }
 
+// docs/rocket-launcher-animations-plan.md, stage 2
+TEST_F(WeaponClassAnimations, rocketLauncher)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+
+	SOLDIERTYPE rifle{};
+	rifle.ubBodyType = REGMALE;
+	rifle.bLife      = 100;
+	CreateItem(cm->getWeaponByName("SKS")->getItemIndex(), 100, &rifle.inv[HANDPOS]);
+	SOLDIERTYPE empty = rifle;
+	DeleteObj(&empty.inv[HANDPOS]);
+	SOLDIERTYPE law = rifle;
+	CreateItem(cm->getWeaponByName("ROCKET_LAUNCHER")->getItemIndex(), 100, &law.inv[HANDPOS]);
+
+	UINT16 const rifleWalk = DetermineSoldierAnimationSurface(&rifle, WALKING);
+	UINT16 const emptyWalk = DetermineSoldierAnimationSurface(&empty, WALKING);
+	UINT16 const emptySwat = DetermineSoldierAnimationSurface(&empty, SWATTING);
+	UINT16 const shot      = DetermineSoldierAnimationSurface(&law, SHOOT_ROCKET);
+	ASSERT_NE(rifleWalk, emptyWalk);
+	// no class file: the empty hands as before (D3)
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, WALKING), emptyWalk);
+
+	WeaponClassAnimationModel c;
+	c.name        = "LAW";
+	c.weaponTypes = { GUN_LAW };
+	c.files       = { { gAnimSurfaceDatabase[rifleWalk].Filename, "anims/s_merc/test_walk_law.sti" } };
+	InitWeaponClassAnimationSurfaces({ c }, [](UINT16, char const*) { return true; });
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 1);
+	// the launcher in the hands where the class has the rifle file's replacement
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, WALKING), NUMANIMATIONSURFACETYPES);
+	// a state without one: the empty hands; the shot keeps its file
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, SWATTING), emptySwat);
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, SHOOT_ROCKET), shot);
+	// the rifle and the empty hands are not of the class
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&rifle, WALKING), rifleWalk);
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&empty, WALKING), emptyWalk);
+
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*) { return true; });
+}
+
 TEST_F(WeaponClassAnimations, gameData)
 {
 	// weapon-class-animations.json (A7): the classes and their weapon types
 	auto const& classes = GCM->getWeaponClassAnimations();
-	ASSERT_EQ(classes.size(), 5u);
+	ASSERT_EQ(classes.size(), 6u);
 	EXPECT_EQ(classes[0].name, "SMG");
 	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
 	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
@@ -1377,6 +1418,7 @@ TEST_F(WeaponClassAnimations, gameData)
 	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_RIFLE });
 	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
 	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
+	EXPECT_EQ(classes[5].weaponTypes, std::vector<uint8_t>{ GUN_LAW });
 	// every base file is a file of the game
 	for (auto const& c : classes)
 	{

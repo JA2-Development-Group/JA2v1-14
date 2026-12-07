@@ -2760,8 +2760,9 @@ UINT16	gusQueenMonsterSpitAnimPerDir[] =
 };
 
 
-// The weapon type (GUN_*) of a gun or grenade launcher in the hand, else
-// NOT_GUN; rocket launchers have the animations of their own (docs/weapon-class-animations-plan.md).
+// The weapon type (GUN_*) of a gun or grenade launcher in the hand, GUN_LAW for
+// a rocket launcher (docs/rocket-launcher-animations-plan.md), else NOT_GUN
+// (docs/weapon-class-animations-plan.md).
 // A two-handed SMG is NOT_GUN too: it always has the long gun animations as
 // before, the SMG class files are for the one-handed ones (A10).
 static UINT8 HandWeaponType(SOLDIERTYPE const& s)
@@ -2769,7 +2770,8 @@ static UINT8 HandWeaponType(SOLDIERTYPE const& s)
 	UINT16 const item = s.inv[HANDPOS].usItem;
 	if (item == NOTHING) return NOT_GUN;
 	ItemModel const* const model = GCM->getItem(item);
-	if ((model->getItemClass() != IC_GUN && model->getItemClass() != IC_LAUNCHER) || IsRocketLauncher(item)) return NOT_GUN;
+	if (IsRocketLauncher(item)) return GUN_LAW;
+	if (model->getItemClass() != IC_GUN && model->getItemClass() != IC_LAUNCHER) return NOT_GUN;
 	WeaponModel const* const weapon = GCM->getWeapon(item);
 	if (!weapon) return NOT_GUN;
 	if (weapon->ubWeaponType == GUN_SMG && model->isTwoHanded()) return NOT_GUN;
@@ -2877,11 +2879,19 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 
 
+	// docs/rocket-launcher-animations-plan.md: the file of the state as for a
+	// two-handed gun; a rocket launcher gets the LAW class file of it, if any
+	UINT16 usRifleSurface = usAnimSurface;
+
 	// ADJUST ANIMATION SURFACE BASED ON TERRAIN
 
 	// CHECK FOR WATER
 	if ( MercInWater( pSoldier ) )
 	{
+		if (gubAnimSurfaceMidWaterSubIndex[pSoldier->ubBodyType][usAnimState][0] != INVALID_ANIMATION)
+		{
+			usRifleSurface = gubAnimSurfaceMidWaterSubIndex[pSoldier->ubBodyType][usAnimState][0];
+		}
 
 		// ADJUST BASED ON ITEM IN HAND....
 		usItem = pSoldier->inv[HANDPOS].usItem;
@@ -2911,6 +2921,11 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 	else
 	{
+		if (pSoldier->bLife < INJURED_CHANGE_THREASHOLD && gRifleInjuredSub.usAnimState == usAnimState)
+		{
+			usRifleSurface = gRifleInjuredSub.usAnimationSurfaces[pSoldier->ubBodyType];
+		}
+
 		// ADJUST BASED ON ITEM IN HAND....
 		usItem = pSoldier->inv[HANDPOS].usItem;
 
@@ -3008,9 +3023,19 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 	}
 
+	UINT8 const weapon_type = HandWeaponType(*pSoldier);
+	if (weapon_type == GUN_LAW)
+	{
+		// docs/rocket-launcher-animations-plan.md: the launcher in the hands where
+		// the LAW class has a file for the state's two-handed gun file (D1); else
+		// the empty hands as before (D3). The shots keep their own files.
+		UINT16 const law = WeaponClassAnimationSurface(usRifleSurface, GUN_LAW);
+		return law != usRifleSurface ? law : usAnimSurface;
+	}
+
 	// docs/weapon-class-animations-plan.md: a gun in hand of a weapon class with
 	// its own file for this one gets it (A4, A5); in water too
-	return WeaponClassAnimationSurface(usAnimSurface, HandWeaponType(*pSoldier));
+	return WeaponClassAnimationSurface(usAnimSurface, weapon_type);
 }
 
 

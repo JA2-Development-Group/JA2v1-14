@@ -20,11 +20,15 @@ items:
       minLength: 1
     weaponTypes:
       title: Weapon types
-      description: The weapon types of the class, as `internalType` in `weapons.json`.
+      description: |
+        The weapon types of the class, as `internalType` in `weapons.json`. `LAW`: every rocket
+        launcher, held in the hands with the class files of the two-handed gun files; a state
+        without one keeps the empty hands, the shots keep their own files
+        (docs/rocket-launcher-animations-plan.md).
       type: array
       items:
         type: string
-        enum: [PISTOL, M_PISTOL, SMG, RIFLE, SN_RIFLE, ASRIFLE, LMG, SHOTGUN]
+        enum: [PISTOL, M_PISTOL, SMG, RIFLE, SN_RIFLE, ASRIFLE, LMG, SHOTGUN, LAW]
     files:
       title: Files
       description: |

@@ -21,6 +21,7 @@ uint8_t WeaponClassAnimationModel::weaponTypeFromName(ST::string const& name)
 		{ "ASRIFLE",  GUN_AS_RIFLE },
 		{ "LMG",      GUN_LMG      },
 		{ "SHOTGUN",  GUN_SHOTGUN  },
+		{ "LAW",      GUN_LAW      },
 	};
 	auto const it = types.find(name);
 	return it == types.end() ? uint8_t{ NOT_GUN } : it->second;
@@ -109,6 +110,7 @@ TEST(WeaponClassAnimationModel, deserialize)
 
 	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("ASRIFLE"), GUN_AS_RIFLE);
 	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("SN_RIFLE"), GUN_SN_RIFLE);
+	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("LAW"), GUN_LAW);
 	EXPECT_EQ(WeaponClassAnimationModel::weaponTypeFromName("BLADE"), NOT_GUN);
 }
 

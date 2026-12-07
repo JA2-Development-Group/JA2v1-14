@@ -29,6 +29,7 @@ struct WeaponClassAnimationModel
 	static std::vector<WeaponClassAnimationModel> deserializeAll(JsonValue const& json);
 
 	// GUN_* of a weapon type name as in weapons.json's "internalType" (SMG,
-	// SHOTGUN, RIFLE, ASRIFLE, SN_RIFLE, LMG, PISTOL, M_PISTOL); 0 (NOT_GUN) if unknown.
+	// SHOTGUN, RIFLE, ASRIFLE, SN_RIFLE, LMG, PISTOL, M_PISTOL; LAW: GUN_LAW, every
+	// rocket launcher); 0 (NOT_GUN) if unknown.
 	static uint8_t weaponTypeFromName(ST::string const& name);
 };

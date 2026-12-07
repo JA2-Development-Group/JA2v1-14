@@ -39,6 +39,11 @@ enum
 	GUN_SHOTGUN
 };
 
+// Not a ubWeaponType: the rocket launchers (internal type LAW) in the weapon
+// class animations, weapon-class-animations.json's type name "LAW"
+// (docs/rocket-launcher-animations-plan.md, D2)
+constexpr uint8_t GUN_LAW = GUN_SHOTGUN + 1;
+
 struct WeaponModel : ItemModel
 {
 	WeaponModel(uint32_t itemClass,
