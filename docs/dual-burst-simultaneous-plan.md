@@ -8,7 +8,7 @@ recommended). Stage 1 (tool) done on Remote Control (b91d086c0); stage 2
 (game) done and game-verified by the user 2026-12-07 (6b067ac69): two SMGs
 and two machine pistols fire in pairs standing and in water. Stage 3: the
 crouched and prone files of the regular male and the docs done 2026-12-07;
-big male and female (D8) later, as data.
+big male and female (D8) done 2026-12-07, not game-verified yet.
 
 ## Goal
 
@@ -184,6 +184,18 @@ moves with the other gun where only one gun was found for both hands
 frame the muzzle point of the left-hand shot is the right gun's. Docs:
 [dual-burst-plan.md](dual-burst-plan.md), [png-images.md](png-images.md)
 ("Extra frames of a weapon class file").
+
+Big male and female (D8) done 2026-12-07: `m_dblsht`, `mw_dbl`,
+`mc_dblsh`, `m_db_prn`, `f_dblsht`, `fw_dbl`, `fc_dblsh`, `f_db_prn` of the
+SMG and `M_PISTOL` classes, same commands as the regular male's (`--anim
+m_merc/...`, `f_merc/...`). Their frames match the regular male's (25 per
+direction, prone 12; shots at frames 16 and 20, prone 4 and 8), so the
+scripts serve all bodies. Tool fixes: a frame needs at least `FLASH_MIN` (3)
+flash pixels to be a shot frame (`f_db_prn` has single yellow pixels of the
+body); the big male's direction 7 and the female's direction 6 of the
+standing and water files draw the flash in light grey (palette 190), now
+recoloured to the flash colour in the shot frames (`grey_flashes()`) instead
+of being taken for a gun. The regular male's files come out byte-identical.
 
 - Crouched and prone dual files (`sc_dblsh`, `s_db_prn`), then big male and
   female (D8), each a data change.

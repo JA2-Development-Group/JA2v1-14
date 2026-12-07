@@ -51,6 +51,9 @@ EMPTY_SHARE = 0.15                # and less than this share empty: the belt, no
 LOOSE_REACH = 6                   # held_weapons(): a grey group not in the hand kept this near a held one
 TWO_SCALE = 0.75                  # redraw(two=True): the weapons drawn at this size (two guns at once look smaller)
 FLASH = set(range(1, 11))         # palette indices of the muzzle flash drawn in the frames (the yellow ramp)
+GREY_FLASH = 190                  # grey_flashes(): the light grey some directions draw the flash in (m_dblsht 7, f_dblsht 6)
+FLASH_COLOUR = 9                  # grey_flashes(): the flash index a grey flash gets
+FLASH_MIN = 3                     # shot_frames(): a flash has at least this many pixels (fewer: a yellow detail of the body)
 FADE = 0.5                        # pair_frames(): the second pair frame keeps the flash this near its muzzle (share)
 PAIR_FRAMES = 2                   # pair_frames(): frames added per direction
 AGAINST_SHOT = 0.3                # same_muzzle_side(): weapons pointing this clearly against the shot are turned
@@ -852,6 +855,8 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     around it (hidden_weapons())."""
     if keep:
         two = True
+    if two:
+        grey_flashes(anim)
     if scale is None:
         scale = TWO_SCALE if two else 1.0
     candidates, warnings = [], []
@@ -926,13 +931,35 @@ def flash_pixels(f):
     return {(x, y): v for y, r in enumerate(f.px) for x, v in enumerate(r) if v in FLASH}
 
 
+def grey_flashes(anim):
+    """In a direction whose shot frames (shot_frames() of the other
+    directions) have no flash, a flash drawn in GREY_FLASH (light grey: the
+    big male's direction 7, the female's direction 6 of the dual shot files)
+    is recoloured FLASH_COLOUR in those frames, in place, so it is no weapon
+    grey and moves like any flash. Returns the frames changed."""
+    shots = shot_frames(anim)
+    if not shots:
+        return []
+    per, changed = anim.per_direction, []
+    for d in range(len(anim.frames) // per):
+        for k in shots:
+            f = anim.frames[d * per + k]
+            grey = [(x, y) for y, r in enumerate(f.px) for x, v in enumerate(r) if v == GREY_FLASH]
+            if len(flash_pixels(f)) < FLASH_MIN and len(grey) >= FLASH_MIN:
+                for x, y in grey:
+                    f.px[y][x] = FLASH_COLOUR
+                changed.append(d * per + k)
+    return changed
+
+
 def shot_frames(anim):
     """(right, left): the frames within a direction (0-based) where the right
     hand and the left hand fire, the first and the second frame with the
     flash drawn (the dual shot files: the first hand fires first); None if
-    the file has not exactly two such frames."""
+    the file has not exactly two such frames. A frame with fewer than
+    FLASH_MIN flash pixels has none (a yellow pixel of the body: f_db_prn)."""
     per = anim.per_direction
-    found = sorted({i % per for i, f in enumerate(anim.frames) if flash_pixels(f)})
+    found = sorted({i % per for i, f in enumerate(anim.frames) if len(flash_pixels(f)) >= FLASH_MIN})
     return tuple(found) if len(found) == 2 else None
 
 

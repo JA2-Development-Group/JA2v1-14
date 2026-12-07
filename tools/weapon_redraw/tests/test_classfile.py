@@ -478,6 +478,25 @@ class TwoGuns(unittest.TestCase):
         self.assertEqual(classfile.shot_frames(anim), (1, 3))
         self.assertIsNone(classfile.shot_frames(animation([two_gun_frame() for _ in range(8)])))
 
+    def test_shot_frames_ignore_stray_flash_pixels(self):
+        # f_db_prn: single yellow pixels of the body in frames without a shot
+        frames = [two_gun_frame(s) for _ in range(8) for s in (None, 'R', None, 'L')]
+        for i in (0, 2):
+            frames[i].px[3][3] = FLASH
+            frames[i].px[3][4] = FLASH
+        self.assertEqual(classfile.shot_frames(animation(frames, 4)), (1, 3))
+
+    def test_grey_flashes(self):
+        # m_dblsht direction 7: the flash drawn in light grey
+        frames = [two_gun_frame(s) for _ in range(8) for s in (None, 'R', None, 'L')]
+        for i in (7 * 4 + 1, 7 * 4 + 3):
+            f = frames[i]
+            f.px = [[classfile.GREY_FLASH if v == FLASH else v for v in r] for r in f.px]
+        anim = animation(frames, 4)
+        self.assertEqual(classfile.grey_flashes(anim), [7 * 4 + 1, 7 * 4 + 3])
+        self.assertEqual(len(classfile.flash_pixels(anim.frames[7 * 4 + 1])), 8)
+        self.assertEqual(classfile.grey_flashes(anim), [], 'the other directions keep their frames')
+
     def test_pair_frames_keep(self):
         anim = two_gun_animation()
         frames, _ = classfile.redraw(anim, None, pair=True, keep=True)

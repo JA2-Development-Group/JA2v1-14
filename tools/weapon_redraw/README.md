@@ -262,7 +262,11 @@ For the dual shot files (`s_dblsht`, `sw_dblsht`: a pistol in each hand) and
   second the left-hand shot (script frames 17 and 21 of the standing file).
   The gun nearest the right-hand flash is the right hand's. With `--two` the
   flash of each single-hand shot moves from its base (the flash pixel nearest
-  the old gun) to the new gun's muzzle.
+  the old gun) to the new gun's muzzle. A frame with fewer than 3 flash
+  pixels is no shot frame (single yellow pixels of the body). A direction
+  whose shot frames have no yellow flash but one in light grey (palette 190:
+  `m_dblsht`/`mw_dbl` direction 7, `f_dblsht`/`fw_dbl` direction 6) gets it
+  recoloured to the flash colour first, so it is no gun.
 - **`--pair-frames`.** 2 frames are added after each direction's frames
   (25 -> 27): copies of the right-hand shot frame with both flashes, the
   right-hand shot's at the right gun and the left-hand shot's at the left
