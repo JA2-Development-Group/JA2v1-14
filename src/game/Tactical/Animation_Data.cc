@@ -26,6 +26,11 @@
 #include <iterator>
 #include <stdexcept>
 
+// TEMP (docs/tank-rotating-hull-plan.md, stage 2): until the tank's own 32
+// hull frames exist, the player's tank turns with the Hummer's picture, so its
+// new footprint (TNK3_ROT.JSD) can be tested while driving. Switch off at stage 3.
+#define TANK_PLAYER_HUMMER_PICTURE_FOR_TESTING 1
+
 #define EMPTY_SLOT					-1
 #define TO_INIT					0
 
@@ -494,7 +499,11 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 
 	// The player's tank (docs/tank-rotating-hull-plan.md, stage 1: the files of
 	// TANK_NE for now)
+#if TANK_PLAYER_HUMMER_PICTURE_FOR_TESTING
+	M(TANKPL_READY,         ANIMSDIR "/vehicles/hummer2.sti",   S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+#else
 	M(TANKPL_READY,         ANIMSDIR "/vehicles/tnk2_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+#endif
 	M(TANKPL_SHOOT,         ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
 };
@@ -555,7 +564,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ICECREAMTRUCK
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // JEEP
 	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
-	AAAAAB("TNK2_ROT",  "M_CROUCH")                                                 // TANK_PLAYER
+	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER (turns with the hull)
 };
 
 #undef ABCCCD
