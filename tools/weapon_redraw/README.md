@@ -190,7 +190,7 @@ The SHOTGUN class, from the rifle files, all with
 |---|---|---|
 | `s_sr_aim` | standing aim and shot | `--level-dir 2=1` |
 | `s_cr_aim` | crouched aim and shot | `--level-dir 2=1` |
-| `s_r_prn` | prone, crawling, prone shot | `--level-dir 2=1` |
+| `s_r_prn` | prone, crawling, prone shot | `--level-dir 2=1 --hair-holds --fill-gaps` |
 | `s_shtlo` | low shot (the gun points down) | `--level 0 --steady 0` |
 | `sw_sr_aim` | standing shot in water | `--level-dir 2=1` |
 
@@ -198,9 +198,10 @@ The SNIPER_RIFLE class (weapon type `SN_RIFLE`), the same files and
 options as the shotgun with `--weapon weapons/sniper_example.json` and
 `--length-dir 4=0.5` (pointing at the viewer the long rifle would reach the
 knees); `s_r_prn` also with `--other-weapon weapons/sniper_bipod.json:19-28`
-(the bipod down while lying and shooting, not while going down or crawling)
-and `--hair-holds --fill-gaps` (crawling frames 10-12: the rifle hidden by the
-body or raised by the head; the new one stays at the hand).
+(the bipod down while lying and shooting, not while going down or crawling).
+`--hair-holds --fill-gaps` in `s_r_prn`: while going down and crawling the
+rifle is held up by the head or hidden by the body (frames 0-3, 10-12); the
+old one is erased and the new one stays at the hand.
 
 ### Two guns: `--two`, `--pair-frames`, `--keep-weapon`
 

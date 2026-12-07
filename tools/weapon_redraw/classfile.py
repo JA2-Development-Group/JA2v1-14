@@ -411,7 +411,7 @@ def smooth_angles(anim, placements):
     turns = []
     for i, p in enumerate(placements):
         near = neighbours(anim, placements, i)
-        if not p or len(near) < 2:
+        if not p or len(near) < 2 or getattr(p, 'raised', False):
             continue
         sx = sum(q.ux for _, q in near)
         sy = sum(q.uy for _, q in near)
@@ -440,7 +440,8 @@ def level_weapons(anim, placements, level, steady):
             continue
         bx, by = BULLET_PATH[d % 8]
         path = math.atan2(by, bx)
-        frames = [(p, math.atan2(p.uy, p.ux)) for p in placements[d * per:(d + 1) * per] if p]
+        frames = [(p, math.atan2(p.uy, p.ux)) for p in placements[d * per:(d + 1) * per]
+                  if p and not getattr(p, 'raised', False)]
         near = [abs(turn(a - path)) <= math.radians(AIM_RANGE) for _, a in frames]
         if not any(near):
             continue
@@ -684,13 +685,19 @@ def specks(f, removed=frozenset()):
     return out
 
 
-def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=()):
+def place_weapon(anim, candidates, level, steady, to_shot=False, fill=False, bare=(), hair=False):
     """The old weapon of every frame and its placement, through the frames:
-    returns (masks, placements)."""
+    returns (masks, placements). hair: a weapon touching the hair but no skin
+    is raised by the head (held up behind it): marked `raised`, it keeps its
+    own direction (not smoothed, not levelled) and is drawn behind the body."""
     masks = [c[0] if c else set() for c in candidates]
     placements = [Placement(f, c[0]) if c else None for f, c in zip(anim.frames, candidates)]
     follow_the_hand(anim, candidates, masks, placements)
     trim_outliers(anim, masks, placements)
+    if hair:
+        for f, m, p in zip(anim.frames, masks, placements):
+            if p and m and not touches_skin(f, m) and touches_hand(f, m):
+                p.raised = True
     if fill:
         fill_gaps(anim, masks, placements, bare)
         for i, f in enumerate(anim.frames):
@@ -741,9 +748,9 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
     candidates = held_weapons(anim, candidates)
     if two:
         pairs = [split_two(anim, i, c) for i, c in enumerate(candidates)]
-        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare) for t in (0, 1)]
+        tracks = [place_weapon(anim, [[pr[t]] if pr else [] for pr in pairs], level, steady, to_shot, fill, bare, hair) for t in (0, 1)]
     else:
-        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare)]
+        tracks = [place_weapon(anim, candidates, level, steady, to_shot, fill, bare, hair)]
     ks = [foreshortening(anim, pl) for _, pl in tracks]
     for k in ks:
         for d in k:
@@ -766,7 +773,7 @@ def redraw(anim, weapon, behind=(), level=LEVEL, steady=STEADY, bare=(), two=Fal
         wp = other[0] if other and i % anim.per_direction in other[1] else weapon
         view = wp.view(d) if scale == 1.0 else wp.view(d).scaled(scale)
         items = [(tracks[t][0][i], tracks[t][1][i], view, ks[t][d]) for t in on]
-        cf = redraw_frame_weapons(f, items, d in behind)
+        cf = redraw_frame_weapons(f, items, d in behind or any(getattr(p, 'raised', False) for _, p, _, _ in items))
         got = dict(zip(on, cf.muzzles))
         cf.muzzles = [got.get(t) for t in range(len(tracks))]
         cf.old_weapon = set().union(*(m for m, _, _, _ in items))

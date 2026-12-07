@@ -285,6 +285,32 @@ class Redraw(unittest.TestCase):
         ys = sorted({y for _, y in out[2].colours})
         self.assertTrue(set(ys) & {10, 11}, 'and the new gun drawn at the hand, not by the head')
 
+    def test_raised_by_the_head(self):
+        """A gun raised by the head (touching the hair only) with no frame
+        holding it before: kept upright (not levelled towards the shot) and
+        drawn behind the body."""
+        HAIR = 246
+
+        def raised(f):
+            for x in range(13, 19):
+                f.px[10][x] = f.px[11][x] = 0
+            for y in range(0, 4):
+                f.px[y][24] = HAIR
+            for y in range(4, 12):
+                f.px[y][24] = GREY
+            return f
+        frames = [raised(soldier_frame()), raised(soldier_frame()), soldier_frame(), soldier_frame()]
+        anim = animation(frames * 8, 4)
+        w = classfile.Weapon(weapon_file(self.tmp))
+        out, _ = classfile.redraw(anim, w, hair=True, fill=True)
+        f = out[2 * 4]                       # direction 2: the shot to the right
+        xs = [x for x, _ in f.colours]
+        ys = [y for _, y in f.colours]
+        self.assertGreater(max(ys) - min(ys), max(xs) - min(xs), 'the raised gun stays upright')
+        level = out[2 * 4 + 2]
+        lys = [y for _, y in level.colours]
+        self.assertLess(max(lys) - min(lys), max(ys) - min(ys), 'the held gun is levelled')
+
     def test_move_flash(self):
         def flashing(f):
             for x in (20, 21):
