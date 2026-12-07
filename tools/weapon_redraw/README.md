@@ -103,7 +103,8 @@ rifle without the longer barrel, in the sniper rifle's black and dark greys), al
 placeholder, and
 `weapons/lmg_example.png` a made-up light machine gun (49 x 12: a
 perforated barrel jacket, a muzzle block, a solid stock, an ammo box with the
-belt under the receiver, no front sight), also a placeholder, and
+belt under the receiver, no front sight; black and dark greys 20-50), also a
+placeholder, and
 `weapons/lmg_bipod.png` the same with the bipod down (49 x 19);
 `weapons/sniper_example.png` a made-up sniper rifle (42 x 10: a scope on
 rails, a long barrel with a muzzle brake, a grey and black stock, a wide box
