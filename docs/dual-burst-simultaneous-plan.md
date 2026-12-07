@@ -4,7 +4,10 @@ Status: plan written 2026-12-07 on `Additional_Animations`, on the user's
 request (graphics variant A chosen: extra frames in the class file). Updated
 2026-12-07: machine pistols too (D1), mixed guns keep taking turns (D6 A);
 decisions D1-D8 taken by the user (D1 and D6 as below, the others as
-recommended). Nothing is implemented yet.
+recommended). Stage 1 (tool) done on Remote Control (b91d086c0); stage 2
+(game) done and game-verified by the user 2026-12-07 (6b067ac69): two SMGs
+and two machine pistols fire in pairs standing and in water. Stage 3
+(crouched and prone files, other bodies, docs) open.
 
 ## Goal
 
@@ -147,7 +150,16 @@ Taken by the user 2026-12-07.
   (`s_dblsht_mpistol`, `sw_dblsht_mpistol`) with the pair frames, sent to the
   user for a visual check.
 
-### Stage 2 - the game loads and plays them
+### Stage 2 - the game loads and plays them (done 2026-12-07)
+
+Done: a file entry `{ "file": ..., "extraFrames": N }` (schema, model,
+`WeaponClassFileUsable()`, `AnimationSurfaceExtraFrames()`); the "both hands"
+block at `DUAL_BURST_PAIR_BLOCK` (`DUAL_BURST_PAIR_BLOCK_SIZE` 11, then
+`DUAL_BURST_END_BLOCK`); `DualBurstBlock()` and `DualBurstInPairs()`
+(`Animation_Control.cc`) used by `NextDualBurstBlock()`; the SMG class's and
+the new `M_PISTOL` class's `s_dblsht` / `sw_dblsht` files; unit tests
+`AnimationScripts.dualBurstScripts`, `AnimationControl.dualBurstBlock`,
+`WeaponClassAnimations.dualBurstPairs`.
 
 - `weapon-class-animations.json` `extraFrames` (schema), the check in
   `WeaponClassFileUsable()` (D2).
