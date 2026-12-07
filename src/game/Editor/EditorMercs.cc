@@ -1435,7 +1435,8 @@ static void ChangeBodyType(CBT const direction)
 			case ICECREAMTRUCK:
 			case JEEP:
 			case TANK_NW:
-			case TANK_NE:            s.uiStatusFlags |= SOLDIER_VEHICLE; break;
+			case TANK_NE:
+			case TANK_PLAYER:        s.uiStatusFlags |= SOLDIER_VEHICLE; break;
 			default:
 				break;
 		}
@@ -1771,6 +1772,7 @@ static void DisplayBodyTypeInfo(void)
 		case REGFEMALE:           str = "Reg Female";     break;
 		case TANK_NE:             str = "NE Tank";        break;
 		case TANK_NW:             str = "NW Tank";        break;
+		case TANK_PLAYER:         str = "Player Tank";    break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;
 		case MINICIV:             str = "Miniskirt";      break;

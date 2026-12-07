@@ -319,7 +319,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // ELDORADO (drives in tactical, as a merc)
 	AP_MAXIMUM,         // ICECREAMTRUCK (drives in tactical, as a merc)
 	AP_MAXIMUM,         // JEEP (drives in tactical, as a merc)
-	AP_VEHICLE_MAXIMUM  // HELICOPTERBODY
+	AP_VEHICLE_MAXIMUM, // HELICOPTERBODY
+	AP_VEHICLE_MAXIMUM  // TANK_PLAYER
 };
 
 
@@ -2337,7 +2338,7 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 		return( TANK_SHOOT );
 	}
 
-	if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+	if ( TANK( pSoldier ) )
 	{
 		return( TANK_BURST );
 	}
@@ -2577,7 +2578,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+	if ( TANK( pSoldier ) )
 	{
 		return( INVALID_ANIMATION );
 	}
@@ -4288,7 +4289,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// tactical -- driving plan, stage 1 -- do)
 	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE )
 	{
-		if ( pSoldier->ubBodyType != TANK_NW && pSoldier->ubBodyType != TANK_NE &&
+		if ( !TANK( pSoldier ) &&
 			pSoldier->ubBodyType != HUMVEE && pSoldier->ubBodyType != ICECREAMTRUCK &&
 			!IsDrivingVehicleBody( *pSoldier ) )
 		{
@@ -4318,7 +4319,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||
-				pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE)
+				TANK( pSoldier ))
 			{
 				EVENT_InitNewSoldierAnim( pSoldier, SelectFireAnimation( pSoldier, gAnimControl[ pSoldier->usAnimState ].ubEndHeight ), 0, FALSE );
 				pSoldier->fTurningToShoot = FALSE;
@@ -4373,7 +4374,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// Don't do anything if we are at dest direction!
 	if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
 	{
-		if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+		if ( TANK( pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID != NO_SAMPLE )
 			{
@@ -4488,7 +4489,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		}
 		pSoldier->ubHiResDirection = (UINT8)sDirection;
 
-		if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+		if ( TANK( pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID == NO_SAMPLE )
 			{

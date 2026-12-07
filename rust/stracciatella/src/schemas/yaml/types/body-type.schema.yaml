@@ -29,3 +29,5 @@ enum:
     - ELDORADO
     - ICECREAMTRUCK
     - JEEP
+    - HELICOPTERBODY
+    - TANK_PLAYER

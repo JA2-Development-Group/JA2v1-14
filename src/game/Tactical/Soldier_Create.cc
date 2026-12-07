@@ -181,6 +181,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case JEEP:
 				case TANK_NW:
 				case TANK_NE:
+				case TANK_PLAYER:
 				case HELICOPTERBODY:
 					vehicle = true;
 					break;
@@ -421,6 +422,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case JEEP:
 		case TANK_NW:
 		case TANK_NE:
+		case TANK_PLAYER:
 		case HELICOPTERBODY:
 		{
 			s->uiStatusFlags |= SOLDIER_VEHICLE;
@@ -452,6 +454,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case TANK_NW:
 				case TANK_NE:
+				case TANK_PLAYER:
 					ubVehicleID = TANK_CAR;
 					if (team_id != ENEMY_TEAM) s->bNeutral = TRUE;
 					break;

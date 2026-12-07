@@ -389,6 +389,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 4.0f },// ICECREAMTRUCK
 	{ -10, 2.0f },// JEEP
 	{ -10, 4.0f },// HELICOPTERBODY
+	{ -10, 1.0f },// TANK_PLAYER
 };
 
 
@@ -2390,6 +2391,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[TANK_NE][VEHICLE_DIE] = TANKNE_DIE;
 	gubAnimSurfaceCorpseID[TANK_NE][STANDING] = TANK2_DEAD;
 
+	// TANK_PLAYER (docs/tank-rotating-hull-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER][STANDING] = TANKPL_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER][WALKING] = TANKPL_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER][TANK_SHOOT] = TANKPL_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER][TANK_BURST] = TANKPL_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER][VEHICLE_DIE] = TANKPL_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER][STANDING] = TANK2_DEAD;
+
 	// ELDORADO
 	gubAnimSurfaceIndex[ELDORADO][STANDING] = ELDORADO_BASIC;
 	gubAnimSurfaceIndex[ELDORADO][WALKING] = ELDORADO_BASIC;
@@ -2716,6 +2725,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case ROBOTNOWEAPON:
 		case TANK_NW:
 		case TANK_NE:
+		case TANK_PLAYER:
 			return "";
 
 		default: return 0;

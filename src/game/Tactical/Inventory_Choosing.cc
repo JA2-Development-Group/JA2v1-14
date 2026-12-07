@@ -119,7 +119,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 	}
 
 
-	if ( ( pp->bBodyType == TANK_NE ) || ( pp->bBodyType == TANK_NW ) )
+	if ( ( pp->bBodyType == TANK_NE ) || ( pp->bBodyType == TANK_NW ) || ( pp->bBodyType == TANK_PLAYER ) )
 	{
 		EquipTank( pp );
 		return;

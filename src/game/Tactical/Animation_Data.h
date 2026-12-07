@@ -70,6 +70,7 @@ enum SoldierBodyType
 	ICECREAMTRUCK,
 	JEEP,
 	HELICOPTERBODY, // Skyrider's helicopter in tactical (anims/vehicles/heli.sti)
+	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); last, maps store body numbers
 
 	TOTALBODYTYPES
 };
@@ -525,6 +526,12 @@ enum AnimationSurfaceTypes
 	RGFCROUCHTHROW,
 	RGFCROUCHROCKET,
 	RGFPRONEMEDIC,
+
+	// The player's tank (docs/tank-rotating-hull-plan.md, stage 1: still the
+	// TNK2_* files)
+	TANKPL_READY,
+	TANKPL_SHOOT,
+	TANKPL_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };

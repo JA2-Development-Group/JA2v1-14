@@ -491,6 +491,12 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(RGFCROUCHTHROW,       ANIMSDIR "/f_merc/f_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
 	M(RGFCROUCHROCKET,      ANIMSDIR "/f_merc/f_law_cr.sti",    C_STRUCT,  0,                        8, -1),
 	M(RGFPRONEMEDIC,        ANIMSDIR "/f_merc/f_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+
+	// The player's tank (docs/tank-rotating-hull-plan.md, stage 1: the files of
+	// TANK_NE for now)
+	M(TANKPL_READY,         ANIMSDIR "/vehicles/tnk2_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL_SHOOT,         ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
@@ -548,7 +554,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ELDORADO
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ICECREAMTRUCK
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // JEEP
-	AAAAAB("HELI",      "M_CROUCH")                                                 // HELICOPTERBODY
+	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
+	AAAAAB("TNK2_ROT",  "M_CROUCH")                                                 // TANK_PLAYER
 };
 
 #undef ABCCCD
@@ -1001,6 +1008,9 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKNE_READY:
 		case TANKNE_SHOOT:
 		case TANKNE_DIE:
+		case TANKPL_READY:
+		case TANKPL_SHOOT:
+		case TANKPL_DIE:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
