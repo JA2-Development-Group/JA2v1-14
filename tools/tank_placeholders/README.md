@@ -29,6 +29,34 @@ under the same names; `tnk3_tur.offsets.json` then holds the turret's place on e
 hull frame, `[x, y]` in screen pixels, if the turret ring isn't on the point of
 rotation.
 
+## The turret cut out of the original tanks
+
+`extract_turret.py` cuts the turret (with the barrel's shadow on the ground) out of
+an original tank file whose hull stands still while the turret turns, `TANK_ROT.STI`
+or `TNK2_ROT.STI`: a pixel with the value it has in most of the 32 frames is the
+hull, what differs is the turret; holes are filled, strands of the hull cut off
+and the barrel kept.
+
+```
+python tools/tank_placeholders/extract_turret.py <...>/VEHICLES/TNK2_ROT.STI tnk3_tur.sti --preview preview.png
+```
+
+The frames keep the source's order (frame 0 the barrel up the screen, then
+clockwise, as the turret file wants), palette and anchor, on one canvas (TNK2:
+300x200, offset -159, -105). `--shift DX DY` moves the turret; `--open` and
+`--core-max` tune the cut.
+
+## Flashes
+
+For a finished turret (e.g. the one cut out above) `turret_flashes.py` makes the
+flashes and the machine gun's muzzle points from the turret itself: the barrel's
+end is the turret pixel farthest in the frame's direction, the machine gun a bit
+right of the barrel near the turret.
+
+```
+python tools/tank_placeholders/turret_flashes.py <...>/VEHICLES/tnk3_tur.sti OUT_DIR --preview preview.png
+```
+
 The flash files lie on the turret's canvas (same size and offset), N frames per
 direction, direction after direction in the turret's order; the game shows each
 frame for 60 ms (cannon) or 40 ms (machine gun) after a shot, over the turret. A
