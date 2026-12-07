@@ -61,6 +61,7 @@ FILL_GAP = 3                      # fill_gaps(): a frame without a weapon this m
 SPECK = 6                         # fill_gaps(): a detached grey/outline speck of at most this many pixels is erased
 HIDDEN_SHARE = 0.6                # hidden_weapons(): a weapon under this share of its direction's median length shows only its tip
 HIDDEN_JUMP = 6                   # hidden_weapons(): a hand point this far from the frames around it took other greys
+HIDDEN_RUN = 3                    # hidden_weapons(): up to this many such frames in a row are dropped
 ANGLE_JUMP = 60                   # a weapon turned this many degrees from its neighbours': theirs taken
 
 
@@ -730,7 +731,9 @@ def hidden_weapons(anim, masks, placements, bare=(), rows=()):
     (directions 0-7 of the file) a frame whose
     hand point lies over HIDDEN_JUMP from those of the frames with a weapon
     just before and after it (which lie within HIDDEN_JUMP of each other)
-    took other greys (the vest): they are kept, no weapon there. Then every
+    took other greys (the vest, the belt): they are kept, no weapon there;
+    the same for a run of up to HIDDEN_RUN such frames (s_r_walk row 0: two
+    frames took the belt while the rifle stood behind the head). Then every
     frame without a whole weapon (none, or one under HIDDEN_SHARE of the
     direction's median length: only its tip shows) between two frames with
     one gets a weapon placed between theirs, moving with the head (between()).
@@ -749,12 +752,15 @@ def hidden_weapons(anim, masks, placements, bare=(), rows=()):
             continue
         idx = [i for i in range(d * per, (d + 1) * per) if placements[i] and i % per not in bare]
         jumps = []
-        for n, i in enumerate(idx if len(idx) > 2 else []):
-            a, b = at(idx[n - 1]), at(idx[(n + 1) % len(idx)])
-            g = at(i)
-            if (math.dist(g, a) > HIDDEN_JUMP and math.dist(g, b) > HIDDEN_JUMP
-                    and math.dist(a, b) <= HIDDEN_JUMP):
-                jumps.append(i)
+        for run in range(1, HIDDEN_RUN + 1):
+            for n in range(len(idx) if len(idx) > run + 1 else 0):
+                part = [idx[(n + r) % len(idx)] for r in range(run)]
+                if any(i in jumps for i in part):
+                    continue
+                a, b = at(idx[n - 1]), at(idx[(n + run) % len(idx)])
+                if (all(math.dist(at(i), a) > HIDDEN_JUMP and math.dist(at(i), b) > HIDDEN_JUMP for i in part)
+                        and math.dist(a, b) <= HIDDEN_JUMP):
+                    jumps.extend(part)
         for i in jumps:
             masks[i], placements[i] = set(), None
     whole = [p is not None and bool(m) and touches_skin(f, m) and p.length >= HIDDEN_SHARE * med[anim.direction(i)]

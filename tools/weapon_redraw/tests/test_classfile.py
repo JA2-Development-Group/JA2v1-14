@@ -374,6 +374,38 @@ class Redraw(unittest.TestCase):
             self.assertTrue(xs, f'frame {k} has a gun')
             self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[0].colours)), 1, f'frame {k}: the gun at the hand')
 
+    def test_hidden_weapon_run(self):
+        """Two frames in a row with greys far from the hand taken (s_r_walk
+        row 0: the belt while the rifle stands behind the head): both keep
+        the greys and get a gun at the hand."""
+        HAIR = 246
+
+        def far_greys(f):
+            for x in range(13, 19):
+                f.px[10][x] = f.px[11][x] = 0
+            f.px[3][25] = SKIN
+            for y in range(2, 5):
+                for x in range(22, 25):
+                    f.px[y][x] = GREY
+            return f
+
+        def cycle():
+            fs = [soldier_frame(), soldier_frame(), far_greys(soldier_frame()), far_greys(soldier_frame()),
+                  soldier_frame(), soldier_frame()]
+            for f in fs:
+                for x in range(3, 9):
+                    f.px[1][x] = f.px[2][x] = HAIR
+            return fs
+        anim = animation([f for _ in range(8) for f in cycle()], 6)
+        w = classfile.Weapon(weapon_file(self.tmp))
+        out, _ = classfile.redraw(anim, w)
+        self.assertFalse(out[2].px[3][23], 'without hidden: the far greys are taken for the gun')
+        out, _ = classfile.redraw(anim, w, hidden={0})
+        for k in (2, 3):
+            self.assertEqual(out[k].px[3][23], GREY, f'frame {k}: the far greys stay')
+            xs = [x for x, _ in out[k].colours]
+            self.assertLessEqual(abs(min(xs) - min(x for x, _ in out[0].colours)), 1, f'frame {k}: the gun at the hand')
+
     def test_hidden_weapon_loop(self):
         """The frames of a row are a loop: a frame at the start or the end of
         it gets a gun placed from the whole ones across the end."""

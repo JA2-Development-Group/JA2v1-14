@@ -255,5 +255,12 @@ original long gun when not aiming. Tool options in its README
 (`--level 0 --steady 1`: the gun keeps the old one's angle, without the
 frame-to-frame jumps of the breathing).
 
+Done 2026-12-07: walking (`s_r_walk`) and sneaking (`s_r_swat`) for the
+same four classes. `--hidden-weapon` now also drops a run of up to 3 frames
+whose greys lie far from the hand (`s_r_walk` direction 0: two frames took
+the belt while the rifle stood behind the head); the approved LAW files
+were kept (regenerated, `s_r_swat_law` would differ by one pixel in one
+frame).
+
 Each stage: build + unit tests, then game verification by the user before
 commit.
