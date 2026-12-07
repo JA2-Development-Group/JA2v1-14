@@ -53,7 +53,8 @@
 			"anims/s_merc/s_r_c.sti": "anims/s_merc/s_r_c_shotgun.sti",
 			"anims/s_merc/s_r_walk.sti": "anims/s_merc/s_r_walk_shotgun.sti",
 			"anims/s_merc/s_r_swat.sti": "anims/s_merc/s_r_swat_shotgun.sti",
-			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_shotgun.sti"
+			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_shotgun.sti",
+			"anims/s_merc/sw_r_walk.sti": "anims/s_merc/sw_r_walk_shotgun.sti"
 		}
 	},
 	{
@@ -69,7 +70,8 @@
 			"anims/s_merc/s_r_c.sti": "anims/s_merc/s_r_c_rifle.sti",
 			"anims/s_merc/s_r_walk.sti": "anims/s_merc/s_r_walk_rifle.sti",
 			"anims/s_merc/s_r_swat.sti": "anims/s_merc/s_r_swat_rifle.sti",
-			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_rifle.sti"
+			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_rifle.sti",
+			"anims/s_merc/sw_r_walk.sti": "anims/s_merc/sw_r_walk_rifle.sti"
 		}
 	},
 	{
@@ -85,7 +87,8 @@
 			"anims/s_merc/s_r_c.sti": "anims/s_merc/s_r_c_sniper.sti",
 			"anims/s_merc/s_r_walk.sti": "anims/s_merc/s_r_walk_sniper.sti",
 			"anims/s_merc/s_r_swat.sti": "anims/s_merc/s_r_swat_sniper.sti",
-			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_sniper.sti"
+			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_sniper.sti",
+			"anims/s_merc/sw_r_walk.sti": "anims/s_merc/sw_r_walk_sniper.sti"
 		}
 	},
 	{
@@ -101,7 +104,8 @@
 			"anims/s_merc/s_r_c.sti": "anims/s_merc/s_r_c_lmg.sti",
 			"anims/s_merc/s_r_walk.sti": "anims/s_merc/s_r_walk_lmg.sti",
 			"anims/s_merc/s_r_swat.sti": "anims/s_merc/s_r_swat_lmg.sti",
-			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_lmg.sti"
+			"anims/s_merc/s_r_run.sti": "anims/s_merc/s_r_run_lmg.sti",
+			"anims/s_merc/sw_r_walk.sti": "anims/s_merc/sw_r_walk_lmg.sti"
 		}
 	},
 	{

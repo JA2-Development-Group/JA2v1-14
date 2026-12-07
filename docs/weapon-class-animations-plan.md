@@ -266,5 +266,8 @@ Done 2026-12-07: running (`s_r_run`) for the same four classes
 (`--hidden-weapon 1`: in direction 1 the rifle stands behind the head and
 in some frames only its tip shows).
 
+Done 2026-12-07: walking in water (`sw_r_walk`) for the same four classes,
+options as for walking.
+
 Each stage: build + unit tests, then game verification by the user before
 commit.
