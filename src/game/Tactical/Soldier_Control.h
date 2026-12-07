@@ -785,6 +785,11 @@ struct SOLDIERTYPE
 	INT8 bCamo;
 	INT16 sAbsoluteFinalDestination;
 	UINT8 ubHiResDirection;
+	// a tank drawn as two layers (docs/tank-hull-and-turret-layers-plan.md):
+	// its turret's world direction in 32 steps, as ubHiResDirection (saved in
+	// the spare byte after it), and the direction it turns to (not saved)
+	UINT8 ubTurretDirection;
+	UINT8 ubTurretDesiredDirection;
 	UINT8 ubLastFootPrintSound;
 	INT8 bVehicleID;
 	INT8 fPastXDest;
@@ -1012,6 +1017,17 @@ void BeginSoldierGetup( SOLDIERTYPE *pSoldier );
 // Soldier Management functions called by Overhead.c
 BOOLEAN ConvertAniCodeToAniFrame( SOLDIERTYPE *pSoldier, UINT16 usAniFrame );
 void TurnSoldier( SOLDIERTYPE *pSold);
+
+// docs/tank-hull-and-turret-layers-plan.md: a tank whose turret is a layer of
+// its own turns it apart from the hull, keeping its world direction while the
+// hull turns.
+bool HasTankTurret(SOLDIERTYPE const&);
+// the turret's direction in 32 steps from the tank towards a gridno
+UINT8 TankTurretDirectionTo(SOLDIERTYPE const&, GridNo);
+// the turret faces the hull, at once (a tank placed in a sector)
+void ResetTankTurret(SOLDIERTYPE&);
+// one step of the turret towards its desired direction, with the turret sounds
+void TurnTankTurret(SOLDIERTYPE&);
 void EVENT_BeginMercTurn(SOLDIERTYPE&);
 void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance );
 void ModifySoldierAniSpeed( SOLDIERTYPE *pSoldier );

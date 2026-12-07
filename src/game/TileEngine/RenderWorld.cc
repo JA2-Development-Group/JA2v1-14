@@ -1185,7 +1185,7 @@ zlevel_topmost:
 									if (turret_surface != INVALID_ANIMATION_SURFACE)
 									{
 										turret_vo    = GetTankTurretObject(turret_surface);
-										turret_frame = TankTurretFrame(s.ubHiResDirection);
+										turret_frame = TankTurretFrame(s.ubTurretDirection);
 										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
 										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
 									}

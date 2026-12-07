@@ -113,7 +113,7 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 	if (surface == INVALID_ANIMATION_SURFACE) return false;
 	SGPVObject* const vo = GetTankTurretObject(surface);
 	if (!vo) return false;
-	UINT16 const frame = TankTurretFrame(s.ubHiResDirection);
+	UINT16 const frame = TankTurretFrame(s.ubTurretDirection);
 	if (frame >= vo->SubregionCount()) return false;
 
 	INT16 dx;

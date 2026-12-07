@@ -4281,6 +4281,55 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 }
 
 
+bool HasTankTurret(SOLDIERTYPE const& s)
+{
+	return s.ubBodyType == TANK_PLAYER;
+}
+
+
+UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
+{
+	INT16 x;
+	INT16 y;
+	ConvertGridNoToCenterCellXY(gridno, &x, &y);
+	double const dx = x - s.dXPos;
+	double const dy = y - s.dYPos;
+	if (dx == 0 && dy == 0) return s.ubTurretDirection;
+	// clockwise from north (y - 1), 32 steps of 11.25 degrees
+	double const angle = atan2(dx, -dy) * 32 / (2 * PI);
+	return UINT8((INT32(floor(angle + 0.5)) + 32) % 32);
+}
+
+
+void ResetTankTurret(SOLDIERTYPE& s)
+{
+	s.ubTurretDirection        = s.ubHiResDirection % 32;
+	s.ubTurretDesiredDirection = s.ubTurretDirection;
+}
+
+
+void TurnTankTurret(SOLDIERTYPE& s)
+{
+	if (!HasTankTurret(s)) return;
+	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
+	{
+		if (s.uiTuringSoundID != NO_SAMPLE)
+		{
+			SoundStop(s.uiTuringSoundID);
+			s.uiTuringSoundID = NO_SAMPLE;
+			PlaySoldierJA2Sample(&s, TURRET_STOP, HIGHVOLUME, 1, TRUE);
+		}
+		return;
+	}
+	INT8 const step = QuickestDirection(s.ubTurretDirection, s.ubTurretDesiredDirection, 16);
+	s.ubTurretDirection = UINT8((s.ubTurretDirection + step + 32) % 32);
+	if (s.uiTuringSoundID == NO_SAMPLE)
+	{
+		s.uiTuringSoundID = PlaySoldierJA2Sample(&s, TURRET_MOVE, HIGHVOLUME, 100, TRUE);
+	}
+}
+
+
 void TurnSoldier( SOLDIERTYPE *pSoldier)
 {
 	INT16 sDirection;
@@ -4374,7 +4423,8 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// Don't do anything if we are at dest direction!
 	if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
 	{
-		if ( TANK( pSoldier ) )
+		// (the turret sounds of a tank with a turret layer are its turret's)
+		if ( TANK( pSoldier ) && !HasTankTurret( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID != NO_SAMPLE )
 			{
@@ -4489,7 +4539,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		}
 		pSoldier->ubHiResDirection = (UINT8)sDirection;
 
-		if ( TANK( pSoldier ) )
+		if ( TANK( pSoldier ) && !HasTankTurret( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID == NO_SAMPLE )
 			{

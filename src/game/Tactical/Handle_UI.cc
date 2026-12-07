@@ -3828,8 +3828,11 @@ static ScreenID UIHandleLCOnTerrain(UI_EVENT* pUIEvent)
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, sel);
 
-	// Set # of APs
-	gsCurrentActionPoints = (sFacingDir == sel->bDirection ? 0 : GetAPsToLook(sel));
+	// Set # of APs (a tank with a turret layer turns only its turret)
+	bool const facing = HasTankTurret(*sel) ?
+		TankTurretDirectionTo(*sel, pos) == sel->ubTurretDirection :
+		sFacingDir == sel->bDirection;
+	gsCurrentActionPoints = (facing ? 0 : GetAPsToLook(sel));
 
 	// Determine if we can afford!
 	if (!EnoughPoints(sel, gsCurrentActionPoints, 0, FALSE))
@@ -3852,6 +3855,20 @@ static ScreenID UIHandleLCChangeToLook(UI_EVENT* pUIEvent)
 
 static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 {
+	// A tank with a turret layer turns only its turret (the L key), paying the
+	// turn at once; the turret turns on while the UI stays free
+	// (docs/tank-hull-and-turret-layers-plan.md)
+	if (HasTankTurret(*pSoldier))
+	{
+		UINT8 const turret_dir = TankTurretDirectionTo(*pSoldier, pos);
+		if (turret_dir == pSoldier->ubTurretDesiredDirection) return FALSE;
+		INT16 const ap_cost = GetAPsToLook(pSoldier);
+		if (!EnoughPoints(pSoldier, ap_cost, 0, TRUE)) return FALSE;
+		DeductPoints(pSoldier, ap_cost, 0);
+		pSoldier->ubTurretDesiredDirection = turret_dir;
+		return FALSE;
+	}
+
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, pSoldier);
 

@@ -1113,6 +1113,8 @@ void ExecuteOverhead(void)
 						{
 							TurnSoldier(pSoldier);
 						}
+						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md)
+						TurnTankTurret(*pSoldier);
 					}
 				}
 
