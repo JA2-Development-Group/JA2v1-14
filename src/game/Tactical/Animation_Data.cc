@@ -26,11 +26,6 @@
 #include <iterator>
 #include <stdexcept>
 
-// TEMP (docs/tank-rotating-hull-plan.md, stage 2): until the tank's own 32
-// hull frames exist, the player's tank turns with the Hummer's picture, so its
-// new footprint (TNK3_ROT.JSD) can be tested while driving. Switch off at stage 3.
-#define TANK_PLAYER_HUMMER_PICTURE_FOR_TESTING 1
-
 #define EMPTY_SLOT					-1
 #define TO_INIT					0
 
@@ -497,15 +492,14 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(RGFCROUCHROCKET,      ANIMSDIR "/f_merc/f_law_cr.sti",    C_STRUCT,  0,                        8, -1),
 	M(RGFPRONEMEDIC,        ANIMSDIR "/f_merc/f_prn_med.sti",   P_STRUCT,  0,                        8, -1),
 
-	// The player's tank (docs/tank-rotating-hull-plan.md, stage 1: the files of
-	// TANK_NE for now)
-#if TANK_PLAYER_HUMMER_PICTURE_FOR_TESTING
-	M(TANKPL_READY,         ANIMSDIR "/vehicles/hummer2.sti",   S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
-#else
-	M(TANKPL_READY,         ANIMSDIR "/vehicles/tnk2_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
-#endif
+	// The player's tank: the hull turns while driving
+	// (docs/tank-rotating-hull-plan.md) and the turret is a layer of its own
+	// over it (docs/tank-hull-and-turret-layers-plan.md); the shot and the wreck
+	// are still the files of TANK_NE
+	M(TANKPL_READY,         ANIMSDIR "/vehicles/tnk3_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL_SHOOT,         ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL_TURRET,        ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 };
 
 #undef M
@@ -742,6 +736,119 @@ bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT1
 }
 
 
+UINT16 TankTurretSurface(UINT8 const body_type)
+{
+	return body_type == TANK_PLAYER ? TANKPL_TURRET : INVALID_ANIMATION_SURFACE;
+}
+
+
+ST::string TurretOffsetsFileName(char const* const turret_file)
+{
+	ST::string name = turret_file;
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + ".offsets.json";
+}
+
+
+std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 const hull_frames)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<JsonValue> const list = root["offsets"].toVec();
+	if (list.size() != hull_frames)
+	{
+		throw std::runtime_error(ST::format("{} offsets, the hull has {} frames", list.size(), hull_frames).to_std_string());
+	}
+	std::vector<TurretOffset> offsets;
+	offsets.reserve(hull_frames);
+	for (JsonValue const& v : list)
+	{
+		std::vector<JsonValue> const xy = v.isVec() ? v.toVec() : std::vector<JsonValue>{};
+		if (xy.size() != 2 || !xy[0].isInt() || !xy[1].isInt())
+		{
+			throw std::runtime_error(ST::format("offset {} is not [x, y]", offsets.size()).to_std_string());
+		}
+		int const x = xy[0].toInt();
+		int const y = xy[1].toInt();
+		if (x < -200 || x > 200 || y < -200 || y > 200)
+		{
+			throw std::runtime_error(ST::format("offset {} [{}, {}] is out of range", offsets.size(), x, y).to_std_string());
+		}
+		offsets.push_back({ INT16(x), INT16(y) });
+	}
+	return offsets;
+}
+
+
+// The turret surfaces tried so far (loaded or not) and their offsets
+static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
+static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
+
+
+SGPVObject const* GetTankTurretObject(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
+	if (a.hVideoObject || gTurretTried[surface]) return a.hVideoObject;
+	gTurretTried[surface] = true;
+	try
+	{
+		AutoSGPImage hImage(CreateImage(a.Filename, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		if (hVObject->SubregionCount() != 32)
+		{
+			throw std::runtime_error(ST::format("{} frames, a turret has 32", hVObject->SubregionCount()).to_std_string());
+		}
+		a.uiNumFramesPerDir = 1;
+		a.uiNumDirections   = 32;
+
+		// the z-strips of the hull's footprint: the turret lies on the hull
+		STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
+		if (sfr) AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+		a.hVideoObject = hVObject.release();
+		SLOGI("Tank turret: {} loaded", a.Filename);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank turret: {} not loaded: {}", a.Filename, e.what());
+		return NULL;
+	}
+
+	std::vector<TurretOffset>& offsets = gTurretOffsets[surface];
+	offsets.clear();
+	ST::string const file = TurretOffsetsFileName(a.Filename);
+	if (GCM->doesGameResExists(file))
+	{
+		try
+		{
+			AutoSGPFile f(GCM->openGameResForReading(file));
+			offsets = ParseTurretOffsets(f->readStringToEnd().c_str(), 32);
+			SLOGI("Tank turret: offsets {}", file);
+		}
+		catch (std::exception const& e)
+		{
+			offsets.clear();
+			SLOGW("Tank turret: offsets {} not used: {}", file, e.what());
+		}
+	}
+	return a.hVideoObject;
+}
+
+
+void GetTankTurretOffset(UINT16 const surface, UINT16 const hull_frame, INT16& x, INT16& y)
+{
+	x = y = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return;
+	std::vector<TurretOffset> const& offsets = gTurretOffsets[surface];
+	if (hull_frame >= offsets.size()) return;
+	x = offsets[hull_frame].x;
+	y = offsets[hull_frame].y;
+}
+
+
 UINT16 BaseAnimationSurface(UINT16 const surface)
 {
 	if (surface < NUMANIMATIONSURFACETYPES) return surface;
@@ -888,6 +995,7 @@ void DeInitAnimationSystem()
 		DeleteVideoObject(vo);
 		vo = 0;
 	}
+	std::fill(std::begin(gTurretTried), std::end(gTurretTried), false);
 
 	// Delete all animation structures
 	// ATE: Don't delete here, will be deleted when the structure database is destoryed
@@ -1020,6 +1128,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL_READY:
 		case TANKPL_SHOOT:
 		case TANKPL_DIE:
+		case TANKPL_TURRET:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -1141,6 +1250,10 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 			a->hVideoObject = hVObject.release();
 
 			LoadMuzzlePoints(usSurfaceIndex);
+
+			// the turret drawn over this hull is loaded with it
+			// (docs/tank-hull-and-turret-layers-plan.md)
+			if (usSurfaceIndex == TANKPL_READY) GetTankTurretObject(TANKPL_TURRET);
 
 			// Determine if we have a problem with #frames + directions ( ie mismatch )
 			if (a->uiNumDirections * a->uiNumFramesPerDir != a->hVideoObject->SubregionCount())
@@ -1565,5 +1678,30 @@ TEST(BulletMuzzle, muzzleFile)
 	INT16 x, y;
 	EXPECT_FALSE(GetAnimationMuzzle(0, 0, x, y));
 	EXPECT_FALSE(GetAnimationMuzzle(NUM_ANIMATION_SURFACES, 0, x, y));
+}
+
+TEST(TankTurret, offsets)
+{
+	EXPECT_EQ(TankTurretSurface(TANK_PLAYER), TANKPL_TURRET);
+	EXPECT_EQ(TankTurretSurface(TANK_NE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TurretOffsetsFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur.offsets.json");
+
+	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
+	ASSERT_EQ(offsets.size(), 3u);
+	EXPECT_EQ(offsets[0].x, 1);
+	EXPECT_EQ(offsets[0].y, -2);
+	EXPECT_EQ(offsets[2].x, -30);
+	EXPECT_EQ(offsets[2].y, 40);
+
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2] ] })", 2), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2], null ] })", 2), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1] ] })", 1), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [500, 1] ] })", 1), std::runtime_error);
+
+	INT16 x = 5, y = 5;
+	GetTankTurretOffset(NUM_ANIMATION_SURFACES, 0, x, y);
+	EXPECT_EQ(x, 0);
+	EXPECT_EQ(y, 0);
 }
 #endif

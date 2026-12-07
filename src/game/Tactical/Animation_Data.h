@@ -532,6 +532,8 @@ enum AnimationSurfaceTypes
 	TANKPL_READY,
 	TANKPL_SHOOT,
 	TANKPL_DIE,
+	// its turret, drawn over the hull (docs/tank-hull-and-turret-layers-plan.md)
+	TANKPL_TURRET,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -613,6 +615,27 @@ ST::string MuzzleFileName(char const* animation_file);
 // surface; false if it has none (no muzzle file, a frame without a weapon, or
 // game.json bullet_from_muzzle 0 when the surface was loaded).
 bool GetAnimationMuzzle(UINT16 surface, UINT16 frame, INT16& x, INT16& y);
+
+// docs/tank-hull-and-turret-layers-plan.md: a tank drawn as two layers, the
+// hull (the body's own surfaces) and a turret over it, 32 directions each.
+struct TurretOffset
+{
+	INT16 x;
+	INT16 y;
+};
+// The turret surface of a body type, INVALID_ANIMATION_SURFACE if it has none.
+UINT16 TankTurretSurface(UINT8 body_type);
+// <name>.offsets.json for the turret file <name>.sti
+ST::string TurretOffsetsFileName(char const* turret_file);
+// The turret's offset per hull frame, { "offsets": [ [x, y], ... ] }, in
+// screen pixels added to the turret frame's own offsets; std::runtime_error if
+// the file doesn't fit.
+std::vector<TurretOffset> ParseTurretOffsets(char const* json, UINT32 hull_frames);
+// The turret's video object, loaded at the first call (with its offsets) and
+// kept until the animation system shuts down; NULL if it can't be loaded.
+SGPVObject const* GetTankTurretObject(UINT16 turret_surface);
+// The turret's offset for a hull frame; 0, 0 without an offsets file.
+void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
 
 
 void InitAnimationSystem(void);
