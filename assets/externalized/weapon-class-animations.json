@@ -32,7 +32,19 @@
 			"anims/f_merc/f_p_brth.sti": "anims/f_merc/f_p_brth_smg.sti",
 			"anims/f_merc/f_p_shlo.sti": "anims/f_merc/f_p_shlo_smg.sti",
 			"anims/f_merc/fw_n_sht.sti": "anims/f_merc/fw_n_sht_smg.sti",
-			"anims/s_merc/s_p_brth.sti": "anims/s_merc/s_p_brth_smg.sti"
+			"anims/s_merc/s_p_brth.sti": "anims/s_merc/s_p_brth_smg.sti",
+			"anims/s_merc/s_n_crch.sti": "anims/s_merc/s_n_crch_smg.sti",
+			"anims/s_merc/s_n_walk.sti": "anims/s_merc/s_n_walk_smg.sti",
+			"anims/s_merc/s_n_run.sti": "anims/s_merc/s_n_run_smg.sti",
+			"anims/s_merc/s_n_swat.sti": "anims/s_merc/s_n_swat_smg.sti",
+			"anims/m_merc/m_n_crch.sti": "anims/m_merc/m_n_crch_smg.sti",
+			"anims/m_merc/m_n_walk.sti": "anims/m_merc/m_n_walk_smg.sti",
+			"anims/m_merc/m_n_run.sti": "anims/m_merc/m_n_run_smg.sti",
+			"anims/m_merc/m_n_swat.sti": "anims/m_merc/m_n_swat_smg.sti",
+			"anims/f_merc/f_n_crch.sti": "anims/f_merc/f_n_crch_smg.sti",
+			"anims/f_merc/f_n_walk.sti": "anims/f_merc/f_n_walk_smg.sti",
+			"anims/f_merc/f_n_run.sti": "anims/f_merc/f_n_run_smg.sti",
+			"anims/f_merc/f_n_swat.sti": "anims/f_merc/f_n_swat_smg.sti"
 		}
 	},
 	{

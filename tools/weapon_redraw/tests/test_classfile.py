@@ -595,6 +595,66 @@ class TwoGuns(unittest.TestCase):
         self.assertEqual(w.default.scale, 1.0, 'the weapon itself is not changed')
 
 
+class AddWeapon(unittest.TestCase):
+    """--add-weapon (docs/smg-empty-hand-animations-plan.md): the weapon added
+    to frames without one, held as in a reference file."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.weapon = classfile.Weapon(weapon_file(self.tmp))
+
+    @staticmethod
+    def frame(gun):
+        f = soldier_frame(gun=gun)
+        for y in range(0, 3):          # the head: hair above the body
+            for x in range(4, 8):
+                f.px[y][x] = 247
+        for x in range(4, 10):         # the arm (no sleeves) over the vest up to the hand
+            f.px[10][x] = SKIN
+        return f
+
+    def test_weapon_added_at_the_hand_as_in_the_reference(self):
+        ref = animation([self.frame(True) for _ in range(8)])
+        anim = animation([self.frame(False) for _ in range(16)], per_direction=2)
+        frames, warnings, points = classfile.add_weapon(anim, ref, self.weapon)
+        self.assertEqual(warnings, [])
+        for f, p in zip(frames, points):
+            self.assertTrue(f.colours, 'every frame gets the weapon')
+            xs = [x for x, _ in f.colours]
+            self.assertGreaterEqual(min(xs), 11, 'from the hand to the right')
+            self.assertTrue(all(abs(y - 10.5) <= 2 for _, y in f.colours), 'along the hand row')
+            self.assertLess(abs(p[2] % 360) if p[2] % 360 < 180 else 360 - p[2], 20, 'pointing right')
+            self.assertEqual(p[3], 0)
+
+    def test_hand_points_file_round_trip_and_override(self):
+        ref = animation([self.frame(True) for _ in range(8)])
+        anim = animation([self.frame(False) for _ in range(16)], per_direction=2)
+        _, _, points = classfile.add_weapon(anim, ref, self.weapon)
+        path = os.path.join(self.tmp, 'h.json')
+        classfile.write_hand_points(path, points, 2, 's_merc/s_p_brth.sti')
+        given = classfile.read_hand_points(path)
+        self.assertEqual(sorted(given), list(range(8)))
+        self.assertEqual(given[3][1], points[7])
+        given[0] = [None, [2.0, -2.0, 90, 0]]       # row 0: frame 0 no weapon, frame 1 held pointing down
+        frames, _, out = classfile.add_weapon(anim, ref, self.weapon, hand_points=given)
+        self.assertEqual(frames[0].colours, {})
+        self.assertIsNone(out[0])
+        self.assertEqual(out[1], [2.0, -2.0, 90, 0])
+        ys = [y for _, y in frames[1].colours]
+        xs = [x for x, _ in frames[1].colours]
+        self.assertGreater(max(ys) - min(ys), max(xs) - min(xs), 'drawn downwards')
+        given[0] = [None]
+        with self.assertRaises(classfile.WeaponError):
+            classfile.add_weapon(anim, ref, self.weapon, hand_points=given)
+
+    def test_bad_hand_points_file(self):
+        path = os.path.join(self.tmp, 'bad.json')
+        with open(path, 'w') as fh:
+            json.dump({'rows': {'0': [[1]]}}, fh)
+        with self.assertRaises(classfile.WeaponError):
+            classfile.read_hand_points(path)
+
+
 class Output(unittest.TestCase):
     def test_sheet_mask_and_json(self):
         tmp = tempfile.mkdtemp()

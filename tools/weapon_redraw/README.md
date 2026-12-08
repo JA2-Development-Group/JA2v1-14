@@ -320,6 +320,54 @@ screen pixels relative to the frame's anchor, like the frame offsets of the
 frame where no weapon was found. The point is the weapon picture's muzzle
 placed like the picture (grip at the hand, levelled, foreshortened).
 
+### A weapon added to empty hands: `--add-weapon`, `--hands`
+
+For [docs/smg-empty-hand-animations-plan.md](../../docs/smg-empty-hand-animations-plan.md):
+a one-handed SMG uses the empty-hand files (`s_n_crch`, `s_n_walk`, `s_n_run`,
+`s_n_swat`), which show no gun to replace. `--add-weapon REFERENCE` adds the
+weapon instead, held as in REFERENCE, a file with the gun in the hand at rest:
+
+    python -I -B make_class_file.py --anim s_merc/s_n_walk.sti --weapon weapons/smg_example.json \
+        --add-weapon s_merc/s_p_brth.sti --name out/anims/s_merc/s_n_walk_smg.png --preview out/preview
+
+- **The reference**, per row: the hand holding the gun, the gun's angle and
+  foreshortening. A row where the reference shows no gun (s_p_brth rows 5 and
+  7, the pistol hidden by the body) holds the weapon along the shot, behind the
+  body when the soldier faces away.
+- **The hand** in each frame: the end of an arm (skin pixels farthest from the
+  head; the vest has no sleeves), followed through the row relative to the head.
+  The weapon's grip goes there, with the reference row's angle (steady).
+- **Hand not found** (hidden by the body) for up to 3 frames: a weapon placed
+  between the neighbours', behind the body. Longer: no weapon.
+- **No muzzle file**: these files never fire.
+
+Arms and bodies merge too often for the search to be right everywhere
+(crouching, sneaking), so every run also writes, to the preview directory:
+
+- `<name>.hands.json`: the weapon of every frame, one frame a line, `null` for
+  none, else `[x, y, degrees, behind]`:
+  - `x, y`: the grip in pixels from the frame's anchor (as the offsets);
+  - `degrees`: the angle on the screen (0 right, 90 down);
+  - `behind`: 1 to draw the weapon behind the body.
+- `<name>.hands.png`: all frames, a row per direction, each frame labelled with
+  its number and grip:
+  - the grip as a red square, with a yellow line along the weapon;
+  - the anchor as a blue cross, plus a blue dot every 5 pixels to read
+    positions (darker every 10).
+
+Correct the wrong frames in the JSON and run again with `--hands FILE`.
+- The rows given there take their grips from it, without searching.
+- In an entry, a missing angle takes the reference row's and a missing `behind` is 0.
+- A row whose reference shows no gun needs the angle.
+
+`--fixes JSON` (`{"row": {"frame": [dx, dy, degrees]}}`) nudges single weapons
+instead.
+
+The 12 SMG files of the plan are made by `hands/make_smg.sh [OUT]` from the
+corrected hand points files in `hands/`. Every body takes the `s_merc`
+reference: in `m_p_brth` and `f_p_brth` the search takes the belt for the
+pistol in some rows.
+
 ### Tests
 
     py -3 -m unittest discover -s tools/weapon_redraw/tests -v

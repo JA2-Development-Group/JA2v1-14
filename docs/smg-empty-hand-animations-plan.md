@@ -1,7 +1,9 @@
 # SMG drawn into the empty-hand animations
 
-Status: plan written 2026-12-08 (user on Remote Control, no code changes yet);
-decisions D1-D5 all A (user, 2026-12-08). Branch: `Additional_Animations`.
+Status: plan written 2026-12-08 (user on Remote Control), decisions D1-D5 all A
+(user, 2026-12-08). Stage 1 (tool) done 2026-12-08 at the PC, with the hand
+points file (decision D6 below); stage 2 files made and reviewed; stage 3
+installed, game check pending. Branch: `Additional_Animations`.
 
 ## Goal
 
@@ -79,6 +81,13 @@ that have none, with no gun search and nothing erased.
   sheet + animation), game check at the PC; corrections via the JSON of design
   step 6. B: game check only.
 
+- **D6 - wrong hands (after the first trial, 2026-12-08).** The search alone found the
+  hand in running and walking, but lost it in crouching and sneaking (arms and
+  body merged: s_n_swat 83 of 176 frames without a weapon). A (chosen): the tool
+  writes the hand points of every frame to a file with a picture sheet; wrong
+  frames are corrected there and the tool run again with `--hands`. B: more
+  search rules.
+
 ## Stages
 
 ### Stage 1 - tool (at the PC)
@@ -97,6 +106,17 @@ python -I -B make_class_file.py --anim s_merc/s_n_walk.sti --weapon weapons/smg_
 ```
 
 Previews to the chat, corrections, then the files to `Data/Anims/<BODY>`.
+
+Made 2026-12-08 with `tools/weapon_redraw/hands/make_smg.sh` into
+`tools/weapon_redraw/out/smg_add` (12 files `anims/<body>/<x>_n_crch_smg.png`,
+`_n_walk_smg`, `_n_run_smg`, `_n_swat_smg`).
+
+- **Search improved after the first trial.** The hand is an arm's end measured along the skin from the head. The face is no longer dropped, because a sleeveless arm joins it.
+- **Reference.** Every body uses the `s_merc` reference, because the `m`/`f` `p_brth` searches took the belt.
+- **Hand hidden.** A hand hidden for more than 3 frames shows no weapon (the far arm behind the body).
+- **Review and corrections.** The result sheets of all 12 files were reviewed. Corrected in `hands/`:
+  - `s_n_walk` row 2 frames 4-9 (the gun at the head) -> no weapon;
+  - `m_n_swat` row 6 frames 9-21 and `f_n_swat` row 6 frames 1-19 (the gun on the back) -> no weapon.
 
 ### Stage 3 - game
 

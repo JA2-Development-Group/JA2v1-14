@@ -1152,6 +1152,315 @@ def pair_frames(anim, tracks, out, shots, hands, keep=False):
 # ---------------------------------------------------------------------------
 # output
 
+# ---------------------------------------------------------------------------
+# --add-weapon: a weapon added to frames that have none (the empty-hand
+# files, docs/smg-empty-hand-animations-plan.md)
+
+HAND_JUMP = 8                     # add_weapon(): the hand followed further than this between frames is lost
+SIDE_WEIGHT = 0.6                 # add_weapon(): the first frame's hand: height difference counted this much
+GUESSED_K = 0.7                   # add_weapon(): foreshortening of a row the reference shows no gun in
+
+
+def skin_groups(f, face=False):
+    """The connected skin pixels (8 neighbours) of a frame, lists of (x, y):
+    the hands and arms; without the groups touching the hair (the face)
+    unless face."""
+    seen, out = set(), []
+    for y in range(f.h):
+        for x in range(f.w):
+            if (x, y) in seen or part(f.px[y][x]) != 'skin':
+                continue
+            group, todo = [], [(x, y)]
+            seen.add((x, y))
+            while todo:
+                cx, cy = todo.pop()
+                group.append((cx, cy))
+                for dx, dy in N8:
+                    nx, ny = cx + dx, cy + dy
+                    if 0 <= nx < f.w and 0 <= ny < f.h and (nx, ny) not in seen and part(f.px[ny][nx]) == 'skin':
+                        seen.add((nx, ny)); todo.append((nx, ny))
+            if face or not any(0 <= gx + dx < f.w and 0 <= gy + dy < f.h and part(f.px[gy + dy][gx + dx]) == 'hair'
+                               for gx, gy in group for dx, dy in N8):
+                out.append(group)
+    return out
+
+
+HAND_END = 1.5                    # hands(): the pixels this near an arm's end (along the arm) make the hand
+END_REACH = 3                     # hands(): an arm's end is the farthest pixel (along the skin) within this radius
+MIN_ARM = 5                       # hands(): an end at least this far (along the skin) from where the skin starts
+MIN_FROM_HEAD = 10                # hands(): and this far from the head's middle (not a chin or an ear)
+
+
+def hands(f):
+    """The possible hands of a frame in its anchor: the ends of the arms. The
+    vest has no sleeves, so arms, shoulders, chest and face may be one skin
+    group: in each group the distance along the skin (8 neighbours) is
+    measured from its pixel nearest the head (head_point()), and every pixel
+    farthest that way within END_REACH around it is an end; the ends at least
+    MIN_ARM along the skin and MIN_FROM_HEAD from the head are the hands, each
+    the middle of its pixels within HAND_END of its distance."""
+    head = head_point(f)
+    if head is None:
+        return []
+    hx, hy = head[0] - f.ox - 0.5, head[1] - f.oy - 0.5
+    out = []
+    for g in skin_groups(f, face=True):
+        inside = set(g)
+        start = min(g, key=lambda q: math.hypot(q[0] - hx, q[1] - hy))
+        dist = {start: 0}
+        todo = [start]
+        while todo:
+            nxt = []
+            for cx, cy in todo:
+                for dx, dy in N8:
+                    q = (cx + dx, cy + dy)
+                    if q in inside and q not in dist:
+                        dist[q] = dist[(cx, cy)] + 1
+                        nxt.append(q)
+            todo = nxt
+        ends = [q for q in g if dist[q] >= MIN_ARM and math.hypot(q[0] - hx, q[1] - hy) >= MIN_FROM_HEAD
+                and all(dist[r] <= dist[q] for r in g if abs(r[0] - q[0]) <= END_REACH and abs(r[1] - q[1]) <= END_REACH)]
+        used = set()
+        for q in sorted(ends, key=lambda q: -dist[q]):
+            if q in used:
+                continue
+            near = [r for r in g if abs(r[0] - q[0]) <= END_REACH and abs(r[1] - q[1]) <= END_REACH
+                    and dist[r] >= dist[q] - HAND_END]
+            used.update(e for e in ends if abs(e[0] - q[0]) <= END_REACH and abs(e[1] - q[1]) <= END_REACH)
+            out.append((sum(x for x, _ in near) / len(near) + 0.5 + f.ox, sum(y for _, y in near) / len(near) + 0.5 + f.oy))
+    return out
+
+
+REF_REACH = 8                     # reference_grips(): gun pixels this near the hand are the gun (not greys of the body)
+
+
+def reference_grips(ref):
+    """Per row (direction 0-7) of the reference file (a file with the gun in
+    the hand at rest, e.g. s_p_brth): how the gun is held, from its frames
+    with a gun found as redraw() finds it: {row: {'hand': hand point in the
+    anchor, 'axis': unit vector to the muzzle, 'k': foreshortening, 'length':
+    gun length}}. The hand is the hand (hands()) nearest the grip point; the hand is the one with the most gun pixels within
+    REF_REACH, the gun those pixels (greys of the body found with it lie
+    further), its axis and length as Placement() gives them (the muzzle the end
+    away from the body); k is the row's median gun length over the longest
+    row's."""
+    candidates = []
+    for f in ref.frames:
+        candidates.append([m for m in find_weapons(f) if len(m) >= MIN_WEAPON_PIXELS])
+    candidates = held_weapons(ref, candidates)
+    masks, placements = place_weapon(ref, candidates, 0.0, 0.0)
+    rows = {}
+    per = ref.per_direction
+    for d in range(len(ref.frames) // per):
+        found, heads, us, lengths = [], [], [], []
+        for i in range(d * per, (d + 1) * per):
+            p, f, m = placements[i], ref.frames[i], masks[i]
+            hs = hands(f)
+            if not p or not m or not hs:
+                continue
+
+            def near_of(h):
+                return {(x, y) for x, y in m if math.hypot(x + 0.5 + f.ox - h[0], y + 0.5 + f.oy - h[1]) <= REF_REACH}
+            hx, hy = max(hs, key=lambda h: len(near_of(h)))
+            near = near_of((hx, hy))
+            if len(near) < MIN_WEAPON_PIXELS:
+                continue
+            q = Placement(f, near)
+            ux, uy = q.ux, q.uy
+            lengths.append(q.length)
+            found.append((hx, hy))
+            heads.append(head_point(f))
+            us.append((ux, uy))
+        if not found:
+            continue
+        sx, sy = sum(u[0] for u in us), sum(u[1] for u in us)
+        n = math.hypot(sx, sy) or 1.0
+        rows[d % 8] = {'hand': (statistics.median(h[0] for h in found), statistics.median(h[1] for h in found)),
+                       'head': (statistics.median(h[0] for h in heads), statistics.median(h[1] for h in heads)),
+                       'axis': (sx / n, sy / n), 'length': statistics.median(lengths)}
+    longest = max((r['length'] for r in rows.values()), default=1.0)
+    for r in rows.values():
+        r['k'] = max(MIN_FORESHORTENING, r['length'] / longest)
+    return rows
+
+
+def new_placement(gx, gy, u, length):
+    """A Placement for a weapon that is not in the frame: grip point (frame
+    coordinates), unit axis, length."""
+    q = object.__new__(Placement)
+    q.gx, q.gy, q.length, q.behind_hand = gx, gy, length, False
+    q.point_to(*u)
+    return q
+
+
+def add_weapon(anim, ref, weapon, behind=(), scale=1.0, fixes=None, hand_points=None):
+    """Every frame of an animation without a weapon (the empty-hand files)
+    with the weapon added in the gun hand, held as in the reference file
+    (reference_grips()); returns (frames, warnings, points): points per frame
+    [x, y, degrees, behind] of the weapon's grip in the frame's anchor, its
+    angle on the screen (0 right, 90 down) and 1 if drawn behind the body, or
+    None (no weapon), as read_hand_points() reads them back.
+
+    hand_points: {row: [entry per frame of the row]} as read_hand_points()
+    gives them: those rows take their grips from it (no search; an entry None
+    shows no weapon, a missing angle the reference row's, a missing behind 0).
+
+    The gun hand is followed through each row: the first frame takes the
+    hand (hands()) nearest the reference's hand,
+    every next frame the one nearest the previous frame's hand (at most
+    HAND_JUMP away). The weapon's grip is drawn at the hand, with the reference
+    row's angle, length and foreshortening (D2 A: steady through the row). A
+    frame whose hand is not found (hidden behind the body) gets a weapon
+    placed between its neighbours' (the row a loop, moving with the head)
+    drawn behind the body (D3 A), when the hand is missing for at most
+    FILL_GAP frames; a longer run gets none (the body covers the hand; a
+    guess that far floats in the air). The hand points file (hand_points)
+    corrects what the search got wrong. behind: rows where the weapon is always behind the body. fixes:
+    {row: {frame within the row: [dx, dy, degrees]}} moves and turns single
+    weapons after review (design step 6)."""
+    rows = reference_grips(ref)
+    per = anim.per_direction
+    n_rows = len(anim.frames) // per
+    placements = [None] * len(anim.frames)
+    hidden = set()
+    warnings = []
+    given = {}
+    for d in range(n_rows):
+        r = rows.get(d % 8)
+        if d in (hand_points or {}):
+            entries = hand_points[d]
+            if len(entries) != per:
+                raise WeaponError(f'hand points: row {d} has {len(entries)} frames, the file {per}')
+            length = r['length'] if r else statistics.median([v['length'] for v in rows.values()] or [1.0])
+            for k, e in enumerate(entries):
+                i, f = d * per + k, anim.frames[d * per + k]
+                if e is None:
+                    continue
+                if r is None and len(e) < 3:
+                    raise WeaponError(f'hand points: row {d} frame {k} needs an angle (the reference shows no gun in that row)')
+                a = math.radians(e[2]) if len(e) > 2 and e[2] is not None else math.atan2(r['axis'][1], r['axis'][0])
+                placements[i] = new_placement(e[0] - f.ox, e[1] - f.oy, (math.cos(a), math.sin(a)), length)
+                given[i] = bool(e[3]) if len(e) > 3 else False
+            if r is None:
+                rows[d % 8] = {'hand': None, 'axis': (1.0, 0.0), 'k': GUESSED_K, 'length': length}
+            continue
+        if not r:
+            # no gun seen in the reference's row (hidden by the body): held along the shot's path,
+            # in the hand furthest that way, behind the body when the soldier faces away
+            bx, by = BULLET_PATH[d % 8]
+            n = math.hypot(bx, by)
+            r = rows[d % 8] = {'hand': None, 'axis': (bx / n, by / n), 'k': GUESSED_K,
+                               'length': statistics.median([v['length'] for v in rows.values()] or [1.0])}
+            if by < 0:
+                behind = set(behind) | {d % 8}
+            warnings.append(f'row {d}: the reference shows no gun there, the weapon held along the shot'
+                            + (', behind the body' if by < 0 else ''))
+        prev, prev_head = r['hand'], r.get('head')
+        for i in range(d * per, (d + 1) * per):
+            f = anim.frames[i]
+            hs = hands(f)
+            if prev is None and hs:
+                head = head_point(f)
+                prev = max(hs, key=lambda h: (h[0] - head[0]) * r['axis'][0] + (h[1] - head[1]) * r['axis'][1])
+            head = head_point(f)
+            if prev_head is None or head is None:
+                gs = [(math.dist(h, prev), h) for h in hs]
+            else:   # compared relative to the head: the body moves (kneels down) more than the hand on it
+                gs = [(math.dist((h[0] - head[0], h[1] - head[1]), (prev[0] - prev_head[0], prev[1] - prev_head[1])), h)
+                      for h in hs]
+            if gs and i == d * per and r['hand'] is not None and r.get('head') and head:
+                # the first frame: the hand on the reference hand's side of the head, its height counting less
+                # (the reference holds the gun out, an empty hand hangs)
+                rx, ry = r['hand'][0] - r['head'][0], r['hand'][1] - r['head'][1]
+                gs = [(abs(h[0] - head[0] - rx) + SIDE_WEIGHT * abs(h[1] - head[1] - ry), h) for h in hs]
+            if gs:
+                dist, c = min(gs)
+                if i == d * per or dist <= HAND_JUMP:
+                    gx, gy = c[0] - f.ox, c[1] - f.oy
+                    placements[i] = new_placement(gx, gy, r['axis'], r['length'])
+                    prev, prev_head = c, head
+        found = [i for i in range(d * per, (d + 1) * per) if placements[i]]
+        if not found:
+            warnings.append(f'row {d}: no hand found, the frames copied as they are')
+            continue
+        whole = set(found)
+        for i in range(d * per, (d + 1) * per):
+            if i in whole:
+                continue
+            k, first = i % per, d * per
+            back = next(s for s in range(1, per) if first + (k - s) % per in whole)
+            ahead = next(s for s in range(1, per) if first + (k + s) % per in whole)
+            if back + ahead - 1 > FILL_GAP:
+                # hidden longer: the body covers the hand (the far arm); a guess that far floats in the air
+                warnings.append(f'frame {i} (row {d}, frame {k}): the hand not found for {back + ahead - 1} frames, no weapon')
+                continue
+            placements[i] = between(anim, placements, i, first + (k - back) % per, first + (k + ahead) % per,
+                                    head=True, t=back / (back + ahead))
+            hidden.add(i)
+            warnings.append(f'frame {i} (row {d}, frame {k}): the hand not found, the weapon placed between '
+                            f'its neighbours, behind the body')
+    for row, frames in (fixes or {}).items():
+        for k, (dx, dy, deg) in frames.items():
+            i = int(row) * per + int(k)
+            q = placements[i] if 0 <= i < len(placements) else None
+            if q is None:
+                warnings.append(f'fix row {row} frame {k}: no weapon there')
+                continue
+            q.gx += dx
+            q.gy += dy
+            a = math.atan2(q.uy, q.ux) + math.radians(deg)
+            q.point_to(math.cos(a), math.sin(a))
+    out, points = [], []
+    for i, f in enumerate(anim.frames):
+        d = anim.direction(i)
+        q = placements[i]
+        if q is None:
+            out.append(ClassFrame(f.ox, f.oy, f.w, f.h, [r[:] for r in f.px], {}, False))
+            points.append(None)
+            continue
+        back = given[i] if i in given else (d % 8 in behind or i in hidden)
+        view = weapon.view(d % 8) if scale == 1.0 else weapon.view(d % 8).scaled(scale)
+        cf = redraw_frame_weapons(f, [(set(), q, view, rows[d % 8]['k'])], back)
+        cf.old_weapon = set()
+        out.append(cf)
+        points.append([round(q.gx + f.ox, 1), round(q.gy + f.oy, 1),
+                       round(math.degrees(math.atan2(q.uy, q.ux))) % 360, int(back)])
+    return out, warnings, points
+
+
+def write_hand_points(path, points, per_direction, reference):
+    """The hand points file of add_weapon() (one frame a line, easy to edit):
+    {"framesPerDirection": N, "reference": ..., "rows": {"0": [[x, y, degrees,
+    behind] or null, ...], ...}}."""
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write('{\n')
+        fh.write(f'  "framesPerDirection": {int(per_direction)},\n')
+        fh.write(f'  "reference": {json.dumps(reference)},\n')
+        fh.write('  "rows": {\n')
+        rows = []
+        for d in range(len(points) // per_direction):
+            frames = ',\n'.join('      ' + json.dumps(p) for p in points[d * per_direction:(d + 1) * per_direction])
+            rows.append(f'    "{d}": [\n{frames}\n    ]')
+        fh.write(',\n'.join(rows))
+        fh.write('\n  }\n}\n')
+
+
+def read_hand_points(path):
+    """{row: [entry per frame]} of a hand points file (write_hand_points());
+    WeaponError if it is malformed."""
+    with open(path, encoding='utf-8') as fh:
+        d = json.load(fh)
+    out = {}
+    for row, entries in d.get('rows', {}).items():
+        if not row.isdigit() or not isinstance(entries, list):
+            raise WeaponError(f'{path}: row "{row}" must be a number with a list of frames')
+        for k, e in enumerate(entries):
+            if e is not None and (not isinstance(e, list) or not 2 <= len(e) <= 4):
+                raise WeaponError(f'{path}: row {row} frame {k}: give null or [x, y], [x, y, degrees] or [x, y, degrees, behind]')
+        out[int(row)] = entries
+    return out
+
+
 def frame_rgba(cf, palette):
     """(RGBA image, mask bytes) of one result frame: the weapon in its own
     colours, the character's replaceable colours (CHARACTER_PALETTE_RANGES)

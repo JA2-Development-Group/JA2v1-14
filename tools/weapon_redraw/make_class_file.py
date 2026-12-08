@@ -7,6 +7,8 @@ pictures for checking it (see README.md).
         --weapon weapons/smg_example.json --out out
 """
 import argparse
+import json
+import math
 import os
 import sys
 
@@ -15,7 +17,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from classfile import (LEVEL, PAIR_FRAMES, STEADY, TWO_SCALE, Animation, Weapon, WeaponError, class_file_name,  # noqa: E402
+from classfile import (LEVEL, PAIR_FRAMES, STEADY, TWO_SCALE, Animation, Weapon, WeaponError, add_weapon, class_file_name, read_hand_points, write_hand_points,  # noqa: E402
                        redraw, shot_frames, write_class_file, write_muzzle_file)
 from weapon import SHADOW, read_palreps, slf_file  # noqa: E402
 
@@ -136,6 +138,69 @@ def frame_set(text):
     return out
 
 
+def write_hand_sheet(anim, points, pal, path, zoom=4):
+    """Every frame of the animation, a row per direction, zoomed on the
+    row's common anchor: the anchor (0, 0) as a blue cross, a blue dot every 5 pixels, the weapon grip
+    of the hand points file as a red square with a yellow line along the
+    weapon, the frame number and the grip's x, y above (for correcting the
+    hand points file)."""
+    per = anim.per_direction
+    strips = []
+    for d in range(len(anim.frames) // per):
+        idx = range(d * per, (d + 1) * per)
+        fr = [anim.frames[i] for i in idx]
+        x0 = math.floor(min(min(f.ox for f in fr), *(points[i][0] - 2 for i in idx if points[i]), -2))
+        y0 = math.floor(min(min(f.oy for f in fr), *(points[i][1] - 2 for i in idx if points[i]), -2))
+        x1 = math.ceil(max(max(f.ox + f.w for f in fr), *(points[i][0] + 2 for i in idx if points[i]), 2))
+        y1 = math.ceil(max(max(f.oy + f.h for f in fr), *(points[i][1] + 2 for i in idx if points[i]), 2))
+        cw, ch = int(x1 - x0) + 1, int(y1 - y0) + 1
+        cells = []
+        for i, f in zip(idx, fr):
+            im = render(f.px, f.w, f.h, pal, zoom, None, (int(f.ox - x0), int(f.oy - y0)), (cw, ch))
+            dr = ImageDraw.Draw(im)
+            ax, ay = (-x0) * zoom, (-y0) * zoom
+            for gx in range(x0 + (-x0) % 5, x1 + 1, 5):     # a dot every 5 pixels of the anchor, for reading x, y
+                for gy in range(y0 + (-y0) % 5, y1 + 1, 5):
+                    dr.point(((gx - x0) * zoom, (gy - y0) * zoom), fill=(0, 0, 160) if gx % 10 == 0 and gy % 10 == 0 else (90, 90, 200))
+            dr.line([ax - 4, ay, ax + 4, ay], fill=(0, 0, 255))
+            dr.line([ax, ay - 4, ax, ay + 4], fill=(0, 0, 255))
+            p = points[i]
+            label = f'{i % per}: -'
+            if p:
+                gx, gy = (p[0] - x0) * zoom, (p[1] - y0) * zoom
+                a = math.radians(p[2])
+                dr.line([gx, gy, gx + math.cos(a) * 8 * zoom, gy + math.sin(a) * 8 * zoom], fill=(255, 230, 0), width=2)
+                dr.rectangle([gx - 3, gy - 3, gx + 3, gy + 3], outline=(255, 0, 0), width=2)
+                label = f'{i % per}: {p[0]:g},{p[1]:g}' + (' b' if p[3] else '')
+            cell = Image.new('RGB', (im.width, im.height + 14), (235, 235, 235))
+            cell.paste(im, (0, 14))
+            ImageDraw.Draw(cell).text((2, 1), label, fill=(0, 0, 0))
+            cells.append(cell)
+        strip = Image.new('RGB', (sum(c.width + 4 for c in cells) + 50, max(c.height for c in cells) + 6), (235, 235, 235))
+        ImageDraw.Draw(strip).text((2, 20), f'row {d}', fill=(0, 0, 0))
+        x = 46
+        for c in cells:
+            strip.paste(c, (x, 3))
+            x += c.width + 4
+        strips.append(strip)
+    sheet = Image.new('RGB', (max(s.width for s in strips), sum(s.height for s in strips)), (235, 235, 235))
+    y = 0
+    for s in strips:
+        sheet.paste(s, (0, y))
+        y += s.height
+    sheet.save(path)
+    return path
+
+
+def load_anim(data_dir, anim):
+    """(STI bytes, base path "anims/s_merc/x.sti") of an animation inside
+    Anims.slf (s_merc/x.sti) or an .sti file."""
+    if os.path.isfile(anim):
+        with open(anim, 'rb') as fh:
+            return fh.read(), os.path.basename(anim)
+    return slf_file(os.path.join(data_dir, 'Anims.slf'), anim), 'anims/' + anim.replace(chr(92), '/')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--data', default=r'E:/JA2_Release1/Data', help='game Data directory (Anims.slf, Binarydata.slf)')
@@ -188,19 +253,22 @@ def main(argv=None):
                          "row's weapons, e.g. 3,4 (sw_r_std: a breathing animation, the long gun mostly hidden)")
     ap.add_argument('--scale', type=float, default=None,
                     help='the weapon drawn this many times its size (default 1, with --two %.2f)' % TWO_SCALE)
+    ap.add_argument('--add-weapon', metavar='REFERENCE',
+                    help='add the weapon to frames that have none (the empty-hand files s_n_crch, s_n_walk, ...): '
+                         'held as in REFERENCE, a file with the gun in the hand at rest (e.g. s_merc/s_p_brth.sti), '
+                         'docs/smg-empty-hand-animations-plan.md; no muzzle file')
+    ap.add_argument('--fixes', metavar='JSON',
+                    help='with --add-weapon: {"row": {"frame": [dx, dy, degrees]}} moves and turns single weapons')
+    ap.add_argument('--hands', metavar='JSON',
+                    help='with --add-weapon: the hand points file (as written to the preview directory, corrected): '
+                         'its rows take the weapon grips from it instead of searching the hand')
     ap.add_argument('--preview', default=None, help='preview directory (default: <out>/preview)')
     ap.add_argument('--zoom', type=int, default=3)
     ap.add_argument('--frame', type=int, default=10, help='frame within each direction on the direction sheet')
     args = ap.parse_args(argv)
 
     try:
-        if os.path.isfile(args.anim):
-            with open(args.anim, 'rb') as fh:
-                data = fh.read()
-            base = os.path.basename(args.anim)
-        else:
-            data = slf_file(os.path.join(args.data, 'Anims.slf'), args.anim)
-            base = 'anims/' + args.anim.replace(chr(92), '/')
+        data, base = load_anim(args.data, args.anim)
         if args.name:
             path = args.name
         elif args.cls:
@@ -267,6 +335,37 @@ def main(argv=None):
         ap.error(f'--one-angle {args.one_angle}: give rows 0-7 like 4 or 3,4')
     if args.pair_frames and not (args.two or args.keep_weapon):
         ap.error('--pair-frames needs --two or --keep-weapon')
+    if args.add_weapon:
+        if weapon is None:
+            ap.error('--add-weapon needs --weapon')
+        try:
+            ref = Animation(load_anim(args.data, args.add_weapon)[0])
+            fixes = None
+            if args.fixes:
+                with open(args.fixes, encoding='utf-8') as fh:
+                    fixes = json.load(fh)
+            given = read_hand_points(args.hands) if args.hands else None
+            frames, warnings, points = add_weapon(anim, ref, weapon, behind, args.scale or 1.0, fixes, given)
+        except (WeaponError, KeyError, OSError, ValueError) as e:
+            print('error:', e, file=sys.stderr)
+            return 1
+        per = len(frames) // 8
+        mask_path, json_path = write_class_file(path, frames, anim.palette, per)
+        for w in warnings:
+            print('warning:', w)
+        print(f'{len(frames)} frames ({per} per direction) written:')
+        for p in (path, mask_path, json_path):
+            print('  ' + os.path.abspath(p))
+        pal = outfit_palette(anim.palette, args.data)
+        stem = os.path.splitext(os.path.basename(path))[0]
+        pdir = args.preview or os.path.join(args.out, 'preview')
+        for p in write_previews(anim.frames, frames, pal, pdir, stem, args.zoom, args.frame):
+            print('  preview ' + os.path.abspath(p))
+        hp = os.path.join(pdir, stem + '.hands.json')
+        write_hand_points(hp, points, per, args.add_weapon)
+        print('  hand points ' + os.path.abspath(hp))
+        print('  hand sheet ' + os.path.abspath(write_hand_sheet(anim, points, pal, os.path.join(pdir, stem + '.hands.png'))))
+        return 0
     try:
         frames, warnings = redraw(anim, weapon, behind, level, args.steady, bare, args.two, args.scale,
                                   args.pair_frames, args.keep_weapon, args.muzzle_to_shot, args.move_flash, length, other,
