@@ -100,3 +100,17 @@ the durations of a `<name>_rcl.png` next to it), then the turret again.
 ```
 python tools/tank_placeholders/turret_recoil.py <...>/VEHICLES/tnk3_tur.sti OUT_DIR --preview preview.png
 ```
+
+## Hummer roof turret
+
+`hummer_turret.py` makes a trial roof turret for the Hummer
+(docs/hummer-turret-plan.md): `hummer2_tur.sti` (a ring with a shield and a
+machine gun, 32 frames, the ring's middle on the anchor) and
+`hummer2_tur.offsets.json` (the roof's middle per hull frame, measured from
+the hull's highest pixels). `turret_flashes.py` then makes its flash and
+muzzle points.
+
+```
+python tools/tank_placeholders/hummer_turret.py <...>/VEHICLES/HUMMER2.STI OUT_DIR --preview preview.png
+python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
+```

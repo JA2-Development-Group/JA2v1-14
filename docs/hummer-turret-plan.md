@@ -178,3 +178,34 @@ Each stage: build + unit tests, game check by the user, then commit.
 | Z order on the roof | The turret uses the hull's z-strips; a small turret high on a narrow vehicle may show through walls in some directions: check in stage 1 |
 | Seat rules of the Hummer change | Roles only for the player's Hummer (H5); the truck, the Eldorado and the Jeep keep theirs |
 | Save format | `ubTurretDirection` is already in the soldier; no save compatibility (project rule) |
+
+## 7. Progress
+
+### Stage 1, layers for any vehicle (2026-12-08)
+
+- A table of hulls with a turret layer (`gTurretLayers` in
+  `Animation_Data.cc`): `TANKPL_READY` -> `TANKPL_TURRET` (body `TANK_PLAYER`),
+  `HUMVEE_BASIC` -> the new surface `HUMVEE_TURRET`,
+  `vehicles/hummer2_tur.sti` (body `HUMVEE`). Instead of creating surfaces at
+  run time (4.1) a fixed surface per vehicle; a turret file that does not
+  exist (neither `.sti` nor `.png`) means no turret, without an error.
+- `VehicleTurretSurface(s, hull)`: the turret only for the player's tank and
+  the player's Hummer (`PROF_HUMMER`, H5); used for drawing
+  (`RenderWorld.cc`) and for clicking the turret (`Soldier_Find.cc`).
+- `VehicleTurretDirection(s)`: the tank's own turret direction; the Hummer's
+  turret follows the hull until stage 2 (turret control).
+- The z-strips of the turret, flash and recoil objects come from the
+  structure of the vehicle's body type (`gTurretLayerStructure`, also used by
+  `SetTankLayerZStrips()`).
+- Firing, the muzzle (`Bullets.cc`), turning and the roles are still
+  `HasTankTurret()` (the tank only): stages 2-4.
+- Trial art: `tools/tank_placeholders/hummer_turret.py HUMMER2.STI OUT_DIR
+  [--preview PNG]` draws a small ring with a shield and a machine gun (32
+  frames, 64 x 64, the ring's middle on the anchor) and measures the roof's
+  middle per hull frame for `hummer2_tur.offsets.json` (the middle of the
+  body's highest pixels, shadow left out); `turret_flashes.py` made
+  `hummer2_tur_mgf.sti` and `hummer2_tur.muzzle.json`. Installed in the game
+  data: `hummer2_tur.sti`, `.offsets.json`, `_mgf.sti`, `.muzzle.json`.
+  Note for stage 4: `turret_flashes.py` puts the machine gun's muzzle at the
+  side of the turret (the tank's MINIMI); on the Hummer the gun is the barrel,
+  so its muzzle should be the barrel's end.

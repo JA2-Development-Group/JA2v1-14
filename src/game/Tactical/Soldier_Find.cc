@@ -109,11 +109,11 @@ static void GetSoldierScreenRect(const SOLDIERTYPE* pSoldier, SGPRect* pRect);
 // the soldier's anchor plus its offset per hull frame, as in RenderWorld.cc.
 static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const screen_y)
 {
-	UINT16 const surface = TankTurretSurface(GetSoldierAnimationSurface(&s));
+	UINT16 const surface = VehicleTurretSurface(s, GetSoldierAnimationSurface(&s));
 	if (surface == INVALID_ANIMATION_SURFACE) return false;
 	SGPVObject* const vo = GetTankTurretObject(surface);
 	if (!vo) return false;
-	UINT16 const frame = TankTurretFrame(s.ubTurretDirection);
+	UINT16 const frame = TankTurretFrame(VehicleTurretDirection(s));
 	if (frame >= vo->SubregionCount()) return false;
 
 	INT16 dx;

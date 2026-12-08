@@ -1185,11 +1185,11 @@ zlevel_topmost:
 								if (!hVObject) goto next_node;
 
 								{ // the turret over the hull, as the hull (same place, shade and z-strips)
-									UINT16 const turret_surface = TankTurretSurface(usAnimSurface);
+									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
 									if (turret_surface != INVALID_ANIMATION_SURFACE)
 									{
 										turret_vo    = GetTankTurretObject(turret_surface);
-										turret_frame = TankTurretFrame(s.ubTurretDirection);
+										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
 										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
 										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
 

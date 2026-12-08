@@ -9,6 +9,7 @@
 #include "Animation_Data.h"
 #include "Animation_Control.h"
 #include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
@@ -501,6 +502,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL_SHOOT,         ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
 	M(TANKPL_TURRET,        ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(HUMVEE_TURRET,        ANIMSDIR "/vehicles/hummer2_tur.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 };
 
 #undef M
@@ -739,9 +741,55 @@ bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT1
 }
 
 
+// The hull surfaces with a turret layer, and the body type whose structure
+// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1)
+struct TurretLayer
+{
+	UINT16 hull;
+	UINT16 turret;
+	UINT8  body;
+};
+static TurretLayer const gTurretLayers[] =
+{
+	{ TANKPL_READY, TANKPL_TURRET, TANK_PLAYER },
+	{ HUMVEE_BASIC, HUMVEE_TURRET, HUMVEE      },
+};
+
+// the structure of each loaded turret layer object (turret, flash, recoil)
+static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStructure;
+
+
+static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.turret == turret_surface) return gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
+	}
+	return NULL;
+}
+
+
 UINT16 TankTurretSurface(UINT16 const hull_surface)
 {
-	return hull_surface == TANKPL_READY ? TANKPL_TURRET : INVALID_ANIMATION_SURFACE;
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.hull == hull_surface) return l.turret;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	if (s.ubBodyType == TANK_PLAYER) return TankTurretSurface(hull_surface);
+	if (s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER) return TankTurretSurface(hull_surface);
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
+{
+	return HasTankTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
 }
 
 
@@ -826,7 +874,8 @@ ST::string TurretRecoilFileName(char const* const turret_file)
 
 
 // A layer of 32 directions x N frames over the turret: a flash or the recoil
-static SGPVObject* LoadTankTurretFlash(ST::string const& file, char const* const what = "flash")
+static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
+	char const* const what = "flash")
 {
 	if (!GCM->doesGameResExists(file)) return NULL;
 	try
@@ -840,8 +889,11 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, char const* const
 			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
 		}
 		// the turret's z-strips: the same canvas
-		STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
-		if (sfr) AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+		if (sfr)
+		{
+			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+			gTurretLayerStructure[hVObject.get()] = sfr;
+		}
 		SLOGI("Tank turret: {} {} loaded, {} frames per direction", what, file, n / 32);
 		return hVObject.release();
 	}
@@ -881,7 +933,9 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
 	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
 	if (!zi) return;
-	STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
+	auto const it = gTurretLayerStructure.find(vo);
+	if (it == gTurretLayerStructure.end()) return;
+	STRUCTURE_FILE_REF const* const sfr = it->second;
 	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
 	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
 	if (db) FillZStripInfo(*db, vo->SubregionProperties(frame), *zi);
@@ -947,6 +1001,11 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
 	if (a.hVideoObject || gTurretTried[surface]) return a.hVideoObject;
 	gTurretTried[surface] = true;
+	STRUCTURE_FILE_REF const* const sfr = TurretStructure(surface);
+	{ // a vehicle without its turret file has no turret (no error)
+		ST::string const png = ST::string(a.Filename).substr(0, std::strlen(a.Filename) - 4) + ".png";
+		if (!GCM->doesGameResExists(a.Filename) && !GCM->doesGameResExists(png)) return NULL;
+	}
 	try
 	{
 		AutoSGPImage hImage(CreateImage(a.Filename, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
@@ -960,8 +1019,11 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 		a.uiNumDirections   = 32;
 
 		// the z-strips of the hull's footprint: the turret lies on the hull
-		STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
-		if (sfr) AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+		if (sfr)
+		{
+			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+			gTurretLayerStructure[hVObject.get()] = sfr;
+		}
 		a.hVideoObject = hVObject.release();
 		SLOGI("Tank turret: {} loaded", a.Filename);
 	}
@@ -991,9 +1053,9 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 
 	for (int mg = 0; mg != 2; ++mg)
 	{
-		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0));
+		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0), sfr);
 	}
-	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), "recoil");
+	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), sfr, "recoil");
 
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
@@ -1201,6 +1263,7 @@ void DeInitAnimationSystem()
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
 	}
+	gTurretLayerStructure.clear();
 
 	// Delete all animation structures
 	// ATE: Don't delete here, will be deleted when the structure database is destoryed
@@ -1334,6 +1397,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL_SHOOT:
 		case TANKPL_DIE:
 		case TANKPL_TURRET:
+		case HUMVEE_TURRET:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -1458,7 +1522,10 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 
 			// the turret drawn over this hull is loaded with it
 			// (docs/tank-hull-and-turret-layers-plan.md)
-			if (usSurfaceIndex == TANKPL_READY) GetTankTurretObject(TANKPL_TURRET);
+			{
+				UINT16 const turret = TankTurretSurface(usSurfaceIndex);
+				if (turret != INVALID_ANIMATION_SURFACE) GetTankTurretObject(turret);
+			}
 
 			// Determine if we have a problem with #frames + directions ( ie mismatch )
 			if (a->uiNumDirections * a->uiNumFramesPerDir != a->hVideoObject->SubregionCount())
@@ -1977,6 +2044,8 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TankTurretSurface(TANKPL_READY), TANKPL_TURRET);
 	EXPECT_EQ(TankTurretSurface(TANKPL_SHOOT), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankTurretSurface(TANKNE_READY), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(HUMVEE_BASIC), HUMVEE_TURRET);   // docs/hummer-turret-plan.md
+	EXPECT_EQ(TankTurretSurface(HUMVEE_DIE), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankTurretFrame(0), 4);   // north
 	EXPECT_EQ(TankTurretFrame(28), 0);  // north-west, the first frame
 	EXPECT_EQ(TankTurretFrame(31), 3);
