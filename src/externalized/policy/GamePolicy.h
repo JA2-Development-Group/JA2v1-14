@@ -52,6 +52,13 @@ public:
 	// (docs/bullet-muzzle-start-plan.md); false: as in the original game
 	bool bullet_from_muzzle;
 
+	// the weapon class animations (weapon-class-animations.json) in use
+	// (docs/weapon-class-animations-plan.md, switch): false = none, the
+	// original files; a class named in weapon_class_animations_classes with
+	// false is off, every other class on
+	bool weapon_class_animations;
+	std::map<ST::string, bool> weapon_class_animations_classes;
+
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
 	// an enemy never leaves behind an item below its enemyDropUnlockAtProgress

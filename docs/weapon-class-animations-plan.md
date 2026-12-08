@@ -277,3 +277,37 @@ direction.
 
 Each stage: build + unit tests, then game verification by the user before
 commit.
+
+## Switch in game.json (2026-12-08)
+
+The user can turn the class animations on and off in `game.json`. The
+decision was B: one switch for all classes, plus one per class.
+
+```json
+"weapon_class_animations": {
+  "enabled": true,
+  "classes": { "SMG": true, "M_PISTOL": true, "SHOTGUN": true, "RIFLE": true,
+               "SNIPER_RIFLE": true, "LMG": true, "LAW": true }
+}
+```
+
+- `"enabled": false` uses no class at all: the original animations.
+- A class set to `false` is off; a class left out of `"classes"` is on.
+- `true` or `false` alone, instead of the object, works too.
+- A name that is no class of `weapon-class-animations.json` stops the start with
+  an error.
+- It takes effect at the next start of the game, when the animation surfaces are
+  set up.
+
+How it works:
+
+- `WeaponClassAnimationModel::enabledClasses()` filters the classes before
+  `InitWeaponClassAnimationSurfaces()`.
+- A class that is off has no surfaces, so every state takes the base file as
+  before.
+- The dual burst pair frames need a file's extra frames; without them the
+  alternating burst is used.
+- The LAW in the hands falls back to the empty hands.
+- The bullet start falls back to the original, because the base files have no
+  muzzle file.
+- Savegames are not touched: it is only pictures.

@@ -5,6 +5,7 @@
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -109,6 +110,29 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll
 }
 
 
+std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::enabledClasses(
+	std::vector<WeaponClassAnimationModel> const& all, bool const enabled, std::map<ST::string, bool> const& classes)
+{
+	for (auto const& [name, on] : classes)
+	{
+		bool const known = std::any_of(all.begin(), all.end(),
+			[&](WeaponClassAnimationModel const& c) { return c.name == name; });
+		if (!known)
+		{
+			throw DataError(ST::format("game.json: weapon_class_animations names class {}, which weapon-class-animations.json does not have", name));
+		}
+	}
+	std::vector<WeaponClassAnimationModel> out;
+	if (!enabled) return out;
+	for (WeaponClassAnimationModel const& c : all)
+	{
+		auto const it = classes.find(c.name);
+		if (it == classes.end() || it->second) out.push_back(c);
+	}
+	return out;
+}
+
+
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
 
@@ -162,6 +186,28 @@ TEST(WeaponClassAnimationModel, errors)
 		"files": { "anims/a.sti": { "file": "anims/b.sti", "extraFrames": 11 } } }])"), DataError);
 	EXPECT_THROW(load(R"([{ "name": "A", "weaponTypes": [],
 		"files": { "anims/a.sti": { "file": "anims/1234567890123456789012345678901234567890.sti", "extraFrames": 2 } } }])"), DataError);
+}
+
+TEST(WeaponClassAnimationModel, enabledClasses)
+{
+	auto const all = WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(R"([
+		{ "name": "SMG", "weaponTypes": ["SMG"] }, { "name": "LMG", "weaponTypes": ["LMG"] },
+		{ "name": "LAW", "weaponTypes": ["LAW"] }
+	])"));
+	auto const names = [](std::vector<WeaponClassAnimationModel> const& v)
+	{
+		std::vector<ST::string> out;
+		for (auto const& c : v) out.push_back(c.name);
+		return out;
+	};
+	using Names = std::vector<ST::string>;
+	EXPECT_EQ(names(WeaponClassAnimationModel::enabledClasses(all, true, {})), (Names{ "SMG", "LMG", "LAW" }));
+	EXPECT_TRUE(WeaponClassAnimationModel::enabledClasses(all, false, {}).empty());
+	EXPECT_TRUE(WeaponClassAnimationModel::enabledClasses(all, false, { { "SMG", true } }).empty());
+	EXPECT_EQ(names(WeaponClassAnimationModel::enabledClasses(all, true, { { "LMG", false }, { "SMG", true } })),
+		(Names{ "SMG", "LAW" }));
+	EXPECT_THROW(WeaponClassAnimationModel::enabledClasses(all, true, { { "PISTOL", false } }), DataError);
+	EXPECT_THROW(WeaponClassAnimationModel::enabledClasses(all, false, { { "smg", true } }), DataError);
 }
 
 #endif

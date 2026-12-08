@@ -247,6 +247,40 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		bullet_from_muzzle = n == 1;
 	}
 
+	// docs/weapon-class-animations-plan.md, switch: true / false, or
+	// { "enabled": true / false, "classes": { "<class>": true / false, ... } }
+	weapon_class_animations = true;
+	if (gp.has("weapon_class_animations"))
+	{
+		JsonValue const v = gp["weapon_class_animations"];
+		if (v.isBool())
+		{
+			weapon_class_animations = v.toBool();
+		}
+		else if (v.isObject())
+		{
+			JsonObject const o = v.toObject();
+			weapon_class_animations = o.getOptionalBool("enabled", true);
+			if (o.has("classes"))
+			{
+				JsonObject const classes = o["classes"].toObject();
+				for (ST::string const& name : classes.keys())
+				{
+					JsonValue const on = classes[name.c_str()];
+					if (!on.isBool())
+					{
+						throw DataError(ST::format("game.json: weapon_class_animations class {} must be true or false", name));
+					}
+					weapon_class_animations_classes[name] = on.toBool();
+				}
+			}
+		}
+		else
+		{
+			throw DataError("game.json: weapon_class_animations must be true, false or { \"enabled\": ..., \"classes\": { ... } }");
+		}
+	}
+
 	auto ai = gp["ai"].toObject();
 	ai_better_aiming_choice = ai.getOptionalBool("better_aiming_choice");
 	ai_go_prone_more_often = ai.getOptionalBool("go_prone_more_often");

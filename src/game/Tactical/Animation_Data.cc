@@ -581,7 +581,9 @@ void InitAnimationSystem()
 
 	LoadAnimationStateInstructions();
 	InitAnimationSurfacesPerBodytype();
-	InitWeaponClassAnimationSurfaces(GCM->getWeaponClassAnimations(), WeaponClassFileUsable);
+	// game.json weapon_class_animations: the classes switched on
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(GCM->getWeaponClassAnimations(),
+		gamepolicy(weapon_class_animations), gamepolicy(weapon_class_animations_classes)), WeaponClassFileUsable);
 	LoadAnimationProfiles();
 
 	// OK, Load all animation structures.....

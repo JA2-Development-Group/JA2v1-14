@@ -5,6 +5,7 @@
 #include <string_theory/string>
 
 #include <cstdint>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -39,4 +40,10 @@ struct WeaponClassAnimationModel
 	// SHOTGUN, RIFLE, ASRIFLE, SN_RIFLE, LMG, PISTOL, M_PISTOL; LAW: GUN_LAW, every
 	// rocket launcher); 0 (NOT_GUN) if unknown.
 	static uint8_t weaponTypeFromName(ST::string const& name);
+
+	// The classes in use (game.json weapon_class_animations): none if not
+	// enabled, else every class not set to false in classes; a DataError for
+	// a name in classes that is no class of all.
+	static std::vector<WeaponClassAnimationModel> enabledClasses(std::vector<WeaponClassAnimationModel> const& all,
+		bool enabled, std::map<ST::string, bool> const& classes);
 };
