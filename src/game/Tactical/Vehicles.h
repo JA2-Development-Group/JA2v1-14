@@ -15,9 +15,10 @@
 // TEMPORARY FOR TESTING: in a new game the tank's profile is in A9, Omerta, so
 // its placement in that sector's map file (a civilian, profile 232) gets added
 #define TANK_IN_A9_FOR_TESTING 1
-// TEMPORARY FOR TESTING: the same for the Eldorado and the Jeep (civilians, profiles
-// 161 and 231, in that map file)
-#define CARS_IN_A9_FOR_TESTING 0
+// TEMPORARY FOR TESTING: the same for the Eldorado, the Jeep and the Hummer
+// (civilians, profiles 161, 231 and 160, in that map file; the Hummer may be
+// used at once, FACT_OK_USE_HUMMER)
+#define CARS_IN_A9_FOR_TESTING 1
 
 // type of vehicles
 enum{
