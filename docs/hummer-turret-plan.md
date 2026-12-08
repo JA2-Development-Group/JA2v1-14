@@ -225,3 +225,23 @@ Each stage: build + unit tests, game check by the user, then commit.
   (`VehicleTurretDirection`). The turret keeps its world direction while
   the hull turns or drives, as the tank's; it starts facing the hull's way
   (`ResetTankTurret` when the vehicle is added).
+
+### Stage 3, roles (2026-12-08)
+
+- What was already there: a newcomer takes the first empty seat and nobody
+  changes seats; a car's seat 0 drives (`UpdateCarDriverFlags`,
+  `CarCanMove` / `CarCanTravel`, `CancelRouteWithoutDriver`); the team
+  panel's slot is the seat for every vehicle, and its arrows move a merc
+  between seats. So the Driver's rules needed nothing new.
+- New (`Vehicles.cc`): `HummerRole { HUMMER_DRIVER, HUMMER_GUNNER }`,
+  `IsTurretHummer(v)` (the player's Hummer with its turret,
+  `HasVehicleTurret`), `GetHummerGunner(v)` (seat 1, able as the tank's
+  Gunner: awake, conscious, not an EPC or the robot, marksmanship above 0;
+  for stage 4), `HasHummerRole(s)`.
+- Team panel (`Interface_Panels.cc`): `TeamPanelRoles()` gives the role
+  names per slot, the tank's four or the Hummer's two (`pTankCrewStrings`
+  DRIVER and GUNNER, no new strings); the first hand's window of seats 0 and
+  1 shows the role, also for an empty seat, instead of the steering wheel or
+  the Gunner's weapon. Seats 2-5 stay passengers as before.
+- The Gunner still fires his own weapon from his seat until stage 4 (H2 A:
+  then the turret only).

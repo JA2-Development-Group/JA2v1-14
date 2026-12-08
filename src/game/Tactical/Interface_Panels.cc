@@ -4973,18 +4973,31 @@ static void RenderTeamSlotBorder(const SOLDIERTYPE* const s, const INT32 dx, con
 static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLevel);
 
 
-// The current squad is a tank's: its first slots are its crew's roles, whoever
-// sits there or nobody (crew plan, R4)
-static bool TeamPanelShowsTankRoles()
+// The current squad is a tank's or the turret Hummer's: its first slots are
+// its crew's roles, whoever sits there or nobody (crew plan, R4;
+// docs/hummer-turret-plan.md, stage 3). The roles' names per slot, none for
+// another squad.
+static std::vector<ST::string> TeamPanelRoles()
 {
-	if (gfHelicopterPassengersView) return false;
+	if (gfHelicopterPassengersView) return {};
 	INT32 const squad = CurrentSquad();
-	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return false;
+	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return {};
 	FOR_EACH_IN_SQUAD(i, squad)
 	{
-		if (IsPlayerTank(**i)) return true;
+		SOLDIERTYPE const& s = **i;
+		if (IsPlayerTank(s))
+		{
+			std::vector<ST::string> roles;
+			for (size_t r = 0; r != NUM_TANK_ROLES; ++r) roles.push_back(pTankCrewStrings[r]);
+			return roles;
+		}
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 &&
+			s.bVehicleID < static_cast<INT32>(pVehicleList.size()) && IsTurretHummer(pVehicleList[s.bVehicleID]))
+		{
+			return { pTankCrewStrings[TANK_DRIVER], pTankCrewStrings[TANK_GUNNER] };
+		}
 	}
-	return false;
+	return {};
 }
 static void UpdateTEAMPanel(void);
 
@@ -5133,7 +5146,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				BigTeamVehicleShowsWeapon(v) ? GetHelpTextForItem(v.inv[HANDPOS]) : ST::string());
 		}
 
-		bool const tank_roles = TeamPanelShowsTankRoles();
+		std::vector<ST::string> const roles = TeamPanelRoles();
 
 		// LOOP THROUGH ALL MERCS ON TEAM PANEL
 		INT32       dx = TEAM_PANEL_X + vehicles_w;
@@ -5142,7 +5155,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 		{
 			TeamPanelSlot& i = gTeamPanel[n];
 			SOLDIERTYPE const* const s  = i.merc;
-			bool const tank_role = tank_roles && n < NUM_TANK_ROLES;
+			bool const tank_role = n < roles.size();
 			if (big)
 			{
 				// an empty slot keeps the panel's black window
@@ -5244,15 +5257,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				i.second_hand.SetFastHelpText(ST::string());
 			}
 
-			// the tank: the role in the first hand's window, also of an empty seat
+			// the tank and the turret Hummer: the role in the first hand's window,
+			// also of an empty seat
 			if (tank_role)
 			{
-				i.first_hand.SetFastHelpText(pTankCrewStrings[n]);
+				i.first_hand.SetFastHelpText(roles[n]);
 
 				SetFontAttributes(big ? BIG_TM_FONT : TINYFONT1, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
 				SetFontDestBuffer(guiSAVEBUFFER);
 				MPrint(dx + (big ? BIG_TM_INV_X : TM_INV_HAND1STARTX), dy + (big ? BIG_TM_INV_Y : TM_INV_HAND1STARTY),
-					pTankCrewStrings[n],
+					roles[n],
 					HCenterVCenterAlign(big ? BIG_TM_INV_WIDTH : TM_INV_WIDTH, big ? BIG_TM_INV_HEIGHT : TM_INV_HEIGHT));
 				SetFontDestBuffer(FRAME_BUFFER);
 			}
@@ -6108,7 +6122,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const& s, INT16 const x, INT16 y, D
 		static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 		text = &big_text;
 	}
-	if (IsTankCrewMember(s))
+	if (IsTankCrewMember(s) || HasHummerRole(s))
 	{
 		// (the window holds his role, RenderTEAMPanel())
 	}

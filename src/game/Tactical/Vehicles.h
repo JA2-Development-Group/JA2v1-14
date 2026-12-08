@@ -187,6 +187,16 @@ bool TankCanMove(VEHICLETYPE const&); // Commander and Driver
 // PlayerSoldierTooTiredToTravel() answers for one who can't be woken
 bool TankCanTravel(VEHICLETYPE const&);
 bool TankCanFire(VEHICLETYPE const&); // all four
+// The player's Hummer with its roof turret (docs/hummer-turret-plan.md, stage
+// 3): seat 0 the Driver (as in any car), seat 1 the Gunner, the others
+// passengers without a role
+enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
+bool IsTurretHummer(VEHICLETYPE const&);
+// Someone in the Gunner's seat who can do the job (awake, able, not an EPC or
+// the robot, marksmanship above 0), or NULL
+SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
+// In the turret Hummer's Driver's or Gunner's seat
+bool HasHummerRole(SOLDIERTYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives

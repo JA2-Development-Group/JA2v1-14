@@ -1228,6 +1228,35 @@ bool IsTankRoleManned(VEHICLETYPE const& v, TankRole const role)
 }
 
 
+bool IsTurretHummer(VEHICLETYPE const& v)
+{
+	if (v.ubVehicleType != HUMMER || !v.fValid) return false;
+	FOR_EACH_SOLDIER(vs)
+	{
+		if (vs->uiStatusFlags & SOLDIER_VEHICLE && vs->bVehicleID == VEHICLE2ID(v)) return HasVehicleTurret(*vs);
+	}
+	return false;
+}
+
+
+bool HasHummerRole(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!IsTurretHummer(v)) return false;
+	return v.pPassengers[HUMMER_DRIVER] == &s || v.pPassengers[HUMMER_GUNNER] == &s;
+}
+
+
+SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
+{
+	if (!IsTurretHummer(v) || !IsCrewSeatAble(v, HUMMER_GUNNER, false)) return NULL;
+	SOLDIERTYPE* const s = v.pPassengers[HUMMER_GUNNER];
+	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
 bool TankCanMove(VEHICLETYPE const& v)
 {
 	return IsTankRoleManned(v, TANK_COMMANDER) && IsTankRoleManned(v, TANK_DRIVER);
