@@ -1481,6 +1481,148 @@ void DebugStructurePage1()
 }
 
 
+// The z-strips of an image (a frame of e's offsets and width) on the structure s
+// (the strips' widths and Z changes as AddZStripInfoToVObject() makes them).
+void FillZStripInfo(DB_STRUCTURE const& s, ETRLEObject const& e, ZStripInfo& z)
+{
+	INT16 sLeftHalfWidth;
+	INT16 sRightHalfWidth;
+	UINT8 ubNumIncreasing = 0;
+	UINT8 ubNumStable     = 0;
+	UINT8 ubNumDecreasing = 0;
+
+	// time to do our calculations!
+	INT16              sOffsetX = e.sOffsetX;
+	INT16              sOffsetY = e.sOffsetY;
+	UINT16      const  usWidth  = e.usWidth;
+	if (s.fFlags & (STRUCTURE_MOBILE | STRUCTURE_CORPSE))
+	{
+		// adjust for the difference between the animation and structure base tile
+
+		//if (s.fFlags & (STRUCTURE_MOBILE ) )
+		{
+			sOffsetX += WORLD_TILE_X / 2;
+			sOffsetY += WORLD_TILE_Y / 2;
+		}
+		// adjust for the tile offset
+		sOffsetX = sOffsetX - s.bZTileOffsetX * (WORLD_TILE_X / 2) + s.bZTileOffsetY * (WORLD_TILE_X / 2);
+		sOffsetY = sOffsetY - s.bZTileOffsetY * (WORLD_TILE_Y / 2);
+	}
+
+	// figure out how much of the image is on each side of
+	// the bottom corner of the base tile
+	if (sOffsetX <= 0)
+	{
+		// note that the adjustments here by (WORLD_TILE_X / 2) are to account for the X difference
+		// between the blit position and the bottom corner of the base tile
+		sRightHalfWidth = usWidth + sOffsetX - (WORLD_TILE_X / 2);
+
+		if (sRightHalfWidth >= 0)
+		{
+			// Case 1: negative image offset, image straddles bottom corner
+
+			// negative of a negative is positive
+			sLeftHalfWidth = -sOffsetX + (WORLD_TILE_X / 2);
+		}
+		else
+		{
+			// Case 2: negative image offset, image all on left side
+
+			// bump up the LeftHalfWidth to the right edge of the last tile-half,
+			// so we can calculate the size of the leftmost portion accurately
+			// NB subtracting a negative to add the absolute value
+			sLeftHalfWidth = usWidth - (sRightHalfWidth % (WORLD_TILE_X / 2));
+			sRightHalfWidth = 0;
+		}
+	}
+	else if (sOffsetX < (WORLD_TILE_X / 2))
+	{
+		sLeftHalfWidth = (WORLD_TILE_X / 2) - sOffsetX;
+		sRightHalfWidth = usWidth - sLeftHalfWidth;
+		if (sRightHalfWidth <= 0)
+		{
+			// Case 3: positive offset < 20, image all on left side
+			// should never happen because these images are multi-tile!
+			sRightHalfWidth = 0;
+			// fake the left width to one half-tile
+			sLeftHalfWidth = (WORLD_TILE_X / 2);
+		}
+		else
+		{
+			// Case 4: positive offset < 20, image straddles bottom corner
+
+			// all okay?
+		}
+	}
+	else
+	{
+		// Case 5: positive offset, image all on right side
+		// should never happen either
+		sLeftHalfWidth = 0;
+		sRightHalfWidth = usWidth;
+	}
+
+	if (sLeftHalfWidth > 0)
+	{
+		ubNumIncreasing = sLeftHalfWidth / (WORLD_TILE_X / 2);
+	}
+	if (sRightHalfWidth > 0)
+	{
+		ubNumStable = 1;
+		if (sRightHalfWidth > (WORLD_TILE_X / 2))
+		{
+			ubNumDecreasing = sRightHalfWidth / (WORLD_TILE_X / 2);
+		}
+	}
+	if (sLeftHalfWidth > 0)
+	{
+		z.ubFirstZStripWidth = sLeftHalfWidth % (WORLD_TILE_X / 2);
+		if (z.ubFirstZStripWidth == 0)
+		{
+			ubNumIncreasing--;
+			z.ubFirstZStripWidth = (WORLD_TILE_X / 2);
+		}
+	}
+	else // right side only; offset is at least 20 (= WORLD_TILE_X / 2)
+	{
+		if (sOffsetX > WORLD_TILE_X)
+		{
+			z.ubFirstZStripWidth = (WORLD_TILE_X / 2) - (sOffsetX - WORLD_TILE_X) % (WORLD_TILE_X / 2);
+		}
+		else
+		{
+			z.ubFirstZStripWidth = WORLD_TILE_X - sOffsetX;
+		}
+		if (z.ubFirstZStripWidth == 0)
+		{
+			ubNumDecreasing--;
+			z.ubFirstZStripWidth = (WORLD_TILE_X / 2);
+		}
+	}
+
+	// now create the array!
+	z.ubNumberOfZChanges = ubNumIncreasing + ubNumStable + ubNumDecreasing;
+	Assert(z.ubNumberOfZChanges <= std::size(z.pbZChange));
+	auto end = std::fill_n(z.pbZChange, ubNumIncreasing, 1);
+	     end = std::fill_n(end, ubNumStable, 0);
+	     end = std::fill_n(end, ubNumDecreasing, -1);
+	std::fill(end, std::end(z.pbZChange), 0);
+
+	if (ubNumIncreasing > 0)
+	{
+		z.bInitialZChange = -ubNumIncreasing;
+	}
+	else if (ubNumStable > 0)
+	{
+		z.bInitialZChange = 0;
+	}
+	else
+	{
+		z.bInitialZChange = -ubNumDecreasing;
+	}
+}
+
+
 void AddZStripInfoToVObject(HVOBJECT const hVObject, STRUCTURE_FILE_REF const* const pStructureFileRef, BOOLEAN const fFromAnimation, INT16 sSTIStartIndex)
 {
 	if (pStructureFileRef->usNumberOfStructuresStored == 0) return;
@@ -1539,8 +1681,6 @@ void AddZStripInfoToVObject(HVOBJECT const hVObject, STRUCTURE_FILE_REF const* c
 		sSTIStep = 1;
 	}
 
-	INT16   sLeftHalfWidth;
-	INT16   sRightHalfWidth;
 	INT16   sStructIndex    = 0;
 	INT16   sNext           = sSTIStartIndex + sSTIStep;
 	BOOLEAN fFirstTime      = TRUE;
@@ -1581,140 +1721,8 @@ void AddZStripInfoToVObject(HVOBJECT const hVObject, STRUCTURE_FILE_REF const* c
 					auto & pCurr = zinfo[uiDestVoIndex];
 					pCurr = std::make_unique<ZStripInfo>();
 
-					UINT8 ubNumIncreasing = 0;
-					UINT8 ubNumStable     = 0;
-					UINT8 ubNumDecreasing = 0;
-
-					// time to do our calculations!
-					ETRLEObject const& e        = hVObject->SubregionProperties(uiLoop);
-					INT16              sOffsetX = e.sOffsetX;
-					INT16              sOffsetY = e.sOffsetY;
-					UINT16      const  usWidth  = e.usWidth;
-					if (pDBStructure->fFlags & (STRUCTURE_MOBILE | STRUCTURE_CORPSE))
-					{
-						// adjust for the difference between the animation and structure base tile
-
-						//if (pDBStructure->fFlags & (STRUCTURE_MOBILE ) )
-						{
-							sOffsetX += WORLD_TILE_X / 2;
-							sOffsetY += WORLD_TILE_Y / 2;
-						}
-						// adjust for the tile offset
-						sOffsetX = sOffsetX - pDBStructure->bZTileOffsetX * (WORLD_TILE_X / 2) + pDBStructure->bZTileOffsetY * (WORLD_TILE_X / 2);
-						sOffsetY = sOffsetY - pDBStructure->bZTileOffsetY * (WORLD_TILE_Y / 2);
-					}
-
-					// figure out how much of the image is on each side of
-					// the bottom corner of the base tile
-					if (sOffsetX <= 0)
-					{
-						// note that the adjustments here by (WORLD_TILE_X / 2) are to account for the X difference
-						// between the blit position and the bottom corner of the base tile
-						sRightHalfWidth = usWidth + sOffsetX - (WORLD_TILE_X / 2);
-
-						if (sRightHalfWidth >= 0)
-						{
-							// Case 1: negative image offset, image straddles bottom corner
-
-							// negative of a negative is positive
-							sLeftHalfWidth = -sOffsetX + (WORLD_TILE_X / 2);
-						}
-						else
-						{
-							// Case 2: negative image offset, image all on left side
-
-							// bump up the LeftHalfWidth to the right edge of the last tile-half,
-							// so we can calculate the size of the leftmost portion accurately
-							// NB subtracting a negative to add the absolute value
-							sLeftHalfWidth = usWidth - (sRightHalfWidth % (WORLD_TILE_X / 2));
-							sRightHalfWidth = 0;
-						}
-					}
-					else if (sOffsetX < (WORLD_TILE_X / 2))
-					{
-						sLeftHalfWidth = (WORLD_TILE_X / 2) - sOffsetX;
-						sRightHalfWidth = usWidth - sLeftHalfWidth;
-						if (sRightHalfWidth <= 0)
-						{
-							// Case 3: positive offset < 20, image all on left side
-							// should never happen because these images are multi-tile!
-							sRightHalfWidth = 0;
-							// fake the left width to one half-tile
-							sLeftHalfWidth = (WORLD_TILE_X / 2);
-						}
-						else
-						{
-							// Case 4: positive offset < 20, image straddles bottom corner
-
-							// all okay?
-						}
-					}
-					else
-					{
-						// Case 5: positive offset, image all on right side
-						// should never happen either
-						sLeftHalfWidth = 0;
-						sRightHalfWidth = usWidth;
-					}
-
-					if (sLeftHalfWidth > 0)
-					{
-						ubNumIncreasing = sLeftHalfWidth / (WORLD_TILE_X / 2);
-					}
-					if (sRightHalfWidth > 0)
-					{
-						ubNumStable = 1;
-						if (sRightHalfWidth > (WORLD_TILE_X / 2))
-						{
-							ubNumDecreasing = sRightHalfWidth / (WORLD_TILE_X / 2);
-						}
-					}
-					if (sLeftHalfWidth > 0)
-					{
-						pCurr->ubFirstZStripWidth = sLeftHalfWidth % (WORLD_TILE_X / 2);
-						if (pCurr->ubFirstZStripWidth == 0)
-						{
-							ubNumIncreasing--;
-							pCurr->ubFirstZStripWidth = (WORLD_TILE_X / 2);
-						}
-					}
-					else // right side only; offset is at least 20 (= WORLD_TILE_X / 2)
-					{
-						if (sOffsetX > WORLD_TILE_X)
-						{
-							pCurr->ubFirstZStripWidth = (WORLD_TILE_X / 2) - (sOffsetX - WORLD_TILE_X) % (WORLD_TILE_X / 2);
-						}
-						else
-						{
-							pCurr->ubFirstZStripWidth = WORLD_TILE_X - sOffsetX;
-						}
-						if (pCurr->ubFirstZStripWidth == 0)
-						{
-							ubNumDecreasing--;
-							pCurr->ubFirstZStripWidth = (WORLD_TILE_X / 2);
-						}
-					}
-
-					// now create the array!
-					pCurr->ubNumberOfZChanges = ubNumIncreasing + ubNumStable + ubNumDecreasing;
-					Assert(pCurr->ubNumberOfZChanges <= std::size(pCurr->pbZChange));
-					auto end = std::fill_n(pCurr->pbZChange, ubNumIncreasing, 1);
-					     end = std::fill_n(end, ubNumStable, 0);
-					     end = std::fill_n(end, ubNumDecreasing, -1);
-					std::fill(end, std::end(pCurr->pbZChange), 0);
-
-					if (ubNumIncreasing > 0)
-					{
-						pCurr->bInitialZChange = -ubNumIncreasing;
-					}
-					else if (ubNumStable > 0)
-					{
-						pCurr->bInitialZChange = 0;
-					}
-					else
-					{
-						pCurr->bInitialZChange = -ubNumDecreasing;
-					}
+					ETRLEObject const& e = hVObject->SubregionProperties(uiLoop);
+					FillZStripInfo(*pDBStructure, e, *pCurr);
 				}
 			}
 		}

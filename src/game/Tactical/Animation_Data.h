@@ -644,9 +644,18 @@ void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT
 // turret file <name>.sti: the muzzle flash, 32 directions x N frames on the
 // turret's canvas
 ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
-// how long each frame of a flash shows
+// how long each frame of a flash shows, unless the flash PNG gives its own
+// durations (docs/tank-flash-frame-durations-plan.md)
 constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
+// The flash frame shown ms after the shot: of the per_dir frames from first,
+// the one whose time span holds ms, each frame lasting duration(frame); -1
+// when ms is past the last one (the flash is over).
+INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::function<UINT32(UINT32)> const& duration);
+// The z-strips of a turret or flash frame for the hull's structure z_index,
+// made from that frame's own offset and width (flash frames cropped to the
+// flash differ from frame to frame).
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index);
 // The turret's flash and its frames per direction, loaded with the turret; NULL
 // without the file.
 SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& frames_per_dir);

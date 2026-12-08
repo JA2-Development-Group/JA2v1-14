@@ -303,6 +303,7 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
+	SetTankLayerZStrips(vo, frame, z_index); // the strips of this frame's own rectangle
 	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
@@ -1199,9 +1200,13 @@ zlevel_topmost:
 										if (ms >= 0) flash_vo = GetTankTurretFlash(turret_surface, machine_gun, per_dir);
 										if (flash_vo)
 										{
-											UINT32 const step = UINT32(ms) / (machine_gun ? TURRET_FLASH_MG_MS : TURRET_FLASH_CANNON_MS);
-											flash_frame = UINT16(turret_frame * per_dir + step);
-											if (step >= per_dir || flash_frame >= flash_vo->SubregionCount()) flash_vo = NULL;
+											// the PNG's frame durations, else the fixed tempo
+											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS : TURRET_FLASH_CANNON_MS;
+											SGPVObject const* const fv = flash_vo;
+											INT32 const f = TankTurretFlashFrame(UINT32(turret_frame) * per_dir, per_dir, UINT32(ms),
+												[&](UINT32 const i) { return fv->FrameDurationOr(i, fixed_ms); });
+											if (f < 0 || UINT32(f) >= flash_vo->SubregionCount()) flash_vo = NULL;
+											else flash_frame = UINT16(f);
 										}
 									}
 								}

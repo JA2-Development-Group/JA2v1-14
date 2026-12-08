@@ -7,6 +7,8 @@
 #include "Sound_Control.h"
 #include "string_theory/string"
 
+struct ZStripInfo;
+
 #define NOTHING_BLOCKING			0
 #define BLOCKING_REDUCE_RANGE			1
 #define BLOCKING_NEXT_TILE			10
@@ -89,6 +91,7 @@ BOOLEAN FindAndSwapStructure( INT16 sGridNo );
 void DebugStructurePage1( void );
 
 void AddZStripInfoToVObject(HVOBJECT, STRUCTURE_FILE_REF const*, BOOLEAN fFromAnimation, INT16 sSTIStartIndex);
+void FillZStripInfo(DB_STRUCTURE const&, ETRLEObject const&, ZStripInfo&);
 
 // FUNCTIONS FOR DETERMINING STUFF THAT BLOCKS VIEW FOR TILE_bASED LOS
 INT8 GetBlockingStructureInfo( INT16 sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock );

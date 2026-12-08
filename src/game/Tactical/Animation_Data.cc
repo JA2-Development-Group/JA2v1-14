@@ -848,6 +848,31 @@ SGPVObject* GetTankTurretFlash(UINT16 const surface, bool const machine_gun, UIN
 }
 
 
+INT32 TankTurretFlashFrame(UINT32 const first, UINT16 const per_dir, UINT32 const ms,
+	std::function<UINT32(UINT32)> const& duration)
+{
+	UINT32 end = 0;
+	for (UINT32 i = 0; i != per_dir; ++i)
+	{
+		end += duration(first + i);
+		if (ms < end) return INT32(first + i);
+	}
+	return -1;
+}
+
+
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index)
+{
+	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
+	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
+	if (!zi) return;
+	STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
+	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
+	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
+	if (db) FillZStripInfo(*db, vo->SubregionProperties(frame), *zi);
+}
+
+
 bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16& x, INT16& y)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return false;
@@ -1788,6 +1813,32 @@ TEST_F(WeaponClassAnimations, gameData)
 	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, false, { { "DUAL_BURST", false } }), usable);
 	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht.sti");
 	InitWeaponClassAnimationSurfaces({}, usable);
+}
+
+TEST(AnimationData, TankTurretFlashFrame)
+{
+	// docs/tank-flash-frame-durations-plan.md: no durations = the fixed 60 ms steps
+	auto const fixed = [](UINT32) { return 60u; };
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 0, fixed), 40);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 59, fixed), 40);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 60, fixed), 41);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 239, fixed), 43);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 240, fixed), -1);
+	// one duration for all frames (frameDuration): 20 frames of 15 ms
+	auto const even = [](UINT32) { return 15u; };
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 14, even), 20);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 15, even), 21);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 299, even), 39);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 300, even), -1);
+	// per frame (durations): 10, 30, 20 ms
+	auto const own = [](UINT32 const i) { return i == 3 ? 10u : i == 4 ? 30u : 20u; };
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 9, own), 3);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 10, own), 4);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 39, own), 4);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 40, own), 5);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 60, own), -1);
+	// no frames
+	EXPECT_EQ(TankTurretFlashFrame(0, 0, 0, fixed), -1);
 }
 
 TEST(AnimationData, VehicleSurfaceDirections)

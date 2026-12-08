@@ -11,6 +11,11 @@ stages can be tested before the final art exists:
 | `tnk3_tur.offsets.json` | the turret's offset per hull frame, all `[0, 0]` |
 | `tnk3_tur_fla.sti` | the cannon's muzzle flash at the barrel's end, 32 x 4 frames (stage 5) |
 | `tnk3_tur_mgf.sti` | the machine gun's flash at the turret's front right, 32 x 2 frames |
+
+A full colour `tnk3_tur_fla.png` / `tnk3_tur_mgf.png` next to the STI replaces
+it: 32 directions x any number of frames, each frame may be cropped to the
+flash with its own offset, and `frameDuration` / `duration` in its `png.json`
+set the tempo (docs/tank-flash-frame-durations-plan.md).
 | `tnk3_tur.muzzle.json` | the machine gun's muzzle per turret frame, where its bullets start |
 
 ```

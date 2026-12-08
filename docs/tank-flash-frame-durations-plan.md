@@ -72,3 +72,24 @@ PNG's metadata gives, not a fixed 60 ms.
    frames cropped to the flash, offsets from the turret's anchor (a
    conversion to the cropped PNG + `png.json` can be done with the tools);
    the durations in `tnk3_tur_fla.png.json`.
+
+## Stage 1 done (2026-12-08)
+
+- `TankTurretFlashFrame(first, per_dir, ms, duration)` (`Animation_Data.cc`,
+  unit test `AnimationData.TankTurretFlashFrame`): the frame of the turret's
+  direction whose time span holds `ms`, each frame lasting
+  `FrameDurationOr(i, 60 / 40 ms)`; -1 past the last one.
+  `RenderWorld.cc` uses it instead of the fixed `ms / TURRET_FLASH_*_MS`.
+- Z-strips of cropped frames: `AddZStripInfoToVObject()` makes one strip set
+  per hull structure (direction) from the first frame of each block of
+  frames, right only when every frame shares the canvas. The strip
+  calculation is now `FillZStripInfo(DB_STRUCTURE, ETRLEObject, ZStripInfo)`
+  (`Structure.cc`, unchanged), and `RenderTankTurret()` calls
+  `SetTankLayerZStrips(vo, frame, z_index)` before each turret or flash
+  blit: the strips of the hull's structure from that frame's own offset and
+  width (for canvas frames the same result as before).
+- Redraw: the tank is a character on the dynamic layer, redrawn every frame
+  of the screen, so short frame durations need no extra dirty marking.
+- Test flash: `tnk3_tur_fla.png` + `.png.json` made from the STI by
+  `tools/weapon_redraw/out/flash_test/make.py` (untracked): 32 x 20 frames
+  cropped to the flash, alpha fading from 255 to 60, `frameDuration` 15 ms.

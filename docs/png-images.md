@@ -200,6 +200,7 @@ frame durations). Animations supporting durations from PNG:
 | insurance ad (AIM) | `laptop/insurancead_10.png` | 10 frames, 150 ms by default |
 | funeral home ad (AIM) | `laptop/funeralad_9.png` | 9 frames, 250 ms by default |
 | Bobby Ray's ad (AIM) | `laptop/bobbyrayad_21.png` | 21 frames, played as 0–6, 0–6, 7–20; 300 ms by default |
+| tank turret flashes | `anims/vehicles/<turret>_fla.png`, `<turret>_mgf.png` | 32 directions x N frames (docs/tank-flash-frame-durations-plan.md); frames may be cropped to the flash with their own offsets; frames without a duration last 60 ms (cannon) / 40 ms (machine gun) |
 | tile cache animations (explosions, smoke and other effects) | e.g. `tilecache/zgrav_d.png` | the frame duration replaces the animation delay (for explosions `blastSpeed` from `explosion-animations.json`); frames without a duration last as before |
 
 In AIM ads with frame durations every frame is drawn on the page background
