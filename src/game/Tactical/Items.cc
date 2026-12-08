@@ -2450,7 +2450,7 @@ BOOLEAN CanItemFitInPosition(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj, INT8 bPos,
 	UINT8 ubSlotLimit;
 	INT8  bNewPos;
 
-	if (IsTankGunReload(*pSoldier, *pObj, bPos)) return TRUE;
+	if (IsVehicleGunReload(*pSoldier, *pObj, bPos)) return TRUE; // (the tank, the turret Hummer)
 
 	// vehicles carry cargo in their pockets only -- nothing in hands, armour or
 	// head slots

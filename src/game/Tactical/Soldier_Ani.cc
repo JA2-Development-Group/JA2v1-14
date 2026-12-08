@@ -349,8 +349,8 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 					// (TANK_SHOOT's recoil: only the cannon's, not the machine gun's of
 					// the player's tank; none for a tank with a turret layer, its hull
-					// doesn't face the shot)
-					if ( IsPlayerTank( *pSoldier ) && ( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
+					// doesn't face the shot, nor for the turret Hummer)
+					if ( IsPlayerArmedVehicle( *pSoldier ) && ( HasVehicleTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE DOWN - NEED TO MOVE GUY BACKWARDS!
 					MoveMercFacingDirection( pSoldier , FALSE, (FLOAT).2 );
@@ -359,7 +359,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 413:
 
 					// (TANK_SHOOT's recoil, as above)
-					if ( IsPlayerTank( *pSoldier ) && ( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
+					if ( IsPlayerArmedVehicle( *pSoldier ) && ( HasVehicleTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE UP - NEED TO MOVE GUY FORWARDS!
 					MoveMercFacingDirection( pSoldier , TRUE, (FLOAT).2 );
@@ -375,7 +375,8 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					pSoldier->usBurstFireAniCodeAnchor = pSoldier->usAniCode;
 
 					// the turret's muzzle flash (docs/tank-hull-and-turret-layers-plan.md)
-					if ( HasTankTurret( *pSoldier ) ) StartTankTurretFlash( *pSoldier );
+					// (and the turret Hummer's, docs/hummer-turret-plan.md)
+					if ( HasVehicleTurret( *pSoldier ) ) StartTankTurretFlash( *pSoldier );
 
 					// MAKE AN EVENT, BUT ONLY DO STUFF IF WE OWN THE GUY!
 					EV_S_FIREWEAPON SFireWeapon;
@@ -810,7 +811,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						UINT16 state;
 						// -- as the player's tank: it has no aiming animation, so its burst
 						// would run on to the end of TANK_BURST's 6 shots
-						if ( AM_A_ROBOT( pSoldier ) || IsPlayerTank( *pSoldier ) )
+						if ( AM_A_ROBOT( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) )
 						{
 							state = STANDING;
 						}

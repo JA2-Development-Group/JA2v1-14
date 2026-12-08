@@ -1068,10 +1068,10 @@ void GetAPChargeForShootOrStabWRTGunRaises(SOLDIERTYPE const* const s, GridNo gr
 	*charge_turning = adding_turning_cost;
 
 	// Do we need to ready weapon?
-	// (the player's tank: its weapons are mounted, always ready)
+	// (the player's tank and turret Hummer: their weapons are mounted, always ready)
 	*charge_raise = GCM->getItem(s->inv[HANDPOS].usItem)->getItemClass() != IC_THROWING_KNIFE &&
 			!(gAnimControl[s->usAnimState].uiFlags & (ANIM_FIREREADY | ANIM_FIRE)) &&
-			!IsPlayerTank(*s);
+			!IsPlayerArmedVehicle(*s);
 }
 
 
@@ -1093,7 +1093,7 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 {
 	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UINT16(UNDER_GLAUNCHER) : s.inv[HANDPOS].usItem;
 	return target != s.sLastTarget &&
-		!TANK(&s) &&
+		!TANK(&s) && !IsPlayerArmedVehicle(s) &&
 		!IsRocketLauncher(item) &&
 		!IsGrenadeLauncher(item) &&
 		!IsUnderbarrelLauncher(item) &&

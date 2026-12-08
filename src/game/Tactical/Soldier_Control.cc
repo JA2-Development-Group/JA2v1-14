@@ -2244,8 +2244,8 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 					fDoFireRightAway = TRUE;
 				}
 
-				// a tank with a turret layer fires once its turret faces the target
-				if (HasTankTurret(*pSoldier)) fDoFireRightAway = FALSE;
+				// a vehicle with a turret layer fires once its turret faces the target
+				if (HasVehicleTurret(*pSoldier)) fDoFireRightAway = FALSE;
 
 				if ( fDoFireRightAway )
 				{
@@ -2335,14 +2335,15 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	}
 
 	// Check for tank cannon -- also one shot of the player's tank's machine gun:
-	// TANK_BURST repeats until the burst is over (enemy tanks always burst)
+	// TANK_BURST repeats until the burst is over (enemy tanks always burst); the
+	// same for the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4)
 	if ( IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ||
-		( IsPlayerTank( *pSoldier ) && !pSoldier->bDoBurst ) )
+		( IsPlayerArmedVehicle( *pSoldier ) && !pSoldier->bDoBurst ) )
 	{
 		return( TANK_SHOOT );
 	}
 
-	if ( TANK( pSoldier ) )
+	if ( TANK( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) )
 	{
 		return( TANK_BURST );
 	}
@@ -4428,7 +4429,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||
-				TANK( pSoldier ))
+				TANK( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ))
 			{
 				EVENT_InitNewSoldierAnim( pSoldier, SelectFireAnimation( pSoldier, gAnimControl[ pSoldier->usAnimState ].ubEndHeight ), 0, FALSE );
 				pSoldier->fTurningToShoot = FALSE;

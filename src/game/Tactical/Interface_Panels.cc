@@ -1602,15 +1602,16 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 	if (giSMStealthButton) DisableButton(giSMStealthButton);
 
 	// ... except the weapon mode of the player's tank (the B key follows it)
-	// and its Look button, which turns the turret (the L key follows it)
-	if (IsPlayerTank(v))
+	// and its Look button, which turns the turret (the L key follows it); the
+	// same for the turret Hummer (docs/hummer-turret-plan.md)
+	if (IsPlayerArmedVehicle(v))
 	{
 		UpdateSMBurstButton(v);
 		if (iSMPanelButtons[LOOK_BUTTON])
 		{
 			EnableButton(iSMPanelButtons[LOOK_BUTTON],
 				&v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM &&
-				!gfSMDisableForItems && PlayerTankCanFire(v) && !IsVehicleMoving(v));
+				!gfSMDisableForItems && PlayerVehicleCanFire(v) && !IsVehicleMoving(v));
 			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
 		}
 	}
@@ -3362,9 +3363,10 @@ static void SMInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 
 	if (fInMapMode) return; // XXX necessary?
 
-	// the tank's weapons stay where they are, its gun only takes magazines
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerTank(*gpSMCurrentMerc) &&
-		(!gpItemPointer || _KeyDown(CTRL) || !IsTankGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
+	// the tank's weapons stay where they are, its gun only takes magazines (the
+	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*gpSMCurrentMerc) &&
+		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	//if we are in the shop keeper interface
 	if (guiCurrentScreen == SHOPKEEPER_SCREEN)
@@ -4251,10 +4253,11 @@ static MOUSE_REGION gBigTeamPanelVehicleWeapon[BIG_TEAMPANEL_MAX_VEHICLES];
 static bool         gfBigTeamPanelVehicleRegions = false;
 
 
-// This window shows the weapon: the player's tank with someone aboard
+// This window shows the weapon: the player's tank or turret Hummer with
+// someone aboard
 static bool BigTeamVehicleShowsWeapon(SOLDIERTYPE const& v)
 {
-	return !g_ui.isLowTeamPanel() && IsPlayerTank(v) && GetNumberInVehicle(GetVehicle(v.bVehicleID)) != 0;
+	return !g_ui.isLowTeamPanel() && IsPlayerArmedVehicle(v) && GetNumberInVehicle(GetVehicle(v.bVehicleID)) != 0;
 }
 
 
@@ -4753,7 +4756,7 @@ static void BigTeamVehicleWeaponCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
 	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v)) return;
-	SwapTankWeapons(*v);
+	if (IsPlayerTank(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
 }
 
 
@@ -4952,7 +4955,7 @@ static bool IsShownSelected(SOLDIERTYPE const* const s)
 	if (s == sel) return true;
 	if (gfHelicopterPassengersView && s == gpHelicopterOrderMerc) return true;
 	return sel && sel->uiStatusFlags & SOLDIER_VEHICLE &&
-		(s->uiStatusFlags & SOLDIER_DRIVER || SelectsTankAsGunner(*s)) &&
+		(s->uiStatusFlags & SOLDIER_DRIVER || SelectsVehicleAsGunner(*s)) &&
 		s->iVehicleId == sel->bVehicleID;
 }
 
@@ -6166,9 +6169,9 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerTank(*s))
+	if (IsPlayerArmedVehicle(*s))
 	{
-		SwapTankWeapons(*s);
+		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s)) // (crew plan, R7: the window holds his role)
 	{
@@ -6205,9 +6208,9 @@ static void TMClickSecondHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerTank(*s))
+	if (IsPlayerArmedVehicle(*s))
 	{
-		SwapTankWeapons(*s);
+		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!(s->uiStatusFlags & (SOLDIER_PASSENGER | SOLDIER_DRIVER)) && !AM_A_ROBOT(s))
 	{

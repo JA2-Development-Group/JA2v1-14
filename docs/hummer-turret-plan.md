@@ -1,6 +1,6 @@
 # Hummer with a roof turret: layers, machine gun, Driver and Gunner
 
-Status: plan written 2026-12-08 (user on Remote Control, no code changes yet).
+Status: plan written 2026-12-08; stages 1-3 done, stage 4 done (game check pending).
 Scope chosen by the user: **A**, the full plan. Requirements from the user:
 - a turret with a machine gun on the roof, turning in 32 directions;
 - the tank's layer system;
@@ -245,3 +245,48 @@ Each stage: build + unit tests, game check by the user, then commit.
   the Gunner's weapon. Seats 2-5 stay passengers as before.
 - The Gunner still fires his own weapon from his seat until stage 4 (H2 A:
   then the turret only).
+
+### Stage 4, armament and firing (2026-12-08)
+
+- New helpers (`Vehicles.cc`): `IsPlayerTurretHummer(s)`,
+  `EquipPlayerHummer(s)` (a `MINIMI` in `HANDPOS`, undroppable; with
+  `CARS_IN_A9_FOR_TESTING` magazines in `BIGPOCK8POS`), called from
+  `TacticalCreateSoldier` as `EquipPlayerTank` and again on boarding
+  (`AddSoldierToVehicle`: `ChangeSoldierTeam` copies the old soldier's
+  inventory over the new one); `IsPlayerArmedVehicle(s)`
+  (the tank or the turret Hummer), `GetVehicleGunner(s)` (the tank's Gunner
+  or the Hummer's, `GetHummerGunner`), `PlayerVehicleCanFire(s)` (the tank's
+  whole crew, the Hummer's Gunner), `SelectsVehicleAsGunner(s)`,
+  `IsVehicleGunReload(s, ammo, slot)` (the Hummer: `HANDPOS`, the gun's
+  calibre). `ShooterFor` gives the Hummer's Gunner (experience, credit).
+- H2 A: the Hummer's Gunner is not a selectable passenger
+  (`IsSelectablePassenger`); clicking him (panel, number keys) selects the
+  Hummer, his slot is outlined with the Hummer's; his own weapon is not used.
+- Firing, through `IsPlayerArmedVehicle` / `HasVehicleTurret`:
+  `TANK_SHOOT` / `TANK_BURST` surfaces of `HUMVEE` (`HUMVEE_BASIC`) and the
+  standing rule (`Animation_Control.cc`); `SelectFireAnimation`, firing
+  after the turret turned, the fire-ready test (`Soldier_Control.cc`); no
+  recoil codes 412/413, the flash at code 430, standing after a burst
+  (`Soldier_Ani.cc`); bullets from the turret's muzzle point
+  (`Bullets.cc`, `VehicleTurretSurface`, `VehicleTurretDirection`); no jams,
+  no wear (`Weapons.cc`); the Gunner's skills aim
+  (`CalcChanceToHitGun`); no raise cost, no new-target cost (`Points.cc`).
+- Without a Gunner: the red X (`UI_Cursors.cc`), the click says "%s has
+  nobody aboard able to aim." (`HandleUIReloading`, `HandleItem`); not
+  while driving (`IsVehicleMoving`, as the tank).
+- Panels: the burst and Look buttons (`Interface_Panels.cc`); the gun shown
+  in the big team panel's vehicle window; the gun slot takes only a
+  magazine of its calibre (`IsVehicleGunReload`), the gun cannot be picked
+  up; no hand swap; in the strategic screen the gun slot is guarded the same
+  way and the hand isn't drawn in the character info. The wreck keeps the
+  gun (`Rotting_Corpses.cc`).
+- Armament slot (`UILayout.cc`): `HANDPOS` at (453, 99) tactical and
+  (219, 101) strategic in the Hummer's panels, set after the other cars
+  copy the Hummer's layout (they have no gun).
+- Reload: the reload cursor finds magazines in the cargo (`FindAmmoToReload`
+  searches the whole inventory, as for the tank). Dropping a magazine on
+  the gun slot reloads too: `CanItemFitInPosition` (`Items.cc`)
+  asks `IsVehicleGunReload` (was `IsTankGunReload`, the tank only).
+- Tool: `turret_flashes.py --mg-at-end` puts the machine gun's flash and
+  muzzle point 2 px past the barrel's end and writes no cannon flash; the
+  Hummer's `hummer2_tur_mgf.sti` and `hummer2_tur.muzzle.json` remade so.

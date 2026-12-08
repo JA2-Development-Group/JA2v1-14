@@ -2373,6 +2373,10 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HUMVEE][STANDING] = HUMVEE_BASIC;
 	gubAnimSurfaceIndex[HUMVEE][WALKING] = HUMVEE_BASIC;
 	gubAnimSurfaceIndex[HUMVEE][VEHICLE_DIE] = HUMVEE_DIE;
+	// the player's turret Hummer fires its roof gun (docs/hummer-turret-plan.md,
+	// stage 4): the animations only time the shots, the Hummer stays as it stands
+	gubAnimSurfaceIndex[HUMVEE][TANK_SHOOT] = HUMVEE_BASIC;
+	gubAnimSurfaceIndex[HUMVEE][TANK_BURST] = HUMVEE_BASIC;
 	gubAnimSurfaceCorpseID[HUMVEE][STANDING] = HUMMER_DEAD;
 
 	// TANK
@@ -2843,9 +2847,10 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	// The shot frames show the cannon firing: for the machine gun of the player's
 	// tank the tank stays as it stands, the animation only times the shots; a tank
 	// with a turret layer stays for the cannon too, its turret fires with a flash
-	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5)
-	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerTank( *pSoldier ) &&
-		( HasTankTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) )
+	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5); the same for
+	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4)
+	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerArmedVehicle( *pSoldier ) &&
+		( HasVehicleTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) )
 	{
 		return( gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] );
 	}

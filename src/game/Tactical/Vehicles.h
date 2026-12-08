@@ -213,8 +213,22 @@ void EquipPlayerTank(SOLDIERTYPE&);
 SOLDIERTYPE* GetTankGunner(SOLDIERTYPE const& tank);
 // The whole crew is able: the cannon and the machine gun need all four
 bool PlayerTankCanFire(SOLDIERTYPE const& tank);
-// Who gets the credit for a shot: the gunner for the player's tank (or the tank
-// if nobody is able), everyone else himself
+// docs/hummer-turret-plan.md, stage 4: the player's Hummer with its roof
+// turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
+bool IsPlayerTurretHummer(SOLDIERTYPE const&);
+void EquipPlayerHummer(SOLDIERTYPE&);
+// The player's armed vehicles: the tank, the turret Hummer
+bool IsPlayerArmedVehicle(SOLDIERTYPE const&);
+// Their Gunner (the tank's or the Hummer's seat), NULL if he isn't able
+SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs);
+// The tank with its whole crew, the Hummer with its Gunner
+bool PlayerVehicleCanFire(SOLDIERTYPE const& vs);
+// A click on him selects the vehicle: the tank's or the Hummer's Gunner
+bool SelectsVehicleAsGunner(SOLDIERTYPE const&);
+// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS)
+bool IsVehicleGunReload(SOLDIERTYPE const&, OBJECTTYPE const& ammo, INT8 slot);
+// Who gets the credit for a shot: the gunner for the player's armed vehicles
+// (or the vehicle if nobody is able), everyone else himself
 SOLDIERTYPE* ShooterFor(SOLDIERTYPE*);
 // Whether a soldier sees the target now; a vehicle has no sight of its own, so
 // for it, whether anyone aboard does

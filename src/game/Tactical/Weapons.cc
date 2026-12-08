@@ -613,8 +613,9 @@ static void AdjustImpactByHitLocation(INT32 iImpact, UINT8 ubHitLocation, INT32*
 
 FireWeaponResult CheckForGunJam(SOLDIERTYPE * const pSoldier)
 {
-	// should jams apply to enemies? (nor to the player's tank: nobody can reach its gun)
-	if (pSoldier->uiStatusFlags & SOLDIER_PC && !IsPlayerTank(*pSoldier))
+	// should jams apply to enemies? (nor to the player's tank or turret Hummer:
+	// nobody can reach its gun)
+	if (pSoldier->uiStatusFlags & SOLDIER_PC && !IsPlayerArmedVehicle(*pSoldier))
 	{
 		if ( GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_GUN && !EXPLOSIVE_GUN( pSoldier->usAttackingWeapon ) )
 		{
@@ -1286,7 +1287,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	// CJC: since jamming is no longer affected by reliability, increase chance of status going down for really unreliabile guns
 	uiDepreciateTest = BASIC_DEPRECIATE_CHANCE + 3 * GCM->getItem(usItemNum)->getReliability();
 
-	if ( !IsPlayerTank( *pSoldier ) && !PreRandom( uiDepreciateTest ) && ( pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[0] > 1) )
+	if ( !IsPlayerArmedVehicle( *pSoldier ) && !PreRandom( uiDepreciateTest ) && ( pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[0] > 1) )
 	{
 		pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[ 0 ]--;
 	}
@@ -2378,8 +2379,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	UINT8 ubAdjAimPos;
 
 	// the player's tank aims with the best marksman aboard: his skills and
-	// condition count, not the tank's (a damaged tank fires as usual)
-	SOLDIERTYPE const* const aimer = IsPlayerTank(*pSoldier) ? GetTankGunner(*pSoldier) : pSoldier;
+	// condition count, not the tank's (a damaged tank fires as usual); the turret
+	// Hummer with its Gunner (docs/hummer-turret-plan.md, H2)
+	SOLDIERTYPE const* const aimer = IsPlayerArmedVehicle(*pSoldier) ? GetVehicleGunner(*pSoldier) : pSoldier;
 
 	if ( !aimer || aimer->bMarksmanship == 0 )
 	{

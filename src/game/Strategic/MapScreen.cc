@@ -1213,7 +1213,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 	for (EquipSlot const& slot : slots)
 	{
-		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && IsPlayerTank(s)) continue; // its weapons are not shown
+		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && IsPlayerArmedVehicle(s)) continue; // its weapons are not shown
 		INVRenderItem(guiSAVEBUFFER, &s, s.inv[slot.pocket], slot.x, slot.y, slot.w, CHARINFO_EQUIP_HEIGHT, DIRTYLEVEL2, 0, SGP_TRANSPARENT, TRUE, &big_text);
 	}
 
@@ -1221,7 +1221,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	// cover the second hand's slot (its whole 124x52 frame) like the merc
 	// inventory does -- charinfo_second_hand_hide_1366x768.png is optional.
 	static cache_key_t const second_hand_hide = INTERFACEDIR "/charinfo_second_hand_hide_1366x768.png";
-	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerTank(s) && IsInterfaceAssetUsable(second_hand_hide))
+	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerArmedVehicle(s) && IsInterfaceAssetUsable(second_hand_hide))
 	{
 		INT16 const x = CHARINFO_SECOND_HAND_HIDE_X;
 		INT16 const y = CHARINFO_SECOND_HAND_HIDE_Y;
@@ -1281,7 +1281,7 @@ static void RenderHandPosItem()
 		return;
 	}
 
-	if (IsPlayerTank(*s)) return; // its cannon is not shown
+	if (IsPlayerArmedVehicle(*s)) return; // its cannon (the Hummer's roof gun) is not shown
 	INVRenderItem(guiSAVEBUFFER, s, s->inv[HANDPOS], SOLDIER_HAND_X, SOLDIER_HAND_Y, 58, 23, DIRTYLEVEL2, 0, SGP_TRANSPARENT);
 }
 
@@ -4740,9 +4740,10 @@ static void MAPInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 	SOLDIERTYPE* const pSoldier = GetSelectedInfoChar();
 	Assert(MapCharacterHasAccessibleInventory(*pSoldier));
 
-	// the tank's weapons stay where they are, its gun only takes magazines
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerTank(*pSoldier) &&
-		(!gpItemPointer || _KeyDown(CTRL) || !IsTankGunReload(*pSoldier, *gpItemPointer, (INT8)uiHandPos))) return;
+	// the tank's weapons stay where they are, its gun only takes magazines (the
+	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*pSoldier) &&
+		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*pSoldier, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	// If we do not have an item in hand, start moving it
 	if ( gpItemPointer == NULL )

@@ -470,6 +470,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				(INT8) AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
 			SetVehicleValuesIntoSoldierType(s);
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
+			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)
+			if (IsPlayerTurretHummer(*s) && !gfEditMode) EquipPlayerHummer(*s);
 			break;
 		}
 

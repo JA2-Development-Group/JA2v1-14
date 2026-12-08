@@ -194,16 +194,16 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	soldier.removePendingAction();
 
 	// the player's tank fires with a gunner aboard, standing (tank cannon plan,
-	// G1, G8)
-	if (IsPlayerTank(*s))
+	// G1, G8); the turret Hummer too (docs/hummer-turret-plan.md)
+	if (IsPlayerArmedVehicle(*s))
 	{
-		if (!GetTankGunner(*s))
+		if (!GetVehicleGunner(*s))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], s->name));
 			return ITEM_HANDLE_REFUSAL;
 		}
 		// the cursor's X and the click's message already say so
-		if (!PlayerTankCanFire(*s)) return ITEM_HANDLE_REFUSAL;
+		if (!PlayerVehicleCanFire(*s)) return ITEM_HANDLE_REFUSAL;
 		if (IsVehicleMoving(*s))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], s->name));

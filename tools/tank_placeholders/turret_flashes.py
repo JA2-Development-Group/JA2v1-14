@@ -13,7 +13,11 @@ turret, on its canvas and with its palette:
   from the turret's middle to the barrel's end, MG_SIDE pixels to its right;
 - <name>.muzzle.json: that machine gun point per frame, from the anchor.
 
-Usage: turret_flashes.py TURRET.STI OUT_DIR [--preview PNG]
+With --mg-at-end the turret is a machine gun's alone (the Hummer's roof gun,
+docs/hummer-turret-plan.md): its flash and muzzle point sit MG_END_PAST
+pixels past the barrel's end, and no cannon flash is written.
+
+Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--preview PNG]
 """
 
 import argparse
@@ -37,6 +41,7 @@ SHADOW = 254
 FLASH_PAST = 4       # pixels past the barrel's end
 MG_ALONG = 0.45
 MG_SIDE = 5
+MG_END_PAST = 2      # --mg-at-end: pixels past the barrel's end
 MARGIN = 12          # the flashes' canvas is the turret's, this much wider each side
 
 
@@ -60,6 +65,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('turret', help='the turret STI (32 frames on one canvas)')
     p.add_argument('out_dir')
+    p.add_argument('--mg-at-end', action='store_true',
+                   help='the machine gun is the barrel: its flash at the barrel end, no cannon flash')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
 
@@ -78,6 +85,9 @@ def main():
         dx, dy = screen_dir(i)
         end = max(body, key=lambda q: q[0] * dx + q[1] * dy)
         ends.append((end[0] + dx * FLASH_PAST, end[1] + dy * FLASH_PAST))
+        if a.mg_at_end:
+            mgs.append((end[0] + dx * MG_END_PAST, end[1] + dy * MG_END_PAST))
+            continue
         # right of the barrel on the screen: (-dy, dx)
         mgs.append((mid[0] + MG_ALONG * (end[0] - mid[0]) - dy * MG_SIDE,
                     mid[1] + MG_ALONG * (end[1] - mid[1]) + dx * MG_SIDE))
@@ -96,7 +106,10 @@ def main():
     name = os.path.splitext(os.path.basename(a.turret))[0]
     os.makedirs(a.out_dir, exist_ok=True)
     out = {}
-    for suffix, where, radii in (('_fla', ends, CANNON_FLASH), ('_mgf', mgs, MG_FLASH)):
+    kinds = [('_fla', ends, CANNON_FLASH), ('_mgf', mgs, MG_FLASH)]
+    if a.mg_at_end:
+        kinds = kinds[1:]
+    for suffix, where, radii in kinds:
         sti = STIFile.load(a.turret)
         while len(sti.frames) < FRAMES * len(radii):
             sti.frames.append(copy.deepcopy(sti.frames[0]))
@@ -121,7 +134,8 @@ def main():
         for i in range(FRAMES):
             img = Image.new('RGBA', (fw, fh), (0, 0, 0, 0))
             img.alpha_composite(tur.frame_rgba(i), (MARGIN, MARGIN))
-            img.alpha_composite(out['_fla'].frame_rgba(i * len(CANNON_FLASH) + 1))
+            if '_fla' in out:
+                img.alpha_composite(out['_fla'].frame_rgba(i * len(CANNON_FLASH) + 1))
             img.alpha_composite(out['_mgf'].frame_rgba(i * len(MG_FLASH)))
             sheet.alpha_composite(img, ((i % 8) * fw, (i // 8) * fh))
         sheet.save(a.preview)

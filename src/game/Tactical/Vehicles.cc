@@ -1,4 +1,6 @@
 #include "ItemModel.h"
+#include "MagazineModel.h"
+#include "WeaponModels.h"
 #include "Items.h"
 #include "LoadSaveVehicleType.h"
 #include "Map_Screen_Interface_Map.h"
@@ -174,6 +176,11 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 			// add it to mapscreen list
 			fReBuildCharacterList = TRUE;
 		}
+
+		// the turret Hummer's roof gun: given again on boarding, the change of
+		// sides above copies the old soldier's inventory over the new one
+		// (docs/hummer-turret-plan.md, H4)
+		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
 
 		// with a crew, the player's tank can fire and be fought (G5)
 		if (IsPlayerTank(*vs) && vs->bNeutral)
@@ -1352,10 +1359,66 @@ bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target)
 }
 
 
+bool IsPlayerTurretHummer(SOLDIERTYPE const& s)
+{
+	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && s.uiStatusFlags & SOLDIER_VEHICLE &&
+		HasVehicleTurret(s);
+}
+
+
+void EquipPlayerHummer(SOLDIERTYPE& s)
+{
+	if (s.inv[HANDPOS].usItem != MINIMI)
+	{
+		CreateItem(MINIMI, 100, &s.inv[HANDPOS]);
+	}
+	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+#if CARS_IN_A9_FOR_TESTING
+	if (s.inv[BIGPOCK8POS].usItem == NOTHING)
+	{
+		UINT16 const magazine = s.inv[HANDPOS].usGunAmmoItem;
+		CreateItems(magazine, 100, SoldierSlotLimit(s, magazine, BIGPOCK8POS), &s.inv[BIGPOCK8POS]);
+	}
+#endif
+}
+
+
+bool IsPlayerArmedVehicle(SOLDIERTYPE const& s)
+{
+	return IsPlayerTank(s) || IsPlayerTurretHummer(s);
+}
+
+
+SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
+{
+	if (IsPlayerTank(vs)) return GetTankGunner(vs);
+	if (!IsPlayerTurretHummer(vs)) return NULL;
+	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
+	return GetHummerGunner(pVehicleList[vs.bVehicleID]);
+}
+
+
+bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
+{
+	if (IsPlayerTank(vs)) return PlayerTankCanFire(vs);
+	return GetVehicleGunner(vs) != NULL;
+}
+
+
+bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
+{
+	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
+	if (!IsPlayerTurretHummer(s) || slot != HANDPOS) return false;
+	UINT16 const gun = s.inv[slot].usItem;
+	return GCM->getItem(gun)->getItemClass() == IC_GUN && GCM->getItem(ammo.usItem)->getItemClass() == IC_AMMO &&
+		GCM->getWeapon(gun)->matches(GCM->getItem(ammo.usItem)->asAmmo()->calibre);
+}
+
+
 SOLDIERTYPE* ShooterFor(SOLDIERTYPE* const s)
 {
-	if (!s || !IsPlayerTank(*s)) return s;
-	SOLDIERTYPE* const gunner = GetTankGunner(*s);
+	if (!s || !IsPlayerArmedVehicle(*s)) return s;
+	SOLDIERTYPE* const gunner = GetVehicleGunner(*s);
 	return gunner ? gunner : s;
 }
 
@@ -1656,6 +1719,8 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 	// the tank's Gunner selects the tank, as its Driver does: the tank's weapons
 	// are his
 	if (IsTankVehicle(v) && GetTankCrewMember(v, TANK_GUNNER) == &s) return false;
+	// the turret Hummer's Gunner too: he fires the turret only (H2 A)
+	if (IsTurretHummer(v) && v.pPassengers[HUMMER_GUNNER] == &s) return false;
 	return v.ubVehicleType != HELICOPTER;
 }
 
@@ -1663,6 +1728,14 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 bool SelectsTankAsGunner(SOLDIERTYPE const& s)
 {
 	return IsTankCrewMember(s) && GetTankCrewMember(pVehicleList[s.iVehicleId], TANK_GUNNER) == &s;
+}
+
+
+bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
+{
+	if (SelectsTankAsGunner(s)) return true;
+	if (!HasHummerRole(s)) return false;
+	return pVehicleList[s.iVehicleId].pPassengers[HUMMER_GUNNER] == &s;
 }
 
 

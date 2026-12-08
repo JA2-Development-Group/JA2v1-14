@@ -3271,6 +3271,12 @@ BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[6]);
 		return TRUE;
 	}
+	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md)
+	if (IsPlayerTurretHummer(*pSoldier) && !PlayerVehicleCanFire(*pSoldier))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], pSoldier->name));
+		return TRUE;
+	}
 
 	INT8 bAPs = 0;
 
@@ -3331,8 +3337,9 @@ static void HandleSelectMercSlot(UINT8 const ubPanelSlot, bool const force_selec
 	{
 		NoteTeamPanelOrderChoice(*s);
 
-		// the tank's Driver and Gunner select the tank, as a click on them does
-		if (IsTankCrewMember(*s) && !IsSelectablePassenger(*s))
+		// the tank's Driver and Gunner select the tank, as a click on them does;
+		// the turret Hummer's Gunner selects the Hummer
+		if ((IsTankCrewMember(*s) && !IsSelectablePassenger(*s)) || SelectsVehicleAsGunner(*s))
 		{
 			s = &GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 		}
