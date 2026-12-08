@@ -24,6 +24,11 @@ struct WeaponClassAnimationModel
 	// has after the base file's ones, 0 for none (docs/dual-burst-simultaneous-plan.md, D2:
 	// the pair frames of a dual burst)
 	std::vector<uint8_t> extraFrames;
+	// a fallback class (docs/dual-burst-simultaneous-plan.md, original look):
+	// its file is used for a weapon type only where no normal class of the type
+	// in use replaces the same base file; a weapon type may be in one normal
+	// and one fallback class; "enabled": false in game.json leaves it on
+	bool fallback = false;
 
 	// The longest path of an animation file (AnimationSurfaceType::Filename).
 	static constexpr size_t MAX_FILE_NAME = 49;
@@ -41,9 +46,10 @@ struct WeaponClassAnimationModel
 	// rocket launcher); 0 (NOT_GUN) if unknown.
 	static uint8_t weaponTypeFromName(ST::string const& name);
 
-	// The classes in use (game.json weapon_class_animations): none if not
-	// enabled, else every class not set to false in classes; a DataError for
-	// a name in classes that is no class of all.
+	// The classes in use (game.json weapon_class_animations), the normal
+	// classes first, then the fallback ones: a class set to false in classes
+	// is off; if not enabled, every normal class is off too (fallback classes
+	// stay); a DataError for a name in classes that is no class of all.
 	static std::vector<WeaponClassAnimationModel> enabledClasses(std::vector<WeaponClassAnimationModel> const& all,
 		bool enabled, std::map<ST::string, bool> const& classes);
 };

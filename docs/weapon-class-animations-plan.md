@@ -311,3 +311,11 @@ How it works:
 - The bullet start falls back to the original, because the base files have no
   muzzle file.
 - Savegames are not touched: it is only pictures.
+
+Fallback classes (2026-12-08, docs/dual-burst-simultaneous-plan.md D9, D10): a
+class with `"fallback": true` (today `DUAL_BURST`, the dual burst files of two
+SMGs or machine pistols in the original look) is used for a weapon type only
+where no enabled normal class gives the same base file, and stays on with
+`"enabled": false`; `"DUAL_BURST": false` in `classes` turns it off. The
+separate switch `"dual_burst_simultaneous": false` brings back the burst in
+turn.

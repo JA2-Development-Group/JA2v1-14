@@ -281,6 +281,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
+
 	auto ai = gp["ai"].toObject();
 	ai_better_aiming_choice = ai.getOptionalBool("better_aiming_choice");
 	ai_go_prone_more_often = ai.getOptionalBool("go_prone_more_often");

@@ -8,7 +8,8 @@ description: |
   (today's rifle files). A class file that is missing, cannot be loaded or has another number
   of frames than its base file is logged and not used.
 
-  **Limitations**: a weapon type in one class only; file paths up to 49 characters.
+  **Limitations**: a weapon type in one normal and one fallback class only; file paths up to
+  49 characters.
 items:
   title: Weapon class
   type: object
@@ -18,6 +19,14 @@ items:
       description: The name of the class (for the logs and the data).
       type: string
       minLength: 1
+    fallback:
+      title: Fallback
+      description: |
+        `true`: the class's file is used for a weapon type only where no normal class of that
+        type gives the same base file, and stays on with `weapon_class_animations.enabled`
+        false in game.json (`DUAL_BURST`: the dual burst files of two SMGs or machine pistols in
+        the original look).
+      type: boolean
     weaponTypes:
       title: Weapon types
       description: |

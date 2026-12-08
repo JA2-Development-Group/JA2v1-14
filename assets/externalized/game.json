@@ -243,6 +243,9 @@
   // hands, docs/weapon-class-animations-plan.md). "enabled": false uses none (the
   // original animations); a class set to false in "classes" is off, a class left
   // out is on. true / false alone works too. Takes effect at the next start.
+  // DUAL_BURST is a fallback class: the dual burst files of two SMGs / machine
+  // pistols (original look, both guns fire at once), used where no class above
+  // gives the file; it stays on with "enabled": false, set it to false to drop it.
   "weapon_class_animations": {
     "enabled": true,
     "classes": {
@@ -252,9 +255,16 @@
       "RIFLE": true,
       "SNIPER_RIFLE": true,
       "LMG": true,
-      "LAW": true
+      "LAW": true,
+      "DUAL_BURST": true
     }
   },
+
+  // true: two one-handed guns of one weapon type (two SMGs, two machine pistols)
+  // fire at once in a dual burst, where the animation file has the pair frames
+  // (docs/dual-burst-simultaneous-plan.md). false: they fire in turn as in the
+  // original game, also with the weapon class animations.
+  "dual_burst_simultaneous": true,
 
   // Enable improvements over vanilla game's tactical AI
   "ai": {

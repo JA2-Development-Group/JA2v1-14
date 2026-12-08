@@ -32,7 +32,7 @@ uint8_t WeaponClassAnimationModel::weaponTypeFromName(ST::string const& name)
 std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll(JsonValue const& json)
 {
 	std::vector<WeaponClassAnimationModel> classes;
-	std::map<uint8_t, ST::string> classOfType;
+	std::map<uint8_t, ST::string> classOfType[2];   // normal classes, fallback classes
 	std::set<ST::string> names;
 	for (JsonValue const& element : json.toVec())
 	{
@@ -44,6 +44,8 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll
 			throw DataError(ST::format("weapon-class-animations.json: the class `{}` is there twice", c.name));
 		}
 
+		c.fallback = obj.getOptionalBool("fallback", false);
+		auto& classOfThisKind = classOfType[c.fallback ? 1 : 0];
 		for (JsonValue const& t : obj["weaponTypes"].toVec())
 		{
 			ST::string const typeName = t.toString();
@@ -52,13 +54,13 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::deserializeAll
 			{
 				throw DataError(ST::format("weapon-class-animations.json: class `{}`: unknown weapon type `{}`", c.name, typeName));
 			}
-			auto const other = classOfType.find(type);
-			if (other != classOfType.end())
+			auto const other = classOfThisKind.find(type);
+			if (other != classOfThisKind.end())
 			{
-				throw DataError(ST::format("weapon-class-animations.json: the weapon type `{}` is in the classes `{}` and `{}`",
-					typeName, other->second, c.name));
+				throw DataError(ST::format("weapon-class-animations.json: the weapon type `{}` is in the {}classes `{}` and `{}`",
+					typeName, c.fallback ? "fallback " : "", other->second, c.name));
 			}
-			classOfType[type] = c.name;
+			classOfThisKind[type] = c.name;
 			c.weaponTypes.push_back(type);
 		}
 
@@ -123,11 +125,15 @@ std::vector<WeaponClassAnimationModel> WeaponClassAnimationModel::enabledClasses
 		}
 	}
 	std::vector<WeaponClassAnimationModel> out;
-	if (!enabled) return out;
-	for (WeaponClassAnimationModel const& c : all)
+	for (bool const fallback : { false, true })
 	{
-		auto const it = classes.find(c.name);
-		if (it == classes.end() || it->second) out.push_back(c);
+		if (!fallback && !enabled) continue;
+		for (WeaponClassAnimationModel const& c : all)
+		{
+			if (c.fallback != fallback) continue;
+			auto const it = classes.find(c.name);
+			if (it == classes.end() || it->second) out.push_back(c);
+		}
 	}
 	return out;
 }
@@ -208,6 +214,20 @@ TEST(WeaponClassAnimationModel, enabledClasses)
 		(Names{ "SMG", "LAW" }));
 	EXPECT_THROW(WeaponClassAnimationModel::enabledClasses(all, true, { { "PISTOL", false } }), DataError);
 	EXPECT_THROW(WeaponClassAnimationModel::enabledClasses(all, false, { { "smg", true } }), DataError);
+
+	// a fallback class: after the normal ones, on when "enabled" is false, off by its own entry
+	auto const withFallback = WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(R"([
+		{ "name": "DUAL_BURST", "weaponTypes": ["SMG", "M_PISTOL"], "fallback": true },
+		{ "name": "SMG", "weaponTypes": ["SMG"] }, { "name": "M_PISTOL", "weaponTypes": ["M_PISTOL"] }
+	])"));
+	EXPECT_TRUE(withFallback[0].fallback);
+	EXPECT_FALSE(withFallback[1].fallback);
+	EXPECT_EQ(names(WeaponClassAnimationModel::enabledClasses(withFallback, true, {})), (Names{ "SMG", "M_PISTOL", "DUAL_BURST" }));
+	EXPECT_EQ(names(WeaponClassAnimationModel::enabledClasses(withFallback, false, {})), (Names{ "DUAL_BURST" }));
+	EXPECT_TRUE(WeaponClassAnimationModel::enabledClasses(withFallback, false, { { "DUAL_BURST", false } }).empty());
+	EXPECT_THROW(WeaponClassAnimationModel::deserializeAll(JsonValue::deserialize(R"([
+		{ "name": "A", "weaponTypes": ["SMG"], "fallback": true }, { "name": "B", "weaponTypes": ["SMG"], "fallback": true }
+	])")), DataError);
 }
 
 #endif

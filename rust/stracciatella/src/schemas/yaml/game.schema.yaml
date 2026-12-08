@@ -287,6 +287,36 @@ properties:
       Only the picture: the flight, hits and chances are the same. 0: as in the original game.
 
       Vanilla setting: `1`
+  weapon_class_animations:
+    title: Weapon class animations
+    description: |
+      The weapon class animations of `weapon-class-animations.json` (docs/weapon-class-animations-plan.md).
+      `true` / `false`, or an object: `enabled` false uses no normal class (the original animations),
+      `classes` turns single classes on or off by name (a class left out is on). A fallback class
+      (`DUAL_BURST`) stays on with `enabled` false; only its own entry in `classes` turns it off.
+      Takes effect at the next start.
+
+      Vanilla setting: `true`
+    oneOf:
+      - type: boolean
+      - type: object
+        properties:
+          enabled:
+            type: boolean
+          classes:
+            type: object
+            additionalProperties:
+              type: boolean
+        additionalProperties: false
+  dual_burst_simultaneous:
+    type: boolean
+    title: Simultaneous dual burst
+    description: |
+      `true`: two one-handed guns of one weapon type fire at once in a dual burst, where the
+      animation file has the pair frames (docs/dual-burst-simultaneous-plan.md). `false`: they fire
+      in turn as in the original game.
+
+      Vanilla setting: `true`
   ai:
     type: object
     title: AI Settings

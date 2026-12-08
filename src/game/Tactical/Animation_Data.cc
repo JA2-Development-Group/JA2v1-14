@@ -993,6 +993,13 @@ void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> con
 			{
 				if (!SameAnimationFile(gAnimSurfaceDatabase[base].Filename, base_file)) continue;
 				found = true;
+				// a fallback class only for the weapon types no normal class gave this file
+				// (the normal classes come first, WeaponClassAnimationModel::enabledClasses())
+				if (c.fallback && std::all_of(c.weaponTypes.begin(), c.weaponTypes.end(),
+					[&](UINT8 const type) { return gWeaponClassSurfaces.count({ type, base }) != 0; }))
+				{
+					continue;
+				}
 				if (!isUsable(base, class_file.c_str(), extra))
 				{
 					SLOGW("Weapon class {}: {} is not used instead of {} (missing, cannot be loaded or other frames)",
@@ -1018,7 +1025,14 @@ void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> con
 				gusWeaponClassBaseSurface[gusNumWeaponClassSurfaces++] = base;
 				for (UINT8 const type : c.weaponTypes)
 				{
-					gWeaponClassSurfaces[{ type, base }] = surface;
+					if (c.fallback)
+					{
+						gWeaponClassSurfaces.emplace(std::make_pair(type, base), surface);  // keeps a normal class's file
+					}
+					else
+					{
+						gWeaponClassSurfaces[{ type, base }] = surface;
+					}
 				}
 				SLOGI("Weapon class {}: {} instead of {} (surface {})", c.name, class_file, base_file, surface);
 			}
@@ -1710,7 +1724,7 @@ TEST_F(WeaponClassAnimations, gameData)
 {
 	// weapon-class-animations.json (A7): the classes and their weapon types
 	auto const& classes = GCM->getWeaponClassAnimations();
-	ASSERT_EQ(classes.size(), 7u);
+	ASSERT_EQ(classes.size(), 8u);
 	EXPECT_EQ(classes[0].name, "SMG");
 	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
 	EXPECT_EQ(classes[1].name, "M_PISTOL");
@@ -1721,8 +1735,12 @@ TEST_F(WeaponClassAnimations, gameData)
 	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
 	EXPECT_EQ(classes[5].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
 	EXPECT_EQ(classes[6].weaponTypes, std::vector<uint8_t>{ GUN_LAW });
+	EXPECT_EQ(classes[7].name, "DUAL_BURST");
+	EXPECT_TRUE(classes[7].fallback);
+	EXPECT_EQ(classes[7].weaponTypes, (std::vector<uint8_t>{ GUN_SMG, GUN_M_PISTOL }));
+	for (size_t i = 0; i != 7; ++i) EXPECT_FALSE(classes[i].fallback) << classes[i].name.c_str();
 	// the dual shot files with the pair frames (docs/dual-burst-simultaneous-plan.md)
-	for (auto const& c : { classes[0], classes[1] })
+	for (auto const& c : { classes[0], classes[1], classes[7] })
 	{
 		size_t pairs = 0;
 		for (size_t f = 0; f != c.files.size(); ++f)
@@ -1744,6 +1762,32 @@ TEST_F(WeaponClassAnimations, gameData)
 			EXPECT_TRUE(found) << c.name.c_str() << " " << f.first.c_str();
 		}
 	}
+
+	// the fallback class only where no normal class gives the file
+	// (docs/dual-burst-simultaneous-plan.md D9, D10)
+	UINT16 dual = NUMANIMATIONSURFACETYPES;
+	for (UINT16 i = 0; i != NUMANIMATIONSURFACETYPES; ++i)
+	{
+		if (ST::string("anims/s_merc/s_dblsht.sti").compare_i(gAnimSurfaceDatabase[i].Filename) == 0) dual = i;
+	}
+	ASSERT_NE(dual, NUMANIMATIONSURFACETYPES);
+	auto const usable = [](UINT16, char const*, UINT8) { return true; };
+	auto const fileOf = [&](UINT8 const type) {
+		return ST::string(gAnimSurfaceDatabase[WeaponClassAnimationSurface(dual, type)].Filename).to_lower().replace("\\", "/");
+	};
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, true, {}), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_smg.sti");
+	EXPECT_EQ(fileOf(GUN_M_PISTOL), "anims/s_merc/s_dblsht_mpistol.sti");
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, true, { { "SMG", false } }), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(AnimationSurfaceExtraFrames(WeaponClassAnimationSurface(dual, GUN_SMG)), DUAL_BURST_PAIR_FRAMES);
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, false, {}), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(fileOf(GUN_M_PISTOL), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(fileOf(GUN_RIFLE), "anims/s_merc/s_dblsht.sti");
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, false, { { "DUAL_BURST", false } }), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht.sti");
+	InitWeaponClassAnimationSurfaces({}, usable);
 }
 
 TEST(AnimationData, VehicleSurfaceDirections)

@@ -58,6 +58,10 @@ public:
 	// false is off, every other class on
 	bool weapon_class_animations;
 	std::map<ST::string, bool> weapon_class_animations_classes;
+	// docs/dual-burst-simultaneous-plan.md: two one-handed guns of one type fire
+	// at once where the animation file has the pair frames; false: they fire
+	// in turn as in the original game, also with the class files
+	bool dual_burst_simultaneous;
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */

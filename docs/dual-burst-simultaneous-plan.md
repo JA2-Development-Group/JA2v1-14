@@ -204,3 +204,31 @@ of being taken for a gun. The regular male's files come out byte-identical.
 
 Each stage: build + unit tests, then game verification by the user before
 commit. No save compatibility work (project rule).
+
+## Original look and a switch (2026-12-08)
+
+In the original animations an SMG and a machine pistol share the short-gun
+dual burst files, so the `M_PISTOL` class's 12 dual burst files (made with
+`--keep-weapon`: the original pictures plus the 2 pair frames per direction)
+fit both. Decisions (user, 2026-12-08):
+
+- D9 = A: a fallback class `DUAL_BURST` in `weapon-class-animations.json`
+  (`"fallback": true`, weapon types `SMG` and `M_PISTOL`, the `M_PISTOL`
+  class's 12 files with `extraFrames` 2). A fallback class gives a file to a
+  weapon type only where no enabled normal class of that type gives the same
+  base file. With every class on it is not used; with
+  `"enabled": false` (or `SMG` / `M_PISTOL` set to false) two SMGs or two
+  machine pistols still fire at once, in the original look.
+- D10 = A: the fallback class stays on with `"enabled": false`; its own entry
+  `"DUAL_BURST": false` in `classes` turns it off. A new game.json switch
+  `"dual_burst_simultaneous": true / false` turns the simultaneous burst off
+  entirely (`DualBurstInPairs()` returns false): the guns fire in turn as in
+  the original game, also with the class files.
+
+Code: `WeaponClassAnimationModel::fallback` (a weapon type may be in one
+normal and one fallback class), `enabledClasses()` returns the normal classes
+first and the fallback ones after them, `InitWeaponClassAnimationSurfaces()`
+maps a fallback file only for weapon types not mapped yet for that base file
+and makes no surface when all are. Schemas: `fallback` in
+`weapon-class-animations.schema.yaml`; `weapon_class_animations` and
+`dual_burst_simultaneous` in `game.schema.yaml`.

@@ -2504,6 +2504,7 @@ UINT16 DualBurstBlock(UINT16 const code, bool const can_first, bool const can_se
 
 bool DualBurstInPairs(SOLDIERTYPE const& s)
 {
+	if (!gamepolicy(dual_burst_simultaneous)) return false;
 	if (AnimationSurfaceExtraFrames(s.usAnimSurface) < DUAL_BURST_PAIR_FRAMES) return false;
 	ItemModel const* const a = GCM->getItem(s.inv[HANDPOS].usItem);
 	ItemModel const* const b = GCM->getItem(s.inv[SECONDHANDPOS].usItem);

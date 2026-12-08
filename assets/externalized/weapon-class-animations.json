@@ -281,5 +281,24 @@
 			"anims/f_merc/fw_r_std.sti": "anims/f_merc/fw_r_std_law.sti",
 			"anims/f_merc/fw_r_wlk.sti": "anims/f_merc/fw_r_wlk_law.sti"
 		}
+	},
+	{
+		"name": "DUAL_BURST",
+		"fallback": true,
+		"weaponTypes": ["SMG", "M_PISTOL"],
+		"files": {
+			"anims/s_merc/s_dblsht.sti": { "file": "anims/s_merc/s_dblsht_mpistol.sti", "extraFrames": 2 },
+			"anims/s_merc/sw_dblsht.sti": { "file": "anims/s_merc/sw_dblsht_mpistol.sti", "extraFrames": 2 },
+			"anims/s_merc/sc_dblsh.sti": { "file": "anims/s_merc/sc_dblsh_mpistol.sti", "extraFrames": 2 },
+			"anims/s_merc/s_db_prn.sti": { "file": "anims/s_merc/s_db_prn_mpistol.sti", "extraFrames": 2 },
+			"anims/m_merc/m_dblsht.sti": { "file": "anims/m_merc/m_dblsht_mpistol.sti", "extraFrames": 2 },
+			"anims/m_merc/mw_dbl.sti": { "file": "anims/m_merc/mw_dbl_mpistol.sti", "extraFrames": 2 },
+			"anims/m_merc/mc_dblsh.sti": { "file": "anims/m_merc/mc_dblsh_mpistol.sti", "extraFrames": 2 },
+			"anims/m_merc/m_db_prn.sti": { "file": "anims/m_merc/m_db_prn_mpistol.sti", "extraFrames": 2 },
+			"anims/f_merc/f_dblsht.sti": { "file": "anims/f_merc/f_dblsht_mpistol.sti", "extraFrames": 2 },
+			"anims/f_merc/fw_dbl.sti": { "file": "anims/f_merc/fw_dbl_mpistol.sti", "extraFrames": 2 },
+			"anims/f_merc/fc_dblsh.sti": { "file": "anims/f_merc/fc_dblsh_mpistol.sti", "extraFrames": 2 },
+			"anims/f_merc/f_db_prn.sti": { "file": "anims/f_merc/f_db_prn_mpistol.sti", "extraFrames": 2 }
+		}
 	}
 ]
