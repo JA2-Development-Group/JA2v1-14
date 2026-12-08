@@ -666,6 +666,13 @@ void TankRecoilScreenOffset(UINT8 hires_direction, double distance, INT16& dx, I
 // The turret's flash and its frames per direction, loaded with the turret; NULL
 // without the file.
 SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& frames_per_dir);
+// docs/tank-recoil-plan.md stage 2: <name>_rcl.sti for the turret file
+// <name>.sti, the turret with its barrel recoiling, 32 directions x N frames,
+// drawn instead of the turret after a cannon shot while its frames last
+// (each TURRET_RECOIL_MS, or the PNG's durations); NULL without the file.
+ST::string TurretRecoilFileName(char const* turret_file);
+constexpr UINT32 TURRET_RECOIL_MS = 40;
+SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
 // 32 points, relative to the anchor without the turret's offset); false without.
 bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);

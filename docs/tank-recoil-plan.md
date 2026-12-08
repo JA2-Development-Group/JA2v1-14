@@ -101,3 +101,17 @@ animations for all combinations of hull direction, turret direction and shot.
 - game.json `"tank_recoil": { "distance": 3, "back": 60, "hold": 40,
   "return": 300 }` (distance 0-20, 0 = off; without the entry the recoil is
   off) and its schema entry.
+
+## Stage 2 done (2026-12-08)
+
+- `<turret>_rcl.sti` (or a PNG next to it): `TurretRecoilFileName()`, loaded
+  with the turret like the flashes (32 x N, the turret's z-strips),
+  `GetTankTurretRecoil()`.
+- `RenderWorld.cc`: after a cannon shot (not the machine gun) its frame of
+  the turret's direction is drawn instead of the turret while its frames
+  last: `TankTurretFlashFrame()` with the frame durations of a PNG, else
+  `TURRET_RECOIL_MS` (40) each; then the turret again. The flash and the
+  whole-tank offset of stage 1 stay as they are.
+- Trial frames: `tools/tank_placeholders/turret_recoil.py TURRET.STI OUT_DIR
+  [--preview PNG]` moves the barrel back by 4, 3, 2, 1 px (32 x 4 frames on
+  the turret's canvas); `tnk3_tur_rcl.sti` installed in the game data.

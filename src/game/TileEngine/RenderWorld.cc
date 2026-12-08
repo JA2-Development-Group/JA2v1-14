@@ -1209,6 +1209,21 @@ zlevel_topmost:
 											else flash_frame = UINT16(f);
 										}
 
+										// the barrel recoiling after a cannon shot: <turret>_rcl instead of the turret
+										UINT16 rcl_per_dir = 0;
+										SGPVObject* const rcl_vo = ms >= 0 && !machine_gun ?
+											GetTankTurretRecoil(turret_surface, rcl_per_dir) : NULL;
+										if (rcl_vo && rcl_per_dir != 0)
+										{
+											INT32 const f = TankTurretFlashFrame(UINT32(turret_frame) * rcl_per_dir, rcl_per_dir, UINT32(ms),
+												[&](UINT32 const i) { return rcl_vo->FrameDurationOr(i, TURRET_RECOIL_MS); });
+											if (f >= 0 && UINT32(f) < rcl_vo->SubregionCount())
+											{
+												turret_vo    = rcl_vo;
+												turret_frame = UINT16(f);
+											}
+										}
+
 										// the cannon's recoil: the whole tank drawn pushed back from the barrel
 										INT16 recoil_dx, recoil_dy;
 										if (turret_vo && TankRecoilOffset(s, recoil_dx, recoil_dy))

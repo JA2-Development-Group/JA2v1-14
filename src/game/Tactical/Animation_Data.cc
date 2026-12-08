@@ -796,10 +796,11 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 cons
 static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
 static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
 static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
+static SGPVObject*               gTurretRecoil[NUM_ANIMATION_SURFACES];  // <turret>_rcl, the barrel recoiling
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
 
 
-ST::string TurretFlashFileName(char const* const turret_file, bool const machine_gun)
+static ST::string TurretLayerFileName(char const* const turret_file, char const* const suffix)
 {
 	ST::string name = turret_file;
 	ST::string ext  = ".sti";
@@ -808,11 +809,24 @@ ST::string TurretFlashFileName(char const* const turret_file, bool const machine
 		ext  = name.substr(name.size() - 4);
 		name = name.substr(0, name.size() - 4);
 	}
-	return name + (machine_gun ? "_mgf" : "_fla") + ext;
+	return name + suffix + ext;
 }
 
 
-static SGPVObject* LoadTankTurretFlash(ST::string const& file)
+ST::string TurretFlashFileName(char const* const turret_file, bool const machine_gun)
+{
+	return TurretLayerFileName(turret_file, machine_gun ? "_mgf" : "_fla");
+}
+
+
+ST::string TurretRecoilFileName(char const* const turret_file)
+{
+	return TurretLayerFileName(turret_file, "_rcl");
+}
+
+
+// A layer of 32 directions x N frames over the turret: a flash or the recoil
+static SGPVObject* LoadTankTurretFlash(ST::string const& file, char const* const what = "flash")
 {
 	if (!GCM->doesGameResExists(file)) return NULL;
 	try
@@ -823,17 +837,17 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file)
 		UINT32 const n = hVObject->SubregionCount();
 		if (n == 0 || n % 32 != 0)
 		{
-			throw std::runtime_error(ST::format("{} frames, a flash has 32 x N", n).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
 		}
 		// the turret's z-strips: the same canvas
 		STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
 		if (sfr) AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
-		SLOGI("Tank turret: flash {} loaded, {} frames per direction", file, n / 32);
+		SLOGI("Tank turret: {} {} loaded, {} frames per direction", what, file, n / 32);
 		return hVObject.release();
 	}
 	catch (std::exception const& e)
 	{
-		SLOGE("Tank turret: flash {} not loaded: {}", file, e.what());
+		SLOGE("Tank turret: {} {} not loaded: {}", what, file, e.what());
 		return NULL;
 	}
 }
@@ -906,6 +920,16 @@ void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, 
 }
 
 
+SGPVObject* GetTankTurretRecoil(UINT16 const surface, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	SGPVObject* const vo = gTurretRecoil[surface];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
 bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16& x, INT16& y)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return false;
@@ -969,6 +993,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	{
 		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0));
 	}
+	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), "recoil");
 
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
@@ -1170,6 +1195,11 @@ void DeInitAnimationSystem()
 			if (vo) DeleteVideoObject(vo);
 			vo = NULL;
 		}
+	}
+	for (SGPVObject*& vo : gTurretRecoil)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
 	}
 
 	// Delete all animation structures
@@ -1954,6 +1984,7 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", false), "anims/vehicles/tnk3_tur_fla.sti");
 	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", true), "anims/vehicles/tnk3_tur_mgf.sti");
 	EXPECT_EQ(TurretFlashFileName("ANIMS/VEHICLES/TNK3_TUR.PNG", true), "ANIMS/VEHICLES/TNK3_TUR_mgf.PNG");
+	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
 
 	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
 	ASSERT_EQ(offsets.size(), 3u);

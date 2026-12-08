@@ -11,6 +11,7 @@ stages can be tested before the final art exists:
 | `tnk3_tur.offsets.json` | the turret's offset per hull frame, all `[0, 0]` |
 | `tnk3_tur_fla.sti` | the cannon's muzzle flash at the barrel's end, 32 x 4 frames (stage 5) |
 | `tnk3_tur_mgf.sti` | the machine gun's flash at the turret's front right, 32 x 2 frames |
+| `tnk3_tur_rcl.sti` | the turret with the barrel recoiling, 32 x 4 frames (`turret_recoil.py`, docs/tank-recoil-plan.md) |
 
 A full colour `tnk3_tur_fla.png` / `tnk3_tur_mgf.png` next to the STI replaces
 it: 32 directions x any number of frames, each frame may be cropped to the
@@ -87,3 +88,15 @@ file left out means no flash. `tnk3_tur.muzzle.json` (`{"framesPerDirection": 1,
 "muzzle": [[x, y], ...]}`, 32 points from the anchor, as `docs/bullet-muzzle-start-plan.md`)
 moves the start of the machine gun's bullets to its muzzle when game.json
 `bullet_from_muzzle` is 1.
+
+## Barrel recoil frames
+
+`turret_recoil.py` makes trial recoil frames from a finished turret: the
+barrel (found from its end, as the flashes' muzzle) moved back by 4, 3, 2 and
+1 px, 32 x 4 frames on the turret's canvas, written as `<name>_rcl.sti`. The
+game draws them instead of the turret after a cannon shot, 40 ms each (or
+the durations of a `<name>_rcl.png` next to it), then the turret again.
+
+```
+python tools/tank_placeholders/turret_recoil.py <...>/VEHICLES/tnk3_tur.sti OUT_DIR --preview preview.png
+```
