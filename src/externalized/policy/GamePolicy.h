@@ -62,6 +62,13 @@ public:
 	// at once where the animation file has the pair frames; false: they fire
 	// in turn as in the original game, also with the class files
 	bool dual_burst_simultaneous;
+	// docs/tank-recoil-plan.md: the layered tank drawn pushed back from the
+	// barrel after a cannon shot: distance in px (0: off), then the ms to go
+	// back, to hold and to return
+	uint32_t tank_recoil_distance;
+	uint32_t tank_recoil_back;
+	uint32_t tank_recoil_hold;
+	uint32_t tank_recoil_return;
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */

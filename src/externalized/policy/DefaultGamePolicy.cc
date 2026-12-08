@@ -283,6 +283,24 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
 
+	// docs/tank-recoil-plan.md
+	tank_recoil_distance = 0;
+	tank_recoil_back     = 60;
+	tank_recoil_hold     = 40;
+	tank_recoil_return   = 300;
+	if (gp.has("tank_recoil"))
+	{
+		JsonObject const r = gp["tank_recoil"].toObject();
+		tank_recoil_distance = r.getOptionalUInt("distance", 3);
+		tank_recoil_back     = r.getOptionalUInt("back", 60);
+		tank_recoil_hold     = r.getOptionalUInt("hold", 40);
+		tank_recoil_return   = r.getOptionalUInt("return", 300);
+		if (tank_recoil_distance > 20)
+		{
+			throw DataError(ST::format("game.json: tank_recoil distance must be 0-20, not {}", tank_recoil_distance));
+		}
+	}
+
 	auto ai = gp["ai"].toObject();
 	ai_better_aiming_choice = ai.getOptionalBool("better_aiming_choice");
 	ai_go_prone_more_often = ai.getOptionalBool("go_prone_more_often");

@@ -19,6 +19,7 @@
 #include "policy/GamePolicy.h"
 
 #include <string_theory/string>
+#include <cmath>
 #include <cstring>
 #include <map>
 
@@ -870,6 +871,38 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
 	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
 	if (db) FillZStripInfo(*db, vo->SubregionProperties(frame), *zi);
+}
+
+
+double TankRecoilDistance(UINT32 const ms, UINT32 const distance, UINT32 const back, UINT32 const hold, UINT32 const ret)
+{
+	double const d = distance;
+	if (distance == 0) return 0;
+	if (ms < back)
+	{
+		double const p = 1.0 - double(ms) / back;
+		return d * (1.0 - p * p);
+	}
+	if (ms < back + hold) return d;
+	UINT32 const t = ms - back - hold;
+	if (t >= ret) return 0;
+	double const p = double(t) / ret;
+	double const out = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+	return d * (1.0 - out);
+}
+
+
+void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, INT16& dx, INT16& dy)
+{
+	// the barrel's way on the screen (tools/tank_placeholders turret_flashes.py screen_dir)
+	double const a  = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	double const fx = std::sin(a);
+	double const fy = -std::cos(a);
+	double const sx = 20 * (fx - fy);
+	double const sy = 10 * (fx + fy);
+	double const n  = std::hypot(sx, sy);
+	dx = INT16(std::lround(-distance * sx / n));
+	dy = INT16(std::lround(-distance * sy / n));
 }
 
 
@@ -1839,6 +1872,37 @@ TEST(AnimationData, TankTurretFlashFrame)
 	EXPECT_EQ(TankTurretFlashFrame(3, 3, 60, own), -1);
 	// no frames
 	EXPECT_EQ(TankTurretFlashFrame(0, 0, 0, fixed), -1);
+}
+
+TEST(AnimationData, TankRecoil)
+{
+	// docs/tank-recoil-plan.md: 3 px, 60 ms back, 40 ms held, 300 ms return
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 60, 40, 300), 0.0);
+	EXPECT_NEAR(TankRecoilDistance(30, 3, 60, 40, 300), 2.25, 1e-9);   // eased out
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(60, 3, 60, 40, 300), 3.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(99, 3, 60, 40, 300), 3.0);
+	EXPECT_NEAR(TankRecoilDistance(250, 3, 60, 40, 300), 1.5, 1e-9);   // half way back
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(400, 3, 60, 40, 300), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(5000, 3, 60, 40, 300), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(60, 0, 60, 40, 300), 0.0);     // off
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 0, 0, 0), 0.0);          // no times: none
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 0, 40, 0), 3.0);         // at once, held ...
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(40, 3, 0, 40, 0), 0.0);        // ... then gone
+
+	// away from the barrel: north (up right on the screen) -> down left
+	INT16 dx, dy;
+	TankRecoilScreenOffset(0, 3, dx, dy);
+	EXPECT_LT(dx, 0); EXPECT_GT(dy, 0);
+	TankRecoilScreenOffset(4, 3, dx, dy);   // north-east: right -> left
+	EXPECT_EQ(dx, -3); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(12, 3, dx, dy);  // south-east: down -> up
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, -3);
+	TankRecoilScreenOffset(20, 10, dx, dy); // south-west: left -> right
+	EXPECT_EQ(dx, 10); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(28, 3, dx, dy);  // north-west: up -> down
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 3);
+	TankRecoilScreenOffset(4, 0, dx, dy);
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 0);
 }
 
 TEST(AnimationData, VehicleSurfaceDirections)

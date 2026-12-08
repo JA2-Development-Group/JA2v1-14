@@ -1208,6 +1208,14 @@ zlevel_topmost:
 											if (f < 0 || UINT32(f) >= flash_vo->SubregionCount()) flash_vo = NULL;
 											else flash_frame = UINT16(f);
 										}
+
+										// the cannon's recoil: the whole tank drawn pushed back from the barrel
+										INT16 recoil_dx, recoil_dy;
+										if (turret_vo && TankRecoilOffset(s, recoil_dx, recoil_dy))
+										{
+											sXPos += recoil_dx;
+											sYPos += recoil_dy;
+										}
 									}
 								}
 

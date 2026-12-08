@@ -82,3 +82,22 @@ animations for all combinations of hull direction, turret direction and shot.
    - `tools/tank_placeholders` can make trial frames (the barrel shortened in each direction) until the user's art exists;
    - game check, commit.
 3. **Docs**: README of `tools/tank_placeholders`, the layers plan's progress table.
+
+## Stage 1 done (2026-12-08)
+
+- `TankRecoilDistance(ms, distance, back, hold, return)` and
+  `TankRecoilScreenOffset(hires_direction, distance, dx, dy)`
+  (`Animation_Data.cc`, unit test `AnimationData.TankRecoil`): the profile
+  (eased out, held, eased in and out) and the screen way of the barrel
+  (`turret_flashes.py`'s `screen_dir`), the offset pointing away from it,
+  rounded to whole pixels.
+- `TankRecoilOffset(s, dx, dy)` (`Soldier_Control.cc`): the cannon's shot
+  time (`StartTankTurretFlash`, kind cannon; the machine gun has none) and
+  `ubTurretDirection`.
+- `RenderWorld.cc`: the offset is added to the tank's screen position right
+  after its turret and flash are chosen, so the hull, the turret, the flash
+  and the dirty rectangles move together; Z level and z-strips stay the
+  unshifted tank's. The tank is redrawn every frame of the screen.
+- game.json `"tank_recoil": { "distance": 3, "back": 60, "hold": 40,
+  "return": 300 }` (distance 0-20, 0 = off; without the entry the recoil is
+  off) and its schema entry.

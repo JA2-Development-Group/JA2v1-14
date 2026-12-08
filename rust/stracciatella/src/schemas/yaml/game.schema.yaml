@@ -308,6 +308,34 @@ properties:
             additionalProperties:
               type: boolean
         additionalProperties: false
+  tank_recoil:
+    title: Tank recoil
+    description: |
+      The player's tank with a turret layer is drawn pushed back from the barrel after a cannon
+      shot (docs/tank-recoil-plan.md): `distance` pixels (0 turns it off), reached in `back` ms,
+      held `hold` ms, back in `return` ms. Only the picture: the tank's place, line of sight and
+      the shot stay.
+
+      Vanilla setting: `{ "distance": 3, "back": 60, "hold": 40, "return": 300 }`
+    type: object
+    properties:
+      distance:
+        type: integer
+        minimum: 0
+        maximum: 20
+      back:
+        type: integer
+        minimum: 0
+        maximum: 5000
+      hold:
+        type: integer
+        minimum: 0
+        maximum: 5000
+      return:
+        type: integer
+        minimum: 0
+        maximum: 5000
+    additionalProperties: false
   dual_burst_simultaneous:
     type: boolean
     title: Simultaneous dual burst

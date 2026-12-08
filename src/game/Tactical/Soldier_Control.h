@@ -1034,6 +1034,9 @@ void StartTankTurretFlash(SOLDIERTYPE const&);
 // the time in ms since the turret's last flash started, -1 without one; the
 // flash of the machine gun if machine_gun
 INT32 TankTurretFlashTime(SOLDIERTYPE const&, bool& machine_gun);
+// docs/tank-recoil-plan.md: the screen offset of the layered tank (hull,
+// turret, flash) after a cannon shot; false when there is none.
+bool TankRecoilOffset(SOLDIERTYPE const&, INT16& dx, INT16& dy);
 void EVENT_BeginMercTurn(SOLDIERTYPE&);
 void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance );
 void ModifySoldierAniSpeed( SOLDIERTYPE *pSoldier );

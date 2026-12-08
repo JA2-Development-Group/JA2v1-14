@@ -266,6 +266,12 @@
   // original game, also with the weapon class animations.
   "dual_burst_simultaneous": true,
 
+  // The player's tank with a turret layer is drawn pushed back from the barrel
+  // after a cannon shot (docs/tank-recoil-plan.md): "distance" pixels (0-20,
+  // 0 turns it off), reached in "back" ms, held "hold" ms, back in "return" ms.
+  // Only the picture: the tank's place, its line of sight and the shot stay.
+  "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300 },
+
   // Enable improvements over vanilla game's tactical AI
   "ai": {
     //  Make the AI a bit smarter and let it target heads and legs sometimes.

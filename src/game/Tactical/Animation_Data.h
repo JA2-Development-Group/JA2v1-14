@@ -656,6 +656,13 @@ INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::functio
 // made from that frame's own offset and width (flash frames cropped to the
 // flash differ from frame to frame).
 void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index);
+// docs/tank-recoil-plan.md: how far (px) the layered tank is pushed back ms
+// after a cannon shot: out to distance in back ms (eased out), held hold ms,
+// back to 0 in ret ms (eased in and out); 0 before and after.
+double TankRecoilDistance(UINT32 ms, UINT32 distance, UINT32 back, UINT32 hold, UINT32 ret);
+// The screen offset of a recoil of distance px for the turret's hi-res
+// direction (0-31, north = 0): away from the barrel, rounded.
+void TankRecoilScreenOffset(UINT8 hires_direction, double distance, INT16& dx, INT16& dy);
 // The turret's flash and its frames per direction, loaded with the turret; NULL
 // without the file.
 SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& frames_per_dir);

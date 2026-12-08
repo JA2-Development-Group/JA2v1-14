@@ -18,6 +18,7 @@
 #include "Faces.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
 #include "GameSettings.h"
 #include "Game_Clock.h"
 #include "HImage.h"
@@ -4340,6 +4341,19 @@ INT32 TankTurretFlashTime(SOLDIERTYPE const& s, bool& machine_gun)
 	if (ms > 10000) return -1; // long over (or a clock from before a load)
 	machine_gun = kind == 2;
 	return INT32(ms);
+}
+
+
+bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
+{
+	dx = dy = 0;
+	if (gTurretFlashKind[s.ubID] != 1) return false; // the cannon only
+	UINT32 const ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
+	double const d = TankRecoilDistance(ms, gamepolicy(tank_recoil_distance), gamepolicy(tank_recoil_back),
+		gamepolicy(tank_recoil_hold), gamepolicy(tank_recoil_return));
+	if (d <= 0) return false;
+	TankRecoilScreenOffset(s.ubTurretDirection, d, dx, dy);
+	return dx != 0 || dy != 0;
 }
 
 
