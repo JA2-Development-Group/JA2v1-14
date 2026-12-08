@@ -633,8 +633,8 @@ UINT16 TankTurretSurface(UINT16 hull_surface);
 // player's tank, the Hummer's roof turret for the player's Hummer
 // (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
 UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
-// The direction the turret is drawn in: its own (a turret that turns) or,
-// until the Hummer's turret is controlled (plan stage 2), the hull's.
+// The direction the turret is drawn in: its own (HasVehicleTurret()), else
+// the hull's.
 UINT8 VehicleTurretDirection(SOLDIERTYPE const&);
 // The turret frame for a direction in 32 steps (ubHiResDirection), in the order
 // of the 32 direction vehicle files (as ExtOneCDirection()).

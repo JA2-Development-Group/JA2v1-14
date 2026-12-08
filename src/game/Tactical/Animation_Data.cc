@@ -789,7 +789,7 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 
 UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 {
-	return HasTankTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
+	return HasVehicleTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
 }
 
 

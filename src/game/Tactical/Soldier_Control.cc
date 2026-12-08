@@ -2498,9 +2498,9 @@ UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE* const s, const UINT8 ubStanc
 
 BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, const BOOLEAN fEndReady)
 {
-	// a tank with a turret layer aims its turret, the hull stays
-	// (docs/tank-hull-and-turret-layers-plan.md, stage 5)
-	if (HasTankTurret(*pSoldier))
+	// a vehicle with a turret layer aims its turret, the hull stays
+	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md)
+	if (HasVehicleTurret(*pSoldier))
 	{
 		if (!fEndReady) pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
 		return FALSE;
@@ -4298,6 +4298,14 @@ bool HasTankTurret(SOLDIERTYPE const& s)
 }
 
 
+bool HasVehicleTurret(SOLDIERTYPE const& s)
+{
+	if (HasTankTurret(s)) return true;
+	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
+	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && GetTankTurretObject(HUMVEE_TURRET) != NULL;
+}
+
+
 UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
 {
 	INT16 x;
@@ -4359,7 +4367,7 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 
 void TurnTankTurret(SOLDIERTYPE& s)
 {
-	if (!HasTankTurret(s)) return;
+	if (!HasVehicleTurret(s)) return;
 	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
 	{
 		if (s.uiTuringSoundID != NO_SAMPLE)
@@ -4414,7 +4422,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	if ( pSoldier->fTurningToShoot )
 	{
 		// (a tank with a turret layer waits for its turret, the hull doesn't turn)
-		if ( HasTankTurret( *pSoldier ) ?
+		if ( HasVehicleTurret( *pSoldier ) ?
 			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
 			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{

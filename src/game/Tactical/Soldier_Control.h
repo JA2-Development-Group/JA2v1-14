@@ -1022,6 +1022,10 @@ void TurnSoldier( SOLDIERTYPE *pSold);
 // its own turns it apart from the hull, keeping its world direction while the
 // hull turns.
 bool HasTankTurret(SOLDIERTYPE const&);
+// A vehicle whose turret turns on its own: the player's tank, the player's
+// Hummer with its roof turret (docs/hummer-turret-plan.md, stage 2). Firing
+// rules stay HasTankTurret() until stage 4.
+bool HasVehicleTurret(SOLDIERTYPE const&);
 // the turret's direction in 32 steps from the tank towards a gridno
 UINT8 TankTurretDirectionTo(SOLDIERTYPE const&, GridNo);
 // the turret faces the hull, at once (a tank placed in a sector)

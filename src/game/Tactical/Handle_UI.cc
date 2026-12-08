@@ -3829,7 +3829,7 @@ static ScreenID UIHandleLCOnTerrain(UI_EVENT* pUIEvent)
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, sel);
 
 	// Set # of APs (a tank with a turret layer turns only its turret)
-	bool const facing = HasTankTurret(*sel) ?
+	bool const facing = HasVehicleTurret(*sel) ?
 		TankTurretDirectionTo(*sel, pos) == sel->ubTurretDirection :
 		sFacingDir == sel->bDirection;
 	gsCurrentActionPoints = (facing ? 0 : GetAPsToLook(sel));
@@ -3858,7 +3858,7 @@ static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 	// A tank with a turret layer turns only its turret (the L key), paying the
 	// turn at once; the turret turns on while the UI stays free
 	// (docs/tank-hull-and-turret-layers-plan.md)
-	if (HasTankTurret(*pSoldier))
+	if (HasVehicleTurret(*pSoldier))
 	{
 		UINT8 const turret_dir = TankTurretDirectionTo(*pSoldier, pos);
 		if (turret_dir == pSoldier->ubTurretDesiredDirection) return FALSE;

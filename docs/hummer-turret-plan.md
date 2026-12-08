@@ -209,3 +209,19 @@ Each stage: build + unit tests, game check by the user, then commit.
   Note for stage 4: `turret_flashes.py` puts the machine gun's muzzle at the
   side of the turret (the tank's MINIMI); on the Hummer the gun is the barrel,
   so its muzzle should be the barrel's end.
+
+### Stage 2, turret control (2026-12-08)
+
+- `HasVehicleTurret(s)` (`Soldier_Control.cc`): the player's tank, or the
+  player's Hummer when `hummer2_tur` loads. `HasTankTurret()` stays the tank
+  only and keeps the firing rules (stage 4: flash, muzzle, the shot's
+  animation, fire right away).
+- Through `HasVehicleTurret()` now: the turret turning each frame
+  (`TurnTankTurret`, the tank's turret sounds), the L key and the look
+  cursor's AP (`Handle_UI.cc`, the turret's direction, the hull stays),
+  the turning cost before a shot (`Points.cc`), aiming the turret when
+  readying (`SoldierReadyWeapon`), waiting for the turret before a shot
+  (`fTurningToShoot`) and the drawn turret direction
+  (`VehicleTurretDirection`). The turret keeps its world direction while
+  the hull turns or drives, as the tank's; it starts facing the hull's way
+  (`ResetTankTurret` when the vehicle is added).
