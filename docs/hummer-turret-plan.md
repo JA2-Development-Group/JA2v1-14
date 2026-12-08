@@ -1,6 +1,6 @@
 # Hummer with a roof turret: layers, machine gun, Driver and Gunner
 
-Status: plan written 2026-12-08; stages 1-3 done, stage 4 done (game check pending).
+Status: plan written 2026-12-08; stages 1-4 done and game-verified, stage 5 docs done; the user's art open.
 Scope chosen by the user: **A**, the full plan. Requirements from the user:
 - a turret with a machine gun on the roof, turning in 32 directions;
 - the tank's layer system;
@@ -290,3 +290,14 @@ Each stage: build + unit tests, game check by the user, then commit.
 - Tool: `turret_flashes.py --mg-at-end` puts the machine gun's flash and
   muzzle point 2 px past the barrel's end and writes no cannon flash; the
   Hummer's `hummer2_tur_mgf.sti` and `hummer2_tur.muzzle.json` remade so.
+
+### Stage 5, docs (2026-12-08)
+
+- `tools/tank_placeholders/README.md`: the Hummer's tool commands with
+  `--mg-at-end`, the four files the game reads (turret, offsets, flash,
+  muzzle) with their formats and what happens without each, and how the
+  user's own art (STI or full colour PNG) replaces them.
+- `vehicles-current-implementation.md`: section 13, the Hummer as an armed
+  vehicle, pointing here.
+- Still open: the user's turret, offsets and flash replace the trial ones
+  (no code change needed; check in the game after the swap).

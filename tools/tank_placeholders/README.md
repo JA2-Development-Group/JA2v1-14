@@ -12,12 +12,12 @@ stages can be tested before the final art exists:
 | `tnk3_tur_fla.sti` | the cannon's muzzle flash at the barrel's end, 32 x 4 frames (stage 5) |
 | `tnk3_tur_mgf.sti` | the machine gun's flash at the turret's front right, 32 x 2 frames |
 | `tnk3_tur_rcl.sti` | the turret with the barrel recoiling, 32 x 4 frames (`turret_recoil.py`, docs/tank-recoil-plan.md) |
+| `tnk3_tur.muzzle.json` | the machine gun's muzzle per turret frame, where its bullets start |
 
 A full colour `tnk3_tur_fla.png` / `tnk3_tur_mgf.png` next to the STI replaces
 it: 32 directions x any number of frames, each frame may be cropped to the
 flash with its own offset, and `frameDuration` / `duration` in its `png.json`
 set the tempo (docs/tank-flash-frame-durations-plan.md).
-| `tnk3_tur.muzzle.json` | the machine gun's muzzle per turret frame, where its bullets start |
 
 ```
 python tools/tank_placeholders/make_tank_placeholders.py <...>/Anims/VEHICLES/TNK2_ROT.STI OUT_DIR
@@ -107,10 +107,29 @@ python tools/tank_placeholders/turret_recoil.py <...>/VEHICLES/tnk3_tur.sti OUT_
 (docs/hummer-turret-plan.md): `hummer2_tur.sti` (a ring with a shield and a
 machine gun, 32 frames, the ring's middle on the anchor) and
 `hummer2_tur.offsets.json` (the roof's middle per hull frame, measured from
-the hull's highest pixels). `turret_flashes.py` then makes its flash and
-muzzle points.
+the hull's highest pixels). `turret_flashes.py --mg-at-end` then makes its
+flash and muzzle points: the gun is the barrel, so the flash and the bullets'
+start sit 2 px past the barrel's end, and no cannon flash is written.
 
 ```
 python tools/tank_placeholders/hummer_turret.py <...>/VEHICLES/HUMMER2.STI OUT_DIR --preview preview.png
-python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
+python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR --mg-at-end --preview preview.png
 ```
+
+The files the game reads, in `Data\Anims\VEHICLES` (the Hummer's hull stays
+`HUMMER2.STI`, its 32 frames unchanged):
+
+| File | Contents | Without it |
+|---|---|---|
+| `hummer2_tur.sti` | the turret, 32 frames on one canvas, frame `f` = half direction `(f + 28) % 32` as the tank's turret, the ring's middle on the anchor | no turret: the Hummer is the original car, unarmed |
+| `hummer2_tur.offsets.json` | `{"offsets": [[x, y], ...]}`, 32 points: where the turret's anchor goes on each hull frame, screen pixels from the hull's anchor | the turret on the hull's anchor |
+| `hummer2_tur_mgf.sti` | the gun's flash, 32 directions x N frames on the turret's canvas (40 ms each) | no flash |
+| `hummer2_tur.muzzle.json` | `{"framesPerDirection": 1, "muzzle": [[x, y], ...]}`, the barrel's end per turret frame, from the turret's anchor | bullets start from the Hummer's middle |
+
+Own art: replace these under the same names. A full colour PNG next to the
+STI (`hummer2_tur.png`, `hummer2_tur_mgf.png`, `docs/png-images.md`) is taken
+instead of it; a PNG flash may crop each frame and set its tempo in its
+`png.json` (docs/tank-flash-frame-durations-plan.md). After a new turret
+picture run `turret_flashes.py --mg-at-end` on it again (or draw the flash
+and write the muzzle points by hand), and measure the offsets on the new
+hull if the hull changes too.

@@ -325,3 +325,33 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
    the old driving code behind it is untested.
 9. The helicopter has no `SOLDIERTYPE`; every generic vehicle function needs its
    `IsHelicopter` branch.
+
+## 13. Later changes: the Hummer with a roof turret
+
+The sections above describe the original code. Since 2026-12-08 the player's
+Hummer (profile `PROF_HUMMER`) is an armed vehicle like the player's tank
+(docs/hummer-turret-plan.md, stages 1-4):
+
+- **Turret layer:** a roof turret (`hummer2_tur.sti`, surface
+  `HUMVEE_TURRET`) is drawn over the hull in 32 directions, at the roof's
+  place per hull frame (`hummer2_tur.offsets.json`), with the hull's
+  z-strips. The table `gTurretLayers` (`Animation_Data.cc`) names hull,
+  turret and body type; `VehicleTurretSurface`, `HasVehicleTurret`. Without
+  the turret file the Hummer stays the original unarmed car.
+- **Turret control:** the turret turns on its own towards the target
+  (1 AP), with the L key and the look cursor, as the tank's; the hull keeps
+  its direction.
+- **Roles:** seat 0 is the Driver, seat 1 the Gunner (`HummerRole`,
+  `GetHummerGunner`); the team panel shows the role names. Seats 2-5 are
+  passengers who fire their own weapons as before. The Gunner fires the
+  turret only: clicking him selects the Hummer.
+- **Weapon:** a `MINIMI` in `HANDPOS` (`EquipPlayerHummer`, at creation and
+  on boarding), shown in the Armament box, undroppable, reloaded from the
+  cargo with the reload cursor or by dropping a magazine on it; no jams, no
+  wear; the wreck keeps it.
+- **Firing:** `TANK_SHOOT` / `TANK_BURST` on the Hummer's standing surface,
+  the flash `hummer2_tur_mgf.sti`, bullets from `hummer2_tur.muzzle.json`;
+  the Gunner's marksmanship aims and he gets the experience. Without a
+  Gunner the red X and a message; no firing while driving.
+- Common checks: `IsPlayerArmedVehicle`, `GetVehicleGunner`,
+  `PlayerVehicleCanFire` (`Vehicles.cc`) cover the tank and the Hummer.
