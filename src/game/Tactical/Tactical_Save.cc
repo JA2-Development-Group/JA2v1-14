@@ -1,3 +1,4 @@
+#include "Animation_Data.h"
 #include "Directories.h"
 #include "ItemModel.h"
 #include "LoadSaveRottingCorpse.h"
@@ -912,6 +913,8 @@ void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* const s,
 	UINT32 const death_anim = flags & ADD_DEAD_SOLDIER__USE_JFK_HEADSHOT_CORPSE ? JFK_HITDEATH :
 					possible_death_anims[Random(lengthof(possible_death_anims))];
 	c.ubType = gubAnimSurfaceCorpseID[s->ubBodyType][death_anim];
+	// (the classic tank's east-west hull, docs/tank-two-axis-driving-plan.md)
+	if (c.ubType == TANK2_DEAD && IsTwoAxisTank(*s) && s->ubHullAxis == TANK_HULL_EW) c.ubType = TANK1_DEAD;
 
 	AddRottingCorpseToUnloadedSectorsRottingCorpseFile(sMap, &c);
 }

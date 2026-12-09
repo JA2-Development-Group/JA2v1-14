@@ -17,3 +17,18 @@ python tools/structure_jsd/make_tank_jsd.py <...>/STRUCTDATA/TNK2_ROT.JSD TNK3_R
 `--preview` prints the 8 footprints (`B` base tile, `F` front). The result goes to
 `Data\Anims\STRUCTDATA\TNK3_ROT.JSD`. The sizes (`FRONT`, `REAR`, `HALF_WIDTH`,
 `MARGIN`) are constants at the top of the script, to be tuned in the game.
+
+## shift_jsd.py
+
+`shift_jsd.py` moves every tile of a structure file by whole tiles. It makes
+`TNKPL_NS.JSD`, the north-south hull of the classic player's tank
+(docs/tank-two-axis-driving-plan.md): `TNK2_ROT.JSD` moved one tile west, so its
+3x6 footprint (x -1..1, y -2..3) is centred like `TNK_SHT.JSD`'s (the east-west
+hull) and the two turn into each other about the base tile.
+
+```
+python tools/structure_jsd/shift_jsd.py <...>/STRUCTDATA/TNK2_ROT.JSD TNKPL_NS.JSD --dx -1 --preview
+```
+
+The result goes to `Data\Anims\STRUCTDATA\TNKPL_NS.JSD`; without it the game
+uses `TNK2_ROT.JSD` itself.

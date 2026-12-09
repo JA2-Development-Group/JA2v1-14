@@ -783,6 +783,9 @@ struct SOLDIERTYPE
 	INT16 sOffWorldGridNo;
 	ANITILE* pAniTile;
 	INT8 bCamo;
+	// the classic player's tank: its hull's axis, TANK_HULL_NS or TANK_HULL_EW
+	// (docs/tank-two-axis-driving-plan.md; saved in the spare byte after bCamo)
+	UINT8 ubHullAxis;
 	INT16 sAbsoluteFinalDestination;
 	UINT8 ubHiResDirection;
 	// a tank drawn as two layers (docs/tank-hull-and-turret-layers-plan.md):

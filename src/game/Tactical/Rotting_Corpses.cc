@@ -1,3 +1,4 @@
+#include "Animation_Data.h"
 #include "Directories.h"
 #include "ItemModel.h"
 #include "Lighting.h"
@@ -712,7 +713,10 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	}
 
 	// Determine corpse type!
-	UINT8 const ubType = gubAnimSurfaceCorpseID[s.ubBodyType][s.usAnimState];
+	UINT8 ubType = gubAnimSurfaceCorpseID[s.ubBodyType][s.usAnimState];
+	// the classic tank's east-west hull leaves TANK_NW's wreck
+	// (docs/tank-two-axis-driving-plan.md)
+	if (ubType == TANK2_DEAD && IsTwoAxisTank(s) && s.ubHullAxis == TANK_HULL_EW) ubType = TANK1_DEAD;
 
 	Corpse.bDirection	= s.bDirection;
 

@@ -451,6 +451,10 @@ static void RestorePathAIToDefaults(void)
 ///////////////////////////////////////////////////////////////////////
 //	FINDBESTPATH                                                   /
 ////////////////////////////////////////////////////////////////////////
+// docs/tank-two-axis-driving-plan.md, D2: the path cost of the classic tank
+// turning its hull to the other axis (a flat tile costs TRAVELCOST_FLAT)
+#define TANK_HULL_TURN_PATH_COST (3 * TRAVELCOST_FLAT)
+
 // Driving vehicles (driving plan, D4): no tile of the vehicle's footprint in
 // water (shore, knee-deep, deep) or inside a building (under a roof); fences,
 // walls, trees and the like already stop it as obstacles of its footprint, and
@@ -501,6 +505,10 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 		//INT8 bVehicleCheckDir;
 		//UINT16 adjLoc;
 		STRUCTURE_FILE_REF *pStructureFileRef=NULL;
+		// the classic tank drives only straight, its footprint by the step's axis
+		// (docs/tank-two-axis-driving-plan.md)
+		BOOLEAN fTwoAxisTank = FALSE;
+		STRUCTURE_FILE_REF const* pDirStructureRef = NULL;
 		UINT16 usAnimSurface;
 		//INT32 iCnt2, iCnt3;
 	#endif
@@ -688,6 +696,11 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			//fVehicle = ( (s->uiStatusFlags & SOLDIER_VEHICLE) != 0 );
 
 			fContinuousTurnNeeded = ( ( s->uiStatusFlags & (SOLDIER_MONSTER | SOLDIER_ANIMAL | SOLDIER_VEHICLE) ) != 0 );
+
+			// the classic tank's hull switches its axis at once: no turning sweep,
+			// each step checks the footprint of its axis where it starts and ends
+			fTwoAxisTank = IsTwoAxisTank(*s);
+			if (fTwoAxisTank) fContinuousTurnNeeded = FALSE;
 
 			/*
 			if (fVehicle && s->bReverse)
@@ -937,13 +950,23 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				ubStructIndex = OneCDirection(ubCnt);
 			}
 
+			pDirStructureRef = pStructureFileRef;
+			if (fTwoAxisTank)
+			{
+				// no diagonal steps (they would drive sideways); the footprint of the
+				// step's hull axis
+				if (ubCnt & 1) goto NEXTDIR;
+				pDirStructureRef = TankHullAxisStructure(TankHullAxisOf(ubCnt));
+				if (!pDirStructureRef) goto NEXTDIR;
+			}
+
 			if (fMultiTile)
 			{
 				if ( fContinuousTurnNeeded )
 				{
 					if ( ubCnt != ubLastDir )
 					{
-						if ( !OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pStructureFileRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+						if ( !OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 						{
 							// we have to abort this loop and possibly reset the loop conditions to
 							// search in the other direction (if we haven't already done the other dir)
@@ -979,10 +1002,10 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 						}
 					}
 				}
-				else if ( pStructureFileRef )
+				else if ( pDirStructureRef )
 				{
 					// check to make sure it's okay for us to turn to the new direction in our current tile
-					if (!OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pStructureFileRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+					if (!OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 					{
 						goto NEXTDIR;
 					}
@@ -1225,7 +1248,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// then 0 1 2 3 4 5 6), we must subtract 1 from the direction
 				// ATE: Send in our existing structure ID so it's ignored!
 
-				if (!OkayToAddStructureToWorld( (INT16) newLoc, ubLevel, &(pStructureFileRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+				if (!OkayToAddStructureToWorld( (INT16) newLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 				{
 					goto NEXTDIR;
 				}
@@ -1233,7 +1256,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// a driving vehicle (driving plan, D4): its whole footprint stays
 				// out of water and buildings
 				if (s->uiStatusFlags & SOLDIER_VEHICLE &&
-					!VehicleFootprintTerrainOK((INT16) newLoc, pStructureFileRef->pDBStructureRef[ubStructIndex]))
+					!VehicleFootprintTerrainOK((INT16) newLoc, pDirStructureRef->pDBStructureRef[ubStructIndex]))
 				{
 					goto NEXTDIR;
 				}
@@ -1479,6 +1502,15 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			{
 				// penalize moving backwards to encourage turning sooner
 				nextCost += 50;
+			}
+
+			// the classic tank: a step on the other hull axis costs extra, so the
+			// route turns the hull as seldom as it can (docs/tank-two-axis-driving-plan.md, D2)
+			if (fTwoAxisTank)
+			{
+				UINT8 const ubPrevAxis = curLoc == iOrigination ? s->ubHullAxis :
+					TankHullAxisOf(trailTree[pCurrPtr->sPathNdx].stepDir);
+				if (TankHullAxisOf(ubCnt) != ubPrevAxis) nextCost += TANK_HULL_TURN_PATH_COST;
 			}
 
 			newTotCost = curCost + nextCost;

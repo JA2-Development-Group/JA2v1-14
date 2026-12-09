@@ -3160,6 +3160,16 @@ INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN f
 				}
 			}
 		}
+		// the classic tank may also arrive with its hull on the other axis
+		// (docs/tank-two-axis-driving-plan.md)
+		if (IsTwoAxisTank(*pCurrSoldier))
+		{
+			STRUCTURE_FILE_REF const* const other = TankHullAxisStructure(pCurrSoldier->ubHullAxis == TANK_HULL_EW ? TANK_HULL_NS : TANK_HULL_EW);
+			if (other && InternalOkayToAddStructureToWorld(sGridNo, bLevel, &other->pDBStructureRef[0], GetStructureID(pCurrSoldier), !fPeopleToo))
+			{
+				return TRUE;
+			}
+		}
 		return FALSE;
 	}
 
@@ -3200,7 +3210,13 @@ static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, INT16
 		// Get animation surface...
 		const UINT16 usAnimSurface = DetermineSoldierAnimationSurface(pCurrSoldier, pCurrSoldier->usUIMovementMode);
 		// Get structure ref...
-		const STRUCTURE_FILE_REF* const pStructureFileRef = GetAnimationStructureRef(pCurrSoldier, usAnimSurface, pCurrSoldier->usUIMovementMode);
+		const STRUCTURE_FILE_REF* pStructureFileRef = GetAnimationStructureRef(pCurrSoldier, usAnimSurface, pCurrSoldier->usUIMovementMode);
+		// the classic tank: the footprint of the direction's hull axis
+		// (docs/tank-two-axis-driving-plan.md)
+		if (IsTwoAxisTank(*pCurrSoldier) && TankHullAxisOf(bDirection) != TANK_HULL_NONE)
+		{
+			pStructureFileRef = TankHullAxisStructure(TankHullAxisOf(bDirection));
+		}
 		if (pStructureFileRef)
 		{
 			// use the specified direction for checks

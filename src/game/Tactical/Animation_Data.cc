@@ -503,6 +503,11 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
 	M(TANKPL_TURRET,        ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(HUMVEE_TURRET,        ANIMSDIR "/vehicles/hummer2_tur.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	// the classic player's tank, hull on the east-west axis
+	// (docs/tank-two-axis-driving-plan.md); TANK_NW's files and structure
+	M(TANKPL_READY_NW,      ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL_SHOOT_NW,      ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL_DIE_NW,        ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
@@ -574,6 +579,10 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 #undef PATH_STRUCT
 
 
+// docs/tank-two-axis-driving-plan.md: TNK2_ROT.JSD moved one tile west, so the
+// north-south hull's footprint is centred on the base tile like TNK_SHT.JSD's
+#define TANK_CLASSIC_NS_STRUCTURE ANIMSDIR "/STRUCTDATA/TNKPL_NS.JSD"
+
 static void LoadAnimationProfiles(void);
 static bool WeaponClassFileUsable(UINT16 base_surface, char const* file, UINT8 extra_frames);
 
@@ -604,7 +613,14 @@ void InitAnimationSystem()
 		for ( cnt2 = 0; cnt2 < NUM_STRUCT_IDS; cnt2++ )
 		{
 			INT32 const body = classic_tank && cnt1 == TANK_PLAYER ? TANK_NE : cnt1;
-			ST::string const Filename{gAnimStructureDatabase[body][cnt2].Filename};
+			ST::string Filename{gAnimStructureDatabase[body][cnt2].Filename};
+			// the classic tank's north-south hull: its footprint centred on the base
+			// tile (docs/tank-two-axis-driving-plan.md), when the file exists
+			if (body != cnt1 && Filename == gAnimStructureDatabase[TANK_NE][S_STRUCT].Filename &&
+				GCM->doesGameResExists(TANK_CLASSIC_NS_STRUCTURE))
+			{
+				Filename = TANK_CLASSIC_NS_STRUCTURE;
+			}
 
 			if (GCM->doesGameResExists(Filename))
 			{
@@ -814,6 +830,44 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 {
 	return HasVehicleTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
+}
+
+
+bool IsTwoAxisTank(SOLDIERTYPE const& s)
+{
+	return s.ubBodyType == TANK_PLAYER && !gamepolicy(tank_layers);
+}
+
+
+UINT8 TankHullAxisOf(UINT8 const direction)
+{
+	switch (direction)
+	{
+		case NORTH: case SOUTH: return TANK_HULL_NS;
+		case EAST:  case WEST:  return TANK_HULL_EW;
+		default:                return TANK_HULL_NONE;
+	}
+}
+
+
+UINT16 TankHullAxisSurface(SOLDIERTYPE const& s, UINT16 const surface)
+{
+	if (!IsTwoAxisTank(s) || s.ubHullAxis != TANK_HULL_EW) return surface;
+	switch (surface)
+	{
+		case TANKPL_READY: return TANKPL_READY_NW;
+		case TANKPL_SHOOT: return TANKPL_SHOOT_NW;
+		case TANKPL_DIE:   return TANKPL_DIE_NW;
+		default:           return surface;
+	}
+}
+
+
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 const axis)
+{
+	return axis == TANK_HULL_EW ?
+		gAnimStructureDatabase[TANK_NW][S_STRUCT].pStructureFileRef :
+		gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
 }
 
 
@@ -1339,6 +1393,16 @@ static STRUCTURE_FILE_REF* InternalGetAnimationStructureRef(const SOLDIERTYPE* c
 		}
 	}
 
+	// the classic tank's east-west hull has TANK_NW's footprint
+	// (docs/tank-two-axis-driving-plan.md)
+	switch (usSurfaceIndex)
+	{
+		case TANKPL_READY_NW:
+		case TANKPL_SHOOT_NW:
+		case TANKPL_DIE_NW:
+			return gAnimStructureDatabase[TANK_NW][bStructDataType].pStructureFileRef;
+	}
+
 	return gAnimStructureDatabase[s->ubBodyType][bStructDataType].pStructureFileRef;
 }
 
@@ -1422,6 +1486,9 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL_DIE:
 		case TANKPL_TURRET:
 		case HUMVEE_TURRET:
+		case TANKPL_READY_NW:
+		case TANKPL_SHOOT_NW:
+		case TANKPL_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -2062,6 +2129,20 @@ TEST(BulletMuzzle, muzzleFile)
 	EXPECT_FALSE(GetAnimationMuzzle(0, 0, x, y));
 	EXPECT_FALSE(GetAnimationMuzzle(NUM_ANIMATION_SURFACES, 0, x, y));
 }
+
+TEST(TankHullAxis, directions)
+{
+	// docs/tank-two-axis-driving-plan.md: world north-south = the screen's NE-SW
+	EXPECT_EQ(TankHullAxisOf(NORTH), TANK_HULL_NS);
+	EXPECT_EQ(TankHullAxisOf(SOUTH), TANK_HULL_NS);
+	EXPECT_EQ(TankHullAxisOf(EAST),  TANK_HULL_EW);
+	EXPECT_EQ(TankHullAxisOf(WEST),  TANK_HULL_EW);
+	EXPECT_EQ(TankHullAxisOf(NORTHEAST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(NORTHWEST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(SOUTHEAST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(SOUTHWEST), TANK_HULL_NONE);
+}
+
 
 TEST(TankTurret, offsets)
 {

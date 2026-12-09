@@ -537,6 +537,11 @@ enum AnimationSurfaceTypes
 	// the player's Hummer's roof turret over HUMVEE_BASIC, if the file exists
 	// (docs/hummer-turret-plan.md)
 	HUMVEE_TURRET,
+	// the classic player's tank with its hull on the world's east-west axis
+	// (the TANK_NW files, docs/tank-two-axis-driving-plan.md)
+	TANKPL_READY_NW,
+	TANKPL_SHOOT_NW,
+	TANKPL_DIE_NW,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -633,6 +638,18 @@ UINT16 TankTurretSurface(UINT16 hull_surface);
 // player's tank, the Hummer's roof turret for the player's Hummer
 // (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
 UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
+
+// docs/tank-two-axis-driving-plan.md: the classic player's tank (game.json
+// tank_layers false) drives only along the world's straight directions, its
+// hull lying north-south (the TANK_NE pictures) or east-west (TANK_NW's)
+enum { TANK_HULL_NS = 0, TANK_HULL_EW = 1, TANK_HULL_NONE = 255 };
+bool IsTwoAxisTank(SOLDIERTYPE const&);
+// the hull axis of a step in this direction (TANK_HULL_NONE: a diagonal)
+UINT8 TankHullAxisOf(UINT8 direction);
+// the surface for the tank's hull axis
+UINT16 TankHullAxisSurface(SOLDIERTYPE const&, UINT16 surface);
+// the structure (footprint) of a hull axis
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 axis);
 // The direction the turret is drawn in: its own (HasVehicleTurret()), else
 // the hull's.
 UINT8 VehicleTurretDirection(SOLDIERTYPE const&);

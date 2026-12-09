@@ -2828,7 +2828,9 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 	usAnimState = SubstituteBodyTypeAnimation(pSoldier, usAnimState);
 
-	usAnimSurface = gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState];
+	// (the classic tank's east-west hull: TANK_NW's files,
+	// docs/tank-two-axis-driving-plan.md)
+	usAnimSurface = TankHullAxisSurface(*pSoldier, gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState]);
 
 	// CHECK IF WE CAN DO THIS ANIMATION, IE WE HAVE IT AVAILIBLE
 	if ( usAnimSurface == INVALID_ANIMATION	)
@@ -2852,7 +2854,7 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerArmedVehicle( *pSoldier ) &&
 		( HasVehicleTurret( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) )
 	{
-		return( gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] );
+		return( TankHullAxisSurface( *pSoldier, gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] ) );
 	}
 
 

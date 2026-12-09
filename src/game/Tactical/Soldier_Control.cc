@@ -3811,6 +3811,18 @@ void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDir
 
 	pSoldier->bMovementDirection = (INT8)usNewDirection;
 
+	// the classic tank turns its hull to the axis of the step at once, its turret
+	// then turns as the whole picture did (docs/tank-two-axis-driving-plan.md, D3)
+	if (IsTwoAxisTank(*pSoldier))
+	{
+		UINT8 const axis = TankHullAxisOf((UINT8)usNewDirection);
+		if (axis != TANK_HULL_NONE && axis != pSoldier->ubHullAxis)
+		{
+			pSoldier->ubHullAxis = axis;
+			SetSoldierAnimationSurface(pSoldier, pSoldier->usAnimState);
+		}
+	}
+
 
 	// OK, ATE: If we are side_stepping, calculate a NEW desired direction....
 	if ( pSoldier->bReverse && usAnimState == SIDE_STEP )
