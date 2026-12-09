@@ -26,7 +26,7 @@ turret.
 
 With --flash-from SHT.STI (with --hull) the cannon's flash is the classic
 tank's own, cut from its shot file (TNK2_SHT.STI, TANK_SHT.STI: 8 directions x
-8 frames, the flash in frames 0-6, none in 7): per direction the fire pixels
+8 frames; TANK_SHOOT shows frames 0-5, none has a flash in 7): per direction the fire pixels
 that differ from frame 7, put at the barrel's end of each of the 32 frames in
 the shape of the nearest of the 8 directions. The shot file must share the
 rotation file's palette.
@@ -96,7 +96,7 @@ def union_canvas(frames):
     return w, h, ox, oy, out
 
 
-SHT_DIRS, SHT_FRAMES, SHT_FLASH_FRAMES = 8, 8, 7
+SHT_DIRS, SHT_FRAMES, SHT_FLASH_FRAMES = 8, 8, 6  # TANK_SHOOT shows frames 1-6 (1-based)
 FLASH_REACH = 10   # pixels of a flash at most this far from its fire pixels
 
 

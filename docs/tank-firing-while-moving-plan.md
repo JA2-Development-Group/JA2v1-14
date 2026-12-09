@@ -285,8 +285,12 @@ files would be an optional extra.
   `Data/Anims/VEHICLES` (not in the repository, like the turret layer's flashes).
   The cannon's flash is the classic tank's own fire (game check 2026-12-09: the
   tool's ellipse was not wanted): `--flash-from tnk2_sht.sti` / `tank_sht.sti`
-  cuts it from the shot files (7 frames, 8 directions, placed at the barrel's end
-  of all 32 frames), shown at the `TANK_SHOOT` tempo (`gAnimControl` 200 ms).
+  cuts it from the shot files (6 frames, 8 directions, placed at the barrel's end
+  of all 32 frames), shown at the `TANK_SHOOT` tempo: `gAnimControl` 200 ms times
+  game.json `game_durations_multiplier` (0.4), as `RESETTIMECOUNTER()` takes the
+  animation's delay, so 80 ms a frame, 0.48 s in all; the script shows frames 1-6
+  (1-based), so frame 7 of the shot file (index 6) is not taken (game check
+  2026-12-09: the first version, 7 frames at 200 ms, ran too slowly).
   Each flash frame is cropped to its pixels: a 364 pixel wide frame (the whole
   canvas) failed the z-strips' assertion in `Structure.cc` (at most 16 strips of
   20 pixels, `VObject.h`); `LoadTankTurretFlash()` now refuses a layer with a frame

@@ -109,10 +109,12 @@ classic tank after a shot, the frame by its turret's direction.
 
 The cannon's flash made this way is the tool's own (an ellipse, as for the
 layered turret). The classic tank's own fire comes with `--flash-from`, the
-shot file of the same hull: its flash frames (0-6 of each of 8 directions, the
+shot file of the same hull: its flash frames (0-5 of each of 8 directions, as
+`TANK_SHOOT` shows them, the
 pixels that differ from frame 7, the hull lit by the flash left out) are put at
 the barrel's end of every one of the 32 frames, in the shape of the nearest
-direction; the game shows them at the `TANK_SHOOT` tempo (200 ms). Every
+direction; the game shows them at the `TANK_SHOOT` tempo (200 ms times
+game.json `game_durations_multiplier`, 80 ms with 0.4). Every
 flash frame is cropped to its pixels (the game takes a layer frame at most 280
 pixels wide):
 
@@ -165,3 +167,27 @@ instead of it; a PNG flash may crop each frame and set its tempo in its
 picture run `turret_flashes.py --mg-at-end` on it again (or draw the flash
 and write the muzzle points by hand), and measure the offsets on the new
 hull if the hull changes too.
+
+## A turret from rendered views
+
+`turret_from_views.py` makes the game's turret from the user's own pictures:
+`1.png` ... `8.png` (or 32) in a folder, clockwise, `1.png` with the barrel
+towards the game's north (up and right on the screen). It writes
+`<name>.png` with `<name>.png.json` (32 frames, each view standing for 4 of
+them with 8 views), which the game loads instead of `<name>.sti`. Each view
+is scaled (`--scale`, `--view-scale K=F` for one view drawn at another
+size), its alpha cut at 128, and placed so that its ring's middle (the body
+without barrel and rails, a quarter of its width above its bottom) is the
+reference turret's in every frame. `--sti` also writes the frames in the
+reference's palette as `<name>.sti`, only for `turret_flashes.py` /
+`turret_recoil.py` to find the barrel; the game draws the PNG.
+
+```
+python tools/tank_placeholders/turret_from_views.py "<...>/Tank Turret" <...>/VEHICLES/tnk3_tur.sti OUT_DIR --scale 0.7 --view-scale 2=1.53 --sti --preview frames.png
+python tools/tank_placeholders/turret_flashes.py OUT_DIR/tnk3_tur.sti OUT_DIR/fx --preview preview.png
+```
+
+Copy `tnk3_tur.png`, `tnk3_tur.png.json` and from `fx` the flashes and
+`tnk3_tur.muzzle.json` to `Data\Anims\VEHICLES`; leave the STI there (the
+PNG wins while `image_png_override` is on). Old `tnk3_tur_rcl.sti` and
+`tnk3_tur_fla.png` belong to the old turret: move them away or remake them.

@@ -1,6 +1,9 @@
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "ContentManager.h"
 #include "Debug.h"
+#include "GameInstance.h"
+#include "GamePolicy.h"
 #include "English.h"
 #include "Font.h"
 #include "Font_Control.h"
@@ -1243,8 +1246,11 @@ zlevel_topmost:
 										if (flash_vo)
 										{
 											// the cannon's flash cut from the classic shot file keeps its
-											// TANK_SHOOT tempo (turret_flashes.py --flash-from)
-											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS : UINT32(gAnimControl[TANK_SHOOT].sSpeed);
+											// TANK_SHOOT tempo (turret_flashes.py --flash-from): the
+											// animation's delay times game_durations_multiplier, as
+											// RESETTIMECOUNTER() takes it for the animation
+											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS :
+												UINT32(gAnimControl[TANK_SHOOT].sSpeed * gamepolicy(game_durations_multiplier) + 0.5);
 											SGPVObject const* const fv = flash_vo;
 											INT32 const f = TankTurretFlashFrame(UINT32(TankTurretFrame(s.ubTurretDirection)) * per_dir, per_dir, UINT32(ms),
 												[&](UINT32 const i) { return fv->FrameDurationOr(i, fixed_ms); });
