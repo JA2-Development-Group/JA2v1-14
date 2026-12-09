@@ -223,6 +223,11 @@ bool OrderTankShotOnTheMove(SOLDIERTYPE& tank, GridNo target, INT8 level);
 // every tick, before its turret turns
 void HandleTankShotOnTheMove(SOLDIERTYPE& tank);
 void DropTankShotOnTheMove(SOLDIERTYPE& tank);
+// the cannon is reloading after a shot on the move (stage 5: the cursor)
+bool TankCannonReloading(SOLDIERTYPE const& tank);
+// an armed vehicle drives with a weapon that doesn't fire on the move (the
+// machine gun, the turret Hummer's roof gun): the X, and a click says so
+bool VehicleCantFireDriving(SOLDIERTYPE const& vs);
 // docs/hummer-turret-plan.md, stage 4: the player's Hummer with its roof
 // turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
 bool IsPlayerTurretHummer(SOLDIERTYPE const&);

@@ -1420,6 +1420,18 @@ void DropTankShotOnTheMove(SOLDIERTYPE& s)
 }
 
 
+bool TankCannonReloading(SOLDIERTYPE const& s)
+{
+	return TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) && GetJA2Clock() < s.uiMoveShotReadyTime;
+}
+
+
+bool VehicleCantFireDriving(SOLDIERTYPE const& s)
+{
+	return IsPlayerArmedVehicle(s) && IsVehicleMoving(s) && !TankFiresOnTheMove(s, s.inv[HANDPOS].usItem);
+}
+
+
 bool OrderTankShotOnTheMove(SOLDIERTYPE& s, GridNo const target, INT8 const level)
 {
 	if (!TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) || !PlayerVehicleCanFire(s)) return false;

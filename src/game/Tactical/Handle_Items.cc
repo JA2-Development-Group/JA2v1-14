@@ -374,7 +374,10 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		// shot (docs/tank-firing-while-moving-plan.md, stages 3-4)
 		if (TankFiresOnTheMove(*s, usHandItem))
 		{
-			return OrderTankShotOnTheMove(*s, sTargetGridNo, bLevel) ? ITEM_HANDLE_OK : ITEM_HANDLE_REFUSAL;
+			// (reloading: the message, and the UI shows the reloading cursor)
+			bool const reloading = TankCannonReloading(*s);
+			if (OrderTankShotOnTheMove(*s, sTargetGridNo, bLevel)) return ITEM_HANDLE_OK;
+			return reloading ? ITEM_HANDLE_RELOADING : ITEM_HANDLE_REFUSAL;
 		}
 
 		// If it's a player guy, check ChanceToGetThrough to play quote

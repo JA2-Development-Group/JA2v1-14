@@ -3279,6 +3279,13 @@ BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], pSoldier->name));
 		return TRUE;
 	}
+	// a driving armed vehicle fires only the tank's cannon
+	// (docs/tank-firing-while-moving-plan.md, stage 5)
+	if (VehicleCantFireDriving(*pSoldier))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], pSoldier->name));
+		return TRUE;
+	}
 
 	INT8 bAPs = 0;
 

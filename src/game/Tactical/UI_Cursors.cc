@@ -127,6 +127,10 @@ UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLE
 				activated ? HandleActivatedTargetCursor(s, tgt_grid_no, recalc) :
 				HandleNonActivatedTargetCursor(s, tgt_grid_no, show_APs, recalc, cursor_flags);
 
+			// the tank's cannon reloading after a shot on the move: the black target
+			// (docs/tank-firing-while-moving-plan.md, stage 5)
+			if (TankCannonReloading(*s)) cursor = ACTION_TARGET_RELOADING;
+
 			if (gCurrentUIMode == ACTION_MODE       &&
 				gTacticalStatus.uiFlags & INCOMBAT  &&
 				recalc                              &&
@@ -197,7 +201,9 @@ UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLE
 		case INVALIDCURS:
 			// the player's tank without its whole crew, the turret Hummer without
 			// its Gunner: the X, as for moving
-			cursor = IsPlayerArmedVehicle(*s) && !PlayerVehicleCanFire(*s) ? FLOATING_X_UICURSOR : INVALID_ACTION_UICURSOR;
+			// (or driving with a gun that doesn't fire on the move)
+			cursor = IsPlayerArmedVehicle(*s) && (!PlayerVehicleCanFire(*s) || VehicleCantFireDriving(*s)) ?
+				FLOATING_X_UICURSOR : INVALID_ACTION_UICURSOR;
 			break;
 		default:
 			break;
@@ -1182,6 +1188,13 @@ ItemCursor GetActionModeCursor(SOLDIERTYPE const* const pSoldier)
 	// The player's tank fires with its whole crew, the turret Hummer with its
 	// Gunner: else the X, and a click says why (HandleUIReloading())
 	if ( IsPlayerArmedVehicle( *pSoldier ) && !PlayerVehicleCanFire( *pSoldier ) )
+	{
+		return( INVALIDCURS );
+	}
+
+	// ... and while it drives, unless it is the tank's cannon in real time
+	// (docs/tank-firing-while-moving-plan.md, stage 5)
+	if ( VehicleCantFireDriving( *pSoldier ) )
 	{
 		return( INVALIDCURS );
 	}

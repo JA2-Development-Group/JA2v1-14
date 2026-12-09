@@ -347,3 +347,25 @@ To check in the game (with this plan's stage 1 questions):
   waits: the new one;
 - the shell's hits around the tank, the turret across the hull (risk 1);
 - a drive order right after a shot; save and load with a pending shot.
+
+### 8.9 Stage 5 (controls, F8) done in the code, waiting for the game check
+
+The action cursor and its click already reach the shot on the move
+(`UIHandleMercAttack()` -> `HandleItem()`); added:
+
+- **Reloading:** while the cannon reloads after a shot on the move
+  (`TankCannonReloading()`) the target cursor is the black target
+  (`ACTION_TARGET_RELOADING`, `GetProperItemCursor()`); a click says so
+  (`pVehiclePassengerStrings[10]`) and `HandleItem()` returns
+  `ITEM_HANDLE_RELOADING`, which keeps that cursor.
+- **Weapons that don't fire on the move:** an armed vehicle driving with the
+  machine gun in hand, and the turret Hummer driving (`VehicleCantFireDriving()`),
+  show the X (`GetActionModeCursor()` -> `INVALIDCURS` -> `FLOATING_X_UICURSOR`),
+  and a click says "can't fire while driving" (`HandleUIReloading()`,
+  `pVehiclePassengerStrings[4]`) instead of a shooting cursor whose click was
+  refused.
+- No new strings were needed.
+
+Left as is: the Look button stays off while driving (the L key still turns the
+turret); a pending shot has no mark of its own and is cancelled only by its
+rules (G1) or replaced by a new click.
