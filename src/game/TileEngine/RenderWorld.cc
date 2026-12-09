@@ -1232,6 +1232,30 @@ zlevel_topmost:
 											sYPos += recoil_dy;
 										}
 									}
+									else if (IsTwoAxisTank(s))
+									{
+										// the classic tank: its flash over the whole tank picture, whose
+										// frame shows the turret (docs/tank-firing-while-moving-plan.md, K2)
+										bool machine_gun = false;
+										INT32 const ms = TankTurretFlashTime(s, machine_gun);
+										UINT16 per_dir = 0;
+										if (ms >= 0) flash_vo = GetTankTurretFlash(usAnimSurface, machine_gun, per_dir);
+										if (flash_vo)
+										{
+											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS : TURRET_FLASH_CANNON_MS;
+											SGPVObject const* const fv = flash_vo;
+											INT32 const f = TankTurretFlashFrame(UINT32(TankTurretFrame(s.ubTurretDirection)) * per_dir, per_dir, UINT32(ms),
+												[&](UINT32 const i) { return fv->FrameDurationOr(i, fixed_ms); });
+											if (f < 0 || UINT32(f) >= flash_vo->SubregionCount()) flash_vo = NULL;
+											else flash_frame = UINT16(f);
+										}
+										INT16 recoil_dx, recoil_dy;
+										if (TankRecoilOffset(s, recoil_dx, recoil_dy))
+										{
+											sXPos += recoil_dx;
+											sYPos += recoil_dy;
+										}
+									}
 								}
 
 								// ATE: If we are in a gridno that we should not use obscure blitter, set!

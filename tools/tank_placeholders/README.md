@@ -89,6 +89,24 @@ file left out means no flash. `tnk3_tur.muzzle.json` (`{"framesPerDirection": 1,
 moves the start of the machine gun's bullets to its muzzle when game.json
 `bullet_from_muzzle` is 1.
 
+### The classic tank's flashes (`--hull`)
+
+The classic tank (game.json `tank_layers` false) has no turret layer: its
+`TNK2_ROT.STI` / `TANK_ROT.STI` are whole tanks whose hull stays while the
+turret turns from frame to frame. `--hull` puts their cropped frames on one
+canvas and takes as the turret only what differs from the frames' common
+picture, so the barrel's end is found as above
+(`docs/tank-firing-while-moving-plan.md`, K2):
+
+```
+python tools/tank_placeholders/turret_flashes.py tnk2_rot.sti OUT_DIR --hull --preview tnk2.png
+python tools/tank_placeholders/turret_flashes.py tank_rot.sti OUT_DIR --hull --preview tank.png
+```
+
+`tnk2_rot_fla.sti` / `_mgf.sti` and `tank_rot_fla.sti` / `_mgf.sti` (each in
+its file's palette) go to `Data/Anims/VEHICLES`; the game draws them over the
+classic tank after a shot, the frame by its turret's direction.
+
 ## Barrel recoil frames
 
 `turret_recoil.py` makes trial recoil frames from a finished turret: the

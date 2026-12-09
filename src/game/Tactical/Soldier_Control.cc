@@ -2244,8 +2244,9 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 					fDoFireRightAway = TRUE;
 				}
 
-				// a vehicle with a turret layer fires once its turret faces the target
-				if (HasVehicleTurret(*pSoldier)) fDoFireRightAway = FALSE;
+				// a vehicle with a turret of its own fires once its turret faces the target
+				// (the classic tank too, docs/tank-firing-while-moving-plan.md, K3)
+				if (HasOwnTurretDirection(*pSoldier)) fDoFireRightAway = FALSE;
 
 				if ( fDoFireRightAway )
 				{
@@ -2500,8 +2501,9 @@ UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE* const s, const UINT8 ubStanc
 BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, const BOOLEAN fEndReady)
 {
 	// a vehicle with a turret layer aims its turret, the hull stays
-	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md)
-	if (HasVehicleTurret(*pSoldier))
+	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md;
+	// the classic tank, docs/tank-firing-while-moving-plan.md, K3)
+	if (HasOwnTurretDirection(*pSoldier))
 	{
 		if (!fEndReady) pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
 		return FALSE;
@@ -4352,6 +4354,8 @@ UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
 // 2 machine gun) per soldier
 static UINT32 gTurretFlashStart[TOTAL_SOLDIERS];
 static UINT8  gTurretFlashKind[TOTAL_SOLDIERS];
+// the classic tank: the hull's desired direction its turret last followed
+static INT8   gTurretFollowedHull[TOTAL_SOLDIERS];
 
 
 void ResetTankTurret(SOLDIERTYPE& s)
@@ -4359,6 +4363,7 @@ void ResetTankTurret(SOLDIERTYPE& s)
 	s.ubTurretDirection        = s.ubHiResDirection % 32;
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
 	gTurretFlashKind[s.ubID]   = 0;
+	gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
 }
 
 
@@ -4396,10 +4401,13 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 void TurnTankTurret(SOLDIERTYPE& s)
 {
 	if (!HasOwnTurretDirection(s)) return;
-	// the classic tank's turret follows where the tank turns to (driving or
-	// aiming); its own aim comes with firing on the move
-	// (docs/tank-firing-while-moving-plan.md, K1)
-	if (!HasVehicleTurret(s)) s.ubTurretDesiredDirection = UINT8(s.bDesiredDirection * 4 % 32);
+	// the classic tank's turret follows each new direction the hull turns to
+	// (driving); aiming sets it alone (docs/tank-firing-while-moving-plan.md, K1, K3)
+	if (!HasVehicleTurret(s) && gTurretFollowedHull[s.ubID] != s.bDesiredDirection)
+	{
+		gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
+		s.ubTurretDesiredDirection  = UINT8(s.bDesiredDirection * 4 % 32);
+	}
 	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
 	{
 		if (s.uiTuringSoundID != NO_SAMPLE)
@@ -4453,11 +4461,10 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 
 	if ( pSoldier->fTurningToShoot )
 	{
-		// (a tank with a turret layer waits for its turret, the hull doesn't turn)
-		if ( HasVehicleTurret( *pSoldier ) ?
+		// (a tank with a turret of its own waits for its turret, the hull doesn't turn)
+		if ( HasOwnTurretDirection( *pSoldier ) ?
 			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
-			pSoldier->bDirection == pSoldier->bDesiredDirection &&
-			( !IsTwoAxisTank( *pSoldier ) || pSoldier->ubTurretDirection == UINT8( pSoldier->bDirection * 4 % 32 ) ) )
+			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||

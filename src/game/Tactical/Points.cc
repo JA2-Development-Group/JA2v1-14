@@ -1049,7 +1049,7 @@ void GetAPChargeForShootOrStabWRTGunRaises(SOLDIERTYPE const* const s, GridNo gr
 
 			// Is it the same as he's facing? (a tank with a turret layer: its
 			// turret, the hull doesn't turn to fire)
-			if (HasVehicleTurret(*s))
+			if (HasOwnTurretDirection(*s))
 			{
 				adding_turning_cost = TankTurretDirectionTo(*s, grid_no) != s->ubTurretDirection;
 			}

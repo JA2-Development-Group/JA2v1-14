@@ -983,10 +983,38 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 }
 
 
+// The classic tank's flashes, over the whole tank picture: <hull file>_fla /
+// _mgf, loaded when first wanted, with the hull axis' z-strips
+// (docs/tank-firing-while-moving-plan.md, K2)
+static bool gClassicFlashTried[NUM_ANIMATION_SURFACES];
+
+
+static void LoadClassicTankFlashes(UINT16 const surface)
+{
+	if (gClassicFlashTried[surface]) return;
+	gClassicFlashTried[surface] = true;
+	UINT8 axis;
+	switch (surface)
+	{
+		case TANKPL_READY:    axis = TANK_HULL_NS; break;
+		case TANKPL_READY_NW: axis = TANK_HULL_EW; break;
+		default: return;
+	}
+	if (gamepolicy(tank_layers)) return; // that hull has a turret layer
+	char const* const file = gAnimSurfaceDatabase[surface].Filename;
+	STRUCTURE_FILE_REF const* const sfr = TankHullAxisStructure(axis);
+	for (int mg = 0; mg != 2; ++mg)
+	{
+		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(file, mg != 0), sfr);
+	}
+}
+
+
 SGPVObject* GetTankTurretFlash(UINT16 const surface, bool const machine_gun, UINT16& frames_per_dir)
 {
 	frames_per_dir = 0;
 	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	LoadClassicTankFlashes(surface);
 	SGPVObject* const vo = gTurretFlash[surface][machine_gun ? 1 : 0];
 	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
 	return vo;
@@ -1328,6 +1356,7 @@ void DeInitAnimationSystem()
 		vo = 0;
 	}
 	std::fill(std::begin(gTurretTried), std::end(gTurretTried), false);
+	std::fill(std::begin(gClassicFlashTried), std::end(gClassicFlashTried), false);
 	for (auto& flashes : gTurretFlash)
 	{
 		for (SGPVObject*& vo : flashes)

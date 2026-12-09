@@ -276,3 +276,24 @@ files would be an optional extra.
   from `ubTurretDirection`; the file still comes from the hull's axis.
 - The classic standing shot also waits for the turret (`TurnSoldier()`); the turret
   sounds are the turret's (`TurnTankTurret()`), not the hull's turning.
+
+### 8.7 Stage 2 (K2, K3) done in the code, waiting for the game check
+
+- Flash files: `turret_flashes.py --hull` (`tools/tank_placeholders/README.md`) made
+  `tnk2_rot_fla/_mgf.sti` and `tank_rot_fla/_mgf.sti`, 32 x 4 / 32 x 2 frames, the
+  barrel's end found in all 32 frames of both files; in the game data
+  `Data/Anims/VEHICLES` (not in the repository, like the turret layer's flashes).
+- `GetTankTurretFlash()` loads them for the classic hull surfaces (`TANKPL_READY`,
+  `TANKPL_READY_NW`) when first wanted, with the hull axis' structure for the
+  z-strips; `RenderWorld.cc` draws the flash (frame by `ubTurretDirection`) and the
+  recoil offset (game.json `tank_recoil_*`) for the classic tank without a turret
+  object.
+- K3: the aiming and firing paths that were the turret layer's now ask
+  `HasOwnTurretDirection()`: `SoldierReadyWeapon()` aims the turret, the shot
+  waits for it (`TurnSoldier()`), the cannon's `TANK_SHOOT` uses the rotation
+  picture (`DetermineSoldierAnimationSurface()`), no hull push back
+  (`Soldier_Ani.cc` 412/413), the flash at 430, the L key and the turn's AP cost
+  by the turret (`Handle_UI.cc`, `Points.cc`).
+- K1 changed for K3: the classic turret follows each new direction the hull
+  turns to (driving) and otherwise keeps its aim, so an aimed turret is not
+  turned back.

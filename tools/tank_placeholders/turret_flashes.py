@@ -17,7 +17,14 @@ With --mg-at-end the turret is a machine gun's alone (the Hummer's roof gun,
 docs/hummer-turret-plan.md): its flash and muzzle point sit MG_END_PAST
 pixels past the barrel's end, and no cannon flash is written.
 
-Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--preview PNG]
+With --hull the file is a whole classic tank, the hull with the turret on it
+(TNK2_ROT.STI, TANK_ROT.STI: the hull stays, the turret turns from frame to
+frame, docs/tank-firing-while-moving-plan.md, K2): the frames may be cropped
+to their own canvases, so they are put on one canvas (the union), and only the
+pixels that differ from the frames' common picture (the hull) count as the
+turret.
+
+Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--preview PNG]
 """
 
 import argparse
@@ -52,13 +59,44 @@ def screen_dir(frame):
     return dx / n, dy / n
 
 
-def points(frame):
-    """(middle, end) of the turret in canvas pixels of the frame."""
-    px, mask, w = frame.pixels, frame.mask, frame.width
-    body = [(i % w, i // w) for i in range(len(px)) if mask[i] and px[i] != SHADOW]
+def points(px, mask, w, common=None):
+    """The turret's pixels and its middle in canvas pixels of the frame (with
+    common, the hull's picture: only the pixels that differ from it)."""
+    body = [(i % w, i // w) for i in range(len(px))
+            if mask[i] and px[i] != SHADOW and (common is None or common[i] != px[i])]
     xs = sorted(x for x, _ in body)
     ys = sorted(y for _, y in body)
     return body, (xs[len(xs) // 2], ys[len(ys) // 2])
+
+
+def union_canvas(frames):
+    """The frames on one canvas: (width, height, offset x, offset y, [(pixels,
+    mask)]), pixels with index 0 where a frame has none."""
+    ox = min(f.offset_x for f in frames)
+    oy = min(f.offset_y for f in frames)
+    w = max(f.offset_x + f.width for f in frames) - ox
+    h = max(f.offset_y + f.height for f in frames) - oy
+    out = []
+    for f in frames:
+        px, mask = bytearray(w * h), bytearray(w * h)
+        x0, y0 = f.offset_x - ox, f.offset_y - oy
+        for y in range(f.height):
+            row = (y0 + y) * w + x0
+            px[row:row + f.width] = f.pixels[y * f.width:(y + 1) * f.width]
+            mask[row:row + f.width] = f.mask[y * f.width:(y + 1) * f.width]
+        out.append((px, mask))
+    return w, h, ox, oy, out
+
+
+def common_picture(canvases):
+    """Per canvas pixel the value most frames have (-1 transparent)."""
+    from collections import Counter
+    n = len(canvases[0][0])
+    common = [0] * n
+    for i in range(n):
+        c = Counter(px[i] if mask[i] else -1 for px, mask in canvases)
+        common[i] = c.most_common(1)[0][0]
+    return common
 
 
 def main():
@@ -67,6 +105,8 @@ def main():
     p.add_argument('out_dir')
     p.add_argument('--mg-at-end', action='store_true',
                    help='the machine gun is the barrel: its flash at the barrel end, no cannon flash')
+    p.add_argument('--hull', action='store_true',
+                   help='a whole classic tank (hull and turret): frames on one canvas, the turret is what differs')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
 
@@ -74,14 +114,15 @@ def main():
     if len(tur.frames) != FRAMES:
         raise SystemExit(f'{a.turret}: {len(tur.frames)} frames, expected {FRAMES}')
     sizes = {(f.width, f.height, f.offset_x, f.offset_y) for f in tur.frames}
-    if len(sizes) != 1:
+    if len(sizes) != 1 and not a.hull:
         raise SystemExit(f'{a.turret}: the frames are not on one canvas')
-    w, h, ox, oy = sizes.pop()
+    w, h, ox, oy, canvases = union_canvas(tur.frames)
+    common = common_picture(canvases) if a.hull else None
     pal = {k: nearest(tur.palette, v) for k, v in COLOURS.items()}
 
     ends, mgs = [], []
-    for i, f in enumerate(tur.frames):
-        body, mid = points(f)
+    for i, (px, mask) in enumerate(canvases):
+        body, mid = points(px, mask, w, common)
         dx, dy = screen_dir(i)
         end = max(body, key=lambda q: q[0] * dx + q[1] * dy)
         ends.append((end[0] + dx * FLASH_PAST, end[1] + dy * FLASH_PAST))
@@ -133,7 +174,8 @@ def main():
         sheet = Image.new('RGBA', (fw * 8, fh * 4), (60, 90, 60, 255))
         for i in range(FRAMES):
             img = Image.new('RGBA', (fw, fh), (0, 0, 0, 0))
-            img.alpha_composite(tur.frame_rgba(i), (MARGIN, MARGIN))
+            f = tur.frames[i]
+            img.alpha_composite(tur.frame_rgba(i), (MARGIN + f.offset_x - ox, MARGIN + f.offset_y - oy))
             if '_fla' in out:
                 img.alpha_composite(out['_fla'].frame_rgba(i * len(CANNON_FLASH) + 1))
             img.alpha_composite(out['_mgf'].frame_rgba(i * len(MG_FLASH)))
