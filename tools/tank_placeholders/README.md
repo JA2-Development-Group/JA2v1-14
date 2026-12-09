@@ -103,9 +103,10 @@ python tools/tank_placeholders/turret_flashes.py tnk2_rot.sti OUT_DIR --hull --p
 python tools/tank_placeholders/turret_flashes.py tank_rot.sti OUT_DIR --hull --preview tank.png
 ```
 
-`tnk2_rot_fla.sti` / `_mgf.sti` and `tank_rot_fla.sti` / `_mgf.sti` (each in
-its file's palette) go to `Data/Anims/VEHICLES`; the game draws them over the
-classic tank after a shot, the frame by its turret's direction.
+`tnk2_rot_fla.sti` and `tank_rot_fla.sti` (each in its file's palette) go to
+`Data/Anims/VEHICLES`; the game draws them over the classic tank after a
+shot, the frame by its turret's direction. The `_mgf.sti` files written too
+are left out: the classic tank's machine gun has no flash.
 
 The cannon's flash made this way is the tool's own (an ellipse, as for the
 layered turret). The classic tank's own fire comes with `--flash-from`, the

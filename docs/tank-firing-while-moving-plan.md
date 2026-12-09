@@ -291,6 +291,9 @@ files would be an optional extra.
   animation's delay, so 80 ms a frame, 0.48 s in all; the script shows frames 1-6
   (1-based), so frame 7 of the shot file (index 6) is not taken (game check
   2026-12-09: the first version, 7 frames at 200 ms, ran too slowly).
+  The classic tank's machine gun has no flash, as before (user, 2026-12-09): the
+  `_mgf` files are not in the game data (moved to
+  `backup_classic_mg_flash_2026-12-09`); without the file the game draws none.
   Each flash frame is cropped to its pixels: a 364 pixel wide frame (the whole
   canvas) failed the z-strips' assertion in `Structure.cc` (at most 16 strips of
   20 pixels, `VObject.h`); `LoadTankTurretFlash()` now refuses a layer with a frame
