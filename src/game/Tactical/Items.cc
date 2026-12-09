@@ -54,7 +54,6 @@
 #include <stdexcept>
 
 
-
 // magic number for FindAmmo's mag_size parameter, above any magazine (MAX_MAGAZINE_ROUNDS,
 // docs/large-magazines-plan.md)
 constexpr UINT16 ANY_MAGSIZE = 0xFFFF;
