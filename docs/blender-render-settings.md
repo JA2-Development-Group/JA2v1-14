@@ -1,0 +1,98 @@
+# Rendering game graphics in Blender
+
+Settings for rendering vehicles (hulls, turrets) and other objects in Blender
+so that they fit the game's isometric world. The camera and scale apply to
+everything that stands in the world; only the number and order of directions
+differ from file to file.
+
+## 1. The game's projection
+
+- A ground tile is 40 x 20 px: the 2:1 projection.
+- Screen position of a world point (world units, 10 per tile; z in pixels):
+  `sx = 2 (x - y)`, `sy = (x + y) - z`. World x grows to the east (screen down
+  and right), y to the south (screen down and left), so north is screen up and
+  right.
+- This is an orthographic camera **30 degrees above the ground**, turned
+  **45 degrees** from the world's axes: a horizontal length seen across the
+  screen is shown twice as long as the same length seen into the screen
+  (sin 30 = 0.5), as measured on the barrel of the classic tank (`TNK2_ROT`).
+
+## 2. Camera
+
+| Setting | Value |
+|---|---|
+| Type | Orthographic |
+| Rotation (XYZ Euler) | X = 60, Y = 0, Z = 45 degrees |
+| Location | any point on the line through the world origin in the camera's view direction, e.g. (10, -10, 8.165) for a distance of 16.33 |
+| Shift X / Y | 0 (the world origin stays in the image's middle) |
+| Orthographic scale | render width in px / pixels per metre (below) |
+
+With this camera Blender's +X is the game's east (screen down right) and +Y
+the game's north (screen up right).
+
+## 3. Scale
+
+- 1 Blender unit = 1 m = the width of one tile, measured along the tile's side.
+- In the game, at 100 %: **28.28 px per metre** horizontally across the
+  screen (40 / sqrt 2), **24.5 px per metre of height** (28.28 x cos 30),
+  14.14 px per metre into the screen. A 1.8 m figure is about 44 px tall.
+- Render 4 times larger and let the tool scale down by 0.25: **113.14 px per
+  metre**. Orthographic scale = render width / 113.14, e.g. **9.051** for
+  1024 px.
+- Every file of the same vehicle (hull, turret, recoil frames, ...) must use
+  the same resolution and orthographic scale.
+- The classic tank is drawn smaller than a real one (about 4.7 m from its
+  middle to the muzzle); a new vehicle's size is a design choice, but all its
+  layers share one scale.
+
+## 4. Object, origin and directions
+
+- World origin (0, 0, 0) = the vehicle's middle on the ground. The hull is
+  modelled around it, standing on z = 0. The turret stays where it sits on the
+  hull and turns about its own vertical axis (its origin on that axis).
+- Model the vehicle with its front (the barrel) along **+Y** (the game's
+  north).
+- Keep the camera and the lights still and turn the object: **32 directions,
+  frame k (0-31): rotation Z = 45 - k x 11.25 degrees**.
+  - frame 0: barrel straight up on the screen (Z = 45)
+  - frame 4: north, up right (Z = 0)
+  - frame 8: straight right (Z = -45)
+  - frame 16: straight down (Z = -135)
+  - frame 24: straight left (Z = -225)
+- Save the frames in that order. Frame 0 = first file.
+- The hull (ubHiResDirection) and the turret (ubTurretDirection) use the same
+  32 directions.
+- Characters and other 8-direction files use a different order of their own:
+  check the file type before rendering one.
+
+## 5. Light
+
+- Lights belong to the world, not to the turning object. Otherwise the shading
+  turns with the vehicle.
+- Use one light setup for every layer of a vehicle and for every vehicle, so
+  that they match each other.
+- Render no ground shadow: the game computes the vehicle's shadow
+  (docs/vehicle-code-shadow-plan.md).
+
+## 6. Render output
+
+| Setting | Value |
+|---|---|
+| Film | Transparent |
+| Colour management, View Transform | **Standard** (Filmic / AgX make the colours dull and dark) |
+| Look | None |
+| Output | PNG, RGBA, 8 bit |
+| Resolution | 1024 x 1024 (4 x the game size), 100 % |
+| Motion blur, depth of field | off |
+| Every frame | the same canvas and camera, never cropped by hand |
+
+The tools (`tools/tank_placeholders/turret_from_views.py`) cut the alpha at
+128, scale down and place the frames on the game's anchor.
+
+## 7. Check before use
+
+- The barrel's end must lie on an ellipse twice as wide as high around the
+  axis: barrel straight up/down is half as long on the screen as barrel
+  straight left/right (ratio 0.50).
+- Barrel straight up in frame 0, with no sideways offset.
+- The axis is on the same pixel in every frame.
