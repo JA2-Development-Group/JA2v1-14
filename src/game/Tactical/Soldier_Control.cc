@@ -4258,7 +4258,9 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 	{
 		case  1: temp_dir  = 0;                                     break;
 		case  4: temp_dir /= 2;                                     break;
-		case 32: temp_dir  = ExtOneCDirection(s->ubHiResDirection); break;
+		// (the classic two-axis tank: the frame shows its turret, the file its
+		// hull's axis, docs/tank-firing-while-moving-plan.md, K1)
+		case 32: temp_dir  = ExtOneCDirection(IsTwoAxisTank(*s) ? s->ubTurretDirection : s->ubHiResDirection); break;
 
 		case  2:
 			temp_dir = gDirectionFrom8to2[s->bDirection];
@@ -4326,6 +4328,12 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 }
 
 
+bool HasOwnTurretDirection(SOLDIERTYPE const& s)
+{
+	return HasVehicleTurret(s) || IsTwoAxisTank(s);
+}
+
+
 UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
 {
 	INT16 x;
@@ -4387,7 +4395,11 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 
 void TurnTankTurret(SOLDIERTYPE& s)
 {
-	if (!HasVehicleTurret(s)) return;
+	if (!HasOwnTurretDirection(s)) return;
+	// the classic tank's turret follows where the tank turns to (driving or
+	// aiming); its own aim comes with firing on the move
+	// (docs/tank-firing-while-moving-plan.md, K1)
+	if (!HasVehicleTurret(s)) s.ubTurretDesiredDirection = UINT8(s.bDesiredDirection * 4 % 32);
 	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
 	{
 		if (s.uiTuringSoundID != NO_SAMPLE)
@@ -4444,7 +4456,8 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		// (a tank with a turret layer waits for its turret, the hull doesn't turn)
 		if ( HasVehicleTurret( *pSoldier ) ?
 			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
-			pSoldier->bDirection == pSoldier->bDesiredDirection )
+			pSoldier->bDirection == pSoldier->bDesiredDirection &&
+			( !IsTwoAxisTank( *pSoldier ) || pSoldier->ubTurretDirection == UINT8( pSoldier->bDirection * 4 % 32 ) ) )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||
@@ -4503,8 +4516,8 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// Don't do anything if we are at dest direction!
 	if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
 	{
-		// (the turret sounds of a tank with a turret layer are its turret's)
-		if ( TANK( pSoldier ) && !HasTankTurret( *pSoldier ) )
+		// (the turret sounds of a tank with a turret of its own are its turret's)
+		if ( TANK( pSoldier ) && !HasOwnTurretDirection( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID != NO_SAMPLE )
 			{
@@ -4619,7 +4632,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		}
 		pSoldier->ubHiResDirection = (UINT8)sDirection;
 
-		if ( TANK( pSoldier ) && !HasTankTurret( *pSoldier ) )
+		if ( TANK( pSoldier ) && !HasOwnTurretDirection( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID == NO_SAMPLE )
 			{

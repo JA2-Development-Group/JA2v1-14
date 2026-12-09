@@ -1029,6 +1029,10 @@ bool HasTankTurret(SOLDIERTYPE const&);
 // Hummer with its roof turret (docs/hummer-turret-plan.md, stage 2). Firing
 // rules stay HasTankTurret() until stage 4.
 bool HasVehicleTurret(SOLDIERTYPE const&);
+// a vehicle whose turret has a direction of its own (ubTurretDirection): one
+// with a turret layer, or the classic two-axis tank, whose picture's frame shows
+// the turret (docs/tank-firing-while-moving-plan.md, K1)
+bool HasOwnTurretDirection(SOLDIERTYPE const&);
 // the turret's direction in 32 steps from the tank towards a gridno
 UINT8 TankTurretDirectionTo(SOLDIERTYPE const&, GridNo);
 // the turret faces the hull, at once (a tank placed in a sector)

@@ -2,7 +2,8 @@
 
 Status: **plan, not implemented, all decisions taken** (written 2026-11-03 on Remote
 Control, branch `Tanks`; F2-F4 and G1-G3 updated 2026-12-08 for the turret drawn as a
-layer of its own, `docs/tank-hull-and-turret-layers-plan.md` T9). Related:
+layer of its own, `docs/tank-hull-and-turret-layers-plan.md` T9; reviewed 2026-12-09
+for the classic two-axis tank, section 8, decisions K1-K3 all A). Related:
 `docs/tank-rotating-hull-plan.md` (the hull), `docs/tank-hull-and-turret-layers-plan.md`
 (the turret, its direction, firing and flash), `docs/tactical-vehicle-driving-analysis.md`
 (driving rules).
@@ -172,3 +173,106 @@ wanted.
 | Too strong | A tank firing freely before turns start can kill unaware enemies from afar. `usRange` 800 and `ubDeadliness` 80 were set for the AI; F1 and F5 are the brakes (F2 no longer, all around since 2026-12-08), the turret's turning time a small one. Balance in the game |
 | A pending shot | An order waiting for the turret outlives its reason: the target dies, hides, combat starts, the tank leaves the sector. G1: checked again before the shot; dropped on combat, on leaving the sector and on load |
 | Little use | If 2.3 shows that enemies see the tank at once, real time lasts seconds. Stage 1 exists to find that before the work |
+
+## 8. Review 2026-12-09: the plan today, and the classic two-axis tank
+
+Checked against the code after `c29df08d1` / `edeb7eef1` (game.json
+`tank_layers`, `docs/tank-classic-graphics-switch-plan.md`; the classic tank on two
+hull axes, `docs/tank-two-axis-driving-plan.md`). Not implemented yet.
+
+### 8.1 Still true, for both systems
+
+- 2.1: a shot goes through `EVENT_FireSoldierWeapon` -> `SelectFireAnimation()` ->
+  `TANK_SHOOT` (stationary), so it ends a drive; a vehicle takes no drive order while
+  `ubAttackBusyCount > 0` (`Turn_Based_Input.cc`, returns -3).
+- 2.2: `FireWeapon()` can be called without an animation, as `Handle_Items.cc` does.
+- 2.3: `ReduceAttackBusyCount()` (`Overhead.cc`) still calls `EnterCombatMode()` after
+  a noticed attack (F1 still needs stage 4); the open questions of stage 1 (does an
+  enemy see the crew / the tank, `StopMercOnSpotting` on a driving tank, attack
+  bookkeeping) are still open.
+- Stage 2 is done elsewhere: `TANK_CANNON` in `HANDPOS` (`Vehicles.cc`), shells from
+  cargo, the Gunner aims (`docs/tank-crew-roles-plan.md`), firing needs the crew
+  (`PlayerVehicleCanFire()`).
+- F1, F5, F6 (as replaced), F7, F8, F9, G1, G3 stand as decided.
+
+### 8.2 True only for the layered tank (`tank_layers` true)
+
+F2, F3, F4, G2 and stage 3 steps 2-3 lean on the turret layer: `TurnTankTurret()`,
+`ubTurretDirection`, `StartTankTurretFlash()`, `<turret>_fla.sti`, the muzzle points
+of the turret, the recoil. All of them start with `HasVehicleTurret()`, which is false
+for the classic tank, so there they do nothing today:
+
+- the classic picture's frame is `ExtOneCDirection(ubHiResDirection)`
+  (`ConvertAniCodeToAniFrame()`), and while driving `ubHiResDirection` follows the
+  drive (two-axis plan D5 A): the turret always looks where the tank drives;
+- the classic cannon's flash exists only inside the shot files `TNK2_SHT` /
+  `TANK_SHT`: whole tank pictures, 8 directions, played as the stationary
+  `TANK_SHOOT` animation.
+
+So the plan cannot be used for the classic tank as written; with the layered tank it
+can, unchanged.
+
+### 8.3 Can the classic two-axis tank fire while driving? Yes, with two additions
+
+1. **A turret direction of its own (K1).** In `TNK2_ROT` and `TANK_ROT` the hull stays
+   on its axis in all 32 frames; only the turret turns. Since the two-axis plan, the
+   file is chosen by the hull's axis alone, so the frame is free to show a turret
+   direction that is not the drive's. The classic tank can take the frame from
+   `ubTurretDirection` and use `TurnTankTurret()` / `TankTurretDirectionTo()` like the
+   layered tank: helpers split into "has its own turret direction" (both systems)
+   and "has a turret layer" (layered only). Without a target the turret follows the
+   drive as now (desired direction = the step's direction), so driving looks the
+   same; with a target it stays on it while the hull switches axes under it.
+2. **A flash on the move (K2).** The shot files can't be played while driving. The
+   flash layer already drawn for the layered tank (`GetTankTurretFlash()`, drawn in
+   `RenderWorld.cc` over the hull) can take its files from the hull surface instead:
+   `tnk2_rot_fla.sti` and `tank_rot_fla.sti`, 32 directions each, made by
+   `tools/tank_placeholders/turret_flashes.py` from the two rotation files (it finds
+   the barrel's end in the frames; the hull being in the frames too is new for the
+   tool, to check). The drawing code now sits inside the turret-layer branch and has
+   to work without a turret object.
+
+The rest of stage 3 (pending order, refusal rules, reload timer, direct
+`FireWeapon()`), stage 4 (no combat from the shot) and stage 5 (controls) are the same
+for both systems. The bullet starts at the tank's centre in the classic system (no
+muzzle points), as for its standing shot today; muzzle points for the two rotation
+files would be an optional extra.
+
+### 8.4 New decisions for the classic tank (all A, user, 2026-12-09)
+
+- **K1** turret direction:
+  - A (recommended): its own direction as above (two-axis plan D5 becomes "follows
+    the drive unless it has a target");
+  - B: no own direction; a shot on the move only along the drive (the turret is
+    drawn there), targets elsewhere refused.
+- **K2** flash on the move:
+  - A (recommended): 32-direction flash files made from `TNK2_ROT` / `TANK_ROT`;
+  - B: 8 directions cut from `TNK2_SHT` / `TANK_SHT` (shot - rotation frame), shots
+    only with the turret on one of the 8 world directions;
+  - C: no flash, sound only.
+- **K3** the classic standing shot:
+  - A (recommended): the same as on the move (turret aims in 32 steps, flash layer,
+    the tank stays as it stands), so standing and driving look alike and the turret
+    never snaps to 8 directions;
+  - B: keep the `TNK2_SHT` / `TANK_SHT` animation (the turret snaps to the nearest of
+    8 directions for the shot).
+
+### 8.5 Stages, if K1-K3 are A
+
+0. (this plan's stage 1) the checks of 2.3, for both systems.
+1. Classic turret direction (K1): split the helpers, frame from `ubTurretDirection`,
+   the turret follows the drive without a target; game check of driving.
+2. Classic flash (K2, K3): flash files, drawing without a turret layer, standing shot
+   through the flash; game check of the standing shot.
+3. This plan's stages 3-6 for both systems.
+
+### 8.6 Stage 1 (K1) done in the code, waiting for the game check
+
+- `HasOwnTurretDirection()` (`Soldier_Control.cc`): `HasVehicleTurret()` or
+  `IsTwoAxisTank()`. `TurnTankTurret()` runs for both; for the classic tank it sets
+  `ubTurretDesiredDirection` to `bDesiredDirection * 4`, so the turret follows what
+  the tank turns to (driving, aiming) until firing on the move gives it its own aim.
+- `ConvertAniCodeToAniFrame()`: the classic tank's 32-frame picture takes the frame
+  from `ubTurretDirection`; the file still comes from the hull's axis.
+- The classic standing shot also waits for the turret (`TurnSoldier()`); the turret
+  sounds are the turret's (`TurnTankTurret()`), not the hull's turning.
