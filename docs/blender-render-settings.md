@@ -30,6 +30,16 @@ differ from file to file.
 With this camera Blender's +X is the game's east (screen down right) and +Y
 the game's north (screen up right).
 
+**Two coordinate systems.** The game's y (section 1) grows to the south; a
+Blender scene is built with +Y to the north, as on a map seen from above.
+They are not the same axis: **Blender (X, Y, Z) = game (x, -y, z)**, so every
+"+Y" below is Blender's, the game's north. Check with the game's formula: a
+step to the north is game (0, -1), `sx = 2 (0 - (-1)) = +2`,
+`sy = (0 + (-1)) = -1`: up and right on the screen, where the camera above
+shows Blender's +Y. Blender's rotation Z grows anticlockwise seen from above
+(from north towards west), so turning the object clockwise on the screen means
+a falling Z.
+
 ## 3. Scale
 
 - 1 Blender unit = 1 m = the width of one tile, measured along the tile's side.
@@ -50,15 +60,18 @@ the game's north (screen up right).
 - World origin (0, 0, 0) = the vehicle's middle on the ground. The hull is
   modelled around it, standing on z = 0. The turret stays where it sits on the
   hull and turns about its own vertical axis (its origin on that axis).
-- Model the vehicle with its front (the barrel) along **+Y** (the game's
-  north).
+- Model the vehicle with its front (the barrel) along Blender's **+Y** (the
+  game's north, game -y; see section 2).
 - Keep the camera and the lights still and turn the object: **32 directions,
   frame k (0-31): rotation Z = 45 - k x 11.25 degrees**.
-  - frame 0: barrel straight up on the screen (Z = 45)
-  - frame 4: north, up right (Z = 0)
-  - frame 8: straight right (Z = -45)
-  - frame 16: straight down (Z = -135)
-  - frame 24: straight left (Z = -225)
+  - frame 0: barrel straight up on the screen, game north-west (Z = 45)
+  - frame 4: up right, game north (Z = 0)
+  - frame 8: straight right, game north-east (Z = -45)
+  - frame 12: down right, game east (Z = -90)
+  - frame 16: straight down, game south-east (Z = -135)
+  - frame 24: straight left, game south-west (Z = -225)
+  Check with the formula: game north-east is (1, -1), `sx = 2 (1 + 1) = 4`,
+  `sy = 0`: straight right, frame 8.
 - Save the frames in that order. Frame 0 = first file.
 - The hull (ubHiResDirection) and the turret (ubTurretDirection) use the same
   32 directions.
