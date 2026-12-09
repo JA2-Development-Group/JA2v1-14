@@ -191,3 +191,12 @@ Copy `tnk3_tur.png`, `tnk3_tur.png.json` and from `fx` the flashes and
 `tnk3_tur.muzzle.json` to `Data\Anims\VEHICLES`; leave the STI there (the
 PNG wins while `image_png_override` is on). Old `tnk3_tur_rcl.sti` and
 `tnk3_tur_fla.png` belong to the old turret: move them away or remake them.
+
+The views may also come as one sheet: `--grid 8x4` reads the PNG given as
+the views as 8 x 4 cells (32 views), `--grid-first F` names the turret frame
+of its first cell (default 4: the barrel towards the game's north; 0 up, 16
+down, clockwise) and `--grid-ccw` says that the sheet turns anticlockwise
+from cell to cell. `--pivot same` (the default for a sheet: a fixed camera
+keeps the turret's axis in place) takes the same point of every cell, the
+median of their ring middles; `--pivot each` measures it in each picture, as
+for single views.
