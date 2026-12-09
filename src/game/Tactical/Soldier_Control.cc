@@ -3820,6 +3820,9 @@ void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDir
 		{
 			pSoldier->ubHullAxis = axis;
 			SetSoldierAnimationSurface(pSoldier, pSoldier->usAnimState);
+			// the TANK_NW files have a palette of their own (the TNK2 palette
+			// draws their shot flash black)
+			CreateSoldierPalettes(*pSoldier);
 		}
 	}
 

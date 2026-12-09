@@ -137,4 +137,7 @@ layered system (`tank_layers` true).
   (3 flat tiles) more (D2 A). `NewOKDestination()` accepts either axis'
   footprint, `NewOKDestinationAndDirection()` takes the direction's axis.
 - The wreck: `TANKPL_DIE_NW` and corpse `TANK1_DEAD` for an east-west hull.
+- Palette: the `TANK_*` files have their own palette (79 of 256 colours differ
+  from `TNK2_*`; the shot flash's orange is black in the TNK2 palette), so a
+  hull switch recreates the soldier's palettes (`CreateSoldierPalettes()`).
 - Game data: `Data\Anims\STRUCTDATA\TNKPL_NS.JSD`.
