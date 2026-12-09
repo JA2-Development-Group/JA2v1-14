@@ -1,0 +1,224 @@
+"""Render a tank's hull and turret in the game's 32 directions with Blender
+(docs/blender-render-settings.md).
+
+Run with Blender in the background, the hull's .blend as the file:
+
+  blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
+      --turret Tank_Turret.blend --out OUT_DIR [--muzzle-reach 4.7] [--only hull|turret]
+      [--frames 0,8,16]
+
+The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
+hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
+turret alone, its axis on the world's origin at the height where it sits on the
+hull), all RESOLUTION x RESOLUTION at 4 times the game's size, the world's
+origin (the vehicle's middle on the ground) in the image's middle, and
+OUT_DIR/render.json: the scale, and the turret's offset per hull frame in game
+pixels (the turret ring's place on the hull, for <turret>.offsets.json).
+
+Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
+along Blender's +Y (the game's north): frame 0 straight up on the screen,
+frame 4 the game's north, frame 8 straight right.
+
+The model's own values (MODEL below) were measured in Tank_Hull.blend and
+Tank_Turret.blend (2026-12-10): both meshes are normalised to about 1.9 units
+long, the hull's front is -X, the turret's barrel points along -X.
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+import mathutils
+
+# --- the game's projection (docs/blender-render-settings.md) ---------------
+PX_PER_M_GAME = 40 / math.sqrt(2)      # 28.28 px per metre across the screen
+SUPERSAMPLE = 4                        # rendered 4 times larger
+PX_PER_M = PX_PER_M_GAME * SUPERSAMPLE  # 113.14
+RESOLUTION = 1280                      # the turret's barrel reaches about 570 px
+CAMERA_ROT = (60, 0, 45)               # degrees: 30 above the ground, 45 turned
+CAMERA_DIST = 30.0
+
+# --- the model (units of the .blend files) ---------------------------------
+MODEL = {
+    # the hull's front: -X; its turret ring's middle and the ring's top
+    'hull_front_deg': 90,          # rotation that turns -X to +Y is -90; front angle of -X is 90
+    'hull_ring': (0.087, 0.001),   # ring middle (fitted to the ring's inner edge, r 0.266)
+    'hull_ring_top': 0.256,        # top of the ring's rim (z)
+    # the turret: barrel along -X; axis = middle of its bottom ring (r 0.328)
+    'turret_front_deg': 90,
+    'turret_axis': (0.4775, 0.0012),
+    'turret_ring_r': 0.328,
+    'turret_barrel_tip_x': -0.951,
+    # the turret's ring outer radius on the hull's rim, about 0.30 hull units:
+    # turret units -> hull units
+    'turret_to_hull': 0.30 / 0.328,
+}
+
+
+def args():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument('--turret', required=True, help='the turret .blend')
+    p.add_argument('--out', required=True)
+    p.add_argument('--muzzle-reach', type=float, default=4.7,
+                   help='metres from the vehicle middle to the muzzle, turret forward '
+                        '(4.7 as the classic tank, TANK_MUZZLE_REACH 47)')
+    p.add_argument('--only', choices=('hull', 'turret'))
+    p.add_argument('--frames', help='only these frames, e.g. 0,8,16')
+    p.add_argument('--samples', type=int, default=32, help='EEVEE render samples')
+    return p.parse_args(argv)
+
+
+def mesh_objects(scene):
+    return [o for o in scene.objects if o.type == 'MESH']
+
+
+def bounds_z(obj):
+    zs = [(obj.matrix_world @ mathutils.Vector(c)).z for c in obj.bound_box]
+    return min(zs), max(zs)
+
+
+def main():
+    a = args()
+    os.makedirs(a.out, exist_ok=True)
+    scene = bpy.context.scene
+    m = MODEL
+
+    # metres per unit: the muzzle at --muzzle-reach from the middle, turret forward
+    barrel = (m['turret_axis'][0] - m['turret_barrel_tip_x']) * m['turret_to_hull']
+    ring_back = m['hull_ring'][0]  # the ring lies this far behind the middle (front -X)
+    metres = a.muzzle_reach / (barrel - ring_back)
+
+    # the hull: its middle on the origin, standing on z = 0, front along +Y
+    hull = mesh_objects(scene)[0]
+    hull_zmin, _ = bounds_z(hull)
+    pivot = bpy.data.objects.new('vehicle', None)
+    scene.collection.objects.link(pivot)
+    hull_root = bpy.data.objects.new('hull_root', None)
+    scene.collection.objects.link(hull_root)
+    hull_root.parent = pivot
+    hull_root.rotation_euler = (0, 0, math.radians(-m['hull_front_deg']))
+    hull_root.scale = (metres,) * 3
+    hull.parent = hull_root
+    hull.location = (0, 0, -hull_zmin)
+
+    # the turret, appended from its file: axis on the origin, on the ring's top
+    with bpy.data.libraries.load(a.turret, link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    turret = None
+    for o in dst.objects:
+        if o is not None and o.type == 'MESH':
+            scene.collection.objects.link(o)
+            turret = o
+    if turret is None:
+        raise SystemExit('no mesh in ' + a.turret)
+    tz, _ = bounds_z(turret)
+    turret_pivot = bpy.data.objects.new('turret_pivot', None)
+    scene.collection.objects.link(turret_pivot)
+    turret_root = bpy.data.objects.new('turret_root', None)
+    scene.collection.objects.link(turret_root)
+    turret_root.parent = turret_pivot
+    turret_root.rotation_euler = (0, 0, math.radians(-m['turret_front_deg']))
+    s = metres * m['turret_to_hull']
+    turret_root.scale = (s,) * 3
+    turret.parent = turret_root
+    turret.location = (-m['turret_axis'][0], -m['turret_axis'][1], -tz)
+    turret_height = (m['hull_ring_top'] - hull_zmin) * metres
+    turret_pivot.location = (0, 0, turret_height)
+
+    # camera: orthographic, 30 degrees above the ground, turned 45
+    cam = bpy.data.objects.new('game_camera', bpy.data.cameras.new('game_camera'))
+    scene.collection.objects.link(cam)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = RESOLUTION / PX_PER_M
+    cam.data.clip_start, cam.data.clip_end = 0.1, 100
+    rot = [math.radians(v) for v in CAMERA_ROT]
+    cam.rotation_euler = rot
+    view = mathutils.Euler(rot).to_matrix() @ mathutils.Vector((0, 0, 1))
+    cam.location = view * CAMERA_DIST
+    scene.camera = cam
+
+    # light of the world (the game's light from the upper left: from the west)
+    for o in list(scene.objects):
+        if o.type == 'LIGHT':
+            o.hide_render = True
+    sun = bpy.data.objects.new('game_sun', bpy.data.lights.new('game_sun', 'SUN'))
+    scene.collection.objects.link(sun)
+    sun.data.energy = 4.0
+    sun.data.angle = math.radians(5)
+    sun.rotation_euler = (math.radians(40), 0, math.radians(-90))  # shines east: from the west, 50 above
+    world = scene.world or bpy.data.worlds.new('World')
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get('Background')
+    if bg:
+        bg.inputs[0].default_value = (0.35, 0.35, 0.35, 1)
+        bg.inputs[1].default_value = 1.0
+
+    # render output
+    r = scene.render
+    r.engine = 'BLENDER_EEVEE'
+    try:
+        scene.eevee.taa_render_samples = a.samples
+    except AttributeError:
+        pass
+    r.resolution_x = r.resolution_y = RESOLUTION
+    r.resolution_percentage = 100
+    r.film_transparent = True
+    r.use_motion_blur = False
+    r.image_settings.file_format = 'PNG'
+    r.image_settings.color_mode = 'RGBA'
+    r.image_settings.color_depth = '8'
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+    scene.view_settings.exposure = 0
+    scene.view_settings.gamma = 1
+
+    frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
+    for part in ('hull', 'turret'):
+        if a.only and a.only != part:
+            continue
+        hull.hide_render = part != 'hull'
+        turret.hide_render = part != 'turret'
+        for k in frames:
+            z = math.radians(45 - k * 11.25)
+            (pivot if part == 'hull' else turret_pivot).rotation_euler = (0, 0, z)
+            r.filepath = os.path.join(a.out, f'{part}_{k:02d}.png')
+            bpy.ops.render.render(write_still=True)
+            print('rendered', r.filepath, flush=True)
+
+    # the turret's place per hull frame, in game pixels: the ring's middle
+    # (in front-+Y vehicle coordinates) turned with the hull
+    fx, fy = m['hull_ring']
+    a0 = math.radians(-m['hull_front_deg'])
+    vx = (fx * math.cos(a0) - fy * math.sin(a0)) * metres
+    vy = (fx * math.sin(a0) + fy * math.cos(a0)) * metres
+    offsets = []
+    for k in range(32):
+        z = math.radians(45 - k * 11.25)
+        X = vx * math.cos(z) - vy * math.sin(z)
+        Y = vx * math.sin(z) + vy * math.cos(z)
+        # game x = 10 X (east), game y = -10 Y (10 units a metre, a tile):
+        # sx = 2 (x - y) = 20 (X + Y), sy = x + y = 10 (X - Y)
+        sx = (X + Y) * 20
+        sy = (X - Y) * 10
+        offsets.append([round(sx), round(sy)])
+    info = {
+        'metres_per_unit': metres,
+        'turret_scale': s,
+        'turret_height_m': turret_height,
+        'px_per_m_game': PX_PER_M_GAME,
+        'supersample': SUPERSAMPLE,
+        'resolution': RESOLUTION,
+        'anchor': [RESOLUTION // 2, RESOLUTION // 2],
+        'turret_offsets': offsets,
+    }
+    with open(os.path.join(a.out, 'render.json'), 'w') as f:
+        json.dump(info, f, indent=1)
+    print('metres per unit', metres, 'turret height', turret_height)
+
+
+main()

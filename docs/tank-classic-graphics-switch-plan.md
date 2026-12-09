@@ -95,3 +95,9 @@ chooses between this classic system and the layered system
   target and plays the `TNK2_SHT` shot as before the layers (C4 A); the Hummer
   without its turret is not an armed vehicle, so it has no Gunner seat and no
   gun (C2 A).
+
+## Status 2026-12-10
+
+`"tank_layers": true` in game.json (user): the layered tank now has its art,
+the hull and the turret rendered in Blender (docs/blender-render-settings.md,
+section 8).

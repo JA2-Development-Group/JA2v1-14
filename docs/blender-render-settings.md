@@ -109,3 +109,47 @@ The tools (`tools/tank_placeholders/turret_from_views.py`) cut the alpha at
   straight left/right (ratio 0.50).
 - Barrel straight up in frame 0, with no sideways offset.
 - The axis is on the same pixel in every frame.
+
+## 8. The tools: render and pack a tank
+
+`tools/blender/render_tank_32.py` sets all of the above in Blender (run in the
+background, the .blend files are only read) and renders the hull and the
+turret in 32 directions; `tools/blender/pack_frames.py` makes the game's files
+from the frames.
+
+```
+blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- --turret Tank_Turret.blend --out RENDER_DIR
+python tools/blender/pack_frames.py RENDER_DIR OUT_DIR --sti <Data>/Anims/VEHICLES/tnk3_tur.sti --preview preview.png
+python tools/tank_placeholders/turret_flashes.py OUT_DIR/tnk3_tur.sti OUT_DIR --preview flashes.png
+```
+
+`--sti` also writes `tnk3_tur.sti`: the turret in the palette of the given
+STI, the game's fallback and the input of `turret_flashes.py`, which writes the
+cannon's and the machine gun's flashes (`tnk3_tur_fla.sti`, `tnk3_tur_mgf.sti`)
+at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
+`Data/Anims/VEHICLES`; the game shows the layered tank with game.json
+`"tank_layers": true` (since 2026-12-10, the Blender tank).
+
+- `RENDER_DIR`: `hull_00.png` ... `hull_31.png` (the hull alone),
+  `turret_00.png` ... `turret_31.png` (the turret alone, its axis on the
+  world's origin at the height where it sits on the hull), 1280 x 1280 at 4 x
+  the game's size, and `render.json` (scale, turret offsets).
+- `OUT_DIR`: `tnk3_rot.png` + `.png.json` (hull), `tnk3_tur.png` + `.png.json`
+  (turret) and `tnk3_tur.offsets.json`: the turret ring's place on the hull per
+  hull frame, in game pixels. Frames are scaled to the game's size, their alpha
+  cut at 128 and cropped, each with its offset from the anchor (the vehicle's
+  middle on the ground).
+- Size: `--muzzle-reach 4.7` (metres from the vehicle's middle to the muzzle,
+  the turret forward) scales the model like the classic tank; the barrel's
+  smoke trail starts there too (`TANK_MUZZLE_REACH`).
+- The model's own values are in `MODEL` at the top of the script, measured in
+  `Tank_Hull.blend` / `Tank_Turret.blend` (2026-12-10): both meshes are
+  normalised to about 1.9 units; the hull's front and the barrel point along -X;
+  the hull's turret ring has its middle at (0.087, 0.001), its rim's top at
+  z 0.256 and an outer radius of about 0.30; the turret's axis is the middle of
+  its bottom ring (0.4775, 0.0012), radius 0.328, so the turret is scaled by
+  0.30 / 0.328 to the hull. The barrel lies 0.056 units beside the turret's
+  axis (as modelled): its line is parallel to the direction, so the muzzle is
+  about 2 degrees beside the axis's line in every frame.
+- Another model: measure these values again (the hull ring's middle and rim
+  height, the turret's bottom ring, the barrel's end) and set them in `MODEL`.

@@ -271,7 +271,7 @@
   // on their own (docs/tank-hull-and-turret-layers-plan.md). false: the classic
   // one-piece pictures, TNK2_ROT (the turret turns in the picture), TNK2_SHT
   // shots, the TNK2_ROT.JSD footprint.
-  "tank_layers": false,
+  "tank_layers": true,
 
   // true: the player's Hummer has its roof machine gun turret and a Gunner seat
   // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.
