@@ -15,6 +15,7 @@
 #include "GameInstance.h"
 #include "Isometric_Utils.h"
 #include "Soldier_Control.h"
+#include <cmath>
 #include "policy/GamePolicy.h"
 
 #include <algorithm>
@@ -422,13 +423,15 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 		}
 	}
 
-	// If we are a small missle, don't show
+	// A tank's shell: no trail, except the player's tank's, from the barrel's
+	// end on, as a rocket's (docs/tank-firing-while-moving-plan.md, stage 6)
 	if ( pBullet->usFlags & ( BULLET_FLAG_TANK_CANNON ) )
 	{
-		//if ( pBullet->iLoop < 40 )
-		//{
-			return;
-		//}
+		SOLDIERTYPE const* const firer = pBullet->pFirer;
+		if ( !firer || firer->ubBodyType != TANK_PLAYER ) return;
+		double const dx = FIXEDPT_TO_INT32( qCurrX ) - firer->dXPos;
+		double const dy = FIXEDPT_TO_INT32( qCurrY ) - firer->dYPos;
+		if ( std::hypot( dx, dy ) < TANK_MUZZLE_REACH ) return;
 	}
 
 

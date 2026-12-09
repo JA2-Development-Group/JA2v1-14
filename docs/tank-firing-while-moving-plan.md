@@ -391,3 +391,11 @@ rules (G1) or replaced by a new click.
   tank's middle and 34 pixels high, fitted to the barrel's ends of all 32 frames
   of `TNK2_ROT` and `TANK_ROT` (spread about 3 units). The machine gun makes no
   smoke. The cannon shell itself still leaves no trail (`Bullets.cc`, as before).
+
+Changed 2026-12-09 (user, after the game check): instead of the smoke at the
+muzzle, the player's tank's shell leaves a smoke trail as a rocket does.
+`AddMissileTrail()` (`Bullets.cc`) used to return for every tank shell; now it
+draws the trail (`msle_smk`, as for `BULLET_FLAG_MISSILE`) for a shell of the
+player's tank once it is `TANK_MUZZLE_REACH` (47 world units, `Animation_Data.h`)
+from the tank, so it starts at the barrel's end. Enemy tanks' shells keep no
+trail. `StartTankMuzzleSmoke()` is gone.

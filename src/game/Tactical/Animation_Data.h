@@ -674,6 +674,10 @@ ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
 // how long each frame of a flash shows, unless the flash PNG gives its own
 // durations (docs/tank-flash-frame-durations-plan.md)
 constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
+// the barrel's end of the player's tank: about 47 world units from its middle
+// in every direction (fitted to the 32 frames of TNK2_ROT / TANK_ROT); its
+// shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md)
+constexpr INT16 TANK_MUZZLE_REACH = 47;
 // the widest frame of a turret layer (flash, recoil): 15 z-strips of 20 pixels,
 // one left for a frame not starting on a strip's edge
 constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 15 * 20 - 20;
