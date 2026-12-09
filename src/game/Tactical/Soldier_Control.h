@@ -793,6 +793,18 @@ struct SOLDIERTYPE
 	// the spare byte after it), and the direction it turns to (not saved)
 	UINT8 ubTurretDirection;
 	UINT8 ubTurretDesiredDirection;
+	// the player's tank firing while it drives, in real time
+	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
+	// shot is dropped on load): the shot waiting for the turret, its target,
+	// when the cannon is loaded again, and a shot of this kind under way (no
+	// turns from it)
+	BOOLEAN fMoveShotPending;
+	INT8 bMoveShotLevel;
+	INT8 bMoveShotCubeLevel;
+	GridNo sMoveShotGridNo;
+	SOLDIERTYPE* move_shot_target;
+	UINT32 uiMoveShotReadyTime;
+	BOOLEAN fMoveShotUnderWay;
 	UINT8 ubLastFootPrintSound;
 	INT8 bVehicleID;
 	INT8 fPastXDest;

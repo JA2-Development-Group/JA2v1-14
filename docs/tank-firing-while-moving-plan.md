@@ -283,6 +283,14 @@ files would be an optional extra.
   `tnk2_rot_fla/_mgf.sti` and `tank_rot_fla/_mgf.sti`, 32 x 4 / 32 x 2 frames, the
   barrel's end found in all 32 frames of both files; in the game data
   `Data/Anims/VEHICLES` (not in the repository, like the turret layer's flashes).
+  The cannon's flash is the classic tank's own fire (game check 2026-12-09: the
+  tool's ellipse was not wanted): `--flash-from tnk2_sht.sti` / `tank_sht.sti`
+  cuts it from the shot files (7 frames, 8 directions, placed at the barrel's end
+  of all 32 frames), shown at the `TANK_SHOOT` tempo (`gAnimControl` 200 ms).
+  Each flash frame is cropped to its pixels: a 364 pixel wide frame (the whole
+  canvas) failed the z-strips' assertion in `Structure.cc` (at most 16 strips of
+  20 pixels, `VObject.h`); `LoadTankTurretFlash()` now refuses a layer with a frame
+  wider than `MAX_TANK_LAYER_FRAME_WIDTH` (280) with an error in the log.
 - `GetTankTurretFlash()` loads them for the classic hull surfaces (`TANKPL_READY`,
   `TANKPL_READY_NW`) when first wanted, with the hull axis' structure for the
   z-strips; `RenderWorld.cc` draws the flash (frame by `ubTurretDirection`) and the
@@ -297,3 +305,45 @@ files would be an optional extra.
 - K1 changed for K3: the classic turret follows each new direction the hull
   turns to (driving) and otherwise keeps its aim, so an aimed turret is not
   turned back.
+
+### 8.8 Stages 3-4 (this plan) done in the code, waiting for the game check
+
+For both systems (layered and classic tank), the cannon only (F9: the machine gun
+keeps its stationary `TANK_BURST`, refused while driving as before).
+
+- **Which shots.** Every cannon shot of the player's tank out of combat, driving or
+  standing (`TankFiresOnTheMove()`, `Vehicles.cc`): a real time shot never stops the
+  tank and never starts turns by itself, so both behave alike. In combat the shot is
+  the standing one of stage 2 (`TANK_SHOOT`, AP).
+- **The order** (`HandleItem()` after the ammunition check ->
+  `OrderTankShotOnTheMove()`): refused while reloading (new string
+  `pVehiclePassengerStrings[10]`, all translations); else pending, a new click
+  replaces it (G1). Fields in `SOLDIERTYPE`, not saved (`fMoveShotPending`,
+  `sMoveShotGridNo`, `bMoveShotLevel`, `bMoveShotCubeLevel`, `move_shot_target`,
+  `uiMoveShotReadyTime`, `fMoveShotUnderWay`): a load starts without them.
+- **Every tick** (`HandleTankShotOnTheMove()`, `Overhead.cc`, before
+  `TurnTankTurret()`): dropped when combat starts, the tank left the sector, the
+  crew or the shell is gone, the target soldier died or is no longer seen; a target
+  soldier is followed, the turret aims from where the tank is now (G2: one step per
+  tick); when it faces the target: the attack fields as `EVENT_FireSoldierWeapon()`
+  sets them (one bullet, no burst, no aiming), attack count + 1, the turret's flash,
+  `FireWeapon()` directly; the reload (`TANK_MOVE_SHOT_RELOAD_MS`, 3 s, F5) counts
+  from the shot (G3). The classic turret no longer follows the hull's turns while a
+  shot waits.
+- **The drive goes on.** `Turn_Based_Input.cc` takes a drive order for the tank
+  while its own shot on the move is under way (out of combat).
+- **Stage 4 (F1):** `InternalReduceAttackBusyCount()` calls no `EnterCombatMode()`
+  for an attack with `fMoveShotUnderWay`; `ProcessImplicationsOfPCAttack()`,
+  `NoticeUnseenAttacker()` and "under fire" still run, so the target reacts.
+  `EVENT_FireSoldierWeapon()` clears the flag for any attack with an animation.
+
+To check in the game (with this plan's stage 1 questions):
+
+- a shot while driving: the tank keeps driving, the turret turns, flash and
+  shell, the turret follows the drive again after the shot (classic);
+- a shot at an enemy who doesn't see the tank: no turns from the shot; an enemy
+  who sees the tank: turns, then the standing rules;
+- a second click within 3 s: the message; a click on another target while one
+  waits: the new one;
+- the shell's hits around the tank, the turret across the hull (risk 1);
+- a drive order right after a shot; save and load with a pending shot.

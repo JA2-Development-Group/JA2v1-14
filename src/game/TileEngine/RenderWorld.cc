@@ -1242,7 +1242,9 @@ zlevel_topmost:
 										if (ms >= 0) flash_vo = GetTankTurretFlash(usAnimSurface, machine_gun, per_dir);
 										if (flash_vo)
 										{
-											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS : TURRET_FLASH_CANNON_MS;
+											// the cannon's flash cut from the classic shot file keeps its
+											// TANK_SHOOT tempo (turret_flashes.py --flash-from)
+											UINT32 const fixed_ms = machine_gun ? TURRET_FLASH_MG_MS : UINT32(gAnimControl[TANK_SHOOT].sSpeed);
 											SGPVObject const* const fv = flash_vo;
 											INT32 const f = TankTurretFlashFrame(UINT32(TankTurretFrame(s.ubTurretDirection)) * per_dir, per_dir, UINT32(ms),
 												[&](UINT32 const i) { return fv->FrameDurationOr(i, fixed_ms); });

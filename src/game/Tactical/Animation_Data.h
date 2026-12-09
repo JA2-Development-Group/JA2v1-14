@@ -674,6 +674,9 @@ ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
 // how long each frame of a flash shows, unless the flash PNG gives its own
 // durations (docs/tank-flash-frame-durations-plan.md)
 constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
+// the widest frame of a turret layer (flash, recoil): 15 z-strips of 20 pixels,
+// one left for a frame not starting on a strip's edge
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 15 * 20 - 20;
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1

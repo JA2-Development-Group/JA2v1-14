@@ -107,6 +107,20 @@ python tools/tank_placeholders/turret_flashes.py tank_rot.sti OUT_DIR --hull --p
 its file's palette) go to `Data/Anims/VEHICLES`; the game draws them over the
 classic tank after a shot, the frame by its turret's direction.
 
+The cannon's flash made this way is the tool's own (an ellipse, as for the
+layered turret). The classic tank's own fire comes with `--flash-from`, the
+shot file of the same hull: its flash frames (0-6 of each of 8 directions, the
+pixels that differ from frame 7, the hull lit by the flash left out) are put at
+the barrel's end of every one of the 32 frames, in the shape of the nearest
+direction; the game shows them at the `TANK_SHOOT` tempo (200 ms). Every
+flash frame is cropped to its pixels (the game takes a layer frame at most 280
+pixels wide):
+
+```
+python tools/tank_placeholders/turret_flashes.py tnk2_rot.sti OUT_DIR --hull --flash-from tnk2_sht.sti --preview tnk2.png
+python tools/tank_placeholders/turret_flashes.py tank_rot.sti OUT_DIR --hull --flash-from tank_sht.sti --preview tank.png
+```
+
 ## Barrel recoil frames
 
 `turret_recoil.py` makes trial recoil frames from a finished turret: the

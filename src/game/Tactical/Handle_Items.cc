@@ -204,7 +204,9 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		}
 		// the cursor's X and the click's message already say so
 		if (!PlayerVehicleCanFire(*s)) return ITEM_HANDLE_REFUSAL;
-		if (IsVehicleMoving(*s))
+		// (the tank's cannon fires on the move in real time,
+		// docs/tank-firing-while-moving-plan.md, stage 3)
+		if (IsVehicleMoving(*s) && !TankFiresOnTheMove(*s, usHandItem))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], s->name));
 			return ITEM_HANDLE_REFUSAL;
@@ -366,6 +368,14 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 
 		// Get gridno - either soldier's position or the gridno
 		const INT16 sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
+
+		// the player's tank in real time, moving or standing: its turret turns
+		// to the target and fires without stopping the tank, no turns from the
+		// shot (docs/tank-firing-while-moving-plan.md, stages 3-4)
+		if (TankFiresOnTheMove(*s, usHandItem))
+		{
+			return OrderTankShotOnTheMove(*s, sTargetGridNo, bLevel) ? ITEM_HANDLE_OK : ITEM_HANDLE_REFUSAL;
+		}
 
 		// If it's a player guy, check ChanceToGetThrough to play quote
 		if (fFromUI &&

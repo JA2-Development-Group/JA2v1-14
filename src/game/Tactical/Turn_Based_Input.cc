@@ -3165,8 +3165,10 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 	if (sel->uiStatusFlags & SOLDIER_VEHICLE)
 	{
 		// not while a passenger's shot is under way (passenger shooting,
-		// stage 3)
-		if (gTacticalStatus.ubAttackBusyCount > 0) return -3;
+		// stage 3); the tank's own shot on the move doesn't stop its drive
+		// (docs/tank-firing-while-moving-plan.md, stage 3)
+		if (gTacticalStatus.ubAttackBusyCount > 0 &&
+			!(sel->fMoveShotUnderWay && !(gTacticalStatus.uiFlags & INCOMBAT))) return -3;
 		if (!CanVehicleDriveInTactical(*sel))
 		{
 			// a car out of fuel says so; anything else, as before

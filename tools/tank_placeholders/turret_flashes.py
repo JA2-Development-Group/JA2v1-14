@@ -24,7 +24,14 @@ to their own canvases, so they are put on one canvas (the union), and only the
 pixels that differ from the frames' common picture (the hull) count as the
 turret.
 
-Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--preview PNG]
+With --flash-from SHT.STI (with --hull) the cannon's flash is the classic
+tank's own, cut from its shot file (TNK2_SHT.STI, TANK_SHT.STI: 8 directions x
+8 frames, the flash in frames 0-6, none in 7): per direction the fire pixels
+that differ from frame 7, put at the barrel's end of each of the 32 frames in
+the shape of the nearest of the 8 directions. The shot file must share the
+rotation file's palette.
+
+Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--flash-from SHT.STI] [--preview PNG]
 """
 
 import argparse
@@ -50,6 +57,7 @@ MG_ALONG = 0.45
 MG_SIDE = 5
 MG_END_PAST = 2      # --mg-at-end: pixels past the barrel's end
 MARGIN = 12          # the flashes' canvas is the turret's, this much wider each side
+MARGIN_SHOT = 32     # (--flash-from: the classic flash is bigger)
 
 
 def screen_dir(frame):
@@ -88,6 +96,43 @@ def union_canvas(frames):
     return w, h, ox, oy, out
 
 
+SHT_DIRS, SHT_FRAMES, SHT_FLASH_FRAMES = 8, 8, 7
+FLASH_REACH = 10   # pixels of a flash at most this far from its fire pixels
+
+
+def is_fire(rgb):
+    r, g, b = rgb
+    return r >= 140 and r >= g + 30 and r >= b + 60
+
+
+def frame_pixels(f):
+    """{(x, y) from the anchor: palette index} of a frame's opaque pixels."""
+    return {(i % f.width + f.offset_x, i // f.width + f.offset_y): f.pixels[i]
+            for i in range(f.width * f.height) if f.mask[i]}
+
+
+def shot_flashes(sht, palette):
+    """Per direction of the shot file: its flash frames, each {(x, y): index}
+    from the anchor, and the picture of the tank without a flash (frame 7)."""
+    out = []
+    for d in range(SHT_DIRS):
+        base = frame_pixels(sht.frames[d * SHT_FRAMES + SHT_FRAMES - 1])
+        frames = []
+        for k in range(SHT_FLASH_FRAMES):
+            f = frame_pixels(sht.frames[d * SHT_FRAMES + k])
+            diff = {q: v for q, v in f.items() if base.get(q) != v and v != SHADOW}
+            fire = [q for q, v in diff.items() if is_fire(palette[v])]
+            keep = {}
+            for q, v in diff.items():
+                if not (is_fire(palette[v]) or q not in base):
+                    continue  # the hull lit by the flash: not taken
+                if any(abs(q[0] - s[0]) <= FLASH_REACH and abs(q[1] - s[1]) <= FLASH_REACH for s in fire):
+                    keep[q] = v
+            frames.append(keep)
+        out.append((frames, base))
+    return out
+
+
 def common_picture(canvases):
     """Per canvas pixel the value most frames have (-1 transparent)."""
     from collections import Counter
@@ -107,8 +152,12 @@ def main():
                    help='the machine gun is the barrel: its flash at the barrel end, no cannon flash')
     p.add_argument('--hull', action='store_true',
                    help='a whole classic tank (hull and turret): frames on one canvas, the turret is what differs')
+    p.add_argument('--flash-from', help='with --hull: cut the cannon flash from this classic shot file')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
+    global MARGIN
+    if a.flash_from:
+        MARGIN = MARGIN_SHOT
 
     tur = STIFile.load(a.turret)
     if len(tur.frames) != FRAMES:
@@ -120,11 +169,12 @@ def main():
     common = common_picture(canvases) if a.hull else None
     pal = {k: nearest(tur.palette, v) for k, v in COLOURS.items()}
 
-    ends, mgs = [], []
+    ends, mgs, tips = [], [], []
     for i, (px, mask) in enumerate(canvases):
         body, mid = points(px, mask, w, common)
         dx, dy = screen_dir(i)
         end = max(body, key=lambda q: q[0] * dx + q[1] * dy)
+        tips.append(end)
         ends.append((end[0] + dx * FLASH_PAST, end[1] + dy * FLASH_PAST))
         if a.mg_at_end:
             mgs.append((end[0] + dx * MG_END_PAST, end[1] + dy * MG_END_PAST))
@@ -134,6 +184,30 @@ def main():
                     mid[1] + MG_ALONG * (end[1] - mid[1]) + dx * MG_SIDE))
 
     fw, fh = w + 2 * MARGIN, h + 2 * MARGIN
+
+    classic = None
+    if a.flash_from:
+        if not a.hull:
+            raise SystemExit('--flash-from needs --hull')
+        sht = STIFile.load(a.flash_from)
+        if len(sht.frames) != SHT_DIRS * SHT_FRAMES:
+            raise SystemExit(f'{a.flash_from}: {len(sht.frames)} frames, expected {SHT_DIRS * SHT_FRAMES}')
+        if sht.palette != tur.palette:
+            raise SystemExit(f'{a.flash_from}: not the palette of {a.turret}')
+        shots = shot_flashes(sht, sht.palette)
+        rot = [frame_pixels(f) for f in tur.frames]
+        # each shot direction's rotation frame: the one most like its tank
+        match = [max(range(FRAMES), key=lambda i: sum(1 for q, v in base.items() if rot[i].get(q) == v))
+                 for _, base in shots]
+        print('shot directions on the rotation frames:', match)
+        classic = []  # per rotation frame: SHT_FLASH_FRAMES x {(x, y) on the canvas: index}
+        for i in range(FRAMES):
+            d = min(range(SHT_DIRS), key=lambda k: min((i - match[k]) % FRAMES, (match[k] - i) % FRAMES))
+            # the flash keeps its place from the barrel's end of its own direction
+            tx, ty = tips[match[d]]
+            ux, uy = tips[i]
+            classic.append([{(q[0] - ox - tx + ux, q[1] - oy - ty + uy): v for q, v in fl.items()}
+                            for fl in shots[d][0]])
 
     def flash(centre, radius):
         img = Image.new('L', (fw, fh), 0)
@@ -150,14 +224,33 @@ def main():
     kinds = [('_fla', ends, CANNON_FLASH), ('_mgf', mgs, MG_FLASH)]
     if a.mg_at_end:
         kinds = kinds[1:]
+    if classic:
+        kinds[0] = ('_fla', None, [0] * SHT_FLASH_FRAMES)
+
+    def classic_flash(i, k):
+        img = Image.new('L', (fw, fh), 0)
+        for (x, y), v in classic[i][k].items():
+            if 0 <= x + MARGIN < fw and 0 <= y + MARGIN < fh:
+                img.putpixel((x + MARGIN, y + MARGIN), v)
+        return img
+
     for suffix, where, radii in kinds:
         sti = STIFile.load(a.turret)
+        sti.frames = sti.frames[:1]
         while len(sti.frames) < FRAMES * len(radii):
             sti.frames.append(copy.deepcopy(sti.frames[0]))
         for k, frame in enumerate(sti.frames):
-            pixels = flash(where[k // len(radii)], radii[k % len(radii)]).tobytes()
-            frame.offset_x, frame.offset_y = ox - MARGIN, oy - MARGIN
-            frame.replace_pixels(pixels, bytes(255 if q else 0 for q in pixels), fw, fh)
+            if where is None:
+                img = classic_flash(k // len(radii), k % len(radii))
+            else:
+                img = flash(where[k // len(radii)], radii[k % len(radii)])
+            # each frame cropped to its flash: the game's z-strips of a frame
+            # cover at most 16 x 20 pixels of width (VObject.h pbZChange)
+            box = img.getbbox() or (0, 0, 1, 1)
+            img = img.crop(box)
+            pixels = img.tobytes()
+            frame.offset_x, frame.offset_y = ox - MARGIN + box[0], oy - MARGIN + box[1]
+            frame.replace_pixels(pixels, bytes(255 if q else 0 for q in pixels), img.width, img.height)
         path = os.path.join(a.out_dir, name + suffix + '.sti')
         sti.save(path)
         out[suffix] = sti
@@ -176,9 +269,12 @@ def main():
             img = Image.new('RGBA', (fw, fh), (0, 0, 0, 0))
             f = tur.frames[i]
             img.alpha_composite(tur.frame_rgba(i), (MARGIN + f.offset_x - ox, MARGIN + f.offset_y - oy))
+            def put(sti, k):
+                f = sti.frames[k]
+                img.alpha_composite(sti.frame_rgba(k), (f.offset_x - ox + MARGIN, f.offset_y - oy + MARGIN))
             if '_fla' in out:
-                img.alpha_composite(out['_fla'].frame_rgba(i * len(CANNON_FLASH) + 1))
-            img.alpha_composite(out['_mgf'].frame_rgba(i * len(MG_FLASH)))
+                put(out['_fla'], i * (len(out['_fla'].frames) // FRAMES) + 1)
+            put(out['_mgf'], i * len(MG_FLASH))
             sheet.alpha_composite(img, ((i % 8) * fw, (i // 8) * fh))
         sheet.save(a.preview)
         print(f'{a.preview}: the turret with both flashes')

@@ -213,6 +213,16 @@ void EquipPlayerTank(SOLDIERTYPE&);
 SOLDIERTYPE* GetTankGunner(SOLDIERTYPE const& tank);
 // The whole crew is able: the cannon and the machine gun need all four
 bool PlayerTankCanFire(SOLDIERTYPE const& tank);
+
+// The player's tank fires its cannon in real time without stopping
+// (docs/tank-firing-while-moving-plan.md, stages 3-4): the order waits for the
+// turret, the shot needs no animation and starts no turns by itself
+bool TankFiresOnTheMove(SOLDIERTYPE const& tank, UINT16 item);
+// false: refused (a message says why)
+bool OrderTankShotOnTheMove(SOLDIERTYPE& tank, GridNo target, INT8 level);
+// every tick, before its turret turns
+void HandleTankShotOnTheMove(SOLDIERTYPE& tank);
+void DropTankShotOnTheMove(SOLDIERTYPE& tank);
 // docs/hummer-turret-plan.md, stage 4: the player's Hummer with its roof
 // turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
 bool IsPlayerTurretHummer(SOLDIERTYPE const&);

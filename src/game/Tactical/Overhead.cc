@@ -1113,6 +1113,9 @@ void ExecuteOverhead(void)
 						{
 							TurnSoldier(pSoldier);
 						}
+						// the player's tank's shot on the move waits for its turret
+						// (docs/tank-firing-while-moving-plan.md, stage 3)
+						HandleTankShotOnTheMove(*pSoldier);
 						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md)
 						TurnTankTurret(*pSoldier);
 					}
@@ -5925,6 +5928,16 @@ static SOLDIERTYPE* InternalReduceAttackBusyCount(SOLDIERTYPE* const pSoldier, c
 			SLOGD("Not to enter combat from this attack" );
 		}
 
+
+		// the player's tank's shot on the move starts no turns by itself; its
+		// target still reacts, and turns start the usual way, when an enemy
+		// sees a merc (docs/tank-firing-while-moving-plan.md, stage 4, F1)
+		if ( pSoldier->fMoveShotUnderWay )
+		{
+			pSoldier->fMoveShotUnderWay = FALSE;
+			if ( fEnterCombat ) SLOGD("No combat from a tank's shot on the move");
+			fEnterCombat = FALSE;
+		}
 
 		if ( fEnterCombat && !( gTacticalStatus.uiFlags & INCOMBAT ) )
 		{

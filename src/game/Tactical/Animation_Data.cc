@@ -966,6 +966,18 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 		{
 			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
 		}
+		// the z-strips of a frame cover at most 16 strips of 20 pixels
+		// (VObject.h pbZChange; a wider frame fails an assertion in
+		// Structure.cc): a layer's frames are cropped to their pixels
+		for (UINT32 i = 0; i != n; ++i)
+		{
+			UINT16 const w = hVObject->SubregionProperties(i).usWidth;
+			if (w > MAX_TANK_LAYER_FRAME_WIDTH)
+			{
+				throw std::runtime_error(ST::format("frame {} is {} pixels wide, at most {}",
+					i, w, MAX_TANK_LAYER_FRAME_WIDTH).to_std_string());
+			}
+		}
 		// the turret's z-strips: the same canvas
 		if (sfr)
 		{

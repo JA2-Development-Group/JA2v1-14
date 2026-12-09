@@ -2157,6 +2157,10 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 		return;
 	}
 
+	// (an attack with its animation: not a tank's shot on the move,
+	// docs/tank-firing-while-moving-plan.md)
+	pSoldier->fMoveShotUnderWay = FALSE;
+
 	// Increment the number of people busy doing stuff because of an attack
 	//if (gTacticalStatus.uiFlags & INCOMBAT)
 	//{
@@ -4364,6 +4368,8 @@ void ResetTankTurret(SOLDIERTYPE& s)
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
 	gTurretFlashKind[s.ubID]   = 0;
 	gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
+	s.fMoveShotPending          = FALSE; // (docs/tank-firing-while-moving-plan.md)
+	s.fMoveShotUnderWay         = FALSE;
 }
 
 
@@ -4403,10 +4409,11 @@ void TurnTankTurret(SOLDIERTYPE& s)
 	if (!HasOwnTurretDirection(s)) return;
 	// the classic tank's turret follows each new direction the hull turns to
 	// (driving); aiming sets it alone (docs/tank-firing-while-moving-plan.md, K1, K3)
+	// (a shot on the move waiting for the turret aims it alone)
 	if (!HasVehicleTurret(s) && gTurretFollowedHull[s.ubID] != s.bDesiredDirection)
 	{
 		gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
-		s.ubTurretDesiredDirection  = UINT8(s.bDesiredDirection * 4 % 32);
+		if (!s.fMoveShotPending) s.ubTurretDesiredDirection = UINT8(s.bDesiredDirection * 4 % 32);
 	}
 	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
 	{

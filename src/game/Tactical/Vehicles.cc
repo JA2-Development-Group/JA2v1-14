@@ -42,6 +42,10 @@
 #include "Soldier_Macros.h"
 #include "OppList.h"
 #include "Soldier_Ani.h"
+#include "Soldier_Control.h"
+#include "Timer_Control.h"
+#include "Weapons.h"
+#include "WorldMan.h"
 #include "Debug.h"
 #include "ScreenIDs.h"
 
@@ -1395,6 +1399,90 @@ SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
 	if (!IsPlayerTurretHummer(vs)) return NULL;
 	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
 	return GetHummerGunner(pVehicleList[vs.bVehicleID]);
+}
+
+
+// the cannon's reload on the move (F5; G3: counted from the shot)
+static UINT32 const TANK_MOVE_SHOT_RELOAD_MS = 3000;
+
+
+bool TankFiresOnTheMove(SOLDIERTYPE const& s, UINT16 const item)
+{
+	return IsPlayerTank(s) && IsTankCannon(item) && s.bInSector &&
+		!(gTacticalStatus.uiFlags & INCOMBAT);
+}
+
+
+void DropTankShotOnTheMove(SOLDIERTYPE& s)
+{
+	s.fMoveShotPending = FALSE;
+	s.move_shot_target = NULL;
+}
+
+
+bool OrderTankShotOnTheMove(SOLDIERTYPE& s, GridNo const target, INT8 const level)
+{
+	if (!TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) || !PlayerVehicleCanFire(s)) return false;
+	if (s.sGridNo == target) return false;
+	if (GetJA2Clock() < s.uiMoveShotReadyTime)
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[10], s.name));
+		return false;
+	}
+	// a new order replaces a pending one (G1)
+	s.fMoveShotPending   = TRUE;
+	s.sMoveShotGridNo    = target;
+	s.bMoveShotLevel     = level;
+	s.bMoveShotCubeLevel = s.bTargetCubeLevel;
+	s.move_shot_target   = WhoIsThere2(target, level);
+	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, target);
+	return true;
+}
+
+
+void HandleTankShotOnTheMove(SOLDIERTYPE& s)
+{
+	if (!s.fMoveShotPending) return;
+
+	// dropped when its reason is gone (G1)
+	SOLDIERTYPE* const tgt = s.move_shot_target;
+	if (!TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) || s.bLife < OKLIFE || !PlayerVehicleCanFire(s) ||
+		!EnoughAmmo(&s, FALSE, HANDPOS) ||
+		(tgt && (!tgt->bActive || !tgt->bInSector || tgt->bLife <= 0 || tgt->bVisible == -1)))
+	{
+		DropTankShotOnTheMove(s);
+		return;
+	}
+
+	// a soldier is followed; the turret aims from where the tank is now
+	if (tgt)
+	{
+		s.sMoveShotGridNo = tgt->sGridNo;
+		s.bMoveShotLevel  = tgt->bLevel;
+	}
+	GridNo const gridno = s.sMoveShotGridNo;
+	if (gridno == s.sGridNo) { DropTankShotOnTheMove(s); return; }
+	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, gridno);
+	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return; // the turret turns (G2)
+
+	// the shot, without an animation: the drive goes on (stage 3)
+	DropTankShotOnTheMove(s);
+	s.sTargetGridNo     = gridno;
+	s.bTargetLevel      = s.bMoveShotLevel;
+	s.bTargetCubeLevel  = s.bMoveShotCubeLevel;
+	s.target            = WhoIsThere2(gridno, s.bTargetLevel);
+	s.usAttackingWeapon = s.inv[HANDPOS].usItem;
+	s.ubAttackingHand   = HANDPOS;
+	s.bDoBurst          = FALSE;
+	s.fDoSpread         = FALSE;
+	s.bAimTime          = 0;
+	s.bBulletsLeft      = 1;
+	s.fMoveShotUnderWay = TRUE;
+	s.uiMoveShotReadyTime = GetJA2Clock() + TANK_MOVE_SHOT_RELOAD_MS;
+	gTacticalStatus.ubAttackBusyCount++;
+	SLOGD("Tank shot on the move, attack count now {}", gTacticalStatus.ubAttackBusyCount);
+	StartTankTurretFlash(s);
+	FireWeapon(&s, gridno);
 }
 
 

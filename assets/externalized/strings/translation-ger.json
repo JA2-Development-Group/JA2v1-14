@@ -1929,7 +1929,8 @@
         "All four crew members must be inside the tank to use its weapons.",
         "The vehicle cannot move without an active Driver.",
         "The tank cannot travel through swamp terrain.",
-        "The tank cannot reach this sector."
+        "The tank cannot reach this sector.",
+        "%s's cannon is still reloading."
     ],
     "pTeamPanelOrderStrings": [
         "Move merc left",
