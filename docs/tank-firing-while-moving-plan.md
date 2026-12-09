@@ -369,3 +369,18 @@ The action cursor and its click already reach the shot on the move
 Left as is: the Look button stays off while driving (the L key still turns the
 turret); a pending shot has no mark of its own and is cancelled only by its
 rules (G1) or replaced by a new click.
+
+### 8.10 Stage 6 (the look) done in the code, waiting for the game check
+
+- The flash on the move is the turret's (layered) or the classic tank's own fire
+  (8.7); it moves with the tank.
+- **Smoke:** every cannon shot of the player's tank, standing or on the move, in
+  both systems (`StartTankTurretFlash()` -> `StartTankMuzzleSmoke()`,
+  `Soldier_Control.cc`), leaves three puffs of the shell's smoke
+  (`tilecache/msle_smk.sti`, 9 frames, translucent, about 110-200 ms a frame) at
+  the barrel's end, a little apart along the barrel. They are animation tiles of
+  the world, so they stay where the shot was while the tank drives on. The
+  barrel's end is computed from the turret's direction: 47 world units from the
+  tank's middle and 34 pixels high, fitted to the barrel's ends of all 32 frames
+  of `TNK2_ROT` and `TANK_ROT` (spread about 3 units). The machine gun makes no
+  smoke. The cannon shell itself still leaves no trail (`Bullets.cc`, as before).

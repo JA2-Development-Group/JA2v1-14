@@ -4373,10 +4373,48 @@ void ResetTankTurret(SOLDIERTYPE& s)
 }
 
 
+// The cannon's smoke at the muzzle (docs/tank-firing-while-moving-plan.md,
+// stage 6): a few puffs of the shell's smoke (msle_smk) that stay where the
+// shot was while the tank drives on. The barrel's end of TNK2_ROT / TANK_ROT
+// lies about 47 world units from the tank's middle and 34 pixels above the
+// ground in every direction (measured from the rotation frames).
+static INT16 const TANK_MUZZLE_REACH  = 47;
+static INT16 const TANK_MUZZLE_HEIGHT = 34;
+
+
+static void StartTankMuzzleSmoke(SOLDIERTYPE const& s)
+{
+	UINT8  const dir = HasOwnTurretDirection(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
+	double const a   = dir * (2 * 3.14159265358979323846 / 32);
+	double const fx  = std::sin(a);  // world x, y of the barrel (north: y - 1)
+	double const fy  = -std::cos(a);
+	for (INT16 i = 0; i != 3; ++i)
+	{
+		INT16 const reach = TANK_MUZZLE_REACH + i * 6;
+		INT16 const x = INT16(s.dXPos + fx * reach + INT16(Random(5)) - 2);
+		INT16 const y = INT16(s.dYPos + fy * reach + INT16(Random(5)) - 2);
+		GridNo const gridno = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+		if (gridno == 0xffff) continue;
+		ANITILE_PARAMS p{};
+		p.sGridNo     = gridno;
+		p.ubLevelID   = s.bLevel == 0 ? ANI_STRUCT_LEVEL : ANI_ONROOF_LEVEL;
+		p.sDelay      = INT16(110 + i * 30 + Random(40));
+		p.sStartFrame = 0;
+		p.uiFlags     = ANITILE_FORWARD | ANITILE_ALWAYS_TRANSLUCENT;
+		p.sX          = x;
+		p.sY          = y;
+		p.sZ          = TANK_MUZZLE_HEIGHT;
+		p.zCachedFile = TILECACHEDIR "/msle_smk.sti";
+		CreateAnimationTile(&p);
+	}
+}
+
+
 void StartTankTurretFlash(SOLDIERTYPE const& s)
 {
 	gTurretFlashStart[s.ubID] = GetJA2Clock();
 	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
+	if (gTurretFlashKind[s.ubID] == 1 && s.ubBodyType == TANK_PLAYER) StartTankMuzzleSmoke(s);
 }
 
 
