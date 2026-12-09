@@ -247,7 +247,7 @@
   // pistols (original look, both guns fire at once), used where no class above
   // gives the file; it stays on with "enabled": false, set it to false to drop it.
   "weapon_class_animations": {
-    "enabled": true,
+    "enabled": false,
     "classes": {
       "SMG": true,
       "M_PISTOL": true,
