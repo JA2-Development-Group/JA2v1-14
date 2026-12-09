@@ -119,9 +119,16 @@ from the frames.
 
 ```
 blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- --turret Tank_Turret.blend --out RENDER_DIR
-python tools/blender/pack_frames.py RENDER_DIR OUT_DIR --sti <Data>/Anims/VEHICLES/tnk3_tur.sti --preview preview.png
+python tools/blender/pack_frames.py RENDER_DIR OUT_DIR --palette TNK2_ROT.STI --sti <Data>/Anims/VEHICLES/tnk3_tur.sti --preview preview.png
 python tools/tank_placeholders/turret_flashes.py OUT_DIR/tnk3_tur.sti OUT_DIR --preview flashes.png
 ```
+
+`--palette TNK2_ROT.STI` makes the PNGs palettised in the classic tank's
+palette: each rendered shade becomes the colour the original uses at the same
+place of its brightness distribution, so the tank has the original's olive
+browns and the game shades it at night and in light like everything else (a
+full colour PNG keeps its colours at night). Without it the PNGs are full
+colour.
 
 `--sti` also writes `tnk3_tur.sti`: the turret in the palette of the given
 STI, the game's fallback and the input of `turret_flashes.py`, which writes the

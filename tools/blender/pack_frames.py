@@ -3,7 +3,7 @@
 (docs/blender-render-settings.md, docs/png-images.md).
 
 Usage: pack_frames.py RENDER_DIR OUT_DIR [--hull tnk3_rot] [--turret tnk3_tur]
-                      [--sti REF_TURRET.STI] [--preview PNG]
+                      [--palette TNK2_ROT.STI] [--sti REF_TURRET.STI] [--preview PNG]
 
 From RENDER_DIR (hull_00.png ... turret_31.png and render.json) writes to
 OUT_DIR:
@@ -13,6 +13,14 @@ OUT_DIR:
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
   canvas in the palette of the reference STI, for the game's fallback (the PNG
   wins) and for tools/tank_placeholders/turret_flashes.py (flashes, muzzle).
+
+With --palette the PNGs are palettised in the palette of that STI (e.g. the
+classic tank's TNK2_ROT.STI): every rendered shade is replaced by the colour
+the original uses at the same place of its brightness distribution (the
+rendered frames' luminance histogram matched to the original's used colours,
+index 0 and the shadow 254 left out). The tank then has the original's
+colours and the game shades it (night, light) through the palette, which a
+full colour PNG can't.
 
 Each frame is scaled down to the game's size (1 / supersample), its alpha cut
 at 128 (no half transparent edges: the game would take dark ones for shadow)
@@ -49,17 +57,93 @@ def load_frames(render_dir, part, info):
     return out
 
 
-def write_sheet(frames, out_dir, name):
+def luminance(r, g, b):
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def palettise(parts, ref):
+    """Map the frames of all parts into the palette of the STI ref: rendered
+    luminance -> the original's used colour at the same quantile. Returns the
+    palette and, per part, the frames as palette indices ('P', 0 transparent)."""
+    from collections import Counter
+    from sti import STIFile
+    sti = STIFile.load(ref)
+    pal = [tuple(c[:3]) for c in sti.palette]
+    used = Counter()
+    for fr in sti.frames:
+        for i in fr.pixels:
+            if i not in (0, 254):
+                used[i] += 1
+    ramp = sorted((luminance(*pal[i]), i, n) for i, n in used.items())
+    total = sum(n for _, _, n in ramp)
+    cum, c = [], 0
+    for _, i, n in ramp:
+        c += n
+        cum.append((c / total, i))
+
+    def at(q):
+        for qq, i in cum:
+            if qq >= q:
+                return i
+        return cum[-1][1]
+
+    rendered = Counter()
+    for frames in parts:
+        for im, _, _ in frames:
+            for r, g, b, a in im.getdata():
+                if a:
+                    rendered[int(luminance(r, g, b))] += 1
+    rtotal = sum(rendered.values())
+    lut, c = [], 0
+    for lum in range(256):
+        n = rendered.get(lum, 0)
+        lut.append(at((c + n / 2) / rtotal))
+        c += n
+    out = []
+    for frames in parts:
+        done = []
+        for im, ox, oy in frames:
+            idx = Image.new('P', im.size, 0)
+            idx.putdata([lut[int(luminance(r, g, b))] if a else 0 for r, g, b, a in im.getdata()])
+            done.append((idx, ox, oy))
+        out.append(done)
+    print(f'palette of {os.path.basename(ref)}: {len(used)} colours used by the original')
+    return pal, out
+
+
+def as_rgba(frames, pal):
+    """Palette index frames back to RGBA (for the STI and the preview)."""
+    flat = [v for c in pal for v in c]
+    out = []
+    for im, ox, oy in frames:
+        rgba = im.copy()
+        rgba.putpalette(flat)
+        rgba = rgba.convert('RGBA')
+        mask = Image.new('L', im.size, 0)
+        mask.putdata([255 if v else 0 for v in im.getdata()])
+        rgba.putalpha(mask)
+        out.append((rgba, ox, oy))
+    return out
+
+
+def write_sheet(frames, out_dir, name, pal=None):
     width = sum(im.width for im, _, _ in frames)
     height = max(im.height for im, _, _ in frames)
-    sheet = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    if pal:
+        sheet = Image.new('P', (width, height), 0)
+        sheet.putpalette([v for c in pal for v in c])
+    else:
+        sheet = Image.new('RGBA', (width, height), (0, 0, 0, 0))
     rects = []
     x = 0
     for im, ox, oy in frames:
         sheet.paste(im, (x, 0))
         rects.append({'x': x, 'y': 0, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
         x += im.width
-    sheet.save(os.path.join(out_dir, name + '.png'))
+    if pal:
+        sheet.save(os.path.join(out_dir, name + '.png'), transparency=0)
+    else:
+        sheet.save(os.path.join(out_dir, name + '.png'))
     with open(os.path.join(out_dir, name + '.png.json'), 'w') as f:
         json.dump({'animation': {'framesPerDirection': 1}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
@@ -69,11 +153,14 @@ def write_sheet(frames, out_dir, name):
     return rects
 
 
-def write_sti(frames, ref, path):
-    """The frames on one canvas (their union) in the palette of the STI ref."""
+def write_sti(frames, ref, path, pal=None):
+    """The frames on one canvas (their union) in the palette of the STI ref
+    (or in pal, the frames' own colours)."""
     from make_tank_placeholders import nearest
     from sti import STIFile
     sti = STIFile.load(ref)
+    if pal:
+        sti.palette = [list(c) for c in pal] if isinstance(sti.palette[0], list) else [tuple(c) for c in pal]
     if len(sti.frames) != FRAMES:
         raise SystemExit(f'{ref}: {len(sti.frames)} frames, expected {FRAMES}')
     left = min(ox for _, ox, _ in frames)
@@ -82,9 +169,18 @@ def write_sti(frames, ref, path):
     h = max(oy + im.height for im, _, oy in frames) - top
     cache = {}
     for fr, (im, ox, oy) in zip(sti.frames, frames):
+        pixels, mask = bytearray(w * h), bytearray(w * h)
+        if im.mode == 'P':  # already the palette's indices (--palette)
+            c = Image.new('P', (w, h), 0)
+            c.paste(im, (ox - left, oy - top))
+            for i, v in enumerate(c.getdata()):
+                if v:
+                    pixels[i], mask[i] = v, 255
+            fr.offset_x, fr.offset_y = left, top
+            fr.replace_pixels(bytes(pixels), bytes(mask), w, h)
+            continue
         c = Image.new('RGBA', (w, h), (0, 0, 0, 0))
         c.paste(im, (ox - left, oy - top))
-        pixels, mask = bytearray(w * h), bytearray(w * h)
         for i, (r, g, b, al) in enumerate(c.getdata()):
             if al:
                 key = (r, g, b)
@@ -115,6 +211,8 @@ def main():
     p.add_argument('out_dir')
     p.add_argument('--hull', default='tnk3_rot')
     p.add_argument('--turret', default='tnk3_tur')
+    p.add_argument('--palette', metavar='ORIGINAL.STI',
+                   help='palettised PNGs in the palette of this STI, colours matched to its used ones')
     p.add_argument('--sti', metavar='REF_TURRET.STI',
                    help='also write <turret>.sti in the palette of this STI')
     p.add_argument('--preview')
@@ -124,13 +222,22 @@ def main():
         info = json.load(f)
     hull = load_frames(a.render_dir, 'hull', info)
     turret = load_frames(a.render_dir, 'turret', info)
-    write_sheet(hull, a.out_dir, a.hull)
-    write_sheet(turret, a.out_dir, a.turret)
+    pal = None
+    sti_turret = turret
+    if a.palette:
+        pal, (hull_p, turret_p) = palettise((hull, turret), a.palette)
+        write_sheet(hull_p, a.out_dir, a.hull, pal)
+        write_sheet(turret_p, a.out_dir, a.turret, pal)
+        sti_turret = turret_p
+        hull, turret = as_rgba(hull_p, pal), as_rgba(turret_p, pal)
+    else:
+        write_sheet(hull, a.out_dir, a.hull)
+        write_sheet(turret, a.out_dir, a.turret)
     offsets = info['turret_offsets']
     with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
         json.dump({'offsets': offsets}, f)
     if a.sti:
-        write_sti(turret, a.sti, os.path.join(a.out_dir, a.turret + '.sti'))
+        write_sti(sti_turret, a.sti, os.path.join(a.out_dir, a.turret + '.sti'), pal)
     if a.preview:
         preview(hull, turret, offsets, a.preview)
 
