@@ -345,6 +345,24 @@ properties:
       in turn as in the original game.
 
       Vanilla setting: `true`
+  tank_layers:
+    type: boolean
+    title: Player's tank in layers
+    description: |
+      `true`: the player's tank is drawn as a hull and a turret that turn on their own
+      (docs/tank-hull-and-turret-layers-plan.md). `false`: the classic one-piece pictures
+      (TNK2_ROT, TNK2_SHT, the TNK2_ROT.JSD footprint), docs/tank-classic-graphics-switch-plan.md.
+      Read at the start.
+
+      Vanilla setting: `false`
+  hummer_turret:
+    type: boolean
+    title: Hummer roof turret
+    description: |
+      `true`: the player's Hummer has its roof machine gun turret and a Gunner seat
+      (docs/hummer-turret-plan.md). `false`: the original unarmed Hummer.
+
+      Vanilla setting: `true`
   ai:
     type: object
     title: AI Settings

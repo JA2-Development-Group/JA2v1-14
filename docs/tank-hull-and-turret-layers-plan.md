@@ -7,6 +7,10 @@ Status: **stages 0-5 done, stage 6 (final art) open; decisions T1-T9 decided (al
 for "a higher graphics level": a hull file and a turret file, 32 directions each, drawn
 one on the other as one vehicle, the turret aiming on its own.
 
+Until the final art is in the game this system is switched off: game.json
+`"tank_layers": false` gives the classic one-piece tank, `true` these layers
+([tank-classic-graphics-switch-plan.md](tank-classic-graphics-switch-plan.md)).
+
 Related: [tank-rotating-hull-plan.md](tank-rotating-hull-plan.md) (the `TANK_PLAYER`
 body, the footprint, the wreck), [tank-cannon-firing-plan.md](tank-cannon-firing-plan.md)
 (firing, COMPLETE), [tank-firing-while-moving-plan.md](tank-firing-while-moving-plan.md)

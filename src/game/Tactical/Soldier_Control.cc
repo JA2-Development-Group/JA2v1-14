@@ -4295,7 +4295,9 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 
 bool HasTankTurret(SOLDIERTYPE const& s)
 {
-	return s.ubBodyType == TANK_PLAYER;
+	// game.json tank_layers false: the classic one-piece tank
+	// (docs/tank-classic-graphics-switch-plan.md)
+	return s.ubBodyType == TANK_PLAYER && gamepolicy(tank_layers);
 }
 
 
@@ -4303,7 +4305,9 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 {
 	if (HasTankTurret(s)) return true;
 	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
-	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && GetTankTurretObject(HUMVEE_TURRET) != NULL;
+	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md)
+	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
+		GetTankTurretObject(HUMVEE_TURRET) != NULL;
 }
 
 

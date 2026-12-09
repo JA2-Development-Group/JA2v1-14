@@ -266,6 +266,17 @@
   // original game, also with the weapon class animations.
   "dual_burst_simultaneous": true,
 
+  // The player's tank (docs/tank-classic-graphics-switch-plan.md, read at the
+  // start, no new game needed). true: in layers, a hull and a turret turning
+  // on their own (docs/tank-hull-and-turret-layers-plan.md). false: the classic
+  // one-piece pictures, TNK2_ROT (the turret turns in the picture), TNK2_SHT
+  // shots, the TNK2_ROT.JSD footprint.
+  "tank_layers": false,
+
+  // true: the player's Hummer has its roof machine gun turret and a Gunner seat
+  // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.
+  "hummer_turret": true,
+
   // The player's tank with a turret layer is drawn pushed back from the barrel
   // after a cannon shot (docs/tank-recoil-plan.md): "distance" pixels (0-20,
   // 0 turns it off), reached in "back" ms, held "hold" ms, back in "return" ms.

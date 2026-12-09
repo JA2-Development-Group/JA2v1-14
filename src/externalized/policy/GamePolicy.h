@@ -62,6 +62,15 @@ public:
 	// at once where the animation file has the pair frames; false: they fire
 	// in turn as in the original game, also with the class files
 	bool dual_burst_simultaneous;
+	// docs/tank-classic-graphics-switch-plan.md: true = the player's tank in
+	// layers (a hull and a turret, docs/tank-hull-and-turret-layers-plan.md);
+	// false = the classic one-piece tank pictures (TNK2_ROT, TNK2_SHT,
+	// TNK2_ROT.JSD), read at the game's start
+	bool tank_layers;
+	// docs/tank-classic-graphics-switch-plan.md: the player's Hummer with its
+	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
+	// original unarmed Hummer
+	bool hummer_turret;
 	// docs/tank-recoil-plan.md: the layered tank drawn pushed back from the
 	// barrel after a cannon shot: distance in px (0: off), then the ms to go
 	// back, to hold and to return

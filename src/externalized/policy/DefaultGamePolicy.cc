@@ -283,6 +283,10 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
 
+	// docs/tank-classic-graphics-switch-plan.md
+	tank_layers   = gp.getOptionalBool("tank_layers", false);
+	hummer_turret = gp.getOptionalBool("hummer_turret", true);
+
 	// docs/tank-recoil-plan.md
 	tank_recoil_distance = 0;
 	tank_recoil_back     = 60;

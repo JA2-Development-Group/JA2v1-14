@@ -589,12 +589,22 @@ void InitAnimationSystem()
 		gamepolicy(weapon_class_animations), gamepolicy(weapon_class_animations_classes)), WeaponClassFileUsable);
 	LoadAnimationProfiles();
 
+	// game.json tank_layers false: the player's tank takes the classic one-piece
+	// pictures and the fixed footprint of TANK_NE
+	// (docs/tank-classic-graphics-switch-plan.md)
+	bool const classic_tank = !gamepolicy(tank_layers);
+	if (classic_tank)
+	{
+		std::strcpy(gAnimSurfaceDatabase[TANKPL_READY].Filename, gAnimSurfaceDatabase[TANKNE_READY].Filename);
+	}
+
 	// OK, Load all animation structures.....
 	for ( cnt1 = 0; cnt1 < TOTALBODYTYPES; cnt1++ )
 	{
 		for ( cnt2 = 0; cnt2 < NUM_STRUCT_IDS; cnt2++ )
 		{
-			ST::string const Filename{gAnimStructureDatabase[cnt1][cnt2].Filename};
+			INT32 const body = classic_tank && cnt1 == TANK_PLAYER ? TANK_NE : cnt1;
+			ST::string const Filename{gAnimStructureDatabase[body][cnt2].Filename};
 
 			if (GCM->doesGameResExists(Filename))
 			{
@@ -779,8 +789,22 @@ UINT16 TankTurretSurface(UINT16 const hull_surface)
 }
 
 
+// game.json tank_layers / hummer_turret: the turret layer over this hull is
+// switched on (docs/tank-classic-graphics-switch-plan.md)
+static bool TurretLayerOn(UINT16 const hull_surface)
+{
+	switch (hull_surface)
+	{
+		case TANKPL_READY: return gamepolicy(tank_layers);
+		case HUMVEE_BASIC: return gamepolicy(hummer_turret);
+		default:           return true;
+	}
+}
+
+
 UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
+	if (!TurretLayerOn(hull_surface)) return INVALID_ANIMATION_SURFACE;
 	if (s.ubBodyType == TANK_PLAYER) return TankTurretSurface(hull_surface);
 	if (s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER) return TankTurretSurface(hull_surface);
 	return INVALID_ANIMATION_SURFACE;
@@ -1524,7 +1548,7 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 			// (docs/tank-hull-and-turret-layers-plan.md)
 			{
 				UINT16 const turret = TankTurretSurface(usSurfaceIndex);
-				if (turret != INVALID_ANIMATION_SURFACE) GetTankTurretObject(turret);
+				if (turret != INVALID_ANIMATION_SURFACE && TurretLayerOn(usSurfaceIndex)) GetTankTurretObject(turret);
 			}
 
 			// Determine if we have a problem with #frames + directions ( ie mismatch )
