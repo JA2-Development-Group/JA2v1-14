@@ -76,6 +76,11 @@ struct BULLET
 	FLOAT   dMuzzleOffsetX;    // muzzle - start of the flight
 	FLOAT   dMuzzleOffsetY;
 	FLOAT   dMuzzleOffsetZ;
+	// > 0 (a turret's gun, docs/hummer-turret-plan.md): the offset fades over
+	// this flight distance (cells, 2D, the distance to the target) instead of
+	// MUZZLE_FADE_PICTURES pictures, so the picture flies straight from the
+	// muzzle on the roof to the target
+	FLOAT   dMuzzleFadeDistance;
 };
 
 #define MUZZLE_FADE_PICTURES 2
@@ -94,9 +99,11 @@ void MuzzleScreenToWorld(FLOAT sx, FLOAT sy, FLOAT* dx, FLOAT* dy, FLOAT* dz);
 // With game.json bullet_from_muzzle 1 and a muzzle point for the frame the firer
 // shows: the bullet's picture starts there (a bullet starting its flight at
 // start_x/y/z: cells, height units, as in FireBulletGivenTarget()).
-void SetBulletMuzzle(BULLET* b, SOLDIERTYPE const& firer, FLOAT start_x, FLOAT start_y, FLOAT start_z);
+void SetBulletMuzzle(BULLET* b, SOLDIERTYPE const& firer, FLOAT start_x, FLOAT start_y, FLOAT start_z, FLOAT target_distance = 0);
 // Where the bullet is drawn: its position, or on the way from the muzzle.
 void BulletPicturePosition(BULLET const& b, FLOAT* x, FLOAT* y, FLOAT* z);
+// the picture has joined the real position (after a picture is drawn)
+bool BulletMuzzleFadeDone(BULLET const& b);
 
 // A real bullet (not a chance-to-get-through test) is on its way; of this firer
 // only, or of anybody when firer is NULL

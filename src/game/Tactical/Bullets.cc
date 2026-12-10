@@ -69,9 +69,10 @@ void MuzzleScreenToWorld(FLOAT const sx, FLOAT const sy, FLOAT* const dx, FLOAT*
 }
 
 
-void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const start_x, FLOAT const start_y, FLOAT const start_z)
+void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const start_x, FLOAT const start_y, FLOAT const start_z, FLOAT const target_distance)
 {
 	b->fFromMuzzle = false;
+	b->dMuzzleFadeDistance = 0;
 	if (!gamepolicy(bullet_from_muzzle)) return;
 	if (b->usFlags & (BULLET_FLAG_CREATURE_SPIT | BULLET_FLAG_KNIFE | BULLET_FLAG_MISSILE |
 		BULLET_FLAG_SMALL_MISSILE | BULLET_FLAG_TANK_CANNON | BULLET_FLAG_FLAME)) return;
@@ -89,6 +90,9 @@ void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const star
 		GetTankTurretOffset(turret, firer.usAniFrame, dx, dy);
 		mx += dx;
 		my += dy;
+		// the gun is high on the roof, far from the flight's start: the picture
+		// joins the flight only at the target
+		b->dMuzzleFadeDistance = target_distance;
 	}
 	else if (!GetAnimationMuzzle(firer.usAnimSurface, firer.usAniFrame, mx, my)) return;
 
@@ -113,6 +117,22 @@ void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const star
 }
 
 
+// the flight's 2D distance from its start (cells)
+static FLOAT BulletFlightDistance(BULLET const& b)
+{
+	FLOAT const dx = FIXEDPT_TO_INT32(b.qCurrX) - (b.dMuzzleX - b.dMuzzleOffsetX);
+	FLOAT const dy = FIXEDPT_TO_INT32(b.qCurrY) - (b.dMuzzleY - b.dMuzzleOffsetY);
+	return std::sqrt(dx * dx + dy * dy);
+}
+
+
+bool BulletMuzzleFadeDone(BULLET const& b)
+{
+	if (b.dMuzzleFadeDistance > 0) return BulletFlightDistance(b) >= b.dMuzzleFadeDistance;
+	return b.ubMuzzlePictures >= MUZZLE_FADE_PICTURES;
+}
+
+
 void BulletPicturePosition(BULLET const& b, FLOAT* const x, FLOAT* const y, FLOAT* const z)
 {
 	if (b.fFromMuzzle && b.ubMuzzlePictures == 0)
@@ -125,6 +145,15 @@ void BulletPicturePosition(BULLET const& b, FLOAT* const x, FLOAT* const y, FLOA
 	*x = FIXEDPT_TO_INT32(b.qCurrX);
 	*y = FIXEDPT_TO_INT32(b.qCurrY);
 	*z = FIXEDPT_TO_INT32(b.qCurrZ);
+	if (b.fFromMuzzle && b.dMuzzleFadeDistance > 0)
+	{
+		FLOAT const left = 1.0f - BulletFlightDistance(b) / b.dMuzzleFadeDistance;
+		if (left <= 0) return;
+		*x += b.dMuzzleOffsetX * left;
+		*y += b.dMuzzleOffsetY * left;
+		*z += b.dMuzzleOffsetZ * left;
+		return;
+	}
 	if (b.fFromMuzzle && b.ubMuzzlePictures < MUZZLE_FADE_PICTURES)
 	{
 		FLOAT const left = 1.0f - FLOAT(b.ubMuzzlePictures) / MUZZLE_FADE_PICTURES;
@@ -368,9 +397,10 @@ void UpdateBullets(void)
 						FLOAT y;
 						FLOAT z;
 						BulletPicturePosition(*b, &x, &y, &z);
-						if (b->fFromMuzzle && ++b->ubMuzzlePictures >= MUZZLE_FADE_PICTURES)
+						if (b->fFromMuzzle)
 						{
-							b->fFromMuzzle = false;
+							if (b->ubMuzzlePictures < 255) ++b->ubMuzzlePictures;
+							if (BulletMuzzleFadeDone(*b)) b->fFromMuzzle = false;
 						}
 
 						pNode = AddStructToTail(b->sGridNo, BULLETTILE1);
@@ -586,6 +616,19 @@ TEST(BulletMuzzle, pictureFades)
 	b.ubMuzzlePictures = MUZZLE_FADE_PICTURES; // then where the bullet is
 	BulletPicturePosition(b, &x, &y, &z);
 	EXPECT_EQ(x, 100); EXPECT_EQ(y, 200); EXPECT_EQ(z, 175);
+
+	// a turret's gun: the offset fades over the distance to the target
+	b.dMuzzleFadeDistance = 100;             // start (42, 68), bullet at 60 of 100
+	b.qCurrX = INT32_TO_FIXEDPT(42 + 36);
+	b.qCurrY = INT32_TO_FIXEDPT(68 + 48);
+	BulletPicturePosition(b, &x, &y, &z);
+	EXPECT_FLOAT_EQ(x, 78 + 8 * 0.4f); EXPECT_FLOAT_EQ(y, 116 - 8 * 0.4f); EXPECT_FLOAT_EQ(z, 175 + 20 * 0.4f);
+	EXPECT_FALSE(BulletMuzzleFadeDone(b));
+	b.qCurrX = INT32_TO_FIXEDPT(42 + 60);
+	b.qCurrY = INT32_TO_FIXEDPT(68 + 80);
+	BulletPicturePosition(b, &x, &y, &z);    // at the target: where the bullet is
+	EXPECT_EQ(x, 102); EXPECT_EQ(y, 148); EXPECT_EQ(z, 175);
+	EXPECT_TRUE(BulletMuzzleFadeDone(b));
 }
 
 #endif
