@@ -51,25 +51,28 @@ FRAMES = 32
 def load_frames(render_dir, part, info, masks=None):
     """The frames scaled down, alpha cut, cropped. With masks (a list) also
     the frames' mask_KK.png (render_turret_32.py --mask-part), cropped alike."""
-    ss = info['supersample']
+    # --scale 2: twice the game's size (the render scaled down less); any
+    # factor, e.g. 4/3 (a 4x render divided by 3)
+    ss = info['supersample'] / SCALE
     ax, ay = info['anchor']
     out = []
     for k in range(FRAMES):
         im = Image.open(os.path.join(render_dir, f'{part}_{k:02d}.png')).convert('RGBA')
-        im = im.resize((im.width // ss, im.height // ss), Image.LANCZOS)
+        im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)
         alpha = im.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
         im.putalpha(alpha)
         box = alpha.getbbox()
         if box is None:
             raise SystemExit(f'{part}_{k:02d}.png is empty')
-        out.append((im.crop(box), box[0] - ax // ss, box[1] - ay // ss))
+        out.append((im.crop(box), box[0] - round(ax / ss), box[1] - round(ay / ss)))
         if masks is not None:
             m = Image.open(os.path.join(render_dir, f'mask_{k:02d}.png')).convert('RGBA')
-            m = m.resize((m.width // ss, m.height // ss), Image.LANCZOS).getchannel('A')
+            m = m.resize((round(m.width / ss), round(m.height / ss)), Image.LANCZOS).getchannel('A')
             masks.append(m.point(lambda v: 255 if v >= 128 else 0).crop(box))
     return out
 
 
+SCALE = 1                         # --scale: the frames' size against the game's
 GREY_TOLERANCE = 10              # max - min of a palette colour taken as grey
 BLACK_LEVELS = 12                 # the greys for --black-mask, from black ...
 BLACK_DARKEST, BLACK_LIGHTEST = 14, 72   # (--black-range LO,HI: e.g. 50,160 for greys)
@@ -333,7 +336,7 @@ def preview(hull, turret, offsets, path):
 
 
 def main():
-    global BLACK_DARKEST, BLACK_LIGHTEST
+    global BLACK_DARKEST, BLACK_LIGHTEST, SCALE
     p = argparse.ArgumentParser()
     p.add_argument('render_dir')
     p.add_argument('out_dir')
@@ -349,8 +352,12 @@ def main():
                    help='the turret\'s masked part (mask_KK.png) in blacks and dark greys')
     p.add_argument('--black-range', metavar='LO,HI',
                    help=f'the greys of --black-mask, default {BLACK_DARKEST},{BLACK_LIGHTEST} (blacks); e.g. 50,160 greys')
+    p.add_argument('--scale', default='1',
+                   help="the frames this many times the game's size, e.g. 2 or 4/3 (a 4x render divided by 3)")
     p.add_argument('--preview')
     a = p.parse_args()
+    num, _, den = a.scale.partition('/')
+    SCALE = float(num) / float(den or 1)
     if a.black_range:
         BLACK_DARKEST, BLACK_LIGHTEST = (int(v) for v in a.black_range.split(','))
     os.makedirs(a.out_dir, exist_ok=True)
