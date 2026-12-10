@@ -1831,6 +1831,10 @@ void ZeroAnimSurfaceCounts( )
 	for ( cnt = 0; cnt < NUM_ANIMATION_SURFACES; cnt++ )
 	{
 		gAnimSurfaceDatabase[ cnt ].bUsageCount   = 0;
+		// a turret layer is loaded once, outside the usage counts, with its
+		// flashes, offsets and muzzle points: it stays (forgetting it here, with
+		// gTurretTried still set, left a loaded game's vehicles without turrets)
+		if (gTurretTried[cnt]) continue;
 		gAnimSurfaceDatabase[ cnt ].hVideoObject  = NULL;
 	}
 
