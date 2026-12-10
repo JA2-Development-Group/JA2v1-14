@@ -31,7 +31,20 @@ that differ from frame 7, put at the barrel's end of each of the 32 frames in
 the shape of the nearest of the 8 directions. The shot file must share the
 rotation file's palette.
 
-Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--flash-from SHT.STI] [--preview PNG]
+With --mg-flash-from AIM.STI (with --mg-at-end) the machine gun's flash is a
+merc's own, cut from a standing aim file (S_SR_AIM.STI: 8 directions x 21
+frames, the flash in frame 18): per direction the fire pixels that differ from
+frames 17 and 19. Each of the 32 frames takes the nearest of the 8 flashes,
+turned by the rest of the angle (at most 22.5 degrees, turned on the ground
+plane: the screen's y doubled, turned, halved), its pixel nearest to the gun
+at the muzzle point. Frame 1 of a direction is the flash, frame 2 empty: the
+game shows 40 ms each, every shot of a burst starts them again, so the flash
+flickers like a merc's (his aim file shows it in one frame per shot). The
+flash file gets the aim file's palette (a flash is drawn unshaded, with its
+own palette).
+
+Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--flash-from SHT.STI]
+                         [--mg-flash-from AIM.STI] [--preview PNG]
 """
 
 import argparse
@@ -133,6 +146,57 @@ def shot_flashes(sht, palette):
     return out
 
 
+AIM_DIRS, AIM_FRAMES, AIM_FLASH_FRAME = 8, 21, 18
+AIM_REACH = 3        # flash pixels at most this far from its fire pixels
+
+
+def is_flash_colour(rgb):
+    """Yellow to white fire, not the gun's greys."""
+    r, g, b = rgb[:3]
+    return r >= 200 and g >= 150 and (r - b >= 20 or min(r, g, b) >= 240)
+
+
+def aim_flashes(aim):
+    """Per direction of the aim file: {(x, y) from the anchor: index}."""
+    out = []
+    for d in range(AIM_DIRS):
+        fr = frame_pixels(aim.frames[d * AIM_FRAMES + AIM_FLASH_FRAME])
+        before = frame_pixels(aim.frames[d * AIM_FRAMES + AIM_FLASH_FRAME - 1])
+        after = frame_pixels(aim.frames[d * AIM_FRAMES + AIM_FLASH_FRAME + 1])
+        diff = {q: v for q, v in fr.items() if before.get(q) != v and after.get(q) != v
+                and v != SHADOW and is_flash_colour(aim.palette[v])}
+        fire = [q for q, v in diff.items() if is_fire(aim.palette[v][:3])]
+        out.append({q: v for q, v in diff.items()
+                    if any(abs(q[0] - s[0]) <= AIM_REACH and abs(q[1] - s[1]) <= AIM_REACH for s in fire)})
+    return out
+
+
+def ground_angle(dx, dy):
+    """A screen direction's angle on the ground plane (2:1 isometric)."""
+    return math.atan2(2 * dy, dx)
+
+
+def turned_flash(flash, base, angle):
+    """The flash's pixels from its base point, turned by angle on the ground
+    plane: {(x, y) from the base: index} (inverse mapping, no holes)."""
+    c, s = math.cos(angle), math.sin(angle)
+    src = {(q[0] - base[0], q[1] - base[1]): v for q, v in flash.items()}
+
+    def turn(x, y, c, s):  # screen -> ground, turn, -> screen
+        gx, gy = x, 2 * y
+        return gx * c - gy * s, (gx * s + gy * c) / 2
+
+    pts = [turn(x, y, c, s) for x, y in src]
+    out = {}
+    for ty in range(math.floor(min(p[1] for p in pts)) - 1, math.ceil(max(p[1] for p in pts)) + 2):
+        for tx in range(math.floor(min(p[0] for p in pts)) - 1, math.ceil(max(p[0] for p in pts)) + 2):
+            sx, sy = turn(tx, ty, c, -s)
+            v = src.get((round(sx), round(sy)))
+            if v is not None:
+                out[(tx, ty)] = v
+    return out
+
+
 def common_picture(canvases):
     """Per canvas pixel the value most frames have (-1 transparent)."""
     from collections import Counter
@@ -153,6 +217,7 @@ def main():
     p.add_argument('--hull', action='store_true',
                    help='a whole classic tank (hull and turret): frames on one canvas, the turret is what differs')
     p.add_argument('--flash-from', help='with --hull: cut the cannon flash from this classic shot file')
+    p.add_argument('--mg-flash-from', help='with --mg-at-end: cut the machine gun flash from this aim file (S_SR_AIM.STI)')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
     global MARGIN
@@ -209,6 +274,38 @@ def main():
             classic.append([{(q[0] - ox - tx + ux, q[1] - oy - ty + uy): v for q, v in fl.items()}
                             for fl in shots[d][0]])
 
+    aimed = None
+    if a.mg_flash_from:
+        if not a.mg_at_end:
+            raise SystemExit('--mg-flash-from needs --mg-at-end')
+        aim = STIFile.load(a.mg_flash_from)
+        if len(aim.frames) != AIM_DIRS * AIM_FRAMES:
+            raise SystemExit(f'{a.mg_flash_from}: {len(aim.frames)} frames, expected {AIM_DIRS * AIM_FRAMES}')
+        flashes = aim_flashes(aim)
+        # the gun's pivot: the middle of the 8 flashes; each flash's direction from it
+        cx = sum(sum(q[0] for q in f) / len(f) for f in flashes) / AIM_DIRS
+        cy = sum(sum(q[1] for q in f) / len(f) for f in flashes) / AIM_DIRS
+        dirs = []
+        for f in flashes:
+            mx = sum(q[0] for q in f) / len(f) - cx
+            my = sum(q[1] for q in f) / len(f) - cy
+            n = math.hypot(mx, my)
+            dirs.append((mx / n, my / n))
+        aimed = []  # per frame: [the flash, nothing], {(x, y) on the canvas: index}
+        for i in range(FRAMES):
+            ti = ground_angle(*screen_dir(i))
+            def diff(d):
+                return (ti - ground_angle(*dirs[d]) + math.pi) % (2 * math.pi) - math.pi
+            d = min(range(AIM_DIRS), key=lambda k: abs(diff(k)))
+            # the base: the flash's pixel nearest to the gun
+            base = min(flashes[d], key=lambda q: q[0] * dirs[d][0] + q[1] * dirs[d][1])
+            turned = turned_flash(flashes[d], base, diff(d))
+            mx, my = round(mgs[i][0]), round(mgs[i][1])
+            full = {(x + mx, y + my): v for (x, y), v in turned.items()}
+            aimed.append([full, {}])
+        print('machine gun flash: 8 directions of', os.path.basename(a.mg_flash_from),
+              'pixels', [len(f) for f in flashes])
+
     def flash(centre, radius):
         img = Image.new('L', (fw, fh), 0)
         d = ImageDraw.Draw(img)
@@ -226,6 +323,8 @@ def main():
         kinds = kinds[1:]
     if classic:
         kinds[0] = ('_fla', None, [0] * SHT_FLASH_FRAMES)
+    if aimed:
+        kinds[-1] = ('_mgf', 'aimed', [0, 1])
 
     def classic_flash(i, k):
         img = Image.new('L', (fw, fh), 0)
@@ -240,7 +339,12 @@ def main():
         while len(sti.frames) < FRAMES * len(radii):
             sti.frames.append(copy.deepcopy(sti.frames[0]))
         for k, frame in enumerate(sti.frames):
-            if where is None:
+            if where == 'aimed':
+                img = Image.new('L', (fw, fh), 0)
+                for (x, y), v in aimed[k // len(radii)][k % len(radii)].items():
+                    if 0 <= x + MARGIN < fw and 0 <= y + MARGIN < fh:
+                        img.putpixel((x + MARGIN, y + MARGIN), v)
+            elif where is None:
                 img = classic_flash(k // len(radii), k % len(radii))
             else:
                 img = flash(where[k // len(radii)], radii[k % len(radii)])
@@ -251,6 +355,8 @@ def main():
             pixels = img.tobytes()
             frame.offset_x, frame.offset_y = ox - MARGIN + box[0], oy - MARGIN + box[1]
             frame.replace_pixels(pixels, bytes(255 if q else 0 for q in pixels), img.width, img.height)
+        if where == 'aimed':
+            sti.palette = aim.palette
         path = os.path.join(a.out_dir, name + suffix + '.sti')
         sti.save(path)
         out[suffix] = sti
