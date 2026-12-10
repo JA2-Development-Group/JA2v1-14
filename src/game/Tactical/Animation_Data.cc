@@ -1570,7 +1570,19 @@ void GetAnimationSurfacePalette(UINT16 const usSurfaceIndex, SGPPaletteEntry pal
 	{
 		// the STI itself: CreateImage() would try the PNG again; a weapon class
 		// file has the palette of its base file
-		original.reset(LoadSTCIFileToImage(gAnimSurfaceDatabase[BaseAnimationSurface(usSurfaceIndex)].Filename, IMAGE_PALETTE));
+		char const* const sti = gAnimSurfaceDatabase[BaseAnimationSurface(usSurfaceIndex)].Filename;
+		if (!GCM->doesGameResExists(sti))
+		{
+			// a full colour PNG with no STI under it (e.g. the chopper): a grey
+			// ramp, the palette only gives the shade tables something to work on
+			for (int i = 0; i < 256; ++i)
+			{
+				UINT8 const v = static_cast<UINT8>(i);
+				pal[i] = SGPPaletteEntry{ v, v, v, 0 };
+			}
+			return;
+		}
+		original.reset(LoadSTCIFileToImage(sti, IMAGE_PALETTE));
 		src = original->pPalette;
 	}
 	std::copy_n(src, 256, pal);
