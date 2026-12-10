@@ -31,6 +31,13 @@ that differ from frame 7, put at the barrel's end of each of the 32 frames in
 the shape of the nearest of the 8 directions. The shot file must share the
 rotation file's palette.
 
+Without --hull (a turret rendered alone, e.g. the Blender tank), --flash-from
+takes the 8 directions' flashes the same way and fits them to the 32 frames
+as --mg-flash-from does: the nearest flash, turned on the ground plane by the
+rest of the angle, its pixel nearest to the gun at the barrel's end; all 6
+frames of a direction turned alike. The flash file keeps the shot file's
+palette.
+
 With --mg-flash-from AIM.STI (with --mg-at-end) the machine gun's flash is a
 merc's own, cut from a standing aim file (S_SR_AIM.STI: 8 directions x 21
 frames, the flash in frame 18): per direction the fire pixels that differ from
@@ -265,9 +272,41 @@ def main():
     fw, fh = w + 2 * MARGIN, h + 2 * MARGIN
 
     classic = None
-    if a.flash_from:
-        if not a.hull:
-            raise SystemExit('--flash-from needs --hull')
+    if a.flash_from and not a.hull:
+        sht = STIFile.load(a.flash_from)
+        if len(sht.frames) != SHT_DIRS * SHT_FRAMES:
+            raise SystemExit(f'{a.flash_from}: {len(sht.frames)} frames, expected {SHT_DIRS * SHT_FRAMES}')
+        shots = [fl for fl, _ in shot_flashes(sht, sht.palette)]
+        unions = [{q: v for fl in frames for q, v in fl.items()} for frames in shots]
+        cx = sum(sum(q[0] for q in u) / len(u) for u in unions) / SHT_DIRS
+        cy = sum(sum(q[1] for q in u) / len(u) for u in unions) / SHT_DIRS
+        dirs = []
+        for u in unions:
+            mx = sum(q[0] for q in u) / len(u) - cx
+            my = sum(q[1] for q in u) / len(u) - cy
+            n = math.hypot(mx, my)
+            dirs.append((mx / n, my / n))
+        classic = []  # per turret frame: SHT_FLASH_FRAMES x {(x, y) on the canvas: index}
+        for i in range(FRAMES):
+            ti = ground_angle(*screen_dir(i))
+            def diff(d):
+                return (ti - ground_angle(*dirs[d]) + math.pi) % (2 * math.pi) - math.pi
+            d = min(range(SHT_DIRS), key=lambda k: abs(diff(k)))
+            base = min(unions[d], key=lambda q: q[0] * dirs[d][0] + q[1] * dirs[d][1])
+            sx, sy = screen_dir(i)
+            bx, by = round(tips[i][0] + sx), round(tips[i][1] + sy)
+            frames = []
+            for fl in shots[d]:
+                if not fl:
+                    frames.append({})
+                    continue
+                # the frame turned about the direction's common base point
+                turned = turned_flash({**fl, base: fl.get(base, 0)}, base, diff(d))
+                frames.append({(x + bx, y + by): v for (x, y), v in turned.items() if v})
+            classic.append(frames)
+        flash_palette = sht.palette
+        print('cannon flash: 8 directions of', os.path.basename(a.flash_from), 'fitted to', FRAMES, 'frames')
+    elif a.flash_from:
         sht = STIFile.load(a.flash_from)
         if len(sht.frames) != SHT_DIRS * SHT_FRAMES:
             raise SystemExit(f'{a.flash_from}: {len(sht.frames)} frames, expected {SHT_DIRS * SHT_FRAMES}')
@@ -371,6 +410,8 @@ def main():
             frame.replace_pixels(pixels, bytes(255 if q else 0 for q in pixels), img.width, img.height)
         if where == 'aimed':
             sti.palette = aim.palette
+        if where is None and not a.hull:
+            sti.palette = flash_palette
         path = os.path.join(a.out_dir, name + suffix + '.sti')
         sti.save(path)
         out[suffix] = sti
