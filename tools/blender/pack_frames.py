@@ -184,6 +184,59 @@ def palettise(parts, ref):
     return pal, out
 
 
+GRADE = {
+    # the game's look: colours partly to grey, a warm (sun, dust) cast, a
+    # little darker and harder in the shadows than the render
+    # (the chopper, 2026-12-10: four grades tried on a game screenshot, this one
+    # chosen: dark leather, warm chrome, readable on the dirt)
+    'ja2': {'saturation': 0.6, 'tint': (1.08, 1.0, 0.80), 'gamma': 1.5},
+}
+
+
+def graded(r, g, b, grade):
+    lum = luminance(r, g, b)
+    s = grade['saturation']
+    out = []
+    for v, t in zip((r, g, b), grade['tint']):
+        v = (lum + (v - lum) * s) * t
+        v = 255 * (max(0.0, v) / 255) ** grade['gamma']
+        out.append(min(255, int(round(v))))
+    return tuple(out)
+
+
+def own_palette(parts, grade_name, colours=253):
+    """A palette of the frames' own colours, graded to the game's look
+    (GRADE): median cut over every opaque pixel of all parts to `colours`
+    entries in slots 1.., 0 transparent, 254 (the game's shadow) and 255
+    left free. Returns the palette and the frames as palette indices."""
+    grade = GRADE[grade_name]
+    pixels = [graded(r, g, b, grade) for frames in parts for im, _, _ in frames
+              for r, g, b, a in im.getdata() if a]
+    strip = Image.new('RGB', (len(pixels), 1))
+    strip.putdata(pixels)
+    q = strip.quantize(colours, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    qpal = q.getpalette()[:colours * 3]
+    pal = [(0, 0, 0)] + [tuple(qpal[i:i + 3]) for i in range(0, len(qpal), 3)]
+    pal += [(0, 0, 0)] * (256 - len(pal))
+    cache = {}
+
+    def index(c):
+        if c not in cache:
+            cache[c] = 1 + min(range(colours), key=lambda i: (pal[1 + i][0] - c[0]) ** 2 +
+                               (pal[1 + i][1] - c[1]) ** 2 + (pal[1 + i][2] - c[2]) ** 2)
+        return cache[c]
+    out = []
+    for frames in parts:
+        done = []
+        for im, ox, oy in frames:
+            idx = Image.new('P', im.size, 0)
+            idx.putdata([index(graded(r, g, b, grade)) if a else 0 for r, g, b, a in im.getdata()])
+            done.append((idx, ox, oy))
+        out.append(done)
+    print(f'own palette: {colours} colours, grade {grade_name}')
+    return pal, out
+
+
 def as_rgba(frames, pal):
     """Palette index frames back to RGBA (for the STI and the preview)."""
     flat = [v for c in pal for v in c]
@@ -288,6 +341,8 @@ def main():
     p.add_argument('--turret', default='tnk3_tur')
     p.add_argument('--palette', metavar='ORIGINAL.STI',
                    help='palettised PNGs in the palette of this STI, colours matched to its used ones')
+    p.add_argument('--own-palette', choices=sorted(GRADE),
+                   help="palettised PNGs in a palette of the frames' own colours, graded to the game's look")
     p.add_argument('--sti', metavar='REF_TURRET.STI',
                    help='also write <turret>.sti in the palette of this STI')
     p.add_argument('--black-mask', action='store_true',
@@ -307,8 +362,8 @@ def main():
         # --turret '' : a vehicle of one layer (render_vehicle_32.py)
         if not hull or a.black_mask or a.sti:
             raise SystemExit("--turret '' needs --hull, without --black-mask and --sti")
-        if a.palette:
-            pal, done = palettise([hull], a.palette)
+        if a.palette or a.own_palette:
+            pal, done = palettise([hull], a.palette) if a.palette else own_palette([hull], a.own_palette)
             write_sheet(done[0], a.out_dir, a.hull, pal)
             hull = as_rgba(done[0], pal)
         else:
