@@ -15,6 +15,8 @@ OUT_DIR:
   and dark greys (with --palette in palette slots the original leaves free);
 - with --hull '' only the turret (render_turret_32.py: no hull, no offsets;
   the turret's place on the hull stays the existing <turret>.offsets.json);
+- with --turret '' only the hull: a vehicle of one layer
+  (render_vehicle_32.py, e.g. the chopper);
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
   canvas in the palette of the reference STI, for the game's fallback (the PNG
   wins) and for tools/tank_placeholders/turret_flashes.py (flashes, muzzle).
@@ -271,8 +273,9 @@ def preview(hull, turret, offsets, path):
         cx, cy = (k % 8) * cell + cell // 2, (k // 8) * cell + cell // 2 + 40
         im, ox, oy = hull[k]
         out.alpha_composite(im, (cx + ox, cy + oy))
-        im, ox, oy = turret[k]
-        out.alpha_composite(im, (cx + ox + offsets[k][0], cy + oy + offsets[k][1]))
+        if turret:
+            im, ox, oy = turret[k]
+            out.alpha_composite(im, (cx + ox + offsets[k][0], cy + oy + offsets[k][1]))
     out.save(path)
 
 
@@ -300,6 +303,19 @@ def main():
         info = json.load(f)
     # --hull '' : a turret alone (render_turret_32.py), its offsets stay
     hull = load_frames(a.render_dir, 'hull', info) if a.hull else None
+    if not a.turret:
+        # --turret '' : a vehicle of one layer (render_vehicle_32.py)
+        if not hull or a.black_mask or a.sti:
+            raise SystemExit("--turret '' needs --hull, without --black-mask and --sti")
+        if a.palette:
+            pal, done = palettise([hull], a.palette)
+            write_sheet(done[0], a.out_dir, a.hull, pal)
+            hull = as_rgba(done[0], pal)
+        else:
+            write_sheet(hull, a.out_dir, a.hull)
+        if a.preview:
+            preview(hull, None, None, a.preview)
+        return
     masks = [] if a.black_mask else None
     turret = load_frames(a.render_dir, 'turret', info, masks)
     levels = black_levels(turret, masks) if a.black_mask else None

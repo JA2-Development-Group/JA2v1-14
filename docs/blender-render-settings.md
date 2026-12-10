@@ -204,3 +204,26 @@ python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
 - Files for `Data/Anims/VEHICLES`: `hummer2_tur.png` + `.png.json`,
   `hummer2_tur.sti` (fallback, flash tool input), `hummer2_tur_mgf.sti` and
   `hummer2_tur.muzzle.json` (the flash and the muzzle at the gun's end).
+
+## 10. A vehicle of one layer (the chopper)
+
+A vehicle without a turret (e.g. the chopper motorbike with its rider,
+`E:\ToBeMerged\Anims\VEHICLES\chopper\chopper_male.blend`) is rendered by
+`tools/blender/render_vehicle_32.py` with the same camera, light, output and
+frame order as the tank:
+
+```
+blender -b chopper_male.blend -P tools/blender/render_vehicle_32.py -- \
+    --out OUT_DIR --length 2.4 [--front -X]
+python tools/blender/pack_frames.py OUT_DIR GAME_DIR --hull chopper_m_rot --turret '' \
+    [--palette ORIGINAL.STI] [--preview PNG]
+```
+
+- All visible meshes are the vehicle; its origin is the middle of their
+  bounding box, on the ground.
+- `--length` is the real length in metres along the front axis; the model is
+  scaled to it (the chopper: 2.4 m, the rider then 1.6 m tall seated, about
+  50 px in the game, as a merc).
+- `--front` is the axis the model's front points along (the chopper: -X).
+- `pack_frames.py --turret ''` packs the hull frames alone; without
+  `--palette` they stay in full colour (the game can't shade them by night).
