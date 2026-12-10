@@ -4,8 +4,8 @@
 Run with Blender in the background, the hull's .blend as the file:
 
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
-      --turret Tank_Turret.blend --out OUT_DIR [--muzzle-reach 4.7] [--only hull|turret]
-      [--frames 0,8,16]
+      --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
+      [--only hull|turret] [--frames 0,8,16]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -19,9 +19,14 @@ Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
 frame 4 the game's north, frame 8 straight right.
 
-The model's own values (MODEL below) were measured in Tank_Hull.blend and
-Tank_Turret.blend (2026-12-10): both meshes are normalised to about 1.9 units
-long, the hull's front is -X, the turret's barrel points along -X.
+The model's own values (MODELS below) were measured in the .blend files:
+- parts: Tank_Hull.blend and Tank_Turret.blend (2026-12-10), two models made
+  apart: both normalised to about 1.9 units long, the hull's front -X, the
+  turret's barrel along -X, the turret scaled onto the hull's ring;
+- entire: tank_hull_from_entire.blend and tank_turret_from_entire.blend, one
+  model (entire_tank.blend) cut in two in the same coordinates (2026-12-10):
+  the ring's middle is the empty circle in the hull's deck (r 0.23), the
+  turret stays at its own height and size.
 """
 
 import argparse
@@ -41,20 +46,32 @@ RESOLUTION = 1280                      # the turret's barrel reaches about 570 p
 CAMERA_ROT = (60, 0, 45)               # degrees: 30 above the ground, 45 turned
 CAMERA_DIST = 30.0
 
-# --- the model (units of the .blend files) ---------------------------------
-MODEL = {
-    # the hull's front: -X; its turret ring's middle and the ring's top
-    'hull_front_deg': 90,          # rotation that turns -X to +Y is -90; front angle of -X is 90
-    'hull_ring': (0.087, 0.001),   # ring middle (fitted to the ring's inner edge, r 0.266)
-    'hull_ring_top': 0.256,        # top of the ring's rim (z)
-    # the turret: barrel along -X; axis = middle of its bottom ring (r 0.328)
-    'turret_front_deg': 90,
-    'turret_axis': (0.4775, 0.0012),
-    'turret_ring_r': 0.328,
-    'turret_barrel_tip_x': -0.951,
-    # the turret's ring outer radius on the hull's rim, about 0.30 hull units:
-    # turret units -> hull units
-    'turret_to_hull': 0.30 / 0.328,
+# --- the models (units of the .blend files) --------------------------------
+MODELS = {
+    'parts': {
+        # the hull's front: -X; its turret ring's middle and the ring's top
+        'hull_front_deg': 90,          # rotation that turns -X to +Y is -90; front angle of -X is 90
+        'hull_middle': (0.0, 0.0),     # the vehicle's middle (the mesh's origin)
+        'hull_ring': (0.087, 0.001),   # ring middle (fitted to the ring's inner edge, r 0.266)
+        'hull_ring_top': 0.256,        # top of the ring's rim (z)
+        # the turret: barrel along -X; axis = middle of its bottom ring (r 0.328)
+        'turret_front_deg': 90,
+        'turret_axis': (0.4775, 0.0012),
+        'turret_barrel_tip_x': -0.951,
+        # the turret's ring outer radius on the hull's rim, about 0.30 hull units:
+        # turret units -> hull units
+        'turret_to_hull': 0.30 / 0.328,
+    },
+    'entire': {
+        'hull_front_deg': 90,
+        'hull_middle': (0.1725, 0.0),  # the hull's bounding box: x -0.606..0.951
+        'hull_ring': (0.1612, -0.0020),  # the empty circle in the deck, r 0.230
+        'hull_ring_top': None,         # the turret sits at its own height (its lowest z)
+        'turret_front_deg': 90,
+        'turret_axis': (0.1612, -0.0020),  # the same coordinates as the hull
+        'turret_barrel_tip_x': -0.952,
+        'turret_to_hull': 1.0,
+    },
 }
 
 
@@ -63,6 +80,9 @@ def args():
     p = argparse.ArgumentParser()
     p.add_argument('--turret', required=True, help='the turret .blend')
     p.add_argument('--out', required=True)
+    p.add_argument('--model', choices=sorted(MODELS), default='parts',
+                   help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
+                        'entire = the halves of entire_tank.blend')
     p.add_argument('--muzzle-reach', type=float, default=4.7,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         '(4.7 as the classic tank, TANK_MUZZLE_REACH 47)')
@@ -85,11 +105,12 @@ def main():
     a = args()
     os.makedirs(a.out, exist_ok=True)
     scene = bpy.context.scene
-    m = MODEL
+    m = MODELS[a.model]
+    mid_x, mid_y = m['hull_middle']
 
     # metres per unit: the muzzle at --muzzle-reach from the middle, turret forward
     barrel = (m['turret_axis'][0] - m['turret_barrel_tip_x']) * m['turret_to_hull']
-    ring_back = m['hull_ring'][0]  # the ring lies this far behind the middle (front -X)
+    ring_back = m['hull_ring'][0] - mid_x  # the ring lies this far behind the middle (front -X)
     metres = a.muzzle_reach / (barrel - ring_back)
 
     # the hull: its middle on the origin, standing on z = 0, front along +Y
@@ -103,7 +124,7 @@ def main():
     hull_root.rotation_euler = (0, 0, math.radians(-m['hull_front_deg']))
     hull_root.scale = (metres,) * 3
     hull.parent = hull_root
-    hull.location = (0, 0, -hull_zmin)
+    hull.location = (-mid_x, -mid_y, -hull_zmin)
 
     # the turret, appended from its file: axis on the origin, on the ring's top
     with bpy.data.libraries.load(a.turret, link=False) as (src, dst):
@@ -126,7 +147,8 @@ def main():
     turret_root.scale = (s,) * 3
     turret.parent = turret_root
     turret.location = (-m['turret_axis'][0], -m['turret_axis'][1], -tz)
-    turret_height = (m['hull_ring_top'] - hull_zmin) * metres
+    ring_top = tz if m['hull_ring_top'] is None else m['hull_ring_top']
+    turret_height = (ring_top - hull_zmin) * metres
     turret_pivot.location = (0, 0, turret_height)
 
     # camera: orthographic, 30 degrees above the ground, turned 45
@@ -192,7 +214,7 @@ def main():
 
     # the turret's place per hull frame, in game pixels: the ring's middle
     # (in front-+Y vehicle coordinates) turned with the hull
-    fx, fy = m['hull_ring']
+    fx, fy = m['hull_ring'][0] - mid_x, m['hull_ring'][1] - mid_y
     a0 = math.radians(-m['hull_front_deg'])
     vx = (fx * math.cos(a0) - fy * math.sin(a0)) * metres
     vy = (fx * math.sin(a0) + fy * math.cos(a0)) * metres

@@ -149,7 +149,8 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
 - Size: `--muzzle-reach 4.7` (metres from the vehicle's middle to the muzzle,
   the turret forward) scales the model like the classic tank; the barrel's
   smoke trail starts there too (`TANK_MUZZLE_REACH`).
-- The model's own values are in `MODEL` at the top of the script, measured in
+- The model's own values are in `MODELS` at the top of the script (`--model`,
+  default `parts`), measured in
   `Tank_Hull.blend` / `Tank_Turret.blend` (2026-12-10): both meshes are
   normalised to about 1.9 units; the hull's front and the barrel point along -X;
   the hull's turret ring has its middle at (0.087, 0.001), its rim's top at
@@ -158,8 +159,15 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   0.30 / 0.328 to the hull. The barrel lies 0.056 units beside the turret's
   axis (as modelled): its line is parallel to the direction, so the muzzle is
   about 2 degrees beside the axis's line in every frame.
+- `--model entire` (2026-12-10): `entire_tank.blend`, one model cut in two in
+  the same coordinates (`tank_hull_from_entire.blend`,
+  `tank_turret_from_entire.blend`: the turret is everything above z 0.045
+  within |y| < 0.30, in front of x -0.23 only the barrel). The turret's axis
+  is the middle of the empty circle in the hull's deck, (0.1612, -0.0020),
+  r 0.230; the turret keeps its own height and size; the vehicle's middle is
+  the hull's bounding box middle (0.1725, 0); 4.18 metres per unit.
 - Another model: measure these values again (the hull ring's middle and rim
-  height, the turret's bottom ring, the barrel's end) and set them in `MODEL`.
+  height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 
 ## 9. A roof turret alone (the Hummer)
 
