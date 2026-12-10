@@ -187,8 +187,12 @@ python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
   with its mount and ammunition box; 1 the shield, 3 the ring) white and the
   rest holding it out where it stands in front; `pack_frames.py --black-mask`
   then puts the masked pixels on 12 greys from 14 to 72 (their rendered
-  brightness spread over them), with `--palette` in palette slots the original
-  does not use (242-253 for HUMMER2.STI).
+  brightness spread over them); `--black-range LO,HI` sets the greys, e.g.
+  `40,122` for middle greys. With `--palette` each grey becomes the nearest
+  grey colour the palette already has (max - min <= 10): the game draws a
+  turret layer with the hull's shade tables, so colours written into other
+  palette slots would show as the hull palette's colours there (HUMMER2.STI
+  has greys of about 35-120 only, and black in its unused slots).
 - Files for `Data/Anims/VEHICLES`: `hummer2_tur.png` + `.png.json`,
   `hummer2_tur.sti` (fallback, flash tool input), `hummer2_tur_mgf.sti` and
   `hummer2_tur.muzzle.json` (the flash and the muzzle at the gun's end).

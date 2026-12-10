@@ -68,8 +68,9 @@ def load_frames(render_dir, part, info, masks=None):
     return out
 
 
+GREY_TOLERANCE = 10              # max - min of a palette colour taken as grey
 BLACK_LEVELS = 12                 # the greys for --black-mask, from black ...
-BLACK_DARKEST, BLACK_LIGHTEST = 14, 72
+BLACK_DARKEST, BLACK_LIGHTEST = 14, 72   # (--black-range LO,HI: e.g. 50,160 for greys)
 
 
 def black_levels(frames, masks):
@@ -108,26 +109,23 @@ def blacken_rgba(frames, levels):
 
 
 def blacken_palette(frames, levels, pal, ref):
-    """Put the black levels into palette slots the original does not use and
-    the masked pixels on them."""
-    from sti import STIFile
-    used = {0, 254}
-    for fr in STIFile.load(ref).frames:
-        used.update(fr.pixels)
-    free = [i for i in range(1, 254) if i not in used]
-    if len(free) < BLACK_LEVELS:
-        raise SystemExit(f'only {len(free)} free palette slots for {BLACK_LEVELS} blacks')
-    slots = free[-BLACK_LEVELS:]
-    pal = list(pal)
-    for lv, i in enumerate(slots):
-        pal[i] = (black_grey(lv),) * 3
+    """Put the masked pixels on the palette's own greys nearest to the black
+    levels. The game draws a turret layer with the hull's shade tables (the
+    hull's palette), so the turret may only use colours that palette has."""
+    cands = [(luminance(*pal[i]), i) for i in range(1, 254)
+             if max(pal[i]) - min(pal[i]) <= GREY_TOLERANCE and max(pal[i]) > 0]
+    if not cands:
+        raise SystemExit('no greys in the palette')
+    slots = [min(cands, key=lambda c: abs(c[0] - black_grey(lv)))[1] for lv in range(BLACK_LEVELS)]
     out = []
     for (im, ox, oy), lv in zip(frames, levels):
         im = im.copy()
         im.putdata([slots[l] if l >= 0 else v for v, l in zip(im.getdata(), lv)])
         out.append((im, ox, oy))
-    print(f'blacks: {BLACK_LEVELS} greys {BLACK_DARKEST}-{BLACK_LIGHTEST} in palette slots {slots[0]}-{slots[-1]}')
-    return pal, out
+    lo, hi = min(c[0] for c in cands), max(c[0] for c in cands)
+    print(f'blacks: {BLACK_LEVELS} greys {BLACK_DARKEST}-{BLACK_LIGHTEST} on the palette\'s greys '
+          f'(it has {lo:.0f}-{hi:.0f}): slots {slots}')
+    return list(pal), out
 
 
 def luminance(r, g, b):
@@ -279,6 +277,7 @@ def preview(hull, turret, offsets, path):
 
 
 def main():
+    global BLACK_DARKEST, BLACK_LIGHTEST
     p = argparse.ArgumentParser()
     p.add_argument('render_dir')
     p.add_argument('out_dir')
@@ -290,8 +289,12 @@ def main():
                    help='also write <turret>.sti in the palette of this STI')
     p.add_argument('--black-mask', action='store_true',
                    help='the turret\'s masked part (mask_KK.png) in blacks and dark greys')
+    p.add_argument('--black-range', metavar='LO,HI',
+                   help=f'the greys of --black-mask, default {BLACK_DARKEST},{BLACK_LIGHTEST} (blacks); e.g. 50,160 greys')
     p.add_argument('--preview')
     a = p.parse_args()
+    if a.black_range:
+        BLACK_DARKEST, BLACK_LIGHTEST = (int(v) for v in a.black_range.split(','))
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.render_dir, 'render.json')) as f:
         info = json.load(f)
