@@ -10,6 +10,9 @@ OUT_DIR:
 - <hull>.png + <hull>.png.json: the 32 hull frames;
 - <turret>.png + <turret>.png.json: the 32 turret frames;
 - <turret>.offsets.json: the turret's place per hull frame (render.json);
+- with --black-mask the turret's part masked in mask_KK.png
+  (render_turret_32.py --mask-part, e.g. the Hummer's machine gun) in blacks
+  and dark greys (with --palette in palette slots the original leaves free);
 - with --hull '' only the turret (render_turret_32.py: no hull, no offsets;
   the turret's place on the hull stays the existing <turret>.offsets.json);
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
@@ -43,7 +46,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'sti_editor'))
 FRAMES = 32
 
 
-def load_frames(render_dir, part, info):
+def load_frames(render_dir, part, info, masks=None):
+    """The frames scaled down, alpha cut, cropped. With masks (a list) also
+    the frames' mask_KK.png (render_turret_32.py --mask-part), cropped alike."""
     ss = info['supersample']
     ax, ay = info['anchor']
     out = []
@@ -56,7 +61,73 @@ def load_frames(render_dir, part, info):
         if box is None:
             raise SystemExit(f'{part}_{k:02d}.png is empty')
         out.append((im.crop(box), box[0] - ax // ss, box[1] - ay // ss))
+        if masks is not None:
+            m = Image.open(os.path.join(render_dir, f'mask_{k:02d}.png')).convert('RGBA')
+            m = m.resize((m.width // ss, m.height // ss), Image.LANCZOS).getchannel('A')
+            masks.append(m.point(lambda v: 255 if v >= 128 else 0).crop(box))
     return out
+
+
+BLACK_LEVELS = 12                 # the greys for --black-mask, from black ...
+BLACK_DARKEST, BLACK_LIGHTEST = 14, 72
+
+
+def black_levels(frames, masks):
+    """Per frame the black level (0 .. BLACK_LEVELS-1, -1 not masked) of each
+    pixel: the masked pixels' rendered luminance spread over the levels
+    (its 2 % .. 98 % range)."""
+    lums = sorted(int(luminance(r, g, b)) for (im, _, _), m in zip(frames, masks)
+                  for (r, g, b, a), v in zip(im.getdata(), m.getdata()) if a and v)
+    if not lums:
+        raise SystemExit('the mask covers no pixel')
+    lo, hi = lums[len(lums) * 2 // 100], lums[len(lums) * 98 // 100]
+    out = []
+    for (im, _, _), m in zip(frames, masks):
+        lv = []
+        for (r, g, b, a), v in zip(im.getdata(), m.getdata()):
+            if a and v:
+                t = (luminance(r, g, b) - lo) / max(hi - lo, 1)
+                lv.append(min(BLACK_LEVELS - 1, max(0, int(t * BLACK_LEVELS))))
+            else:
+                lv.append(-1)
+        out.append(lv)
+    return out
+
+
+def black_grey(level):
+    return round(BLACK_DARKEST + (BLACK_LIGHTEST - BLACK_DARKEST) * level / (BLACK_LEVELS - 1))
+
+
+def blacken_rgba(frames, levels):
+    out = []
+    for (im, ox, oy), lv in zip(frames, levels):
+        im = im.copy()
+        im.putdata([(black_grey(l),) * 3 + (255,) if l >= 0 else px for px, l in zip(im.getdata(), lv)])
+        out.append((im, ox, oy))
+    return out
+
+
+def blacken_palette(frames, levels, pal, ref):
+    """Put the black levels into palette slots the original does not use and
+    the masked pixels on them."""
+    from sti import STIFile
+    used = {0, 254}
+    for fr in STIFile.load(ref).frames:
+        used.update(fr.pixels)
+    free = [i for i in range(1, 254) if i not in used]
+    if len(free) < BLACK_LEVELS:
+        raise SystemExit(f'only {len(free)} free palette slots for {BLACK_LEVELS} blacks')
+    slots = free[-BLACK_LEVELS:]
+    pal = list(pal)
+    for lv, i in enumerate(slots):
+        pal[i] = (black_grey(lv),) * 3
+    out = []
+    for (im, ox, oy), lv in zip(frames, levels):
+        im = im.copy()
+        im.putdata([slots[l] if l >= 0 else v for v, l in zip(im.getdata(), lv)])
+        out.append((im, ox, oy))
+    print(f'blacks: {BLACK_LEVELS} greys {BLACK_DARKEST}-{BLACK_LIGHTEST} in palette slots {slots[0]}-{slots[-1]}')
+    return pal, out
 
 
 def luminance(r, g, b):
@@ -217,6 +288,8 @@ def main():
                    help='palettised PNGs in the palette of this STI, colours matched to its used ones')
     p.add_argument('--sti', metavar='REF_TURRET.STI',
                    help='also write <turret>.sti in the palette of this STI')
+    p.add_argument('--black-mask', action='store_true',
+                   help='the turret\'s masked part (mask_KK.png) in blacks and dark greys')
     p.add_argument('--preview')
     a = p.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
@@ -224,13 +297,17 @@ def main():
         info = json.load(f)
     # --hull '' : a turret alone (render_turret_32.py), its offsets stay
     hull = load_frames(a.render_dir, 'hull', info) if a.hull else None
-    turret = load_frames(a.render_dir, 'turret', info)
+    masks = [] if a.black_mask else None
+    turret = load_frames(a.render_dir, 'turret', info, masks)
+    levels = black_levels(turret, masks) if a.black_mask else None
     parts = [x for x in (hull, turret) if x is not None]
     pal = None
     sti_turret = turret
     if a.palette:
         pal, done = palettise(parts, a.palette)
         turret_p = done[-1]
+        if levels:
+            pal, turret_p = blacken_palette(turret_p, levels, pal, a.palette)
         if hull:
             write_sheet(done[0], a.out_dir, a.hull, pal)
             hull = as_rgba(done[0], pal)
@@ -238,6 +315,9 @@ def main():
         sti_turret = turret_p
         turret = as_rgba(turret_p, pal)
     else:
+        if levels:
+            turret = blacken_rgba(turret, levels)
+            sti_turret = turret
         if hull:
             write_sheet(hull, a.out_dir, a.hull)
         write_sheet(turret, a.out_dir, a.turret)

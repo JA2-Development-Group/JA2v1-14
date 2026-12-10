@@ -182,6 +182,13 @@ python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
   1.46 m wide (the classic Hummer sprite is drawn at the real size, 4.6 m).
 - `--hull ""` packs the turret alone; `--palette HUMMER2.STI` gives it the
   classic Hummer's colours and the game's shading at night.
+- The machine gun in blacks: `render_turret_32.py --mask-part 2` also renders
+  `mask_00.png` ... `mask_31.png`, the model's 2nd largest loose part (the gun
+  with its mount and ammunition box; 1 the shield, 3 the ring) white and the
+  rest holding it out where it stands in front; `pack_frames.py --black-mask`
+  then puts the masked pixels on 12 greys from 14 to 72 (their rendered
+  brightness spread over them), with `--palette` in palette slots the original
+  does not use (242-253 for HUMMER2.STI).
 - Files for `Data/Anims/VEHICLES`: `hummer2_tur.png` + `.png.json`,
   `hummer2_tur.sti` (fallback, flash tool input), `hummer2_tur_mgf.sti` and
   `hummer2_tur.muzzle.json` (the flash and the muzzle at the gun's end).

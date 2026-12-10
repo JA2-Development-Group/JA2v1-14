@@ -6,6 +6,7 @@ Run with Blender in the background, the turret's .blend as the file:
 
   blender -b turret_hummer_blender.blend -P tools/blender/render_turret_32.py -- \
       --out OUT_DIR [--metres-per-unit 1.1] [--front -X] [--frames 0,8,16]
+      [--mask-part 2]
 
 The .blend file is only read; nothing is saved. The turret's axis is found by
 itself: the middle of a circle fitted to the mesh's lowest vertices (its
@@ -13,6 +14,12 @@ bottom ring). The turret turns about that axis, its lowest point on z = 0,
 so in every frame the ring's middle on its bottom lies on the anchor, the
 image's middle (as the game's turret frames: the roof's place per hull frame
 comes from <turret>.offsets.json).
+
+With --mask-part K the mesh is split into its loose parts and the K-th
+largest (by vertices; 2 in the Hummer turret: the machine gun with its mount
+and ammunition box) is also rendered as a mask, mask_00.png ... mask_31.png:
+that part white, the rest hiding it where it stands in front (pack_frames.py
+--black-mask then colours it in blacks).
 
 Writes OUT_DIR/turret_00.png ... turret_31.png, RESOLUTION x RESOLUTION at
 4 times the game's size, and OUT_DIR/render.json (scale, axis, anchor).
@@ -50,6 +57,8 @@ def args():
                    help='height of the slice above the lowest point whose vertices form the ring')
     p.add_argument('--frames', help='only these frames, e.g. 0,8,16')
     p.add_argument('--samples', type=int, default=32)
+    p.add_argument('--mask-part', type=int, metavar='K',
+                   help='also render mask_KK.png of the K-th largest loose part (1 = largest)')
     return p.parse_args(argv)
 
 
@@ -143,6 +152,43 @@ def main():
         rd.filepath = os.path.join(a.out, f'turret_{k:02d}.png')
         bpy.ops.render.render(write_still=True)
         print('rendered', rd.filepath, flush=True)
+
+    if a.mask_part:
+        # split into loose parts; the chosen one emits white, the others hold
+        # it out (alpha 0 where they stand in front)
+        bpy.context.view_layer.objects.active = obj
+        for o in scene.objects:
+            o.select_set(o is obj)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.mesh.separate(type='LOOSE')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        parts = sorted((o for o in scene.objects if o.type == 'MESH'), key=lambda o: -len(o.data.vertices))
+        if a.mask_part > len(parts):
+            raise SystemExit(f'only {len(parts)} loose parts')
+        white = bpy.data.materials.new('mask_white')
+        white.use_nodes = True
+        nt = white.node_tree
+        nt.nodes.clear()
+        em = nt.nodes.new('ShaderNodeEmission')
+        em.inputs[0].default_value = (1, 1, 1, 1)
+        nt.links.new(em.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+        hold = bpy.data.materials.new('mask_holdout')
+        hold.use_nodes = True
+        nt = hold.node_tree
+        nt.nodes.clear()
+        nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+        for i, o in enumerate(parts):
+            o.data.materials.clear()
+            o.data.materials.append(white if i == a.mask_part - 1 else hold)
+            for poly in o.data.polygons:
+                poly.material_index = 0
+        print('mask part', a.mask_part, 'of', len(parts), 'with', len(parts[a.mask_part - 1].data.vertices), 'vertices')
+        for k in frames:
+            pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+            rd.filepath = os.path.join(a.out, f'mask_{k:02d}.png')
+            bpy.ops.render.render(write_still=True)
+            print('rendered', rd.filepath, flush=True)
 
     with open(os.path.join(a.out, 'render.json'), 'w') as f:
         json.dump({'metres_per_unit': a.metres_per_unit, 'axis': [cx, cy], 'ring_r': r,
