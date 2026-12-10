@@ -71,6 +71,8 @@ MODELS = {
         'turret_axis': (0.1612, -0.0020),  # the same coordinates as the hull
         'turret_barrel_tip_x': -0.952,
         'turret_to_hull': 1.0,
+        # the roof machine gun's muzzle (its front-most vertex, left of the roof)
+        'mg_tip': (-0.0749, -0.1513, 0.3087),
     },
 }
 
@@ -228,6 +230,22 @@ def main():
         sx = (X + Y) * 20
         sy = (X - Y) * 10
         offsets.append([round(sx), round(sy)])
+    # the roof machine gun's muzzle per turret frame, in game pixels from the
+    # anchor (for turret_flashes.py --mg-points): as the turret is rendered
+    mg = []
+    if m.get('mg_tip'):
+        tx, ty, tz_tip = m['mg_tip']
+        a1 = math.radians(-m['turret_front_deg'])
+        px = (tx - m['turret_axis'][0]) * s
+        py = (ty - m['turret_axis'][1]) * s
+        pz = (tz_tip - tz) * s + turret_height
+        px, py = px * math.cos(a1) - py * math.sin(a1), px * math.sin(a1) + py * math.cos(a1)
+        height_px = PX_PER_M_GAME * math.cos(math.radians(90 - CAMERA_ROT[0]))  # 24.49 px a metre up
+        for k in range(32):
+            z = math.radians(45 - k * 11.25)
+            X = px * math.cos(z) - py * math.sin(z)
+            Y = px * math.sin(z) + py * math.cos(z)
+            mg.append([round((X + Y) * 20), round((X - Y) * 10 - pz * height_px)])
     info = {
         'metres_per_unit': metres,
         'turret_scale': s,
@@ -237,6 +255,7 @@ def main():
         'resolution': RESOLUTION,
         'anchor': [RESOLUTION // 2, RESOLUTION // 2],
         'turret_offsets': offsets,
+        'mg_muzzle': mg,
     }
     with open(os.path.join(a.out, 'render.json'), 'w') as f:
         json.dump(info, f, indent=1)

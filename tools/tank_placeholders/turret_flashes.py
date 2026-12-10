@@ -43,8 +43,13 @@ flickers like a merc's (his aim file shows it in one frame per shot). The
 flash file gets the aim file's palette (a flash is drawn unshaded, with its
 own palette).
 
+With --mg-points FILE the machine gun's muzzle points are not guessed: they
+are read from FILE, a render.json of render_tank_32.py ("mg_muzzle", the roof
+gun's muzzle in the model projected per frame) or a muzzle.json ("muzzle"),
+game pixels from the anchor. --mg-flash-from may be used with it.
+
 Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--flash-from SHT.STI]
-                         [--mg-flash-from AIM.STI] [--preview PNG]
+                         [--mg-points FILE] [--mg-flash-from AIM.STI] [--preview PNG]
 """
 
 import argparse
@@ -217,7 +222,8 @@ def main():
     p.add_argument('--hull', action='store_true',
                    help='a whole classic tank (hull and turret): frames on one canvas, the turret is what differs')
     p.add_argument('--flash-from', help='with --hull: cut the cannon flash from this classic shot file')
-    p.add_argument('--mg-flash-from', help='with --mg-at-end: cut the machine gun flash from this aim file (S_SR_AIM.STI)')
+    p.add_argument('--mg-points', help="the machine gun's muzzle points: render.json (mg_muzzle) or muzzle.json")
+    p.add_argument('--mg-flash-from', help='with --mg-at-end or --mg-points: cut the machine gun flash from this aim file (S_SR_AIM.STI)')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
     global MARGIN
@@ -248,6 +254,14 @@ def main():
         mgs.append((mid[0] + MG_ALONG * (end[0] - mid[0]) - dy * MG_SIDE,
                     mid[1] + MG_ALONG * (end[1] - mid[1]) + dx * MG_SIDE))
 
+    if a.mg_points:
+        with open(a.mg_points) as f:
+            data = json.load(f)
+        given = data.get('mg_muzzle') or data.get('muzzle')
+        if not given or len(given) != FRAMES:
+            raise SystemExit(f'{a.mg_points}: no {FRAMES} machine gun points')
+        mgs = [(x - ox, y - oy) for x, y in given]
+
     fw, fh = w + 2 * MARGIN, h + 2 * MARGIN
 
     classic = None
@@ -276,8 +290,8 @@ def main():
 
     aimed = None
     if a.mg_flash_from:
-        if not a.mg_at_end:
-            raise SystemExit('--mg-flash-from needs --mg-at-end')
+        if not (a.mg_at_end or a.mg_points):
+            raise SystemExit('--mg-flash-from needs --mg-at-end or --mg-points')
         aim = STIFile.load(a.mg_flash_from)
         if len(aim.frames) != AIM_DIRS * AIM_FRAMES:
             raise SystemExit(f'{a.mg_flash_from}: {len(aim.frames)} frames, expected {AIM_DIRS * AIM_FRAMES}')
