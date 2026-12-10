@@ -160,3 +160,28 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   about 2 degrees beside the axis's line in every frame.
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and set them in `MODEL`.
+
+## 9. A roof turret alone (the Hummer)
+
+`tools/blender/render_turret_32.py` renders one turret model in 32 directions
+with the same camera, scale and light. Its axis is found in the model: the
+middle of a circle fitted to its lowest vertices (the bottom ring); the turret
+turns about it, its lowest point on z = 0, so the ring's middle lies on the
+anchor in every frame. The turret's place on the vehicle per hull frame stays
+the existing `<turret>.offsets.json` (measured from the classic hull frames).
+
+```
+blender -b turret_hummer_blender.blend -P tools/blender/render_turret_32.py -- --out RENDER_DIR [--metres-per-unit 1.1] [--front -X]
+python tools/blender/pack_frames.py RENDER_DIR OUT_DIR --hull "" --turret hummer2_tur --palette HUMMER2.STI --sti <Data>/Anims/VEHICLES/hummer2_tur.sti --preview preview.png
+python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR --mg-at-end
+```
+
+- `turret_hummer_blender.blend` (2026-12-10): one mesh normalised to 1.9
+  units, the gun along -X and on the axis; the bottom ring's middle at
+  (0.259, 0.008), radius 0.538. `--metres-per-unit 1.1` makes the shield
+  1.46 m wide (the classic Hummer sprite is drawn at the real size, 4.6 m).
+- `--hull ""` packs the turret alone; `--palette HUMMER2.STI` gives it the
+  classic Hummer's colours and the game's shading at night.
+- Files for `Data/Anims/VEHICLES`: `hummer2_tur.png` + `.png.json`,
+  `hummer2_tur.sti` (fallback, flash tool input), `hummer2_tur_mgf.sti` and
+  `hummer2_tur.muzzle.json` (the flash and the muzzle at the gun's end).

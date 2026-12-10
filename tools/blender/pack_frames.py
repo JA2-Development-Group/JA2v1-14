@@ -10,6 +10,8 @@ OUT_DIR:
 - <hull>.png + <hull>.png.json: the 32 hull frames;
 - <turret>.png + <turret>.png.json: the 32 turret frames;
 - <turret>.offsets.json: the turret's place per hull frame (render.json);
+- with --hull '' only the turret (render_turret_32.py: no hull, no offsets;
+  the turret's place on the hull stays the existing <turret>.offsets.json);
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
   canvas in the palette of the reference STI, for the game's fallback (the PNG
   wins) and for tools/tank_placeholders/turret_flashes.py (flashes, muzzle).
@@ -220,26 +222,37 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.render_dir, 'render.json')) as f:
         info = json.load(f)
-    hull = load_frames(a.render_dir, 'hull', info)
+    # --hull '' : a turret alone (render_turret_32.py), its offsets stay
+    hull = load_frames(a.render_dir, 'hull', info) if a.hull else None
     turret = load_frames(a.render_dir, 'turret', info)
+    parts = [x for x in (hull, turret) if x is not None]
     pal = None
     sti_turret = turret
     if a.palette:
-        pal, (hull_p, turret_p) = palettise((hull, turret), a.palette)
-        write_sheet(hull_p, a.out_dir, a.hull, pal)
+        pal, done = palettise(parts, a.palette)
+        turret_p = done[-1]
+        if hull:
+            write_sheet(done[0], a.out_dir, a.hull, pal)
+            hull = as_rgba(done[0], pal)
         write_sheet(turret_p, a.out_dir, a.turret, pal)
         sti_turret = turret_p
-        hull, turret = as_rgba(hull_p, pal), as_rgba(turret_p, pal)
+        turret = as_rgba(turret_p, pal)
     else:
-        write_sheet(hull, a.out_dir, a.hull)
+        if hull:
+            write_sheet(hull, a.out_dir, a.hull)
         write_sheet(turret, a.out_dir, a.turret)
-    offsets = info['turret_offsets']
-    with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
-        json.dump({'offsets': offsets}, f)
+    offsets = info.get('turret_offsets')
+    if offsets:
+        with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
+            json.dump({'offsets': offsets}, f)
     if a.sti:
         write_sti(sti_turret, a.sti, os.path.join(a.out_dir, a.turret + '.sti'), pal)
     if a.preview:
-        preview(hull, turret, offsets, a.preview)
+        if hull:
+            preview(hull, turret, offsets, a.preview)
+        else:
+            empty = [(Image.new('RGBA', (1, 1)), 0, 0)] * FRAMES
+            preview(empty, turret, [[0, 0]] * FRAMES, a.preview)
 
 
 if __name__ == '__main__':
