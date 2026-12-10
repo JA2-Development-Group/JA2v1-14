@@ -207,13 +207,46 @@ def graded(r, g, b, grade):
     return tuple(out)
 
 
-def own_palette(parts, grade_name, colours=253):
+def colour_stats(pixels):
+    """Mean and standard deviation of each channel."""
+    n = len(pixels)
+    mean = [sum(p[i] for p in pixels) / n for i in range(3)]
+    std = [max(1.0, (sum((p[i] - mean[i]) ** 2 for p in pixels) / n) ** 0.5) for i in range(3)]
+    return mean, std
+
+
+def matching_grade(parts, ref_path, saturation):
+    """A grade that gives the frames the colours of a reference picture
+    (--match-colours): each channel's mean and spread moved to the
+    reference's (its opaque, not near-white pixels), then the saturation
+    raised or lowered (the render's own colours, e.g. jeans and leather,
+    come back above 1)."""
+    ref = Image.open(ref_path).convert('RGBA')
+    mf, sf = colour_stats([(r, g, b) for r, g, b, a in ref.getdata()
+                           if a > 128 and not (r > 245 and g > 245 and b > 245)])
+    mr, sr = colour_stats([(r, g, b) for frames in parts for im, _, _ in frames
+                           for r, g, b, a in im.getdata() if a])
+
+    def grade(r, g, b):
+        v = [(c - m0) / s0 * s1 + m1 for c, m0, s0, m1, s1 in zip((r, g, b), mr, sr, mf, sf)]
+        lum = luminance(*v)
+        return tuple(min(255, max(0, int(round(lum + (c - lum) * saturation)))) for c in v)
+    print(f'colours matched to {os.path.basename(ref_path)}, saturation {saturation}')
+    return grade
+
+
+def own_palette(parts, grade_name, colours=253, grade_fn=None):
     """A palette of the frames' own colours, graded to the game's look
-    (GRADE): median cut over every opaque pixel of all parts to `colours`
-    entries in slots 1.., 0 transparent, 254 (the game's shadow) and 255
-    left free. Returns the palette and the frames as palette indices."""
-    grade = GRADE[grade_name]
-    pixels = [graded(r, g, b, grade) for frames in parts for im, _, _ in frames
+    (GRADE) or by grade_fn (matching_grade): median cut over every opaque
+    pixel of all parts to `colours` entries in slots 1.., 0 transparent,
+    254 (the game's shadow) and 255 left free. Returns the palette and the
+    frames as palette indices."""
+    if grade_fn is None:
+        g = GRADE[grade_name]
+
+        def grade_fn(r, g_, b):
+            return graded(r, g_, b, g)
+    pixels = [grade_fn(r, g, b) for frames in parts for im, _, _ in frames
               for r, g, b, a in im.getdata() if a]
     strip = Image.new('RGB', (len(pixels), 1))
     strip.putdata(pixels)
@@ -233,10 +266,10 @@ def own_palette(parts, grade_name, colours=253):
         done = []
         for im, ox, oy in frames:
             idx = Image.new('P', im.size, 0)
-            idx.putdata([index(graded(r, g, b, grade)) if a else 0 for r, g, b, a in im.getdata()])
+            idx.putdata([index(grade_fn(r, g, b)) if a else 0 for r, g, b, a in im.getdata()])
             done.append((idx, ox, oy))
         out.append(done)
-    print(f'own palette: {colours} colours, grade {grade_name}')
+    print(f'own palette: {colours} colours, grade {grade_name or "matched"}')
     return pal, out
 
 
@@ -346,6 +379,11 @@ def main():
                    help='palettised PNGs in the palette of this STI, colours matched to its used ones')
     p.add_argument('--own-palette', choices=sorted(GRADE),
                    help="palettised PNGs in a palette of the frames' own colours, graded to the game's look")
+    p.add_argument('--match-colours', metavar='PICTURE',
+                   help="with --own-palette: the colours of this picture instead of the grade "
+                        "(each channel's mean and spread), e.g. the vehicle's concept art")
+    p.add_argument('--saturation', type=float, default=1.6,
+                   help='with --match-colours: the saturation after the match (default 1.6)')
     p.add_argument('--sti', metavar='REF_TURRET.STI',
                    help='also write <turret>.sti in the palette of this STI')
     p.add_argument('--black-mask', action='store_true',
@@ -370,7 +408,11 @@ def main():
         if not hull or a.black_mask or a.sti:
             raise SystemExit("--turret '' needs --hull, without --black-mask and --sti")
         if a.palette or a.own_palette:
-            pal, done = palettise([hull], a.palette) if a.palette else own_palette([hull], a.own_palette)
+            if a.palette:
+                pal, done = palettise([hull], a.palette)
+            else:
+                fn = matching_grade([hull], a.match_colours, a.saturation) if a.match_colours else None
+                pal, done = own_palette([hull], None if fn else a.own_palette, grade_fn=fn)
             write_sheet(done[0], a.out_dir, a.hull, pal)
             hull = as_rgba(done[0], pal)
         else:
