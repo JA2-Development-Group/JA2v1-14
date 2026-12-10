@@ -104,5 +104,19 @@
         "repairPointsDivisor": 12,
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 200
+    },
+    // Chopper motorbike (male rider; its rules are a later stage)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_CHOPPER",
+        "movementType": "CAR",
+        "armourType": "FLAK_JACKET",
+        "seats": 2,
+        "repairPointsDivisor": 6,
+        "slotLimitMultiplier": 1,
+        "tacticalFuelPer100Tiles": 100,
+        "travelTimePerSector": 20,
+        "fuelPerTravelMinute": 2
     }
 ]

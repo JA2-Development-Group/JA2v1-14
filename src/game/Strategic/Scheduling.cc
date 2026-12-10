@@ -945,7 +945,8 @@ void PostSchedules()
 					curr->pSoldier->ubBodyType != HUMVEE &&
 					curr->pSoldier->ubBodyType != ELDORADO &&
 					curr->pSoldier->ubBodyType != ICECREAMTRUCK &&
-					curr->pSoldier->ubBodyType != JEEP )
+					curr->pSoldier->ubBodyType != JEEP &&
+					curr->pSoldier->ubBodyType != CHOPPER_M )
 				{
 					PostDefaultSchedule( curr->pSoldier );
 				}

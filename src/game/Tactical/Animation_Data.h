@@ -70,7 +70,8 @@ enum SoldierBodyType
 	ICECREAMTRUCK,
 	JEEP,
 	HELICOPTERBODY, // Skyrider's helicopter in tactical (anims/vehicles/heli.sti)
-	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); last, maps store body numbers
+	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); maps store body numbers: append new ones
+	CHOPPER_M,      // the chopper motorbike with its male rider (anims/vehicles/chopper_m_rot.png, 32 directions)
 
 	TOTALBODYTYPES
 };
@@ -542,6 +543,9 @@ enum AnimationSurfaceTypes
 	TANKPL_READY_NW,
 	TANKPL_SHOOT_NW,
 	TANKPL_DIE_NW,
+	// the chopper motorbike with its male rider: 32 directions, turns while
+	// driving like the player's tank
+	CHOPPER_M_BASIC,
 
 	NUMANIMATIONSURFACETYPES
 };

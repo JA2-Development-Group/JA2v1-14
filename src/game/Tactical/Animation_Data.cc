@@ -508,6 +508,9 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL_READY_NW,      ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL_SHOOT_NW,      ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL_DIE_NW,        ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the chopper motorbike (rendered from chopper_male.blend,
+	// tools/blender/render_vehicle_32.py; the PNG replaces the missing STI)
+	M(CHOPPER_M_BASIC,      ANIMSDIR "/vehicles/chopper_m_rot.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 };
 
 #undef M
@@ -566,7 +569,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ICECREAMTRUCK
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // JEEP
 	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
-	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER (turns with the hull)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER (turns with the hull)
+	AAAAAB("CHOP_ROT",  "M_CROUCH")                                                 // CHOPPER_M (turns with the bike, 3 tiles along)
 };
 
 #undef ABCCCD
@@ -1537,6 +1541,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case JEEP_BASIC:
 		case JEEP_DIE:
 		case HELICOPTER_BASIC:
+		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
 
 		default:

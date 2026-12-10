@@ -31,3 +31,4 @@ enum:
     - JEEP
     - HELICOPTERBODY
     - TANK_PLAYER
+    - CHOPPER_M

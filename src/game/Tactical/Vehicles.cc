@@ -1149,14 +1149,14 @@ INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const 
 bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
 	return v.ubVehicleType == HUMMER || v.ubVehicleType == ICE_CREAM_TRUCK || v.ubVehicleType == TANK_CAR ||
-		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR;
+		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR;
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
 	return vs.ubBodyType == HUMVEE || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || IsPlayerTank(vs);
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsPlayerTank(vs);
 }
 
 

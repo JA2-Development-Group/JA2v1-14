@@ -321,7 +321,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // ICECREAMTRUCK (drives in tactical, as a merc)
 	AP_MAXIMUM,         // JEEP (drives in tactical, as a merc)
 	AP_VEHICLE_MAXIMUM, // HELICOPTERBODY
-	AP_VEHICLE_MAXIMUM  // TANK_PLAYER
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER
+	AP_MAXIMUM          // CHOPPER_M (drives in tactical, as a merc)
 };
 
 

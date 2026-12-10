@@ -16,8 +16,8 @@
 // its placement in that sector's map file (a civilian, profile 232) gets added
 #define TANK_IN_A9_FOR_TESTING 1
 // TEMPORARY FOR TESTING: the same for the Eldorado, the Jeep and the Hummer
-// (civilians, profiles 161, 231 and 160, in that map file; the Hummer may be
-// used at once, FACT_OK_USE_HUMMER)
+// and the chopper motorbike (civilians, profiles 161, 231, 160 and 233, in that
+// map file; the Hummer may be used at once, FACT_OK_USE_HUMMER)
 #define CARS_IN_A9_FOR_TESTING 1
 
 // type of vehicles
@@ -28,6 +28,7 @@ enum{
 	JEEP_CAR,
 	TANK_CAR,
 	HELICOPTER,
+	CHOPPER_CAR, // the chopper motorbike (body CHOPPER_M)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 

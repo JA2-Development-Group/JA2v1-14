@@ -390,6 +390,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 2.0f },// JEEP
 	{ -10, 4.0f },// HELICOPTERBODY
 	{ -10, 1.0f },// TANK_PLAYER
+	{ -10, 2.0f },// CHOPPER_M
 };
 
 
@@ -2419,6 +2420,11 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[JEEP][WALKING] = JEEP_BASIC;
 	gubAnimSurfaceIndex[JEEP][VEHICLE_DIE] = HUMVEE_DIE;
 
+	// CHOPPER_M (the wreck: the Hummer's for now)
+	gubAnimSurfaceIndex[CHOPPER_M][STANDING] = CHOPPER_M_BASIC;
+	gubAnimSurfaceIndex[CHOPPER_M][WALKING] = CHOPPER_M_BASIC;
+	gubAnimSurfaceIndex[CHOPPER_M][VEHICLE_DIE] = HUMVEE_DIE;
+
 	// HELICOPTERBODY (no VEHICLE_DIE: destroyed, it turns into its wreck at once)
 	gubAnimSurfaceIndex[HELICOPTERBODY][STANDING] = HELICOPTER_BASIC;
 	gubAnimSurfaceIndex[HELICOPTERBODY][WALKING] = HELICOPTER_BASIC;
@@ -2726,6 +2732,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
+		case CHOPPER_M:
 		case HELICOPTERBODY:
 		case ROBOTNOWEAPON:
 		case TANK_NW:
