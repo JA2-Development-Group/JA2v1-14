@@ -194,6 +194,20 @@ New 2026-12-11 (decided A):
      stage 3; tanks 3 and 4 for stage 4).
 3. The turret's shadow joined with the hull's (cache per hull and turret
    frame); recoil; unit tests (offsets, joining).
+   DONE in code (2026-12-12, not game-verified yet):
+   - `GetVehicleTurretShadow(turret surface)` loads `<turret>_shd` (32
+     frames, a palette picture) with the turret;
+   - `GetVehicleShadowMask` joins the hull frame's and the turret frame's
+     shadows (the turret's at its offset on the hull) into one bitmap
+     (`DecodeShadowFrame`, `JoinShadowMasks`): where they overlap the ground
+     is darkened once; kept per hull surface, hull frame and turret frame,
+     at most 256 per hull surface (then the cache starts again); the
+     turret's direction frame is used also while the barrel recoils;
+   - `RenderVehicleShadow` draws the bitmap (clipped, Z test against the
+     tank's Z, no Z write, the shade table) instead of the hull's shadow
+     picture; recoil moves it with the tank (stage 2);
+   - unit test `ExternalizedData.vehicleShadowMasks`;
+   - game data: `tnk3_tur_shd.png` (+ `.png.json`) installed.
 4. Tanks 3 and 4 (copies of the T-55's `_shd` files until their own art);
    docs (png-images.md, blender-render-settings.md, this plan).
 5. Later: the Hummer turret (its turret's shadow over the painted hull

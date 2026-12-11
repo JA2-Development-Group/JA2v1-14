@@ -326,27 +326,41 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 }
 
 
-// docs/vehicle-code-shadow-plan.md: a vehicle's shadow picture, drawn right
-// before its hull at the hull's anchor (x, y): the ground darkened by the shade
-// table as the characters' shadows (S4) where nothing in front of the vehicle
-// (a higher Z) lies; it writes no Z, so the hull and everything later is drawn
-// over it. In the dirty pass it registers its own background rectangle.
-static void RenderVehicleShadow(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y,
+// docs/vehicle-code-shadow-plan.md: a vehicle's shadow (the hull's and the
+// turret's joined), drawn right before its hull at the hull's anchor (x, y):
+// the ground darkened by the shade table as the characters' shadows (S4) where
+// nothing in front of the vehicle (a higher Z) lies; it writes no Z, so the
+// hull and everything later is drawn over it. In the dirty pass it registers
+// its own background rectangle.
+static void RenderVehicleShadow(VehicleShadowMask const& m, INT16 const x, INT16 const y,
 	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
 	UINT16 const sZLevel, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
 {
+	INT32 const left = x + m.x;
+	INT32 const top  = y + m.y;
 	if (uiFlags & TILES_DIRTY)
 	{
 		if (uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC) return;
-		ETRLEObject const& e = vo->SubregionProperties(frame);
-		INT16 const left = x + e.sOffsetX;
-		INT16 const top  = y + e.sOffsetY;
-		INT16 const h    = std::min((int)e.usHeight, std::max(0, gsVIEWPORT_WINDOW_END_Y - top));
-		RegisterBackgroundRect(uiDirtyFlags, left, top, e.usWidth, h);
-		if (fSaveZ) RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, left, top, e.usWidth, h);
+		INT16 const h = std::min((int)m.h, std::max(0, gsVIEWPORT_WINDOW_END_Y - top));
+		RegisterBackgroundRect(uiDirtyFlags, left, top, m.w, h);
+		if (fSaveZ) RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, left, top, m.w, h);
 		return;
 	}
-	Blt8BPPDataTo16BPPBufferShadowZNBClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, vo, x, y, frame, &gClippingRect);
+	INT32 const x0 = std::max<INT32>(left, gClippingRect.iLeft);
+	INT32 const y0 = std::max<INT32>(top,  gClippingRect.iTop);
+	INT32 const x1 = std::min<INT32>(left + m.w, gClippingRect.iRight);
+	INT32 const y1 = std::min<INT32>(top + m.h,  gClippingRect.iBottom);
+	UINT32 const pitch = uiDestPitchBYTES / 2;
+	for (INT32 sy = y0; sy < y1; ++sy)
+	{
+		UINT8 const* const src = &m.px[size_t(sy - top) * m.w];
+		UINT16* const dst = pDestBuf + size_t(sy) * pitch;
+		UINT16 const* const z = gpZBuffer + size_t(sy) * pitch;
+		for (INT32 sx = x0; sx < x1; ++sx)
+		{
+			if (src[sx - left] && z[sx] < sZLevel) dst[sx] = ShadeTable[dst[sx]];
+		}
+	}
 }
 
 
@@ -550,8 +564,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						INT16  layer_x = 0;
 						INT16  layer_y = 0;
 						// its shadow, drawn before the hull (docs/vehicle-code-shadow-plan.md)
-						SGPVObject* shadow_vo = NULL;
-						UINT16 shadow_frame = 0;
+						VehicleShadowMask const* shadow = NULL;
 
 						const UINT32 uiLevelNodeFlags = pNode->uiFlags;
 
@@ -1253,10 +1266,11 @@ zlevel_topmost:
 										turret_vo    = GetTankTurretObject(turret_surface);
 										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
 										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
-										shadow_vo    = GetVehicleHullShadow(usAnimSurface);
-										shadow_frame = s.usAniFrame;
-										if (shadow_vo && shadow_frame >= shadow_vo->SubregionCount()) shadow_vo = NULL;
 										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
+										// the hull's and the turret's shadows joined (the turret's
+										// direction frame, also while the barrel recoils)
+										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
+											turret_surface, turret_frame, turret_dx, turret_dy);
 
 										// its muzzle flash, a few frames after a shot
 										bool machine_gun = false;
@@ -1378,7 +1392,7 @@ zlevel_topmost:
 						layer_x = sXPos;
 						layer_y = sYPos;
 
-						if (shadow_vo) RenderVehicleShadow(shadow_vo, shadow_frame, layer_x, layer_y,
+						if (shadow) RenderVehicleShadow(*shadow, layer_x, layer_y,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, sZLevel, pDestBuf, uiDestPitchBYTES);
 
 						// RENDER

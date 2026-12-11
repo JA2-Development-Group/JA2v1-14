@@ -1062,18 +1062,8 @@ static bool        gVehicleShadowTried[NUM_ANIMATION_SURFACES];
 static SGPVObject* gVehicleShadow[NUM_ANIMATION_SURFACES];
 
 
-SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
+static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames)
 {
-	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
-	if (!gamepolicy(vehicle_code_shadow)) return NULL;
-	// stage 2: the hulls with a turret layer switched on (the layered tanks;
-	// the Hummer's hull has its shadow painted and no shadow file)
-	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
-	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
-	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
-	if (!hull) return NULL; // tried again when the hull is loaded
-	gVehicleShadowTried[hull_surface] = true;
-	ST::string const file = VehicleShadowFileName(gAnimSurfaceDatabase[hull_surface].Filename);
 	{ // a vehicle without its shadow has none (no error); the PNG wins over the STI
 		ST::string const png = file.substr(0, file.size() - 4) + ".png";
 		if (!GCM->doesGameResExists(file) && !GCM->doesGameResExists(png)) return NULL;
@@ -1087,18 +1077,158 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 		{
 			throw std::runtime_error("a shadow picture must be a palette picture (tools/blender/pack_shadows.py)");
 		}
-		if (hVObject->SubregionCount() != hull->SubregionCount())
+		if (hVObject->SubregionCount() != frames)
 		{
-			throw std::runtime_error(ST::format("{} frames, the hull has {}",
-				hVObject->SubregionCount(), hull->SubregionCount()).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, expected {}",
+				hVObject->SubregionCount(), frames).to_std_string());
 		}
-		gVehicleShadow[hull_surface] = hVObject.release();
 		SLOGI("Vehicle shadow: {} loaded", file);
+		return hVObject.release();
 	}
 	catch (std::exception const& e)
 	{
 		SLOGE("Vehicle shadow: {} not loaded: {}", file, e.what());
+		return NULL;
 	}
+}
+
+
+static bool        gTurretShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gTurretShadow[NUM_ANIMATION_SURFACES];
+// the joined shadows per hull surface, by hull frame << 16 | turret frame
+static std::map<UINT32, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
+// at most this many kept per hull surface (32 x 32 could be tens of MB)
+static size_t const MAX_VEHICLE_SHADOW_MASKS = 256;
+
+
+SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
+{
+	if (turret_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gamepolicy(vehicle_code_shadow)) return NULL;
+	if (gTurretShadowTried[turret_surface]) return gTurretShadow[turret_surface];
+	if (!GetTankTurretObject(turret_surface)) return NULL;
+	gTurretShadowTried[turret_surface] = true;
+	gTurretShadow[turret_surface] = LoadVehicleShadow(
+		VehicleShadowFileName(gAnimSurfaceDatabase[turret_surface].Filename), 32);
+	return gTurretShadow[turret_surface];
+}
+
+
+std::vector<UINT8> DecodeShadowFrame(UINT8 const* const data, UINT32 const size, UINT16 const w, UINT16 const h)
+{
+	std::vector<UINT8> px(size_t(w) * h, 0);
+	UINT32 i = 0;
+	for (UINT16 y = 0; y != h; ++y)
+	{
+		UINT32 x = 0;
+		for (;;)
+		{
+			if (i >= size) throw std::runtime_error("the frame's data ends early");
+			UINT8 const n = data[i++];
+			if (n == 0) break;
+			UINT32 const count = n & 0x7F;
+			if (x + count > w) throw std::runtime_error("a row is wider than the frame");
+			if (!(n & 0x80))
+			{
+				if (i + count > size) throw std::runtime_error("the frame's data ends early");
+				for (UINT32 k = 0; k != count; ++k) px[size_t(y) * w + x + k] = data[i + k] ? 1 : 0;
+				i += count;
+			}
+			x += count;
+		}
+	}
+	return px;
+}
+
+
+VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask const& b, INT16 const bdx, INT16 const bdy)
+{
+	if (b.w == 0 || b.h == 0)
+	{
+		return a;
+	}
+	VehicleShadowMask bm = b;
+	bm.x += bdx;
+	bm.y += bdy;
+	if (a.w == 0 || a.h == 0) return bm;
+	INT32 const left   = std::min<INT32>(a.x, bm.x);
+	INT32 const top    = std::min<INT32>(a.y, bm.y);
+	INT32 const right  = std::max<INT32>(a.x + a.w, bm.x + bm.w);
+	INT32 const bottom = std::max<INT32>(a.y + a.h, bm.y + bm.h);
+	VehicleShadowMask m;
+	m.x = INT16(left);
+	m.y = INT16(top);
+	m.w = UINT16(right - left);
+	m.h = UINT16(bottom - top);
+	m.px.assign(size_t(m.w) * m.h, 0);
+	VehicleShadowMask const* const both[] = { &a, &bm };
+	for (VehicleShadowMask const* s : both)
+	{
+		for (UINT16 y = 0; y != s->h; ++y)
+		{
+			UINT8* const row = &m.px[size_t(s->y - top + y) * m.w + (s->x - left)];
+			for (UINT16 x = 0; x != s->w; ++x)
+			{
+				if (s->px[size_t(y) * s->w + x]) row[x] = 1;
+			}
+		}
+	}
+	return m;
+}
+
+
+static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 const frame)
+{
+	VehicleShadowMask m;
+	if (!vo || frame >= vo->SubregionCount()) return m;
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	m.x  = e.sOffsetX;
+	m.y  = e.sOffsetY;
+	m.w  = e.usWidth;
+	m.h  = e.usHeight;
+	m.px = DecodeShadowFrame(vo->PixData(e), e.uiDataLength, e.usWidth, e.usHeight);
+	return m;
+}
+
+
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy)
+{
+	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
+	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
+	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
+	UINT32 const key = UINT32(hull_frame) << 16 | (turret ? turret_frame : 0xFFFF);
+	std::map<UINT32, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
+	auto const it = cache.find(key);
+	if (it != cache.end()) return &it->second;
+	if (cache.size() >= MAX_VEHICLE_SHADOW_MASKS) cache.clear();
+	try
+	{
+		VehicleShadowMask m = JoinShadowMasks(FrameShadowMask(hull, hull_frame),
+			FrameShadowMask(turret, turret_frame), turret_dx, turret_dy);
+		return &(cache[key] = std::move(m));
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Vehicle shadow: frame {} not drawn: {}", hull_frame, e.what());
+		return NULL;
+	}
+}
+
+
+SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
+{
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gamepolicy(vehicle_code_shadow)) return NULL;
+	// stage 2: the hulls with a turret layer switched on (the layered tanks;
+	// the Hummer's hull has its shadow painted and no shadow file)
+	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
+	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
+	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
+	if (!hull) return NULL; // tried again when the hull is loaded
+	gVehicleShadowTried[hull_surface] = true;
+	gVehicleShadow[hull_surface] = LoadVehicleShadow(
+		VehicleShadowFileName(gAnimSurfaceDatabase[hull_surface].Filename), hull->SubregionCount());
 	return gVehicleShadow[hull_surface];
 }
 
@@ -1593,6 +1723,13 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gVehicleShadowTried), std::end(gVehicleShadowTried), false);
+	for (SGPVObject*& vo : gTurretShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
+	for (auto& masks : gVehicleShadowMasks) masks.clear();
 	gTurretLayerStructure.clear();
 
 	// Delete all animation structures

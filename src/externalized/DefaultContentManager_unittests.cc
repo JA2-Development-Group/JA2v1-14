@@ -156,6 +156,39 @@ TEST(ExternalizedData, vehicleShadowFileName)
 	EXPECT_EQ(VehicleShadowFileName("tnk3_rot"), "tnk3_rot_shd.sti");
 }
 
+TEST(ExternalizedData, vehicleShadowMasks)
+{
+	// docs/vehicle-code-shadow-plan.md stage 3: a frame decoded, two joined
+	// row 0: 1 transparent, 2 pixels; row 1: 3 pixels
+	UINT8 const data[] = { 0x81, 2, 254, 254, 0, 3, 254, 254, 254, 0 };
+	std::vector<UINT8> const px = DecodeShadowFrame(data, sizeof(data), 3, 2);
+	EXPECT_EQ(px, (std::vector<UINT8>{ 0, 1, 1, 1, 1, 1 }));
+	UINT8 const wide[] = { 4, 1, 1, 1, 1, 0 };
+	EXPECT_THROW(DecodeShadowFrame(wide, sizeof(wide), 3, 1), std::runtime_error);
+	UINT8 const shortdata[] = { 2, 1 };
+	EXPECT_THROW(DecodeShadowFrame(shortdata, sizeof(shortdata), 3, 1), std::runtime_error);
+
+	VehicleShadowMask a;
+	a.x = -2; a.y = 0; a.w = 2; a.h = 1; a.px = { 1, 1 };
+	VehicleShadowMask b;
+	b.x = 0; b.y = 0; b.w = 2; b.h = 2; b.px = { 1, 0, 0, 1 };
+	// b moved by (-1, 1): covers x -1..0, y 1..2; a: x -2..-1, y 0
+	VehicleShadowMask const m = JoinShadowMasks(a, b, -1, 1);
+	EXPECT_EQ(m.x, -2);
+	EXPECT_EQ(m.y, 0);
+	EXPECT_EQ(m.w, 3);
+	EXPECT_EQ(m.h, 3);
+	EXPECT_EQ(m.px, (std::vector<UINT8>{ 1, 1, 0,  0, 1, 0,  0, 0, 1 }));
+	// overlapping pixels stay one (1, never 2)
+	VehicleShadowMask const same = JoinShadowMasks(a, a, 0, 0);
+	EXPECT_EQ(same.px, a.px);
+	// an empty one gives the other, moved
+	VehicleShadowMask const only_b = JoinShadowMasks(VehicleShadowMask{}, b, 3, 4);
+	EXPECT_EQ(only_b.x, 3);
+	EXPECT_EQ(only_b.y, 4);
+	EXPECT_EQ(JoinShadowMasks(a, VehicleShadowMask{}, 3, 4).x, -2);
+}
+
 TEST(ExternalizedData, readEveryFile)
 {
 	// Not all files (e.g. translations) are covered by the previous test

@@ -784,6 +784,34 @@ ST::string VehicleShadowFileName(char const* picture_file);
 // turret layer, before the hull is loaded or with game.json vehicle_code_shadow
 // false.
 SGPVObject* GetVehicleHullShadow(UINT16 hull_surface);
+// The turret's shadow picture (<turret>_shd, 32 frames, one per turret frame),
+// loaded with the turret; NULL without it or with vehicle_code_shadow false.
+SGPVObject* GetVehicleTurretShadow(UINT16 turret_surface);
+// A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from
+// the vehicle's anchor
+struct VehicleShadowMask
+{
+	INT16  x = 0;
+	INT16  y = 0;
+	UINT16 w = 0;
+	UINT16 h = 0;
+	std::vector<UINT8> px;
+};
+// An ETRLE frame (the STI's compressed pixels: 0 ends a row, 0x80 | n skips n
+// transparent pixels, n is followed by n pixels) as a w x h bitmap, 1 where a
+// pixel is; std::runtime_error if the data doesn't fit w x h.
+std::vector<UINT8> DecodeShadowFrame(UINT8 const* data, UINT32 size, UINT16 w, UINT16 h);
+// The union of two shadows, b moved by bdx, bdy (the turret's offset on the
+// hull): one bitmap, so that where they overlap the ground is darkened once
+// (docs/vehicle-code-shadow-plan.md stage 3). An empty one gives the other.
+VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask const& b, INT16 bdx, INT16 bdy);
+// The vehicle's shadow for a hull frame and turret frame (the turret drawn at
+// turret_dx, turret_dy): the hull's and the turret's shadows joined, made at
+// the first use and kept (per hull surface, hull frame and turret frame);
+// NULL when the hull has no shadow picture. turret_surface may be
+// INVALID_ANIMATION_SURFACE (the hull's shadow alone).
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
