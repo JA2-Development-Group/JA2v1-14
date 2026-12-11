@@ -305,3 +305,12 @@ python tools/blender/pack_shadows.py SHADOW_DIR OUT_DIR --scale 3/2 --preview pr
   index) where the shadow is; the same `--scale` as the colour pictures.
   `--preview` draws the installed colour pictures over the shadows (turret
   straight and turned), `--classic` the classic tank beside them.
+- Copy both files next to the vehicle's pictures in `Data/Anims/VEHICLES`:
+  the game finds them by name (game.json `vehicle_code_shadow` true), joins
+  the hull's and the turret's shadows (the turret's at its offset on the
+  hull) and darkens the ground with them before the hull is drawn
+  (docs/vehicle-code-shadow-plan.md stages 2-3). A hull without them is
+  drawn without a shadow.
+- In the game now: the T-55 (tnk3_rot_shd, tnk3_tur_shd). Tanks 3 and 4
+  get theirs with their own art (a T-90 and an Abrams M1A2, models not
+  ready yet).

@@ -205,6 +205,10 @@ profiles mean a new game.
    tnk4_* and tnk5_*, TNK3_ROT.JSD as TNK4_ROT.JSD / TNK5_ROT.JSD (game data,
    not in git). Their own art later: replace those files (or name others in
    vehicles.json).
+   2026-12-12 (user): tank 3 and tank 4 will be a T-90 and an Abrams M1A2;
+   their 3D models are not ready yet. With their art come their shadow
+   pictures (docs/vehicle-code-shadow-plan.md stage 4), new profile names
+   and, if the size differs, a new footprint (.JSD).
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
    the classic-switch and night docs (tank_layers gone).
    DONE (2026-12-11): docs/vehicles-current-implementation.md section 14

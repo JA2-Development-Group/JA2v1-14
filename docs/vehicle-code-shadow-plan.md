@@ -1,6 +1,8 @@
 # Vehicle shadow drawn by the game code (plan)
 
-Status: PLAN, not implemented. First version 2026-12-08 (S1-S7 all A);
+Status: stages 1-3 done in code for the T-55 (tank 1), not game-verified
+yet; stage 4 docs done, tanks 3 and 4 postponed (2026-12-12, see stage 4);
+stage 5 later. First version 2026-12-08 (S1-S7 all A);
 updated 2026-12-11 to the current state (the Blender T-55, four tanks) and
 decided again by the user 2026-12-11: S1 D, S3 B, S5 B, S8 A, S9 A; S2, S4,
 S6, S7 stay A.
@@ -210,6 +212,18 @@ New 2026-12-11 (decided A):
    - game data: `tnk3_tur_shd.png` (+ `.png.json`) installed.
 4. Tanks 3 and 4 (copies of the T-55's `_shd` files until their own art);
    docs (png-images.md, blender-render-settings.md, this plan).
+   DONE as docs only (2026-12-12): the user decided not to give tanks 3 and
+   4 the T-55's shadow: they will be other tanks, a T-90 and an Abrams
+   M1A2, whose 3D models are not ready yet. When their art is made in
+   Blender, their shadows are rendered and packed with it
+   (docs/blender-render-settings.md section 11: `render_tank_32.py
+   --shadow`, `pack_shadows.py --hull tnk4_rot --turret tnk4_tur` or the
+   names in their vehicles.json "tank" block) and copied next to their
+   pictures; no code change is needed (S5 B: found by name). Until then
+   they are drawn without a shadow (their placeholder pictures have none).
+   Docs: docs/png-images.md (a vehicle's shadow picture),
+   docs/blender-render-settings.md section 11 (the game's side),
+   docs/vehicles-current-implementation.md section 14, this plan.
 5. Later: the Hummer turret (its turret's shadow over the painted hull
    shadow: join or not, decided then), the chopper (`render_vehicle_32.py`),
    others.

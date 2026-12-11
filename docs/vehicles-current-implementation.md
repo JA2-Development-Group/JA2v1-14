@@ -393,6 +393,12 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
   rebuilt for the tank shown.
 - **Testing:** `TANK_IN_A9_FOR_TESTING` puts all four tanks in A9 (TEMP,
   off before a merge).
+- **Shadow** (2026-12-12, docs/vehicle-code-shadow-plan.md): a layered
+  tank's shadow is drawn by the game from `<hull>_shd` and `<turret>_shd`
+  next to its pictures (`GetVehicleShadowMask`, `RenderVehicleShadow`),
+  game.json `vehicle_code_shadow`; the T-55 has them. Tanks 3 and 4 will be
+  a T-90 and an Abrams M1A2 (art not ready yet), their shadows made with
+  their art; the classic tank keeps its painted shadow.
 - **Adding a tank:** a profile (`mercs-profile-info.json`, names), a body
   appended (enums.cc, enums.lua, body schema, walk speed, AP table, surface
   indices and corpse, switch cases, editor), its surfaces appended with a

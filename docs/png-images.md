@@ -260,6 +260,12 @@ Characters:
   and shadow use the palette as well;
 - the character's shadow is part of its frames: pixels with index 254 darken
   the background.
+- a vehicle made in Blender has no shadow in its frames: the game draws it
+  from a separate shadow picture next to the hull and turret pictures,
+  `<hull>_shd.png` and `<turret>_shd.png` (+ `.png.json`), palette PNGs with
+  one frame per hull / turret frame, every non-transparent pixel a shadow;
+  made by `tools/blender/pack_shadows.py`, switched by game.json
+  `vehicle_code_shadow` (docs/vehicle-code-shadow-plan.md).
 
 Full colour (RGBA) characters with nothing else are possible where the game
 doesn't change colours:
