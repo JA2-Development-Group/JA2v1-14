@@ -22,6 +22,14 @@
  *   else game.json gun_stack_size); 0-94, default 0 = the gun's stack size.
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
  * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
+ * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
+ *   - body: its body type, a player's tank body (TANK_PLAYER), each tank its own;
+ *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
+ *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
+ *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
+ *     muzzle and offsets files next to the turret by name) and the footprint (.JSD);
+ *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
+ *     missing: game.json tank_brightness.
  */
 [
     // Eldorado (unused)
@@ -80,12 +88,19 @@
         "travelTimePerSector": 30,
         "fuelPerTravelMinute": 6
     },
-    // Tank (unused)
+    // Tank (the realistic T-55 in layers)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
         "profile": "PROF_TANK",
         "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk3_rot.sti",
+            "turret": "anims/vehicles/tnk3_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK3_ROT.JSD"
+        },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",
         "seats": 4,

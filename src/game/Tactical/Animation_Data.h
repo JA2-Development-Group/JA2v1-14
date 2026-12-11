@@ -652,8 +652,8 @@ UINT16 TankTurretSurface(UINT16 hull_surface);
 // (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
 UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
 
-// docs/tank-two-axis-driving-plan.md: the classic player's tank (game.json
-// tank_layers false) drives only along the world's straight directions, its
+// docs/tank-two-axis-driving-plan.md: the classic player's tank (vehicles.json
+// tank graphics "classic") drives only along the world's straight directions, its
 // hull lying north-south (the TANK_NE pictures) or east-west (TANK_NW's)
 enum { TANK_HULL_NS = 0, TANK_HULL_EW = 1, TANK_HULL_NONE = 255 };
 bool IsTwoAxisTank(SOLDIERTYPE const&);

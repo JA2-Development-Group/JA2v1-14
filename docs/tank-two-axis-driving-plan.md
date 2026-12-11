@@ -1,5 +1,9 @@
 # Player's tank: classic graphics, a hull on two axes (plan)
 
+> Since docs/four-tanks-plan.md stage 2 (2026-12-11) game.json `tank_layers`
+> is gone: each tank's vehicles.json `"tank"` block says `"graphics":
+> "layers"` or `"classic"`. Below, `tank_layers` true/false means that.
+
 Status: decisions D1-D5 all A (2026-12-09); stages 1-3 implemented, waiting
 for the game check. Branch: Additional_Animations. Builds on
 [tank-classic-graphics-switch-plan.md](tank-classic-graphics-switch-plan.md)

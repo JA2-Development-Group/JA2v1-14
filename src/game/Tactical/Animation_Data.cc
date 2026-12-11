@@ -18,6 +18,8 @@
 #include "Json.h"
 #include "SGPFile.h"
 #include "policy/GamePolicy.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
 #include "Game_Clock.h"
 #include "Shading.h"
 #include "WorldDef.h"
@@ -606,13 +608,20 @@ void InitAnimationSystem()
 		gamepolicy(weapon_class_animations), gamepolicy(weapon_class_animations_classes)), WeaponClassFileUsable);
 	LoadAnimationProfiles();
 
-	// game.json tank_layers false: the player's tank takes the classic one-piece
-	// pictures and the fixed footprint of TANK_NE
-	// (docs/tank-classic-graphics-switch-plan.md)
-	bool const classic_tank = !gamepolicy(tank_layers);
+	// vehicles.json tank "graphics" (docs/four-tanks-plan.md, stage 2):
+	// "classic": the player's tank takes the classic one-piece pictures and the
+	// fixed footprint of TANK_NE (docs/tank-classic-graphics-switch-plan.md);
+	// "layers": its own hull and turret pictures and footprint
+	TankLook const* const tank_look = PlayerTankLook(TANK_PLAYER);
+	bool const classic_tank = !tank_look || !tank_look->layers;
 	if (classic_tank)
 	{
 		std::strcpy(gAnimSurfaceDatabase[TANKPL_READY].Filename, gAnimSurfaceDatabase[TANKNE_READY].Filename);
+	}
+	else
+	{
+		std::strcpy(gAnimSurfaceDatabase[TANKPL_READY].Filename,  tank_look->hull.c_str());
+		std::strcpy(gAnimSurfaceDatabase[TANKPL_TURRET].Filename, tank_look->turret.c_str());
 	}
 
 	// OK, Load all animation structures.....
@@ -622,6 +631,12 @@ void InitAnimationSystem()
 		{
 			INT32 const body = classic_tank && cnt1 == TANK_PLAYER ? TANK_NE : cnt1;
 			ST::string Filename{gAnimStructureDatabase[body][cnt2].Filename};
+			// the layered tank's own footprint in place of the table's
+			if (!classic_tank && cnt1 == TANK_PLAYER &&
+				Filename == gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].Filename)
+			{
+				Filename = tank_look->structure;
+			}
 			// the classic tank's north-south hull: its footprint centred on the base
 			// tile (docs/tank-two-axis-driving-plan.md), when the file exists
 			if (body != cnt1 && Filename == gAnimStructureDatabase[TANK_NE][S_STRUCT].Filename &&
@@ -813,13 +828,14 @@ UINT16 TankTurretSurface(UINT16 const hull_surface)
 }
 
 
-// game.json tank_layers / hummer_turret: the turret layer over this hull is
-// switched on (docs/tank-classic-graphics-switch-plan.md)
+// vehicles.json tank graphics / game.json hummer_turret: the turret layer over
+// this hull is switched on (docs/tank-classic-graphics-switch-plan.md,
+// docs/four-tanks-plan.md)
 static bool TurretLayerOn(UINT16 const hull_surface)
 {
 	switch (hull_surface)
 	{
-		case TANKPL_READY: return gamepolicy(tank_layers);
+		case TANKPL_READY: return PlayerTankInLayers(TANK_PLAYER);
 		case HUMVEE_BASIC: return gamepolicy(hummer_turret);
 		default:           return true;
 	}
@@ -843,7 +859,7 @@ UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 
 bool IsTwoAxisTank(SOLDIERTYPE const& s)
 {
-	return IsPlayerTankBody(s.ubBodyType) && !gamepolicy(tank_layers);
+	return IsPlayerTankBody(s.ubBodyType) && !PlayerTankInLayers(s.ubBodyType);
 }
 
 
@@ -1034,7 +1050,7 @@ static void LoadClassicTankFlashes(UINT16 const surface)
 		case TANKPL_READY_NW: axis = TANK_HULL_EW; break;
 		default: return;
 	}
-	if (gamepolicy(tank_layers)) return; // that hull has a turret layer
+	if (PlayerTankInLayers(TANK_PLAYER)) return; // that hull has a turret layer
 	char const* const file = gAnimSurfaceDatabase[surface].Filename;
 	STRUCTURE_FILE_REF const* const sfr = TankHullAxisStructure(axis);
 	for (int mg = 0; mg != 2; ++mg)
@@ -1250,12 +1266,14 @@ double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 	if (!IsPlayerTankBody(s.ubBodyType)) return 1;
 	// only the layered tank (its own art), not the classic pictures
 	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
+	// its own brightness in vehicles.json, else game.json's
+	TankLook const* const l = PlayerTankLook(s.ubBodyType);
 	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
 		IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour)))
 	{
-		return gamepolicy(tank_night_brightness);
+		return l && l->night_brightness ? l->night_brightness : gamepolicy(tank_night_brightness);
 	}
-	return gamepolicy(tank_day_brightness);
+	return l && l->day_brightness ? l->day_brightness : gamepolicy(tank_day_brightness);
 }
 
 

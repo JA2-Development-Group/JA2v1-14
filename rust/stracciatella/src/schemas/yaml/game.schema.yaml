@@ -364,6 +364,7 @@ properties:
     title: Tank brightness
     description: |
       The brightness of the player's tank with a turret layer to its pictures' original colours
+      (each tank's own vehicles.json tank brightness first, docs/four-tanks-plan.md)
       (docs/tank-night-darkening.md), 0.01-1.5 (over 1 brighter, the brightest colours may turn
       white): `day` always (with the mode `light` the ground's light on top), `night` in the
       `clock` mode's night hours. The flashes stay as they are.
@@ -396,16 +397,6 @@ properties:
       `true`: a prone regular or stocky male throws lying down (the prone throw animation
       s_merc/s_pr_thr, docs/additional-animations-plan.md, stage 5). `false`: a prone merc gets up
       to crouch and throws crouched.
-
-      Vanilla setting: `false`
-  tank_layers:
-    type: boolean
-    title: Player's tank in layers
-    description: |
-      `true`: the player's tank is drawn as a hull and a turret that turn on their own
-      (docs/tank-hull-and-turret-layers-plan.md). `false`: the classic one-piece pictures
-      (TNK2_ROT, TNK2_SHT, the TNK2_ROT.JSD footprint), docs/tank-classic-graphics-switch-plan.md.
-      Read at the start.
 
       Vanilla setting: `false`
   hummer_turret:

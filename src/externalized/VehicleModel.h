@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "MercSystem.h"
 
+#include <optional>
 #include <vector>
 
 class ItemSystem;
@@ -12,6 +13,21 @@ class ItemSystem;
 // vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
 // rules (crew of 4 with roles, Armament box, cannon), any other vehicle not
 enum class VehicleKind : uint8_t { VEHICLE, TANK };
+
+// vehicles.json "tank" (docs/four-tanks-plan.md, stage 2): a tank's body and
+// look
+struct TankLook
+{
+	uint8_t    body;      // its body type (a player's tank body)
+	bool       layers;    // true: hull + turret; false: the classic pictures
+	ST::string hull;      // layers: the hull's pictures (32 directions)
+	ST::string turret;    // layers: the turret's pictures
+	ST::string structure; // layers: its footprint (.JSD)
+	// brightness to the pictures' colours by day / in the clock's night;
+	// 0: game.json tank_brightness
+	double     day_brightness;
+	double     night_brightness;
+};
 
 class VehicleModel
 {
@@ -45,4 +61,7 @@ public:
 	const VehicleKind kind;
 
 	bool isTank() const { return kind == VehicleKind::TANK; }
+
+	// a tank's look (only for "kind": "tank")
+	std::optional<TankLook> tank_look;
 };

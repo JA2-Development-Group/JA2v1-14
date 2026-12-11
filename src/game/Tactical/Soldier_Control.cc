@@ -4320,9 +4320,9 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 
 bool HasTankTurret(SOLDIERTYPE const& s)
 {
-	// game.json tank_layers false: the classic one-piece tank
-	// (docs/tank-classic-graphics-switch-plan.md)
-	return IsPlayerTankBody(s.ubBodyType) && gamepolicy(tank_layers);
+	// vehicles.json tank graphics "classic": the one-piece tank
+	// (docs/tank-classic-graphics-switch-plan.md, docs/four-tanks-plan.md)
+	return IsPlayerTankBody(s.ubBodyType) && PlayerTankInLayers(s.ubBodyType);
 }
 
 

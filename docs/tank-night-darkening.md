@@ -1,5 +1,9 @@
 # The player's tank darker at night
 
+> Since docs/four-tanks-plan.md stage 2 (2026-12-11) game.json `tank_layers`
+> is gone: each tank's vehicles.json `"tank"` block says `"graphics":
+> "layers"` or `"classic"`. Below, `tank_layers` true/false means that.
+
 User's request (2026-12-11): the realistic T-55 (docs/blender-render-settings.md,
 section 8; its pictures already a quarter darker than the model) drawn at a
 quarter of the model's brightness from 21:00 to 07:00. Two ways are to be
@@ -92,3 +96,6 @@ the pictures keep the original colours (the photo's, saturation 1.6,
   tank's shade by it (`DarkenShadeTable`, `DarkenedRGBAShade`, clamped at 255).
 - `tank_night_darkening` no longer takes `brightness` (the game stops with a
   message if it is there).
+- Each tank may have its own `"brightness": { "day", "night" }` in its
+  vehicles.json `"tank"` block (docs/four-tanks-plan.md); a missing value
+  takes game.json `tank_brightness`.

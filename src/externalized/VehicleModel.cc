@@ -3,6 +3,8 @@
 #include "ItemModel.h"
 #include "ItemSystem.h"
 #include "Vehicles.h"
+#include "Animation_Data.h"
+#include "internals/enums.h"
 #include <utility>
 
 
@@ -105,7 +107,59 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 	else if (kindName == "tank") kind = VehicleKind::TANK;
 	else throw DataError(ST::format("vehicle kind must be \"vehicle\" or \"tank\", not \"{}\"", kindName));
 
-	return new VehicleModel(
+	// the tank's body and look (docs/four-tanks-plan.md, stage 2)
+	std::optional<TankLook> tankLook;
+	if (kind == VehicleKind::TANK)
+	{
+		if (!obj.has("tank")) throw DataError(ST::format("vehicle '{}': a tank needs its \"tank\" block", profile));
+		JsonObject const t = obj["tank"].toObject();
+		TankLook l;
+		l.body = static_cast<uint8_t>(Internals::getBodyTypeEnumFromString(t.GetString("body")));
+		if (!IsPlayerTankBody(l.body))
+		{
+			throw DataError(ST::format("vehicle '{}': tank body {} is no player's tank body", profile, t.GetString("body")));
+		}
+		ST::string const graphics = t.GetString("graphics");
+		if (graphics == "layers")       l.layers = true;
+		else if (graphics == "classic") l.layers = false;
+		else throw DataError(ST::format("vehicle '{}': tank graphics must be \"layers\" or \"classic\", not \"{}\"", profile, graphics));
+		if (l.layers)
+		{
+			l.hull      = t.GetString("hull");
+			l.turret    = t.GetString("turret");
+			l.structure = t.GetString("structure");
+			for (ST::string const* const f : { &l.hull, &l.turret })
+			{
+				if (f->size() > 49) throw DataError(ST::format("vehicle '{}': tank file name {} longer than 49 characters", profile, *f));
+			}
+		}
+		else if (t.has("hull") || t.has("turret") || t.has("structure"))
+		{
+			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret or structure", profile));
+		}
+		l.day_brightness   = 0;
+		l.night_brightness = 0;
+		if (t.has("brightness"))
+		{
+			JsonObject const b = t["brightness"].toObject();
+			l.day_brightness   = b.getOptionalDouble("day", 0);
+			l.night_brightness = b.getOptionalDouble("night", 0);
+			for (double const v : { l.day_brightness, l.night_brightness })
+			{
+				if (v != 0 && !(v >= 0.01 && v <= 1.5))
+				{
+					throw DataError(ST::format("vehicle '{}': tank brightness must be 0.01-1.5, not {}", profile, v));
+				}
+			}
+		}
+		tankLook = l;
+	}
+	else if (obj.has("tank"))
+	{
+		throw DataError(ST::format("vehicle '{}': only a \"kind\": \"tank\" has a \"tank\" block", profile));
+	}
+
+	auto* const model = new VehicleModel(
 		obj.GetString("enterSound"),
 		obj.GetString("moveSound"),
 		mercProfile->profileID,
@@ -121,6 +175,8 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		gunStackSmallPocket,
 		kind
 		);
+	model->tank_look = tankLook;
+	return model;
 }
 
 void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles)
@@ -134,5 +190,21 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	if (!vehicles[TANK_CAR]->isTank())
 	{
 		throw DataError("vehicles.json: the tank (the 5th vehicle) must have \"kind\": \"tank\"");
+	}
+	if (vehicles[TANK_CAR]->tank_look->body != TANK_PLAYER)
+	{
+		throw DataError("vehicles.json: the tank (the 5th vehicle) must have the body TANK_PLAYER");
+	}
+	// each tank its own body
+	for (size_t a = 0; a != vehicles.size(); ++a)
+	{
+		for (size_t b = a + 1; b != vehicles.size(); ++b)
+		{
+			if (vehicles[a]->tank_look && vehicles[b]->tank_look &&
+				vehicles[a]->tank_look->body == vehicles[b]->tank_look->body)
+			{
+				throw DataError("vehicles.json: two tanks with one body");
+			}
+		}
 	}
 }

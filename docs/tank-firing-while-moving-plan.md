@@ -1,5 +1,9 @@
 # Player's tank: firing while driving in real time — plan
 
+> Since docs/four-tanks-plan.md stage 2 (2026-12-11) game.json `tank_layers`
+> is gone: each tank's vehicles.json `"tank"` block says `"graphics":
+> "layers"` or `"classic"`. Below, `tank_layers` true/false means that.
+
 Status: **plan, not implemented, all decisions taken** (written 2026-11-03 on Remote
 Control, branch `Tanks`; F2-F4 and G1-G3 updated 2026-12-08 for the turret drawn as a
 layer of its own, `docs/tank-hull-and-turret-layers-plan.md` T9; reviewed 2026-12-09

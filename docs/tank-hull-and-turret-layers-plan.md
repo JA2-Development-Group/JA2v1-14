@@ -1,5 +1,9 @@
 # Player's tank: hull and turret drawn as two layers — plan
 
+> Since docs/four-tanks-plan.md stage 2 (2026-12-11) game.json `tank_layers`
+> is gone: each tank's vehicles.json `"tank"` block says `"graphics":
+> "layers"` or `"classic"`. Below, `tank_layers` true/false means that.
+
 Status: **stages 0-5 done, stage 6 (final art) open; decisions T1-T9 decided (all A,
 2026-12-07); T9 done 2026-12-08** (section 8) (written 2026-12-07 on branch
 `Additional_Animations`, on the user's request). This is variant C of

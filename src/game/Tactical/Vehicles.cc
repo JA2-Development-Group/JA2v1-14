@@ -1188,6 +1188,24 @@ bool IsTankVehicleType(UINT8 const vehicle_type)
 }
 
 
+TankLook const* PlayerTankLook(UINT8 const body)
+{
+	for (UINT8 type = 0; type != NUMBER_OF_TYPES_OF_VEHICLES; ++type)
+	{
+		VehicleModel const* const m = GCM->getVehicle(type);
+		if (m->tank_look && m->tank_look->body == body) return &*m->tank_look;
+	}
+	return NULL;
+}
+
+
+bool PlayerTankInLayers(UINT8 const body)
+{
+	TankLook const* const l = PlayerTankLook(body);
+	return l && l->layers;
+}
+
+
 bool IsTankVehicle(VEHICLETYPE const& v)
 {
 	return IsTankVehicleType(v.ubVehicleType);

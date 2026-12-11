@@ -1,6 +1,6 @@
 # Four player's tanks, each with its own profile (plan)
 
-Status: decisions D1-D9 all A (decided by the user 2026-12-11); stage 1 done.
+Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-2 done.
 Branch: Additional_Animations (D9 A).
 
 ## 1. Goal
@@ -156,6 +156,20 @@ profiles mean a new game.
    tank_layers (IsTwoAxisTank, HasTankTurret, TurretLayerOn,
    InitAnimationSystem's classic copy, TankBrightness per tank). Still one
    tank; tank_layers removed.
+   DONE (2026-12-11): vehicles.json `"tank": { "body", "graphics", "hull",
+   "turret", "structure", "brightness" }` (VehicleModel TankLook, checked:
+   only and always for a tank, a player's tank body, each tank its own body,
+   the 5th vehicle TANK_PLAYER, file names up to 49 characters, classic
+   without files, brightness 0.01-1.5; schema); PlayerTankLook(body) /
+   PlayerTankInLayers(body) (Vehicles.cc) in place of gamepolicy(tank_layers)
+   in InitAnimationSystem (layers: the hull's and turret's names copied into
+   TANKPL_READY / TANKPL_TURRET, the footprint from "structure"; classic as
+   before), TurretLayerOn, IsTwoAxisTank, LoadClassicTankFlashes,
+   HasTankTurret; TankBrightness takes the tank's own brightness, else
+   game.json tank_brightness. game.json tank_layers removed (an error names
+   vehicles.json if it is there). The T-55 entry: body TANK_PLAYER, layers,
+   tnk3_rot.sti / tnk3_tur.sti / TNK3_ROT.JSD, no own brightness. To see the
+   classic tank now: "graphics": "classic" and no hull/turret/structure.
 3. **Tank 2**: TANK2_CAR + PROF_TANK2 + body TANK_PLAYER2 + its surfaces
    (copies of TANK_PLAYER's rows with its own files) + the gTurretLayers
    row + its footprint; body -> vehicle table; both tanks in A9. Game

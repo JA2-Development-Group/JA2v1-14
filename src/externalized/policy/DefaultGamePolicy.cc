@@ -284,8 +284,11 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
 	prone_throw             = gp.getOptionalBool("prone_throw", false);
 
-	// docs/tank-classic-graphics-switch-plan.md
-	tank_layers   = gp.getOptionalBool("tank_layers", false);
+	// docs/four-tanks-plan.md: each tank's look moved to vehicles.json
+	if (gp.has("tank_layers"))
+	{
+		throw DataError("game.json: tank_layers moved to vehicles.json, each tank's \"tank\" \"graphics\": \"layers\" or \"classic\"");
+	}
 	hummer_turret = gp.getOptionalBool("hummer_turret", true);
 
 	// docs/tank-recoil-plan.md

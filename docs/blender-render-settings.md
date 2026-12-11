@@ -1,5 +1,9 @@
 # Rendering game graphics in Blender
 
+> Since docs/four-tanks-plan.md stage 2 (2026-12-11) game.json `tank_layers`
+> is gone: each tank's vehicles.json `"tank"` block says `"graphics":
+> "layers"` or `"classic"`. Below, `tank_layers` true/false means that.
+
 Settings for rendering vehicles (hulls, turrets) and other objects in Blender
 so that they fit the game's isometric world. The camera and scale apply to
 everything that stands in the world; only the number and order of directions

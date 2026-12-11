@@ -3,6 +3,7 @@
 #include "DefaultContentManagerUT.h"
 #include "FileMan.h"
 #include "TestUtils.h"
+#include "Animation_Data.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 
@@ -123,7 +124,16 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_EQ(cm->getVehicle(v)->isTank(), v == TANK_CAR);
+		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), v == TANK_CAR);
 	}
+	// stage 2: the T-55 in layers with its own files
+	TankLook const& l = *cm->getVehicle(TANK_CAR)->tank_look;
+	EXPECT_EQ(l.body, TANK_PLAYER);
+	EXPECT_TRUE(l.layers);
+	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_rot.sti");
+	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
+	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
+	EXPECT_EQ(l.day_brightness, 0);
 	delete cm;
 }
 

@@ -177,6 +177,11 @@ enum TankRole { TANK_COMMANDER, TANK_DRIVER, TANK_GUNNER, TANK_LOADER, NUM_TANK_
 bool IsTankVehicle(VEHICLETYPE const&);
 // vehicles.json "kind": "tank" (docs/four-tanks-plan.md)
 bool IsTankVehicleType(UINT8 vehicle_type);
+// vehicles.json "tank" of the tank with this body (NULL: no tank has it)
+struct TankLook;
+TankLook const* PlayerTankLook(UINT8 body);
+// that tank is drawn in layers (hull + turret), not the classic pictures
+bool PlayerTankInLayers(UINT8 body);
 // Aboard the tank
 bool IsTankCrewMember(SOLDIERTYPE const&);
 // The tank's Gunner: not selected himself, a click on him selects the tank

@@ -55,6 +55,40 @@ items:
       enum:
       - vehicle
       - tank
+    tank:
+      title: Tank's body and look
+      description: 'Only and always for a "kind": "tank" (docs/four-tanks-plan.md): its body, "layers" or "classic" graphics, for layers the hull, turret and structure files, an optional brightness (default game.json tank_brightness).'
+      type: object
+      properties:
+        body:
+          type: string
+        graphics:
+          type: string
+          enum:
+          - layers
+          - classic
+        hull:
+          type: string
+        turret:
+          type: string
+        structure:
+          type: string
+        brightness:
+          type: object
+          properties:
+            day:
+              type: number
+              minimum: 0.01
+              maximum: 1.5
+            night:
+              type: number
+              minimum: 0.01
+              maximum: 1.5
+          additionalProperties: false
+      required:
+      - body
+      - graphics
+      additionalProperties: false
     gunStackSmallPocket:
       title: Guns per small cargo pocket
       description: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (default 1).
