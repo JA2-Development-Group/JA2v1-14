@@ -1466,8 +1466,8 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 	if (s.uiStatusFlags & SOLDIER_VEHICLE)
 	{
 		VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
-		nickname = pShortVehicleStrings[v.ubVehicleType];
-		name     = pVehicleStrings[     v.ubVehicleType];
+		nickname = VehicleShortName(v.ubVehicleType);
+		name     = VehicleLongName(v.ubVehicleType);
 	}
 	else
 	{
@@ -1502,7 +1502,7 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 		case REPAIR:
 			assignment2 =
 				s.fFixingRobot                ? pRepairStrings[3] : // Robot
-				s.bVehicleUnderRepairID != -1 ? pShortVehicleStrings[GetVehicle(s.bVehicleUnderRepairID).ubVehicleType] : // Vehicle
+				s.bVehicleUnderRepairID != -1 ? VehicleShortName(GetVehicle(s.bVehicleUnderRepairID).ubVehicleType) : // Vehicle
 				pRepairStrings[0]; // Items
 			break;
 
@@ -2067,7 +2067,7 @@ static void DisplayCharacterList(void)
 		{
 			repairing = ST::format(" ({})",
 				s.fFixingRobot                ? pRepairStrings[3] : // Robot
-				s.bVehicleUnderRepairID != -1 ? pShortVehicleStrings[GetVehicle(s.bVehicleUnderRepairID).ubVehicleType] :
+				s.bVehicleUnderRepairID != -1 ? VehicleShortName(GetVehicle(s.bVehicleUnderRepairID).ubVehicleType) :
 				pRepairStrings[0]); // Items
 		}
 		UINT16 const assignment_w = StringPixLength(assignment, MAP_SCREEN_FONT);
@@ -4472,6 +4472,15 @@ static bool WantMapInvJeepPanel()
 
 
 // ... and the tank its own
+// the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own)
+static UINT8 SelectedTankVehicleType()
+{
+	SOLDIERTYPE const* const s = GetSelectedInfoChar();
+	return s && s->bVehicleID >= 0 && s->bVehicleID < static_cast<INT32>(pVehicleList.size()) ?
+		pVehicleList[s->bVehicleID].ubVehicleType : TANK_CAR;
+}
+
+
 static bool WantMapInvTankPanel()
 {
 	if (!g_ui.isExtraWideStrategicScreen() || !IsMapInvBigImages()) return false;
@@ -4580,7 +4589,7 @@ static void BltCharInvPanel(void)
 	{
 		DrawHummerDetailsTexts(guiSAVEBUFFER, PLAYER_INFO_X, PLAYER_INFO_Y, true,
 			gfMapInvIceTruckPanel ? ICE_CREAM_TRUCK : gfMapInvJeepPanel ? JEEP_CAR : gfMapInvEldoradoPanel ? ELDORADO_CAR :
-			gfMapInvTankPanel ? TANK_CAR : HUMMER);
+			gfMapInvTankPanel ? SelectedTankVehicleType() : HUMMER);
 		SetFontDestBuffer(guiSAVEBUFFER);
 	}
 	else
@@ -9446,7 +9455,7 @@ static void HandlePostAutoresolveMessages(void)
 ST::string GetMapscreenMercAssignmentString(SOLDIERTYPE const& s)
 {
 	return
-		s.bAssignment == VEHICLE ? pShortVehicleStrings[GetVehicle(s.iVehicleId).ubVehicleType] :
+		s.bAssignment == VEHICLE ? VehicleShortName(GetVehicle(s.iVehicleId).ubVehicleType) :
 		pAssignmentStrings[s.bAssignment];
 }
 

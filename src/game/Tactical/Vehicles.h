@@ -29,6 +29,7 @@ enum{
 	TANK_CAR,
 	HELICOPTER,
 	CHOPPER_CAR, // the chopper motorbike (body CHOPPER_M)
+	TANK2_CAR,   // the player's second tank (docs/four-tanks-plan.md)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -182,6 +183,15 @@ struct TankLook;
 TankLook const* PlayerTankLook(UINT8 body);
 // that tank is drawn in layers (hull + turret), not the classic pictures
 bool PlayerTankInLayers(UINT8 body);
+// the vehicle type of the tank with this body (TANK_CAR when none has it)
+UINT8 PlayerTankVehicleType(UINT8 body);
+// A vehicle type's names: the translated pVehicleStrings, pShortVehicleStrings
+// and zVehicleName, but a tank's (each its own, docs/four-tanks-plan.md D8) and
+// those of a vehicle past the translated ones from its profile (full name,
+// nickname, nickname)
+ST::string const& VehicleLongName(UINT8 vehicle_type);
+ST::string const& VehicleShortName(UINT8 vehicle_type);
+ST::string const& VehicleSoldierName(UINT8 vehicle_type);
 // Aboard the tank
 bool IsTankCrewMember(SOLDIERTYPE const&);
 // The tank's Gunner: not selected himself, a click on him selects the tank

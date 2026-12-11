@@ -172,7 +172,8 @@ void InitStrategicLayer( void )
 	RevealWholeMapForTesting();
 #endif
 #if TANK_IN_A9_FOR_TESTING
-	GetProfile(GCM->getVehicle(TANK_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK_CAR)->profile).sSector  = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK2_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 #endif
 #if CARS_IN_A9_FOR_TESTING
 	GetProfile(GCM->getVehicle(ELDORADO_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);

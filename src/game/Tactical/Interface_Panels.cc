@@ -1192,7 +1192,9 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		FindFontRightCoordinates(spec_x, y0 + dy + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
 		MPrint(x, y0 + dy + ly, value);
 	};
-	label_value(11, 136, pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : tank ? 22 : 12]);
+	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
+	label_value(11, 136, tank ? GetProfile(model->profile).zNickname :
+		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
 	// the sectors outside towns a full tank lasts for, the last one reached
@@ -1251,12 +1253,24 @@ static void BuildJeepSMPanelSurface()
 
 // The tank's panel surface (laid out as the Hummer's, Tracks in place of
 // Tyres)
+// (built for one tank at a time: its texts, docs/four-tanks-plan.md)
+static UINT8 gubSMPanelTankType = TANK_CAR;
 static void BuildTankSMPanelSurface()
 {
 	guiSMPanelTank->Fill(0);
 	AutoSGPVObject const tank_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" TANK_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelTank, tank_panel.get(), 0, 0, 0);
-	DrawHummerDetailsTexts(guiSMPanelTank, 0, 0, false, TANK_CAR);
+	DrawHummerDetailsTexts(guiSMPanelTank, 0, 0, false, gubSMPanelTankType);
+}
+
+
+// the tank panel rebuilt for this tank when another one was shown
+static void UpdateTankSMPanelSurface(SOLDIERTYPE const& s)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	if (type == gubSMPanelTankType) return;
+	gubSMPanelTankType = type;
+	BuildTankSMPanelSurface();
 }
 
 
@@ -2945,6 +2959,7 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 
 	if (*dirty_level == DIRTYLEVEL2)
 	{
+		if (IsTankSMPanel(&s)) UpdateTankSMPanelSurface(s);
 		BltVideoSurface(guiSAVEBUFFER, IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
 			IsIceTruckSMPanel(&s) ? guiSMPanelIceTruck : IsEldoradoSMPanel(&s) ? guiSMPanelEldorado :
 			IsJeepSMPanel(&s) ? guiSMPanelJeep : IsTankSMPanel(&s) ? guiSMPanelTank : guiSMPanel, dx, dy, NULL);

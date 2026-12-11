@@ -3236,6 +3236,7 @@ static void CheckForAndHandleSoldierIncompacitated(SOLDIERTYPE* pSoldier)
 		case TANK_NW:
 		case TANK_NE:
 		case TANK_PLAYER:
+		case TANK_PLAYER2:
 
 			pSoldier->bLife = 0;
 			break;

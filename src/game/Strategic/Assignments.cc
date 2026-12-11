@@ -1914,7 +1914,7 @@ static void HandleRepairBySoldier(SOLDIERTYPE& s)
 			{
 				// he could repair the vehicle, but his tool kit is too worn: in the
 				// message log and a box (unless one is already up)
-				ST::string const msg = st_format_printf(gzLateLocalizedString[STR_LATE_59], s.name, pVehicleStrings[kit_too_poor_for->ubVehicleType]);
+				ST::string const msg = st_format_printf(gzLateLocalizedString[STR_LATE_59], s.name, VehicleLongName(kit_too_poor_for->ubVehicleType));
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, msg);
 				if (guiCurrentScreen != MSG_BOX_SCREEN)
 				{
@@ -3049,7 +3049,7 @@ static void VehicleMenuBtnCallback(MOUSE_REGION* pRegion, UINT32 iReason)
 		}
 		else
 		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(gzLateLocalizedString[STR_LATE_18], zVehicleName[v.ubVehicleType]));
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(gzLateLocalizedString[STR_LATE_18], VehicleSoldierName(v.ubVehicleType)));
 		}
 
 		fShowAssignmentMenu = FALSE;
@@ -3127,7 +3127,7 @@ static void DisplayRepairMenu(SOLDIERTYPE const& s)
 		CFOR_EACH_VEHICLE(v)
 		{
 			if (!IsVehicleInRepairReach(s, v)) continue;
-			AddMonoString(box, pVehicleStrings[v.ubVehicleType]);
+			AddMonoString(box, VehicleLongName(v.ubVehicleType));
 		}
 	}
 
@@ -5321,7 +5321,7 @@ static bool DisplayVehicleMenu(SOLDIERTYPE const& s)
 	CFOR_EACH_VEHICLE(v)
 	{
 		if (!IsThisVehicleAccessibleToSoldier(s, v)) continue;
-		AddMonoString(box, pVehicleStrings[v.ubVehicleType]);
+		AddMonoString(box, VehicleLongName(v.ubVehicleType));
 		vehicle_present = true;
 	}
 
@@ -5496,7 +5496,7 @@ ST::string GetRemoveMercString(SOLDIERTYPE const& s)
 	// a destroyed vehicle: "Remove Hummer"
 	if (s.uiStatusFlags & SOLDIER_VEHICLE)
 	{
-		return st_format_printf(gzLateLocalizedString[STR_LATE_60], pShortVehicleStrings[GetVehicle(s.bVehicleID).ubVehicleType]);
+		return st_format_printf(gzLateLocalizedString[STR_LATE_60], VehicleShortName(GetVehicle(s.bVehicleID).ubVehicleType));
 	}
 	return pRemoveMercStrings[REMOVE_MERC];
 }

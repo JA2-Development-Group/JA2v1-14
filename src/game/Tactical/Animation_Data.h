@@ -72,6 +72,7 @@ enum SoldierBodyType
 	HELICOPTERBODY, // Skyrider's helicopter in tactical (anims/vehicles/heli.sti)
 	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); maps store body numbers: append new ones
 	CHOPPER_M,      // the chopper motorbike with its male rider (anims/vehicles/chopper_m_rot.png, 32 directions)
+	TANK_PLAYER2,   // the player's second tank (docs/four-tanks-plan.md), its look from vehicles.json
 
 	TOTALBODYTYPES
 };
@@ -79,7 +80,7 @@ enum SoldierBodyType
 // The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
 inline bool IsPlayerTankBody(UINT8 const body)
 {
-	return body == TANK_PLAYER;
+	return body == TANK_PLAYER || body == TANK_PLAYER2;
 }
 
 
@@ -555,6 +556,15 @@ enum AnimationSurfaceTypes
 	// the throw from the prone position (docs/additional-animations-plan.md,
 	// stage 5): a full colour PNG with a colour mask, made in Blender
 	RGMPRONETHROW,
+	// the player's second tank (docs/four-tanks-plan.md): as TANKPL_*, its
+	// hull and turret files from vehicles.json, or the classic ones
+	TANKPL2_READY,
+	TANKPL2_SHOOT,
+	TANKPL2_DIE,
+	TANKPL2_TURRET,
+	TANKPL2_READY_NW,
+	TANKPL2_SHOOT_NW,
+	TANKPL2_DIE_NW,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -661,8 +671,8 @@ bool IsTwoAxisTank(SOLDIERTYPE const&);
 UINT8 TankHullAxisOf(UINT8 direction);
 // the surface for the tank's hull axis
 UINT16 TankHullAxisSurface(SOLDIERTYPE const&, UINT16 surface);
-// the structure (footprint) of a hull axis
-STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 axis);
+// the structure (footprint) of a hull axis of the classic tank with this body
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 body, UINT8 axis);
 // The direction the turret is drawn in: its own (HasVehicleTurret()), else
 // the hull's.
 UINT8 VehicleTurretDirection(SOLDIERTYPE const&);

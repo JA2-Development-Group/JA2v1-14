@@ -123,8 +123,9 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_TRUE(cm->loadGameData());
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		EXPECT_EQ(cm->getVehicle(v)->isTank(), v == TANK_CAR);
-		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), v == TANK_CAR);
+		bool const tank = v == TANK_CAR || v == TANK2_CAR;
+		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
+		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
 	}
 	// stage 2: the T-55 in layers with its own files
 	TankLook const& l = *cm->getVehicle(TANK_CAR)->tank_look;
@@ -134,6 +135,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
 	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
 	EXPECT_EQ(l.day_brightness, 0);
+	// stage 3: the classic tank, its own body
+	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
+	EXPECT_EQ(c.body, TANK_PLAYER2);
+	EXPECT_FALSE(c.layers);
+	EXPECT_TRUE(c.hull.empty());
 	delete cm;
 }
 

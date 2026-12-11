@@ -619,6 +619,7 @@ const char* Internals::getBodyTypeName(enum SoldierBodyType type)
 		case HELICOPTERBODY:					return "HELICOPTERBODY";
 		case TANK_PLAYER:						return "TANK_PLAYER";
 		case CHOPPER_M:							return "CHOPPER_M";
+		case TANK_PLAYER2:						return "TANK_PLAYER2";
 		default:								return "???";
 	}
 }
@@ -657,6 +658,7 @@ SoldierBodyType Internals::getBodyTypeEnumFromString(const ST::string& s)
 	else if (s == "HELICOPTERBODY") return SoldierBodyType::HELICOPTERBODY;
 	else if (s == "TANK_PLAYER") return SoldierBodyType::TANK_PLAYER;
 	else if (s == "CHOPPER_M") return SoldierBodyType::CHOPPER_M;
+	else if (s == "TANK_PLAYER2") return SoldierBodyType::TANK_PLAYER2;
 	else throw DataError(ST::format("unknown body type value: {}", s));
 }
 

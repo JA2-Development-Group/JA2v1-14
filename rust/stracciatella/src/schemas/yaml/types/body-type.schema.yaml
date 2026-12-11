@@ -32,3 +32,4 @@ enum:
     - HELICOPTERBODY
     - TANK_PLAYER
     - CHOPPER_M
+    - TANK_PLAYER2

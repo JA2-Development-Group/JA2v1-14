@@ -1597,8 +1597,8 @@
   },
   {
     "profileID": 232,
-    "fullName": "Tank",
-    "nickname": "Tank",
+    "fullName": "T-55",
+    "nickname": "T-55",
     "biography": "",
     "additionalInfo": ""
   },
@@ -1606,6 +1606,13 @@
     "profileID": 233,
     "fullName": "Chopper",
     "nickname": "Chopper",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 234,
+    "fullName": "Tank",
+    "nickname": "Tank",
     "biography": "",
     "additionalInfo": ""
   }

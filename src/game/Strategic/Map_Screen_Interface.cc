@@ -55,6 +55,7 @@
 #include "Tactical_Placement_GUI.h"
 #include "Tactical_Save.h"
 #include "Text.h"
+#include "Vehicles.h"
 #include "Timer_Control.h"
 #include "Video.h"
 #include "VObject.h"
@@ -2474,7 +2475,7 @@ static void AddStringsToMoveBox(PopUpBox* const box)
 	for( iCount = 0; iCount < giNumberOfVehiclesInSectorMoving; iCount++ )
 	{
 		// add this vehicle
-		sString = ST::format(fVehicleIsMoving[iCount] ? "*{}*" : "{}", pVehicleStrings[pVehicleList[iVehicleMovingList[iCount]].ubVehicleType]);
+		sString = ST::format(fVehicleIsMoving[iCount] ? "*{}*" : "{}", VehicleLongName(pVehicleList[iVehicleMovingList[iCount]].ubVehicleType));
 		AddMonoString(box, sString);
 
 		// now add all the grunts in it

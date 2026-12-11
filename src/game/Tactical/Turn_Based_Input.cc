@@ -2808,6 +2808,7 @@ static void ChangeSoldiersBodyType(SoldierBodyType const ubBodyType, BOOLEAN con
 			case TANK_NW:
 			case TANK_NE:
 			case TANK_PLAYER:
+			case TANK_PLAYER2:
 				sel->uiStatusFlags |= SOLDIER_VEHICLE;
 				//sel->inv[HANDPOS].usItem = TANK_CANNON;
 				sel->inv[HANDPOS].usItem = MINIMI;

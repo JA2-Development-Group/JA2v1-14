@@ -956,7 +956,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// no diagonal steps (they would drive sideways); the footprint of the
 				// step's hull axis
 				if (ubCnt & 1) goto NEXTDIR;
-				pDirStructureRef = TankHullAxisStructure(TankHullAxisOf(ubCnt));
+				pDirStructureRef = TankHullAxisStructure(s->ubBodyType, TankHullAxisOf(ubCnt));
 				if (!pDirStructureRef) goto NEXTDIR;
 			}
 

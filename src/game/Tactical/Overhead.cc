@@ -3167,7 +3167,7 @@ INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN f
 		// (docs/tank-two-axis-driving-plan.md)
 		if (IsTwoAxisTank(*pCurrSoldier))
 		{
-			STRUCTURE_FILE_REF const* const other = TankHullAxisStructure(pCurrSoldier->ubHullAxis == TANK_HULL_EW ? TANK_HULL_NS : TANK_HULL_EW);
+			STRUCTURE_FILE_REF const* const other = TankHullAxisStructure(pCurrSoldier->ubBodyType, pCurrSoldier->ubHullAxis == TANK_HULL_EW ? TANK_HULL_NS : TANK_HULL_EW);
 			if (other && InternalOkayToAddStructureToWorld(sGridNo, bLevel, &other->pDBStructureRef[0], GetStructureID(pCurrSoldier), !fPeopleToo))
 			{
 				return TRUE;
@@ -3218,7 +3218,7 @@ static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, INT16
 		// (docs/tank-two-axis-driving-plan.md)
 		if (IsTwoAxisTank(*pCurrSoldier) && TankHullAxisOf(bDirection) != TANK_HULL_NONE)
 		{
-			pStructureFileRef = TankHullAxisStructure(TankHullAxisOf(bDirection));
+			pStructureFileRef = TankHullAxisStructure(pCurrSoldier->ubBodyType, TankHullAxisOf(bDirection));
 		}
 		if (pStructureFileRef)
 		{

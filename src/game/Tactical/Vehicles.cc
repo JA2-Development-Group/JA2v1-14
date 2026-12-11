@@ -85,7 +85,7 @@ void InitVehicles(void)
 void SetVehicleValuesIntoSoldierType(SOLDIERTYPE* const vs)
 {
 	const VEHICLETYPE* const v = &pVehicleList[vs->bVehicleID];
-	vs->name = zVehicleName[v->ubVehicleType];
+	vs->name = VehicleSoldierName(v->ubVehicleType);
 	vs->ubProfile           = GCM->getVehicle(v->ubVehicleType)->profile;
 	vs->sBreathRed          = 10000; // Init fuel
 	vs->bBreath             = 100;
@@ -1199,6 +1199,45 @@ TankLook const* PlayerTankLook(UINT8 const body)
 }
 
 
+UINT8 PlayerTankVehicleType(UINT8 const body)
+{
+	for (UINT8 type = 0; type != NUMBER_OF_TYPES_OF_VEHICLES; ++type)
+	{
+		VehicleModel const* const m = GCM->getVehicle(type);
+		if (m->tank_look && m->tank_look->body == body) return type;
+	}
+	return TANK_CAR;
+}
+
+
+// a tank, or a vehicle past the translated names (their arrays hold 6)
+static bool VehicleNamedByProfile(UINT8 const vehicle_type)
+{
+	return vehicle_type >= pVehicleStrings.size() || IsTankVehicleType(vehicle_type);
+}
+
+
+ST::string const& VehicleLongName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zName;
+	return pVehicleStrings[vehicle_type];
+}
+
+
+ST::string const& VehicleShortName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zNickname;
+	return pShortVehicleStrings[vehicle_type];
+}
+
+
+ST::string const& VehicleSoldierName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zNickname;
+	return zVehicleName[vehicle_type];
+}
+
+
 bool PlayerTankInLayers(UINT8 const body)
 {
 	TankLook const* const l = PlayerTankLook(body);
@@ -1742,7 +1781,7 @@ static bool RefuelVehicleFromGasCans(SOLDIERTYPE& vs)
 
 	vs.bBreath = (vs.sBreathRed + 99) / 100;
 	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pVehicleFuelStrings[0], pVehicleStrings[v.ubVehicleType]));
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pVehicleFuelStrings[0], VehicleLongName(v.ubVehicleType)));
 	fInterfacePanelDirty     = DIRTYLEVEL2;
 	fTeamPanelDirty          = TRUE;
 	fCharacterInfoPanelDirty = TRUE;

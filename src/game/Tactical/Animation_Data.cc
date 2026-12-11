@@ -517,9 +517,46 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	// tools/blender/render_vehicle_32.py; the PNG replaces the missing STI)
 	M(CHOPPER_M_BASIC,      ANIMSDIR "/vehicles/chopper_m_rot.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(RGMPRONETHROW,        ANIMSDIR "/s_merc/s_pr_thr.sti",    P_STRUCT,  0,                        8, -1),
+	// the player's second tank (docs/four-tanks-plan.md): its hull and turret
+	// names replaced from vehicles.json at the start, as TANKPL_*
+	M(TANKPL2_READY,        ANIMSDIR "/vehicles/tnk2_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL2_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL2_TURRET,       ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL2_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
+
+
+// each player's tank's surfaces (docs/four-tanks-plan.md)
+struct PlayerTankSurfaces
+{
+	UINT8  body;
+	UINT16 ready, shoot, die, turret, ready_nw, shoot_nw, die_nw;
+};
+static PlayerTankSurfaces const gPlayerTankSurfaces[] =
+{
+	{ TANK_PLAYER,  TANKPL_READY,  TANKPL_SHOOT,  TANKPL_DIE,  TANKPL_TURRET,  TANKPL_READY_NW,  TANKPL_SHOOT_NW,  TANKPL_DIE_NW  },
+	{ TANK_PLAYER2, TANKPL2_READY, TANKPL2_SHOOT, TANKPL2_DIE, TANKPL2_TURRET, TANKPL2_READY_NW, TANKPL2_SHOOT_NW, TANKPL2_DIE_NW },
+};
+
+
+// the player's tank whose surface this is (NULL: none)
+static PlayerTankSurfaces const* PlayerTankSurfacesOf(UINT16 const surface)
+{
+	for (PlayerTankSurfaces const& t : gPlayerTankSurfaces)
+	{
+		if (surface == t.ready || surface == t.shoot || surface == t.die || surface == t.turret ||
+			surface == t.ready_nw || surface == t.shoot_nw || surface == t.die_nw)
+		{
+			return &t;
+		}
+	}
+	return NULL;
+}
 
 
 struct AnimationStructureType
@@ -576,7 +613,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // JEEP
 	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER (turns with the hull)
-	AAAAAB("CHOP_ROT",  "M_CROUCH")                                                 // CHOPPER_M (turns with the bike, 3 tiles along)
+	AAAAAB("CHOP_ROT",  "M_CROUCH"),                                                // CHOPPER_M (turns with the bike, 3 tiles along)
+	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
 };
 
 #undef ABCCCD
@@ -608,20 +646,22 @@ void InitAnimationSystem()
 		gamepolicy(weapon_class_animations), gamepolicy(weapon_class_animations_classes)), WeaponClassFileUsable);
 	LoadAnimationProfiles();
 
-	// vehicles.json tank "graphics" (docs/four-tanks-plan.md, stage 2):
-	// "classic": the player's tank takes the classic one-piece pictures and the
-	// fixed footprint of TANK_NE (docs/tank-classic-graphics-switch-plan.md);
-	// "layers": its own hull and turret pictures and footprint
-	TankLook const* const tank_look = PlayerTankLook(TANK_PLAYER);
-	bool const classic_tank = !tank_look || !tank_look->layers;
-	if (classic_tank)
+	// vehicles.json tank "graphics" of each player's tank (docs/four-tanks-plan.md):
+	// "classic": the classic one-piece pictures and the fixed footprint of
+	// TANK_NE (docs/tank-classic-graphics-switch-plan.md); "layers": its own hull
+	// and turret pictures and footprint
+	for (PlayerTankSurfaces const& t : gPlayerTankSurfaces)
 	{
-		std::strcpy(gAnimSurfaceDatabase[TANKPL_READY].Filename, gAnimSurfaceDatabase[TANKNE_READY].Filename);
-	}
-	else
-	{
-		std::strcpy(gAnimSurfaceDatabase[TANKPL_READY].Filename,  tank_look->hull.c_str());
-		std::strcpy(gAnimSurfaceDatabase[TANKPL_TURRET].Filename, tank_look->turret.c_str());
+		TankLook const* const look = PlayerTankLook(t.body);
+		if (!look || !look->layers)
+		{
+			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename, gAnimSurfaceDatabase[TANKNE_READY].Filename);
+		}
+		else
+		{
+			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename,  look->hull.c_str());
+			std::strcpy(gAnimSurfaceDatabase[t.turret].Filename, look->turret.c_str());
+		}
 	}
 
 	// OK, Load all animation structures.....
@@ -629,13 +669,14 @@ void InitAnimationSystem()
 	{
 		for ( cnt2 = 0; cnt2 < NUM_STRUCT_IDS; cnt2++ )
 		{
-			INT32 const body = classic_tank && cnt1 == TANK_PLAYER ? TANK_NE : cnt1;
+			bool const player_tank = IsPlayerTankBody(UINT8(cnt1));
+			bool const layers      = player_tank && PlayerTankInLayers(UINT8(cnt1));
+			INT32 const body = player_tank && !layers ? TANK_NE : cnt1;
 			ST::string Filename{gAnimStructureDatabase[body][cnt2].Filename};
 			// the layered tank's own footprint in place of the table's
-			if (!classic_tank && cnt1 == TANK_PLAYER &&
-				Filename == gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].Filename)
+			if (layers && Filename == gAnimStructureDatabase[cnt1][S_STRUCT].Filename)
 			{
-				Filename = tank_look->structure;
+				Filename = PlayerTankLook(UINT8(cnt1))->structure;
 			}
 			// the classic tank's north-south hull: its footprint centred on the base
 			// tile (docs/tank-two-axis-driving-plan.md), when the file exists
@@ -800,8 +841,9 @@ struct TurretLayer
 };
 static TurretLayer const gTurretLayers[] =
 {
-	{ TANKPL_READY, TANKPL_TURRET, TANK_PLAYER },
-	{ HUMVEE_BASIC, HUMVEE_TURRET, HUMVEE      },
+	{ TANKPL_READY,  TANKPL_TURRET,  TANK_PLAYER  },
+	{ TANKPL2_READY, TANKPL2_TURRET, TANK_PLAYER2 },
+	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -833,12 +875,11 @@ UINT16 TankTurretSurface(UINT16 const hull_surface)
 // docs/four-tanks-plan.md)
 static bool TurretLayerOn(UINT16 const hull_surface)
 {
-	switch (hull_surface)
+	if (PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(hull_surface))
 	{
-		case TANKPL_READY: return PlayerTankInLayers(TANK_PLAYER);
-		case HUMVEE_BASIC: return gamepolicy(hummer_turret);
-		default:           return true;
+		return PlayerTankInLayers(t->body);
 	}
+	return hull_surface == HUMVEE_BASIC ? gamepolicy(hummer_turret) : true;
 }
 
 
@@ -877,21 +918,20 @@ UINT8 TankHullAxisOf(UINT8 const direction)
 UINT16 TankHullAxisSurface(SOLDIERTYPE const& s, UINT16 const surface)
 {
 	if (!IsTwoAxisTank(s) || s.ubHullAxis != TANK_HULL_EW) return surface;
-	switch (surface)
-	{
-		case TANKPL_READY: return TANKPL_READY_NW;
-		case TANKPL_SHOOT: return TANKPL_SHOOT_NW;
-		case TANKPL_DIE:   return TANKPL_DIE_NW;
-		default:           return surface;
-	}
+	PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(surface);
+	if (!t) return surface;
+	if (surface == t->ready) return t->ready_nw;
+	if (surface == t->shoot) return t->shoot_nw;
+	if (surface == t->die)   return t->die_nw;
+	return surface;
 }
 
 
-STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 const axis)
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 const body, UINT8 const axis)
 {
 	return axis == TANK_HULL_EW ?
 		gAnimStructureDatabase[TANK_NW][S_STRUCT].pStructureFileRef :
-		gAnimStructureDatabase[TANK_PLAYER][S_STRUCT].pStructureFileRef;
+		gAnimStructureDatabase[body][S_STRUCT].pStructureFileRef;
 }
 
 
@@ -1043,16 +1083,15 @@ static void LoadClassicTankFlashes(UINT16 const surface)
 {
 	if (gClassicFlashTried[surface]) return;
 	gClassicFlashTried[surface] = true;
+	PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(surface);
+	if (!t) return;
 	UINT8 axis;
-	switch (surface)
-	{
-		case TANKPL_READY:    axis = TANK_HULL_NS; break;
-		case TANKPL_READY_NW: axis = TANK_HULL_EW; break;
-		default: return;
-	}
-	if (PlayerTankInLayers(TANK_PLAYER)) return; // that hull has a turret layer
+	if (surface == t->ready)         axis = TANK_HULL_NS;
+	else if (surface == t->ready_nw) axis = TANK_HULL_EW;
+	else return;
+	if (PlayerTankInLayers(t->body)) return; // that hull has a turret layer
 	char const* const file = gAnimSurfaceDatabase[surface].Filename;
-	STRUCTURE_FILE_REF const* const sfr = TankHullAxisStructure(axis);
+	STRUCTURE_FILE_REF const* const sfr = TankHullAxisStructure(t->body, axis);
 	for (int mg = 0; mg != 2; ++mg)
 	{
 		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(file, mg != 0), sfr);
@@ -1528,12 +1567,12 @@ static STRUCTURE_FILE_REF* InternalGetAnimationStructureRef(const SOLDIERTYPE* c
 
 	// the classic tank's east-west hull has TANK_NW's footprint
 	// (docs/tank-two-axis-driving-plan.md)
-	switch (usSurfaceIndex)
+	if (PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(usSurfaceIndex))
 	{
-		case TANKPL_READY_NW:
-		case TANKPL_SHOOT_NW:
-		case TANKPL_DIE_NW:
+		if (usSurfaceIndex == t->ready_nw || usSurfaceIndex == t->shoot_nw || usSurfaceIndex == t->die_nw)
+		{
 			return gAnimStructureDatabase[TANK_NW][bStructDataType].pStructureFileRef;
+		}
 	}
 
 	return gAnimStructureDatabase[s->ubBodyType][bStructDataType].pStructureFileRef;
@@ -1622,6 +1661,13 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL_READY_NW:
 		case TANKPL_SHOOT_NW:
 		case TANKPL_DIE_NW:
+		case TANKPL2_READY:
+		case TANKPL2_SHOOT:
+		case TANKPL2_DIE:
+		case TANKPL2_TURRET:
+		case TANKPL2_READY_NW:
+		case TANKPL2_SHOOT_NW:
+		case TANKPL2_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:

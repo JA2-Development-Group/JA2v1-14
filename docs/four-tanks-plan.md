@@ -1,6 +1,6 @@
 # Four player's tanks, each with its own profile (plan)
 
-Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-2 done.
+Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-3 done.
 Branch: Additional_Animations (D9 A).
 
 ## 1. Goal
@@ -175,6 +175,25 @@ profiles mean a new game.
    row + its footprint; body -> vehicle table; both tanks in A9. Game
    test: the classic tank and the T-55 side by side, each its own profile,
    panel, crew, fuel, inventory.
+   DONE (2026-12-11): profile 234 PROF_TANK2 "Tank" (mercs-profile-info.json,
+   names; 232 renamed "T-55"), body TANK_PLAYER2 (appended: enums.cc,
+   enums.lua, body schema, walk speed, AP table, surfaces per body,
+   corpse, editor, Soldier_Ani, Turn_Based_Input, Soldier_Create), surfaces
+   TANKPL2_READY .. TANKPL2_DIE_NW (appended after RGMPRONETHROW), vehicle
+   type TANK2_CAR (8th vehicles.json entry: body TANK_PLAYER2, graphics
+   classic). Animation_Data: gPlayerTankSurfaces + PlayerTankSurfacesOf()
+   (each body's ready/shoot/die/turret/_NW surfaces) in InitAnimationSystem
+   (each tank's look applied), TurretLayerOn, TankHullAxisSurface,
+   LoadClassicTankFlashes, the _NW footprints; TankHullAxisStructure(body,
+   axis); gTurretLayers row for TANKPL2. Soldier_Create: a player's tank's
+   vehicle type from its body (PlayerTankVehicleType). Panel: the tactical
+   tank panel rebuilt for the shown tank, the map panel for the selected
+   one; a tank's name in the panel is its profile's nickname.
+   Vehicle names (D8): VehicleLongName / VehicleShortName /
+   VehicleSoldierName in place of pVehicleStrings / pShortVehicleStrings /
+   zVehicleName[type]: a tank, and any vehicle past the 6 translated names,
+   by its profile (this also fixes the chopper, CHOPPER_CAR = 6, which read
+   past those arrays). TANK_IN_A9_FOR_TESTING puts both tanks in A9.
 4. **Tanks 3 and 4**: the same with the T-55's files copied under new names
    (tnk4_*, tnk5_*) as placeholders until their art exists.
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
