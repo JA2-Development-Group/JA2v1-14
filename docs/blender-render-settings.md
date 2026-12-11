@@ -273,3 +273,35 @@ python tools/blender/pack_frames.py OUT_DIR GAME_DIR --hull chopper_m_rot --turr
 - `--front` is the axis the model's front points along (the chopper: -X).
 - `pack_frames.py --turret ''` packs the hull frames alone; without
   `--palette` they stay in full colour (the game can't shade them by night).
+
+## 11. The shadow of a layered tank
+
+The game draws the shadow of a vehicle made in Blender from pictures
+rendered for it (docs/vehicle-code-shadow-plan.md, S1 D): the colour frames
+carry no shadow (section 5).
+
+```
+blender -b HULL.blend -P tools/blender/render_tank_32.py -- --turret TURRET.blend --out SHADOW_DIR --model realistic --shadow
+python tools/blender/pack_shadows.py SHADOW_DIR OUT_DIR --scale 3/2 --preview preview.png --game-dir <Data>/Anims/VEHICLES --classic <Data>/UNSLF/Anims/VEHICLES/TNK2_ROT.STI
+```
+
+- `--shadow`: Cycles, a shadow-catcher ground, the hull (then the turret)
+  invisible to the camera but casting its shadow, no world light, a hard sun
+  (angle 0). Writes `hull_shd_KK.png` and `turret_shd_KK.png`, the same
+  size and anchor as the colour frames; the alpha is the shadow. About 15
+  minutes for the realistic T-55's 64 frames.
+- The sun: `--shadow-vector SX,SY`, the screen pixels a shadow moves per
+  metre of height at the game's size. Default `-9,1` (chosen by the user
+  2026-12-11, variant A): measured on the mercs' shadows (`S_R_STD.STI`, a
+  1.6 m merc's head's shadow about 15 px left, 2 px down); the classic
+  tank's barrel shadows agree. `-18,2` (twice as long) was tried.
+- The turret's shadow is rendered with the turret over the origin, as its
+  colour frames, and is drawn at the turret's offset
+  (`<turret>.offsets.json`): over flat ground in parallel light a shadow
+  moves with the ground point under the turret, so it needs no offsets of
+  its own.
+- `pack_shadows.py` writes `<hull>_shd.png` and `<turret>_shd.png` (+
+  `.png.json`): cut at half alpha, palette index 254 (the game's shadow
+  index) where the shadow is; the same `--scale` as the colour pictures.
+  `--preview` draws the installed colour pictures over the shadows (turret
+  straight and turned), `--classic` the classic tank beside them.

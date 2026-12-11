@@ -1,138 +1,188 @@
 # Vehicle shadow drawn by the game code (plan)
 
-Status: PLAN, 2026-12-08, decisions S1-S7 all A (user, 2026-12-08). Branch: Additional_Animations.
+Status: PLAN, not implemented. First version 2026-12-08 (S1-S7 all A);
+updated 2026-12-11 to the current state (the Blender T-55, four tanks) and
+decided again by the user 2026-12-11: S1 D, S3 B, S5 B, S8 A, S9 A; S2, S4,
+S6, S7 stay A.
+Branch: Additional_Animations.
 
 ## Goal
 
-The shadow of a vehicle is computed and drawn by the game from the vehicle's
-own frames, not painted into the graphics. First for the tank with hull and
-turret layers (docs/tank-hull-and-turret-layers-plan.md), later for the
-Hummer turret (docs/hummer-turret-plan.md) and other vehicles.
+The shadow of a vehicle is drawn by the game, not painted into its
+pictures. First for the layered tanks (hull + turret,
+docs/tank-hull-and-turret-layers-plan.md), later for the Hummer turret
+(docs/hummer-turret-plan.md), the chopper and other vehicles.
 
-Why:
+Why (2026-12-11):
 
-- the hull and turret layers give 32 x 32 hull/turret combinations; the
-  shadow of the barrel must turn with the turret, and painting it is not
-  possible in the hull frames;
-- today the hull frames (cut from `TNK2_ROT`) still hold the shadow of the
-  barrel in the hull's direction, wrong whenever the turret is turned;
-- new vehicle graphics (3D renders) need no shadow work.
+- **the vehicles made in Blender have no shadow at all**: the T-55 (tank 1,
+  tnk3_*), tanks 3 and 4 (tnk4_*, tnk5_*, copies of the T-55), the chopper
+  (chopper_m_rot) and the Hummer's turret (hummer2_tur). Their palette PNGs
+  hold no shadow colour (index 254: 0 pixels, checked in the game data
+  2026-12-11): docs/blender-render-settings.md section 5 says "render no
+  ground shadow, the game computes it", and tools/blender/pack_frames.py
+  leaves index 254 out. As this plan is not done yet, they stand without a
+  shadow;
+- the hull and turret turn on their own (32 x 32 combinations): the
+  barrel's shadow must turn with the turret, which no painted hull frame
+  can show.
 
-## Facts (analysis 2026-12-08)
+(The first version's reason, the hull frames cut from TNK2_ROT holding the
+barrel's shadow in the hull's direction, is gone: that hull was replaced by
+the Blender renders on 2026-12-10/11.)
 
-- A character's or vehicle's shadow is part of its frames:
-  - STI: pixels with palette index 254, drawn by the
-    `...TransShadow...` blitters as a darkening of the background (the shade
-    table), not as a colour; in an exported PNG they look cyan, the palette
-    colour of 254;
-  - full colour PNG: black pixels with alpha below 255
-    (docs/png-images.md), blended with the background.
-- The game has no code-generated shadow.
-- Structures have separate shadow images on the shadow layers
-  (`TILES_STATIC_SHADOWS`, `TILES_DYNAMIC_SHADOWS` in `RenderWorld.cc`),
-  drawn by the `Blt8BPPDataTo16BPPBufferShadowZ...` blitters: these darken
-  every non-transparent pixel of a frame.
-- The tank's turret (and its flash) is drawn by `RenderTankTurret()` right
-  after the hull, at the hull's anchor plus the turret's offset, with the
-  hull's z-strips; its own shadow pixels (if any) are drawn with it.
-- `TANK_ROT` and `TNK2_ROT`: 32 frames, one per direction; the shadow lies
-  on the ground below and to the side of the body, the barrel's shadow is a
-  long thin line (exported 2026-12-08 to `tools/weapon_redraw/out/sti_png`).
+## Facts
+
+- Original shadows are part of the frames:
+  - STI: pixels with palette index 254, drawn by the `...TransShadow...`
+    blitters as a darkening of the background (the shade table), not as a
+    colour;
+  - full colour PNG: black pixels with alpha below 255 (docs/png-images.md).
+- The game has no code-generated shadow. Structures have separate shadow
+  images on the shadow layers (`TILES_STATIC_SHADOWS`,
+  `TILES_DYNAMIC_SHADOWS`), drawn by the `Blt8BPPDataTo16BPPBufferShadowZ...`
+  blitters, which darken every non-transparent pixel of a frame.
+- Which vehicle has which shadow now:
+
+  | Vehicle | Pictures | Shadow now |
+  |---|---|---|
+  | Tank 1 T-55, tanks 3, 4 (vehicles.json `"graphics": "layers"`) | Blender, palette PNG | none |
+  | Tank 2 (`"graphics": "classic"`) | original TNK2_ROT / TANK_ROT | painted (index 254), barrel in the picture's direction |
+  | Hummer | original HMMV hull + Blender turret | hull painted, turret none |
+  | Chopper | Blender, palette PNG | none |
+  | Enemy tanks, other cars | original | painted |
+
+- The layered tank today (docs/four-tanks-plan.md,
+  docs/blender-tank-art.md in memory): each tank's hull, turret and
+  footprint named in its vehicles.json `"tank"` block; 1.5x the old size,
+  frames up to 600 px wide, 32 z-strips; the turret drawn by
+  `RenderTankTurret()` at the hull's anchor plus the turret's offset
+  (`<turret>.offsets.json`, per hull frame), with the hull's z-strips;
+  recoil moves hull, turret and flash by a render offset
+  (docs/tank-recoil-plan.md); its brightness by day and night is a shade
+  table change (game.json `tank_brightness`, `tank_night_darkening`,
+  docs/tank-night-darkening.md).
+- The renders come from a 3D model with a fixed camera
+  (tools/blender/render_tank_32.py, docs/blender-render-settings.md): the
+  ground plane, the light and every part's height are known there.
 
 ## Design
 
-### The shadow picture
+### The shadow pictures (S1: rendered in Blender)
 
-At load, for every frame of a vehicle file that has a code shadow, the game
-makes a **shadow mask** (1 bit per pixel, with its own offset):
+The shadow is rendered from the model, not guessed from the picture:
 
-1. the silhouette: every visible pixel of the frame that is not a shadow
-   pixel (STI: index not 0 and not 254; RGBA: alpha 255);
-2. projected on the ground with one fixed light (S1): a pixel at height `h`
-   above the frame's ground line moves by `(h * lightX, h * lightY)`; the
-   ground line and the height come from the frame's bottom edge per column
-   (variant A) or from the structure data (variant B);
-3. the shadow mask of the frame is the union of the projected pixels, with
-   gaps of 1 pixel closed.
-
-The turret's masks are made the same way from the turret file, using the
-turret's height above the ground (its offset on the hull plus a height
-value from the data), so that the barrel's shadow lands on the ground where
-the barrel points.
+- `render_tank_32.py` (and `render_vehicle_32.py`) get a shadow pass: the
+  sun from the game's light direction (S6), a shadow-catcher ground plane,
+  the model itself invisible to the camera; per direction one frame of the
+  **hull's shadow** and, for the turret, one frame of the **turret's and
+  barrel's shadow** with the turret over the ground point under its ring;
+- `pack_shadows.py` packs them as `<hull>_shd.png` and `<turret>_shd.png`
+  (one colour: the shadow, hard edge, S7, palette index 254); the turret's
+  shadow is drawn at the turret's own offset (`<turret>.offsets.json`): over
+  flat ground in parallel light it moves with the ground point under the
+  turret, so it needs no offsets of its own;
+- a preview sheet (hull + turret + shadows for chosen directions) to judge
+  the look before the game.
 
 ### Drawing
 
-- In the same place where the hull is drawn (`RenderWorld.cc`), before the
-  hull: the hull's mask and the turret's mask for the current hull and
-  turret frames are joined into one mask (no double darkening where they
-  overlap) and drawn once with a shadow blitter: Z test against the vehicle's
-  z (walls in front hide it), no Z write, the same darkness as the original
-  shadow pixels (S4).
-- The joined masks are cached per (hull frame, turret frame), at most 1024
-  per vehicle file, built on first use.
+- In `RenderWorld.cc`, before the hull: the hull's shadow frame and the
+  turret's shadow frame (at the hull's anchor plus the shadow offset of the
+  hull frame) are joined into one mask, so that where they overlap the
+  ground is darkened once, and drawn with a shadow blitter: Z test against
+  the vehicle's z (walls in front hide it), no Z write, the darkness of the
+  original shadow (S4).
+- The joined masks are cached per (hull frame, turret frame), at most
+  32 x 32 per tank, built on first use (4 tanks: up to 4096 small masks;
+  only the frames shown are built).
 - The dirty pass registers the shadow's rectangle as for the turret.
-- With the code shadow on, the shadow pixels inside the frames are not drawn
-  (S3): at load they are turned to transparent, both in STI (index 254) and
-  in RGBA (alpha below 255).
+- Recoil (S8): the shadow moves with the hull and turret.
+- Brightness (S9): the shadow is a darkening of the ground, it does not take
+  the tank's `tank_brightness` or night darkening.
 
-### Data
+### Data and switch (S5)
 
-- A switch in game.json (S5):
-  `"vehicle_code_shadow": { "enabled": true, "darkness": ... }`.
-- Per animation file a `<name>.shadow.json` next to it (like `.muzzle.json`,
-  `.offsets.json`): light direction, ground line source, height of the
-  turret, and an on/off value; a file without it keeps its own shadow pixels.
-- The tool `tools/weapon_redraw` gets a preview mode: it renders the frames
-  with the computed shadow into a sheet PNG, so the values can be chosen
-  before the game is started.
+- Found by name next to the pictures, as `_fla`, `_mgf`, `_rcl` and
+  `.offsets.json` are: a vehicle with `<hull>_shd` (and for a turret
+  `<turret>_shd`) gets the code shadow; without them it is drawn as now.
+- game.json `"vehicle_code_shadow": true/false` switches all of them off for
+  comparison.
+- The classic tank (tank 2) and the other original pictures keep their
+  painted shadow: they get no `_shd` files.
 
-## Decisions (all A, user 2026-12-08)
+## Decisions
 
-- **S1** how the height of a pixel above the ground is found:
-  - A (recommended): per column, from the frame's lowest visible pixel of the
-    body (the ground line), height = distance up from it; simple, works for
-    any picture;
-  - B: from the structure data (`.jsd` footprint) as the ground shape, the
-    body above it; more exact, but only for files with structure data;
-  - C: a separate height map image per file, painted or rendered; most exact,
-    needs extra graphics.
-- **S2** which vehicles:
-  - A (recommended): files with a `.shadow.json` only, first the tank's hull
-    and turret, then the Hummer turret;
-  - B: every vehicle at once.
-- **S3** the shadow pixels already in the frames, with the code shadow on:
-  - A (recommended): removed by the game at load (the graphics stay as they
-    are);
-  - B: the graphics must be delivered without shadow.
-- **S4** darkness:
-  - A (recommended): the same as the original shadow (the shade table of
-    index 254), the same look as the other characters' shadows;
-  - B: a darkness value in game.json.
-- **S5** the switch:
-  - A (recommended): game.json `vehicle_code_shadow` true / false plus the
-    per-file `.shadow.json`;
-  - B: per vehicle in `vehicles.json`.
-- **S6** the light direction:
-  - A (recommended): one fixed direction, measured from the original shadows
-    of `TNK2_ROT` so the new shadow matches the rest of the game;
-  - B: a value per `.shadow.json` file.
-- **S7** the shadow's edge:
-  - A (recommended): hard edge, like the original shadows;
-  - B: soft edge (RGBA blending), only with full colour files.
+Kept from 2026-12-08 (A):
+
+- **S2** which vehicles: first the layered tanks (1, 3, 4), then the Hummer
+  turret, the chopper, others.
+- **S4** darkness: the same as the original shadow (the shade table of
+  index 254).
+- **S6** light: one fixed direction, measured from the original shadows of
+  `TNK2_ROT`, so the new shadow matches the rest of the game (also the
+  Blender sun of the shadow pass).
+- **S7** edge: hard, like the original shadows.
+
+Reopened and decided again 2026-12-11 (user: as recommended):
+
+- **S1** how the shadow's shape is made:
+  - A (decided 2026-12-08): projected by the game from each frame, the
+    height of a pixel taken from the frame's lowest pixel per column; an
+    approximation, wrong for overhangs (the barrel, the turret's sides);
+  - B: from the structure data (footprint) as the ground shape;
+  - C: a height map rendered in Blender per frame, projected by the game;
+  - **D (decided 2026-12-11)**: rendered in Blender as separate shadow
+    pictures (hull, turret) by the real light and model; the game only
+    joins and draws them. Exact, no projection code; needs a render pass
+    (about the hull and turret renders' time again) and works only for
+    vehicles made in Blender, which are the ones without a shadow.
+- **S3** shadow pixels already in the frames:
+  - A (decided 2026-12-08): the game removes them at load;
+  - **B (decided 2026-12-11)**: nothing to remove: the Blender pictures have
+    none, and the original pictures keep their painted shadow and get no
+    code shadow.
+- **S5** where a vehicle's code shadow is switched on:
+  - A (decided 2026-12-08): game.json switch plus a `<name>.shadow.json`
+    per file;
+  - **B (decided 2026-12-11)**: by the shadow files' names next to the
+    pictures (`<hull>_shd`, `<turret>_shd`, the turret's offsets in
+    `<turret>.offsets.json`) plus the game.json switch; works for every
+    vehicle, the tanks and the Hummer / chopper alike;
+  - C: a `"shadow"` entry in each tank's vehicles.json `"tank"` block (only
+    tanks have one).
+
+New 2026-12-11 (decided A):
+
+- **S8** recoil: **A (decided)** the shadow moves with the hull and turret;
+  B it stays.
+- **S9** the tank's brightness: **A (decided)** the shadow ignores
+  `tank_brightness` and the night darkening (it darkens the ground as every
+  shadow); B it follows them.
 
 ## Stages
 
-1. Measure the light direction and the shadow shape from `TNK2_ROT`
-   (offline, tools/weapon_redraw); tool preview of the computed shadow for
-   the hull and turret frames; the user chooses the look.
-2. Game: `.shadow.json` reading, shadow masks at load, shadow pixels removed
-   from the frames; the hull's shadow drawn (turret still without).
+1. Light direction measured from `TNK2_ROT`'s shadows (offline); the
+   Blender shadow pass in `render_tank_32.py`, packing to `_shd` files;
+   preview sheet for the T-55; the user chooses the
+   look.
+   IN PROGRESS (2026-12-11): render_tank_32.py --shadow and
+   tools/blender/pack_shadows.py written (docs/blender-render-settings.md
+   section 11); light = the mercs' (shadow vector -9,1), variant A chosen by
+   the user over -18,2; the turret's shadow uses the turret's offsets (no
+   "shadow" offsets needed); T-55 shadows rendered in
+   E:/ToBeMerged/Anims/VEHICLES/tank_realistic/render_shadow.
+2. Game: the `_shd` surfaces loaded with a tank's hull and turret; the
+   hull's shadow drawn (Z test, no Z write, dirty rectangle); game.json
+   `vehicle_code_shadow` and schema.
 3. The turret's shadow joined with the hull's (cache per hull and turret
-   frame); dirty rectangles.
-4. game.json switch and schema; docs (png-images.md, this plan); unit tests
-   for the mask projection.
-5. Later: the Hummer turret and other vehicles (S2).
+   frame); recoil; unit tests (offsets, joining).
+4. Tanks 3 and 4 (copies of the T-55's `_shd` files until their own art);
+   docs (png-images.md, blender-render-settings.md, this plan).
+5. Later: the Hummer turret (its turret's shadow over the painted hull
+   shadow: join or not, decided then), the chopper (`render_vehicle_32.py`),
+   others.
 
-Each stage: build + unit tests, then game verification by the user before
+Each stage: build + unit tests, game verification by the user before
 commit. No save compatibility work (project rule): only pictures, nothing is
 saved.

@@ -5,7 +5,7 @@ Run with Blender in the background, the hull's .blend as the file:
 
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
       --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
-      [--only hull|turret] [--frames 0,8,16]
+      [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -14,6 +14,18 @@ hull), all RESOLUTION x RESOLUTION at 4 times the game's size, the world's
 origin (the vehicle's middle on the ground) in the image's middle, and
 OUT_DIR/render.json: the scale, and the turret's offset per hull frame in game
 pixels (the turret ring's place on the hull, for <turret>.offsets.json).
+
+With --shadow (docs/vehicle-code-shadow-plan.md, S1 D) it renders the shadows
+instead: OUT_DIR/hull_shd_00.png ... and turret_shd_00.png ..., each part's
+shadow alone on a shadow-catcher ground (Cycles), the part itself invisible,
+the same size and anchor as the colour frames; the alpha is the shadow. The
+turret's shadow is rendered with the turret over the origin, as its colour
+frames: the game draws it at the turret's offset (a flat ground and a sun's
+parallel light move a shadow as the ground point under the turret moves).
+The sun: --shadow-vector SX,SY, the screen pixels (at the game's size) that
+the shadow of a point moves on the ground per metre of the point's height;
+the default -9,1 was measured on the mercs' shadows (S_R_STD.STI: a 1.6 m
+merc's head's shadow about 15 px left, 2 px down).
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -109,6 +121,10 @@ def args():
     p.add_argument('--only', choices=('hull', 'turret'))
     p.add_argument('--frames', help='only these frames, e.g. 0,8,16')
     p.add_argument('--samples', type=int, default=32, help='EEVEE render samples')
+    p.add_argument('--shadow', action='store_true',
+                   help='render the parts\' shadows (hull_shd_KK.png, turret_shd_KK.png) instead')
+    p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
+                   help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
 
 
@@ -119,6 +135,48 @@ def mesh_objects(scene):
 def bounds_z(obj):
     zs = [(obj.matrix_world @ mathutils.Vector(c)).z for c in obj.bound_box]
     return min(zs), max(zs)
+
+
+def sun_towards(shadow_vector):
+    """The direction to the sun (world, +Y north) from the shadow's screen
+    move per metre of height: sx = 20 (X + Y), sy = 10 (X - Y) as the turret
+    offsets below; a point at height 1 casts its shadow at (X, Y) on the ground,
+    the sun lies the other way, 1 up."""
+    sx, sy = (float(v) for v in shadow_vector.split(','))
+    x = (sx / 20 + sy / 10) / 2
+    y = (sx / 20 - sy / 10) / 2
+    return mathutils.Vector((-x, -y, 1.0)).normalized()
+
+
+def setup_shadow_pass(scene, a, parts):
+    """Cycles, a shadow catcher on the ground, the parts invisible to the
+    camera but casting shadows, a hard sun (S7)."""
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = False
+    plane = bpy.data.objects.new('shadow_ground', bpy.data.meshes.new('shadow_ground'))
+    size = 40.0
+    plane.data.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)],
+                           [], [(0, 1, 2, 3)])
+    scene.collection.objects.link(plane)
+    plane.is_shadow_catcher = True
+    for o in parts:
+        o.visible_camera = False
+        o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+        o.visible_volume_scatter = False
+        o.visible_shadow = True
+    for o in list(scene.objects):
+        if o.type == 'LIGHT':
+            o.hide_render = True
+    # no light from the world: it would catch soft shadows under the parts
+    bg = scene.world.node_tree.nodes.get('Background') if scene.world else None
+    if bg:
+        bg.inputs[1].default_value = 0.0
+    sun = bpy.data.objects.new('shadow_sun', bpy.data.lights.new('shadow_sun', 'SUN'))
+    scene.collection.objects.link(sun)
+    sun.data.energy = 4.0
+    sun.data.angle = 0.0
+    sun.rotation_euler = sun_towards(a.shadow_vector).to_track_quat('Z', 'Y').to_euler()
 
 
 def main():
@@ -219,6 +277,8 @@ def main():
     scene.view_settings.exposure = 0
     scene.view_settings.gamma = 1
 
+    if a.shadow:
+        setup_shadow_pass(scene, a, [hull, turret])
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
     for part in ('hull', 'turret'):
         if a.only and a.only != part:
@@ -228,7 +288,8 @@ def main():
         for k in frames:
             z = math.radians(45 - k * 11.25)
             (pivot if part == 'hull' else turret_pivot).rotation_euler = (0, 0, z)
-            r.filepath = os.path.join(a.out, f'{part}_{k:02d}.png')
+            name = f'{part}_shd_{k:02d}.png' if a.shadow else f'{part}_{k:02d}.png'
+            r.filepath = os.path.join(a.out, name)
             bpy.ops.render.render(write_still=True)
             print('rendered', r.filepath, flush=True)
 
@@ -275,6 +336,8 @@ def main():
         'turret_offsets': offsets,
         'mg_muzzle': mg,
     }
+    if a.shadow:
+        info['shadow_vector'] = [float(v) for v in a.shadow_vector.split(',')]
     with open(os.path.join(a.out, 'render.json'), 'w') as f:
         json.dump(info, f, indent=1)
     print('metres per unit', metres, 'turret height', turret_height)
