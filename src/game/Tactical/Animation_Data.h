@@ -683,9 +683,11 @@ void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT
 // from_hour to to_hour (to_hour itself not; across midnight when from_hour >
 // to_hour; never when they are equal).
 bool IsNightHour(UINT32 hour, UINT8 from_hour, UINT8 to_hour);
-// How bright the player's layered tank is drawn now: game.json
-// tank_night_darkening's brightness in its night hours, else 1.
-double TankNightBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
+// How bright the player's layered tank is drawn now, to its pictures'
+// original colours: game.json tank_brightness night in tank_night_darkening's
+// clock night, else its day (with the mode "light" the ground's light on top);
+// 1 for anything else.
+double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // Whether the player's layered tank takes its tile's light as the ground does
 // (game.json tank_night_darkening mode "light"), not the characters' rule
 // (always lighter than the scene).

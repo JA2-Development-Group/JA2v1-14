@@ -37,10 +37,12 @@ RGBAShade MakeRGBAShade(UINT32 rscale, UINT32 gscale, UINT32 bscale, bool mono);
 // Changes the colour in place.
 void ApplyRGBAShade(RGBAShade const&, UINT8& r, UINT8& g, UINT8& b);
 
-// The shade with every colour brightness times as bright (0-1), e.g. the
-// player's tank at night (docs/tank-night-darkening.md).
+// The shade with every colour brightness times as bright (0-1.5, over 1
+// brighter, a colour at most 255), e.g. the player's tank
+// (docs/tank-night-darkening.md).
 RGBAShade DarkenedRGBAShade(RGBAShade const&, double brightness);
-// The 256 colours of a 16 bpp shade table brightness times as bright (0-1).
+// The 256 colours of a 16 bpp shade table brightness times as bright (0-1.5,
+// a colour at most 255).
 void DarkenShadeTable(UINT16 const* src, double brightness, UINT16* dst);
 
 

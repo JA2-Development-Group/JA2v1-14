@@ -1198,21 +1198,23 @@ zlevel_topmost:
 								hVObject = gAnimSurfaceDatabase[usAnimSurface].hVideoObject;
 								if (!hVObject) goto next_node;
 
-								// the player's layered tank darker at night (docs/tank-night-darkening.md):
-								// hull, turret and recoil frames alike, not its flashes
+								// the player's layered tank at its brightness to its pictures' original
+								// colours, by day and at night (game.json tank_brightness,
+								// docs/tank-night-darkening.md): hull, turret and recoil frames alike,
+								// not its flashes
 								if (!s.fForceShade && pShadeTable)
 								{
-									double const night = TankNightBrightness(s, usAnimSurface);
-									if (night < 1)
+									double const brightness = TankBrightness(s, usAnimSurface);
+									if (brightness != 1)
 									{
-										static UINT16 night_table[256];
-										static RGBAShade night_rgba;
-										DarkenShadeTable(pShadeTable, night, night_table);
-										pShadeTable = night_table;
+										static UINT16 tank_table[256];
+										static RGBAShade tank_rgba;
+										DarkenShadeTable(pShadeTable, brightness, tank_table);
+										pShadeTable = tank_table;
 										if (pRGBAShade)
 										{
-											night_rgba = DarkenedRGBAShade(*pRGBAShade, night);
-											pRGBAShade = &night_rgba;
+											tank_rgba = DarkenedRGBAShade(*pRGBAShade, brightness);
+											pRGBAShade = &tank_rgba;
 										}
 									}
 								}

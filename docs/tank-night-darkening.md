@@ -19,14 +19,14 @@ tank is a character, so at night it kept nearly its day brightness (screenshots
 game.json `tank_night_darkening`:
 
 ```json
-"tank_night_darkening": { "mode": "clock", "from_hour": 21, "to_hour": 7, "brightness": 0.333 }
+"tank_night_darkening": { "mode": "clock", "from_hour": 21, "to_hour": 7 }
 ```
 
 - `mode` `clock`: in the hours from `from_hour` (included) to `to_hour` (not
   included), across midnight when `from_hour` is the later; `off`: the game's
   rule above. Without the entry: the values above.
-- `brightness`: times the pictures' own; the T-55's pictures are 0.75 of the
-  model, so 0.333 gives 0.25 of the model.
+- The brightness there: `tank_brightness` `night` (section 3; first a
+  `brightness` here, times the darkened pictures' own: 0.333).
 - Only the player's tank drawn as layers (`TANK_PLAYER` with a turret layer,
   game.json `tank_layers` true); the classic pictures keep the game's rule.
 - When drawing (`RenderWorld.cc`), after the soldier's shade is chosen and
@@ -70,3 +70,25 @@ game.json `tank_night_darkening`:
 
 To compare the two, switch `mode` between `"clock"` and `"light"` (no new game
 needed).
+
+## 3. The brightness in game.json (done)
+
+The T-55's pictures were made a quarter darker than the model (a palette
+times 0.75), so every change of its brightness meant packing them again. Now
+the pictures keep the original colours (the photo's, saturation 1.6,
+`--brightness` 1) and the game sets the brightness, to the original:
+
+```json
+"tank_brightness": { "day": 0.75, "night": 0.25 }
+```
+
+- `day`: always (0.75: the look the user chose); with the mode `light` the
+  ground's light on top of it.
+- `night`: in the `clock` mode's night hours.
+- 0.01-1.5: over 1 brighter than the original (the brightest colours may turn
+  white). Read at the game's start: restart it to see a change, no new game.
+- `TankBrightness()` (Animation_Data) gives the value for the layered
+  `TANK_PLAYER` (1 for anything else); `RenderWorld.cc` multiplies the
+  tank's shade by it (`DarkenShadeTable`, `DarkenedRGBAShade`, clamped at 255).
+- `tank_night_darkening` no longer takes `brightness` (the game stops with a
+  message if it is there).

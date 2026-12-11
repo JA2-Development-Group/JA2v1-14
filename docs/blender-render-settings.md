@@ -205,7 +205,9 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   `pack_frames.py RENDER OUT --own-palette ja2 --match-colours colour_reference.webp --saturation 1.6 --sti <ref tnk3_tur.sti> --scale 3/2`;
   the flashes as above (they keep the shot's and the aim file's palettes).
   Then a quarter darker (`--brightness 0.75`: the palette's colours times
-  0.75, the same pixels), 2026-12-11.
+  0.75, the same pixels), 2026-12-11. Since game.json `tank_brightness`
+  (docs/tank-night-darkening.md, section 3) the pictures in the game are the
+  undarkened ones (`--brightness` 1) and the game darkens them (day 0.75).
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 

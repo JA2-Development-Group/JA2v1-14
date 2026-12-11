@@ -310,7 +310,6 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	tank_night_mode       = TANK_NIGHT_CLOCK;
 	tank_night_from_hour  = 21;
 	tank_night_to_hour    = 7;
-	tank_night_brightness = 0.333;
 	if (gp.has("tank_night_darkening"))
 	{
 		JsonObject const n = gp["tank_night_darkening"].toObject();
@@ -324,18 +323,33 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 		UINT32 const from = n.getOptionalUInt("from_hour", 21);
 		UINT32 const to   = n.getOptionalUInt("to_hour", 7);
-		double const b    = n.getOptionalDouble("brightness", 0.333);
 		if (from > 23 || to > 23)
 		{
 			throw DataError("game.json: tank_night_darkening hours must be 0-23");
 		}
-		if (!(b > 0 && b <= 1))
+		if (n.has("brightness"))
 		{
-			throw DataError(ST::format("game.json: tank_night_darkening brightness must be over 0 and at most 1, not {}", b));
+			throw DataError("game.json: tank_night_darkening brightness moved to tank_brightness night (to the original colours)");
 		}
 		tank_night_from_hour  = uint8_t(from);
 		tank_night_to_hour    = uint8_t(to);
-		tank_night_brightness = b;
+	}
+
+	// the tank's brightness to its pictures' original colours
+	tank_day_brightness   = 0.75;
+	tank_night_brightness = 0.25;
+	if (gp.has("tank_brightness"))
+	{
+		JsonObject const b = gp["tank_brightness"].toObject();
+		tank_day_brightness   = b.getOptionalDouble("day", 0.75);
+		tank_night_brightness = b.getOptionalDouble("night", 0.25);
+		for (double const v : { tank_day_brightness, tank_night_brightness })
+		{
+			if (!(v >= 0.01 && v <= 1.5))
+			{
+				throw DataError(ST::format("game.json: tank_brightness day and night must be 0.01-1.5, not {}", v));
+			}
+		}
 	}
 
 	auto ai = gp["ai"].toObject();

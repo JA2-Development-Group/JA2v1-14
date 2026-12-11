@@ -1245,13 +1245,17 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 }
 
 
-double TankNightBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
+double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_CLOCK || s.ubBodyType != TANK_PLAYER) return 1;
+	if (s.ubBodyType != TANK_PLAYER) return 1;
 	// only the layered tank (its own art), not the classic pictures
 	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
-	if (!IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour))) return 1;
-	return gamepolicy(tank_night_brightness);
+	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
+		IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour)))
+	{
+		return gamepolicy(tank_night_brightness);
+	}
+	return gamepolicy(tank_day_brightness);
 }
 
 
@@ -2336,6 +2340,10 @@ TEST(TankNight, hours)
 	EXPECT_EQ(d.scaleR, 64);
 	EXPECT_EQ(d.scaleB, 64);
 	EXPECT_EQ(d.minG, 64);
+	// brighter than the original: clamped
+	RGBAShade const b = DarkenedRGBAShade(RGBA_SHADE_WHITE, 1.5);
+	EXPECT_EQ(b.scaleR, 384);
+	EXPECT_EQ(b.minR, 255);
 
 	INT16 x = 5, y = 5;
 	GetTankTurretOffset(NUM_ANIMATION_SURFACES, 0, x, y);

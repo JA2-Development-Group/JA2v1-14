@@ -340,12 +340,12 @@ properties:
     title: Tank night darkening
     description: |
       The player's tank with a turret layer drawn darker at night (docs/tank-night-darkening.md):
-      `mode` `clock` from `from_hour` to `to_hour` (across midnight when from_hour is the later),
-      `brightness` times the pictures' own; `light` shades it by its tile's light as the ground
-      (the hours and brightness unused); `off` draws it as any character, always lighter than
-      the scene at night. The tank's flashes stay unshaded.
+      `mode` `clock` from `from_hour` to `to_hour` (across midnight when from_hour is the later)
+      at `tank_brightness` `night`; `light` shades it by the ground's light under it (the hours
+      unused); `off` draws it as any character, always lighter than the scene at night. The
+      tank's flashes stay unshaded.
 
-      Default: `{ "mode": "clock", "from_hour": 21, "to_hour": 7, "brightness": 0.333 }`
+      Default: `{ "mode": "clock", "from_hour": 21, "to_hour": 7 }`
     type: object
     properties:
       mode:
@@ -359,10 +359,26 @@ properties:
         type: integer
         minimum: 0
         maximum: 23
-      brightness:
+    additionalProperties: false
+  tank_brightness:
+    title: Tank brightness
+    description: |
+      The brightness of the player's tank with a turret layer to its pictures' original colours
+      (docs/tank-night-darkening.md), 0.01-1.5 (over 1 brighter, the brightest colours may turn
+      white): `day` always (with the mode `light` the ground's light on top), `night` in the
+      `clock` mode's night hours. The flashes stay as they are.
+
+      Default: `{ "day": 0.75, "night": 0.25 }`
+    type: object
+    properties:
+      day:
         type: number
         minimum: 0.01
-        maximum: 1
+        maximum: 1.5
+      night:
+        type: number
+        minimum: 0.01
+        maximum: 1.5
     additionalProperties: false
   dual_burst_simultaneous:
     type: boolean
