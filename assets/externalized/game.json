@@ -289,6 +289,14 @@
   // Only the picture: the tank's place, its line of sight and the shot stay.
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300 },
 
+  // The player's tank with a turret layer drawn darker at night
+  // (docs/tank-night-darkening.md): "mode" "clock" from "from_hour" to
+  // "to_hour" (the game's night: dusk 20:57, night 21:15, dawn 6:47, day
+  // 7:05), "brightness" times the pictures' own (the realistic T-55 is drawn
+  // at 0.75 of its model: 0.333 gives a quarter of the model); "off": as any
+  // character (always lighter than the scene at night).
+  "tank_night_darkening": { "mode": "clock", "from_hour": 21, "to_hour": 7, "brightness": 0.333 },
+
   // Enable improvements over vanilla game's tactical AI
   "ai": {
     //  Make the AI a bit smarter and let it target heads and legs sometimes.

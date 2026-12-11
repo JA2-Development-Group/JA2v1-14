@@ -306,6 +306,36 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/tank-night-darkening.md
+	tank_night_clock      = true;
+	tank_night_from_hour  = 21;
+	tank_night_to_hour    = 7;
+	tank_night_brightness = 0.333;
+	if (gp.has("tank_night_darkening"))
+	{
+		JsonObject const n = gp["tank_night_darkening"].toObject();
+		ST::string const mode = n.getOptionalString("mode", "clock");
+		if (mode != "clock" && mode != "off")
+		{
+			throw DataError(ST::format("game.json: tank_night_darkening mode must be \"clock\" or \"off\", not \"{}\"", mode));
+		}
+		tank_night_clock = mode == "clock";
+		UINT32 const from = n.getOptionalUInt("from_hour", 21);
+		UINT32 const to   = n.getOptionalUInt("to_hour", 7);
+		double const b    = n.getOptionalDouble("brightness", 0.333);
+		if (from > 23 || to > 23)
+		{
+			throw DataError("game.json: tank_night_darkening hours must be 0-23");
+		}
+		if (!(b > 0 && b <= 1))
+		{
+			throw DataError(ST::format("game.json: tank_night_darkening brightness must be over 0 and at most 1, not {}", b));
+		}
+		tank_night_from_hour  = uint8_t(from);
+		tank_night_to_hour    = uint8_t(to);
+		tank_night_brightness = b;
+	}
+
 	auto ai = gp["ai"].toObject();
 	ai_better_aiming_choice = ai.getOptionalBool("better_aiming_choice");
 	ai_go_prone_more_often = ai.getOptionalBool("go_prone_more_often");

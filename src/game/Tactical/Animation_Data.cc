@@ -18,6 +18,8 @@
 #include "Json.h"
 #include "SGPFile.h"
 #include "policy/GamePolicy.h"
+#include "Game_Clock.h"
+#include "Shading.h"
 
 #include <string_theory/string>
 #include <cmath>
@@ -1234,6 +1236,24 @@ void GetTankTurretOffset(UINT16 const surface, UINT16 const hull_frame, INT16& x
 }
 
 
+bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
+{
+	if (from_hour == to_hour) return false;
+	if (from_hour < to_hour) return from_hour <= hour && hour < to_hour;
+	return hour >= from_hour || hour < to_hour;
+}
+
+
+double TankNightBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	if (!gamepolicy(tank_night_clock) || s.ubBodyType != TANK_PLAYER) return 1;
+	// only the layered tank (its own art), not the classic pictures
+	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
+	if (!IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour))) return 1;
+	return gamepolicy(tank_night_brightness);
+}
+
+
 INT16 GetTankMuzzleReach(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES || !gTurretMuzzleReach[surface]) return TANK_MUZZLE_REACH;
@@ -2269,6 +2289,28 @@ TEST(TankTurret, offsets)
 	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": 5 })"), std::runtime_error);
 	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": "far" })"), std::runtime_error);
 	EXPECT_EQ(GetTankMuzzleReach(INVALID_ANIMATION_SURFACE), TANK_MUZZLE_REACH);
+}
+
+TEST(TankNight, hours)
+{
+	// 21:00-07:00, across midnight
+	EXPECT_FALSE(IsNightHour(20, 21, 7));
+	EXPECT_TRUE(IsNightHour(21, 21, 7));
+	EXPECT_TRUE(IsNightHour(0, 21, 7));
+	EXPECT_TRUE(IsNightHour(6, 21, 7));
+	EXPECT_FALSE(IsNightHour(7, 21, 7));
+	EXPECT_FALSE(IsNightHour(12, 21, 7));
+	// within one day
+	EXPECT_TRUE(IsNightHour(1, 0, 5));
+	EXPECT_FALSE(IsNightHour(5, 0, 5));
+	EXPECT_FALSE(IsNightHour(23, 0, 5));
+	// equal: never
+	EXPECT_FALSE(IsNightHour(21, 21, 21));
+
+	RGBAShade const d = DarkenedRGBAShade(RGBA_SHADE_WHITE, 0.25);
+	EXPECT_EQ(d.scaleR, 64);
+	EXPECT_EQ(d.scaleB, 64);
+	EXPECT_EQ(d.minG, 64);
 
 	INT16 x = 5, y = 5;
 	GetTankTurretOffset(NUM_ANIMATION_SURFACES, 0, x, y);

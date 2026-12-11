@@ -679,6 +679,13 @@ INT16 ParseTurretMuzzleReach(char const* json);
 SGPVObject* GetTankTurretObject(UINT16 turret_surface);
 // The turret's offset for a hull frame; 0, 0 without an offsets file.
 void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
+// docs/tank-night-darkening.md: whether an hour (0-23) lies in the night from
+// from_hour to to_hour (to_hour itself not; across midnight when from_hour >
+// to_hour; never when they are equal).
+bool IsNightHour(UINT32 hour, UINT8 from_hour, UINT8 to_hour);
+// How bright the player's layered tank is drawn now: game.json
+// tank_night_darkening's brightness in its night hours, else 1.
+double TankNightBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // The barrel's end of the turret from the tank's middle in world units: the
 // offsets file's "muzzle_reach", else TANK_MUZZLE_REACH (also for a turret
 // not loaded or INVALID_ANIMATION_SURFACE).

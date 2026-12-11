@@ -1189,6 +1189,25 @@ zlevel_topmost:
 								hVObject = gAnimSurfaceDatabase[usAnimSurface].hVideoObject;
 								if (!hVObject) goto next_node;
 
+								// the player's layered tank darker at night (docs/tank-night-darkening.md):
+								// hull, turret and recoil frames alike, not its flashes
+								if (!s.fForceShade && pShadeTable)
+								{
+									double const night = TankNightBrightness(s, usAnimSurface);
+									if (night < 1)
+									{
+										static UINT16 night_table[256];
+										static RGBAShade night_rgba;
+										DarkenShadeTable(pShadeTable, night, night_table);
+										pShadeTable = night_table;
+										if (pRGBAShade)
+										{
+											night_rgba = DarkenedRGBAShade(*pRGBAShade, night);
+											pRGBAShade = &night_rgba;
+										}
+									}
+								}
+
 								{ // the turret over the hull, as the hull (same place, shade and z-strips)
 									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
 									if (turret_surface != INVALID_ANIMATION_SURFACE)

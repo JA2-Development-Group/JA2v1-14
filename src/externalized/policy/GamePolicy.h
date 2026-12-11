@@ -81,6 +81,13 @@ public:
 	uint32_t tank_recoil_back;
 	uint32_t tank_recoil_hold;
 	uint32_t tank_recoil_return;
+	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
+	// night: by the clock (from_hour to to_hour), brightness times the
+	// pictures' own (1: off)
+	bool     tank_night_clock;
+	uint8_t  tank_night_from_hour;
+	uint8_t  tank_night_to_hour;
+	double   tank_night_brightness;
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
