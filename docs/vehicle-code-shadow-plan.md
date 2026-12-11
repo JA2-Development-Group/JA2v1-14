@@ -1,7 +1,7 @@
 # Vehicle shadow drawn by the game code (plan)
 
-Status: stages 1-3 done in code for the T-55 (tank 1), not game-verified
-yet; stage 4 docs done, tanks 3 and 4 postponed (2026-12-12, see stage 4);
+Status: stages 1-3 done in code for the T-55 (tank 1), game-verified by the user
+2026-12-12; stage 4 docs done, tanks 3 and 4 postponed (2026-12-12, see stage 4);
 stage 5 later. First version 2026-12-08 (S1-S7 all A);
 updated 2026-12-11 to the current state (the Blender T-55, four tanks) and
 decided again by the user 2026-12-11: S1 D, S3 B, S5 B, S8 A, S9 A; S2, S4,
