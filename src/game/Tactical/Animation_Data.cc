@@ -20,6 +20,7 @@
 #include "policy/GamePolicy.h"
 #include "Game_Clock.h"
 #include "Shading.h"
+#include "WorldDef.h"
 
 #include <string_theory/string>
 #include <cmath>
@@ -1246,11 +1247,26 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 double TankNightBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (!gamepolicy(tank_night_clock) || s.ubBodyType != TANK_PLAYER) return 1;
+	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_CLOCK || s.ubBodyType != TANK_PLAYER) return 1;
 	// only the layered tank (its own art), not the classic pictures
 	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
 	if (!IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour))) return 1;
 	return gamepolicy(tank_night_brightness);
+}
+
+
+bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT || s.ubBodyType != TANK_PLAYER) return false;
+	return VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT8 CharacterShadeLevel(UINT8 const tile_shade_level, bool const map_light)
+{
+	UINT8 const light = tile_shade_level & 0x0f;
+	UINT8 const level = map_light ? light : UINT8(std::max(light - 2, DEFAULT_SHADE_LEVEL));
+	return level | (tile_shade_level & 0x30);
 }
 
 
@@ -2306,6 +2322,15 @@ TEST(TankNight, hours)
 	EXPECT_FALSE(IsNightHour(23, 0, 5));
 	// equal: never
 	EXPECT_FALSE(IsNightHour(21, 21, 21));
+
+	// the characters' rule: 2 lighter, not darker than the default; the map's light: as the tile
+	EXPECT_EQ(CharacterShadeLevel(12, false), 10);
+	EXPECT_EQ(CharacterShadeLevel(5, false), DEFAULT_SHADE_LEVEL);
+	EXPECT_EQ(CharacterShadeLevel(1, false), DEFAULT_SHADE_LEVEL);
+	EXPECT_EQ(CharacterShadeLevel(12, true), 12);
+	EXPECT_EQ(CharacterShadeLevel(1, true), 1);
+	EXPECT_EQ(CharacterShadeLevel(0x20 | 12, false), 0x20 | 10);
+	EXPECT_EQ(CharacterShadeLevel(0x20 | 12, true), 0x20 | 12);
 
 	RGBAShade const d = DarkenedRGBAShade(RGBA_SHADE_WHITE, 0.25);
 	EXPECT_EQ(d.scaleR, 64);

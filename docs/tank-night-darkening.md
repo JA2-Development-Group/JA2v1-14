@@ -40,8 +40,33 @@ game.json `tank_night_darkening`:
 - Code: `IsNightHour()`, `TankNightBrightness()` (Animation_Data), unit test
   `TankNight.hours`.
 
-## 2. By the map's light (to do)
+## 2. By the map's light (done)
 
-The tank's shade taken from its tile's light as the ground's (not lighter than
-the scene): it darkens with the world at dusk and is lit by lamps, flares and
-fire. A `mode` `light` of the same entry.
+```json
+"tank_night_darkening": { "mode": "light" }
+```
+
+- The tank's shade level is the ground's under it (the land node of its
+  tile, the roof node on a roof), instead of the characters' rule (2 lighter,
+  never darker than `DEFAULT_SHADE_LEVEL`): it darkens with the world from
+  dusk on, gradually, and is lit by lamps, flares, fire and the like; by day
+  nothing changes much (the tile's light is about the default then).
+- Not its own (merc) node's light: at night every living unit of the player's
+  team carries a fake light (option "mercs cast light", on by default;
+  `CreateSoldierLight`, `PositionSoldierLight`, `LIGHT_FAKE`), the tank too,
+  which lights characters but not the ground. The first version took the
+  merc node's shade and so stayed as bright as by day (game screenshot
+  2026-12-11: tank 71,68,47, the ground 26,23,17); the tank's fake light still
+  lights the mercs near it.
+- The characters' shade tables are a little brighter than the ground's at the
+  same level (biased), so the tank may stay a little lighter than the ground.
+- How dark it gets is the map's lighting, not a fixed number; `from_hour`,
+  `to_hour` and `brightness` are not used.
+- The same tanks as the clock way (the layered `TANK_PLAYER`); the flashes keep
+  their own shade, a fade (dying, appearing) and the forced white flash stay.
+- Code: `CharacterShadeLevel()` (the rule for characters and for the tank
+  shaded by the map's light), `TankShadedByMapLight()` (Animation_Data),
+  `RenderWorld.cc`; unit test `TankNight.hours`.
+
+To compare the two, switch `mode` between `"clock"` and `"light"` (no new game
+needed).

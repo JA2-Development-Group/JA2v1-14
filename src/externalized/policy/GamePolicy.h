@@ -82,9 +82,11 @@ public:
 	uint32_t tank_recoil_hold;
 	uint32_t tank_recoil_return;
 	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
-	// night: by the clock (from_hour to to_hour), brightness times the
-	// pictures' own (1: off)
-	bool     tank_night_clock;
+	// night: TANK_NIGHT_CLOCK from_hour to to_hour at brightness times the
+	// pictures' own, TANK_NIGHT_LIGHT shaded by its tile's light as the
+	// ground, TANK_NIGHT_OFF as any character
+	enum { TANK_NIGHT_OFF = 0, TANK_NIGHT_CLOCK = 1, TANK_NIGHT_LIGHT = 2 };
+	uint8_t  tank_night_mode;
 	uint8_t  tank_night_from_hour;
 	uint8_t  tank_night_to_hour;
 	double   tank_night_brightness;

@@ -686,6 +686,14 @@ bool IsNightHour(UINT32 hour, UINT8 from_hour, UINT8 to_hour);
 // How bright the player's layered tank is drawn now: game.json
 // tank_night_darkening's brightness in its night hours, else 1.
 double TankNightBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
+// Whether the player's layered tank takes its tile's light as the ground does
+// (game.json tank_night_darkening mode "light"), not the characters' rule
+// (always lighter than the scene).
+bool TankShadedByMapLight(SOLDIERTYPE const&, UINT16 hull_surface);
+// A character's shade level from its tile's (the low 4 bits the light, the
+// rest flags): as the tile's when shaded by the map's light, else 2 lighter,
+// never darker than DEFAULT_SHADE_LEVEL (the game's rule for characters).
+UINT8 CharacterShadeLevel(UINT8 tile_shade_level, bool map_light);
 // The barrel's end of the turret from the tank's middle in world units: the
 // offsets file's "muzzle_reach", else TANK_MUZZLE_REACH (also for a turret
 // not loaded or INVALID_ANIMATION_SURFACE).

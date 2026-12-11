@@ -341,7 +341,8 @@ properties:
     description: |
       The player's tank with a turret layer drawn darker at night (docs/tank-night-darkening.md):
       `mode` `clock` from `from_hour` to `to_hour` (across midnight when from_hour is the later),
-      `brightness` times the pictures' own; `off` draws it as any character, always lighter than
+      `brightness` times the pictures' own; `light` shades it by its tile's light as the ground
+      (the hours and brightness unused); `off` draws it as any character, always lighter than
       the scene at night. The tank's flashes stay unshaded.
 
       Default: `{ "mode": "clock", "from_hour": 21, "to_hour": 7, "brightness": 0.333 }`
@@ -349,7 +350,7 @@ properties:
     properties:
       mode:
         type: string
-        enum: [clock, "off"]
+        enum: [clock, light, "off"]
       from_hour:
         type: integer
         minimum: 0

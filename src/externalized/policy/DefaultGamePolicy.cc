@@ -307,7 +307,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	}
 
 	// docs/tank-night-darkening.md
-	tank_night_clock      = true;
+	tank_night_mode       = TANK_NIGHT_CLOCK;
 	tank_night_from_hour  = 21;
 	tank_night_to_hour    = 7;
 	tank_night_brightness = 0.333;
@@ -315,11 +315,13 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	{
 		JsonObject const n = gp["tank_night_darkening"].toObject();
 		ST::string const mode = n.getOptionalString("mode", "clock");
-		if (mode != "clock" && mode != "off")
+		if (mode == "clock")      tank_night_mode = TANK_NIGHT_CLOCK;
+		else if (mode == "light") tank_night_mode = TANK_NIGHT_LIGHT;
+		else if (mode == "off")   tank_night_mode = TANK_NIGHT_OFF;
+		else
 		{
-			throw DataError(ST::format("game.json: tank_night_darkening mode must be \"clock\" or \"off\", not \"{}\"", mode));
+			throw DataError(ST::format("game.json: tank_night_darkening mode must be \"clock\", \"light\" or \"off\", not \"{}\"", mode));
 		}
-		tank_night_clock = mode == "clock";
 		UINT32 const from = n.getOptionalUInt("from_hour", 21);
 		UINT32 const to   = n.getOptionalUInt("to_hour", 7);
 		double const b    = n.getOptionalDouble("brightness", 0.333);

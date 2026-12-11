@@ -1043,9 +1043,18 @@ zlevel_topmost:
 								}
 								else
 								{
-									ubShadeLevel  = pNode->ubShadeLevel & 0x0f;
-									ubShadeLevel  = std::max(ubShadeLevel - 2, DEFAULT_SHADE_LEVEL);
-									ubShadeLevel |= pNode->ubShadeLevel & 0x30;
+									// the player's layered tank may take the light of the ground under
+									// it (docs/tank-night-darkening.md, mode "light"): not its own
+									// node's, which its fake merc light brightens at night
+									UINT8 tile_shade = pNode->ubShadeLevel;
+									bool const map_light = TankShadedByMapLight(s, usAnimSurface) && s.sGridNo != NOWHERE;
+									if (map_light)
+									{
+										MAP_ELEMENT const& me = gpWorldLevelData[s.sGridNo];
+										LEVELNODE const* const ground = s.bLevel > 0 && me.pRoofHead ? me.pRoofHead : me.pLandHead;
+										if (ground) tile_shade = UINT8((ground->ubShadeLevel & 0x0f) | (pNode->ubShadeLevel & 0x30));
+									}
+									ubShadeLevel = CharacterShadeLevel(tile_shade, map_light);
 								}
 								pShadeTable = s.pShades[ubShadeLevel];
 								pRGBAShade  = &s.rgbaShades[ubShadeLevel];
