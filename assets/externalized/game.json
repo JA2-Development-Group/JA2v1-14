@@ -266,6 +266,12 @@
   // original game, also with the weapon class animations.
   "dual_burst_simultaneous": true,
 
+  // true: a prone regular or stocky male throws lying down (the prone throw
+  // animation s_merc/s_pr_thr, docs/additional-animations-plan.md, stage 5).
+  // false: a prone merc gets up to crouch and throws crouched, as every body
+  // type without the prone throw graphics.
+  "prone_throw": false,
+
   // The player's tank (docs/tank-classic-graphics-switch-plan.md, read at the
   // start, no new game needed). true: in layers, a hull and a turret turning
   // on their own (docs/tank-hull-and-turret-layers-plan.md). false: the classic

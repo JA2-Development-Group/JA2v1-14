@@ -1378,16 +1378,18 @@ TEST(WeaponsTest, CrouchedThrow)
 	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
 	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap);
 
-	// stage 5: a prone regular male throws lying down, no stance change cost;
-	// the big male and the female (no prone throw graphics) get up to crouch
+	// stage 5: with game.json "prone_throw" a prone regular male throws lying
+	// down, no stance change cost; without it (and always the big male and the
+	// female, no prone throw graphics) he gets up to crouch
 	s.usAnimState = PRONE;
-	EXPECT_EQ(ThrowHeight(s), ANIM_PRONE);
-	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap);
+	UINT8 const prone_height = gamepolicy(prone_throw) ? ANIM_PRONE : ANIM_CROUCH;
+	EXPECT_EQ(ThrowHeight(s), prone_height);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap + GetAPsToChangeStance(&s, prone_height));
 	s.ubBodyType = BIGMALE;
 	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
 	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap + GetAPsToChangeStance(&s, ANIM_CROUCH));
 	s.ubBodyType = STOCKYMALE;
-	EXPECT_EQ(ThrowHeight(s), ANIM_PRONE);
+	EXPECT_EQ(ThrowHeight(s), prone_height);
 	s.ubBodyType = REGMALE;
 
 	s.usAnimState = CROUCHING;

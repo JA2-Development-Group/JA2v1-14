@@ -282,6 +282,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	}
 
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
+	prone_throw             = gp.getOptionalBool("prone_throw", false);
 
 	// docs/tank-classic-graphics-switch-plan.md
 	tank_layers   = gp.getOptionalBool("tank_layers", false);

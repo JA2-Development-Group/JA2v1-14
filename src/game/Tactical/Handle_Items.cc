@@ -65,6 +65,7 @@
 #include "UILayout.h"
 
 #include "ContentManager.h"
+#include "policy/GamePolicy.h"
 #include "GameInstance.h"
 #include "Soldier.h"
 #include "Logger.h"
@@ -1040,8 +1041,9 @@ UINT8 ThrowHeight(SOLDIERTYPE const& s)
 	if (MercInWater(&s)) return ANIM_STAND;
 	if (!IsAnimationValidForBodyType(s, CROUCH_THROW_ITEM)) return ANIM_STAND;
 	// stage 5: a prone merc of a body type with the prone throw graphics
-	// throws lying down
-	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_PRONE &&
+	// throws lying down, when game.json "prone_throw" is true
+	if (gamepolicy(prone_throw) &&
+		gAnimControl[s.usAnimState].ubEndHeight == ANIM_PRONE &&
 		IsAnimationValidForBodyType(s, PRONE_THROW_ITEM)) return ANIM_PRONE;
 	return ANIM_CROUCH;
 }

@@ -62,6 +62,9 @@ public:
 	// at once where the animation file has the pair frames; false: they fire
 	// in turn as in the original game, also with the class files
 	bool dual_burst_simultaneous;
+	// docs/additional-animations-plan.md, stage 5: a prone merc with the prone
+	// throw graphics throws lying down; false: he gets up to crouch
+	bool prone_throw;
 	// docs/tank-classic-graphics-switch-plan.md: true = the player's tank in
 	// layers (a hull and a turret, docs/tank-hull-and-turret-layers-plan.md);
 	// false = the classic one-piece tank pictures (TNK2_ROT, TNK2_SHT,

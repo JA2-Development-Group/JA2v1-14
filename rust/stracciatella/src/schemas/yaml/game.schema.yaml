@@ -345,6 +345,15 @@ properties:
       in turn as in the original game.
 
       Vanilla setting: `true`
+  prone_throw:
+    type: boolean
+    title: Throw from the prone position
+    description: |
+      `true`: a prone regular or stocky male throws lying down (the prone throw animation
+      s_merc/s_pr_thr, docs/additional-animations-plan.md, stage 5). `false`: a prone merc gets up
+      to crouch and throws crouched.
+
+      Vanilla setting: `false`
   tank_layers:
     type: boolean
     title: Player's tank in layers

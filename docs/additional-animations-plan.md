@@ -3,7 +3,7 @@
 Status: decisions D1-D7 made by the user 2026-12-06; stages 1-2 game-verified
 and committed (5c267c4c4), stage 3 committed (2d3dc51e9), stage 4
 game-verified and committed - COMPLETE; stage 5 (prone throw, 2026-12-10)
-built, not game-verified yet.
+game-verified and committed, switched off for now (game.json "prone_throw").
 
 ## Goal
 
@@ -158,6 +158,12 @@ stocky male throws lying down (state `PRONE_THROW_ITEM`, surface
 to the target is done lying down (its AP are already in `MinAPsToThrow()`).
 The big male and the female (no prone throw graphics yet) still get up to
 crouch. The item starts at the standing throw height as every throw.
+
+Game-verified by the user 2026-12-11 and committed (74f12de0e). Then, at the
+user's request, switched off for now without removing anything: game.json
+`"prone_throw": false` (default false) makes `ThrowHeight()` give the crouched
+throw again; `"prone_throw": true` brings the prone throw back (no new game
+needed). The state, the surface, the script and the graphics stay.
 
 ## After the plan: the medic stays in position after first aid
 
