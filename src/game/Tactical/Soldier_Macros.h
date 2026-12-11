@@ -63,7 +63,7 @@ static inline BOOLEAN OkControllableMerc(const SOLDIERTYPE* const s)
 
 #define CREATURE_OR_BLOODCAT(p)	((p)->uiStatusFlags & SOLDIER_MONSTER || (p)->ubBodyType == BLOODCAT)
 
-#define TANK(p)			((p)->ubBodyType == TANK_NE || (p)->ubBodyType == TANK_NW || (p)->ubBodyType == TANK_PLAYER)
+#define TANK(p)			((p)->ubBodyType == TANK_NE || (p)->ubBodyType == TANK_NW || IsPlayerTankBody((p)->ubBodyType))
 
 // (an enemy tank is no vehicle to get into)
 #define OK_ENTERABLE_VEHICLE(p)	((p)->uiStatusFlags & SOLDIER_VEHICLE && (!TANK((p)) || (p)->bTeam != ENEMY_TEAM) && (p)->bLife >= OKLIFE)

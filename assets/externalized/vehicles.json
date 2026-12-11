@@ -21,6 +21,7 @@
  * - gunStackBigPocket: Guns of one kind in one big cargo pocket, never more than the gun's own stack size (weapons.json stackSize,
  *   else game.json gun_stack_size); 0-94, default 0 = the gun's stack size.
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
+ * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
  */
 [
     // Eldorado (unused)
@@ -84,6 +85,7 @@
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
         "profile": "PROF_TANK",
+        "kind": "tank",
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",
         "seats": 4,

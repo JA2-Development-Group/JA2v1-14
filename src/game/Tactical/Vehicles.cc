@@ -1148,7 +1148,7 @@ INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const 
 
 bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
-	return v.ubVehicleType == HUMMER || v.ubVehicleType == ICE_CREAM_TRUCK || v.ubVehicleType == TANK_CAR ||
+	return v.ubVehicleType == HUMMER || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
 		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR;
 }
 
@@ -1182,9 +1182,15 @@ void EquipPlayerTank(SOLDIERTYPE& s)
 }
 
 
+bool IsTankVehicleType(UINT8 const vehicle_type)
+{
+	return GCM->getVehicle(vehicle_type)->isTank();
+}
+
+
 bool IsTankVehicle(VEHICLETYPE const& v)
 {
-	return v.ubVehicleType == TANK_CAR;
+	return IsTankVehicleType(v.ubVehicleType);
 }
 
 
@@ -1630,7 +1636,7 @@ void HandleVehicleMovementSound(const SOLDIERTYPE* const s, const BOOLEAN fOn)
 		{
 			// (the tank's tracks last as long as the drive; a high count, not endless,
 			// as nothing but the drive's end stops them)
-			UINT32 const loops = v->ubVehicleType == TANK_CAR ? 100 : 1;
+			UINT32 const loops = IsTankVehicleType(v->ubVehicleType) ? 100 : 1;
 			v->uiMovementSoundID = PlayLocationJA2Sample(s->sGridNo, GCM->getVehicle(v->ubVehicleType)->move_sound, HIGHVOLUME, loops);
 		}
 	}
@@ -1762,7 +1768,8 @@ bool IsJeepSoldier(SOLDIERTYPE const& s)
 
 bool IsTankSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == TANK_CAR;
+	INT32 const type = VehicleTypeOfSoldier(s);
+	return type >= 0 && IsTankVehicleType(UINT8(type));
 }
 
 
@@ -1841,7 +1848,7 @@ bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
 
 bool CanShootFromVehicle(SOLDIERTYPE const& s)
 {
-	return IsSelectablePassenger(s) && pVehicleList[s.iVehicleId].ubVehicleType != TANK_CAR;
+	return IsSelectablePassenger(s) && !IsTankVehicleType(pVehicleList[s.iVehicleId].ubVehicleType);
 }
 
 

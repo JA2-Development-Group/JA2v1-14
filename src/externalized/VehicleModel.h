@@ -9,10 +9,14 @@
 
 class ItemSystem;
 
+// vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
+// rules (crew of 4 with roles, Armament box, cannon), any other vehicle not
+enum class VehicleKind : uint8_t { VEHICLE, TANK };
+
 class VehicleModel
 {
 public:
-	VehicleModel(ST::string enterSound, ST::string movementSound, ProfileID profileID, VehicleMovementType movementType, uint16_t armourType, uint8_t seats, uint8_t repairPointsDivisor, uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles, uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute, uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket);
+	VehicleModel(ST::string enterSound, ST::string movementSound, ProfileID profileID, VehicleMovementType movementType, uint16_t armourType, uint8_t seats, uint8_t repairPointsDivisor, uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles, uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute, uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket, VehicleKind kind = VehicleKind::VEHICLE);
 	static const VehicleModel* deserialize(const JsonValue& obj, const ItemSystem* itemSystem, const MercSystem* mercSystem);
 	static void validateData(const std::vector<const VehicleModel*>& vehicles);
 
@@ -38,4 +42,7 @@ public:
 	// (docs/gun-stacking-plan.md, G9)
 	const uint8_t   gun_stack_big_pocket;
 	const uint8_t   gun_stack_small_pocket;
+	const VehicleKind kind;
+
+	bool isTank() const { return kind == VehicleKind::TANK; }
 };

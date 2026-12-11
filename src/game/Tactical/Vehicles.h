@@ -175,6 +175,8 @@ bool IsPlayerTank(SOLDIERTYPE const&);
 // Commander and so on, so nothing about it is saved but pPassengers
 enum TankRole { TANK_COMMANDER, TANK_DRIVER, TANK_GUNNER, TANK_LOADER, NUM_TANK_ROLES };
 bool IsTankVehicle(VEHICLETYPE const&);
+// vehicles.json "kind": "tank" (docs/four-tanks-plan.md)
+bool IsTankVehicleType(UINT8 vehicle_type);
 // Aboard the tank
 bool IsTankCrewMember(SOLDIERTYPE const&);
 // The tank's Gunner: not selected himself, a click on him selects the tank

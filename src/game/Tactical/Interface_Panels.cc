@@ -1130,7 +1130,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// the tank's VEHICLE DETAILS block has three boxes, and on its strategic
 	// panel it lies under the UPGRADES block
-	bool  const tank = vehicle_type == TANK_CAR;
+	bool  const tank = IsTankVehicleType(vehicle_type);
 	INT16 const dx   = tank && map ? TANK_MAP_DETAILS_SHIFT_X : 0;
 	INT16 const dy   = tank && map ? TANK_MAP_DETAILS_SHIFT_Y : 0;
 
@@ -1160,7 +1160,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 	// place of Tyres)
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(i == 2 && vehicle_type == TANK_CAR ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
+		centred(i == 2 && tank ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
 	}
 	if (tank)
 	{
@@ -1192,7 +1192,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		FindFontRightCoordinates(spec_x, y0 + dy + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
 		MPrint(x, y0 + dy + ly, value);
 	};
-	label_value(11, 136, pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : vehicle_type == TANK_CAR ? 22 : 12]);
+	label_value(11, 136, pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : tank ? 22 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
 	// the sectors outside towns a full tank lasts for, the last one reached

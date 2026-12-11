@@ -829,7 +829,7 @@ static bool TurretLayerOn(UINT16 const hull_surface)
 UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
 	if (!TurretLayerOn(hull_surface)) return INVALID_ANIMATION_SURFACE;
-	if (s.ubBodyType == TANK_PLAYER) return TankTurretSurface(hull_surface);
+	if (IsPlayerTankBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
 	if (s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER) return TankTurretSurface(hull_surface);
 	return INVALID_ANIMATION_SURFACE;
 }
@@ -843,7 +843,7 @@ UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 
 bool IsTwoAxisTank(SOLDIERTYPE const& s)
 {
-	return s.ubBodyType == TANK_PLAYER && !gamepolicy(tank_layers);
+	return IsPlayerTankBody(s.ubBodyType) && !gamepolicy(tank_layers);
 }
 
 
@@ -1247,7 +1247,7 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (s.ubBodyType != TANK_PLAYER) return 1;
+	if (!IsPlayerTankBody(s.ubBodyType)) return 1;
 	// only the layered tank (its own art), not the classic pictures
 	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
 	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
@@ -1261,7 +1261,7 @@ double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 
 bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT || s.ubBodyType != TANK_PLAYER) return false;
+	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT || !IsPlayerTankBody(s.ubBodyType)) return false;
 	return VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
 }
 

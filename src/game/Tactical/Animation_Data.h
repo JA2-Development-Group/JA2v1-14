@@ -76,6 +76,12 @@ enum SoldierBodyType
 	TOTALBODYTYPES
 };
 
+// The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
+inline bool IsPlayerTankBody(UINT8 const body)
+{
+	return body == TANK_PLAYER;
+}
+
 
 // This enumeration defines the graphic image file per animation
 

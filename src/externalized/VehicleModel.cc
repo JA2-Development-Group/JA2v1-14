@@ -11,13 +11,13 @@ VehicleModel::VehicleModel(ST::string enterSound, ST::string movementSound,
                            uint16_t armourType, uint8_t seats_, uint8_t repairPointsDivisor,
                            uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles,
                            uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute,
-                           uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket)
+                           uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket, VehicleKind kind_)
     : enter_sound(std::move(enterSound)), move_sound(std::move(movementSound)), profile(profile),
       movement_type(movementType), armour_type(armourType), seats(seats_),
       repair_points_divisor(repairPointsDivisor), slot_limit_multiplier(slotLimitMultiplier),
       tactical_fuel_per_100_tiles(tacticalFuelPer100Tiles), travel_time_per_sector(travelTimePerSector),
       fuel_per_travel_minute(fuelPerTravelMinute), gun_stack_big_pocket(gunStackBigPocket),
-      gun_stack_small_pocket(gunStackSmallPocket) {}
+      gun_stack_small_pocket(gunStackSmallPocket), kind(kind_) {}
 
 static VehicleMovementType toMovementType(const ST::string& typeName)
 {
@@ -98,6 +98,13 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("gunStackSmallPocket must be 1-94, not {}", gunStackSmallPocket));
 	}
 
+	// docs/four-tanks-plan.md
+	ST::string const kindName = obj.getOptionalString("kind", "vehicle");
+	VehicleKind kind;
+	if (kindName == "vehicle")   kind = VehicleKind::VEHICLE;
+	else if (kindName == "tank") kind = VehicleKind::TANK;
+	else throw DataError(ST::format("vehicle kind must be \"vehicle\" or \"tank\", not \"{}\"", kindName));
+
 	return new VehicleModel(
 		obj.GetString("enterSound"),
 		obj.GetString("moveSound"),
@@ -111,7 +118,8 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		travelTimePerSector,
 		fuelPerTravelMinute,
 		gunStackBigPocket,
-		gunStackSmallPocket
+		gunStackSmallPocket,
+		kind
 		);
 }
 
@@ -121,5 +129,10 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	{
 		// the code has a lot of references to HELICOPTER(5)
 		throw DataError(ST::format("There must be at least {} vehicle types", NUMBER_OF_TYPES_OF_VEHICLES));
+	}
+	// the code's own tank (docs/four-tanks-plan.md)
+	if (!vehicles[TANK_CAR]->isTank())
+	{
+		throw DataError("vehicles.json: the tank (the 5th vehicle) must have \"kind\": \"tank\"");
 	}
 }

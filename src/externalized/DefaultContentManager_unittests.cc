@@ -3,6 +3,8 @@
 #include "DefaultContentManagerUT.h"
 #include "FileMan.h"
 #include "TestUtils.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
 
 #include "gtest/gtest.h"
 
@@ -110,6 +112,18 @@ TEST(ExternalizedData, readAllData)
 {
 	DefaultContentManager* cm = DefaultContentManagerUT::createDefaultCMForTesting();
 	ASSERT_TRUE(cm->loadGameData());
+	delete cm;
+}
+
+TEST(ExternalizedData, tankVehicleKind)
+{
+	// docs/four-tanks-plan.md: only the tanks have the tank's rules
+	DefaultContentManager* cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		EXPECT_EQ(cm->getVehicle(v)->isTank(), v == TANK_CAR);
+	}
 	delete cm;
 }
 

@@ -458,7 +458,7 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 	if ( pBullet->usFlags & ( BULLET_FLAG_TANK_CANNON ) )
 	{
 		SOLDIERTYPE const* const firer = pBullet->pFirer;
-		if ( !firer || firer->ubBodyType != TANK_PLAYER ) return;
+		if ( !firer || !IsPlayerTankBody(firer->ubBodyType) ) return;
 		double const dx = FIXEDPT_TO_INT32( qCurrX ) - firer->dXPos;
 		double const dy = FIXEDPT_TO_INT32( qCurrY ) - firer->dYPos;
 		UINT16 const turret = VehicleTurretSurface( *firer, firer->usAnimSurface );

@@ -4322,7 +4322,7 @@ bool HasTankTurret(SOLDIERTYPE const& s)
 {
 	// game.json tank_layers false: the classic one-piece tank
 	// (docs/tank-classic-graphics-switch-plan.md)
-	return s.ubBodyType == TANK_PLAYER && gamepolicy(tank_layers);
+	return IsPlayerTankBody(s.ubBodyType) && gamepolicy(tank_layers);
 }
 
 
