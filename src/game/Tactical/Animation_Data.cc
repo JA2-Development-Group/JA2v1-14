@@ -922,10 +922,24 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 cons
 }
 
 
+INT16 ParseTurretMuzzleReach(char const* const json)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	if (!root.has("muzzle_reach")) return TANK_MUZZLE_REACH;
+	JsonValue const v = root["muzzle_reach"];
+	if (!v.isInt() || v.toInt() < 10 || v.toInt() > 200)
+	{
+		throw std::runtime_error("muzzle_reach is not a number of 10 to 200");
+	}
+	return INT16(v.toInt());
+}
+
+
 // The turret surfaces tried so far (loaded or not), their offsets, flashes
 // (cannon, machine gun) and machine gun muzzle points
 static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
 static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
+static INT16                     gTurretMuzzleReach[NUM_ANIMATION_SURFACES];  // 0: TANK_MUZZLE_REACH
 static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
 static SGPVObject*               gTurretRecoil[NUM_ANIMATION_SURFACES];  // <turret>_rcl, the barrel recoiling
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
@@ -1158,18 +1172,22 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 
 	std::vector<TurretOffset>& offsets = gTurretOffsets[surface];
 	offsets.clear();
+	gTurretMuzzleReach[surface] = 0;
 	ST::string const file = TurretOffsetsFileName(a.Filename);
 	if (GCM->doesGameResExists(file))
 	{
 		try
 		{
 			AutoSGPFile f(GCM->openGameResForReading(file));
-			offsets = ParseTurretOffsets(f->readStringToEnd().c_str(), 32);
-			SLOGI("Tank turret: offsets {}", file);
+			ST::string const json = f->readStringToEnd();
+			offsets = ParseTurretOffsets(json.c_str(), 32);
+			gTurretMuzzleReach[surface] = ParseTurretMuzzleReach(json.c_str());
+			SLOGI("Tank turret: offsets {}, muzzle reach {}", file, gTurretMuzzleReach[surface]);
 		}
 		catch (std::exception const& e)
 		{
 			offsets.clear();
+			gTurretMuzzleReach[surface] = 0;
 			SLOGW("Tank turret: offsets {} not used: {}", file, e.what());
 		}
 	}
@@ -1209,6 +1227,13 @@ void GetTankTurretOffset(UINT16 const surface, UINT16 const hull_frame, INT16& x
 	if (hull_frame >= offsets.size()) return;
 	x = offsets[hull_frame].x;
 	y = offsets[hull_frame].y;
+}
+
+
+INT16 GetTankMuzzleReach(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES || !gTurretMuzzleReach[surface]) return TANK_MUZZLE_REACH;
+	return gTurretMuzzleReach[surface];
 }
 
 
@@ -2234,6 +2259,12 @@ TEST(TankTurret, offsets)
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2], null ] })", 2), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1] ] })", 1), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [500, 1] ] })", 1), std::runtime_error);
+
+	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [] })"), TANK_MUZZLE_REACH);
+	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [], "muzzle_reach": 70 })"), 70);
+	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": 5 })"), std::runtime_error);
+	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": "far" })"), std::runtime_error);
+	EXPECT_EQ(GetTankMuzzleReach(INVALID_ANIMATION_SURFACE), TANK_MUZZLE_REACH);
 
 	INT16 x = 5, y = 5;
 	GetTankTurretOffset(NUM_ANIMATION_SURFACES, 0, x, y);

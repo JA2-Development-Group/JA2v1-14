@@ -55,8 +55,14 @@ are read from FILE, a render.json of render_tank_32.py ("mg_muzzle", the roof
 gun's muzzle in the model projected per frame) or a muzzle.json ("muzzle"),
 game pixels from the anchor. --mg-flash-from may be used with it.
 
+With --flash-scale F (with --flash-from, without --hull) the cannon's flash is
+F times its classic size, grown from its pixel nearest to the gun (a turret
+drawn F times the game's size, pack_frames.py --scale; the flashes' canvas is
+F times wider past the turret's too).
+
 Usage: turret_flashes.py TURRET.STI OUT_DIR [--mg-at-end] [--hull] [--flash-from SHT.STI]
-                         [--mg-points FILE] [--mg-flash-from AIM.STI] [--preview PNG]
+                         [--mg-points FILE] [--mg-flash-from AIM.STI] [--flash-scale F]
+                         [--preview PNG]
 """
 
 import argparse
@@ -209,6 +215,22 @@ def turned_flash(flash, base, angle):
     return out
 
 
+def scaled_flash(flash, factor):
+    """The flash's pixels {(x, y) from its base point: index} factor times
+    bigger about the base point (inverse mapping, nearest pixel)."""
+    if factor == 1:
+        return flash
+    out = {}
+    xs = [q[0] for q in flash]
+    ys = [q[1] for q in flash]
+    for ty in range(math.floor(min(ys) * factor) - 1, math.ceil(max(ys) * factor) + 2):
+        for tx in range(math.floor(min(xs) * factor) - 1, math.ceil(max(xs) * factor) + 2):
+            v = flash.get((round(tx / factor), round(ty / factor)))
+            if v is not None:
+                out[(tx, ty)] = v
+    return out
+
+
 def common_picture(canvases):
     """Per canvas pixel the value most frames have (-1 transparent)."""
     from collections import Counter
@@ -231,11 +253,15 @@ def main():
     p.add_argument('--flash-from', help='with --hull: cut the cannon flash from this classic shot file')
     p.add_argument('--mg-points', help="the machine gun's muzzle points: render.json (mg_muzzle) or muzzle.json")
     p.add_argument('--mg-flash-from', help='with --mg-at-end or --mg-points: cut the machine gun flash from this aim file (S_SR_AIM.STI)')
+    p.add_argument('--flash-scale', default='1',
+                   help='with --flash-from (no --hull): the cannon flash this many times bigger, e.g. 1.5 or 3/2')
     p.add_argument('--preview', help='a PNG of the turret with both flashes per frame')
     a = p.parse_args()
     global MARGIN
+    num, _, den = a.flash_scale.partition('/')
+    flash_scale = float(num) / float(den or 1)
     if a.flash_from:
-        MARGIN = MARGIN_SHOT
+        MARGIN = math.ceil(MARGIN_SHOT * flash_scale)
 
     tur = STIFile.load(a.turret)
     if len(tur.frames) != FRAMES:
@@ -301,7 +327,7 @@ def main():
                     frames.append({})
                     continue
                 # the frame turned about the direction's common base point
-                turned = turned_flash({**fl, base: fl.get(base, 0)}, base, diff(d))
+                turned = scaled_flash(turned_flash({**fl, base: fl.get(base, 0)}, base, diff(d)), flash_scale)
                 frames.append({(x + bx, y + by): v for (x, y), v in turned.items() if v})
             classic.append(frames)
         flash_palette = sht.palette

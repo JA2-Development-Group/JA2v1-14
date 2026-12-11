@@ -180,8 +180,22 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   with them and `render_scaled.json` holds the roof gun's muzzle points at that
   size for `turret_flashes.py --mg-points`. The game's z-strips allow frames up
   to 600 pixels wide (32 strips of 20, `VObject.h`), since the realistic tank
-  at twice the size (hull frames up to 355 pixels). The cannon's classic flash
-  and the smoke's start (`TANK_MUZZLE_REACH`) keep the game's size.
+  at twice the size (hull frames up to 355 pixels).
+- The realistic tank's final size is 1.5 times the game's (`--scale 3/2`,
+  game-verified 2026-12-11; 2 times was tried first). Everything around it
+  follows the size:
+  - `pack_frames.py` with a scale other than 1 writes `"muzzle_reach"` (47 x
+    the scale, 70) into `<turret>.offsets.json`: the barrel's end from the
+    tank's middle in world units, where the shell's smoke trail starts (the
+    game's `TANK_MUZZLE_REACH`, 47, without it);
+  - `turret_flashes.py --flash-scale 3/2` makes the classic cannon flash
+    (`--flash-from TNK2_SHT.STI`) 1.5 times bigger, grown from its pixel
+    nearest to the gun; the roof machine gun's flash keeps a merc's size;
+  - the footprint `TNK3_ROT.JSD` is 9 tiles long and 5 wide (45 tiles):
+    `tools/structure_jsd/make_vehicle_jsd.py TNK2_ROT.JSD TNK3_ROT.JSD --front
+    4 --rear 4 --half-width 2` (the classic tank's is 6 x 3, made by
+    `make_tank_jsd.py`). Only the layered tank uses it: the classic one
+    (`tank_layers` false) keeps `TNKPL_NS.JSD` and `TNK2_ROT.JSD`.
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 

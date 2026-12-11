@@ -461,7 +461,8 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 		if ( !firer || firer->ubBodyType != TANK_PLAYER ) return;
 		double const dx = FIXEDPT_TO_INT32( qCurrX ) - firer->dXPos;
 		double const dy = FIXEDPT_TO_INT32( qCurrY ) - firer->dYPos;
-		if ( std::hypot( dx, dy ) < TANK_MUZZLE_REACH ) return;
+		UINT16 const turret = VehicleTurretSurface( *firer, firer->usAnimSurface );
+		if ( std::hypot( dx, dy ) < GetTankMuzzleReach( turret ) ) return;
 	}
 
 

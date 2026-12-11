@@ -669,11 +669,20 @@ ST::string TurretOffsetsFileName(char const* turret_file);
 // screen pixels added to the turret frame's own offsets; std::runtime_error if
 // the file doesn't fit.
 std::vector<TurretOffset> ParseTurretOffsets(char const* json, UINT32 hull_frames);
+// The barrel's end from the tank's middle in world units, the optional
+// "muzzle_reach" of the same file (art drawn bigger than the game's size,
+// docs/blender-render-settings.md, section 8); TANK_MUZZLE_REACH without it,
+// std::runtime_error if out of range.
+INT16 ParseTurretMuzzleReach(char const* json);
 // The turret's video object, loaded at the first call (with its offsets) and
 // kept until the animation system shuts down; NULL if it can't be loaded.
 SGPVObject* GetTankTurretObject(UINT16 turret_surface);
 // The turret's offset for a hull frame; 0, 0 without an offsets file.
 void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
+// The barrel's end of the turret from the tank's middle in world units: the
+// offsets file's "muzzle_reach", else TANK_MUZZLE_REACH (also for a turret
+// not loaded or INVALID_ANIMATION_SURFACE).
+INT16 GetTankMuzzleReach(UINT16 turret_surface);
 // <name>_fla.sti (the cannon) or <name>_mgf.sti (the machine gun) for the
 // turret file <name>.sti: the muzzle flash, 32 directions x N frames on the
 // turret's canvas
@@ -683,7 +692,8 @@ ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
 constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 // the barrel's end of the player's tank: about 47 world units from its middle
 // in every direction (fitted to the 32 frames of TNK2_ROT / TANK_ROT); its
-// shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md)
+// shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md);
+// a turret drawn bigger gives its own in its offsets file (muzzle_reach)
 constexpr INT16 TANK_MUZZLE_REACH = 47;
 // the widest frame of a turret layer (flash, recoil): 31 z-strips of 20 pixels,
 // one left for a frame not starting on a strip's edge

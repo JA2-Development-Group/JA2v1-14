@@ -368,6 +368,9 @@ def preview(hull, turret, offsets, path):
     out.save(path)
 
 
+GAME_MUZZLE_REACH = 47  # TANK_MUZZLE_REACH (Animation_Data.h)
+
+
 def main():
     global BLACK_DARKEST, BLACK_LIGHTEST, SCALE
     p = argparse.ArgumentParser()
@@ -454,8 +457,14 @@ def main():
         with open(os.path.join(a.out_dir, 'render_scaled.json'), 'w') as f:
             json.dump({'mg_muzzle': [[round(x * SCALE), round(y * SCALE)] for x, y in info['mg_muzzle']]}, f)
     if offsets:
+        data = {'offsets': offsets}
+        if SCALE != 1:
+            # the barrel's end from the tank's middle in world units: the
+            # game's TANK_MUZZLE_REACH (47, the classic tank's) at the frames'
+            # size; the shell's smoke trail starts there
+            data['muzzle_reach'] = round(GAME_MUZZLE_REACH * SCALE)
         with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
-            json.dump({'offsets': offsets}, f)
+            json.dump(data, f)
     if a.sti:
         write_sti(sti_turret, a.sti, os.path.join(a.out_dir, a.turret + '.sti'), pal)
     if a.preview:
