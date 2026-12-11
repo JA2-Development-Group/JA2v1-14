@@ -26,7 +26,9 @@ The model's own values (MODELS below) were measured in the .blend files:
 - entire: tank_hull_from_entire.blend and tank_turret_from_entire.blend, one
   model (entire_tank.blend) cut in two in the same coordinates (2026-12-10):
   the ring's middle is the empty circle in the hull's deck (r 0.23), the
-  turret stays at its own height and size.
+  turret stays at its own height and size;
+- realistic: tank_realistic_hull.blend and tank_realistic_turret.blend, one
+  model (tank_realistic.blend) cut in two the same way (2026-12-11).
 """
 
 import argparse
@@ -74,6 +76,22 @@ MODELS = {
         # the roof machine gun's muzzle (its front-most vertex, left of the roof)
         'mg_tip': (-0.0749, -0.1513, 0.3087),
     },
+    'realistic': {
+        # tank_realistic.blend (2026-12-11) cut the same way
+        # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
+        # the turret is above the deck (z 0.012) within 0.42 of its axis, in
+        # front of x -0.2 only the gun
+        'hull_front_deg': 90,
+        'hull_middle': (0.2224, 0.0),  # the hull's bounding box: x -0.506..0.951
+        'hull_ring': (0.172, 0.0),     # the rear arc of the deck's (egg-shaped) hole, r 0.278
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.172, 0.0),
+        'turret_barrel_tip_x': -0.952,
+        'turret_to_hull': 1.0,
+        # the roof (anti-aircraft) machine gun's muzzle
+        'mg_tip': (-0.0740, 0.1064, 0.2537),
+    },
 }
 
 
@@ -84,7 +102,7 @@ def args():
     p.add_argument('--out', required=True)
     p.add_argument('--model', choices=sorted(MODELS), default='parts',
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
-                        'entire = the halves of entire_tank.blend')
+                        'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend')
     p.add_argument('--muzzle-reach', type=float, default=4.7,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         '(4.7 as the classic tank, TANK_MUZZLE_REACH 47)')

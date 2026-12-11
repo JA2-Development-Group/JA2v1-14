@@ -166,6 +166,22 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   is the middle of the empty circle in the hull's deck, (0.1612, -0.0020),
   r 0.230; the turret keeps its own height and size; the vehicle's middle is
   the hull's bounding box middle (0.1725, 0); 4.18 metres per unit.
+- `--model realistic` (2026-12-11): `tank_realistic.blend` (a T-55 like
+  tank, one mesh of 2.9 M vertices) cut the same way by
+  `E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py`: the
+  turret is every face above the deck (z 0.012) within 0.42 of its axis and in
+  front of x 0.47, in front of x -0.2 only the gun; a small deck plate in front
+  of the turret stays on the hull. The deck's hole is egg-shaped; the axis is
+  the middle of its rear arc (0.172, 0), r 0.278; the hull's middle (0.2224,
+  0); the roof anti-aircraft gun's muzzle (-0.074, 0.106, 0.254); 4.00 metres
+  per unit.
+- `pack_frames.py --scale 2` packs the frames at twice the game's size (the
+  render is 4 times, so 2 x supersampled): `<turret>.offsets.json` is scaled
+  with them and `render_scaled.json` holds the roof gun's muzzle points at that
+  size for `turret_flashes.py --mg-points`. The game's z-strips allow frames up
+  to 600 pixels wide (32 strips of 20, `VObject.h`), since the realistic tank
+  at twice the size (hull frames up to 355 pixels). The cannon's classic flash
+  and the smoke's start (`TANK_MUZZLE_REACH`) keep the game's size.
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 

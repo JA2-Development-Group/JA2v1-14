@@ -310,8 +310,8 @@ def write_sheet(frames, out_dir, name, pal=None):
         json.dump({'animation': {'framesPerDirection': 1}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
     print(f'{name}.png: {FRAMES} frames, widest {widest} px, sheet {width}x{height}')
-    if widest > 280:
-        print(f'  WARNING: wider than 280 px (the game\'s z-strips allow 16 x 20 px)')
+    if widest > 600:
+        print(f'  WARNING: wider than 600 px (the game\'s z-strips allow 32 x 20 px)')
     return rects
 
 
@@ -445,6 +445,14 @@ def main():
             write_sheet(hull, a.out_dir, a.hull)
         write_sheet(turret, a.out_dir, a.turret)
     offsets = info.get('turret_offsets')
+    if offsets and SCALE != 1:
+        # render.json has them at the game's size: with the frames' size
+        offsets = [[round(x * SCALE), round(y * SCALE)] for x, y in offsets]
+    if info.get('mg_muzzle') and SCALE != 1:
+        # the roof machine gun's muzzle per turret frame (turret_flashes.py
+        # --mg-points) at the frames' size, beside render.json
+        with open(os.path.join(a.out_dir, 'render_scaled.json'), 'w') as f:
+            json.dump({'mg_muzzle': [[round(x * SCALE), round(y * SCALE)] for x, y in info['mg_muzzle']]}, f)
     if offsets:
         with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
             json.dump({'offsets': offsets}, f)

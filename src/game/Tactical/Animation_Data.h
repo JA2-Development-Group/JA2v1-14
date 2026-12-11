@@ -685,9 +685,9 @@ constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 // in every direction (fitted to the 32 frames of TNK2_ROT / TANK_ROT); its
 // shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md)
 constexpr INT16 TANK_MUZZLE_REACH = 47;
-// the widest frame of a turret layer (flash, recoil): 15 z-strips of 20 pixels,
+// the widest frame of a turret layer (flash, recoil): 31 z-strips of 20 pixels,
 // one left for a frame not starting on a strip's edge
-constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 15 * 20 - 20;
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 31 * 20 - 20;
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1

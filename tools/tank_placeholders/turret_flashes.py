@@ -402,7 +402,7 @@ def main():
             else:
                 img = flash(where[k // len(radii)], radii[k % len(radii)])
             # each frame cropped to its flash: the game's z-strips of a frame
-            # cover at most 16 x 20 pixels of width (VObject.h pbZChange)
+            # cover at most 32 x 20 pixels of width (VObject.h pbZChange)
             box = img.getbbox() or (0, 0, 1, 1)
             img = img.crop(box)
             pixels = img.tobytes()
