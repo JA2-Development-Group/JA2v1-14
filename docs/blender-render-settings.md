@@ -196,6 +196,16 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
     4 --rear 4 --half-width 2` (the classic tank's is 6 x 3, made by
     `make_tank_jsd.py`). Only the layered tank uses it: the classic one
     (`tank_layers` false) keeps `TNKPL_NS.JSD` and `TNK2_ROT.JSD`.
+- The realistic tank's colours (2026-12-11): not the palette of `TNK2_ROT`
+  (it maps by brightness alone, so the model's green came out brown) but one
+  palette of the frames' own colours for the hull and the turret, matched to
+  a photo of the tank (`E:/ToBeMerged/Anims/VEHICLES/tank_realistic/colour_reference.webp`,
+  each channel's mean and spread, then the saturation 1.6, chosen of 1.0 /
+  1.3 / 1.6):
+  `pack_frames.py RENDER OUT --own-palette ja2 --match-colours colour_reference.webp --saturation 1.6 --sti <ref tnk3_tur.sti> --scale 3/2`;
+  the flashes as above (they keep the shot's and the aim file's palettes).
+  Then a quarter darker (`--brightness 0.75`: the palette's colours times
+  0.75, the same pixels), 2026-12-11.
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 

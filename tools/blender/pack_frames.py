@@ -273,6 +273,15 @@ def own_palette(parts, grade_name, colours=253, grade_fn=None):
     return pal, out
 
 
+def brightened(pal, factor):
+    """The palette's colours (slots 1-253) times factor (--brightness), e.g.
+    0.75 a quarter darker; 0 (transparent), 254 and 255 stay."""
+    if factor == 1:
+        return pal
+    return [c if i in (0, 254, 255) else tuple(min(255, int(round(v * factor))) for v in c)
+            for i, c in enumerate(pal)]
+
+
 def as_rgba(frames, pal):
     """Palette index frames back to RGBA (for the STI and the preview)."""
     flat = [v for c in pal for v in c]
@@ -385,6 +394,8 @@ def main():
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
                         "(each channel's mean and spread), e.g. the vehicle's concept art")
+    p.add_argument('--brightness', type=float, default=1.0,
+                   help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,
                    help='with --match-colours: the saturation after the match (default 1.6)')
     p.add_argument('--sti', metavar='REF_TURRET.STI',
@@ -416,6 +427,7 @@ def main():
             else:
                 fn = matching_grade([hull], a.match_colours, a.saturation) if a.match_colours else None
                 pal, done = own_palette([hull], None if fn else a.own_palette, grade_fn=fn)
+                pal = brightened(pal, a.brightness)
             write_sheet(done[0], a.out_dir, a.hull, pal)
             hull = as_rgba(done[0], pal)
         else:
@@ -429,7 +441,22 @@ def main():
     parts = [x for x in (hull, turret) if x is not None]
     pal = None
     sti_turret = turret
-    if a.palette:
+    if a.own_palette and not a.palette:
+        # hull and turret in one palette of their own colours (the hull's
+        # surface and the turret's file are drawn with their own palettes,
+        # one palette keeps them alike)
+        if levels:
+            raise SystemExit('--own-palette with --black-mask is not supported')
+        fn = matching_grade(parts, a.match_colours, a.saturation) if a.match_colours else None
+        pal, done = own_palette(parts, None if fn else a.own_palette, grade_fn=fn)
+        pal = brightened(pal, a.brightness)
+        if hull:
+            write_sheet(done[0], a.out_dir, a.hull, pal)
+            hull = as_rgba(done[0], pal)
+        write_sheet(done[-1], a.out_dir, a.turret, pal)
+        sti_turret = done[-1]
+        turret = as_rgba(done[-1], pal)
+    elif a.palette:
         pal, done = palettise(parts, a.palette)
         turret_p = done[-1]
         if levels:
