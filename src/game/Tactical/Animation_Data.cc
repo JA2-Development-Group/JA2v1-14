@@ -526,6 +526,21 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL2_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL2_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL2_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the player's third and fourth tanks (docs/four-tanks-plan.md), the same
+	M(TANKPL3_READY,        ANIMSDIR "/vehicles/tnk4_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL3_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL3_TURRET,       ANIMSDIR "/vehicles/tnk4_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL3_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	M(TANKPL4_READY,        ANIMSDIR "/vehicles/tnk5_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL4_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL4_TURRET,       ANIMSDIR "/vehicles/tnk5_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL4_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
@@ -541,6 +556,8 @@ static PlayerTankSurfaces const gPlayerTankSurfaces[] =
 {
 	{ TANK_PLAYER,  TANKPL_READY,  TANKPL_SHOOT,  TANKPL_DIE,  TANKPL_TURRET,  TANKPL_READY_NW,  TANKPL_SHOOT_NW,  TANKPL_DIE_NW  },
 	{ TANK_PLAYER2, TANKPL2_READY, TANKPL2_SHOOT, TANKPL2_DIE, TANKPL2_TURRET, TANKPL2_READY_NW, TANKPL2_SHOOT_NW, TANKPL2_DIE_NW },
+	{ TANK_PLAYER3, TANKPL3_READY, TANKPL3_SHOOT, TANKPL3_DIE, TANKPL3_TURRET, TANKPL3_READY_NW, TANKPL3_SHOOT_NW, TANKPL3_DIE_NW },
+	{ TANK_PLAYER4, TANKPL4_READY, TANKPL4_SHOOT, TANKPL4_DIE, TANKPL4_TURRET, TANKPL4_READY_NW, TANKPL4_SHOOT_NW, TANKPL4_DIE_NW },
 };
 
 
@@ -614,7 +631,9 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER (turns with the hull)
 	AAAAAB("CHOP_ROT",  "M_CROUCH"),                                                // CHOPPER_M (turns with the bike, 3 tiles along)
-	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
+	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER4 (the same)
 };
 
 #undef ABCCCD
@@ -843,6 +862,8 @@ static TurretLayer const gTurretLayers[] =
 {
 	{ TANKPL_READY,  TANKPL_TURRET,  TANK_PLAYER  },
 	{ TANKPL2_READY, TANKPL2_TURRET, TANK_PLAYER2 },
+	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
+	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 };
 
@@ -1668,6 +1689,20 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL2_READY_NW:
 		case TANKPL2_SHOOT_NW:
 		case TANKPL2_DIE_NW:
+		case TANKPL3_READY:
+		case TANKPL3_SHOOT:
+		case TANKPL3_DIE:
+		case TANKPL3_TURRET:
+		case TANKPL3_READY_NW:
+		case TANKPL3_SHOOT_NW:
+		case TANKPL3_DIE_NW:
+		case TANKPL4_READY:
+		case TANKPL4_SHOOT:
+		case TANKPL4_DIE:
+		case TANKPL4_TURRET:
+		case TANKPL4_READY_NW:
+		case TANKPL4_SHOOT_NW:
+		case TANKPL4_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:

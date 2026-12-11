@@ -123,7 +123,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_TRUE(cm->loadGameData());
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		bool const tank = v == TANK_CAR || v == TANK2_CAR;
+		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR;
 		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
 		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
 	}
@@ -140,6 +140,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(c.body, TANK_PLAYER2);
 	EXPECT_FALSE(c.layers);
 	EXPECT_TRUE(c.hull.empty());
+	// stage 4: tanks 3 and 4 in layers, each its own body and files
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->body, TANK_PLAYER3);
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_rot.sti");
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
 	delete cm;
 }
 

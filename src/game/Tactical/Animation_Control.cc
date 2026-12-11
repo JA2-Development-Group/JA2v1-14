@@ -393,6 +393,8 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER
 	{ -10, 2.0f },// CHOPPER_M
 	{ -10, 1.0f },// TANK_PLAYER2
+	{ -10, 1.0f },// TANK_PLAYER3
+	{ -10, 1.0f },// TANK_PLAYER4
 };
 
 
@@ -2414,6 +2416,22 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[TANK_PLAYER2][VEHICLE_DIE] = TANKPL2_DIE;
 	gubAnimSurfaceCorpseID[TANK_PLAYER2][STANDING] = TANK2_DEAD;
 
+	// TANK_PLAYER3 (docs/four-tanks-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER3][STANDING] = TANKPL3_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER3][WALKING] = TANKPL3_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER3][TANK_SHOOT] = TANKPL3_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER3][TANK_BURST] = TANKPL3_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER3][VEHICLE_DIE] = TANKPL3_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER3][STANDING] = TANK2_DEAD;
+
+	// TANK_PLAYER4 (docs/four-tanks-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER4][STANDING] = TANKPL4_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER4][WALKING] = TANKPL4_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER4][TANK_SHOOT] = TANKPL4_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER4][TANK_BURST] = TANKPL4_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER4][VEHICLE_DIE] = TANKPL4_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER4][STANDING] = TANK2_DEAD;
+
 	// ELDORADO
 	gubAnimSurfaceIndex[ELDORADO][STANDING] = ELDORADO_BASIC;
 	gubAnimSurfaceIndex[ELDORADO][WALKING] = ELDORADO_BASIC;
@@ -2754,6 +2772,8 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case TANK_NE:
 		case TANK_PLAYER:
 		case TANK_PLAYER2:
+		case TANK_PLAYER3:
+		case TANK_PLAYER4:
 			return "";
 
 		default: return 0;

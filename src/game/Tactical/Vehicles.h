@@ -30,6 +30,8 @@ enum{
 	HELICOPTER,
 	CHOPPER_CAR, // the chopper motorbike (body CHOPPER_M)
 	TANK2_CAR,   // the player's second tank (docs/four-tanks-plan.md)
+	TANK3_CAR,   // ... third
+	TANK4_CAR,   // ... fourth
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 

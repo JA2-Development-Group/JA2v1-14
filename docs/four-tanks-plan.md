@@ -1,6 +1,6 @@
 # Four player's tanks, each with its own profile (plan)
 
-Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-3 done.
+Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-4 done.
 Branch: Additional_Animations (D9 A).
 
 ## 1. Goal
@@ -196,6 +196,15 @@ profiles mean a new game.
    past those arrays). TANK_IN_A9_FOR_TESTING puts both tanks in A9.
 4. **Tanks 3 and 4**: the same with the T-55's files copied under new names
    (tnk4_*, tnk5_*) as placeholders until their art exists.
+   DONE (2026-12-11): profiles 235 PROF_TANK3 "Tank 3", 236 PROF_TANK4
+   "Tank 4", bodies TANK_PLAYER3 / TANK_PLAYER4, surfaces TANKPL3_* /
+   TANKPL4_* (appended), vehicle types TANK3_CAR / TANK4_CAR (the 9th and
+   10th vehicles.json entries, layers: tnk4_rot / tnk4_tur / TNK4_ROT.JSD and
+   tnk5_*), the same per-body rows as tank 2, all four tanks in A9. The
+   placeholder art: every tnk3_* file in Data/Anims/VEHICLES copied as
+   tnk4_* and tnk5_*, TNK3_ROT.JSD as TNK4_ROT.JSD / TNK5_ROT.JSD (game data,
+   not in git). Their own art later: replace those files (or name others in
+   vehicles.json).
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
    the classic-switch and night docs (tank_layers gone).
 

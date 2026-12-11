@@ -23,7 +23,7 @@
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
  * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
  * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
- *   - body: its body type, a player's tank body (TANK_PLAYER, TANK_PLAYER2), each tank its own;
+ *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER4), each tank its own;
  *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
  *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
  *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
@@ -145,6 +145,50 @@
         "tank": {
             "body": "TANK_PLAYER2",
             "graphics": "classic"
+        },
+        "movementType": "TRACKED",
+        "armourType": "SPECTRA_VEST",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 800,
+        "travelTimePerSector": 60,
+        "fuelPerTravelMinute": 12
+    },
+    // Tank 3: in layers, for now the T-55's pictures under its own names (docs/four-tanks-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_TANK3",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER3",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk4_rot.sti",
+            "turret": "anims/vehicles/tnk4_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK4_ROT.JSD"
+        },
+        "movementType": "TRACKED",
+        "armourType": "SPECTRA_VEST",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 800,
+        "travelTimePerSector": 60,
+        "fuelPerTravelMinute": 12
+    },
+    // Tank 4: in layers, for now the T-55's pictures under its own names (docs/four-tanks-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_TANK4",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER4",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk5_rot.sti",
+            "turret": "anims/vehicles/tnk5_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK5_ROT.JSD"
         },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",

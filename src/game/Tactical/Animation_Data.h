@@ -73,6 +73,8 @@ enum SoldierBodyType
 	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); maps store body numbers: append new ones
 	CHOPPER_M,      // the chopper motorbike with its male rider (anims/vehicles/chopper_m_rot.png, 32 directions)
 	TANK_PLAYER2,   // the player's second tank (docs/four-tanks-plan.md), its look from vehicles.json
+	TANK_PLAYER3,   // ... third
+	TANK_PLAYER4,   // ... fourth
 
 	TOTALBODYTYPES
 };
@@ -80,7 +82,7 @@ enum SoldierBodyType
 // The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
 inline bool IsPlayerTankBody(UINT8 const body)
 {
-	return body == TANK_PLAYER || body == TANK_PLAYER2;
+	return body == TANK_PLAYER || body == TANK_PLAYER2 || body == TANK_PLAYER3 || body == TANK_PLAYER4;
 }
 
 
@@ -565,6 +567,21 @@ enum AnimationSurfaceTypes
 	TANKPL2_READY_NW,
 	TANKPL2_SHOOT_NW,
 	TANKPL2_DIE_NW,
+	// the third and fourth tanks, the same
+	TANKPL3_READY,
+	TANKPL3_SHOOT,
+	TANKPL3_DIE,
+	TANKPL3_TURRET,
+	TANKPL3_READY_NW,
+	TANKPL3_SHOOT_NW,
+	TANKPL3_DIE_NW,
+	TANKPL4_READY,
+	TANKPL4_SHOOT,
+	TANKPL4_DIE,
+	TANKPL4_TURRET,
+	TANKPL4_READY_NW,
+	TANKPL4_SHOOT_NW,
+	TANKPL4_DIE_NW,
 
 	NUMANIMATIONSURFACETYPES
 };

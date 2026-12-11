@@ -33,3 +33,5 @@ enum:
     - TANK_PLAYER
     - CHOPPER_M
     - TANK_PLAYER2
+    - TANK_PLAYER3
+    - TANK_PLAYER4

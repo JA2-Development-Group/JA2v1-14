@@ -183,6 +183,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case TANK_NE:
 				case TANK_PLAYER:
 				case TANK_PLAYER2:
+				case TANK_PLAYER3:
+				case TANK_PLAYER4:
 				case CHOPPER_M:
 				case HELICOPTERBODY:
 					vehicle = true;
@@ -426,6 +428,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case TANK_NE:
 		case TANK_PLAYER:
 		case TANK_PLAYER2:
+		case TANK_PLAYER3:
+		case TANK_PLAYER4:
 		case CHOPPER_M:
 		case HELICOPTERBODY:
 		{
@@ -466,6 +470,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				// vehicles.json (docs/four-tanks-plan.md)
 				case TANK_PLAYER:
 				case TANK_PLAYER2:
+				case TANK_PLAYER3:
+				case TANK_PLAYER4:
 					ubVehicleID = PlayerTankVehicleType(s->ubBodyType);
 					if (team_id != ENEMY_TEAM) s->bNeutral = TRUE;
 					break;
