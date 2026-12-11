@@ -1,6 +1,6 @@
 # Four player's tanks, each with its own profile (plan)
 
-Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-4 done.
+Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-5 done (COMPLETE in code; game test pending).
 Branch: Additional_Animations (D9 A).
 
 ## 1. Goal
@@ -207,6 +207,11 @@ profiles mean a new game.
    vehicles.json).
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
    the classic-switch and night docs (tank_layers gone).
+   DONE (2026-12-11): docs/vehicles-current-implementation.md section 14
+   (the four tanks, how to add one) and a pointer in 3.1; the notes about
+   tank_layers in the older tank docs (stage 2); tank brightness per tank in
+   docs/tank-night-darkening.md; this plan's stage notes. Game test by the
+   user pending (a new game).
 
 Every stage: build, 368+ tests, game check by the user, commit on request.
 

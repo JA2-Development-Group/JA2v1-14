@@ -54,6 +54,9 @@ Passengers are ordinary mercs with `bAssignment == VEHICLE` and
 ELDORADO_CAR = 0, HUMMER, ICE_CREAM_TRUCK, JEEP_CAR, TANK_CAR, HELICOPTER
 ```
 
+(Since then: `CHOPPER_CAR` 6 and the tanks `TANK2_CAR` 7, `TANK3_CAR` 8,
+`TANK4_CAR` 9, see section 14.)
+
 The order is hard-coded: `vehicles.json` must have at least these 6 entries in
 this order (`VehicleModel::validateData`); HELICOPTER must be index 5.
 
@@ -355,3 +358,44 @@ Hummer (profile `PROF_HUMMER`) is an armed vehicle like the player's tank
   Gunner the red X and a message; no firing while driving.
 - Common checks: `IsPlayerArmedVehicle`, `GetVehicleGunner`,
   `PlayerVehicleCanFire` (`Vehicles.cc`) cover the tank and the Hummer.
+
+## 14. Later changes: four player's tanks
+
+Since 2026-12-11 the player has four tanks, each a vehicle of its own
+(docs/four-tanks-plan.md, stages 1-4):
+
+| Tank | Vehicle type | Profile | Body | Look (vehicles.json) |
+|---|---|---|---|---|
+| 1 | `TANK_CAR` (4) | 232 `PROF_TANK` "T-55" | `TANK_PLAYER` | layers: tnk3_rot / tnk3_tur / TNK3_ROT.JSD |
+| 2 | `TANK2_CAR` (7) | 234 `PROF_TANK2` "Tank" | `TANK_PLAYER2` | classic (TANK_NE / TANK_NW pictures, two-axis driving) |
+| 3 | `TANK3_CAR` (8) | 235 `PROF_TANK3` "Tank 3" | `TANK_PLAYER3` | layers: tnk4_* / TNK4_ROT.JSD (copies of the T-55 for now) |
+| 4 | `TANK4_CAR` (9) | 236 `PROF_TANK4` "Tank 4" | `TANK_PLAYER4` | layers: tnk5_* / TNK5_ROT.JSD (copies of the T-55 for now) |
+
+- **Why a type per tank:** a vehicle type has exactly one profile (its
+  identity: sector, permission, inventory), so two tanks of one type would
+  share it.
+- **vehicles.json:** `"kind": "tank"` gives a vehicle the tank's rules (crew
+  of 4 with roles, Armament box, cannon; `VehicleModel::isTank`,
+  `IsTankVehicleType`, `IsTankVehicle`, `IsTankSoldier`). Its `"tank"` block
+  names its body and look: `"graphics": "layers"` with `hull`, `turret`,
+  `structure`, or `"classic"`; an optional `brightness` { day, night }
+  (default game.json `tank_brightness`). game.json `tank_layers` is gone.
+- **Bodies:** `IsPlayerTankBody` (TANK_PLAYER .. TANK_PLAYER4); each body
+  has its own surfaces (`gPlayerTankSurfaces`: ready, shoot, die, turret and
+  the classic east-west ones), turret layer row and footprint.
+  `Soldier_Create` finds a player's tank's vehicle type by its body
+  (`PlayerTankVehicleType`); enemy tanks (TANK_NE / TANK_NW) stay as they
+  were.
+- **Names:** `VehicleLongName` / `VehicleShortName` / `VehicleSoldierName`
+  replace `pVehicleStrings` / `pShortVehicleStrings` / `zVehicleName[type]`:
+  a tank, and any vehicle past the 6 translated names, is named by its
+  profile. The tank panel shows its profile's nickname as the model and is
+  rebuilt for the tank shown.
+- **Testing:** `TANK_IN_A9_FOR_TESTING` puts all four tanks in A9 (TEMP,
+  off before a merge).
+- **Adding a tank:** a profile (`mercs-profile-info.json`, names), a body
+  appended (enums.cc, enums.lua, body schema, walk speed, AP table, surface
+  indices and corpse, switch cases, editor), its surfaces appended with a
+  `gPlayerTankSurfaces` and `gTurretLayers` row, a vehicle type appended
+  with its vehicles.json entry. A new game is needed (no save
+  compatibility).
