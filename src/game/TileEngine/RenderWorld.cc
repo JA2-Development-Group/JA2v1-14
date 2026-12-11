@@ -286,8 +286,10 @@ static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(UINT16* pBuf
 // with the hull's shade and z-strips, one Z sublayer above the hull so that it
 // passes over the hull's own pixels (the obscuring blitter needs a higher Z, not
 // an equal one) and still burns through as the hull behind walls. In the dirty
-// pass it registers its own background rectangle.
-static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y,
+// pass it registers its own background rectangle. dx: the turret's offset
+// right of the hull's anchor (x includes it), for z-strips that line up with
+// the hull's.
+static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y, INT16 const dx,
 	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
 	bool const z_strips, BOOLEAN const fObscuredBlitter, UINT16 const sZLevel, INT16 const z_index,
 	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES,
@@ -306,7 +308,7 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
-	SetTankLayerZStrips(vo, frame, z_index); // the strips of this frame's own rectangle
+	SetTankLayerZStrips(vo, frame, z_index, dx); // the strips of this frame's own rectangle, from the hull's anchor
 	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
@@ -1771,11 +1773,11 @@ zlevel_topmost:
 							}
 						}
 
-						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy,
+						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES);
 						// the flash over the turret, unshaded (it shines)
-						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy,
+						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2);
 

@@ -705,8 +705,12 @@ constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::function<UINT32(UINT32)> const& duration);
 // The z-strips of a turret or flash frame for the hull's structure z_index,
 // made from that frame's own offset and width (flash frames cropped to the
-// flash differ from frame to frame).
-void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index);
+// flash differ from frame to frame). dx: the layer drawn this many pixels right
+// of the hull's anchor (the turret's offset): the strips are counted from the
+// hull's anchor as the hull's own, so that they line up with the hull's on the
+// screen (else the turret falls behind the hull in narrow bands, drawn
+// pixelated when the tank is obscured).
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0);
 // docs/tank-recoil-plan.md: how far (px) the layered tank is pushed back ms
 // after a cannon shot: out to distance in back ms (eased out), held hold ms,
 // back to 0 in ret ms (eased in and out); 0 before and after.

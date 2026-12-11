@@ -1065,7 +1065,7 @@ INT32 TankTurretFlashFrame(UINT32 const first, UINT16 const per_dir, UINT32 cons
 }
 
 
-void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index)
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx)
 {
 	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
 	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
@@ -1075,7 +1075,11 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 	STRUCTURE_FILE_REF const* const sfr = it->second;
 	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
 	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
-	if (db) FillZStripInfo(*db, vo->SubregionProperties(frame), *zi);
+	if (!db) return;
+	// the frame's rectangle from the hull's anchor
+	ETRLEObject e = vo->SubregionProperties(frame);
+	e.sOffsetX += dx;
+	FillZStripInfo(*db, e, *zi);
 }
 
 
