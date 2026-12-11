@@ -69,6 +69,9 @@ public:
 	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
 	// original unarmed Hummer
 	bool hummer_turret;
+	// docs/vehicle-code-shadow-plan.md: a vehicle with shadow pictures
+	// (<hull>_shd) gets its shadow drawn by the game; false: drawn without
+	bool vehicle_code_shadow;
 	// docs/tank-recoil-plan.md: the layered tank drawn pushed back from the
 	// barrel after a cannon shot: distance in px (0: off), then the ms to go
 	// back, to hold and to return

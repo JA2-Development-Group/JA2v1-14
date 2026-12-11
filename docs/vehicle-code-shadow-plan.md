@@ -175,6 +175,23 @@ New 2026-12-11 (decided A):
 2. Game: the `_shd` surfaces loaded with a tank's hull and turret; the
    hull's shadow drawn (Z test, no Z write, dirty rectangle); game.json
    `vehicle_code_shadow` and schema.
+   DONE in code (2026-12-11, not game-verified yet):
+   - `GetVehicleHullShadow(hull surface)` (Animation_Data.cc) loads
+     `<hull>_shd` (`VehicleShadowFileName`, the PNG wins over the STI) when
+     first wanted, for the hulls with a turret layer switched on; it must be
+     a palette picture with the hull's number of frames, else an error in
+     the log and no shadow; freed in `DeInitAnimationSystem`;
+   - `RenderVehicleShadow` (RenderWorld.cc) draws the hull frame's shadow
+     right before the hull at the hull's anchor (recoil included, S8) with
+     `Blt8BPPDataTo16BPPBufferShadowZNBClip`: the ground darkened by the
+     shade table as the characters' shadows (S4), only where the Z buffer
+     is below the tank's Z (things in front hide it), no Z write; the dirty
+     pass registers its rectangle;
+   - game.json `"vehicle_code_shadow": true` (optional, default true) and
+     game.schema.yaml; unit test `ExternalizedData.vehicleShadowFileName`;
+   - game data: `tnk3_rot_shd.png` (+ `.png.json`) of the T-55 installed in
+     Data/Anims/VEHICLES (the turret's shadow `tnk3_tur_shd` waits for
+     stage 3; tanks 3 and 4 for stage 4).
 3. The turret's shadow joined with the hull's (cache per hull and turret
    frame); recoil; unit tests (offsets, joining).
 4. Tanks 3 and 4 (copies of the T-55's `_shd` files until their own art);

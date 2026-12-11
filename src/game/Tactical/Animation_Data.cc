@@ -1050,6 +1050,59 @@ ST::string TurretRecoilFileName(char const* const turret_file)
 }
 
 
+ST::string VehicleShadowFileName(char const* const picture_file)
+{
+	return TurretLayerFileName(picture_file, "_shd");
+}
+
+
+// docs/vehicle-code-shadow-plan.md: the hull surfaces' shadow pictures, loaded
+// when first wanted
+static bool        gVehicleShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gVehicleShadow[NUM_ANIMATION_SURFACES];
+
+
+SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
+{
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gamepolicy(vehicle_code_shadow)) return NULL;
+	// stage 2: the hulls with a turret layer switched on (the layered tanks;
+	// the Hummer's hull has its shadow painted and no shadow file)
+	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
+	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
+	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
+	if (!hull) return NULL; // tried again when the hull is loaded
+	gVehicleShadowTried[hull_surface] = true;
+	ST::string const file = VehicleShadowFileName(gAnimSurfaceDatabase[hull_surface].Filename);
+	{ // a vehicle without its shadow has none (no error); the PNG wins over the STI
+		ST::string const png = file.substr(0, file.size() - 4) + ".png";
+		if (!GCM->doesGameResExists(file) && !GCM->doesGameResExists(png)) return NULL;
+	}
+	try
+	{
+		AutoSGPImage hImage(CreateImage(file, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		if (hVObject->IsRGBA())
+		{
+			throw std::runtime_error("a shadow picture must be a palette picture (tools/blender/pack_shadows.py)");
+		}
+		if (hVObject->SubregionCount() != hull->SubregionCount())
+		{
+			throw std::runtime_error(ST::format("{} frames, the hull has {}",
+				hVObject->SubregionCount(), hull->SubregionCount()).to_std_string());
+		}
+		gVehicleShadow[hull_surface] = hVObject.release();
+		SLOGI("Vehicle shadow: {} loaded", file);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Vehicle shadow: {} not loaded: {}", file, e.what());
+	}
+	return gVehicleShadow[hull_surface];
+}
+
+
 // A layer of 32 directions x N frames over the turret: a flash or the recoil
 static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
 	char const* const what = "flash")
@@ -1534,6 +1587,12 @@ void DeInitAnimationSystem()
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
 	}
+	for (SGPVObject*& vo : gVehicleShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gVehicleShadowTried), std::end(gVehicleShadowTried), false);
 	gTurretLayerStructure.clear();
 
 	// Delete all animation structures

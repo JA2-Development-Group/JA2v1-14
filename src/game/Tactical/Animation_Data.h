@@ -776,6 +776,14 @@ SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& 
 // drawn instead of the turret after a cannon shot while its frames last
 // (each TURRET_RECOIL_MS, or the PNG's durations); NULL without the file.
 ST::string TurretRecoilFileName(char const* turret_file);
+// docs/vehicle-code-shadow-plan.md: <name>_shd.png for the picture <name>.sti /
+// .png, its shadow (tools/blender/pack_shadows.py)
+ST::string VehicleShadowFileName(char const* picture_file);
+// The shadow picture of a hull surface (one frame per hull frame, every pixel a
+// shadow), loaded when first wanted; NULL without the file, for a hull without a
+// turret layer, before the hull is loaded or with game.json vehicle_code_shadow
+// false.
+SGPVObject* GetVehicleHullShadow(UINT16 hull_surface);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,

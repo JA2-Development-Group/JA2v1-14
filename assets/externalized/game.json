@@ -276,6 +276,12 @@
   // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.
   "hummer_turret": true,
 
+  // true: a vehicle made in Blender gets its shadow drawn by the game from its
+  // shadow pictures (<hull>_shd next to its hull picture,
+  // docs/vehicle-code-shadow-plan.md). false: drawn without a shadow (for
+  // comparison). Vehicles with a shadow painted in their pictures keep it.
+  "vehicle_code_shadow": true,
+
   // The player's tank with a turret layer is drawn pushed back from the barrel
   // after a cannon shot (docs/tank-recoil-plan.md): "distance" pixels (0-20,
   // 0 turns it off), reached in "back" ms, held "hold" ms, back in "return" ms.

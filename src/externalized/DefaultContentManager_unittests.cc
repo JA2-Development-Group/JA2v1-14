@@ -148,6 +148,14 @@ TEST(ExternalizedData, tankVehicleKind)
 	delete cm;
 }
 
+TEST(ExternalizedData, vehicleShadowFileName)
+{
+	// docs/vehicle-code-shadow-plan.md: <hull>_shd next to the hull picture
+	EXPECT_EQ(VehicleShadowFileName("anims/vehicles/tnk3_rot.sti"), "anims/vehicles/tnk3_rot_shd.sti");
+	EXPECT_EQ(VehicleShadowFileName("anims/vehicles/tnk3_rot.png"), "anims/vehicles/tnk3_rot_shd.png");
+	EXPECT_EQ(VehicleShadowFileName("tnk3_rot"), "tnk3_rot_shd.sti");
+}
+
 TEST(ExternalizedData, readEveryFile)
 {
 	// Not all files (e.g. translations) are covered by the previous test

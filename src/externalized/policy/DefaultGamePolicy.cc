@@ -290,6 +290,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		throw DataError("game.json: tank_layers moved to vehicles.json, each tank's \"tank\" \"graphics\": \"layers\" or \"classic\"");
 	}
 	hummer_turret = gp.getOptionalBool("hummer_turret", true);
+	vehicle_code_shadow = gp.getOptionalBool("vehicle_code_shadow", true);
 
 	// docs/tank-recoil-plan.md
 	tank_recoil_distance = 0;

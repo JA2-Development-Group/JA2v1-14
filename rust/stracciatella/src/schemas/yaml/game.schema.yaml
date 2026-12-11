@@ -407,6 +407,15 @@ properties:
       (docs/hummer-turret-plan.md). `false`: the original unarmed Hummer.
 
       Vanilla setting: `true`
+  vehicle_code_shadow:
+    type: boolean
+    title: Vehicle shadow drawn by the game
+    description: |
+      `true`: a vehicle made in Blender gets its shadow drawn by the game from its shadow pictures
+      (<hull>_shd next to its hull picture, docs/vehicle-code-shadow-plan.md). `false`: drawn
+      without a shadow. Vehicles with a shadow painted in their pictures keep it.
+
+      Vanilla setting: `true`
   ai:
     type: object
     title: AI Settings
