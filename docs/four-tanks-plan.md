@@ -1,6 +1,6 @@
 # Four player's tanks, each with its own profile (plan)
 
-Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-5 done (COMPLETE in code; game test pending).
+Status: decisions D1-D9 all A (decided by the user 2026-12-11); stages 1-5 done, COMPLETE, game-verified by the user 2026-12-11 (all four tanks work).
 Branch: Additional_Animations (D9 A).
 
 ## 1. Goal
