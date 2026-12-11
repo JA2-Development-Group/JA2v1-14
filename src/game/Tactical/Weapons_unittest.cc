@@ -1378,9 +1378,17 @@ TEST(WeaponsTest, CrouchedThrow)
 	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
 	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap);
 
+	// stage 5: a prone regular male throws lying down, no stance change cost;
+	// the big male and the female (no prone throw graphics) get up to crouch
 	s.usAnimState = PRONE;
+	EXPECT_EQ(ThrowHeight(s), ANIM_PRONE);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap);
+	s.ubBodyType = BIGMALE;
 	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
 	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap + GetAPsToChangeStance(&s, ANIM_CROUCH));
+	s.ubBodyType = STOCKYMALE;
+	EXPECT_EQ(ThrowHeight(s), ANIM_PRONE);
+	s.ubBodyType = REGMALE;
 
 	s.usAnimState = CROUCHING;
 	s.bOverTerrainType = LOW_WATER;

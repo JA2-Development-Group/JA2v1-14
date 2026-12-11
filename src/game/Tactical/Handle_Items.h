@@ -63,8 +63,9 @@ void HandleFlashingItems(void);
 void SoldierDropItem(SOLDIERTYPE*, OBJECTTYPE*);
 
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo );
-// The height a merc throws from: ANIM_CROUCH when crouched or prone (and the
-// crouched throw is possible), else ANIM_STAND (docs/additional-animations-plan.md)
+// The height a merc throws from: ANIM_PRONE when prone and the prone throw is
+// possible, ANIM_CROUCH when crouched or prone (and the crouched throw is
+// possible), else ANIM_STAND (docs/additional-animations-plan.md)
 UINT8 ThrowHeight(SOLDIERTYPE const&);
 // The height a merc fires a rocket launcher from, as ThrowHeight()
 UINT8 RocketLauncherHeight(SOLDIERTYPE const&);

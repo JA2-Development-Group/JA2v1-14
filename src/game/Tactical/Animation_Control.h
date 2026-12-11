@@ -527,6 +527,8 @@ enum AnimationStates
 	START_AID_PRONE,
 	GIVING_AID_PRONE,
 	END_AID_PRONE,
+	// the throw from the prone position (stage 5)
+	PRONE_THROW_ITEM,
 
 	NUMANIMATIONSTATES
 };

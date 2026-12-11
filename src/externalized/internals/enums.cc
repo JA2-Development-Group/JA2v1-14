@@ -431,6 +431,7 @@ const char* Internals::getAnimationName(UINT16 animation)
 		case START_AID_PRONE:                 return "START_AID_PRONE";
 		case GIVING_AID_PRONE:                return "GIVING_AID_PRONE";
 		case END_AID_PRONE:                   return "END_AID_PRONE";
+		case PRONE_THROW_ITEM:                return "PRONE_THROW_ITEM";
 		default:                              return "???";
 	}
 }

@@ -2,7 +2,8 @@
 
 Status: decisions D1-D7 made by the user 2026-12-06; stages 1-2 game-verified
 and committed (5c267c4c4), stage 3 committed (2d3dc51e9), stage 4
-game-verified and committed - COMPLETE.
+game-verified and committed - COMPLETE; stage 5 (prone throw, 2026-12-10)
+built, not game-verified yet.
 
 ## Goal
 
@@ -130,6 +131,33 @@ animation before the turn and turns a prone medic lying down, paying
 `AP_LOOK_PRONE` as any stationary prone turn (user's decision).
 
 Each stage: build + unit tests, then game verification by the user before commit.
+
+## Stage 5 — throwing from the prone position (user's request 2026-12-10)
+
+The user asked for a prone throw animation for S_MERC, made in Blender from
+their 3D model of the S_MERC sprite (`E:\ToBeMerged\Anims\S_MERC`):
+
+- `sprite_smerc_stand.blend` is a static mesh; it got a 19 bone armature with
+  automatic weights (`sprite_smerc_rigged.blend`) and its colour zones split by
+  the texture (`sprite_smerc_rigged_zones.blend`: hair, skin incl. the magenta
+  sleeves, vest, pants; boots and belt keep their colours);
+- 14 frames posed by key poses (rest = the prone breathing frame 21 of
+  `S_N_PRNE`, rise on the left elbow and wind-up, right arm over the head,
+  release after frame 9, back to rest), rendered in the game's camera in 8
+  directions (file row = render direction + 1) with a shadow from the mesh
+  flattened along the light;
+- packed as `anims/s_merc/s_pr_thr.png` + `.mask.png` + `.png.json` (full
+  colour, the four zones in the character ranges of the colour mask, their
+  shades matched by rank to the original crouched throw). The scripts are in
+  `E:\ToBeMerged\Anims\S_MERC\prone_throw\scripts`.
+
+This changes D1 for the body types with the graphics: a prone regular or
+stocky male throws lying down (state `PRONE_THROW_ITEM`, surface
+`RGMPRONETHROW`, script as `CROUCH_THROW_ITEM` going back to prone).
+`ThrowHeight()` gives `ANIM_PRONE` for them (no stance change AP); the turn
+to the target is done lying down (its AP are already in `MinAPsToThrow()`).
+The big male and the female (no prone throw graphics yet) still get up to
+crouch. The item starts at the standing throw height as every throw.
 
 ## After the plan: the medic stays in position after first aid
 

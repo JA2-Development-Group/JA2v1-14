@@ -511,6 +511,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	// the chopper motorbike (rendered from chopper_male.blend,
 	// tools/blender/render_vehicle_32.py; the PNG replaces the missing STI)
 	M(CHOPPER_M_BASIC,      ANIMSDIR "/vehicles/chopper_m_rot.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(RGMPRONETHROW,        ANIMSDIR "/s_merc/s_pr_thr.sti",    P_STRUCT,  0,                        8, -1),
 };
 
 #undef M

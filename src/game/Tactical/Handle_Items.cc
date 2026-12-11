@@ -1039,6 +1039,10 @@ UINT8 ThrowHeight(SOLDIERTYPE const& s)
 	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND) return ANIM_STAND;
 	if (MercInWater(&s)) return ANIM_STAND;
 	if (!IsAnimationValidForBodyType(s, CROUCH_THROW_ITEM)) return ANIM_STAND;
+	// stage 5: a prone merc of a body type with the prone throw graphics
+	// throws lying down
+	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_PRONE &&
+		IsAnimationValidForBodyType(s, PRONE_THROW_ITEM)) return ANIM_PRONE;
 	return ANIM_CROUCH;
 }
 
@@ -1097,6 +1101,21 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 
 		case ANIM_CROUCH:
 		case ANIM_PRONE:
+
+			// The throw from the prone position (docs/additional-animations-plan.md,
+			// stage 5): turn lying down (the turn's AP are in the throw's cost,
+			// MinAPsToThrow()) and throw; a stationary prone merc would otherwise get
+			// up to crouch to turn (EVENT_InternalSetSoldierDesiredDirection)
+			if (sGridNo != pSoldier->sGridNo && ThrowHeight(*pSoldier) == ANIM_PRONE)
+			{
+				ubDirection = (UINT8)GetDirectionFromGridNo( sGridNo, pSoldier );
+				pSoldier->fDontChargeTurningAPs = FALSE;
+				pSoldier->bReverse              = FALSE;
+				pSoldier->bDesiredDirection     = ubDirection;
+				EVENT_SetSoldierDirection( pSoldier, ubDirection );
+				ChangeSoldierState( pSoldier, PRONE_THROW_ITEM, 0 , FALSE );
+				break;
+			}
 
 			// A throw from the crouched position (docs/additional-animations-plan.md,
 			// D1): crouched, turn and throw; prone, get up to crouch first

@@ -546,6 +546,9 @@ enum AnimationSurfaceTypes
 	// the chopper motorbike with its male rider: 32 directions, turns while
 	// driving like the player's tank
 	CHOPPER_M_BASIC,
+	// the throw from the prone position (docs/additional-animations-plan.md,
+	// stage 5): a full colour PNG with a colour mask, made in Blender
+	RGMPRONETHROW,
 
 	NUMANIMATIONSURFACETYPES
 };

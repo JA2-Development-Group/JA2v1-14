@@ -353,7 +353,8 @@ const ANIMCONTROLTYPE gAnimControl[NUMANIMATIONSTATES] =
 	{"CROUCH LAUNCH ROCKET",           0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       110, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH_SHOOT_ROCKET
 	{"START AID PRONE",                0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_NONINTERRUPT | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                90, ANIM_PRONE,  ANIM_PRONE}, //START_AID_PRONE
 	{"GIVING AID PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       120, ANIM_PRONE,  ANIM_PRONE}, //GIVING_AID_PRONE
-	{"END AID PRONE",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_RAISE_WEAPON | ANIM_NO_EFFORT | ANIM_NOCHANGE_PENDINGCOUNT,                                          90, ANIM_PRONE,  ANIM_PRONE} //END_AID_PRONE
+	{"END AID PRONE",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_RAISE_WEAPON | ANIM_NO_EFFORT | ANIM_NOCHANGE_PENDINGCOUNT,                                          90, ANIM_PRONE,  ANIM_PRONE}, //END_AID_PRONE
+	{"PRONE THROW ITEM",               0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_PRONE,  ANIM_PRONE} //PRONE_THROW_ITEM
 };
 
 
@@ -2476,6 +2477,11 @@ void InitAnimationSurfacesPerBodytype( )
 		gubAnimSurfaceIndex[a.body][GIVING_AID_PRONE]    = a.medic_prone;
 		gubAnimSurfaceIndex[a.body][END_AID_PRONE]       = a.medic_prone;
 	}
+
+	// the throw from the prone position (stage 5): only the s_merc graphics
+	// so far; the big male and the female throw from the crouched position
+	gubAnimSurfaceIndex[REGMALE][PRONE_THROW_ITEM]    = RGMPRONETHROW;
+	gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM] = RGMPRONETHROW;
 }
 
 
@@ -2483,7 +2489,7 @@ bool IsAdditionalAnimation(UINT16 const anim_state)
 {
 	return anim_state == CROUCH_THROW_ITEM || anim_state == CROUCH_SHOOT_ROCKET ||
 		anim_state == START_AID_PRONE || anim_state == GIVING_AID_PRONE ||
-		anim_state == END_AID_PRONE;
+		anim_state == END_AID_PRONE || anim_state == PRONE_THROW_ITEM;
 }
 
 
@@ -3198,8 +3204,8 @@ TEST_F(AnimationScripts, wholeTable)
 			}
 		}
 	}
-	EXPECT_EQ(withScript, 316u);
-	EXPECT_EQ(hash, 0x725F7BE6u);
+	EXPECT_EQ(withScript, 317u); // + PRONE_THROW_ITEM (docs/additional-animations-plan.md, stage 5)
+	EXPECT_EQ(hash, 0xA98064C1u);
 
 	// every script: no code 0 inside, ends with an action, a jump or the end
 	// (never with a frame, the interpreter would run into the empty codes),
@@ -3313,7 +3319,8 @@ TEST_F(AnimationScripts, additionalScripts)
 	struct { UINT16 state, frames; } const scripts[] =
 	{
 		{ CROUCH_THROW_ITEM, 14 }, { CROUCH_SHOOT_ROCKET, 20 },
-		{ START_AID_PRONE, 7 }, { GIVING_AID_PRONE, 7 }, { END_AID_PRONE, 7 }
+		{ START_AID_PRONE, 7 }, { GIVING_AID_PRONE, 7 }, { END_AID_PRONE, 7 },
+		{ PRONE_THROW_ITEM, 14 }
 	};
 	for (auto const& sc : scripts)
 	{
@@ -3336,6 +3343,8 @@ TEST_F(AnimationScripts, additionalScripts)
 	}
 	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][9], 460);   // the item leaves after frame 9
 	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][16], 499);  // back to crouching, not to STANDING
+	EXPECT_EQ(gusAnimInst[PRONE_THROW_ITEM][9], 460);    // stage 5: the same throw, lying down
+	EXPECT_EQ(gusAnimInst[PRONE_THROW_ITEM][16], 499);   // back to prone
 	EXPECT_EQ(gusAnimInst[CROUCH_SHOOT_ROCKET][13], 470); // the rocket leaves after frame 12
 	EXPECT_EQ(gusAnimInst[START_AID_PRONE][5], ANI_CODE_GOTO_STATE); // a state above 298
 	EXPECT_EQ(gusAnimInst[START_AID_PRONE][6], GIVING_AID_PRONE);
@@ -3350,6 +3359,7 @@ TEST_F(AnimationScripts, additionalScripts)
 	EXPECT_EQ(gAnimControl[START_AID_PRONE].ubHeight, ANIM_PRONE);
 	EXPECT_EQ(gAnimControl[GIVING_AID_PRONE].ubEndHeight, ANIM_PRONE);
 	EXPECT_EQ(gAnimControl[END_AID_PRONE].ubHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[PRONE_THROW_ITEM].ubEndHeight, ANIM_PRONE);
 
 	// the graphics per body type
 	InitAnimationSurfacesPerBodytype();
@@ -3358,6 +3368,10 @@ TEST_F(AnimationScripts, additionalScripts)
 	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][GIVING_AID_PRONE], BGMPRONEMEDIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][END_AID_PRONE], RGFPRONEMEDIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[FATCIV][CROUCH_THROW_ITEM], INVALID_ANIMATION);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGMALE][PRONE_THROW_ITEM], RGMPRONETHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM], RGMPRONETHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
 }
 
 #endif
