@@ -403,3 +403,8 @@ draws the trail (`msle_smk`, as for `BULLET_FLAG_MISSILE`) for a shell of the
 player's tank once it is `TANK_MUZZLE_REACH` (47 world units, `Animation_Data.h`)
 from the tank, so it starts at the barrel's end. Enemy tanks' shells keep no
 trail. `StartTankMuzzleSmoke()` is gone.
+
+Removed 2026-12-12 (user: the rocket's smoke trail did not suit the new
+tanks' look): `AddMissileTrail()` returns again for every tank shell; the
+shot's smoke and dust at the muzzle come from docs/vehicle-particles-plan.md
+stage 4.

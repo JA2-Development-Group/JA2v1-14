@@ -453,17 +453,11 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 		}
 	}
 
-	// A tank's shell: no trail, except the player's tank's, from the barrel's
-	// end on, as a rocket's (docs/tank-firing-while-moving-plan.md, stage 6)
-	if ( pBullet->usFlags & ( BULLET_FLAG_TANK_CANNON ) )
-	{
-		SOLDIERTYPE const* const firer = pBullet->pFirer;
-		if ( !firer || !IsPlayerTankBody(firer->ubBodyType) ) return;
-		double const dx = FIXEDPT_TO_INT32( qCurrX ) - firer->dXPos;
-		double const dy = FIXEDPT_TO_INT32( qCurrY ) - firer->dYPos;
-		UINT16 const turret = VehicleTurretSurface( *firer, firer->usAnimSurface );
-		if ( std::hypot( dx, dy ) < GetTankMuzzleReach( turret ) ) return;
-	}
+	// A tank's shell: no trail (as in the original game; the player's tanks'
+	// rocket-like trail of docs/tank-firing-while-moving-plan.md stage 6 was
+	// removed 2026-12-12, it did not suit the new tanks' look; the muzzle's
+	// own smoke is docs/vehicle-particles-plan.md stage 4)
+	if ( pBullet->usFlags & ( BULLET_FLAG_TANK_CANNON ) ) return;
 
 
 	AniParams = ANITILE_PARAMS{};
@@ -477,7 +471,7 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 	AniParams.sZ = CONVERT_HEIGHTUNITS_TO_PIXELS( FIXEDPT_TO_INT32( qCurrZ ) );
 
 
-	if ( pBullet->usFlags & ( BULLET_FLAG_MISSILE | BULLET_FLAG_TANK_CANNON ) )
+	if ( pBullet->usFlags & ( BULLET_FLAG_MISSILE ) )
 	{
 		AniParams.zCachedFile = TILECACHEDIR "/msle_smk.sti";
 	}
