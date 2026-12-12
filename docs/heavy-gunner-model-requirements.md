@@ -82,7 +82,16 @@ scale in the game.
 ## 4. M134 minigun (rigid prop)
 
 - A separate model, real size: the gun about 0.80 m long with the barrels,
-  six barrels; a handheld version: a rear spade or pistol grip and a front
+  **three thick barrels in triangular clamps** (user's choice, 2026-12-12,
+  from three concept versions: six barrels, three in triangular clamps,
+  three in round clamps). At 30-50 pixels six barrels merge into one
+  cylinder; three thick ones show as two lines with a gap, and the
+  triangular clamps turn with them, so the outline changes every frame and
+  the spin is visible. The pattern repeats every 120 degrees: a step of
+  about 20-30 degrees per frame (under 60, no strobe effect). The cluster
+  is rebuilt in Blender from simple shapes (three cylinders, the clamps),
+  so the barrels' thickness, spacing, length and the clamps are numbers,
+  tried on test renders at the game's scale; a handheld version: a rear spade or pistol grip and a front
   vertical handle (or a carry handle on top), a feed chute on the side.
 - **Parts as separate objects** (if the model is welded, we cut them):
   `gun_body` (receiver, motor, grips) and `barrels` (the six barrels with
@@ -96,6 +105,10 @@ scale in the game.
   `feed` (where the belt enters), `mount` (the point held at the right hip).
 - Colours: black / dark grey metal, a lighter or brass detail (the feed,
   rounds) for contrast.
+- **The feed is on the gun's right side** (the brass module; the concept's
+  top view had it mirrored at first, fixed): with the gun at the right hip
+  it faces outwards, so the belt runs from the backpack's right exit along
+  the right hip straight to it, not between the body and the gun.
 
 ## 5. Ammunition belt (optional, made by us)
 
