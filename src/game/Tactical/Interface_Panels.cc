@@ -1617,8 +1617,10 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 	if (giSMStealthButton) DisableButton(giSMStealthButton);
 
 	// ... except the weapon mode of the player's tank (the B key follows it)
-	// and its Look button, which turns the turret (the L key follows it); the
-	// same for the turret Hummer (docs/hummer-turret-plan.md)
+	// and its Look button, which turns the turret (the L key follows it), also
+	// while it drives (docs/tank-firing-while-moving-plan.md: the turret turns
+	// on the move, as from the team panel); the same for the turret Hummer
+	// (docs/hummer-turret-plan.md)
 	if (IsPlayerArmedVehicle(v))
 	{
 		UpdateSMBurstButton(v);
@@ -1626,7 +1628,7 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 		{
 			EnableButton(iSMPanelButtons[LOOK_BUTTON],
 				&v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM &&
-				!gfSMDisableForItems && PlayerVehicleCanFire(v) && !IsVehicleMoving(v));
+				!gfSMDisableForItems && PlayerVehicleCanFire(v));
 			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
 		}
 	}
