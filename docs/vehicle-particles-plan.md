@@ -197,3 +197,25 @@ user's word.
 The T-55 stays as it is for now (no "effects" block: no particles); its
 points come later. The next tank to get particles is the T-90 (its own
 pipeline, as the M1A2's), with its points from `vehicle_points.py`.
+
+## Stage 5 done after all (2026-12-12, user: what of the M1A2's work the T-55 can get without Blender), game-verified
+
+- vehicles.json T-55 "effects": a diesel exhaust on the left rear fender
+  [-1.83, -1.42, 1.25], track ends rear [-1.87, +-1.21, 0] and front
+  [2.35, +-1.21, 0], `muzzleUp` 1.59, head lamps on the front fenders
+  [2.81, +-1.2, 1.15] (the cone light, SHIFT+H and the panel's LIGHTS
+  ON / OFF; no lamp glow layer, that needs a render), `unitsPerMetre` 13
+  (1.3 times). The model has no empties: the points were measured on
+  `tank_realistic_hull.blend` / `_turret.blend` by a read-only script
+  (hull 4.00 m a unit, middle x 0.2224, ground z -0.332; track band x
+  -0.366 .. 0.689 at y +-0.303; fender top z 0.004; nose top z -0.049;
+  barrel end z 0.065).
+- Its turret's pace `turretStepMs` 240 (docs/turret-turn-speed.md).
+- Barrel recoil frames `tnk3_tur_rcl.sti` without Blender:
+  tools/tank_placeholders/turret_recoil.py on the 1.3 times turret
+  (`--shifts 10,8,5,3,1 --barrel-half 5`, 40 ms a frame; the turret STI
+  shares the PNG's palette), output `tank_realistic/recoil_x1_3`, installed
+  in E:/JA2_Release1/Data/Anims/VEHICLES (new file).
+- Still only with Blender: the running gear layer (`_trk`, the wheels and
+  tracks must be separated first), the lamp glow (`_lgt`) and a rendered
+  muzzle flash.

@@ -111,6 +111,19 @@
             "turret": "anims/vehicles/tnk3_tur.sti",
             "structure": "anims/STRUCTDATA/TNK3_ROT.JSD"
         },
+        // its diesel's exhaust on the left rear fender, the tracks' ends, the
+        // muzzle's height and the head lamps on the front fenders, measured on
+        // tank_realistic_hull/_turret.blend (docs/vehicle-particles-plan.md, stage 5)
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.83, -1.42, 1.25]],
+            "trackPoints": [[-1.87, -1.21, 0], [-1.87, 1.21, 0]],
+            "trackFrontPoints": [[2.35, -1.21, 0], [2.35, 1.21, 0]],
+            "muzzleUp": 1.59,
+            "lampPoints": [[2.81, -1.2, 1.15], [2.81, 1.2, 1.15]]
+        },
+        "turretStepMs": 240, // half a turn in 3.8 s, slower than the M1A2
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",
         "seats": 4,
@@ -191,7 +204,7 @@
             "trackLink": 0.153,
             "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]]
         },
-        "turretStepMs": 120, // half a turn in 1.9 s (the T-55 and tank 4: game.json, 200)
+        "turretStepMs": 75, // half a turn in 1.2 s (the T-55 240, tank 4: game.json, 200)
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST_Y",
         "seats": 4,

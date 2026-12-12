@@ -20,9 +20,10 @@ Each turret has its own pace, in ms a step:
   turn in 3.2 s, as before with a full tank);
 - 0 in both: the old way, a step each animation tick.
 
-Values chosen by the user (2026-12-12): the default 200 ms (the T-55, the
-classic tank, tank 4, the enemy tanks), the M1A2 120 ms (half a turn in
-1.9 s), the Hummer's roof turret 80 ms (1.3 s).
+Values chosen by the user (2026-12-12): the default 200 ms (the classic
+tank, tank 4, the enemy tanks), the M1A2 120 ms (half a turn in 1.9 s),
+the Hummer's roof turret 80 ms (1.3 s). Then tuned: the M1A2 75 ms (1.2 s,
+the user's own value), the T-55 240 ms (3.8 s).
 
 ## Code
 

@@ -13,7 +13,13 @@ turret; 32 directions x len(SHIFTS) frames, a direction's frames together.
 The game draws them instead of the turret after a cannon shot, each frame
 40 ms (or the durations of a PNG next to it), then the turret again.
 
-Usage: turret_recoil.py TURRET.STI OUT_DIR [--preview PNG]
+Usage: turret_recoil.py TURRET.STI OUT_DIR [--shifts 4,3,2,1] [--barrel-half 2.5]
+                        [--barrel-from 0.5] [--preview PNG]
+
+--shifts: the pixels back of each frame; --barrel-half: the barrel's half
+width in pixels; --barrel-from: where the barrel starts, the share of the way
+from the turret's middle to its end (the realistic T-55 at 1.3 times:
+--shifts 10,8,5,3,1 --barrel-half 5, docs/blender-render-settings.md).
 """
 
 import argparse
@@ -34,11 +40,13 @@ BARREL_FROM = 0.5       # the barrel starts this far from the middle to the end
 BARREL_HALF = 2.5       # pixels each side of the barrel's line
 
 
-def barrel(frame, i):
+def barrel(frame, i, half=None, start=None):
     """The barrel's pixels (x, y) of turret frame i: on the line through the
     barrel's end (the farthest pixel along the screen direction), back to
     BARREL_FROM of the way from the turret's middle."""
-    body, mid = points(frame)
+    half = BARREL_HALF if half is None else half
+    start = BARREL_FROM if start is None else start
+    body, mid = points(frame.pixels, frame.mask, frame.width)
     dx, dy = screen_dir(i)
     end = max(body, key=lambda q: q[0] * dx + q[1] * dy)
     reach = (end[0] - mid[0]) * dx + (end[1] - mid[1]) * dy
@@ -46,16 +54,16 @@ def barrel(frame, i):
     for x, y in body:
         back = (end[0] - x) * dx + (end[1] - y) * dy           # from the end back
         side = -(x - end[0]) * dy + (y - end[1]) * dx
-        if back <= (1 - BARREL_FROM) * reach and abs(side) <= BARREL_HALF:
+        if back <= (1 - start) * reach and abs(side) <= half:
             out.append((x, y))
     return out
 
 
-def recoiled(frame, i, shift):
+def recoiled(frame, i, shift, half=None, start=None):
     """(pixels, mask) of turret frame i with the barrel moved back by shift."""
     w, h = frame.width, frame.height
     px, mask = list(frame.pixels), list(frame.mask)
-    pipe = barrel(frame, i)
+    pipe = barrel(frame, i, half, start)
     dx, dy = screen_dir(i)
     colours = {(x, y): px[y * w + x] for x, y in pipe}
     for x, y in pipe:
@@ -74,7 +82,11 @@ def main():
     p.add_argument('turret', help='the turret STI (32 frames on one canvas)')
     p.add_argument('out_dir')
     p.add_argument('--preview', help='a PNG: per direction the turret, then the recoil frames')
+    p.add_argument('--shifts', default=','.join(map(str, SHIFTS)), help='pixels back per frame')
+    p.add_argument('--barrel-half', type=float, default=BARREL_HALF)
+    p.add_argument('--barrel-from', type=float, default=BARREL_FROM)
     a = p.parse_args()
+    shifts = tuple(int(v) for v in a.shifts.split(','))
 
     tur = STIFile.load(a.turret)
     if len(tur.frames) != FRAMES:
@@ -83,28 +95,28 @@ def main():
         raise SystemExit(f'{a.turret}: the frames are not on one canvas')
 
     out = STIFile.load(a.turret)
-    out.frames = [copy.deepcopy(tur.frames[i]) for i in range(FRAMES) for _ in SHIFTS]
+    out.frames = [copy.deepcopy(tur.frames[i]) for i in range(FRAMES) for _ in shifts]
     for k, frame in enumerate(out.frames):
-        i, j = divmod(k, len(SHIFTS))
-        pixels, mask = recoiled(tur.frames[i], i, SHIFTS[j])
+        i, j = divmod(k, len(shifts))
+        pixels, mask = recoiled(tur.frames[i], i, shifts[j], a.barrel_half, a.barrel_from)
         frame.replace_pixels(pixels, mask, frame.width, frame.height)
 
     name = os.path.splitext(os.path.basename(a.turret))[0]
     os.makedirs(a.out_dir, exist_ok=True)
     path = os.path.join(a.out_dir, name + '_rcl.sti')
     out.save(path)
-    print(f'{path}: {FRAMES} x {len(SHIFTS)} frames')
+    print(f'{path}: {FRAMES} x {len(shifts)} frames')
 
     if a.preview:
         f0 = tur.frames[0]
         cw, ch = f0.width, f0.height
-        n = 1 + len(SHIFTS)
+        n = 1 + len(shifts)
         sheet = Image.new('RGBA', (cw * n * 4, ch * 8), (60, 90, 60, 255))
         for i in range(FRAMES):
             x0, y0 = (i % 4) * cw * n, (i // 4) * ch
             sheet.alpha_composite(tur.frame_rgba(i), (x0, y0))
-            for j in range(len(SHIFTS)):
-                sheet.alpha_composite(out.frame_rgba(i * len(SHIFTS) + j), (x0 + cw * (j + 1), y0))
+            for j in range(len(shifts)):
+                sheet.alpha_composite(out.frame_rgba(i * len(shifts) + j), (x0 + cw * (j + 1), y0))
         sheet.save(a.preview)
         print(f'{a.preview}: per direction the turret and its recoil frames')
 
