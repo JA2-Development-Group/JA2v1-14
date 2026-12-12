@@ -1,7 +1,7 @@
 # Tank running gear and effects: technical analysis (before the M1A2 Abrams)
 
-Date: 2026-12-12. Branch: `Additional_Animations`. Status: **analysis only**,
-no code changes.
+Date: 2026-12-12. Branch: `Additional_Animations`. Status: **analysis
+decided** by the user 2026-12-12 (section 11), no code changes.
 
 The question: before the M1A2 Abrams is modelled, how should the following
 be made, and at which step of our vehicle pipeline
@@ -275,3 +275,31 @@ values measured by hand in `MODELS` today.
 
 Effort in total about 3-4 weeks once (art and code), after which each new
 tank needs about 1-2 days of extra work for all of it.
+
+## 11. Decisions (user, 2026-12-12)
+
+All as recommended ("1A, 2A, 3A, 4A, 5A, 6A, 7A"), together with the recoil
+and headlight decisions of docs/tank-recoil-and-headlights-analysis.md
+section 4:
+
+1. **Running gear: variant B**, wheels and tracks: the track a band with a
+   UV-scrolled link texture, wheels / sprocket / idler separate objects;
+   the third layer `<hull>_trk.png`, 32 directions x 8 phases; the phase
+   from the distance driven.
+2. **Turning in place: one layer**, both tracks move together.
+3. **Exhaust: world particles**, kind per vehicle (diesel dark puffs for the
+   T-55 / T-90, a faint light haze for the M1A2's turbine), more when
+   starting off, none standing still.
+4. **Track dust by terrain**: dirt / sand yes, grass little, road / water
+   none.
+5. **Shot dust**: a big puff under the muzzle and 4-6 smaller ones around
+   the hull, by terrain, at the flash's time.
+6. **Muzzle flash from Blender** in the tank's scene (6-10 frames, 32 turret
+   directions, RGBA), the smoke after it as world particles; the same pass
+   renders the gun's recoil frames.
+7. **Order**: model requirements and the M1A2's preparation in Blender ->
+   muzzle flash with the gun recoil -> exhaust and dust (with the shot
+   light) -> running gear -> headlights -> the M1A2 in the game.
+
+Still open (for the plan): how lights make the tank easier to spot, whether
+enemy vehicles use lights.
