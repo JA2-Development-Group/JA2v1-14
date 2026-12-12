@@ -191,3 +191,9 @@ user's word.
 - `ResetVehicleParticles()` in `TrashWorld()`: the lights and states go
   with the old world.
 - Unit test: `VehicleParticles.effectsParsing` reads `muzzleUp`.
+
+## Stage 5 postponed (2026-12-12)
+
+The T-55 stays as it is for now (no "effects" block: no particles); its
+points come later. The next tank to get particles is the T-90 (its own
+pipeline, as the M1A2's), with its points from `vehicle_points.py`.
