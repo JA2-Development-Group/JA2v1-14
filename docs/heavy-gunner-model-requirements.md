@@ -20,8 +20,9 @@ scale in the game.
   textures inside) or `.fbx` with the textures beside it. One file per model
   or one file with the three as separate, named objects.
 - **Units and axes**: real metres; Z up; the character and its props face
-  **-Y** (front), the character's left hand at -X (as our merc pipeline
-  of the prone throw: +Z head, +Y back, -X the merc's left).
+  **-Y** (front), so the character's right hand is at -X and its left
+  hand at +X (Blender's front view looks from -Y: the character's right
+  hand on the viewer's left).
   Transforms applied (scale 1, no rotation). Another orientation is not a
   problem, only to be named in the hand-over.
 - **Origin**: body: on the ground between the feet; backpack: the middle of
