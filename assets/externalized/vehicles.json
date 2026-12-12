@@ -180,7 +180,7 @@
         },
         "effects": {
             "exhaust": "turbine",
-            "unitsPerMetre": 15,
+            "unitsPerMetre": 13,
             "exhaustPoints": [[-3.61, 0, 1.2]],
             "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
             "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],

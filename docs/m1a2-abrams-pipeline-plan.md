@@ -543,6 +543,33 @@ button and the state saved.
    the usual rules; docs updated (vehicles-current-implementation.md,
    four-tanks-plan.md, blender-render-settings.md).
 
+### Size 1.3 times (2026-12-12, after G5)
+
+The T-55 went from 1.5 to 1.3 times the classic tank (user:
+docs/blender-render-settings.md section 8); the M1A2 follows at the same
+scale, so the real size ratio between them stays (4.49 m a unit against the
+T-55's 4.00). Everything repacked from the kept renders at `--scale 13/10`
+into `m1a2_abrams/x1_3` (`--hull tnk4_rot --turret tnk4_tur` given to
+pack_frames.py and pack_shadows.py, else they write tnk3_ names):
+
+- `base`: pack_frames.py `b2/render --own-palette ja2 --sti <tnk4_tur.sti>`
+  (the turret, its `.sti`, offsets with `muzzle_reach` 68), turret_flashes.py
+  (`--flash-scale 13/10`, roof MG flash and muzzle points), pack_shadows.py
+  `b2/render_shadow`;
+- `gear`: pack_gear.py `g3/render --palette-from base/tnk4_rot.png --grade
+  ja2` (the hull without its running gear, `_trk`);
+- `fire`: pack_fire.py `b4/fire_1920 --palette-from base/tnk4_tur.png
+  --grade ja2` (`_rcl`, `_fla`); `tnk4_tur_rcl.sti` a copy of the new
+  `tnk4_tur.sti`;
+- `lights`: pack_gear.py `g4/render2 --lights` (`_lgt`);
+- footprint `TNK4_ROT.JSD` 11 x 3 (`--front 5 --rear 5 --half-width 1`, as
+  the T-55's went 9 x 5 -> 9 x 3);
+- vehicles.json `unitsPerMetre` 15 -> 13 (10 x the scale: exhaust, dust,
+  lamps).
+
+Installed (cmp-checked); the 1.5 times files and the 11 x 5 footprint backed
+up in `E:/JA2_Release1/backup_tnk4_x1_5_before_x1_3_2026-12-12`.
+
 ## 4. Tools to extend (tools/blender)
 
 | Tool | Change | Stage |
