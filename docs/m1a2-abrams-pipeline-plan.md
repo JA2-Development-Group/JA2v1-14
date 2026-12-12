@@ -398,6 +398,35 @@ is kept (user, 2026-12-12).
 
 ### Stage G3: the running gear layer (3-4 days, after B3)
 
+**Done 2026-12-12, not game-verified:**
+
+- tools/blender/render_tank_32.py `--gear 8` on `b3/m1a2_hull_gear.blend`:
+  `hull_KK.png` without the running gear (the Hull's children `wheel_*`,
+  `sprocket_*`, `idler_*`, `track_*` hidden; the hull still stands on the
+  tracks' lowest point, 1 cm from B2's), `trk_KK_PP.png` the running gear
+  alone at the 8 phases of the empty `running_gear`, the Hull as holdout
+  and a holdout cylinder (r 0.25) in the deck's hole under the turret
+  (`ring` empty), so nothing shows through it; render.json `gear_phases`.
+  Render `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/g3/render` (about 15
+  minutes).
+- tools/blender/pack_gear.py: `tnk4_rot.png` (the hull without its running
+  gear) and `tnk4_rot_trk.png` (256 frames, 8 a direction, one row a
+  direction: one row would pass 65535 pixels) in the installed hull's
+  palette, graded ja2, `--scale 3/2` (the turret and its `_rcl` frames stay);
+  `g3/game`, preview `g3/gear_preview.gif`. Installed in
+  `E:/JA2_Release1/Data/Anims/VEHICLES` (the B2 hull backed up in
+  `E:/JA2_Release1/backup_tnk4_before_g3_gear_2026-12-12`, copies checked
+  with cmp).
+- Game: `GetTankHullTracks()` loads `<hull>_trk` (STI or PNG; a tank layer
+  now loads from a PNG alone) with the hull's z-strips; RenderWorld draws it
+  at the hull's anchor one Z sublayer above the hull, the turret and its
+  flash one higher. The phase: `UpdateVehicleTrack()` (each overhead update)
+  moves the track along one link by the distance driven (backwards
+  against) and, turning in place, by the tracks' arc;
+  `VehicleTrackPhase()`; vehicles.json "effects" `"trackLink"` (metres,
+  default 0.15, M1A2 0.153 = 0.0341 units x 4.49); not saved. Unit tests
+  `VehicleParticles.trackPhase`, effects parsing, `HullTracksFileName`.
+
 1. Blender: the running gear pass, the hull and the turret as holdouts,
    32 hull directions x 8 phases, packed as `<hull>_trk.png`.
 2. Game: the layer drawn after the hull, before the turret, with the

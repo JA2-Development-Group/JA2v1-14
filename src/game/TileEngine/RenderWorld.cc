@@ -22,6 +22,7 @@
 #include "Render_Dirty.h"
 #include "Render_Fun.h"
 #include "RenderWorld.h"
+#include "Vehicle_Particles.h"
 #include "Vehicles.h"
 #include "Map_Screen_Helicopter.h"
 #include "Rotting_Corpses.h"
@@ -561,6 +562,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						UINT16 turret_frame = 0;
 						SGPVObject* flash_vo = NULL;
 						UINT16 flash_frame = 0;
+						SGPVObject* tracks_vo = NULL; // a layered tank's running gear
+						UINT16 tracks_frame = 0;
 						INT16  turret_dx = 0;
 						INT16  turret_dy = 0;
 						INT16  layer_x = 0;
@@ -1281,6 +1284,20 @@ zlevel_topmost:
 										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
 										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
 										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
+
+										// the running gear over the hull, its phase by the distance driven
+										// (docs/m1a2-abrams-pipeline-plan.md, G3)
+										UINT16 trk_per_dir = 0;
+										SGPVObject* const trk = GetTankHullTracks(usAnimSurface, trk_per_dir);
+										if (trk && trk_per_dir != 0)
+										{
+											UINT32 const f = UINT32(s.usAniFrame) * trk_per_dir + VehicleTrackPhase(s, trk_per_dir);
+											if (f < trk->SubregionCount())
+											{
+												tracks_vo    = trk;
+												tracks_frame = UINT16(f);
+											}
+										}
 										// the hull's and the turret's shadows joined (the turret's
 										// direction frame, also while the barrel recoils)
 										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
@@ -1883,13 +1900,19 @@ zlevel_topmost:
 							}
 						}
 
+						// the running gear over the hull (the hull's parts in front of it are
+						// cut out of its pictures), then the turret and its flash above it
+						if (tracks_vo) RenderTankTurret(tracks_vo, tracks_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1);
+						UINT16 const above = tracks_vo ? 1 : 0;
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES);
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
 						// the flash over the turret, unshaded (it shines)
 						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2);
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)

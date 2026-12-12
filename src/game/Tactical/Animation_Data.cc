@@ -1022,6 +1022,9 @@ static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
 static INT16                     gTurretMuzzleReach[NUM_ANIMATION_SURFACES];  // 0: TANK_MUZZLE_REACH
 static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
 static SGPVObject*               gTurretRecoil[NUM_ANIMATION_SURFACES];  // <turret>_rcl, the barrel recoiling
+// <hull>_trk, the running gear over the hull (docs/m1a2-abrams-pipeline-plan.md, G3)
+static SGPVObject*               gHullTracks[NUM_ANIMATION_SURFACES];
+static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
 
 
@@ -1047,6 +1050,12 @@ ST::string TurretFlashFileName(char const* const turret_file, bool const machine
 ST::string TurretRecoilFileName(char const* const turret_file)
 {
 	return TurretLayerFileName(turret_file, "_rcl");
+}
+
+
+ST::string HullTracksFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_trk");
 }
 
 
@@ -1237,7 +1246,10 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
 	char const* const what = "flash")
 {
-	if (!GCM->doesGameResExists(file)) return NULL;
+	{ // the STI or a PNG of its name (a PNG alone is enough)
+		ST::string const png = file.ends_with(".sti", ST::case_insensitive) ? file.substr(0, file.size() - 4) + ".png" : file;
+		if (!GCM->doesGameResExists(file) && !GCM->doesGameResExists(png)) return NULL;
+	}
 	try
 	{
 		AutoSGPImage hImage(CreateImage(file, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
@@ -1387,6 +1399,29 @@ void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, 
 	double const n  = std::hypot(sx, sy);
 	dx = INT16(std::lround(-distance * sx / n));
 	dy = INT16(std::lround(-distance * sy / n));
+}
+
+
+SGPVObject* GetTankHullTracks(UINT16 const hull_surface, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gHullTracksTried[hull_surface])
+	{
+		gHullTracksTried[hull_surface] = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.hull != hull_surface) continue;
+			// the hull's footprint z-strips, as the turret's
+			STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
+			gHullTracks[hull_surface] = LoadTankTurretFlash(
+				HullTracksFileName(gAnimSurfaceDatabase[hull_surface].Filename), sfr, "running gear");
+			break;
+		}
+	}
+	SGPVObject* const vo = gHullTracks[hull_surface];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
 }
 
 
@@ -1730,6 +1765,12 @@ void DeInitAnimationSystem()
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
 	}
+	for (SGPVObject*& vo : gHullTracks)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullTracksTried), std::end(gHullTracksTried), false);
 	for (SGPVObject*& vo : gVehicleShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -2617,6 +2658,7 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", true), "anims/vehicles/tnk3_tur_mgf.sti");
 	EXPECT_EQ(TurretFlashFileName("ANIMS/VEHICLES/TNK3_TUR.PNG", true), "ANIMS/VEHICLES/TNK3_TUR_mgf.PNG");
 	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
+	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
 
 	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
 	ASSERT_EQ(offsets.size(), 3u);

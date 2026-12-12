@@ -48,6 +48,7 @@ struct VehicleEffects
 	std::vector<VehiclePoint> track_points;       // the rear ends of the tracks (dust)
 	std::vector<VehiclePoint> track_front_points; // their front ends (dust when reversing)
 	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
+	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
 };
 
 // "effects" of vehicles.json; std::runtime_error (DataError) when wrong

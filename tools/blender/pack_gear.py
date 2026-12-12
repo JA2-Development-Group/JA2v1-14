@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Pack the running gear rendered by render_tank_32.py --gear into the game's
+files (docs/m1a2-abrams-pipeline-plan.md, stage G3).
+
+Usage: pack_gear.py RENDER_DIR OUT_DIR --hull tnk4_rot --palette-from HULL.png
+                    [--grade ja2] [--scale 3/2] [--preview GIF]
+
+From RENDER_DIR (hull_KK.png, trk_KK_PP.png, render.json with gear_phases):
+- <hull>.png + .png.json: the hull without its running gear, 32 frames;
+- <hull>_trk.png + .png.json: the running gear alone, 32 hull directions x
+  the phases (one track link in all of them, so they loop), the hull's
+  parts in front of it cut away; the game draws it over the hull, before the
+  turret, the phase by the distance the vehicle drove.
+Both in the palette of the installed hull (--palette-from: the hull and the
+turret share one palette, so the turret and its recoil frames stay as they
+are), graded as it was packed (--grade); scaled and cut as pack_frames.py
+does (alpha at 128, cropped, the offset from the anchor).
+"""
+
+import argparse
+import json
+import os
+import sys
+
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pack_frames  # noqa: E402
+
+FRAMES = 32
+
+
+def frame(path, ss, anchor):
+    """Scaled down, alpha cut at 128, cropped: (image, offset x, offset y);
+    an empty frame (the running gear hidden behind the hull) is one
+    transparent pixel at the anchor."""
+    im = Image.open(path).convert('RGBA')
+    box = im.getchannel('A').getbbox()
+    if box and (box[0] == 0 or box[1] == 0 or box[2] == im.width or box[3] == im.height):
+        raise SystemExit(f'{path} touches the frame edge: render again with a bigger --resolution')
+    im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)
+    alpha = im.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+    im.putalpha(alpha)
+    box = alpha.getbbox()
+    if box is None:
+        return Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0
+    return im.crop(box), box[0] - round(anchor[0] / ss), box[1] - round(anchor[1] / ss)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('render_dir')
+    p.add_argument('out_dir')
+    p.add_argument('--hull', required=True, help='the hull file name, e.g. tnk4_rot')
+    p.add_argument('--palette-from', required=True, help='the installed hull PNG (palettised)')
+    p.add_argument('--grade', default='ja2', help="the hull's grade (pack_frames.GRADE), 'none' for none")
+    p.add_argument('--scale', default='1')
+    p.add_argument('--preview', help='an animated GIF of a few directions driving (hull + running gear)')
+    a = p.parse_args()
+    num, _, den = a.scale.partition('/')
+    scale = float(num) / float(den or 1)
+    os.makedirs(a.out_dir, exist_ok=True)
+    with open(os.path.join(a.render_dir, 'render.json')) as f:
+        info = json.load(f)
+    phases = info.get('gear_phases')
+    if not phases:
+        raise SystemExit('render.json has no gear_phases: render with render_tank_32.py --gear')
+    ss = info['supersample'] / scale
+    anchor = info['anchor']
+
+    ref = Image.open(a.palette_from)
+    if ref.mode != 'P':
+        raise SystemExit(f'{a.palette_from} is not palettised')
+    flat = ref.getpalette()[:768]
+    pal = [tuple(flat[i:i + 3]) for i in range(0, 768, 3)]
+    grade = None if a.grade == 'none' else pack_frames.GRADE[a.grade]
+    cache = {}
+
+    def index(r, g, b):
+        c = pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
+        if c not in cache:
+            cache[c] = min(range(1, 254), key=lambda i: (pal[i][0] - c[0]) ** 2 +
+                           (pal[i][1] - c[1]) ** 2 + (pal[i][2] - c[2]) ** 2)
+        return cache[c]
+
+    def palettised(fr):
+        im, ox, oy = fr
+        idx = Image.new('P', im.size, 0)
+        idx.putdata([index(r, g, b) if al else 0 for r, g, b, al in im.get_flattened_data()])
+        return idx, ox, oy
+
+    hull = [palettised(frame(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)) for k in range(FRAMES)]
+    pack_frames.FRAMES = FRAMES
+    pack_frames.write_sheet(hull, a.out_dir, a.hull, pal)
+
+    gear = []
+    for k in range(FRAMES):
+        for f in range(phases):
+            gear.append(palettised(frame(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png'), ss, anchor)))
+    # in rows of one direction each (one row would pass the 65535 pixels a
+    # picture's width may have)
+    rows = [gear[k * phases:(k + 1) * phases] for k in range(FRAMES)]
+    width = max(sum(im.width for im, _, _ in row) for row in rows)
+    heights = [max(im.height for im, _, _ in row) for row in rows]
+    height = sum(heights)
+    sheet = Image.new('P', (width, height), 0)
+    sheet.putpalette(flat)
+    rects, y = [], 0
+    for row, h in zip(rows, heights):
+        x = 0
+        for im, ox, oy in row:
+            sheet.paste(im, (x, y))
+            rects.append({'x': x, 'y': y, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
+            x += im.width
+        y += h
+    name = a.hull + '_trk'
+    sheet.save(os.path.join(a.out_dir, name + '.png'), transparency=0)
+    with open(os.path.join(a.out_dir, name + '.png.json'), 'w') as f:
+        json.dump({'animation': {'framesPerDirection': phases}, 'frames': rects}, f, indent=1)
+    widest = max(r['w'] for r in rects)
+    print(f'{name}.png: {len(gear)} frames ({phases} a direction), widest {widest} px, sheet {width}x{height}')
+    if widest > 600:
+        raise SystemExit('a running gear frame is wider than 600 px (the game\'s z-strips)')
+
+    if a.preview:
+        preview(pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal), phases, a.preview)
+
+
+def preview(hull, gear, phases, path, dirs=(0, 4, 8, 12, 20, 28)):
+    """The hull with its running gear turning through the phases, a few
+    directions side by side, at the game's size x2."""
+    cells = []
+    for k in dirs:
+        items = [hull[k]] + gear[k * phases:(k + 1) * phases]
+        x0 = min(ox for _, ox, _ in items)
+        y0 = min(oy for _, _, oy in items)
+        x1 = max(ox + im.width for im, ox, _ in items)
+        y1 = max(oy + im.height for im, _, oy in items)
+        cells.append((k, x0, y0, x1, y1))
+    cw = max(c[3] - c[1] for c in cells) + 8
+    ch = max(c[4] - c[2] for c in cells) + 8
+    shots = []
+    for f in range(phases * 3):
+        canvas = Image.new('RGBA', (cw * len(cells), ch), (90, 90, 80, 255))
+        for i, (k, x0, y0, _, _) in enumerate(cells):
+            im, ox, oy = hull[k]
+            canvas.alpha_composite(im, (i * cw + 4 + ox - x0, 4 + oy - y0))
+            im, ox, oy = gear[k * phases + f % phases]
+            canvas.alpha_composite(im, (i * cw + 4 + ox - x0, 4 + oy - y0))
+        canvas = canvas.convert('RGB')
+        shots.append(canvas.resize((canvas.width * 2, canvas.height * 2), Image.NEAREST))
+    shots[0].save(path, save_all=True, append_images=shots[1:], duration=80, loop=0)
+    print('preview', path)
+
+
+if __name__ == '__main__':
+    main()

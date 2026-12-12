@@ -5,7 +5,7 @@ Run with Blender in the background, the hull's .blend as the file:
 
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
       --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
-      [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]]
+      [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]] [--fire] [--gear 8]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -26,6 +26,14 @@ The sun: --shadow-vector SX,SY, the screen pixels (at the game's size) that
 the shadow of a point moves on the ground per metre of the point's height;
 the default -9,1 was measured on the mercs' shadows (S_R_STD.STI: a 1.6 m
 merc's head's shadow about 15 px left, 2 px down).
+
+With --gear N (docs/m1a2-abrams-pipeline-plan.md, stage G3) the hull's file
+holds a running gear of its own (stage B3: the Hull's children wheel_*,
+sprocket_*, idler_*, track_*, and the empty running_gear whose property
+'phase', 0 ... 1 = one track link, drives them): it renders the hull without
+its running gear (hull_KK.png) and the running gear alone at N phases a
+direction, the hull as holdout (trk_KK_PP.png, for pack_gear.py); the
+running gear stands on the ground as it does in the full hull.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -154,6 +162,9 @@ def args():
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
                         'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
                         'the turret as holdout) + fire.json; the model needs a Gun child of its Turret')
+    p.add_argument('--gear', type=int, metavar='PHASES',
+                   help="render the hull without its running gear and the running gear's PHASES phases "
+                        '(trk_KK_PP.png), the hull as holdout (stage G3)')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -166,6 +177,63 @@ def mesh_objects(scene):
 def bounds_z(obj):
     zs = [(obj.matrix_world @ mathutils.Vector(c)).z for c in obj.bound_box]
     return min(zs), max(zs)
+
+
+GEAR_PREFIXES = ('wheel_', 'sprocket_', 'idler_', 'track_')
+
+
+def descendants(obj):
+    out = []
+    for c in obj.children:
+        out.append(c)
+        out.extend(descendants(c))
+    return out
+
+
+def gear_objects(hull):
+    """The running gear of stage B3: the Hull's mesh children by name."""
+    return [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(GEAR_PREFIXES)]
+
+
+def set_gear_phase(scene, phase):
+    ctrl = scene.objects.get('running_gear')
+    if ctrl is None:
+        raise SystemExit('--gear needs the empty running_gear (its property phase)')
+    ctrl['phase'] = phase
+    bpy.context.view_layer.update()
+    scene.frame_set(scene.frame_current)   # evaluate the drivers
+
+
+def render_gear(scene, a, hull, turret, pivot, frames, gear):
+    """32 hull directions x a.gear phases of the running gear alone, the
+    hull hiding it where the hull is in front (the skirts)."""
+    r = scene.render
+    turret.hide_render = True
+    for c in turret.children:
+        c.hide_render = True
+    hull.hide_render = False
+    hull.is_holdout = True
+    for o in gear:
+        o.hide_render = False
+    # the deck's hole under the turret: a holdout cylinder in it (the turret covers
+    # it in the game, the running gear must not show through it)
+    ring = scene.objects.get('ring')
+    if ring is not None:
+        bpy.context.view_layer.update()
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.25, depth=0.16)
+        disc = bpy.context.active_object
+        disc.name = 'ring_holdout'
+        disc.matrix_world = ring.matrix_world.copy()
+        disc.is_holdout = True
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for f in range(a.gear):
+            set_gear_phase(scene, f / a.gear)
+            r.filepath = os.path.join(a.out, f'trk_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('running gear frames of direction', k, flush=True)
+    hull.is_holdout = False
+    set_gear_phase(scene, 0.0)
 
 
 def sun_towards(shadow_vector):
@@ -374,7 +442,13 @@ def main():
     # the hull: the object named Hull if there is one (the M1A2's file also
     # holds the lamp lenses), else the first mesh
     hull = scene.objects.get('Hull') or mesh_objects(scene)[0]
-    hull_zmin, _ = bounds_z(hull)
+    # standing on its lowest point, its running gear's included (stage B3's
+    # wheels and tracks are the Hull's children)
+    hull_zmin = min(bounds_z(o)[0] for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH'
+                                                        and not c.hide_render])
+    gear = gear_objects(hull)
+    if a.gear and not gear:
+        raise SystemExit('--gear: the Hull has no running gear (wheel_*, sprocket_*, idler_*, track_*)')
     pivot = bpy.data.objects.new('vehicle', None)
     scene.collection.objects.link(pivot)
     hull_root = bpy.data.objects.new('hull_root', None)
@@ -463,7 +537,11 @@ def main():
     if a.shadow:
         setup_shadow_pass(scene, a, [hull, turret] + [c for c in turret.children if c.type == 'MESH'])
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
-    for part in (() if a.fire else ('hull', 'turret')):
+    if a.gear:
+        set_gear_phase(scene, 0.0)
+        for o in gear:   # the hull frames without the running gear
+            o.hide_render = True
+    for part in (() if a.fire else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -481,6 +559,8 @@ def main():
 
     if a.fire:
         render_fire(scene, a, m, hull, turret, turret_pivot, frames)
+    if a.gear:
+        render_gear(scene, a, hull, turret, pivot, frames, gear)
 
     # the turret's place per hull frame, in game pixels: the ring's middle
     # (in front-+Y vehicle coordinates) turned with the hull
@@ -526,6 +606,8 @@ def main():
         'mg_muzzle': mg,
         'muzzle_reach_m': a.muzzle_reach,
     }
+    if a.gear:
+        info['gear_phases'] = a.gear
     if a.shadow:
         info['shadow_vector'] = [float(v) for v in a.shadow_vector.split(',')]
     with open(os.path.join(a.out, 'render.json'), 'w') as f:

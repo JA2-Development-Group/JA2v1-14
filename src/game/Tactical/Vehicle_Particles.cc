@@ -253,6 +253,79 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 }
 
 
+namespace {
+// the running gear's place along one track link (metres, 0 ... the link)
+struct VehicleTrackState
+{
+	float  x = 0, y = 0;
+	UINT8  direction = 0;
+	bool   seen = false;
+	double along = 0;
+};
+std::map<UINT16, VehicleTrackState> g_vehicle_tracks;
+}
+
+
+double VehicleTrackAdvance(double const along, double const metres, double const link)
+{
+	double const a = std::fmod(along + metres, link);
+	return a < 0 ? a + link : a;
+}
+
+
+UINT8 VehicleTrackPhaseOf(double const along, double const link, UINT16 const phases)
+{
+	if (phases == 0 || link <= 0) return 0;
+	UINT32 const p = UINT32(along / link * phases);
+	return UINT8(std::min<UINT32>(p, phases - 1u));
+}
+
+
+void UpdateVehicleTrack(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	VehicleTrackState& t = g_vehicle_tracks[UINT16(s.ubID)];
+	if (!t.seen)
+	{
+		t = VehicleTrackState{};
+		t.seen = true;
+		t.x = s.dXPos;
+		t.y = s.dYPos;
+		t.direction = s.ubHiResDirection;
+		return;
+	}
+	double const dx = s.dXPos - t.x;
+	double const dy = s.dYPos - t.y;
+	UINT8 const turned = UINT8(std::abs(INT32(s.ubHiResDirection % 32) - INT32(t.direction % 32)));
+	t.x = s.dXPos;
+	t.y = s.dYPos;
+	t.direction = s.ubHiResDirection;
+	double const moved = std::hypot(dx, dy);
+	if (moved > 50) return; // put elsewhere, not driven
+	// driving: the distance, backwards against; turning in place: the
+	// tracks' arc (half their distance apart x the angle)
+	double metres = moved / fx.units_per_metre;
+	if (VehicleMovesBackwards(s.ubHiResDirection, dx, dy)) metres = -metres;
+	if (turned != 0)
+	{
+		double half = 1.3;
+		for (VehiclePoint const& pt : fx.track_points) half = std::max(half, std::fabs(pt.right));
+		metres += half * std::min<UINT8>(turned, UINT8(32 - turned)) * (2 * 3.14159265358979323846 / 32);
+	}
+	t.along = VehicleTrackAdvance(t.along, metres, fx.track_link);
+}
+
+
+UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
+{
+	auto const it = g_vehicle_tracks.find(UINT16(s.ubID));
+	if (it == g_vehicle_tracks.end() || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return 0;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	return VehicleTrackPhaseOf(it->second.along, fx.track_link, phases);
+}
+
+
 void StartVehicleShotEffects(SOLDIERTYPE const& s)
 {
 	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
@@ -321,6 +394,7 @@ void ResetVehicleParticles()
 	g_shot_lights.clear();
 	g_vehicle_particles.clear();
 	g_all_particle_ends.clear();
+	g_vehicle_tracks.clear();
 }
 
 
@@ -410,6 +484,19 @@ TEST(VehicleParticles, dustByTerrain)
 	EXPECT_EQ(std::size(GamePolicy::TERRAIN_NAMES), size_t(NUM_TERRAIN_TYPES));
 }
 
+TEST(VehicleParticles, trackPhase)
+{
+	// one link of 0.15 m in 8 phases; forward on, backwards back, around
+	EXPECT_DOUBLE_EQ(VehicleTrackAdvance(0, 0.05, 0.15), 0.05);
+	EXPECT_NEAR(VehicleTrackAdvance(0.1, 0.1, 0.15), 0.05, 1e-9);
+	EXPECT_NEAR(VehicleTrackAdvance(0.02, -0.05, 0.15), 0.12, 1e-9);
+	EXPECT_EQ(VehicleTrackPhaseOf(0, 0.15, 8), 0);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.075, 0.15, 8), 4);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.1499, 0.15, 8), 7);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.15, 0.15, 8), 7);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.1, 0.15, 0), 0);
+}
+
 TEST(VehicleParticles, backwards)
 {
 	// facing north (-y): moving -y is forward, +y backwards
@@ -441,5 +528,8 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(e.muzzle_up, 1.5);
 	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 1.83})").toObject()).muzzle_up, 1.83);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 11})").toObject()));
+	EXPECT_DOUBLE_EQ(e.track_link, 0.15);
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0.153})").toObject()).track_link, 0.153);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0})").toObject()));
 }
 #endif

@@ -77,6 +77,8 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	e.track_points       = ParseVehiclePoints(o, "trackPoints");
 	e.track_front_points = ParseVehiclePoints(o, "trackFrontPoints");
 	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
+	e.track_link = o.getOptionalDouble("trackLink", 0.15);
+	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));
 	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
 	if (e.exhaust != VehicleExhaust::NONE && e.exhaust_points.empty())
 	{

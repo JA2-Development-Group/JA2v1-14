@@ -44,6 +44,17 @@ bool VehicleMovesBackwards(UINT8 hires_direction, double dx, double dy);
 // (game.json vehicle_particles, the caps).
 void UpdateVehicleParticles(SOLDIERTYPE&);
 
+// The running gear layer (docs/m1a2-abrams-pipeline-plan.md, G3): each
+// tactical update the distance a vehicle drove (backwards against) or its
+// tracks turned in place moves its tracks along one link (vehicles.json
+// "effects" "trackLink"); not saved.
+void UpdateVehicleTrack(SOLDIERTYPE const&);
+// its phase of phases (the layer's frames per direction)
+UINT8 VehicleTrackPhase(SOLDIERTYPE const&, UINT16 phases);
+// the track's place after moving metres along a link of link metres, and its phase
+double VehicleTrackAdvance(double along, double metres, double link);
+UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
+
 // A vehicle's cannon shot: smoke out of the muzzle, the blast's dust on the
 // ground in front of it (by the terrain) and a short light at night
 // (game.json vehicle_particles shot_dust, shot_light).

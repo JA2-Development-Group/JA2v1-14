@@ -34,7 +34,8 @@
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
  *   the ground (tools/blender/vehicle_points.py prints them from the model's empties); "muzzleUp" the cannon's muzzle
- *   above the ground in metres (default 1.5; the shot's smoke).
+ *   above the ground in metres (default 1.5; the shot's smoke); "trackLink" one track link in metres (default 0.15;
+ *   the running gear picture <hull>_trk turns one link through its phases, docs/m1a2-abrams-pipeline-plan.md G3).
  */
 [
     // Eldorado (unused)
@@ -181,7 +182,8 @@
             "exhaustPoints": [[-3.61, 0, 1.2]],
             "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
             "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],
-            "muzzleUp": 1.83
+            "muzzleUp": 1.83,
+            "trackLink": 0.153
         },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",

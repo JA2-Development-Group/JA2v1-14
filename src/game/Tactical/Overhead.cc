@@ -1122,6 +1122,7 @@ void ExecuteOverhead(void)
 						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md)
 						TurnTankTurret(*pSoldier);
 						// exhaust and dust (docs/vehicle-particles-plan.md)
+						UpdateVehicleTrack(*pSoldier);
 						UpdateVehicleParticles(*pSoldier);
 					}
 				}
