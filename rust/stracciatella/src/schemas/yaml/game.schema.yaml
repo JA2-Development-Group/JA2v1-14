@@ -421,6 +421,21 @@ properties:
             maximum: 100
         additionalProperties: false
     additionalProperties: false
+  vehicle_headlights:
+    description: A player vehicle's headlights (SHIFT+H), a cone of light in the dark.
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      length:
+        type: integer
+        minimum: 2
+        maximum: 20
+      half_angle:
+        type: integer
+        minimum: 5
+        maximum: 60
+    additionalProperties: false
   tank_night_darkening:
     title: Tank night darkening
     description: |

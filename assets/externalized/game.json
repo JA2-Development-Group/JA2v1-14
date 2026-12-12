@@ -313,6 +313,13 @@
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },
 
+  // A player vehicle's headlights (vehicles.json "effects" "lampPoints";
+  // docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H switches them; in the dark
+  // a cone of light "length" tiles long (2-20), "half_angle" degrees to each
+  // side of the hull's axis (5-60), its origin on the vehicle's front (so the
+  // vehicle is a lit target too).
+  "vehicle_headlights": { "enabled": true, "length": 10, "half_angle": 20 },
+
   // The brightness of the player's tank with a turret layer to its pictures'
   // original colours (0.01-1.5, over 1 brighter, the brightest colours may
   // turn white): "day" always ("light" mode: with the ground's light on top),

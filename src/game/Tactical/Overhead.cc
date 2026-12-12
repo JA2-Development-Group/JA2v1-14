@@ -1123,6 +1123,7 @@ void ExecuteOverhead(void)
 						TurnTankTurret(*pSoldier);
 						// exhaust and dust (docs/vehicle-particles-plan.md)
 						UpdateVehicleTrack(*pSoldier);
+						UpdateVehicleHeadlights(*pSoldier);
 						UpdateVehicleParticles(*pSoldier);
 					}
 				}

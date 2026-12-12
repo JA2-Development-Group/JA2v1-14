@@ -92,6 +92,12 @@ public:
 	bool     vehicle_particles_shot_light;
 	uint32_t vehicle_particles_max_per_vehicle;
 	uint32_t vehicle_particles_max_total;
+	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
+	// switched by SHIFT+H, a cone of light this many tiles long and this many
+	// degrees to each side of the hull's axis, only in the dark
+	bool     vehicle_headlights;
+	uint8_t  vehicle_headlights_length;
+	uint8_t  vehicle_headlights_half_angle;
 	// the dust a vehicle's tracks (and a shot) raise on each terrain, in %
 	// (0 none, 100 full; indexed by the terrain id of GetTerrainType())
 	std::array<uint8_t, 16> vehicle_particles_dust;

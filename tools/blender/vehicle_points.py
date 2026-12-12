@@ -2,7 +2,7 @@
 # "effects" (docs/vehicle-particles-plan.md, stage 2):
 #   blender -b HULL.blend -P vehicle_points.py -- --render-json RENDER/render.json
 #           --middle X,Y --front-deg DEG --scale 3/2 [--exhaust turbine]
-# Reads the empties named exhaust*, track_*_rear, track_*_front (children of
+# Reads the empties named exhaust*, track_*_rear, track_*_front, lamp* (children of
 # the hull or not) and prints the "effects" block: each point as
 # [forward, right, up] in the game's metres (the model's units x render.json
 # metres_per_unit) from the hull's middle (--middle, as render_tank_32.py's
@@ -54,8 +54,11 @@ def main():
     exhaust = [point(o) for o in empties if o.name.lower().startswith('exhaust')]
     tracks = [point(o) for o in empties if o.name.lower().startswith('track_') and o.name.lower().endswith('_rear')]
     fronts = [point(o) for o in empties if o.name.lower().startswith('track_') and o.name.lower().endswith('_front')]
+    lamps = [point(o) for o in empties if o.name.lower().startswith('lamp')]
     block = {'exhaust': a.exhaust, 'unitsPerMetre': round(10 * scale, 3),
              'exhaustPoints': exhaust, 'trackPoints': tracks, 'trackFrontPoints': fronts}
+    if lamps:
+        block['lampPoints'] = lamps
     print('EFFECTS "effects": ' + json.dumps(block))
 
 

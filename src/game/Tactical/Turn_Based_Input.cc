@@ -1765,6 +1765,23 @@ static void HandleModShift(UINT32 const key, UIEventKind* const new_event)
 		}
 		break;
 
+	case 'h':
+		// a vehicle's headlights: the selected vehicle or the one its passenger
+		// sits in (docs/m1a2-abrams-pipeline-plan.md, G4)
+		if (gamepolicy(isHotkeyEnabled(UI_Tactical, HKMOD_SHIFT, 'h')) && gamepolicy(vehicle_headlights))
+		{
+			SOLDIERTYPE const* const sel = GetSelectedMan();
+			SOLDIERTYPE const* vehicle = NULL;
+			if (sel && sel->uiStatusFlags & SOLDIER_VEHICLE) vehicle = sel;
+			else if (sel && sel->bAssignment == VEHICLE) vehicle = &GetSoldierStructureForVehicle(GetVehicle(sel->iVehicleId));
+			if (vehicle && VehicleHasHeadlights(*vehicle))
+			{
+				bool const on = ToggleVehicleHeadlights(*vehicle);
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, on ? "Headlights on" : "Headlights off");
+			}
+		}
+		break;
+
 		case SDLK_F1:
 		case SDLK_F2:
 		case SDLK_F3:

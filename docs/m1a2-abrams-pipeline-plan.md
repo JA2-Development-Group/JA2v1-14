@@ -436,6 +436,29 @@ is kept (user, 2026-12-12).
 
 ### Stage G4: headlights (5-7 days)
 
+In three parts, each checked in the game: **G4.1** the cone of light and
+SHIFT+H; **G4.2** the lamp glow layer from Blender; **G4.3** the panel's
+button and the state saved.
+
+**G4.1 done 2026-12-12, game-verified:**
+
+- vehicles.json "effects" `"lampPoints"` (the M1A2's `lamp_L/R` empties:
+  [3.53, -+1.48, 1.4]; tools/blender/vehicle_points.py prints `lamp*`).
+- Lighting.cc `LightSpriteCreateCone(direction, length, half_angle)`: a
+  template of rays from the origin within the angle (16 directions, one
+  ray per unit of the arc's end) plus a 2-tile circle round the origin (P1:
+  the vehicle's front is lit, a lit target), made once per direction and
+  kept (`LTC<dir>_<len>_<angle>.LHT`); `MAX_LIGHT_TEMPLATES` 32 -> 64.
+- Vehicle_Particles.cc: `ToggleVehicleHeadlights()` (SHIFT+H, the selected
+  vehicle or its passenger's; a message), `UpdateVehicleHeadlights()` each
+  overhead update: the cone at the lamps' middle, turned with the hull
+  (`VehicleHeadlightDirection()`: 32 -> 16 steps), only in the dark
+  (ambient >= `MIN_AMB_LEVEL_FOR_MERC_LIGHTS`, as the mercs' lights), on
+  the ground floor; player vehicles only (P2); not saved yet (G4.3).
+- game.json `vehicle_headlights` {enabled, length 10, half_angle 20}
+  (schema).
+- Unit test `VehicleParticles.headlightDirection`.
+
 1. Blender: the lights pass (only the lamp lenses' glow and a small halo,
    the hull as holdout, so lamps facing away are hidden), 32 hull
    directions, RGBA `<hull>_lgt.png`; tail lights in the same pass.

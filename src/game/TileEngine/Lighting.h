@@ -114,6 +114,11 @@ LIGHT_SPRITE* LightSpriteCreate(const ST::string& pName);
 	* LightCreateOmni() once and then kept like a loaded template (radii without a
 	* template file, docs/explosives-plan.md). NULL on failure. */
 LIGHT_SPRITE* LightSpriteCreateOmni(INT16 iRadius);
+/* Creates an instance of a cone of light (a vehicle's headlights): iLength
+	* tiles towards the direction (16 steps, 0 north, clockwise), half_angle
+	* degrees to each side, a little light round its origin; its template is made
+	* once and kept. NULL on failure. */
+LIGHT_SPRITE* LightSpriteCreateCone(UINT8 direction, INT16 iLength, INT16 half_angle);
 // Removes an instance of a light. If it was on, it is erased from the scene.
 BOOLEAN LightSpriteDestroy(LIGHT_SPRITE* l);
 // Sets the X,Y position (IN TILES) of a light instance.

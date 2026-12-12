@@ -367,6 +367,20 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/m1a2-abrams-pipeline-plan.md, G4
+	{
+		JsonObject const hl = gp.has("vehicle_headlights") ? gp["vehicle_headlights"].toObject() : JsonObject();
+		vehicle_headlights            = hl.getOptionalBool("enabled", true);
+		unsigned int const length     = hl.getOptionalUInt("length", 10);
+		unsigned int const half_angle = hl.getOptionalUInt("half_angle", 20);
+		if (length < 2 || length > 20 || half_angle < 5 || half_angle > 60)
+		{
+			throw DataError("game.json: vehicle_headlights length must be 2-20, half_angle 5-60");
+		}
+		vehicle_headlights_length     = uint8_t(length);
+		vehicle_headlights_half_angle = uint8_t(half_angle);
+	}
+
 	// docs/tank-night-darkening.md
 	tank_night_mode       = TANK_NIGHT_CLOCK;
 	tank_night_from_hour  = 21;
@@ -561,6 +575,7 @@ bool DefaultGamePolicy::isHotkeyEnabled(UIMode mode, HotkeyModifier modifier, ui
 			switch(key)
 			{
 				case 'j':         return extra_hotkeys;
+				case 'h':         return true; // a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4)
 			}
 		}
 		else if(modifier == HKMOD_ALT)

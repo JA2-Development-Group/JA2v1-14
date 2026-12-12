@@ -326,6 +326,93 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
 }
 
 
+namespace {
+// a vehicle's headlights: switched on or not, the cone burning in the dark
+struct VehicleLightState
+{
+	bool          on = false;
+	LIGHT_SPRITE* light = nullptr;
+	UINT8         direction = 0; // the cone's, 16 steps
+};
+std::map<UINT16, VehicleLightState> g_vehicle_lights;
+
+void PutOut(VehicleLightState& l)
+{
+	if (l.light) LightSpriteDestroy(l.light);
+	l.light = nullptr;
+}
+}
+
+
+bool VehicleHasHeadlights(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || !IsOnOurTeam(s)) return false;
+	return !GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.lamp_points.empty();
+}
+
+
+bool VehicleHeadlightsOn(SOLDIERTYPE const& s)
+{
+	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+	return it != g_vehicle_lights.end() && it->second.on;
+}
+
+
+bool ToggleVehicleHeadlights(SOLDIERTYPE const& s)
+{
+	if (!VehicleHasHeadlights(s)) return false;
+	VehicleLightState& l = g_vehicle_lights[UINT16(s.ubID)];
+	l.on = !l.on;
+	if (!l.on) PutOut(l);
+	return l.on;
+}
+
+
+UINT8 VehicleHeadlightDirection(UINT8 const hires_direction)
+{
+	return UINT8(((hires_direction % 32) + 1) / 2 % 16);
+}
+
+
+void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
+{
+	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+	if (it == g_vehicle_lights.end()) return;
+	VehicleLightState& l = it->second;
+	bool const burning = l.on && gamepolicy(vehicle_headlights) && VehicleHasHeadlights(s) &&
+		s.bLife > 0 && s.sGridNo != NOWHERE && s.bLevel == 0 &&
+		ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS;
+	if (!burning) { PutOut(l); return; }
+
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	// the cone's origin: the lamps' middle on the ground
+	VehiclePoint mid{ 0, 0, 0 };
+	for (VehiclePoint const& pt : fx.lamp_points)
+	{
+		mid.forward += pt.forward / fx.lamp_points.size();
+		mid.right   += pt.right   / fx.lamp_points.size();
+	}
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(mid, s.ubHiResDirection, fx.units_per_metre, dx, dy, height);
+	INT32 const x = INT32(std::lround(s.dXPos + dx));
+	INT32 const y = INT32(std::lround(s.dYPos + dy));
+	if (x < 0 || y < 0) { PutOut(l); return; }
+
+	UINT8 const direction = VehicleHeadlightDirection(s.ubHiResDirection);
+	if (l.light && l.direction != direction) PutOut(l);
+	if (!l.light)
+	{
+		l.light = LightSpriteCreateCone(direction, gamepolicy(vehicle_headlights_length),
+			gamepolicy(vehicle_headlights_half_angle));
+		if (!l.light) { l.on = false; return; }
+		l.direction = direction;
+		LightSpritePower(l.light, TRUE);
+	}
+	LightSpritePosition(l.light, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
+}
+
+
 void StartVehicleShotEffects(SOLDIERTYPE const& s)
 {
 	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
@@ -395,6 +482,8 @@ void ResetVehicleParticles()
 	g_vehicle_particles.clear();
 	g_all_particle_ends.clear();
 	g_vehicle_tracks.clear();
+	for (auto& v : g_vehicle_lights) PutOut(v.second);
+	g_vehicle_lights.clear();
 }
 
 
@@ -495,6 +584,17 @@ TEST(VehicleParticles, trackPhase)
 	EXPECT_EQ(VehicleTrackPhaseOf(0.1499, 0.15, 8), 7);
 	EXPECT_EQ(VehicleTrackPhaseOf(0.15, 0.15, 8), 7);
 	EXPECT_EQ(VehicleTrackPhaseOf(0.1, 0.15, 0), 0);
+}
+
+TEST(VehicleParticles, headlightDirection)
+{
+	// 32 hull directions to the cone's 16, rounded
+	EXPECT_EQ(VehicleHeadlightDirection(0), 0);
+	EXPECT_EQ(VehicleHeadlightDirection(1), 1);
+	EXPECT_EQ(VehicleHeadlightDirection(2), 1);
+	EXPECT_EQ(VehicleHeadlightDirection(16), 8);
+	EXPECT_EQ(VehicleHeadlightDirection(31), 0);
+	EXPECT_EQ(VehicleHeadlightDirection(30), 15);
 }
 
 TEST(VehicleParticles, backwards)

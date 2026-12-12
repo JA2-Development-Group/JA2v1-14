@@ -44,7 +44,7 @@
 #include <stdexcept>
 #include <vector>
 
-#define MAX_LIGHT_TEMPLATES 32 // maximum number of light types
+#define MAX_LIGHT_TEMPLATES 64 // maximum number of light types (vehicles' headlight cones too)
 
 
 // stucture of node in linked list for lights
@@ -1466,6 +1466,36 @@ LightTemplate* LightCreateOmni(const UINT8 ubIntensity, const INT16 iRadius)
 	return t;
 }
 
+// A cone of light (a vehicle's headlights, docs/m1a2-abrams-pipeline-plan.md
+// G4): rays from the origin, iLength tiles towards the direction (16 steps,
+// 0 north = -Y, clockwise) within half_angle degrees of it, and a little light
+// round the origin (the vehicle itself is lit).
+static ST::string LightConeName(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+{
+	return ST::format("LTC{}_{}_{}.LHT", direction % 16, iLength, half_angle);
+}
+
+
+static LightTemplate* LightCreateCone(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+{
+	LightTemplate* const t = LightGetFree();
+	UINT8 const intensity = (UINT8)(iLength / LIGHT_DECAY);
+	LightGenerateElliptical(t, (UINT8)(2 / LIGHT_DECAY), 2 * DISTANCE_SCALE, 2 * DISTANCE_SCALE);
+	DOUBLE const axis = (direction % 16) * (2 * PI / 16);
+	DOUBLE const half = half_angle * PI / 180;
+	INT16  const len  = iLength * DISTANCE_SCALE;
+	// one ray per unit of the arc at its end
+	INT32 const n = std::max(2, (INT32)ceil(2 * half * len));
+	for (INT32 i = 0; i <= n; ++i)
+	{
+		DOUBLE const a = axis - half + 2 * half * i / n;
+		LightCastRay(t, 0, 0, (INT16)lround(sin(a) * len), (INT16)lround(-cos(a) * len), intensity, 1);
+	}
+	t->name = LightConeName(direction, iLength, half_angle);
+	return t;
+}
+
+
 // Renders a light template at the specified X,Y coordinates.
 static BOOLEAN LightIlluminateWall(INT16 iSourceX, INT16 iSourceY, INT16 iTileX, INT16 iTileY, LEVELNODE* pStruct)
 {
@@ -1892,6 +1922,24 @@ try
 }
 catch (const std::runtime_error& err) {
 	SLOGE("Failed to create omni light sprite of radius {}: {}", iRadius, err.what());
+	return nullptr;
+}
+
+
+LIGHT_SPRITE* LightSpriteCreateCone(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+try
+{
+	ST::string const name = LightConeName(direction, iLength, half_angle);
+	bool found = false;
+	FOR_EACH_LIGHT_TEMPLATE(t)
+	{
+		if (name.compare_i(t->name) == 0) { found = true; break; }
+	}
+	if (!found) LightCreateCone(direction, iLength, half_angle);
+	return LightSpriteCreate(name);
+}
+catch (const std::runtime_error& err) {
+	SLOGE("Failed to create a cone light sprite: {}", err.what());
 	return nullptr;
 }
 

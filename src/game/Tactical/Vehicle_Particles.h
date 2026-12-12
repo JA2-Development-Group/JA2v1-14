@@ -55,6 +55,19 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const&, UINT16 phases);
 double VehicleTrackAdvance(double along, double metres, double link);
 UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
 
+// A player vehicle's headlights (vehicles.json "effects" "lampPoints",
+// game.json vehicle_headlights; docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H
+// switches them; in the dark a cone of light from the lamps' middle along the
+// hull, turned in 16 steps; not saved yet.
+bool VehicleHasHeadlights(SOLDIERTYPE const&);
+bool VehicleHeadlightsOn(SOLDIERTYPE const&);
+// on / off; whether they are on now
+bool ToggleVehicleHeadlights(SOLDIERTYPE const&);
+// each tactical update: the cone follows the vehicle, burns only in the dark
+void UpdateVehicleHeadlights(SOLDIERTYPE const&);
+// the cone's direction (16 steps) of a hull direction (32 steps)
+UINT8 VehicleHeadlightDirection(UINT8 hires_direction);
+
 // A vehicle's cannon shot: smoke out of the muzzle, the blast's dust on the
 // ground in front of it (by the terrain) and a short light at night
 // (game.json vehicle_particles shot_dust, shot_light).
