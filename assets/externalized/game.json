@@ -304,8 +304,14 @@
   // exhaust while driving (vehicles.json "effects"), the dust of the tracks,
   // the dust and smoke of a cannon shot and its light; "enabled": false turns
   // all off. "max_per_vehicle" (1-100) and "max_total" (1-500) particles at a
-  // time.
-  "vehicle_particles": { "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true, "max_per_vehicle": 16, "max_total": 64 },
+  // time. "dust": how much dust the tracks (and a shot) raise on each terrain,
+  // 0-100 % (terrains not named keep these defaults).
+  "vehicle_particles": {
+    "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true,
+    "max_per_vehicle": 16, "max_total": 64,
+    "dust": { "flat_ground": 100, "dirt_road": 100, "low_grass": 35, "high_grass": 0, "train_tracks": 40,
+              "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
+  },
 
   // The brightness of the player's tank with a turret layer to its pictures'
   // original colours (0.01-1.5, over 1 brighter, the brightest colours may

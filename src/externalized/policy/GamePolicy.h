@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <array>
 #include <map>
 #include <vector>
 #include <string_theory/string>
@@ -91,6 +92,11 @@ public:
 	bool     vehicle_particles_shot_light;
 	uint32_t vehicle_particles_max_per_vehicle;
 	uint32_t vehicle_particles_max_total;
+	// the dust a vehicle's tracks (and a shot) raise on each terrain, in %
+	// (0 none, 100 full; indexed by the terrain id of GetTerrainType())
+	std::array<uint8_t, 16> vehicle_particles_dust;
+	// the terrains' names in game.json vehicle_particles "dust", by terrain id
+	static char const* const TERRAIN_NAMES[11];
 	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
 	// night: TANK_NIGHT_CLOCK from_hour to to_hour at tank_night_brightness,
 	// TANK_NIGHT_LIGHT shaded by the ground's light under it, TANK_NIGHT_OFF

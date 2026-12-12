@@ -194,6 +194,12 @@ void ReadShopOrders(GamePolicy& p, JsonObject const& gp)
 
 }
 
+// TileDef.h TerrainTypeDefines, NO_TERRAIN first (docs/vehicle-particles-plan.md)
+char const* const GamePolicy::TERRAIN_NAMES[11] = {
+	"", "flat_ground", "flat_floor", "paved_road", "dirt_road", "low_grass", "high_grass",
+	"train_tracks", "low_water", "med_water", "deep_water"
+};
+
 DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 {
 	auto gp = json.toObject();
@@ -336,6 +342,28 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 			vehicle_particles_max_total < 1 || vehicle_particles_max_total > 500)
 		{
 			throw DataError("game.json: vehicle_particles max_per_vehicle must be 1-100, max_total 1-500");
+		}
+		// the dust by terrain: soft ground full, grass a little, hard and wet none
+		vehicle_particles_dust = {};
+		vehicle_particles_dust[1] = 100; // flat_ground
+		vehicle_particles_dust[4] = 100; // dirt_road
+		vehicle_particles_dust[5] = 35;  // low_grass
+		vehicle_particles_dust[7] = 40;  // train_tracks
+		if (vp.has("dust"))
+		{
+			JsonObject const d = vp["dust"].toObject();
+			for (ST::string const& key : d.keys())
+			{
+				size_t id = 0;
+				while (id != std::size(TERRAIN_NAMES) && key != TERRAIN_NAMES[id]) ++id;
+				if (id == 0 || id == std::size(TERRAIN_NAMES))
+				{
+					throw DataError(ST::format("game.json: vehicle_particles dust: no terrain \"{}\"", key));
+				}
+				unsigned int const v = d.GetUInt(key.c_str());
+				if (v > 100) throw DataError(ST::format("game.json: vehicle_particles dust {} must be 0-100, not {}", key, v));
+				vehicle_particles_dust[id] = uint8_t(v);
+			}
 		}
 	}
 

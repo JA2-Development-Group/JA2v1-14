@@ -375,6 +375,51 @@ properties:
         type: integer
         minimum: 1
         maximum: 500
+      dust:
+        description: How much dust the tracks (and a shot) raise on each terrain, 0-100 %.
+        type: object
+        properties:
+          flat_ground:
+            type: integer
+            minimum: 0
+            maximum: 100
+          flat_floor:
+            type: integer
+            minimum: 0
+            maximum: 100
+          paved_road:
+            type: integer
+            minimum: 0
+            maximum: 100
+          dirt_road:
+            type: integer
+            minimum: 0
+            maximum: 100
+          low_grass:
+            type: integer
+            minimum: 0
+            maximum: 100
+          high_grass:
+            type: integer
+            minimum: 0
+            maximum: 100
+          train_tracks:
+            type: integer
+            minimum: 0
+            maximum: 100
+          low_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+          med_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+          deep_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+        additionalProperties: false
     additionalProperties: false
   tank_night_darkening:
     title: Tank night darkening

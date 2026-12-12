@@ -160,3 +160,17 @@ user's word.
   hardly seen; tried 50 % and 75 %, **50 % kept** (`make_puffs.py`
   turbine alpha 128).
 
+## Stage 3 done (2026-12-12, game-verified)
+
+- `game.json` `vehicle_particles` `"dust"`: the chance (0-100 %) of dust
+  on each terrain, by the names of `TerrainTypeDefines` (flat_ground 100,
+  dirt_road 100, low_grass 35, train_tracks 40, high grass, roads, floors
+  and water 0; terrains not named keep these defaults; schema; `GamePolicy::TERRAIN_NAMES`,
+  `vehicle_particles_dust`); shot dust (stage 4) uses the same table.
+- `UpdateVehicleParticles()`: while a vehicle with `trackPoints` drives or
+  turns, a dust puff at each track end every 240 ms +-20 % (and at once
+  when it starts off), each by the chance of the terrain under it
+  (`VehicleDustPercent()`); driving backwards (`VehicleMovesBackwards()`:
+  the move against the hull's direction) at the `trackFrontPoints`.
+  Unit tests `VehicleParticles.dustByTerrain`, `VehicleParticles.backwards`.
+

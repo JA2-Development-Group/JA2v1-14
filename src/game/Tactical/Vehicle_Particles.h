@@ -34,8 +34,14 @@ UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16
 void VehiclePointPlace(VehiclePoint const&, UINT8 hires_direction, double units_per_metre,
 	double& dx, double& dy, INT16& height);
 
+// game.json vehicle_particles "dust": the chance (0-100) of dust on a terrain
+UINT8 VehicleDustPercent(UINT8 terrain);
+// whether a move of dx, dy (world units) goes against the hull's direction
+bool VehicleMovesBackwards(UINT8 hires_direction, double dx, double dy);
+
 // Each tactical update of a vehicle: its exhaust while it drives or turns, a
-// burst when it starts off (game.json vehicle_particles, the caps).
+// burst when it starts off, the dust behind its tracks by the terrain
+// (game.json vehicle_particles, the caps).
 void UpdateVehicleParticles(SOLDIERTYPE&);
 
 // Cheat (ALT+9 in cheat mode): the next kind of particle in the middle of the

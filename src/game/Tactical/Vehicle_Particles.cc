@@ -18,6 +18,7 @@
 #include "Vehicles.h"
 #include "VObject.h"
 #include "WorldDef.h"
+#include "WorldMan.h"
 
 #include <algorithm>
 #include <cmath>
@@ -106,6 +107,20 @@ void VehiclePointPlace(VehiclePoint const& pt, UINT8 const hires_direction, doub
 }
 
 
+UINT8 VehicleDustPercent(UINT8 const terrain)
+{
+	auto const& dust = gamepolicy(vehicle_particles_dust);
+	return terrain < dust.size() ? dust[terrain] : 0;
+}
+
+
+bool VehicleMovesBackwards(UINT8 const hires_direction, double const dx, double const dy)
+{
+	double const a = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	return dx * std::sin(a) - dy * std::cos(a) < 0;
+}
+
+
 namespace {
 
 struct VehicleParticleState
@@ -115,6 +130,7 @@ struct VehicleParticleState
 	bool   seen = false;
 	UINT32 last_move = 0;    // the clock when it last drove or turned
 	UINT32 next_exhaust = 0; // the clock of the next exhaust puff
+	UINT32 next_dust = 0;    // the clock of the next track dust
 	std::vector<UINT32> ends; // the clocks its live particles end
 };
 
@@ -124,13 +140,16 @@ std::vector<UINT32> g_all_particle_ends;
 // a vehicle standing this long starts off with a burst
 constexpr UINT32 START_OFF_MS = 1500;
 constexpr UINT8  START_OFF_PUFFS = 3;
+// the tracks' dust: a puff at each end this often while driving
+constexpr UINT32 DUST_EVERY_MS = 240;
 
 void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
 {
 	ends.erase(std::remove_if(ends.begin(), ends.end(), [now](UINT32 const e) { return INT32(e - now) <= 0; }), ends.end());
 }
 
-// one puff at a point of the vehicle, within the caps
+// one puff at a point of the vehicle, within the caps; dust only by the
+// chance its terrain gives (game.json vehicle_particles "dust")
 void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const kind, VehiclePoint const& pt,
 	double const units_per_metre, UINT32 const now)
 {
@@ -141,6 +160,13 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	VehiclePointPlace(pt, s.ubHiResDirection, units_per_metre, dx, dy, height);
 	INT16 const x = INT16(std::lround(s.dXPos + dx)) + INT16(Random(5)) - 2;
 	INT16 const y = INT16(std::lround(s.dYPos + dy)) + INT16(Random(5)) - 2;
+	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
+	{
+		if (x < 0 || y < 0) return;
+		UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+		if (grid == 0xffff) return;
+		if (Random(100) >= VehicleDustPercent(GetTerrainType(grid))) return;
+	}
 	UINT32 const life = SpawnVehicleParticle(kind, x, y, height);
 	if (life == 0) return;
 	st.ends.push_back(now + life);
@@ -154,7 +180,9 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 {
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
-	if (fx.exhaust == VehicleExhaust::NONE || !gamepolicy(vehicle_particles_exhaust)) return;
+	bool const exhaust = fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
+	bool const dust    = !fx.track_points.empty() && gamepolicy(vehicle_particles_track_dust);
+	if (!exhaust && !dust) return;
 
 	UINT32 const now = GetJA2Clock();
 	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
@@ -169,8 +197,9 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		st.direction = s.ubHiResDirection;
 		st.last_move = now - START_OFF_MS;
 	}
-	bool const moved = std::fabs(s.dXPos - st.x) > 0.01f || std::fabs(s.dYPos - st.y) > 0.01f ||
-		s.ubHiResDirection != st.direction;
+	double const move_x = s.dXPos - st.x;
+	double const move_y = s.dYPos - st.y;
+	bool const moved = std::fabs(move_x) > 0.01 || std::fabs(move_y) > 0.01 || s.ubHiResDirection != st.direction;
 	st.x = s.dXPos;
 	st.y = s.dYPos;
 	st.direction = s.ubHiResDirection;
@@ -178,20 +207,34 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
 
-	VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
-	UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
-	if (now - st.last_move >= START_OFF_MS)
+	bool const start_off = now - st.last_move >= START_OFF_MS;
+	if (exhaust)
 	{
-		for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
+		UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
+		if (start_off)
+		{
+			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+			{
+				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+			}
+			st.next_exhaust = now + every;
+		}
+		else if (INT32(now - st.next_exhaust) >= 0)
 		{
 			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
 		}
-		st.next_exhaust = now + every;
 	}
-	else if (INT32(now - st.next_exhaust) >= 0)
+	if (dust && (start_off || INT32(now - st.next_dust) >= 0))
 	{
-		for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
-		st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
+		// behind the tracks: their rear ends forward, their front ends backwards
+		bool const back = VehicleMovesBackwards(s.ubHiResDirection, move_x, move_y) && !fx.track_front_points.empty();
+		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+		{
+			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now);
+		}
+		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
 	}
 	st.last_move = now;
 }
@@ -212,6 +255,9 @@ void SpawnTestVehicleParticle(INT16 const grid_no)
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
+#include "DefaultGamePolicy.h"
+#include "TileDef.h"
+#include <string>
 
 TEST(VehicleParticles, files)
 {
@@ -253,6 +299,43 @@ TEST(VehicleParticles, pointPlace)
 	VehiclePointPlace(track, 16, 15, dx, dy, h);  // facing south: right is west
 	EXPECT_NEAR(dx, -19.35, 1e-9);
 	EXPECT_NEAR(dy, -36.45, 1e-9);
+}
+
+TEST(VehicleParticles, dustByTerrain)
+{
+	// game.json vehicle_particles "dust": the defaults, a table, wrong names and values
+	auto const dust = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_dust;
+	};
+	auto const d = dust("");
+	EXPECT_EQ(d[FLAT_GROUND], 100);
+	EXPECT_EQ(d[DIRT_ROAD], 100);
+	EXPECT_EQ(d[LOW_GRASS], 35);
+	EXPECT_EQ(d[TRAIN_TRACKS], 40);
+	EXPECT_EQ(d[PAVED_ROAD], 0);
+	EXPECT_EQ(d[DEEP_WATER], 0);
+	EXPECT_EQ(d[NO_TERRAIN], 0);
+	auto const t = dust(R"(, "vehicle_particles": {"dust": {"paved_road": 20, "flat_ground": 50}})");
+	EXPECT_EQ(t[PAVED_ROAD], 20);
+	EXPECT_EQ(t[FLAT_GROUND], 50);
+	EXPECT_EQ(t[DIRT_ROAD], 100); // not named: its default
+	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"mud": 10}})"));
+	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"low_grass": 101}})"));
+	EXPECT_EQ(std::size(GamePolicy::TERRAIN_NAMES), size_t(NUM_TERRAIN_TYPES));
+}
+
+TEST(VehicleParticles, backwards)
+{
+	// facing north (-y): moving -y is forward, +y backwards
+	EXPECT_FALSE(VehicleMovesBackwards(0, 0, -1));
+	EXPECT_TRUE(VehicleMovesBackwards(0, 0, 1));
+	// facing east (+x)
+	EXPECT_FALSE(VehicleMovesBackwards(8, 1, 0));
+	EXPECT_TRUE(VehicleMovesBackwards(8, -1, 0));
+	// sideways (turning in place moves nothing): not backwards
+	EXPECT_FALSE(VehicleMovesBackwards(0, 1, 0));
 }
 
 TEST(VehicleParticles, effectsParsing)
