@@ -485,11 +485,13 @@ def main():
             json.dump({'mg_muzzle': [[round(x * SCALE), round(y * SCALE)] for x, y in info['mg_muzzle']]}, f)
     if offsets:
         data = {'offsets': offsets}
-        if SCALE != 1:
-            # the barrel's end from the tank's middle in world units: the
-            # game's TANK_MUZZLE_REACH (47, the classic tank's) at the frames'
-            # size; the shell's smoke trail starts there
-            data['muzzle_reach'] = round(GAME_MUZZLE_REACH * SCALE)
+        # the barrel's end from the tank's middle in world units (10 a metre):
+        # render.json's muzzle_reach_m (the M1A2's 5.25 m), else the game's
+        # TANK_MUZZLE_REACH (47, the classic tank's), at the frames' size; the
+        # shell's smoke trail starts there
+        reach = round(info['muzzle_reach_m'] * 10) if info.get('muzzle_reach_m') else GAME_MUZZLE_REACH
+        if SCALE != 1 or reach != GAME_MUZZLE_REACH:
+            data['muzzle_reach'] = round(reach * SCALE)
         with open(os.path.join(a.out_dir, a.turret + '.offsets.json'), 'w') as f:
             json.dump(data, f)
     if a.sti:

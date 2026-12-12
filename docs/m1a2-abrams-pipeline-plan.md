@@ -37,11 +37,12 @@ the Hummer and other vehicles get the same effects later without new code.
 | Material | one Principled BSDF: base colour 4096², metallic+roughness 2048² (Separate Color), normal map 4096² |
 
 Proportions against the real M1A2 (hull 7.93 m, width 3.66 m, height to
-the turret roof 2.44 m, length with the gun 9.77 m): scaled by the hull's
-length the model is about **4.1 m wide** (+11%) and about **3.1 m high**
-(+25%, partly the roof sights and machine guns). The gun's overhang (0.25
-of the hull) is right. To be checked against a side and a top drawing in
-step B1.
+the turret roof 2.44 m, length with the gun 9.77 m), measured properly in
+stage B1 (the first estimate of +11% / +25% counted the gun and the roof
+machine guns): the hull is x -0.647 ... 0.950 (1.597 units, 4.97 m a
+unit), so the model is **3.87 m wide (+5.7%)**, **2.57 m to the turret
+roof (+5%**, roof plate z about 0.11, the tracks' bottom -0.408), and the
+gun's overhang in front of the hull is **1.50 m against 1.84 m (-18%)**.
 
 ## 2. Decisions
 
@@ -106,6 +107,40 @@ and a commit on request.
 
 ### Stage B1: model clean-up (1-2 days)
 
+**Done 2026-12-12 (from the mobile app, previews sent to the chat),
+scripts and files in `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/`:**
+
+- work copy `m1a2_abrams_work.blend` (equal to the generated file, which
+  stays untouched);
+- `b1_decimate.py`: 3 775 261 -> 400 000 faces in 75 s
+  (`m1a2_work_400k.blend`, 67 MB); 200 000 tried for comparison
+  (`m1a2_work_200k.blend`). At the game's size the 400 k model differs from
+  the original by 0.48 of 255 on average (200 k: 0.79); close up the
+  400 k model keeps the detail, 200 k starts to smear flat panels;
+- `b1_clean.py`: the two antenna masts removed (r < 0.016 around
+  x 0.529 y 0.221 and x 0.525 y -0.214, from z 0.125 up; 821 vertices),
+  their bases stay; top of the model now z 0.238 (the roof machine gun) ->
+  `m1a2_work_b1.blend`;
+- baked light check (`b1_preview.py --unlit`): the base colour has no
+  directional light baked in, only a mild darkening in crevices and edges
+  (ambient occlusion) which helps the small pictures: **no de-lighting
+  needed**;
+- proportions: measured above; a preview with width -5.4% and height -5%
+  beside the T-55 at the real size ratio (P4: game metres per unit 4.49 =
+  the T-55's 4.00 x 1.229 hull ratio x its 1.457 / 1.597 units);
+- `b1_preview.py`: whole-model previews with the game's camera and light
+  (`--metres`, `--frames`, `--zoom`, `--unlit`, `--scale`), also for the
+  T-55's tank_realistic.blend.
+
+Decided after B1 (user, 2026-12-12, "1A, 2A, 3A"): **400 k faces**; the
+**proportion correction applied** (`b1_proportions.py`: width x 0.946,
+height x 0.95 -> 0.737 x 0.614 units, 3.66 m wide at 4.97 m a unit) ->
+`m1a2_work_b1_fixed.blend`, **the model for stage B2**; **the gun's
+overhang lengthened by about 20% in stage B2** (1.50 -> about 1.84 m, the
+gun a separate object there). Trial render in 4 directions (frames 4, 12,
+20, 28, game metres per unit 4.49): `b1_previews/trial_4_directions.png`.
+**Stage B1 COMPLETE.**
+
 1. Keep the generated file untouched; work on a copy
    `m1a2_abrams_work.blend`.
 2. Decimate: about 300-500 k faces (the render is about 1100 px wide at 4x
@@ -121,6 +156,81 @@ and a commit on request.
    cut yet) to see size, colours and night look; previews to the chat.
 
 ### Stage B2: the cut and the model requirements (2-3 days)
+
+**Done 2026-12-12 (from the mobile app, previews sent to the chat), in
+`E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/`:**
+
+- `b2_views.py` + `b2_grid.py`: orthographic top / side / front / back
+  views with a 0.1-unit grid (`b2_views/full`, `b2_views/check`) to measure
+  the cut;
+- `b2_split.py` (on `m1a2_work_b1_fixed.blend`, `--check` colours the
+  parts): **Gun** = the tube in front of the mantlet (x < -0.305, |y| <
+  0.035, near the mantlet < 0.024 so the coaxial MG's port stays), **Turret**
+  = faces above a cut line z(x) between the deck (-0.08 in front, the
+  engine deck rising -0.058 -> -0.018 under the bustle) and the turret's
+  bottom (-0.045, the bustle's -0.042 -> 0.03), |y| < 0.35, x < 0.70;
+  **Hull** = the rest. Faces: hull 275 670, turret 115 745, gun 6 903. The
+  hull's deck hole (the empty disc under the turret): middle (0.08, 0),
+  r 0.215 (2.1 m, the real turret ring);
+- the gun's overhang lengthened by 0.0672 units (the plain barrel between
+  x -0.90 and -0.62 stretched, the muzzle end moved): muzzle at x -1.0175,
+  1.84 m in front of the hull; the Gun's origin on its axis at the mantlet
+  (-0.305, 0, 0.021), parented to the Turret;
+- empties: `muzzle` (Gun), `mg_commander` (the M2, -0.1786 0.1021 0.2020),
+  `mg_loader` (the M240, 0.0007 -0.1144 0.2042) on the Turret; `exhaust`
+  (0.955 0 -0.12), `track_L/R_front/rear` (x -0.375 / 0.692, y -/+0.288,
+  z -0.3875), `lamp_L/R` (-0.635 -/+0.33 -0.075), `tail_L/R` (0.955
+  -/+0.31 -0.06), `ring` (0.08 0 -0.05) on the Hull; the lamps' and tail
+  lights' places are estimates from the views, to be checked in the lights
+  pass (G4);
+- lamp lenses: 12-sided discs r 0.012 at the lamps with an emissive material
+  (white / red, strength 0), hidden in the normal render;
+- **the generated running gear stays in the Hull for now** (unlike step 2
+  above): the hull would stand without tracks until stage B3 builds the new
+  ones; B3 removes it;
+- `b2_export.py`: `b2/m1a2_hull.blend` (Hull + lenses + hull empties),
+  `b2/m1a2_turret.blend` (Turret + Gun + turret empties);
+- tools/blender/render_tank_32.py: model `m1a2` (hull middle (0.1515, 0),
+  ring and turret axis (0.08, 0), barrel tip -1.0175, roof MG tip the M2,
+  own `muzzle_reach` 5.25 m -> 4.49 m a unit), parts picked by name (Hull,
+  Turret with its child Gun), the Gun in the shadow pass, `muzzle_reach_m`
+  in render.json; pack_frames.py writes `muzzle_reach` from it (5.25 m x
+  1.5 -> 78 in `tnk4_tur.offsets.json`, the T-55's 70);
+- render 32 + 32 frames and the shadow pass (`b2/render`,
+  `b2/render_shadow`, about 30 minutes), packed at `--scale 3/2` as
+  `tnk4_rot` / `tnk4_tur` (hull frames up to 328 px wide, turret 321) in two
+  colour variants: `b2/game_ja2` (`--own-palette ja2`, the chopper's JA2
+  grade: warm desert tan) and `b2/game_own` (`--match-colours` the model's
+  own base colour texture, saturation 1.0: greyer); shadows
+  `b2/game_shadow` (`tnk4_rot_shd`, `tnk4_tur_shd`); flashes
+  (`turret_flashes.py --flash-from TNK2_SHT.STI --flash-scale 3/2
+  --mg-points render_scaled.json --mg-flash-from S_SR_AIM.STI`):
+  `tnk4_tur_fla.sti`, `tnk4_tur_mgf.sti`, `tnk4_tur.muzzle.json` at the
+  lengthened barrel's end.
+
+Decided (user, 2026-12-12, "1A, 2A"): **colour variant A** (`game_ja2`,
+the JA2 grade); **installed now** under tank 3's names in
+`E:/JA2_Release1/Data/Anims/VEHICLES` (all copies checked with cmp): from
+`b2/game_ja2` `tnk4_rot.png` + `.png.json`, `tnk4_tur.png` + `.png.json`,
+`tnk4_tur.sti`, `tnk4_tur.offsets.json` (muzzle_reach 78),
+`tnk4_tur.muzzle.json`, `tnk4_tur_fla.sti`, `tnk4_tur_mgf.sti`; from
+`b2/game_shadow` `tnk4_rot_shd.png` + `.png.json`, `tnk4_tur_shd.png` +
+`.png.json` (new). The T-55 placeholder files (10) backed up in
+`E:/JA2_Release1/backup_tnk4_placeholder_before_m1a2_2026-12-12`; the old
+`tnk4_rot.sti` stays (the PNG wins). No data in externalized changed. **Not
+checked in the game yet.**
+
+The footprint: an analysis first (user). It is only `TNK4_ROT.JSD`
+(vehicles.json `structure`), made by `tools/structure_jsd/make_vehicle_jsd.py`;
+changing it later needs no new render or packing, only the new file (and a
+new game). **Decided 3A (user, 2026-12-12): 11 x 5 tiles**:
+`make_vehicle_jsd.py TNK2_ROT.JSD TNK4_ROT.JSD --front 5 --rear 5
+--half-width 2` (55 tiles straight, 53 diagonal), installed in
+`E:/JA2_Release1/Data/Anims/STRUCTDATA` (the old 9 x 5 file backed up with
+the pictures). The picture's size can be changed later too, by packing the
+kept renders again with another `--scale` (and the shadow, the flashes),
+up to about 2.5 x before the 600-pixel frame limit; a new render only for a
+changed model.
 
 A script `m1a2_split.py` (like split_script_used.py for the T-55), kept in
 the model's folder:
@@ -147,6 +257,46 @@ the model's folder:
 
 ### Stage B3: the running gear model (2-3 days, before stage G3)
 
+**Done 2026-12-12 (from the mobile app, previews sent to the chat):**
+`E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b3_running_gear.py` on
+`b2/m1a2_hull.blend` -> `b3/m1a2_hull_gear.blend` (the turret file of B2
+is unchanged).
+
+- Measured (`b3_gear_view.py`: one side alone, `b3_zoom.py`: close-ups;
+  the hull's side wall has a hole at every axle): road wheels at x 0.642,
+  0.480, 0.322, 0.165, 0.005, -0.153, -0.337, z -0.302, r 0.064 with the
+  rubber, 8 bolts; the sprocket at the rear (0.794, -0.196), 11 teeth,
+  the track wraps it at r 0.060; the idler at the front (-0.50, -0.215),
+  r 0.050; the track |y| 0.223 ... 0.353, 0.022 thick (outer face on the
+  ground at z -0.388).
+- Templates cut from the generated model (one road wheel, the sprocket, the
+  idler) and placed on every axle, the origin on the axle, the left side
+  mirrored: `wheel_R1..R7`, `wheel_L1..L7`, `sprocket_R/L`, `idler_R/L`,
+  children of the Hull.
+- The generated running gear removed from the Hull: the faces between its
+  side wall (|y| 0.226) and the skirt (|y| 0.358) below the fenders
+  (z -0.10), and below z -0.335 from |y| 0.20 (the track's guides); the side
+  wall, the skirts and the fenders stay (Hull 275 670 -> 71 670 faces).
+- The track (`track_R`, `track_L`): a closed band on the belt line around
+  all the wheels (the convex hull of their circles; the upper run straight
+  from the sprocket to the idler, behind the skirts), 3.00 units long =
+  **88 links of 0.0341 units (0.17 m)**, 8 samples a link, inner and outer
+  faces and edges, UVs: one link per U unit; a packed 128 x 64 link texture
+  (rubber pad, steel end connectors, gaps, grooves).
+- The empty `running_gear` (child of the Hull) holds **`phase`** (0 ... 1 =
+  one link). Drivers: the track texture's Mapping location X = -phase (the
+  pattern moves +X on the bottom run), the road wheels and idlers turn
+  -phase x 45 degrees (8 bolts), the sprockets -phase x 360/11 degrees (one
+  tooth a link); so phase 1 looks exactly as phase 0 and **the 8 phases
+  loop without a jump**; forward (to -X) the bottom run and the wheels'
+  bottoms move backwards relative to the hull, as on the ground.
+- Previews (`b3_preview.py`: the game's camera and light, the turret
+  appended, the 8 phases): `b3/gear_close.gif`, `b3/gear_game_x2.gif`.
+- **Not in the game:** the installed pictures (B2) still show the generated
+  running gear. Stage G3 renders the hull without the running gear and the
+  running gear as the `<hull>_trk` layer (32 directions x 8 phases, the hull
+  as holdout) from this file, with the game's code for the layer.
+
 1. Seven road wheels, the drive sprocket at the rear, the idler at the
    front, per side, each a separate object with its origin on its axle
    (taken as instances of one modelled wheel, textured from the generated
@@ -157,6 +307,58 @@ the model's folder:
 3. The skirts stay in the hull and hide the upper run, as on the real tank.
 
 ### Stage B4: muzzle flash and the gun's recoil (2-3 days) + G2 (1 day)
+
+**Blender part done 2026-12-12 (from the mobile app, previews sent to the
+chat; G2 not started):**
+
+- `render_tank_32.py --fire` (MODELS `gun_axis` (0, 0.021), `gun_recoil`
+  0.060 units = 0.3 m): for each of the 32 turret directions
+  `rcl_KK_FF.png`, the turret with its Gun child moved back along the bore
+  by 100, 80, 55, 32, 15, 5 % of the stroke (50, 70, 90, 100, 110, 120 ms:
+  back at once, out in about half a second), and `fla_KK_FF.png`, the
+  muzzle flash with the turret and the gun as holdout: two ragged emissive
+  ellipsoids ahead of the muzzle (a fireball of about 2 m, the M256 has no
+  muzzle brake), noise-cut soft edges, 8 frames white-yellow -> orange ->
+  fading (20 ... 55 ms, about 0.3 s); `fire.json` keeps the timeline.
+  The whole render takes about 10 minutes (`b4/fire`).
+- `tools/blender/pack_fire.py RENDER_DIR OUT_DIR --turret tnk4_tur
+  --palette-from <installed turret png> [--grade ja2] --scale 3/2
+  [--preview GIF]`: `tnk4_tur_rcl.png` (192 frames, 6 a direction) in the
+  installed turret's palette and grade, so the game shades it as the
+  turret (night) and its last frame matches the turret frame (13-14
+  pixels of ~13 000 differ); `tnk4_tur_fla.png` (256 frames, 8 a
+  direction) full colour with soft alpha; each frame cropped with its
+  offset and its `duration` in `.png.json` (the game reads both:
+  docs/tank-recoil-plan.md stage 2, docs/tank-flash-frame-durations-plan.md).
+- Output `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b4/game`, preview
+  `b4/fire_preview.gif`. **Installed 2026-12-12** (user: first the flash
+  check in the game, then further decisions): `tnk4_tur_fla.png` + `.png.json`
+  (next to `tnk4_tur_fla.sti`, which it replaces), `tnk4_tur_rcl.png` +
+  `.png.json` and `tnk4_tur_rcl.sti` (a copy of `tnk4_tur.sti`: the game loads
+  `_rcl` only when the STI exists, the PNG next to it replaces it); copies
+  checked with cmp; the former `tnk4_tur_*` files backed up in
+  `E:/JA2_Release1/backup_tnk4_before_b4_fire_2026-12-12`.
+- Game check 2026-12-12 (user): the flash was cut straight when firing left.
+  The flash ahead of the long barrel ran past the 1280 px render frame in 14
+  directions (5-11, 21-27). Fixed: `render_tank_32.py --resolution` (the
+  scale and the middle anchor stay, only more room), the shot rendered again
+  at `--fire --resolution 1920` (`b4/fire_1920`, ~20 min), and
+  `pack_fire.py` refuses a frame touching the render's edge. Packed to
+  `b4/game_1920` (flash frames up to 100 px wide, the recoil frames
+  unchanged) and installed (copies checked with cmp; the cut version in
+  `E:/JA2_Release1/backup_tnk4_b4_fire_cut_flash_2026-12-12`).
+
+**G2 coded 2026-12-12 (from the mobile app, the first code of the Remote
+Control rule; build + unit tests, uncommitted, not game-verified):**
+`game.json` `tank_recoil` gets `"lift"` (px up at the recoil's top, 0-20)
+and `"bounce"` (past the rest place by this % of the recoil and back in
+half the `return` time, 0-100); both 0 by default, so today's look stays
+until they are set. `TankRecoilShare(ms, back, hold, ret, bounce)`
+(`Animation_Data.cc`, unit test `AnimationData.TankRecoilBounce`) is the one
+curve (1 at the top, negative in the bounce); `TankRecoilDistance` = distance
+x share; `TankRecoilOffset` (`Soldier_Control.cc`) moves the picture away
+from the barrel by distance x share and up by lift x share. To try in the
+game, e.g. `"distance": 2, "lift": 1, "bounce": 30`.
 
 1. **Blender:** a flash object at the `muzzle` empty (emissive shapes with
    noise, 6-10 frames), the gun sliding back on its axis (about 0.3 m) and

@@ -1345,21 +1345,34 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 }
 
 
-double TankRecoilDistance(UINT32 const ms, UINT32 const distance, UINT32 const back, UINT32 const hold, UINT32 const ret)
+double TankRecoilShare(UINT32 const ms, UINT32 const back, UINT32 const hold, UINT32 const ret, UINT32 const bounce)
 {
-	double const d = distance;
-	if (distance == 0) return 0;
 	if (ms < back)
 	{
 		double const p = 1.0 - double(ms) / back;
-		return d * (1.0 - p * p);
+		return 1.0 - p * p;
 	}
-	if (ms < back + hold) return d;
+	if (ms < back + hold) return 1.0;
 	UINT32 const t = ms - back - hold;
-	if (t >= ret) return 0;
-	double const p = double(t) / ret;
-	double const out = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
-	return d * (1.0 - out);
+	if (t < ret)
+	{
+		double const p = double(t) / ret;
+		double const out = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+		return 1.0 - out;
+	}
+	// the bounce: past the rest place by bounce % and back, in ret / 2 ms
+	UINT32 const b_ms = ret / 2;
+	UINT32 const t2 = t - ret;
+	if (bounce == 0 || t2 >= b_ms) return 0;
+	return -(bounce / 100.0) * std::sin(3.14159265358979323846 * t2 / b_ms);
+}
+
+
+double TankRecoilDistance(UINT32 const ms, UINT32 const distance, UINT32 const back, UINT32 const hold, UINT32 const ret,
+	UINT32 const bounce)
+{
+	if (distance == 0) return 0;
+	return distance * TankRecoilShare(ms, back, hold, ret, bounce);
 }
 
 
@@ -2518,6 +2531,24 @@ TEST(AnimationData, TankRecoil)
 	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 3);
 	TankRecoilScreenOffset(4, 0, dx, dy);
 	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(4, -1, dx, dy);  // the bounce: toward the barrel
+	EXPECT_EQ(dx, 1); EXPECT_EQ(dy, 0);
+}
+
+TEST(AnimationData, TankRecoilBounce)
+{
+	// docs/m1a2-abrams-pipeline-plan.md, stage G2: 60 back, 40 held, 300
+	// return, then 150 ms past the rest place by bounce %
+	EXPECT_DOUBLE_EQ(TankRecoilShare(80, 60, 40, 300, 30), 1.0);
+	EXPECT_NEAR(TankRecoilShare(250, 60, 40, 300, 30), 0.5, 1e-9);
+	EXPECT_DOUBLE_EQ(TankRecoilShare(400, 60, 40, 300, 0), 0.0);       // no bounce: as before
+	EXPECT_NEAR(TankRecoilShare(400, 60, 40, 300, 30), 0.0, 1e-9);     // the bounce starts
+	EXPECT_NEAR(TankRecoilShare(475, 60, 40, 300, 30), -0.3, 1e-9);    // its middle
+	EXPECT_LT(TankRecoilShare(450, 60, 40, 300, 30), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilShare(550, 60, 40, 300, 30), 0.0);      // over
+	EXPECT_DOUBLE_EQ(TankRecoilShare(5000, 60, 40, 300, 30), 0.0);
+	EXPECT_NEAR(TankRecoilDistance(475, 2, 60, 40, 300, 30), -0.6, 1e-9);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(475, 0, 60, 40, 300, 30), 0.0); // off
 }
 
 TEST(AnimationData, VehicleSurfaceDirections)

@@ -297,6 +297,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	tank_recoil_back     = 60;
 	tank_recoil_hold     = 40;
 	tank_recoil_return   = 300;
+	tank_recoil_lift     = 0;
+	tank_recoil_bounce   = 0;
 	if (gp.has("tank_recoil"))
 	{
 		JsonObject const r = gp["tank_recoil"].toObject();
@@ -304,6 +306,16 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		tank_recoil_back     = r.getOptionalUInt("back", 60);
 		tank_recoil_hold     = r.getOptionalUInt("hold", 40);
 		tank_recoil_return   = r.getOptionalUInt("return", 300);
+		tank_recoil_lift     = r.getOptionalUInt("lift", 0);
+		tank_recoil_bounce   = r.getOptionalUInt("bounce", 0);
+		if (tank_recoil_lift > 20)
+		{
+			throw DataError(ST::format("game.json: tank_recoil lift must be 0-20, not {}", tank_recoil_lift));
+		}
+		if (tank_recoil_bounce > 100)
+		{
+			throw DataError(ST::format("game.json: tank_recoil bounce must be 0-100, not {}", tank_recoil_bounce));
+		}
 		if (tank_recoil_distance > 20)
 		{
 			throw DataError(ST::format("game.json: tank_recoil distance must be 0-20, not {}", tank_recoil_distance));

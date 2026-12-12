@@ -79,6 +79,10 @@ public:
 	uint32_t tank_recoil_back;
 	uint32_t tank_recoil_hold;
 	uint32_t tank_recoil_return;
+	// docs/m1a2-abrams-pipeline-plan.md, G2: px up at the recoil's top (0:
+	// none) and the bounce past the rest place in % of the recoil (0: none)
+	uint32_t tank_recoil_lift;
+	uint32_t tank_recoil_bounce;
 	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
 	// night: TANK_NIGHT_CLOCK from_hour to to_hour at tank_night_brightness,
 	// TANK_NIGHT_LIGHT shaded by the ground's light under it, TANK_NIGHT_OFF

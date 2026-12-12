@@ -314,9 +314,11 @@ properties:
       The player's tank with a turret layer is drawn pushed back from the barrel after a cannon
       shot (docs/tank-recoil-plan.md): `distance` pixels (0 turns it off), reached in `back` ms,
       held `hold` ms, back in `return` ms. Only the picture: the tank's place, line of sight and
-      the shot stay.
+      the shot stay. `lift`: pixels up at the same time (0 none; the far side rising reads as a
+      rock); `bounce`: after the return the tank goes past its place by this % of the recoil and
+      back in half the `return` time (0 none; docs/m1a2-abrams-pipeline-plan.md, stage G2).
 
-      Vanilla setting: `{ "distance": 3, "back": 60, "hold": 40, "return": 300 }`
+      Vanilla setting: `{ "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 }`
     type: object
     properties:
       distance:
@@ -335,6 +337,14 @@ properties:
         type: integer
         minimum: 0
         maximum: 5000
+      lift:
+        type: integer
+        minimum: 0
+        maximum: 20
+      bounce:
+        type: integer
+        minimum: 0
+        maximum: 100
     additionalProperties: false
   tank_night_darkening:
     title: Tank night darkening

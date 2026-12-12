@@ -286,7 +286,10 @@
   // after a cannon shot (docs/tank-recoil-plan.md): "distance" pixels (0-20,
   // 0 turns it off), reached in "back" ms, held "hold" ms, back in "return" ms.
   // Only the picture: the tank's place, its line of sight and the shot stay.
-  "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300 },
+  // "lift": pixels up at the same time (0-20; the far side rising reads as
+  // a rock), "bounce": after the return the tank goes past its place by this
+  // % of the recoil and back in half the "return" time (0-100, 0 none).
+  "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
   // The player's tank with a turret layer drawn darker at night
   // (docs/tank-night-darkening.md): "mode" "clock" from "from_hour" to

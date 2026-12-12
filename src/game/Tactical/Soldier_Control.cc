@@ -4401,10 +4401,13 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 	dx = dy = 0;
 	if (gTurretFlashKind[s.ubID] != 1) return false; // the cannon only
 	UINT32 const ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
-	double const d = TankRecoilDistance(ms, gamepolicy(tank_recoil_distance), gamepolicy(tank_recoil_back),
-		gamepolicy(tank_recoil_hold), gamepolicy(tank_recoil_return));
-	if (d <= 0) return false;
-	TankRecoilScreenOffset(s.ubTurretDirection, d, dx, dy);
+	// one curve for both parts: away from the barrel (distance) and up (lift,
+	// the far side rising reads as a rock), past the rest place at the bounce
+	double const share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
+		gamepolicy(tank_recoil_return), gamepolicy(tank_recoil_bounce));
+	if (share == 0) return false;
+	TankRecoilScreenOffset(s.ubTurretDirection, gamepolicy(tank_recoil_distance) * share, dx, dy);
+	dy -= INT16(std::lround(gamepolicy(tank_recoil_lift) * share));
 	return dx != 0 || dy != 0;
 }
 

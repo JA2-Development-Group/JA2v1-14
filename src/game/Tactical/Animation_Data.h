@@ -761,10 +761,13 @@ INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::functio
 // screen (else the turret falls behind the hull in narrow bands, drawn
 // pixelated when the tank is obscured).
 void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0);
-// docs/tank-recoil-plan.md: how far (px) the layered tank is pushed back ms
-// after a cannon shot: out to distance in back ms (eased out), held hold ms,
-// back to 0 in ret ms (eased in and out); 0 before and after.
-double TankRecoilDistance(UINT32 ms, UINT32 distance, UINT32 back, UINT32 hold, UINT32 ret);
+// docs/tank-recoil-plan.md: the share (0-1) of the layered tank's recoil ms
+// after a cannon shot: out to 1 in back ms (eased out), held hold ms, back to
+// 0 in ret ms (eased in and out); then (docs/m1a2-abrams-pipeline-plan.md,
+// G2) past the rest place down to -bounce % and back in ret / 2 ms; 0 after.
+double TankRecoilShare(UINT32 ms, UINT32 back, UINT32 hold, UINT32 ret, UINT32 bounce = 0);
+// How far (px) the tank is pushed back: distance x TankRecoilShare.
+double TankRecoilDistance(UINT32 ms, UINT32 distance, UINT32 back, UINT32 hold, UINT32 ret, UINT32 bounce = 0);
 // The screen offset of a recoil of distance px for the turret's hi-res
 // direction (0-31, north = 0): away from the barrel, rounded.
 void TankRecoilScreenOffset(UINT8 hires_direction, double distance, INT16& dx, INT16& dy);

@@ -115,3 +115,14 @@ animations for all combinations of hull direction, turret direction and shot.
 - Trial frames: `tools/tank_placeholders/turret_recoil.py TURRET.STI OUT_DIR
   [--preview PNG]` moves the barrel back by 4, 3, 2, 1 px (32 x 4 frames on
   the turret's canvas); `tnk3_tur_rcl.sti` installed in the game data.
+
+## Lift and bounce (2026-12-12, docs/m1a2-abrams-pipeline-plan.md stage G2)
+
+- `tank_recoil` `"lift"` (0-20 px, default 0): the picture also goes up by
+  lift x the recoil's share; `"bounce"` (0-100 %, default 0): after the
+  return the tank goes past its place toward the barrel by bounce % of the
+  recoil and back in `return` / 2 ms (a half sine).
+- `TankRecoilShare()` (one curve, unit test `AnimationData.TankRecoilBounce`),
+  `TankRecoilDistance()` = distance x share, `TankRecoilOffset()` adds the
+  lift. Both fields 0: the recoil as before.
+
