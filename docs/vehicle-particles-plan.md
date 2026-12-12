@@ -174,3 +174,20 @@ user's word.
   the move against the hull's direction) at the `trackFrontPoints`.
   Unit tests `VehicleParticles.dustByTerrain`, `VehicleParticles.backwards`.
 
+
+## Stage 4 done (2026-12-12, game-verified)
+
+- `StartVehicleShotEffects()`, called from `StartTankTurretFlash()` for a
+  cannon shot of a seen vehicle on the ground floor:
+  - 3 `muzzle_smoke` puffs at the muzzle (the turret's muzzle reach along
+    `ubTurretDirection`, `"muzzleUp"` metres high, vehicles.json "effects",
+    default 1.5, M1A2 1.83), 1 `shot_dust` 1 m in front of the muzzle and
+    5 `dust` puffs 0.5-2 m in front of it within +-60 degrees, by the
+    terrain table; above the per-vehicle cap, within the total cap
+    (game.json `shot_dust`);
+  - at night (ambient light >= `MIN_AMB_LEVEL_FOR_MERC_LIGHTS`) the light
+    `L-R04.LHT` at the muzzle's tile for 150 ms (`shot_light`),
+    switched off by `UpdateVehicleShotLights()` in the overhead loop.
+- `ResetVehicleParticles()` in `TrashWorld()`: the lights and states go
+  with the old world.
+- Unit test: `VehicleParticles.effectsParsing` reads `muzzleUp`.

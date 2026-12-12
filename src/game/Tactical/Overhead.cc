@@ -571,6 +571,8 @@ void ExecuteOverhead(void)
 
 		// ANIMATED TILE STUFF
 		UpdateAniTiles();
+		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
+		UpdateVehicleShotLights();
 
 		// BOMBS!!!
 		HandleExplosionQueue();

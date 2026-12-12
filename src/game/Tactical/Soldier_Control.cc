@@ -79,6 +79,7 @@
 #include "Utilities.h"
 #include "VObject.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "WCheck.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -4382,6 +4383,8 @@ void StartTankTurretFlash(SOLDIERTYPE const& s)
 {
 	gTurretFlashStart[s.ubID] = GetJA2Clock();
 	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
+	// the cannon's dust, smoke and light (docs/vehicle-particles-plan.md, stage 4)
+	if (gTurretFlashKind[s.ubID] == 1) StartVehicleShotEffects(s);
 }
 
 

@@ -124,6 +124,10 @@ items:
               maximum: 20
             minItems: 3
             maxItems: 3
+        muzzleUp:
+          type: number
+          minimum: 0
+          maximum: 10
         trackFrontPoints:
           type: array
           items:

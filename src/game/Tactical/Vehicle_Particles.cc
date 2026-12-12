@@ -4,10 +4,13 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Animation_Data.h"
 #include "Isometric_Utils.h"
+#include "Lighting.h"
 #include "Logger.h"
 #include "Message.h"
 #include "Overhead.h"
+#include "Overhead_Types.h"
 #include "Random.h"
 #include "Soldier_Control.h"
 #include "Tile_Animation.h"
@@ -123,6 +126,15 @@ bool VehicleMovesBackwards(UINT8 const hires_direction, double const dx, double 
 
 namespace {
 
+// a cannon shot's light: on until its clock
+struct ShotLight
+{
+	LIGHT_SPRITE* light;
+	UINT32        end;
+};
+std::vector<ShotLight> g_shot_lights;
+constexpr UINT32 SHOT_LIGHT_MS = 150;
+
 struct VehicleParticleState
 {
 	float  x = 0, y = 0;
@@ -150,14 +162,15 @@ void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
 
 // one puff at a point of the vehicle, within the caps; dust only by the
 // chance its terrain gives (game.json vehicle_particles "dust")
+// (a shot's particles at the turret's direction and above the vehicle's cap)
 void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const kind, VehiclePoint const& pt,
-	double const units_per_metre, UINT32 const now)
+	double const units_per_metre, UINT32 const now, UINT8 const direction, bool const shot = false)
 {
-	if (st.ends.size() >= gamepolicy(vehicle_particles_max_per_vehicle)) return;
+	if (!shot && st.ends.size() >= gamepolicy(vehicle_particles_max_per_vehicle)) return;
 	if (g_all_particle_ends.size() >= gamepolicy(vehicle_particles_max_total)) return;
 	double dx, dy;
 	INT16 height;
-	VehiclePointPlace(pt, s.ubHiResDirection, units_per_metre, dx, dy, height);
+	VehiclePointPlace(pt, direction, units_per_metre, dx, dy, height);
 	INT16 const x = INT16(std::lround(s.dXPos + dx)) + INT16(Random(5)) - 2;
 	INT16 const y = INT16(std::lround(s.dYPos + dy)) + INT16(Random(5)) - 2;
 	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
@@ -216,13 +229,13 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		{
 			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
 			{
-				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, s.ubHiResDirection);
 			}
 			st.next_exhaust = now + every;
 		}
 		else if (INT32(now - st.next_exhaust) >= 0)
 		{
-			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, s.ubHiResDirection);
 			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
 		}
 	}
@@ -232,11 +245,82 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		bool const back = VehicleMovesBackwards(s.ubHiResDirection, move_x, move_y) && !fx.track_front_points.empty();
 		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
 		{
-			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now);
+			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, s.ubHiResDirection);
 		}
 		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
 	}
 	st.last_move = now;
+}
+
+
+void StartVehicleShotEffects(SOLDIERTYPE const& s)
+{
+	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
+	bool const dust  = gamepolicy(vehicle_particles_shot_dust);
+	bool const light = gamepolicy(vehicle_particles_shot_light);
+	if (!dust && !light) return;
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	double const upm = fx.units_per_metre;
+	UINT8 const dir = s.ubTurretDirection % 32;
+	// the muzzle: the turret's reach along its direction (world units)
+	double const reach = GetTankMuzzleReach(VehicleTurretSurface(s, s.usAnimSurface)) / upm;
+	UINT32 const now = GetJA2Clock();
+	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
+	DropEnded(st.ends, now);
+	DropEnded(g_all_particle_ends, now);
+	if (dust)
+	{
+		// the smoke out of the barrel, the blast's dust on the ground in front of it
+		for (UINT8 i = 0; i != 3; ++i)
+		{
+			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + 0.3 * i, 0, fx.muzzle_up }, upm, now, dir, true);
+		}
+		Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ reach + 1.0, 0, 0 }, upm, now, dir, true);
+		for (UINT8 i = 0; i != 5; ++i)
+		{
+			double const a = (Random(121) - 60.0) * 3.14159265358979323846 / 180; // +-60 degrees
+			double const d = reach + 0.5 + Random(150) / 100.0;
+			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+		}
+	}
+	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
+	{
+		double dx, dy;
+		INT16 height;
+		VehiclePointPlace(VehiclePoint{ reach, 0, 0 }, dir, upm, dx, dy, height);
+		INT32 const x = INT32(std::lround(s.dXPos + dx));
+		INT32 const y = INT32(std::lround(s.dYPos + dy));
+		if (x < 0 || y < 0) return;
+		LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
+		if (!l) return;
+		LightSpritePower(l, TRUE);
+		LightSpritePosition(l, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
+		g_shot_lights.push_back(ShotLight{ l, now + SHOT_LIGHT_MS });
+	}
+}
+
+
+void UpdateVehicleShotLights()
+{
+	if (g_shot_lights.empty()) return;
+	UINT32 const now = GetJA2Clock();
+	auto const out = std::remove_if(g_shot_lights.begin(), g_shot_lights.end(), [now](ShotLight const& l)
+	{
+		if (INT32(l.end - now) > 0) return false;
+		LightSpriteDestroy(l.light);
+		return true;
+	});
+	g_shot_lights.erase(out, g_shot_lights.end());
+}
+
+
+void ResetVehicleParticles()
+{
+	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);
+	g_shot_lights.clear();
+	g_vehicle_particles.clear();
+	g_all_particle_ends.clear();
 }
 
 
@@ -353,5 +437,9 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaust": "diesel"})").toObject()));
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaustPoints": [[1, 2]]})").toObject()));
 	EXPECT_EQ(ParseVehicleEffects(JsonObject()).exhaust, VehicleExhaust::NONE);
+	// the muzzle's height (shot smoke)
+	EXPECT_DOUBLE_EQ(e.muzzle_up, 1.5);
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 1.83})").toObject()).muzzle_up, 1.83);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 11})").toObject()));
 }
 #endif

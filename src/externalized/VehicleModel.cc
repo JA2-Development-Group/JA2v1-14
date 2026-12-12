@@ -76,6 +76,8 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	e.exhaust_points     = ParseVehiclePoints(o, "exhaustPoints");
 	e.track_points       = ParseVehiclePoints(o, "trackPoints");
 	e.track_front_points = ParseVehiclePoints(o, "trackFrontPoints");
+	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
+	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
 	if (e.exhaust != VehicleExhaust::NONE && e.exhaust_points.empty())
 	{
 		throw DataError("an exhaust needs its exhaustPoints");

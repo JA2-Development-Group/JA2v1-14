@@ -44,6 +44,15 @@ bool VehicleMovesBackwards(UINT8 hires_direction, double dx, double dy);
 // (game.json vehicle_particles, the caps).
 void UpdateVehicleParticles(SOLDIERTYPE&);
 
+// A vehicle's cannon shot: smoke out of the muzzle, the blast's dust on the
+// ground in front of it (by the terrain) and a short light at night
+// (game.json vehicle_particles shot_dust, shot_light).
+void StartVehicleShotEffects(SOLDIERTYPE const&);
+// The shots' lights go out after 150 ms.
+void UpdateVehicleShotLights();
+// A new world: no particle states, no shot lights.
+void ResetVehicleParticles();
+
 // Cheat (ALT+9 in cheat mode): the next kind of particle in the middle of the
 // grid number, 20 px above the ground, named in a message.
 void SpawnTestVehicleParticle(INT16 grid_no);

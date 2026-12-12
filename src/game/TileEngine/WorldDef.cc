@@ -59,6 +59,7 @@
 #include "World_Items.h"
 #include "WorldDat.h"
 #include "WorldMan.h"
+#include "Vehicle_Particles.h"
 #include "DisplayCover.h"
 #include <cstdint>
 #include <stdexcept>
@@ -2646,6 +2647,7 @@ void TrashWorld(void)
 
 	RemoveCorpses();
 	DeleteAniTiles();
+	ResetVehicleParticles(); // (docs/vehicle-particles-plan.md)
 
 	// Kill both soldier init lists.
 	UseEditorAlternateList();

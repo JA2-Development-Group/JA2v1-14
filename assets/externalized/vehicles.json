@@ -33,7 +33,8 @@
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
- *   the ground (tools/blender/vehicle_points.py prints them from the model's empties).
+ *   the ground (tools/blender/vehicle_points.py prints them from the model's empties); "muzzleUp" the cannon's muzzle
+ *   above the ground in metres (default 1.5; the shot's smoke).
  */
 [
     // Eldorado (unused)
@@ -179,7 +180,8 @@
             "unitsPerMetre": 15,
             "exhaustPoints": [[-3.61, 0, 1.2]],
             "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
-            "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]]
+            "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],
+            "muzzleUp": 1.83
         },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",
