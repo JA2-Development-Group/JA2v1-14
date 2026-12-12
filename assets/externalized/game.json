@@ -300,6 +300,13 @@
   // scene at night).
   "tank_night_darkening": { "mode": "clock", "from_hour": 21, "to_hour": 7 },
 
+  // Vehicles' particles (docs/vehicle-particles-plan.md), purely visual: the
+  // exhaust while driving (vehicles.json "effects"), the dust of the tracks,
+  // the dust and smoke of a cannon shot and its light; "enabled": false turns
+  // all off. "max_per_vehicle" (1-100) and "max_total" (1-500) particles at a
+  // time.
+  "vehicle_particles": { "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true, "max_per_vehicle": 16, "max_total": 64 },
+
   // The brightness of the player's tank with a turret layer to its pictures'
   // original colours (0.01-1.5, over 1 brighter, the brightest colours may
   // turn white): "day" always ("light" mode: with the ground's light on top),

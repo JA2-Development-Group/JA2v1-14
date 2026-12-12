@@ -1,13 +1,29 @@
 #include "Vehicle_Particles.h"
 
+#include "ContentManager.h"
 #include "Font_Control.h"
+#include "GameInstance.h"
+#include "GamePolicy.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
 #include "Message.h"
+#include "Overhead.h"
+#include "Random.h"
+#include "Soldier_Control.h"
 #include "Tile_Animation.h"
+#include "TileDef.h"
+#include "Tile_Cache.h"
+#include "Timer_Control.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
+#include "VObject.h"
 #include "WorldDef.h"
 
+#include <algorithm>
+#include <cmath>
 #include <exception>
+#include <map>
+#include <vector>
 
 
 char const* VehicleParticleName(VehicleParticle const kind)
@@ -38,12 +54,12 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 }
 
 
-bool SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
+UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
 {
 	char const* const file = VehicleParticleFile(kind);
-	if (!file || world_x < 0 || world_y < 0) return false;
+	if (!file || world_x < 0 || world_y < 0) return 0;
 	UINT16 const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
-	if (grid == 0xffff || !GridNoOnVisibleWorldTile(grid)) return false;
+	if (grid == 0xffff || !GridNoOnVisibleWorldTile(grid)) return 0;
 
 	ANITILE_PARAMS p{};
 	p.uiFlags     = ANITILE_FORWARD | ANITILE_LIT;
@@ -54,16 +70,130 @@ bool SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16
 	p.sY          = world_y;
 	p.sZ          = height;
 	p.zCachedFile = file;
+	ANITILE* a;
 	try
 	{
-		CreateAnimationTile(&p);
+		a = CreateAnimationTile(&p);
 	}
 	catch (std::exception const& e)
 	{
 		SLOGW("vehicle particle {}: {}", file, e.what());
-		return false;
+		return 0;
 	}
-	return true;
+	// its life: the frames' durations
+	UINT32 life = 0;
+	SGPVObject const* const vo = a->sCachedTileID >= 0 ? gpTileCache[a->sCachedTileID].pImagery->vo : NULL;
+	for (UINT16 i = 0; i != a->usNumFrames; ++i)
+	{
+		life += vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay);
+	}
+	return std::max<UINT32>(life, 1);
+}
+
+
+void VehiclePointPlace(VehiclePoint const& pt, UINT8 const hires_direction, double const units_per_metre,
+	double& dx, double& dy, INT16& height)
+{
+	// forward (sin a, -cos a): north is -y; right (cos a, sin a)
+	double const a  = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	double const fx = std::sin(a);
+	double const fy = -std::cos(a);
+	dx = (pt.forward * fx - pt.right * fy) * units_per_metre;
+	dy = (pt.forward * fy + pt.right * fx) * units_per_metre;
+	// one metre up is 24.5 pixels at one tile a metre (the render camera's
+	// 60 degrees: 40 / sqrt 2 x sin 60)
+	height = INT16(std::lround(pt.up * units_per_metre / 10 * 24.4949));
+}
+
+
+namespace {
+
+struct VehicleParticleState
+{
+	float  x = 0, y = 0;
+	UINT8  direction = 0;
+	bool   seen = false;
+	UINT32 last_move = 0;    // the clock when it last drove or turned
+	UINT32 next_exhaust = 0; // the clock of the next exhaust puff
+	std::vector<UINT32> ends; // the clocks its live particles end
+};
+
+std::map<UINT16, VehicleParticleState> g_vehicle_particles;
+std::vector<UINT32> g_all_particle_ends;
+
+// a vehicle standing this long starts off with a burst
+constexpr UINT32 START_OFF_MS = 1500;
+constexpr UINT8  START_OFF_PUFFS = 3;
+
+void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
+{
+	ends.erase(std::remove_if(ends.begin(), ends.end(), [now](UINT32 const e) { return INT32(e - now) <= 0; }), ends.end());
+}
+
+// one puff at a point of the vehicle, within the caps
+void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const kind, VehiclePoint const& pt,
+	double const units_per_metre, UINT32 const now)
+{
+	if (st.ends.size() >= gamepolicy(vehicle_particles_max_per_vehicle)) return;
+	if (g_all_particle_ends.size() >= gamepolicy(vehicle_particles_max_total)) return;
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(pt, s.ubHiResDirection, units_per_metre, dx, dy, height);
+	INT16 const x = INT16(std::lround(s.dXPos + dx)) + INT16(Random(5)) - 2;
+	INT16 const y = INT16(std::lround(s.dYPos + dy)) + INT16(Random(5)) - 2;
+	UINT32 const life = SpawnVehicleParticle(kind, x, y, height);
+	if (life == 0) return;
+	st.ends.push_back(now + life);
+	g_all_particle_ends.push_back(now + life);
+}
+
+}
+
+
+void UpdateVehicleParticles(SOLDIERTYPE& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	if (fx.exhaust == VehicleExhaust::NONE || !gamepolicy(vehicle_particles_exhaust)) return;
+
+	UINT32 const now = GetJA2Clock();
+	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
+	DropEnded(st.ends, now);
+	DropEnded(g_all_particle_ends, now);
+	if (!st.seen || INT32(now - st.last_move) < 0) // new, or a clock from before a load
+	{
+		st = VehicleParticleState{};
+		st.seen = true;
+		st.x = s.dXPos;
+		st.y = s.dYPos;
+		st.direction = s.ubHiResDirection;
+		st.last_move = now - START_OFF_MS;
+	}
+	bool const moved = std::fabs(s.dXPos - st.x) > 0.01f || std::fabs(s.dYPos - st.y) > 0.01f ||
+		s.ubHiResDirection != st.direction;
+	st.x = s.dXPos;
+	st.y = s.dYPos;
+	st.direction = s.ubHiResDirection;
+	if (!moved) return;
+	// not seen: no particles (they would show where the vehicle is)
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
+
+	VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
+	UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
+	if (now - st.last_move >= START_OFF_MS)
+	{
+		for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+		{
+			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+		}
+		st.next_exhaust = now + every;
+	}
+	else if (INT32(now - st.next_exhaust) >= 0)
+	{
+		for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now);
+		st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
+	}
+	st.last_move = now;
 }
 
 
@@ -75,7 +205,7 @@ void SpawnTestVehicleParticle(INT16 const grid_no)
 	next = UINT8((next + 1) % UINT8(VehicleParticle::COUNT));
 	INT16 x, y;
 	ConvertGridNoToCenterCellXY(grid_no, &x, &y);
-	bool const ok = SpawnVehicleParticle(kind, x, y, 20);
+	bool const ok = SpawnVehicleParticle(kind, x, y, 20) != 0;
 	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Vehicle particle {}{}", VehicleParticleName(kind), ok ? "" : ": failed"));
 }
 
@@ -97,7 +227,48 @@ TEST(VehicleParticles, files)
 
 TEST(VehicleParticles, offTheMap)
 {
-	EXPECT_FALSE(SpawnVehicleParticle(VehicleParticle::DIESEL, -5, 10, 0));
-	EXPECT_FALSE(SpawnVehicleParticle(VehicleParticle::COUNT, 10, 10, 0));
+	EXPECT_EQ(SpawnVehicleParticle(VehicleParticle::DIESEL, -5, 10, 0), 0u);
+	EXPECT_EQ(SpawnVehicleParticle(VehicleParticle::COUNT, 10, 10, 0), 0u);
+}
+
+TEST(VehicleParticles, pointPlace)
+{
+	// the M1A2's exhaust: 3.61 m behind the middle, 1.2 m up, 15 units a metre
+	VehiclePoint const exhaust{ -3.61, 0, 1.2 };
+	double dx, dy;
+	INT16 h;
+	VehiclePointPlace(exhaust, 0, 15, dx, dy, h);   // facing north (-y): behind is +y
+	EXPECT_NEAR(dx, 0, 1e-9);
+	EXPECT_NEAR(dy, 54.15, 1e-9);
+	EXPECT_EQ(h, 44);                                 // 1.2 x 1.5 x 24.49
+	VehiclePointPlace(exhaust, 8, 15, dx, dy, h);   // facing east (+x): behind is -x
+	EXPECT_NEAR(dx, -54.15, 1e-9);
+	EXPECT_NEAR(dy, 0, 1e-9);
+	// the right track's end, facing north: right is east (+x)
+	VehiclePoint const track{ -2.43, 1.29, 0 };
+	VehiclePointPlace(track, 0, 15, dx, dy, h);
+	EXPECT_NEAR(dx, 19.35, 1e-9);
+	EXPECT_NEAR(dy, 36.45, 1e-9);
+	EXPECT_EQ(h, 0);
+	VehiclePointPlace(track, 16, 15, dx, dy, h);  // facing south: right is west
+	EXPECT_NEAR(dx, -19.35, 1e-9);
+	EXPECT_NEAR(dy, -36.45, 1e-9);
+}
+
+TEST(VehicleParticles, effectsParsing)
+{
+	JsonObject o = JsonValue::deserialize(R"({"exhaust": "turbine", "unitsPerMetre": 15,
+		"exhaustPoints": [[-3.61, 0, 1.2]], "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]]})").toObject();
+	VehicleEffects const e = ParseVehicleEffects(o);
+	EXPECT_EQ(e.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_DOUBLE_EQ(e.units_per_metre, 15);
+	ASSERT_EQ(e.exhaust_points.size(), 1u);
+	EXPECT_DOUBLE_EQ(e.exhaust_points[0].forward, -3.61);
+	EXPECT_EQ(e.track_points.size(), 2u);
+	EXPECT_TRUE(e.track_front_points.empty());
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaust": "steam"})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaust": "diesel"})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaustPoints": [[1, 2]]})").toObject()));
+	EXPECT_EQ(ParseVehicleEffects(JsonObject()).exhaust, VehicleExhaust::NONE);
 }
 #endif

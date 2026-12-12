@@ -29,6 +29,29 @@ struct TankLook
 	double     night_brightness;
 };
 
+// vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's
+// kind and the points of the particles, each [forward, right, up] in metres
+// from the vehicle's middle on the ground, unitsPerMetre world units a metre
+// (10 x the pictures' scale)
+enum class VehicleExhaust : uint8_t { NONE, DIESEL, TURBINE };
+
+struct VehiclePoint
+{
+	double forward, right, up;
+};
+
+struct VehicleEffects
+{
+	VehicleExhaust            exhaust = VehicleExhaust::NONE;
+	double                    units_per_metre = 10;
+	std::vector<VehiclePoint> exhaust_points;
+	std::vector<VehiclePoint> track_points;       // the rear ends of the tracks (dust)
+	std::vector<VehiclePoint> track_front_points; // their front ends (dust when reversing)
+};
+
+// "effects" of vehicles.json; std::runtime_error (DataError) when wrong
+VehicleEffects ParseVehicleEffects(JsonObject const&);
+
 class VehicleModel
 {
 public:
@@ -64,4 +87,6 @@ public:
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
+	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
+	VehicleEffects effects;
 };

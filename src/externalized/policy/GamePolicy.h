@@ -83,6 +83,14 @@ public:
 	// none) and the bounce past the rest place in % of the recoil (0: none)
 	uint32_t tank_recoil_lift;
 	uint32_t tank_recoil_bounce;
+	// docs/vehicle-particles-plan.md: vehicles' particles (exhaust, track
+	// dust, shot dust and smoke, the shot's light) and their caps
+	bool     vehicle_particles_exhaust;
+	bool     vehicle_particles_track_dust;
+	bool     vehicle_particles_shot_dust;
+	bool     vehicle_particles_shot_light;
+	uint32_t vehicle_particles_max_per_vehicle;
+	uint32_t vehicle_particles_max_total;
 	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
 	// night: TANK_NIGHT_CLOCK from_hour to to_hour at tank_night_brightness,
 	// TANK_NIGHT_LIGHT shaded by the ground's light under it, TANK_NIGHT_OFF

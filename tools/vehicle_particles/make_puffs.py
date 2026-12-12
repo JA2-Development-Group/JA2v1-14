@@ -29,7 +29,7 @@ from PIL import Image, ImageChops, ImageFilter
 KINDS = {
     'diesel': dict(size=(10, 34), squash=0.8, alpha=190, rise=18, drift=4, colour=((52, 50, 48), (96, 94, 90)),
                    frames=14, ms=70, lumps=4),
-    'turbine': dict(size=(10, 30), squash=0.8, alpha=70, rise=14, drift=3, colour=((200, 196, 186), (220, 218, 212)),
+    'turbine': dict(size=(10, 30), squash=0.8, alpha=128, rise=14, drift=3, colour=((200, 196, 186), (220, 218, 212)),
                     frames=12, ms=70, lumps=3),
     'dust': dict(size=(12, 44), squash=0.55, alpha=170, rise=6, drift=6, colour=((150, 124, 88), (176, 156, 124)),
                  frames=16, ms=80, lumps=5),

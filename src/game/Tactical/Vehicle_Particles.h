@@ -5,6 +5,9 @@
 
 #include "Types.h"
 
+struct SOLDIERTYPE;
+struct VehiclePoint;
+
 enum class VehicleParticle : UINT8
 {
 	DIESEL,
@@ -20,9 +23,20 @@ char const* VehicleParticleFile(VehicleParticle);
 char const* VehicleParticleName(VehicleParticle);
 
 // A particle at the world position (world units, as a character's dXPos /
-// dYPos) height pixels above the ground, on the ground floor; false when the
-// place is off the map or its picture is missing.
-bool SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16 height);
+// dYPos) height pixels above the ground, on the ground floor: how long it
+// lives (ms, its frames' durations), 0 when the place is off the map or its
+// picture is missing.
+UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16 height);
+
+// A vehicle's point ([forward, right, up] metres, vehicles.json "effects")
+// at the hull's direction (32 steps, north 0, as ubHiResDirection): its
+// offset from the vehicle's middle in world units and its height in pixels.
+void VehiclePointPlace(VehiclePoint const&, UINT8 hires_direction, double units_per_metre,
+	double& dx, double& dy, INT16& height);
+
+// Each tactical update of a vehicle: its exhaust while it drives or turns, a
+// burst when it starts off (game.json vehicle_particles, the caps).
+void UpdateVehicleParticles(SOLDIERTYPE&);
 
 // Cheat (ALT+9 in cheat mode): the next kind of particle in the middle of the
 // grid number, 20 px above the ground, named in a message.

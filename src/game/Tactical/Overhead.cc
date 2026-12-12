@@ -1,3 +1,4 @@
+#include "Vehicle_Particles.h"
 #include "AI.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
@@ -1118,6 +1119,8 @@ void ExecuteOverhead(void)
 						HandleTankShotOnTheMove(*pSoldier);
 						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md)
 						TurnTankTurret(*pSoldier);
+						// exhaust and dust (docs/vehicle-particles-plan.md)
+						UpdateVehicleParticles(*pSoldier);
 					}
 				}
 

@@ -59,14 +59,16 @@ effect (no smoke cover, no line of sight change), nothing saved.
    next puff per kind; called from the tactical update; counts the live
    particles (a cap per vehicle and in total); nothing saved, all deleted
    with the sector's animated tiles.
-3. **Points in metres on the vehicle** (forward, side, up from the
-   vehicle's middle on the ground): `vehicles.json` per tank, `"points":
-   { "exhaust": [[-4.3, 0, 1.3]], "tracks": [[...], ...] }` written from
-   the Blender empties by `render_tank_32.py` (printed for copying, and in
-   `render.json`); the game turns them by the hull's 32 directions and
-   scales metres to world units (the tank's own `muzzle_reach` scale). The
-   cannon's muzzle comes from the existing `<turret>.muzzle.json`.
-4. **Exhaust:** `vehicles.json` `"exhaust": "diesel" | "turbine" | "none"`
+3. **Points in metres on the vehicle** (forward, right, up from the
+   vehicle's middle on the ground): `vehicles.json` per vehicle,
+   `"effects": { "exhaust": ..., "unitsPerMetre": 15, "exhaustPoints":
+   [[-3.61, 0, 1.2]], "trackPoints": [...], "trackFrontPoints": [...] }`,
+   printed from the Blender empties by `tools/blender/vehicle_points.py`;
+   the game turns them by the hull's 32 directions and scales metres to
+   world units by `unitsPerMetre` (10 x the pictures' scale: at scale 1 a
+   metre is a tile). The cannon's muzzle comes from the existing
+   `<turret>.muzzle.json`.
+4. **Exhaust:** `"effects"` `"exhaust": "diesel" | "turbine" | "none"`
    (default none); a puff every N ms while the hull moves or turns, a
    burst of 3-4 when it starts off; diesel dark grey puffs, turbine a faint
    light heat haze.
@@ -133,4 +135,28 @@ user's word.
   `E:/JA2_Release1/Data/tilecache` (copies checked with cmp).
 - Game check: ALT+9 on open ground by day, at night, near a lamp; a puff
   behind and in front of the tank.
+
+## Stage 2 done (2026-12-12, game-verified)
+
+- `tools/blender/vehicle_points.py` (Blender: `-- --render-json ...
+  --middle X,Y --front-deg DEG --scale 3/2 --exhaust KIND`) prints the
+  `"effects"` block from the empties `exhaust*`, `track_*_rear`,
+  `track_*_front`; for the M1A2: exhaust [-3.61, 0, 1.2], track ends
+  [-2.43, +-1.29, 0] and [2.36, +-1.29, 0], 15 units a metre.
+- `vehicles.json` `"effects"` (`VehicleEffects`, `ParseVehicleEffects()`,
+  schema, unit test `VehicleParticles.effectsParsing`); the M1A2 (tank 3)
+  has its turbine and points.
+- `game.json` `"vehicle_particles"` (enabled, exhaust, track_dust,
+  shot_dust, shot_light, max_per_vehicle 16, max_total 64; schema).
+- `UpdateVehicleParticles()` (called with the tank's turret update in
+  `Overhead.cc`): a vehicle with an exhaust, seen, on the ground floor,
+  that moved or turned since the last update puffs at its exhaust points
+  every 150 ms (diesel) / 200 ms (turbine), +-20 %; after 1.5 s standing
+  a burst of 3; caps per vehicle and in total (the particles' lives from
+  their frames' durations). `VehiclePointPlace()` (unit test
+  `VehicleParticles.pointPlace`): forward (sin a, -cos a), right
+  (cos a, sin a), height = up x unitsPerMetre / 10 x 24.5 px.
+- Game check (user, 2026-12-12): the turbine haze at 27 % opacity was
+  hardly seen; tried 50 % and 75 %, **50 % kept** (`make_puffs.py`
+  turbine alpha 128).
 

@@ -346,6 +346,36 @@ properties:
         minimum: 0
         maximum: 100
     additionalProperties: false
+  vehicle_particles:
+    title: Vehicle particles
+    description: |
+      Vehicles' particles (docs/vehicle-particles-plan.md), purely visual: the exhaust while
+      driving (vehicles.json `effects`), the dust of the tracks, the dust and smoke of a cannon
+      shot and its light; `enabled` false turns all off. `max_per_vehicle` and `max_total`
+      particles at a time.
+
+      Vanilla setting: `{ "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true, "max_per_vehicle": 16, "max_total": 64 }`
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      exhaust:
+        type: boolean
+      track_dust:
+        type: boolean
+      shot_dust:
+        type: boolean
+      shot_light:
+        type: boolean
+      max_per_vehicle:
+        type: integer
+        minimum: 1
+        maximum: 100
+      max_total:
+        type: integer
+        minimum: 1
+        maximum: 500
+    additionalProperties: false
   tank_night_darkening:
     title: Tank night darkening
     description: |

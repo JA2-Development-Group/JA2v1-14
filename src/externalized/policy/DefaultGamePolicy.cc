@@ -322,6 +322,23 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/vehicle-particles-plan.md
+	{
+		JsonObject const vp = gp.has("vehicle_particles") ? gp["vehicle_particles"].toObject() : JsonObject();
+		bool const on = vp.getOptionalBool("enabled", true);
+		vehicle_particles_exhaust         = on && vp.getOptionalBool("exhaust", true);
+		vehicle_particles_track_dust      = on && vp.getOptionalBool("track_dust", true);
+		vehicle_particles_shot_dust       = on && vp.getOptionalBool("shot_dust", true);
+		vehicle_particles_shot_light      = on && vp.getOptionalBool("shot_light", true);
+		vehicle_particles_max_per_vehicle = vp.getOptionalUInt("max_per_vehicle", 16);
+		vehicle_particles_max_total       = vp.getOptionalUInt("max_total", 64);
+		if (vehicle_particles_max_per_vehicle < 1 || vehicle_particles_max_per_vehicle > 100 ||
+			vehicle_particles_max_total < 1 || vehicle_particles_max_total > 500)
+		{
+			throw DataError("game.json: vehicle_particles max_per_vehicle must be 1-100, max_total 1-500");
+		}
+	}
+
 	// docs/tank-night-darkening.md
 	tank_night_mode       = TANK_NIGHT_CLOCK;
 	tank_night_from_hour  = 21;

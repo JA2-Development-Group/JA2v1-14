@@ -30,6 +30,10 @@
  *     muzzle and offsets files next to the turret by name) and the footprint (.JSD);
  *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
  *     missing: game.json tank_brightness.
+ * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
+ *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
+ *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
+ *   the ground (tools/blender/vehicle_points.py prints them from the model's empties).
  */
 [
     // Eldorado (unused)
@@ -155,7 +159,9 @@
         "travelTimePerSector": 60,
         "fuelPerTravelMinute": 12
     },
-    // Tank 3: in layers, for now the T-55's pictures under its own names (docs/four-tanks-plan.md)
+    // Tank 3: the M1A2 Abrams in layers (docs/m1a2-abrams-pipeline-plan.md); its turbine's
+    // exhaust and the tracks' ends from the model's empties (tools/blender/vehicle_points.py,
+    // docs/vehicle-particles-plan.md)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
@@ -167,6 +173,13 @@
             "hull": "anims/vehicles/tnk4_rot.sti",
             "turret": "anims/vehicles/tnk4_tur.sti",
             "structure": "anims/STRUCTDATA/TNK4_ROT.JSD"
+        },
+        "effects": {
+            "exhaust": "turbine",
+            "unitsPerMetre": 15,
+            "exhaustPoints": [[-3.61, 0, 1.2]],
+            "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
+            "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]]
         },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",

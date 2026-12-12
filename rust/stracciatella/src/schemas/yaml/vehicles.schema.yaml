@@ -89,6 +89,52 @@ items:
       - body
       - graphics
       additionalProperties: false
+    effects:
+      title: Exhaust and dust
+      description: 'Particles of the vehicle (docs/vehicle-particles-plan.md): the exhaust''s kind and the points of the exhaust and of the tracks'' ends, each [forward, right, up] in metres from the vehicle''s middle on the ground (tools/blender/vehicle_points.py), unitsPerMetre world units a metre (10 x the pictures'' scale). Purely visual.'
+      type: object
+      properties:
+        exhaust:
+          type: string
+          enum:
+          - none
+          - diesel
+          - turbine
+        unitsPerMetre:
+          type: number
+          minimum: 1
+          maximum: 100
+        exhaustPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+        trackPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+        trackFrontPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+      additionalProperties: false
     gunStackSmallPocket:
       title: Guns per small cargo pocket
       description: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (default 1).

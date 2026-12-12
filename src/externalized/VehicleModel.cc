@@ -32,6 +32,58 @@ static VehicleMovementType toMovementType(const ST::string& typeName)
 	throw DataError(ST::format("'{}' is not a valid vehicle movement type", typeName));
 }
 
+static double JsonNumber(JsonValue const& v)
+{
+	if (v.isDouble()) return v.toDouble();
+	if (v.isInt())    return v.toInt();
+	if (v.isUInt())   return v.toUInt();
+	throw DataError("a point's value must be a number");
+}
+
+
+static std::vector<VehiclePoint> ParseVehiclePoints(JsonObject const& o, char const* const name)
+{
+	std::vector<VehiclePoint> points;
+	if (!o.has(name)) return points;
+	for (JsonValue const& p : o[name].toVec())
+	{
+		std::vector<JsonValue> const v = p.toVec();
+		if (v.size() != 3) throw DataError(ST::format("{}: each point is [forward, right, up]", name));
+		VehiclePoint const pt{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		for (double const c : { pt.forward, pt.right, pt.up })
+		{
+			if (!(c >= -20 && c <= 20)) throw DataError(ST::format("{}: {} metres is too far (-20 to 20)", name, c));
+		}
+		points.push_back(pt);
+	}
+	return points;
+}
+
+
+VehicleEffects ParseVehicleEffects(JsonObject const& o)
+{
+	VehicleEffects e;
+	ST::string const exhaust = o.getOptionalString("exhaust", "none");
+	if (exhaust == "none")         e.exhaust = VehicleExhaust::NONE;
+	else if (exhaust == "diesel")  e.exhaust = VehicleExhaust::DIESEL;
+	else if (exhaust == "turbine") e.exhaust = VehicleExhaust::TURBINE;
+	else throw DataError(ST::format("exhaust must be \"none\", \"diesel\" or \"turbine\", not \"{}\"", exhaust));
+	e.units_per_metre = o.getOptionalDouble("unitsPerMetre", 10);
+	if (!(e.units_per_metre >= 1 && e.units_per_metre <= 100))
+	{
+		throw DataError(ST::format("unitsPerMetre must be 1-100, not {}", e.units_per_metre));
+	}
+	e.exhaust_points     = ParseVehiclePoints(o, "exhaustPoints");
+	e.track_points       = ParseVehiclePoints(o, "trackPoints");
+	e.track_front_points = ParseVehiclePoints(o, "trackFrontPoints");
+	if (e.exhaust != VehicleExhaust::NONE && e.exhaust_points.empty())
+	{
+		throw DataError("an exhaust needs its exhaustPoints");
+	}
+	return e;
+}
+
+
 const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemSystem* itemSystem, const MercSystem* mercSystem)
 {
 	auto obj = json.toObject();
@@ -176,6 +228,17 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	if (obj.has("effects"))
+	{
+		try
+		{
+			model->effects = ParseVehicleEffects(obj["effects"].toObject());
+		}
+		catch (std::exception const& e)
+		{
+			throw DataError(ST::format("vehicle '{}' effects: {}", profile, e.what()));
+		}
+	}
 	return model;
 }
 
