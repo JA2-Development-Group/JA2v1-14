@@ -373,6 +373,10 @@ game, e.g. `"distance": 2, "lift": 1, "bounce": 30`.
 
 ### Stage G1: world particles, exhaust and dust (5-7 days)
 
+Detailed plan: [vehicle-particles-plan.md](vehicle-particles-plan.md)
+(2026-12-12, decisions D1-D7 open). Stage B4's flash: the present fireball
+is kept (user, 2026-12-12).
+
 1. **Particles:** short-lived animated world sprites (RGBA PNG puffs from
    the existing animated tile system: world position, Z, a few frames,
    fading), **shaded by the tile's light** (new: animated tiles are not

@@ -2104,6 +2104,18 @@ void CreateBiasedRGBAShades(RGBAShade Shades[16])
 }
 
 
+RGBAShade LightLevelRGBAShade(UINT8 const shade_level)
+{
+	UINT8 const level = std::max<UINT8>(1, shade_level & 0x0f);
+	UINT16 const* const sl = gusShadeLevels[level];
+	RGBAShade shade = MakeRGBAShade(sl[0], sl[1], sl[2], false);
+	shade.biasR = g_light_color.r;
+	shade.biasG = g_light_color.g;
+	shade.biasB = g_light_color.b;
+	return shade;
+}
+
+
 /**********************************************************************************************
 CreateObjectPaletteTables
 
@@ -2139,6 +2151,26 @@ const char* LightSpriteGetTypeName(const LIGHT_SPRITE* const l)
 TEST(Lighting, asserts)
 {
 	EXPECT_EQ(sizeof(LIGHT_NODE), 6u);
+}
+
+TEST(Lighting, LightLevelRGBAShade)
+{
+	// the same shades as CreateBiasedRGBAShades(), 0 (the highlight) as 1,
+	// the high bits (flags) ignored
+	RGBAShade all[16];
+	CreateBiasedRGBAShades(all);
+	auto const same = [](RGBAShade const& a, RGBAShade const& b)
+	{
+		return a.scaleR == b.scaleR && a.scaleG == b.scaleG && a.scaleB == b.scaleB &&
+			a.biasR == b.biasR && a.biasG == b.biasG && a.biasB == b.biasB && a.mono == b.mono;
+	};
+	EXPECT_TRUE(same(LightLevelRGBAShade(4), all[4]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(15), all[15]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(0), all[1]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(0x34), all[4]));
+	EXPECT_FALSE(LightLevelRGBAShade(0).mono);
+	// darker levels scale the colours down
+	EXPECT_GT(LightLevelRGBAShade(2).scaleR, LightLevelRGBAShade(12).scaleR);
 }
 
 #endif

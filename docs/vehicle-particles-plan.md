@@ -1,0 +1,136 @@
+# Vehicle particles: exhaust, track dust, shot dust (stage G1)
+
+Status: plan written 2026-12-12; decisions D1-D7 all A (user, 2026-12-12); stage 1 game-verified 2026-12-12. Branch: `Additional_Animations`.
+Stage G1 of [m1a2-abrams-pipeline-plan.md](m1a2-abrams-pipeline-plan.md);
+decided in [tank-running-gear-and-effects-analysis.md](tank-running-gear-and-effects-analysis.md)
+section 11 (exhaust, track dust and shot dust as world particles, by
+terrain, kind per vehicle).
+
+## Goal
+
+A tank leaves a trail of exhaust while driving, raises dust from its tracks
+on soft ground, and a cannon shot kicks up dust around the hull and leaves
+smoke at the muzzle, with a short flash of light. Purely visual: no game
+effect (no smoke cover, no line of sight change), nothing saved.
+
+## Facts (code, 2026-12-12)
+
+- **Animated tiles (`Tile_Animation.cc`).** `CreateAnimationTile()` with a
+  `zCachedFile` makes a level node on a grid number (object, structure,
+  on-roof, topmost level) drawing a tile cache file (`Tile_Cache.cc`, up to
+  50 files, least used ones swapped out) at a world position (`sX`, `sY` in
+  world units, `sZ` height), frame after frame (`sDelay` or a PNG's
+  `duration`s, `GetAniTileFrameDelay()`), deleted at the end
+  (`ANITILE_FORWARD`) unless looping. Explosions and gas use it.
+- **Full colour works.** A tile cache file may be a PNG animation; RGBA
+  frames are drawn with alpha blending (`Blt32BPPDataTo16BPPBufferAlphaZ`,
+  `RenderWorld.cc`, "Full colour objects: tile cache animations").
+- **They are not lit.** That branch draws the colours as they are, day and
+  night. Corpses (also tile cache animations) are shaded:
+  `Blt32BPPDataTo16BPPBufferShadeZ(..., RGBAShade, ...)` with a shade from
+  the light; `CreateBiasedRGBAShades()` (`Lighting.cc`) makes the 16 shade
+  levels with the light's colour; the land tile's `ubShadeLevel` holds the
+  ground's light.
+- **Height.** `LEVELNODE_USEZ` draws a node `sRelativeZ` pixels higher;
+  `ANITILE_ANIMATE_Z` lets it change.
+- **Terrain.** `GetTerrainType(grid)`: FLAT_GROUND, FLAT_FLOOR, PAVED_ROAD,
+  DIRT_ROAD, LOW_GRASS, HIGH_GRASS, TRAIN_TRACKS, LOW/MED/DEEP_WATER.
+- **Light sprites.** `LightSpriteCreate("L-R03.LHT")` (the mercs' muzzle
+  light, `Soldier_Ani.cc`), `L-R04.LHT` (explosions); placed at a world
+  position, removed after a time.
+- **Points of the M1A2.** The hull model has empties (stage B2): `exhaust`
+  (0.955, 0, -0.12, the rear grille), the track ends (x -0.375 / 0.692,
+  y +-0.288, z -0.3875), the muzzle (turret file). The T-55 model has none
+  yet.
+- **The shot's moment.** `gTurretFlashStart[s.ubID]` / `TankTurretFlashTime()`
+  (`Soldier_Control.cc`): the flash, the gun frames and the recoil start
+  there; the turret's muzzle per turret frame is in `<turret>.muzzle.json`.
+
+## Design
+
+1. **Particle = a tile cache animation** with the new flag `ANITILE_LIT`:
+   RGBA PNG frames with alpha (the puff grows and fades inside the frames,
+   durations in its `.png.json`), drawn with the ground's shade of its grid
+   number (the biased RGBA shades of the land tile's `ubShadeLevel`, as
+   corpses), so smoke darkens at night and takes the colour of lamps and
+   fire. Object level, `USEZ` with a start height; one particle file per
+   kind (`tilecache/vehicle_exhaust_diesel.png`, ...).
+2. **A small spawner** (`Vehicle_Particles.cc`): per vehicle a time of the
+   next puff per kind; called from the tactical update; counts the live
+   particles (a cap per vehicle and in total); nothing saved, all deleted
+   with the sector's animated tiles.
+3. **Points in metres on the vehicle** (forward, side, up from the
+   vehicle's middle on the ground): `vehicles.json` per tank, `"points":
+   { "exhaust": [[-4.3, 0, 1.3]], "tracks": [[...], ...] }` written from
+   the Blender empties by `render_tank_32.py` (printed for copying, and in
+   `render.json`); the game turns them by the hull's 32 directions and
+   scales metres to world units (the tank's own `muzzle_reach` scale). The
+   cannon's muzzle comes from the existing `<turret>.muzzle.json`.
+4. **Exhaust:** `vehicles.json` `"exhaust": "diesel" | "turbine" | "none"`
+   (default none); a puff every N ms while the hull moves or turns, a
+   burst of 3-4 when it starts off; diesel dark grey puffs, turbine a faint
+   light heat haze.
+5. **Track dust:** while moving, at the rear track ends, by terrain: dirt
+   and flat ground brown-yellow dust, low grass a little, high grass none,
+   road / floor / water none (water spray later).
+6. **Shot dust:** at `TankTurretFlashTime` 0: one big low puff under the
+   muzzle and 4-6 smaller ones around the hull (by terrain as track dust),
+   a muzzle smoke puff rising for 1-2 s; a light sprite at the muzzle for
+   about 150 ms.
+7. **Pictures:** a generator `tools/vehicle_particles/make_puffs.py`
+   (Python + PIL, noise, no Blender needed): RGBA flipbooks 12-16 frames,
+   24-64 px, with durations; kinds diesel, turbine, dust, shot_dust,
+   muzzle_smoke. Easy to tune and to redraw later.
+8. **Switch:** `game.json` `"vehicle_particles": { "enabled": true,
+   "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light":
+   true, "max_per_vehicle": 16, "max_total": 64 }`.
+
+## Decisions
+
+| | Question | Options | Decision |
+|---|---|---|---|
+| D1 | The puff pictures | **A** a Python generator (PIL noise), tunable by numbers; **B** Blender smoke simulation renders (more real, slower to make and tune) | A |
+| D2 | Where the points come from | **A** metres on the vehicle in `vehicles.json` (from the empties, turned by the game: one set for 32 directions, the T-55's numbers easy to add); **B** per hull frame screen offsets in `<hull>.points.json` (exact to the picture, 32 entries a point) | A |
+| D3 | Light on the particles | **A** shaded by the ground's light (new `ANITILE_LIT`, corpses' way); **B** unlit as the explosions (bright smoke at night) | A |
+| D4 | Exhaust when | **A** while moving or turning + a burst when starting off; **B** also a slow idle puff while the crew is inside | A |
+| D5 | Terrain table | **A** in `game.json` (`vehicle_particles.terrain`: per terrain dust kind and amount); **B** fixed in the code | A |
+| D6 | The shot's light | **A** `L-R04.LHT` (explosion size) for about 150 ms; **B** `L-R03.LHT` (a merc's muzzle); **C** none | A |
+| D7 | Which tanks | **A** the M1A2 (tank 3) now, the T-55 (tank 1) with points read from its model in the last stage, the classic tank and tank 4 by data later; **B** only the M1A2 | A |
+
+## Stages
+
+1. **Particles drawn:** `ANITILE_LIT` (shaded RGBA tile cache animations),
+   the generator with a test puff, a cheat/test spawn of a particle at a
+   grid number; unit tests (the shade choice, the generator's frames).
+   Game check: puffs by day and night, under lamps.
+2. **Points and exhaust:** `vehicles.json` `points` + `exhaust` (schema,
+   loading, turning by the hull direction, unit tests),
+   `render_tank_32.py` prints the empties in metres; the spawner with the
+   caps; the M1A2's turbine haze. Game check: driving and turning.
+3. **Track dust** by terrain (game.json table), on start and while moving.
+4. **Shot dust, muzzle smoke and the shot's light** at the shot's moment.
+5. **The T-55** (empties in tank_realistic.blend, numbers in
+   vehicles.json), docs (`docs/png-images.md` table, this plan's status).
+
+Each stage: build, unit tests, game check by the user, then commit on the
+user's word.
+
+## Stage 1 done (2026-12-12, game-verified)
+
+- `ANITILE_LIT` (`Tile_Animation.h`): a full colour tile cache animation
+  drawn with `LightLevelRGBAShade()` (`Lighting.cc`, unit test
+  `Lighting.LightLevelRGBAShade`: the biased RGBA shade of the land tile's
+  light level under it) and sorted as a structure of its tile
+  (`RenderWorld.cc`).
+- `Tactical/Vehicle_Particles.cc`: the kinds (diesel, turbine, dust,
+  shot_dust, muzzle_smoke), `SpawnVehicleParticle(kind, world x, world y,
+  height)` (structure level, forward once, unit tests `VehicleParticles.*`),
+  the cheat **ALT+9** (cheat mode): the next kind at the cursor, 20 px up,
+  named in a message.
+- `tools/vehicle_particles/make_puffs.py OUT_DIR [--kinds] [--preview]`:
+  the five flipbooks `vp_<kind>.png` + `.png.json` (frames cropped, the
+  rise baked into the offsets, durations, `"outline": false`); installed in
+  `E:/JA2_Release1/Data/tilecache` (copies checked with cmp).
+- Game check: ALT+9 on open ground by day, at night, near a lamp; a puff
+  behind and in front of the tank.
+

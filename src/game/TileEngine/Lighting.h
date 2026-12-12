@@ -166,4 +166,9 @@ void CreateBiasedShadedPalettes(UINT16* Shades[16], const SGPPaletteEntry ShadeP
 // The same shades for full colour images (see RGBAShade)
 void CreateBiasedRGBAShades(RGBAShade Shades[16]);
 
+// docs/vehicle-particles-plan.md: the full colour shade of a light level (a
+// level node's ubShadeLevel, its low 4 bits; 0, the highlight, taken as 1)
+// with the light's colour, as CreateBiasedRGBAShades() makes it
+RGBAShade LightLevelRGBAShade(UINT8 shade_level);
+
 #endif

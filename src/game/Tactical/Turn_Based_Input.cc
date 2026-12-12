@@ -58,6 +58,7 @@
 #include "Quest_Debug_System.h"
 #include "GameSettings.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "SaveLoadScreen.h"
 #include "Meanwhile.h"
 #include "Text.h"
@@ -2043,6 +2044,11 @@ static void HandleModAltCheats(UINT32 const key, UIEventKind * const new_event)
 		case '8':
 			// Next hit by anybody does 100 damage.
 			gfNextShotKills = !gfNextShotKills;
+			break;
+		case '9':
+			// a vehicle particle at the cursor, the next kind each time
+			// (docs/vehicle-particles-plan.md, stage 1)
+			SpawnTestVehicleParticle(guiCurrentCursorGridNo);
 			break;
 
 		// Spawn one enemy of a chosen type at the cursor (a permanent cheat, not testing code):

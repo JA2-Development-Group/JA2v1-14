@@ -26,6 +26,7 @@
 #include "Map_Screen_Helicopter.h"
 #include "Rotting_Corpses.h"
 #include "Shading.h"
+#include "Lighting.h"
 #include "Soldier_Find.h"
 #include "Sound_Control.h"
 #include "Structure.h"
@@ -551,6 +552,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						BOOLEAN fMultiTransShadowZBlitter = FALSE;
 						BOOLEAN fObscuredBlitter          = FALSE;
 						UINT32 uiAniTileFlags = 0;
+						RGBAShade lit_shade = RGBA_SHADE_NONE; // ANITILE_LIT: the ground's light
 						INT16 gsForceSoldierZLevel = 0;
 
 						// a tank drawn as two layers: its turret, drawn after the hull
@@ -711,6 +713,12 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 									hVObject         = gpTileCache[a.sCachedTileID].pImagery->vo;
 									usImageIndex     = a.sCurrentFrame;
 									uiAniTileFlags   = a.uiFlags;
+									if (uiAniTileFlags & ANITILE_LIT)
+									{
+										// the light of the ground under it (docs/vehicle-particles-plan.md)
+										LEVELNODE const* const ground = a.sGridNo != NOWHERE ? gpWorldLevelData[a.sGridNo].pLandHead : NULL;
+										lit_shade = LightLevelRGBAShade(ground ? ground->ubShadeLevel : DEFAULT_SHADE_LEVEL);
+									}
 
 									float dOffsetX;
 									float dOffsetY;
@@ -953,6 +961,12 @@ zlevel_structures:
 								else if (uiAniTileFlags & ANITILE_SMOKE_EFFECT)
 								{
 									sZLevel = OBJECT_Z_LEVEL;
+								}
+								else if (uiAniTileFlags & ANITILE_LIT)
+								{
+									// a vehicle's particle: a structure of its tile, its height
+									// only in the picture (behind a tank on the tile in front)
+									sZLevel = STRUCT_Z_LEVEL;
 								}
 								else if (uiLevelNodeFlags & LEVELNODE_USEZ)
 								{
@@ -1540,6 +1554,25 @@ zlevel_topmost:
 								else
 								{
 									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, shade, pRGBARecolour, false, false, false);
+								}
+							}
+							else if (hVObject->IsRGBA() && (uiAniTileFlags & ANITILE_LIT))
+							{
+								// Full colour tile cache animations shaded by the ground's light
+								// (docs/vehicle-particles-plan.md): as the full colour objects below,
+								// with the shade
+								SGPRect const* const clip = &gClippingRect;
+								if (fPixelate)
+								{
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, true);
+								}
+								else if (fZBlitter)
+								{
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, false);
+								}
+								else
+								{
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, false, false, false);
 								}
 							}
 							else if (hVObject->IsRGBA())

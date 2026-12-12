@@ -22,6 +22,9 @@ enum AnimationFlags
 	ANITILE_USE_DIRECTION_FOR_START_FRAME  = 0x01000000,
 	ANITILE_PAUSE_AFTER_LOOP               = 0x02000000, // XXX same value as ANITILE_USE_4DIRECTION_FOR_START_FRAME
 	ANITILE_ERASEITEMFROMSAVEBUFFFER       = 0x04000000,
+	// a full colour tile cache animation shaded by the light of the ground
+	// under it, sorted as a structure of its tile (docs/vehicle-particles-plan.md)
+	ANITILE_LIT                            = 0x08000000,
 	ANITILE_SMOKE_EFFECT                   = 0x10000000,
 	ANITILE_EXPLOSION                      = 0x20000000,
 	ANITILE_RELEASE_ATTACKER_WHEN_DONE     = 0x40000000,
