@@ -61,6 +61,8 @@ UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
 // hull, turned in 16 steps; not saved yet.
 bool VehicleHasHeadlights(SOLDIERTYPE const&);
 bool VehicleHeadlightsOn(SOLDIERTYPE const&);
+// on and lit now (in the dark): its cone burns, its lamps glow
+bool VehicleHeadlightsBurning(SOLDIERTYPE const&);
 // on / off; whether they are on now
 bool ToggleVehicleHeadlights(SOLDIERTYPE const&);
 // each tactical update: the cone follows the vehicle, burns only in the dark

@@ -6,6 +6,7 @@ Run with Blender in the background, the hull's .blend as the file:
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
       --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
       [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]] [--fire] [--gear 8]
+      [--lights]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -34,6 +35,12 @@ sprocket_*, idler_*, track_*, and the empty running_gear whose property
 its running gear (hull_KK.png) and the running gear alone at N phases a
 direction, the hull as holdout (trk_KK_PP.png, for pack_gear.py); the
 running gear stands on the ground as it does in the full hull.
+
+With --lights (stage G4.2) it renders the lamps' glow alone (lgt_KK.png): the
+lens objects *_lens of the hull's file (emissive materials lamp_lens and
+tail_lens, off in the normal render) switched on with a soft halo in their
+plane, the hull and its running gear as holdouts, so a lamp facing away is
+hidden.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -111,6 +118,10 @@ MODELS = {
         'turret_barrel_tip_x': -1.0175,
         'gun_axis': (0.0, 0.021),      # y, z of the bore (the muzzle flash, --fire)
         'gun_recoil': 0.060,           # 0.3 m at 4.97 m a unit (the M256's stroke)
+        # the head lamps' lenses (X, |Y|, Z; --lights): in the dark recesses of the
+        # fenders' front faces (stage G4.2, checked in the game: the B2 estimate
+        # -0.639, 0.33, -0.075 sat on the fenders' outer top corners)
+        'lamp_place': (-0.626, 0.28, -0.13),
         'turret_to_hull': 1.0,
         # the commander's M2 on the cupola (its front-most vertex)
         'mg_tip': (-0.1786, 0.1021, 0.2020),
@@ -165,6 +176,12 @@ def args():
     p.add_argument('--gear', type=int, metavar='PHASES',
                    help="render the hull without its running gear and the running gear's PHASES phases "
                         '(trk_KK_PP.png), the hull as holdout (stage G3)')
+    p.add_argument('--lights', action='store_true',
+                   help="render the lamps' glow (lgt_KK.png), the hull as holdout (stage G4.2)")
+    p.add_argument('--lamp-place', metavar='X,Y,Z',
+                   help="with --lights: the head lamps' lenses at X, +-Y, Z (model units; default the model's "
+                        "lamp_place, else where the file has them)")
+    p.add_argument('--tail-place', metavar='X,Y,Z', help='with --lights: the tail lights\' lenses alike')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -234,6 +251,99 @@ def render_gear(scene, a, hull, turret, pivot, frames, gear):
         print('running gear frames of direction', k, flush=True)
     hull.is_holdout = False
     set_gear_phase(scene, 0.0)
+
+
+# the lamps' glow by the lens's material: the lens's radius and strength, the
+# halo's radius and strength (units of the model)
+LENS = {'lamp_lens': (0.016, 12.0, 0.09, 4.0), 'tail_lens': (0.012, 8.0, 0.05, 3.0)}
+
+
+def glow_material(name, colour, glow, radius=None):
+    """Emission seen from the front only (backface culling: a lamp facing
+    away shows nothing); with a radius fading out from the middle (a
+    spherical gradient, the halo), mixed with transparency."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    try:
+        mat.surface_render_method = 'BLENDED'
+    except AttributeError:
+        mat.blend_method = 'BLEND'
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = colour
+    em.inputs['Strength'].default_value = glow
+    if radius is None:
+        nt.links.new(em.outputs[0], out.inputs['Surface'])
+        return mat
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / radius,) * 3
+    grad = nt.nodes.new('ShaderNodeTexGradient')
+    grad.gradient_type = 'SPHERICAL'
+    sq = nt.nodes.new('ShaderNodeMath'); sq.operation = 'POWER'; sq.inputs[1].default_value = 1.5
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nt.links.new(mp.outputs['Vector'], grad.inputs['Vector'])
+    nt.links.new(grad.outputs['Fac'], sq.inputs[0])
+    nt.links.new(sq.outputs[0], mix.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    return mat
+
+
+def glow_disc(name, lens, radius, material, ahead):
+    """A disc at the lens, facing out of the hull (its front -X, its rear +X)."""
+    bpy.ops.mesh.primitive_circle_add(vertices=32, radius=radius, fill_type='NGON')
+    disc = bpy.context.active_object
+    disc.name = name
+    disc.parent = lens.parent
+    disc.matrix_parent_inverse = lens.matrix_parent_inverse.copy()
+    out = 1 if lens.location.x > 0 else -1
+    disc.location = lens.location
+    disc.location.x += ahead * out
+    disc.rotation_euler = (0, math.radians(90 * out), 0)   # the circle's normal +Z turned to +-X
+    disc.data.materials.append(material)
+    return disc
+
+
+def render_lights(scene, a, m, hull, turret, pivot, frames, gear):
+    """32 hull directions of the lamps' glow alone."""
+    r = scene.render
+    lenses = [o for o in descendants(hull) if o.type == 'MESH' and o.name.endswith('_lens')]
+    if not lenses:
+        raise SystemExit('--lights: the Hull has no lens objects (*_lens)')
+    # the lenses moved (mirrored by their side)
+    places = {'lamp_': a.lamp_place or m.get('lamp_place'), 'tail_': a.tail_place or m.get('tail_place')}
+    for lens in lenses:
+        for prefix, place in places.items():
+            if place and lens.name.startswith(prefix):
+                x, y, z = (float(v) for v in place.split(',')) if isinstance(place, str) else place
+                lens.location = (x, y if lens.location.y > 0 else -y, z)
+    turret.hide_render = True
+    for c in turret.children:
+        c.hide_render = True
+    for o in [hull] + gear:
+        o.hide_render = False
+        o.is_holdout = True
+    for lens in lenses:
+        lens.hide_render = True   # replaced by a lens facing out, seen from the front only
+        mat = lens.data.materials[0]
+        emit = next(n for n in mat.node_tree.nodes if n.type == 'EMISSION')
+        colour = tuple(emit.inputs['Color'].default_value)
+        lens_r, lens_glow, halo_r, halo_glow = LENS.get(mat.name, LENS['lamp_lens'])
+        glow_disc(lens.name + '_on', lens, lens_r, glow_material(lens.name + '_on', colour, lens_glow), 0.001)
+        glow_disc(lens.name + '_halo', lens, halo_r, glow_material(lens.name + '_halo', colour, halo_glow, halo_r), 0.003)
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        r.filepath = os.path.join(a.out, f'lgt_{k:02d}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendered', r.filepath, flush=True)
 
 
 def sun_towards(shadow_vector):
@@ -541,7 +651,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.fire else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.fire or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -561,6 +671,10 @@ def main():
         render_fire(scene, a, m, hull, turret, turret_pivot, frames)
     if a.gear:
         render_gear(scene, a, hull, turret, pivot, frames, gear)
+    if a.lights:
+        for o in gear:
+            o.hide_render = False
+        render_lights(scene, a, m, hull, turret, pivot, frames, gear)
 
     # the turret's place per hull frame, in game pixels: the ring's middle
     # (in front-+Y vehicle coordinates) turned with the hull

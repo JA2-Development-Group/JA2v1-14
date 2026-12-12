@@ -459,6 +459,33 @@ button and the state saved.
   (schema).
 - Unit test `VehicleParticles.headlightDirection`.
 
+**G4.2 done 2026-12-12, game-verified:**
+
+- tools/blender/render_tank_32.py `--lights`: `lgt_KK.png`, the lamps'
+  glow alone: each `*_lens` replaced by a lens disc and a halo disc (a
+  spherical gradient) facing out of the hull, both with backface culling
+  (a lamp facing away shows nothing), white lamps (lens r 0.016, strength
+  12, halo r 0.09) and red tail lights (0.012, 8, 0.05); the hull and its
+  running gear as holdouts. Render `m1a2_abrams/g4/render`.
+- tools/blender/pack_gear.py `--lights`: `tnk4_rot_lgt.png` (32 frames,
+  full colour, soft alpha, premultiplied scaling; a frame without a lamp in
+  sight is one transparent pixel), `--scale 3/2`; installed in
+  `E:/JA2_Release1/Data/Anims/VEHICLES` (new file, cmp-checked).
+- Lamp place corrected after the game check (user, 2026-12-12: the far
+  lamp sat on the hull's corner): the B2 estimate (-0.639, +-0.33, -0.075)
+  was on the fenders' outer top corners; the lenses now sit in the dark
+  recesses of the fenders' front faces, (-0.626, +-0.28, -0.13)
+  (render_tank_32.py model `lamp_place`, `--lamp-place` / `--tail-place`
+  to move them again; measured on b2_views and a close-up at the game's
+  camera, `m1a2_abrams/g4_lamp_view.py`); vehicles.json `lampPoints`
+  [3.49, +-1.26, 1.16]. Render `g4/render2`, the first one backed up in
+  `E:/JA2_Release1/backup_tnk4_lgt_before_lamp_place_2026-12-12`.
+- Game: `GetTankHullLights()` (`<hull>_lgt`, one frame a hull direction,
+  the hull's z-strips; the hull layers share `GetHullLayer()`); RenderWorld
+  draws it unshaded over the hull and its running gear, under the turret,
+  while `VehicleHeadlightsBurning()` (on and in the dark). Unit test
+  `HullLightsFileName`.
+
 1. Blender: the lights pass (only the lamp lenses' glow and a small halo,
    the hull as holdout, so lamps facing away are hidden), 32 hull
    directions, RGBA `<hull>_lgt.png`; tail lights in the same pass.

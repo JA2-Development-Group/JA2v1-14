@@ -781,6 +781,8 @@ SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& 
 ST::string TurretRecoilFileName(char const* turret_file);
 // <hull>_trk: the hull's running gear (docs/m1a2-abrams-pipeline-plan.md, G3)
 ST::string HullTracksFileName(char const* hull_file);
+// <hull>_lgt: the hull's lamps' glow (G4.2)
+ST::string HullLightsFileName(char const* hull_file);
 // docs/vehicle-code-shadow-plan.md: <name>_shd.png for the picture <name>.sti /
 // .png, its shadow (tools/blender/pack_shadows.py)
 ST::string VehicleShadowFileName(char const* picture_file);
@@ -824,6 +826,10 @@ SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // wanted with the hull's z-strips; NULL without the file
 // (docs/m1a2-abrams-pipeline-plan.md, stage G3).
 SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
+// A layered tank's lamps' glow: <hull>_lgt (STI or PNG), one frame a hull
+// direction, full colour, drawn unshaded while its headlights burn; NULL
+// without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2).
+SGPVObject* GetTankHullLights(UINT16 hull_surface);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
 // 32 points, relative to the anchor without the turret's offset); false without.
 bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);

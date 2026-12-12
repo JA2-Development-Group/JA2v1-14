@@ -185,7 +185,7 @@
             "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],
             "muzzleUp": 1.83,
             "trackLink": 0.153,
-            "lampPoints": [[3.53, -1.48, 1.4], [3.53, 1.48, 1.4]]
+            "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]]
         },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",

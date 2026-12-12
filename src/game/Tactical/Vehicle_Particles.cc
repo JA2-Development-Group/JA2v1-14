@@ -358,6 +358,13 @@ bool VehicleHeadlightsOn(SOLDIERTYPE const& s)
 }
 
 
+bool VehicleHeadlightsBurning(SOLDIERTYPE const& s)
+{
+	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+	return it != g_vehicle_lights.end() && it->second.light != nullptr;
+}
+
+
 bool ToggleVehicleHeadlights(SOLDIERTYPE const& s)
 {
 	if (!VehicleHasHeadlights(s)) return false;

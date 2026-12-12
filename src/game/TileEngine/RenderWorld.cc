@@ -564,6 +564,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						UINT16 flash_frame = 0;
 						SGPVObject* tracks_vo = NULL; // a layered tank's running gear
 						UINT16 tracks_frame = 0;
+						SGPVObject* lamps_vo = NULL;  // its lamps' glow while its headlights burn
+						UINT16 lamps_frame = 0;
 						INT16  turret_dx = 0;
 						INT16  turret_dy = 0;
 						INT16  layer_x = 0;
@@ -1298,6 +1300,13 @@ zlevel_topmost:
 												tracks_frame = UINT16(f);
 											}
 										}
+										// the lamps' glow (docs/m1a2-abrams-pipeline-plan.md, G4.2)
+										if (VehicleHeadlightsBurning(s))
+										{
+											lamps_vo = GetTankHullLights(usAnimSurface);
+											if (lamps_vo && s.usAniFrame < lamps_vo->SubregionCount()) lamps_frame = s.usAniFrame;
+											else lamps_vo = NULL;
+										}
 										// the hull's and the turret's shadows joined (the turret's
 										// direction frame, also while the barrel recoils)
 										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
@@ -1905,7 +1914,12 @@ zlevel_topmost:
 						if (tracks_vo) RenderTankTurret(tracks_vo, tracks_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1);
-						UINT16 const above = tracks_vo ? 1 : 0;
+						// the lamps' glow over the hull, unshaded (it shines), under the turret
+						UINT16 const lamps_z = tracks_vo ? 2 : 1;
+						if (lamps_vo) RenderTankTurret(lamps_vo, lamps_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, lamps_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, lamps_z);
+						UINT16 const above = (tracks_vo ? 1 : 0) + (lamps_vo ? 1 : 0);
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);

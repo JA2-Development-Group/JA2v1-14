@@ -4,6 +4,7 @@ files (docs/m1a2-abrams-pipeline-plan.md, stage G3).
 
 Usage: pack_gear.py RENDER_DIR OUT_DIR --hull tnk4_rot --palette-from HULL.png
                     [--grade ja2] [--scale 3/2] [--preview GIF]
+       pack_gear.py RENDER_DIR OUT_DIR --hull tnk4_rot --lights [--scale 3/2]
 
 From RENDER_DIR (hull_KK.png, trk_KK_PP.png, render.json with gear_phases):
 - <hull>.png + .png.json: the hull without its running gear, 32 frames;
@@ -11,6 +12,11 @@ From RENDER_DIR (hull_KK.png, trk_KK_PP.png, render.json with gear_phases):
   the phases (one track link in all of them, so they loop), the hull's
   parts in front of it cut away; the game draws it over the hull, before the
   turret, the phase by the distance the vehicle drove.
+With --lights (render_tank_32.py --lights, stage G4.2) only <hull>_lgt.png +
+.png.json: the lamps' glow, 32 frames in full colour with their soft alpha
+(a frame with no lamp in sight is one transparent pixel), drawn unshaded
+over the hull while the headlights burn.
+
 Both in the palette of the installed hull (--palette-from: the hull and the
 turret share one palette, so the turret and its recoil frames stay as they
 are), graded as it was packed (--grade); scaled and cut as pack_frames.py
@@ -52,7 +58,8 @@ def main():
     p.add_argument('render_dir')
     p.add_argument('out_dir')
     p.add_argument('--hull', required=True, help='the hull file name, e.g. tnk4_rot')
-    p.add_argument('--palette-from', required=True, help='the installed hull PNG (palettised)')
+    p.add_argument('--palette-from', help='the installed hull PNG (palettised); not with --lights')
+    p.add_argument('--lights', action='store_true', help="pack the lamps' glow (lgt_KK.png) only")
     p.add_argument('--grade', default='ja2', help="the hull's grade (pack_frames.GRADE), 'none' for none")
     p.add_argument('--scale', default='1')
     p.add_argument('--preview', help='an animated GIF of a few directions driving (hull + running gear)')
@@ -62,6 +69,11 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.render_dir, 'render.json')) as f:
         info = json.load(f)
+    if a.lights:
+        pack_lights(a, info, scale)
+        return
+    if not a.palette_from:
+        raise SystemExit('--palette-from is needed')
     phases = info.get('gear_phases')
     if not phases:
         raise SystemExit('render.json has no gear_phases: render with render_tank_32.py --gear')
@@ -124,6 +136,22 @@ def main():
 
     if a.preview:
         preview(pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal), phases, a.preview)
+
+
+def pack_lights(a, info, scale):
+    ss = info['supersample'] / scale
+    ax, ay = info['anchor']
+    frames = []
+    for k in range(FRAMES):
+        im = Image.open(os.path.join(a.render_dir, f'lgt_{k:02d}.png')).convert('RGBa')  # premultiplied
+        im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS).convert('RGBA')
+        box = im.getchannel('A').point(lambda v: 255 if v >= 8 else 0).getbbox()
+        if box is None:
+            frames.append((Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0))
+        else:
+            frames.append((im.crop(box), box[0] - round(ax / ss), box[1] - round(ay / ss)))
+    pack_frames.FRAMES = FRAMES
+    pack_frames.write_sheet(frames, a.out_dir, a.hull + '_lgt')
 
 
 def preview(hull, gear, phases, path, dirs=(0, 4, 8, 12, 20, 28)):
