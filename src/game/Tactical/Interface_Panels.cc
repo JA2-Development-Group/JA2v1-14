@@ -80,6 +80,7 @@
 #include "VObject_Blitters.h"
 #include "VSurface.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "Video.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -4265,6 +4266,11 @@ static MOUSE_REGION gBigTeamPanelVehicleExit[BIG_TEAMPANEL_MAX_VEHICLES];
 // the player's tank: the weapon it fires in the first hand's window (the low
 // panel has no room beside the seat belt), a click changes it
 static MOUSE_REGION gBigTeamPanelVehicleWeapon[BIG_TEAMPANEL_MAX_VEHICLES];
+// its headlights: LIGHTS ON / OFF in the weapon window's top right corner, a
+// click switches them, as Shift+H (docs/m1a2-abrams-pipeline-plan.md, G4.3)
+static MOUSE_REGION gBigTeamPanelVehicleLights[BIG_TEAMPANEL_MAX_VEHICLES];
+#define BIG_TM_LIGHTS_WIDTH  64
+#define BIG_TM_LIGHTS_HEIGHT 12
 static bool         gfBigTeamPanelVehicleRegions = false;
 
 
@@ -4461,13 +4467,17 @@ static void LayoutBigTEAMPanelRegions()
 				INT32 const x = TEAM_PANEL_X + i * BIG_TEAMPANEL_SLOT_WIDTH;
 				PlaceRegion(r, x + BIG_TM_FACE_X, dy + BIG_TM_FACE_Y, BIG_TM_FACE_WIDTH, BIG_TM_FACE_HEIGHT);
 				PlaceRegion(e, x + BIG_TM_INV_X, BigTeamVehicleExitY(), BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT);
+				MOUSE_REGION& l = gBigTeamPanelVehicleLights[i];
 				if (g_ui.isLowTeamPanel())
 				{
 					PlaceRegion(w, OFF_SCREEN, OFF_SCREEN, 0, 0);
+					PlaceRegion(l, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				}
 				else
 				{
 					PlaceRegion(w, x + BIG_TM_INV_X, dy + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT);
+					PlaceRegion(l, x + BIG_TM_INV_X + BIG_TM_INV_WIDTH - BIG_TM_LIGHTS_WIDTH, dy + BIG_TM_INV_Y,
+						BIG_TM_LIGHTS_WIDTH, BIG_TM_LIGHTS_HEIGHT);
 				}
 			}
 			else
@@ -4475,6 +4485,7 @@ static void LayoutBigTEAMPanelRegions()
 				PlaceRegion(r, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				PlaceRegion(e, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				PlaceRegion(w, OFF_SCREEN, OFF_SCREEN, 0, 0);
+				PlaceRegion(gBigTeamPanelVehicleLights[i], OFF_SCREEN, OFF_SCREEN, 0, 0);
 			}
 		}
 	}
@@ -4775,12 +4786,24 @@ static void BigTeamVehicleWeaponCallback(MOUSE_REGION* const r, UINT32)
 }
 
 
+// its headlights: either button switches them, as Shift+H
+static void BigTeamVehicleLightsCallback(MOUSE_REGION* const r, UINT32)
+{
+	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
+	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v) || !VehicleHasHeadlights(*v)) return;
+	if (!gamepolicy(vehicle_headlights)) return;
+	ToggleVehicleHeadlights(*v);
+	fInterfacePanelDirty = DIRTYLEVEL2;
+}
+
+
 static void CreateBigTEAMPanelRegions()
 {
 	// the vehicles' portraits and seat belts
 	MOUSE_CALLBACK const vehicle_face = MouseCallbackPrimarySecondary(BigTeamVehicleFaceCallbackPrimary, BigTeamVehicleFaceCallbackSecondary, BigTEAMPanelWheelCallback, true);
 	MOUSE_CALLBACK const vehicle_exit = MouseCallbackPrimarySecondary(BigTeamVehicleExitCallback, MSYS_NO_CALLBACK, BigTEAMPanelWheelCallback);
 	MOUSE_CALLBACK const vehicle_weapon = MouseCallbackPrimarySecondary(BigTeamVehicleWeaponCallback, BigTeamVehicleWeaponCallback, BigTEAMPanelWheelCallback);
+	MOUSE_CALLBACK const vehicle_lights = MouseCallbackPrimarySecondary(BigTeamVehicleLightsCallback, BigTeamVehicleLightsCallback, BigTEAMPanelWheelCallback);
 	for (INT32 i = 0; i != BIG_TEAMPANEL_MAX_VEHICLES; ++i)
 	{
 		MOUSE_REGION& r = gBigTeamPanelVehicleFace[i];
@@ -4792,6 +4815,10 @@ static void CreateBigTEAMPanelRegions()
 		MOUSE_REGION& w = gBigTeamPanelVehicleWeapon[i];
 		MSYS_DefineRegion(&w, 0, 0, 0, 0, MSYS_PRIORITY_NORMAL, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, vehicle_weapon);
 		MSYS_SetRegionUserData(&w, 0, i);
+		MOUSE_REGION& l = gBigTeamPanelVehicleLights[i];
+		// over the weapon window's corner
+		MSYS_DefineRegion(&l, 0, 0, 0, 0, MSYS_PRIORITY_NORMAL + 1, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, vehicle_lights);
+		MSYS_SetRegionUserData(&l, 0, i);
 	}
 	gfBigTeamPanelVehicleRegions = true;
 	UpdateBigTeamPanelVehicles();
@@ -4938,6 +4965,7 @@ void ShutdownTEAMPanel()
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleFace) MSYS_RemoveRegion(&r);
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleExit) MSYS_RemoveRegion(&r);
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleWeapon) MSYS_RemoveRegion(&r);
+		for (MOUSE_REGION& r : gBigTeamPanelVehicleLights) MSYS_RemoveRegion(&r);
 		gfBigTeamPanelVehicleRegions = false;
 	}
 
@@ -5162,6 +5190,8 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			gBigTeamPanelVehicleExit[n].SetFastHelpText(exit_help);
 			gBigTeamPanelVehicleWeapon[n].SetFastHelpText(
 				BigTeamVehicleShowsWeapon(v) ? GetHelpTextForItem(v.inv[HANDPOS]) : ST::string());
+			bool const lights = BigTeamVehicleShowsWeapon(v) && VehicleHasHeadlights(v) && gamepolicy(vehicle_headlights);
+			gBigTeamPanelVehicleLights[n].SetFastHelpText(lights ? ST::string("Headlights (Shift+H)") : ST::string());
 		}
 
 		std::vector<ST::string> const roles = TeamPanelRoles();
@@ -5313,6 +5343,18 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 				INVRenderItem(guiSAVEBUFFER, v, v->inv[HANDPOS], vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y,
 					BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT, dirty_level, 0, SGP_TRANSPARENT, TRUE, &big_text);
+				// its headlights, in the top right corner (G4.3)
+				if (VehicleHasHeadlights(*v) && gamepolicy(vehicle_headlights))
+				{
+					bool const on = VehicleHeadlightsOn(*v);
+					ST::string const text = on ? "LIGHTS ON" : "LIGHTS OFF";
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, on ? FONT_MCOLOR_LTYELLOW : FONT_MCOLOR_DKGRAY);
+					INT32 const right = vx + BIG_TM_INV_X + BIG_TM_INV_WIDTH - 3;
+					MPrint(right - StringPixLength(text, big_text.font), TEAM_PANEL_Y + BIG_TM_INV_Y + 2, text);
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
 			}
 			if (IsDrivingVehicleBody(*v))
 			{

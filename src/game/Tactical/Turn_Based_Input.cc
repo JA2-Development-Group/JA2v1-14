@@ -1778,6 +1778,7 @@ static void HandleModShift(UINT32 const key, UIEventKind* const new_event)
 			{
 				bool const on = ToggleVehicleHeadlights(*vehicle);
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, on ? "Headlights on" : "Headlights off");
+				fInterfacePanelDirty = DIRTYLEVEL2; // the team panel's LIGHTS ON / OFF
 			}
 		}
 		break;

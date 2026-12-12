@@ -58,7 +58,8 @@ UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
 // A player vehicle's headlights (vehicles.json "effects" "lampPoints",
 // game.json vehicle_headlights; docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H
 // switches them; in the dark a cone of light from the lamps' middle along the
-// hull, turned in 16 steps; not saved yet.
+// hull, turned in 16 steps; on / off saved with the vehicle (VEHICLETYPE
+// fHeadlights).
 bool VehicleHasHeadlights(SOLDIERTYPE const&);
 bool VehicleHeadlightsOn(SOLDIERTYPE const&);
 // on and lit now (in the dark): its cone burns, its lamps glow

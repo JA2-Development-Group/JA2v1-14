@@ -454,7 +454,7 @@ button and the state saved.
   overhead update: the cone at the lamps' middle, turned with the hull
   (`VehicleHeadlightDirection()`: 32 -> 16 steps), only in the dark
   (ambient >= `MIN_AMB_LEVEL_FOR_MERC_LIGHTS`, as the mercs' lights), on
-  the ground floor; player vehicles only (P2); not saved yet (G4.3).
+  the ground floor; player vehicles only (P2); saved since G4.3.
 - game.json `vehicle_headlights` {enabled, length 10, half_angle 20}
   (schema).
 - Unit test `VehicleParticles.headlightDirection`.
@@ -485,6 +485,22 @@ button and the state saved.
   draws it unshaded over the hull and its running gear, under the turret,
   while `VehicleHeadlightsBurning()` (on and in the dark). Unit test
   `HullLightsFileName`.
+
+**G4.3 done 2026-12-12, game-verified:**
+
+- The state saved with the vehicle: `VEHICLETYPE::fHeadlights` in the first
+  of the 61 free bytes of its save record (an older save reads 0, off; a
+  save format change all the same: start a new game). Vehicle_Particles.cc
+  keeps only the burning cone; `ToggleVehicleHeadlights()` switches the
+  saved flag, `UpdateVehicleHeadlights()` lights the cone of any vehicle
+  with the flag on (after a load too).
+- The button (user's choice: text, no new picture): the 1366x768 team
+  panel's vehicle window, in the weapon window's top right corner,
+  "LIGHTS ON" (light yellow) / "LIGHTS OFF" (dark grey); a click (either
+  button) switches them as SHIFT+H; help "Headlights (Shift+H)". Shown
+  while the weapon window is (player tank or turret Hummer with someone
+  aboard, not the low panel), the vehicle has `lampPoints` and game.json
+  `vehicle_headlights` is enabled. SHIFT+H redraws the panel.
 
 1. Blender: the lights pass (only the lamp lenses' glow and a small halo,
    the hull as holdout, so lamps facing away are hidden), 32 hull

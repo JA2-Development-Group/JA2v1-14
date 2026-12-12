@@ -49,6 +49,7 @@ struct VEHICLETYPE
 	BOOLEAN fDestroyed;
 	UINT32  uiMovementSoundID;
 	BOOLEAN fValid;
+	BOOLEAN fHeadlights; // switched on (SHIFT+H; docs/m1a2-abrams-pipeline-plan.md, G4.3)
 };
 
 #define CFOR_EACH_PASSENGER(v, iter)                                                   \

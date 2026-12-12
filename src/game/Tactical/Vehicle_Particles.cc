@@ -327,10 +327,10 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
 
 
 namespace {
-// a vehicle's headlights: switched on or not, the cone burning in the dark
+// a vehicle's headlights' cone burning in the dark (switched on: its
+// VEHICLETYPE fHeadlights, saved)
 struct VehicleLightState
 {
-	bool          on = false;
 	LIGHT_SPRITE* light = nullptr;
 	UINT8         direction = 0; // the cone's, 16 steps
 };
@@ -353,8 +353,7 @@ bool VehicleHasHeadlights(SOLDIERTYPE const& s)
 
 bool VehicleHeadlightsOn(SOLDIERTYPE const& s)
 {
-	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
-	return it != g_vehicle_lights.end() && it->second.on;
+	return VehicleHasHeadlights(s) && GetVehicle(s.bVehicleID).fHeadlights;
 }
 
 
@@ -368,10 +367,14 @@ bool VehicleHeadlightsBurning(SOLDIERTYPE const& s)
 bool ToggleVehicleHeadlights(SOLDIERTYPE const& s)
 {
 	if (!VehicleHasHeadlights(s)) return false;
-	VehicleLightState& l = g_vehicle_lights[UINT16(s.ubID)];
-	l.on = !l.on;
-	if (!l.on) PutOut(l);
-	return l.on;
+	VEHICLETYPE& v = GetVehicle(s.bVehicleID);
+	v.fHeadlights = !v.fHeadlights;
+	if (!v.fHeadlights)
+	{
+		auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+		if (it != g_vehicle_lights.end()) PutOut(it->second);
+	}
+	return v.fHeadlights;
 }
 
 
@@ -383,10 +386,15 @@ UINT8 VehicleHeadlightDirection(UINT8 const hires_direction)
 
 void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 {
-	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
-	if (it == g_vehicle_lights.end()) return;
+	bool const on = VehicleHeadlightsOn(s);
+	auto it = g_vehicle_lights.find(UINT16(s.ubID));
+	if (it == g_vehicle_lights.end())
+	{
+		if (!on) return;
+		it = g_vehicle_lights.emplace(UINT16(s.ubID), VehicleLightState{}).first;
+	}
 	VehicleLightState& l = it->second;
-	bool const burning = l.on && gamepolicy(vehicle_headlights) && VehicleHasHeadlights(s) &&
+	bool const burning = on && gamepolicy(vehicle_headlights) &&
 		s.bLife > 0 && s.sGridNo != NOWHERE && s.bLevel == 0 &&
 		ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS;
 	if (!burning) { PutOut(l); return; }
@@ -412,7 +420,7 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 	{
 		l.light = LightSpriteCreateCone(direction, gamepolicy(vehicle_headlights_length),
 			gamepolicy(vehicle_headlights_half_angle));
-		if (!l.light) { l.on = false; return; }
+		if (!l.light) return;
 		l.direction = direction;
 		LightSpritePower(l.light, TRUE);
 	}
