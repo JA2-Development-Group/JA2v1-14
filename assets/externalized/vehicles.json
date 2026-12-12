@@ -175,7 +175,8 @@
             "graphics": "layers",
             "hull": "anims/vehicles/tnk4_rot.sti",
             "turret": "anims/vehicles/tnk4_tur.sti",
-            "structure": "anims/STRUCTDATA/TNK4_ROT.JSD"
+            "structure": "anims/STRUCTDATA/TNK4_ROT.JSD",
+            "brightness": { "day": 0.85, "night": 0.3 }
         },
         "effects": {
             "exhaust": "turbine",
