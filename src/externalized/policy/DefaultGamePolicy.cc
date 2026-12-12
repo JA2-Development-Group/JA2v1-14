@@ -367,6 +367,13 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/turret-turn-speed.md
+	{
+		unsigned int const ms = gp.getOptionalUInt("vehicle_turret_step_ms", 200);
+		if (ms > 2000) throw DataError("game.json: vehicle_turret_step_ms must be 0-2000");
+		vehicle_turret_step_ms = uint16_t(ms);
+	}
+
 	// docs/m1a2-abrams-pipeline-plan.md, G4
 	{
 		JsonObject const hl = gp.has("vehicle_headlights") ? gp["vehicle_headlights"].toObject() : JsonObject();

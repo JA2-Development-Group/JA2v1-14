@@ -92,4 +92,7 @@ public:
 	std::optional<TankLook> tank_look;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
 	VehicleEffects effects;
+	// its turret's step (1/32 of a turn) in ms; 0: game.json
+	// vehicle_turret_step_ms (docs/turret-turn-speed.md)
+	uint16_t turret_step_ms = 0;
 };

@@ -751,6 +751,9 @@ void ExecuteOverhead(void)
 					}
 				}
 
+				// a turret at its own pace (docs/turret-turn-speed.md)
+				TurnTankTurretOnItsOwn(*pSoldier);
+
 				// Handle animation update counters
 				// ATE: Added additional check here for special value of anispeed that pauses all updates
 #ifndef BOUNDS_CHECKER
@@ -1119,8 +1122,9 @@ void ExecuteOverhead(void)
 						// the player's tank's shot on the move waits for its turret
 						// (docs/tank-firing-while-moving-plan.md, stage 3)
 						HandleTankShotOnTheMove(*pSoldier);
-						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md)
-						TurnTankTurret(*pSoldier);
+						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md),
+						// here only when it has no pace of its own (docs/turret-turn-speed.md)
+						if (TankTurretStepMs(*pSoldier) == 0) TurnTankTurret(*pSoldier);
 						// exhaust and dust (docs/vehicle-particles-plan.md)
 						UpdateVehicleTrack(*pSoldier);
 						UpdateVehicleHeadlights(*pSoldier);

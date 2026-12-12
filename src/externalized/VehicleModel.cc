@@ -233,6 +233,12 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	unsigned int const turretStepMs = obj.getOptionalUInt("turretStepMs", 0);
+	if (turretStepMs > 2000)
+	{
+		throw DataError(ST::format("vehicle '{}': turretStepMs must be 0-2000, not {}", profile, turretStepMs));
+	}
+	model->turret_step_ms = uint16_t(turretStepMs);
 	if (obj.has("effects"))
 	{
 		try

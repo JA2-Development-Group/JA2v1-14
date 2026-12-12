@@ -37,6 +37,8 @@
  *   above the ground in metres (default 1.5; the shot's smoke); "trackLink" one track link in metres (default 0.15;
  *   the running gear picture <hull>_trk turns one link through its phases, docs/m1a2-abrams-pipeline-plan.md G3);
  *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4).
+ * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
+ *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
  */
 [
     // Eldorado (unused)
@@ -58,6 +60,7 @@
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_HUMMER",
+        "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
         "movementType": "CAR",
         "armourType": "SPECTRA_VEST_Y",
         "seats": 6,
@@ -188,6 +191,7 @@
             "trackLink": 0.153,
             "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]]
         },
+        "turretStepMs": 120, // half a turn in 1.9 s (the T-55 and tank 4: game.json, 200)
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST_Y",
         "seats": 4,

@@ -313,6 +313,13 @@
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },
 
+  // A turret's step, 1/32 of a turn, in ms (0-2000; docs/turret-turn-speed.md):
+  // the turret of a tank or of the Hummer turns at this pace, a vehicle's own
+  // vehicles.json "turretStepMs" first; 200 is half a turn in 3.2 s. 0: a step
+  // each tick of the vehicle's animation, as before (its pace then hangs on
+  // its fuel and condition).
+  "vehicle_turret_step_ms": 200,
+
   // A player vehicle's headlights (vehicles.json "effects" "lampPoints";
   // docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H switches them; in the dark
   // a cone of light "length" tiles long (2-20), "half_angle" degrees to each

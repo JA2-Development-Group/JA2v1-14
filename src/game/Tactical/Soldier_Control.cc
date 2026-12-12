@@ -78,6 +78,7 @@
 #include "Timer_Control.h"
 #include "Utilities.h"
 #include "VObject.h"
+#include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Vehicle_Particles.h"
 #include "WCheck.h"
@@ -4412,6 +4413,41 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 	TankRecoilScreenOffset(s.ubTurretDirection, gamepolicy(tank_recoil_distance) * share, dx, dy);
 	dy -= INT16(std::lround(gamepolicy(tank_recoil_lift) * share));
 	return dx != 0 || dy != 0;
+}
+
+
+// The time of a turret's step: its vehicle's own (vehicles.json
+// "turretStepMs"), else game.json vehicle_turret_step_ms; 0: a step each tick
+// of the vehicle's animation (docs/turret-turn-speed.md)
+UINT32 TankTurretStepMs(SOLDIERTYPE const& s)
+{
+	if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 && s.bVehicleID < INT8(pVehicleList.size()))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.bVehicleID];
+		if (v.fValid)
+		{
+			UINT32 const own = GCM->getVehicle(v.ubVehicleType)->turret_step_ms;
+			if (own) return own;
+		}
+	}
+	return gamepolicy(vehicle_turret_step_ms);
+}
+
+
+// the time of each soldier's turret's last step
+static UINT32 gTurretStepTime[TOTAL_SOLDIERS];
+
+
+void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
+{
+	if (!HasOwnTurretDirection(s)) return;
+	UINT32 const ms = TankTurretStepMs(s);
+	if (ms == 0) return; // with the animation (Overhead)
+	UINT32 const now = GetJA2Clock();
+	UINT32& last = gTurretStepTime[s.ubID];
+	if (now - last < ms) return;
+	last = now;
+	TurnTankTurret(s);
 }
 
 

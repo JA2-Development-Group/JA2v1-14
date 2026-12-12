@@ -96,6 +96,10 @@ public:
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark
 	bool     vehicle_headlights;
+	// a turret's step (1/32 of a turn) in ms, the vehicle's own
+	// (vehicles.json "turretStepMs") first; 0: one step a tick of the
+	// vehicle's animation, as before (docs/turret-turn-speed.md)
+	uint16_t vehicle_turret_step_ms;
 	uint8_t  vehicle_headlights_length;
 	uint8_t  vehicle_headlights_half_angle;
 	// the dust a vehicle's tracks (and a shot) raise on each terrain, in %
