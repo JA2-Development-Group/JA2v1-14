@@ -167,7 +167,7 @@
     // docs/vehicle-particles-plan.md)
     {
         "enterSound": "sounds/into vehicle.wav",
-        "moveSound": "sounds/tank_tracks.wav",
+        "moveSound": "sounds/m1a2_turbine.wav", // the turbine (a copy of tank_tracks.wav until its own sound)
         "profile": "PROF_TANK3",
         "kind": "tank",
         "tank": {
@@ -188,13 +188,13 @@
             "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]]
         },
         "movementType": "TRACKED",
-        "armourType": "SPECTRA_VEST",
+        "armourType": "SPECTRA_VEST_Y",
         "seats": 4,
         "repairPointsDivisor": 12,
         "slotLimitMultiplier": 4,
-        "tacticalFuelPer100Tiles": 800,
-        "travelTimePerSector": 60,
-        "fuelPerTravelMinute": 12
+        "tacticalFuelPer100Tiles": 1200, // the turbine: 1.5x the T-55
+        "travelTimePerSector": 45,
+        "fuelPerTravelMinute": 18
     },
     // Tank 4: in layers, for now the T-55's pictures under its own names (docs/four-tanks-plan.md)
     {

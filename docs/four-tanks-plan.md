@@ -209,6 +209,10 @@ profiles mean a new game.
    their 3D models are not ready yet. With their art come their shadow
    pictures (docs/vehicle-code-shadow-plan.md stage 4), new profile names
    and, if the size differs, a new footprint (.JSD).
+   2026-12-12: tank 3 IS the M1A2 Abrams (docs/m1a2-abrams-pipeline-plan.md,
+   stage G5): profile 235 "M1A2 Abrams" / "M1A2", its own art, shadows,
+   running gear, lamps and an 11x5 footprint TNK4_ROT.JSD; tank 4 waits for
+   the T-90.
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
    the classic-switch and night docs (tank_layers gone).
    DONE (2026-12-11): docs/vehicles-current-implementation.md section 14

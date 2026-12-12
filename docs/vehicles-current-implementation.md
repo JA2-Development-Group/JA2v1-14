@@ -368,7 +368,7 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
 |---|---|---|---|---|
 | 1 | `TANK_CAR` (4) | 232 `PROF_TANK` "T-55" | `TANK_PLAYER` | layers: tnk3_rot / tnk3_tur / TNK3_ROT.JSD |
 | 2 | `TANK2_CAR` (7) | 234 `PROF_TANK2` "Tank" | `TANK_PLAYER2` | classic (TANK_NE / TANK_NW pictures, two-axis driving) |
-| 3 | `TANK3_CAR` (8) | 235 `PROF_TANK3` "Tank 3" | `TANK_PLAYER3` | layers: tnk4_* / TNK4_ROT.JSD (copies of the T-55 for now) |
+| 3 | `TANK3_CAR` (8) | 235 `PROF_TANK3` "M1A2 Abrams" | `TANK_PLAYER3` | layers: tnk4_* / TNK4_ROT.JSD, the M1A2's own art (docs/m1a2-abrams-pipeline-plan.md) |
 | 4 | `TANK4_CAR` (9) | 236 `PROF_TANK4` "Tank 4" | `TANK_PLAYER4` | layers: tnk5_* / TNK5_ROT.JSD (copies of the T-55 for now) |
 
 - **Why a type per tank:** a vehicle type has exactly one profile (its
@@ -396,9 +396,9 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
 - **Shadow** (2026-12-12, docs/vehicle-code-shadow-plan.md): a layered
   tank's shadow is drawn by the game from `<hull>_shd` and `<turret>_shd`
   next to its pictures (`GetVehicleShadowMask`, `RenderVehicleShadow`),
-  game.json `vehicle_code_shadow`; the T-55 has them. Tanks 3 and 4 will be
-  a T-90 and an Abrams M1A2 (art not ready yet), their shadows made with
-  their art; the classic tank keeps its painted shadow.
+  game.json `vehicle_code_shadow`; the T-55 and the M1A2 (tank 3) have
+  them; tank 4 will be a T-90 (art not ready yet), its shadows made with
+  its art; the classic tank keeps its painted shadow.
 - **Adding a tank:** a profile (`mercs-profile-info.json`, names), a body
   appended (enums.cc, enums.lua, body schema, walk speed, AP table, surface
   indices and corpse, switch cases, editor), its surfaces appended with a

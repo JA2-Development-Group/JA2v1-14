@@ -516,6 +516,23 @@ button and the state saved.
 
 ### Stage G5: the M1A2 in the game (2-3 days)
 
+**G5 done 2026-12-12, game-verified** (values chosen by the user):
+
+- vehicles.json tank 3: armour `SPECTRA_VEST_Y` (protection 42, wear 5%;
+  the T-55 keeps `SPECTRA_VEST` 30 / 15%), fuel 1.5x the T-55's for the
+  turbine (`tacticalFuelPer100Tiles` 1200, `fuelPerTravelMinute` 18), a
+  road sector in 45 minutes (the T-55 60), seats 4, brightness from
+  game.json `tank_brightness` as the T-55.
+- Profile 235 named "M1A2 Abrams", nickname "M1A2"
+  (mercs-profile-names-eng.json).
+- The footprint was made in B2 (11x5 `TNK4_ROT.JSD`, game-verified).
+- Sound: `moveSound` `sounds/m1a2_turbine.wav`, for now a copy of
+  tank_tracks.wav in E:/JA2_Release1/Data/Sounds (the user replaces the
+  file with a turbine sound).
+- Data copied to `_bin/Release` and E:/Release1/externalized (its older
+  vehicles.json and mercs-profile-names-eng.json backed up in
+  `E:/Release1/backup_externalized_before_m1a2_g5_2026-12-12`).
+
 1. vehicles.json entry (slot of P3): name "M1A2 Abrams" by profile, armour,
    fuel (the turbine's high use), speed, seats 4, `exhaust` turbine,
    brightness day / night.
