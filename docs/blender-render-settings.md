@@ -185,9 +185,19 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   size for `turret_flashes.py --mg-points`. The game's z-strips allow frames up
   to 600 pixels wide (32 strips of 20, `VObject.h`), since the realistic tank
   at twice the size (hull frames up to 355 pixels).
-- The realistic tank's final size is 1.5 times the game's (`--scale 3/2`,
-  game-verified 2026-12-11; 2 times was tried first). Everything around it
-  follows the size:
+- The realistic tank's size: 1.5 times the game's (`--scale 3/2`,
+  game-verified 2026-12-11; 2 times was tried first), then **1.3 times**
+  (`--scale 13/10`, 2026-12-12, user: 1.5 was too big next to the mercs and
+  the surroundings; 1.4 tried, 1.3 chosen; the classic tank stays as it
+  is). The pictures, flashes (`--flash-scale 13/10`) and shadows
+  (`pack_shadows.py --scale 13/10`) repacked from the same renders into
+  `tank_realistic/game_files_x1_3_colour` (widest turret frame 208,
+  `muzzle_reach` 61; 1.4 in `game_files_x1_4_colour`); the footprint
+  `TNK3_ROT.JSD` now 9 x 3 (27 tiles, `--half-width 1`; the hull is about
+  7.5 x 3.7 tiles). Backups: 1.5 times in
+  `E:/JA2_Release1/backup_tank_t55_x1_5_before_x1_4_2026-12-12`, the 9 x 5
+  footprint in `E:/JA2_Release1/backup_tank_t55_9x5_footprint_2026-12-12`.
+  Everything around it follows the size:
   - `pack_frames.py` with a scale other than 1 writes `"muzzle_reach"` (47 x
     the scale, 70) into `<turret>.offsets.json`: the barrel's end from the
     tank's middle in world units, where the shell's smoke trail starts (the
@@ -195,7 +205,7 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   - `turret_flashes.py --flash-scale 3/2` makes the classic cannon flash
     (`--flash-from TNK2_SHT.STI`) 1.5 times bigger, grown from its pixel
     nearest to the gun; the roof machine gun's flash keeps a merc's size;
-  - the footprint `TNK3_ROT.JSD` is 9 tiles long and 5 wide (45 tiles):
+  - the footprint `TNK3_ROT.JSD` was 9 tiles long and 5 wide (45 tiles) at 1.5 times, now 9 x 3 (`--half-width 1`):
     `tools/structure_jsd/make_vehicle_jsd.py TNK2_ROT.JSD TNK3_ROT.JSD --front
     4 --rear 4 --half-width 2` (the classic tank's is 6 x 3, made by
     `make_tank_jsd.py`). Only the layered tank uses it: the classic one
