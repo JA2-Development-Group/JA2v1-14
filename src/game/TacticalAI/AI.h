@@ -146,6 +146,8 @@ INT16 ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance);
 BOOLEAN CanAutoBandage( BOOLEAN fDoFullCheck );
 
 INT8	DecideAction(SOLDIERTYPE *pSoldier);
+// docs/heavy-gunner-engine-plan.md, stage 3: false for what the heavy minigunner never does
+bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 action, UINT16 action_data);
 INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK);
 
 INT16 DistanceToClosestFriend( SOLDIERTYPE * pSoldier );

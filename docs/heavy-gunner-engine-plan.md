@@ -180,6 +180,22 @@ cursor**, the fastest way for every test:
    paths and in the AI. Check: fights with it in turns and in real time
    (no stance changes, no climbing, no grenades, no running, no picture
    missing in any state it reaches).
+   DONE (2026-12-13, game-verified), at three narrow
+   gates instead of every robot check:
+   - stances: `InternalIsValidStance` (beside the robot) and
+     `ChangeSoldierStance` itself refuse every stance but standing, so no
+     path of the AI or the game (cover, hits, shots) makes it crouch or lie;
+   - movement: the AI's `DetermineMovementMode` always gives WALKING (and
+     the animation substitutes RUNNING / SWATTING, stage 1); fences and
+     water are refused to it as to every body that is not a merc's
+     (PathAI);
+   - decisions: `HeavyGunnerMayDo` at the end of `DecideAction` turns
+     into AI_ACTION_NONE what it never does: a stance change but to
+     standing, climbing (to / on roofs, down a level), throwing, knives,
+     lowering the gun, cowering, aid, picking up / dropping items,
+     detonators, panic triggers. Doors stay allowed (the AI's way through
+     a building): opening one still shows a big male until its pictures
+     exist. Unit test DecideAction.heavyGunnerMayDo.
 4. **One "Body" zone**: the cursor text, the bullet height, the part hit,
    the AI's aim. Check: bullets hit the middle of the figure at 1.3 and 2.0.
 5. **Hits and death**: no hit animations, the blast and the body explosion.

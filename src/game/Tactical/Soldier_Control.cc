@@ -3780,8 +3780,10 @@ void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance )
 
 	// Check if they are the same! -- a passenger inside stays crouched (stage
 	// 2), whatever asks him to stand
+	// ... and the heavy minigunner only stands (docs/heavy-gunner-engine-plan.md, stage 3)
 	if ( ubDesiredStance == gAnimControl[ pSoldier->usAnimState ].ubEndHeight ||
-		(IsSelectablePassenger(*pSoldier) && ubDesiredStance != ANIM_CROUCH) )
+		(IsSelectablePassenger(*pSoldier) && ubDesiredStance != ANIM_CROUCH) ||
+		(pSoldier->ubBodyType == HEAVYGUNNER && ubDesiredStance != ANIM_STAND) )
 	{
 		// Free up from stance change
 		FreeUpNPCFromStanceChange( pSoldier );
@@ -8070,7 +8072,8 @@ BOOLEAN InternalIsValidStance(const SOLDIERTYPE* pSoldier, INT8 bDirection, INT8
 		}
 	}
 
-	if ( pSoldier->ubBodyType == ROBOTNOWEAPON && bNewStance != ANIM_STAND )
+	// (the heavy minigunner only stands, docs/heavy-gunner-engine-plan.md, stage 3)
+	if ( ( pSoldier->ubBodyType == ROBOTNOWEAPON || pSoldier->ubBodyType == HEAVYGUNNER ) && bNewStance != ANIM_STAND )
 	{
 		return( FALSE );
 	}
