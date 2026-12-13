@@ -163,6 +163,19 @@ cursor**, the fastest way for every test:
 2. **Shooting**: the two states, scripts and checksum, the shooting state
    choice, the muzzle points. Check: single shots and long bursts, bullets
    from the muzzle, the flash, the barrels turning.
+   DONE (2026-12-13, game-verified): states `HG_SHOOT`
+   (100 ms a frame) and `HG_BURST_SHOOT` (40 ms a frame), scripts in
+   animation-scripts.json: the single shot on frame 1 (the art's flash) and
+   2; the burst four shots on the flash frames 1, 3, 5, 7, each followed by
+   the next frame, burst check and shot end. A longer burst loops at the
+   last shot's SHOT_END (case 477) back to the table's first MUZZLE_FLASH,
+   not only its last shot, so the barrels go on turning and every round is
+   checked (length, ammunition, jam). `SelectFireAnimation` picks them for
+   the body; like the robot it has no ready animation (it fires once
+   turned) and ends a burst in STANDING. A 250-round burst takes about
+   20 s (500 frames at 40 ms).
+   MAX_ANIMATIONS (the script table's rows) raised from 320 (ja2bin.dat's)
+   to 400 for the new states.
 3. **Limits and AI**: `IsHeavyGunner` in the stance / climb / throw / run
    paths and in the AI. Check: fights with it in turns and in real time
    (no stance changes, no climbing, no grenades, no running, no picture

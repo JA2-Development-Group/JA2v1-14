@@ -812,7 +812,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						UINT16 state;
 						// -- as the player's tank: it has no aiming animation, so its burst
 						// would run on to the end of TANK_BURST's 6 shots
-						if ( AM_A_ROBOT( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) )
+						// (the heavy minigunner fires from standing, docs/heavy-gunner-engine-plan.md)
+						if ( AM_A_ROBOT( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) ||
+						     pSoldier->ubBodyType == HEAVYGUNNER )
 						{
 							state = STANDING;
 						}
@@ -1342,6 +1344,15 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						     EnoughAmmo( pSoldier, FALSE, pSoldier->ubAttackingHand ) )
 						{
 							pSoldier->usAniCode = (UINT16)( anchor - 3 );
+							// the heavy minigunner's burst loops all its table's shots, so
+							// its barrels go on turning (docs/heavy-gunner-engine-plan.md)
+							if ( pSoldier->usAnimState == HG_BURST_SHOOT )
+							{
+								for ( UINT16 i = 0; i < anchor; ++i )
+								{
+									if ( anim[ i ] == 441 ) { pSoldier->usAniCode = (UINT16)( i - 1 ); break; }
+								}
+							}
 						}
 					}
 					break;

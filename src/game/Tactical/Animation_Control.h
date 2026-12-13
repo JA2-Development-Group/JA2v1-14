@@ -5,7 +5,9 @@
 #include "JA2Types.h"
 
 
-#define MAX_ANIMATIONS			320
+// the rows of the script table: 320 in ja2bin.dat, more since the scripts are
+// read from animation-scripts.json (docs/heavy-gunner-engine-plan.md, stage 2)
+#define MAX_ANIMATIONS			400
 #define MAX_FRAMES_PER_ANIM		100
 #define MAX_RANDOM_ANIMS_PER_BODYTYPE	7
 
@@ -529,6 +531,9 @@ enum AnimationStates
 	END_AID_PRONE,
 	// the throw from the prone position (stage 5)
 	PRONE_THROW_ITEM,
+	// the heavy minigunner's shots (docs/heavy-gunner-engine-plan.md, stage 2)
+	HG_SHOOT,
+	HG_BURST_SHOOT,
 
 	NUMANIMATIONSTATES
 };

@@ -354,7 +354,11 @@ const ANIMCONTROLTYPE gAnimControl[NUMANIMATIONSTATES] =
 	{"START AID PRONE",                0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_NONINTERRUPT | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                90, ANIM_PRONE,  ANIM_PRONE}, //START_AID_PRONE
 	{"GIVING AID PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       120, ANIM_PRONE,  ANIM_PRONE}, //GIVING_AID_PRONE
 	{"END AID PRONE",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_RAISE_WEAPON | ANIM_NO_EFFORT | ANIM_NOCHANGE_PENDINGCOUNT,                                          90, ANIM_PRONE,  ANIM_PRONE}, //END_AID_PRONE
-	{"PRONE THROW ITEM",               0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_PRONE,  ANIM_PRONE} //PRONE_THROW_ITEM
+	{"PRONE THROW ITEM",               0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_PRONE,  ANIM_PRONE}, //PRONE_THROW_ITEM
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 2): as the
+	// robot's shots; the burst fast, two frames a round (its barrels turning)
+	{"HG SHOOT",                       0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_RAISE_WEAPON | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                        100, ANIM_STAND,  ANIM_STAND}, //HG_SHOOT
+	{"HG BURST SHOOT",                 0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_RAISE_WEAPON | ANIM_LIGHT_EFFORT | ANIM_NOCHANGE_WEAPON | ANIM_FIRE,                                                                  40, ANIM_STAND,  ANIM_STAND} //HG_BURST_SHOOT
 };
 
 
@@ -2526,6 +2530,8 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HEAVYGUNNER][STANDING] = HG_IDLE;
 	gubAnimSurfaceIndex[HEAVYGUNNER][WALKING]  = HG_WALK;
 	gubAnimSurfaceIndex[HEAVYGUNNER][RUNNING]  = HG_WALK;
+	gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT]       = HG_FIRE; // stage 2
+	gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT] = HG_FIRE;
 }
 
 
@@ -3260,8 +3266,8 @@ TEST_F(AnimationScripts, wholeTable)
 			}
 		}
 	}
-	EXPECT_EQ(withScript, 317u); // + PRONE_THROW_ITEM (docs/additional-animations-plan.md, stage 5)
-	EXPECT_EQ(hash, 0xA98064C1u);
+	EXPECT_EQ(withScript, 319u); // + PRONE_THROW_ITEM (docs/additional-animations-plan.md, stage 5), + HG_SHOOT, HG_BURST_SHOOT (docs/heavy-gunner-engine-plan.md)
+	EXPECT_EQ(hash, 0xF0BDD6F1u);
 
 	// every script: no code 0 inside, ends with an action, a jump or the end
 	// (never with a frame, the interpreter would run into the empty codes),
@@ -3428,6 +3434,41 @@ TEST_F(AnimationScripts, additionalScripts)
 	EXPECT_EQ(gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM], RGMPRONETHROW);
 	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
 	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
+}
+
+
+// the heavy minigunner's shots (docs/heavy-gunner-engine-plan.md, stage 2)
+TEST_F(AnimationScripts, heavyGunnerScripts)
+{
+	// a single shot: the shot on frame 1 (the art's flash), then back to standing
+	UINT16 const* const one = gusAnimInst[HG_SHOOT];
+	EXPECT_EQ(one[2], 441);
+	EXPECT_EQ(one[3], 430);
+	EXPECT_EQ(one[4], 1);
+	// the burst: four shots on the flash frames 1, 3, 5, 7, each with the
+	// burst check and its shot end (the loop of SHOT_END on the last one)
+	UINT16 const* const b = gusAnimInst[HG_BURST_SHOOT];
+	int shots = 0;
+	for (int i = 0; i < MAX_FRAMES_PER_ANIM && b[i] != 999; ++i)
+	{
+		if (b[i] != 430) continue;
+		EXPECT_EQ(b[i - 2], 441);
+		EXPECT_EQ(b[i - 1], 448);
+		EXPECT_EQ(b[i + 1], 1 + 2 * shots);
+		EXPECT_EQ(b[i + 3], 477);
+		++shots;
+	}
+	EXPECT_EQ(shots, 4);
+	EXPECT_EQ(gAnimControl[HG_BURST_SHOOT].ubEndHeight, ANIM_STAND);
+
+	// its pictures; no other body has them
+	InitAnimationSurfacesPerBodytype();
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][STANDING], HG_IDLE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][WALKING], HG_WALK);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT], HG_FIRE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT], HG_FIRE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][SHOOT_RIFLE_STAND], gubAnimSurfaceIndex[BIGMALE][SHOOT_RIFLE_STAND]);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][HG_BURST_SHOOT], INVALID_ANIMATION);
 }
 
 #endif

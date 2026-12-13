@@ -1390,7 +1390,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 		// ATE: Also check for the transition anims to not reset this
 		// this should have used a flag but we're out of them....
 		if ( usNewState != READY_RIFLE_STAND && usNewState != READY_RIFLE_PRONE &&
-			usNewState != READY_RIFLE_CROUCH && usNewState != ROBOT_SHOOT )
+			usNewState != READY_RIFLE_CROUCH && usNewState != ROBOT_SHOOT && usNewState != HG_SHOOT )
 		{
 			pSoldier->sLastTarget = NOWHERE;
 			pSoldier->fRaisedWithoutTarget = false;
@@ -2320,6 +2320,12 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 		return( TRUE );
 	}
 
+	// the heavy minigunner fires from standing (docs/heavy-gunner-engine-plan.md, stage 2)
+	if ( pSoldier->ubBodyType == HEAVYGUNNER )
+	{
+		return( pSoldier->bDoBurst > 0 ? HG_BURST_SHOOT : HG_SHOOT );
+	}
+
 	if ( pSoldier->ubBodyType == ROBOTNOWEAPON )
 	{
 		if ( pSoldier->bDoBurst > 0 )
@@ -2586,7 +2592,8 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->ubBodyType == ROBOTNOWEAPON )
+	// (no ready animation: the robot and the heavy minigunner fire from standing)
+	if ( pSoldier->ubBodyType == ROBOTNOWEAPON || pSoldier->ubBodyType == HEAVYGUNNER )
 	{
 		return( INVALID_ANIMATION );
 	}
@@ -4523,6 +4530,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||
+				pSoldier->ubBodyType == HEAVYGUNNER ||
 				TANK( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ))
 			{
 				EVENT_InitNewSoldierAnim( pSoldier, SelectFireAnimation( pSoldier, gAnimControl[ pSoldier->usAnimState ].ubEndHeight ), 0, FALSE );
