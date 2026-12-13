@@ -75,6 +75,7 @@ enum SoldierBodyType
 	TANK_PLAYER2,   // the player's second tank (docs/four-tanks-plan.md), its look from vehicles.json
 	TANK_PLAYER3,   // ... third
 	TANK_PLAYER4,   // ... fourth
+	HEAVYGUNNER,    // the heavy minigunner (docs/heavy-gunner-engine-plan.md), as a big male but its own pictures
 
 	TOTALBODYTYPES
 };
@@ -582,6 +583,11 @@ enum AnimationSurfaceTypes
 	TANKPL4_READY_NW,
 	TANKPL4_SHOOT_NW,
 	TANKPL4_DIE_NW,
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md): standing, walking,
+	// firing; the size folder from game.json heavy_gunner "graphics"
+	HG_IDLE,
+	HG_WALK,
+	HG_FIRE,
 
 	NUMANIMATIONSURFACETYPES
 };

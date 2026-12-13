@@ -541,6 +541,11 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL4_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL4_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL4_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md); the folder (its
+	// size) from game.json heavy_gunner "graphics" in InitAnimationSystem
+	M(HG_IDLE,              ANIMSDIR "/heavy_gunner/x1_3/hg_idle.sti", S_STRUCT, 0,                     8, -1),
+	M(HG_WALK,              ANIMSDIR "/heavy_gunner/x1_3/hg_walk.sti", S_STRUCT, 0,                     8, -1),
+	M(HG_FIRE,              ANIMSDIR "/heavy_gunner/x1_3/hg_fire.sti", S_STRUCT, 0,                     8, -1),
 };
 
 #undef M
@@ -633,7 +638,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("CHOP_ROT",  "M_CROUCH"),                                                // CHOPPER_M (turns with the bike, 3 tiles along)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
-	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER4 (the same)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
+	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH")  // HEAVYGUNNER (a big male's)
 };
 
 #undef ABCCCD
@@ -681,6 +687,18 @@ void InitAnimationSystem()
 			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename,  look->hull.c_str());
 			std::strcpy(gAnimSurfaceDatabase[t.turret].Filename, look->turret.c_str());
 		}
+	}
+
+	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
+	for (UINT16 const hg : { HG_IDLE, HG_WALK, HG_FIRE })
+	{
+		ST::string const file = ST::format(ANIMSDIR "/heavy_gunner/{}/{}", gamepolicy(heavy_gunner_graphics),
+			hg == HG_IDLE ? "hg_idle.sti" : hg == HG_WALK ? "hg_walk.sti" : "hg_fire.sti");
+		if (file.size() >= sizeof(gAnimSurfaceDatabase[hg].Filename))
+		{
+			throw std::runtime_error(ST::format("heavy gunner file name too long: {}", file).to_std_string());
+		}
+		std::strcpy(gAnimSurfaceDatabase[hg].Filename, file.c_str());
 	}
 
 	// OK, Load all animation structures.....

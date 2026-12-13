@@ -272,6 +272,12 @@
   // type without the prone throw graphics.
   "prone_throw": false,
 
+  // The heavy minigunner (docs/heavy-gunner-engine-plan.md): "graphics" is the
+  // folder of its pictures in anims/heavy_gunner, i.e. its size: "x1_3", "x1_5",
+  // "x1_7" or "x2" (1.3-2.0 times a big male's height). Changed by restarting
+  // the game. Cheats on (CTRL+G): ALT+0 places one at the cursor.
+  "heavy_gunner": { "graphics": "x1_3" },
+
   // true: the player's Hummer has its roof machine gun turret and a Gunner seat
   // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.
   "hummer_turret": true,

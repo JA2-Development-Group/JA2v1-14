@@ -1003,6 +1003,7 @@ static ScreenID UIHandleNewMerc(UI_EVENT* pUIEvent)
 
 
 UINT8 gNewBadMercClass = SOLDIER_CLASS_ARMY;
+bool  gfNewBadMercHeavyGunner = false; // ALT+0: the heavy minigunner (docs/heavy-gunner-engine-plan.md)
 
 
 static ScreenID UIHandleNewBadMerc(UI_EVENT*)
@@ -1014,9 +1015,10 @@ static ScreenID UIHandleNewBadMerc(UI_EVENT*)
 	// Are we an OK dest?
 	if (!IsLocationSittable(map_pos, 0)) return GAME_SCREEN;
 
-	// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy (cheat keys)
+	// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy, ALT+0 the heavy
+	// minigunner (cheat keys)
 	SoldierClass const sc = static_cast<SoldierClass>(gNewBadMercClass);
-	SOLDIERTYPE* const s = TacticalCreateEnemySoldier(sc);
+	SOLDIERTYPE* const s = gfNewBadMercHeavyGunner ? TacticalCreateHeavyGunner() : TacticalCreateEnemySoldier(sc);
 	if (!s) return GAME_SCREEN;
 
 	// Add soldier strategic info, so it doesn't break the counters

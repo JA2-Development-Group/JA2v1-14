@@ -124,6 +124,7 @@ SOLDIERTYPE* TacticalCreateSoldierFromExisting(const SOLDIERTYPE*);
 
 //Randomly generated enemies used by strategic AI.
 SOLDIERTYPE* TacticalCreateEnemySoldier(SoldierClass);
+SOLDIERTYPE* TacticalCreateHeavyGunner(); // docs/heavy-gunner-engine-plan.md
 
 // --- Enemy Elite Heavy count (docs/enemy-elite-heavy-plan.md, section 3) ---
 // The Elite Heavy soldiers a sector with this many elites has: 0 below perHeavy elites,

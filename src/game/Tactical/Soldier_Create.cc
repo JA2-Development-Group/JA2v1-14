@@ -1,5 +1,7 @@
 #include "Soldier_Create.h"
 #include "ItemModel.h"
+#include "AmmoTypeModel.h"
+#include "MagazineModel.h"
 #include "Overhead.h"
 #include "Soldier_Profile.h"
 #include "Animation_Control.h"
@@ -2073,6 +2075,51 @@ SOLDIERTYPE* TacticalCreateEnemySoldier(SoldierClass sc)
 	if (s)
 	{
 		// Send soldier to centre of map, roughly
+		s->sNoiseGridno  = CENTRAL_GRIDNO + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) * WORLD_COLS;
+		s->ubNoiseVolume = MAX_MISC_NOISE_DURATION;
+	}
+	return s;
+}
+
+
+// The heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 1, D2 A): an
+// enemy of the Elite Heavy class with the HEAVYGUNNER body, its kit only the
+// M134 loaded with a 1000-round belt, one spare belt, a Spectra helmet and vest
+SOLDIERTYPE* TacticalCreateHeavyGunner()
+{
+	BASIC_SOLDIERCREATE_STRUCT bp;
+	bp = BASIC_SOLDIERCREATE_STRUCT{};
+	RandomizeRelativeLevel(&bp.bRelativeAttributeLevel, SOLDIER_CLASS_ELITE_HEAVY);
+	bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
+	bp.bTeam          = ENEMY_TEAM;
+	bp.bOrders        = SEEKENEMY;
+	bp.bAttitude      = Random(MAXATTITUDES);
+	bp.bBodyType      = BODY_RANDOM;
+	bp.ubSoldierClass = SOLDIER_CLASS_ELITE_HEAVY;
+
+	SOLDIERCREATE_STRUCT pp;
+	pp = SOLDIERCREATE_STRUCT{};
+	CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
+	pp.bBodyType = HEAVYGUNNER;
+
+	for (OBJECTTYPE& o : pp.Inv) o = OBJECTTYPE{};
+	UINT16 const gun  = GCM->getItemByName("M134")->getItemIndex();
+	UINT16 const belt = GCM->getItemByName("CLIP762N_1000_AP")->getItemIndex();
+	OBJECTTYPE& hand = pp.Inv[HANDPOS];
+	CreateItem(gun, 100, &hand);
+	hand.usGunAmmoItem  = belt;
+	hand.ubGunAmmoType  = GCM->getItem(belt)->asAmmo()->ammoType->index;
+	hand.bGunAmmoStatus = 100;
+	hand.ubGunShotsLeft = GCM->getItem(belt)->asAmmo()->capacity;
+	CreateItem(belt, 100, &pp.Inv[BIGPOCK1POS]);
+	CreateItem(SPECTRA_HELMET, 100, &pp.Inv[HELMETPOS]);
+	pp.Inv[HELMETPOS].fFlags |= OBJECT_UNDROPPABLE;
+	CreateItem(SPECTRA_VEST, 100, &pp.Inv[VESTPOS]);
+	pp.Inv[VESTPOS].fFlags |= OBJECT_UNDROPPABLE;
+
+	SOLDIERTYPE* const s = TacticalCreateSoldier(pp);
+	if (s)
+	{
 		s->sNoiseGridno  = CENTRAL_GRIDNO + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) * WORLD_COLS;
 		s->ubNoiseVolume = MAX_MISC_NOISE_DURATION;
 	}

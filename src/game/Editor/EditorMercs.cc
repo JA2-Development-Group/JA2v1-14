@@ -1780,6 +1780,7 @@ static void DisplayBodyTypeInfo(void)
 		case TANK_PLAYER2:        str = "Player Tank 2";  break;
 		case TANK_PLAYER3:        str = "Player Tank 3";  break;
 		case TANK_PLAYER4:        str = "Player Tank 4";  break;
+		case HEAVYGUNNER:         str = "Heavy Gunner";   break;
 		case CHOPPER_M:           str = "Chopper";        break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;

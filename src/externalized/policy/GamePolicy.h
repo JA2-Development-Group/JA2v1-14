@@ -66,6 +66,9 @@ public:
 	// docs/additional-animations-plan.md, stage 5: a prone merc with the prone
 	// throw graphics throws lying down; false: he gets up to crouch
 	bool prone_throw;
+	// docs/heavy-gunner-engine-plan.md: game.json heavy_gunner "graphics", the
+	// folder of the heavy minigunner's pictures in anims/heavy_gunner (its size)
+	ST::string heavy_gunner_graphics;
 	// docs/tank-classic-graphics-switch-plan.md: the player's Hummer with its
 	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
 	// original unarmed Hummer

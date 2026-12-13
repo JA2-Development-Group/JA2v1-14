@@ -290,6 +290,18 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
 	prone_throw             = gp.getOptionalBool("prone_throw", false);
 
+	// docs/heavy-gunner-engine-plan.md: the heavy minigunner's size (its folder)
+	heavy_gunner_graphics = "x1_3";
+	if (gp.has("heavy_gunner"))
+	{
+		heavy_gunner_graphics = gp["heavy_gunner"].toObject().getOptionalString("graphics", "x1_3");
+		if (heavy_gunner_graphics.empty() || heavy_gunner_graphics.size() > 8 ||
+			heavy_gunner_graphics.find('/') >= 0 || heavy_gunner_graphics.find('\\') >= 0 || heavy_gunner_graphics.find('.') >= 0)
+		{
+			throw DataError(ST::format("game.json: heavy_gunner graphics must be a folder name of 1-8 characters, not '{}'", heavy_gunner_graphics));
+		}
+	}
+
 	// docs/four-tanks-plan.md: each tank's look moved to vehicles.json
 	if (gp.has("tank_layers"))
 	{

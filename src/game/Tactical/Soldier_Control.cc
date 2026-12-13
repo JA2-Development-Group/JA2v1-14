@@ -327,7 +327,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // CHOPPER_M (drives in tactical, as a merc)
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER2
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER3
-	AP_VEHICLE_MAXIMUM  // TANK_PLAYER4
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER4
+	AP_MAXIMUM          // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
 };
 
 

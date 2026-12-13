@@ -395,6 +395,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER2
 	{ -10, 1.0f },// TANK_PLAYER3
 	{ -10, 1.0f },// TANK_PLAYER4
+	{ -10, 1.6f },// HEAVYGUNNER (a big male's for now, docs/heavy-gunner-engine-plan.md)
 };
 
 
@@ -2509,6 +2510,22 @@ void InitAnimationSurfacesPerBodytype( )
 	// so far; the big male and the female throw from the crouched position
 	gubAnimSurfaceIndex[REGMALE][PRONE_THROW_ITEM]    = RGMPRONETHROW;
 	gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM] = RGMPRONETHROW;
+
+	// HEAVYGUNNER (docs/heavy-gunner-engine-plan.md, stage 1): a big male's
+	// graphics for every state it has no pictures of (until the later stages
+	// keep it out of them), its own for standing and walking; it never runs
+	// (SubstituteBodyTypeAnimation)
+	for (UINT16 state = 0; state < NUMANIMATIONSTATES; ++state)
+	{
+		gubAnimSurfaceIndex[HEAVYGUNNER][state]               = gubAnimSurfaceIndex[BIGMALE][state];
+		gubAnimSurfaceItemSubIndex[HEAVYGUNNER][state]        = gubAnimSurfaceItemSubIndex[BIGMALE][state];
+		gubAnimSurfaceMidWaterSubIndex[HEAVYGUNNER][state][0] = gubAnimSurfaceMidWaterSubIndex[BIGMALE][state][0];
+		gubAnimSurfaceMidWaterSubIndex[HEAVYGUNNER][state][1] = gubAnimSurfaceMidWaterSubIndex[BIGMALE][state][1];
+		gubAnimSurfaceCorpseID[HEAVYGUNNER][state]            = gubAnimSurfaceCorpseID[BIGMALE][state];
+	}
+	gubAnimSurfaceIndex[HEAVYGUNNER][STANDING] = HG_IDLE;
+	gubAnimSurfaceIndex[HEAVYGUNNER][WALKING]  = HG_WALK;
+	gubAnimSurfaceIndex[HEAVYGUNNER][RUNNING]  = HG_WALK;
 }
 
 
@@ -2689,6 +2706,14 @@ UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* const s, const UINT16 anim
 			}
 			break;
 
+		case HEAVYGUNNER: // it never runs or sneaks (docs/heavy-gunner-engine-plan.md)
+			switch (anim_state)
+			{
+				case RUNNING:
+				case SWATTING: return WALKING;
+			}
+			break;
+
 		case ADULTFEMALEMONSTER:
 		case AM_MONSTER:
 		case YAF_MONSTER:
@@ -2774,6 +2799,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case TANK_PLAYER2:
 		case TANK_PLAYER3:
 		case TANK_PLAYER4:
+		case HEAVYGUNNER: // full colour pictures
 			return "";
 
 		default: return 0;
