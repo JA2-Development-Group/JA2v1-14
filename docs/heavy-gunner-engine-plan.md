@@ -218,6 +218,22 @@ cursor**, the fastest way for every test:
      EnemyEquipment.eliteHeavyOnInGameJson (game.json values).
 5. **Hits and death**: no hit animations, the blast and the body explosion.
    Check: killed by a gun, by a grenade, by a knife.
+   DONE (2026-12-13, game-verified):
+   - `EVENT_SoldierGotHit`: after the damage, sound and noise, the
+     heavy minigunner plays no hit animation (no flinch, fall, knock-back,
+     flying back or burning, whatever the weapon): its attacker is
+     released at once as at a hit animation's end, and it goes on with what
+     it did (walking, a burst);
+   - below OKLIFE it dies (no dying on the ground): `HeavyGunnerDies()`
+     puts BLAST_2's animation (tilecache/zgrav_c.sti, explosion-animations
+     id 2) and one of its sounds on its tile as a plain animation tile --
+     no explosion, so it hurts nobody (D6 A) -- and starts BODYEXPLODING
+     (bod_blow, corpse EXPLODE_DEAD); once only;
+   - `SoldierCollapse` (bleeding, gas, out of breath): below OKLIFE the
+     same death, else it gets its breath back (it never falls);
+   - `CheckForAndHandleSoldierDyingNotFromHit` (death by bleeding, gas,
+     electricity): the same death;
+   - unit test: its BODYEXPLODING surface and corpse.
 6. **Docs and the size choice**: the plan's status; the user picks the size
    in the game.
 

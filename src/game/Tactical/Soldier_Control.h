@@ -1091,6 +1091,7 @@ UINT8 atan8( INT16 sXPos, INT16 sYPos, INT16 sXPos2, INT16 sYPos2 );
 INT8 CalcActionPoints(const SOLDIERTYPE*);
 INT16 GetDirectionToGridNoFromGridNo( INT16 sGridNoDest, INT16 sGridNoSrc );
 void ReleaseSoldiersAttacker( SOLDIERTYPE *pSoldier );
+void HeavyGunnerDies(SOLDIERTYPE*); // docs/heavy-gunner-engine-plan.md, stage 5
 BOOLEAN MercInWater(const SOLDIERTYPE* pSoldier);
 UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE*, UINT8 ubStanceHeight);
 void SoldierGotoStationaryStance( SOLDIERTYPE *pSoldier );

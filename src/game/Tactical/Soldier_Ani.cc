@@ -3376,6 +3376,13 @@ BOOLEAN CheckForAndHandleSoldierDyingNotFromHit( SOLDIERTYPE *pSoldier )
 	// Increment  being attacked count
 	pSoldier->bBeingAttackedCount++;
 
+	// the heavy minigunner's own death (docs/heavy-gunner-engine-plan.md, stage 5)
+	if (pSoldier->ubBodyType == HEAVYGUNNER)
+	{
+		HeavyGunnerDies(pSoldier);
+		return( TRUE );
+	}
+
 	if (gGameSettings.fOptions[TOPTION_BLOOD_N_GORE])
 	{
 		UINT16 state;

@@ -75,6 +75,7 @@
 #include "Text.h"
 #include "TileDef.h"
 #include "Tile_Animation.h"
+#include "ExplosionAnimationModel.h"
 #include "Timer_Control.h"
 #include "Utilities.h"
 #include "VObject.h"
@@ -2714,6 +2715,40 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 }
 
 
+// The heavy minigunner's death (docs/heavy-gunner-engine-plan.md, stage 5, D6
+// A): whatever kills it, a blast of BLAST_2's pictures and sound on its tile
+// that hurts nobody (no explosion, only its animation), and the body bursting
+// (BODYEXPLODING, corpse EXPLODE_DEAD). Once only.
+void HeavyGunnerDies(SOLDIERTYPE* const s)
+{
+	if (s->usAnimState == BODYEXPLODING || (s->uiStatusFlags & SOLDIER_DEAD)) return;
+
+	ExplosionAnimationModel const* const blast = GCM->getExplosionAnimation(2); // BLAST_2, tilecache/zgrav_c.sti
+	if (blast)
+	{
+		ANITILE_PARAMS a{};
+		a.sGridNo     = s->sGridNo;
+		a.ubLevelID   = ANI_TOPMOST_LEVEL;
+		a.sDelay      = blast->getBlastSpeed();
+		a.sStartFrame = 0;
+		a.uiFlags     = ANITILE_FORWARD | ANITILE_NOZBLITTER;
+		a.sX          = CenterX(s->sGridNo);
+		a.sY          = CenterY(s->sGridNo);
+		a.sZ          = s->bLevel > 0 ? ROOF_LEVEL_HEIGHT : 0;
+		a.zCachedFile = blast->getGraphics().c_str();
+		CreateAnimationTile(&a);
+
+		auto const& sounds = blast->getSounds();
+		if (!sounds.empty())
+		{
+			PlayLocationJA2Sample(s->sGridNo, sounds.at(Random(static_cast<UINT32>(sounds.size()))), HIGHVOLUME, 1);
+		}
+	}
+
+	EVENT_InitNewSoldierAnim(s, BODYEXPLODING, 0, FALSE);
+}
+
+
 static UINT8 CalcScreamVolume(SOLDIERTYPE* pSoldier, UINT8 ubCombinedLoss);
 static UINT32 SleepDartSuccumbChance(const SOLDIERTYPE* pSoldier);
 static void SoldierGotHitBlade(SOLDIERTYPE* pSoldier);
@@ -2974,6 +3009,23 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 				DoMercBattleSound(pSoldier, BATTLE_SOUND_HIT1);
 			}
 		}
+	}
+
+	// The heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 5, D8 A):
+	// no hit animation, it goes on with what it did; below OKLIFE it dies
+	if ( pSoldier->ubBodyType == HEAVYGUNNER )
+	{
+		if ( pSoldier->bLife < OKLIFE && pSoldier->usAnimState != BODYEXPLODING &&
+			!( pSoldier->uiStatusFlags & SOLDIER_DEAD ) )
+		{
+			// its attacker is freed once it is dead (CheckForAndHandleSoldierDeath)
+			HeavyGunnerDies( pSoldier );
+			return;
+		}
+		// as a hit animation's end would
+		ReleaseSoldiersAttacker( pSoldier );
+		pSoldier->fGettingHit = FALSE;
+		return;
 	}
 
 	// CHECK FOR DOING HIT WHILE DOWN
@@ -8399,6 +8451,19 @@ void SoldierCollapse( SOLDIERTYPE *pSoldier )
 
 			// Give breath back....
 			DeductPoints( pSoldier,0, (INT16)-5000 );
+			return;
+
+		case HEAVYGUNNER:
+			// it never falls (docs/heavy-gunner-engine-plan.md, stage 5): out of
+			// breath it gets it back, below OKLIFE (bleeding, gas) it dies
+			if ( pSoldier->bLife < OKLIFE )
+			{
+				HeavyGunnerDies( pSoldier );
+			}
+			else
+			{
+				DeductPoints( pSoldier,0, (INT16)-5000 );
+			}
 			return;
 	}
 

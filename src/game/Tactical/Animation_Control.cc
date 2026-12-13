@@ -3469,6 +3469,9 @@ TEST_F(AnimationScripts, heavyGunnerScripts)
 	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT], HG_FIRE);
 	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][SHOOT_RIFLE_STAND], gubAnimSurfaceIndex[BIGMALE][SHOOT_RIFLE_STAND]);
 	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][HG_BURST_SHOOT], INVALID_ANIMATION);
+	// stage 5: its death, the body bursting
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][BODYEXPLODING], BODYEXPLODE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[HEAVYGUNNER][BODYEXPLODING], EXPLODE_DEAD);
 }
 
 #endif
