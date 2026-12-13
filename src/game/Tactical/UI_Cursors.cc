@@ -603,6 +603,7 @@ static void DetermineCursorBodyLocation(SOLDIERTYPE* const s, BOOLEAN const disp
 			if (flags & TILE_FLAG_FEET) s->bAimShotLocation = AIM_SHOT_LEGS;
 			if (flags & TILE_FLAG_MID)  s->bAimShotLocation = AIM_SHOT_TORSO;
 			if (flags & TILE_FLAG_HEAD) s->bAimShotLocation = AIM_SHOT_HEAD;
+			if (tgt->ubBodyType == HEAVYGUNNER) s->bAimShotLocation = AIM_SHOT_TORSO; // one "Body" zone
 		}
 	}
 
@@ -616,6 +617,12 @@ static void DetermineCursorBodyLocation(SOLDIERTYPE* const s, BOOLEAN const disp
 	{
 		s->bAimShotLocation = AIM_SHOT_LEGS;
 		hit_location = TacticalStr[CROW_HIT_LOCATION_STR];
+	}
+	else if (tgt->ubBodyType == HEAVYGUNNER)
+	{
+		// one "Body" zone (docs/heavy-gunner-engine-plan.md, stage 4)
+		s->bAimShotLocation = AIM_SHOT_TORSO;
+		hit_location = TacticalStr[BODY_HIT_LOCATION_STR];
 	}
 	else
 	{

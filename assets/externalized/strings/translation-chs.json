@@ -463,7 +463,8 @@
         "%s看不见%s.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "身体"
     ],
     "TeamTurnString": [
         "玩家的回合",

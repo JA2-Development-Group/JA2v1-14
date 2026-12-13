@@ -431,6 +431,9 @@ TEST_F(EnemyEquipment, eliteHeavyOnInGameJson)
 {
 	EXPECT_TRUE(gamepolicy(enemy_elite_heavy_enabled));
 	EXPECT_EQ(gamepolicy(enemy_elite_heavy_elites_per_heavy), 5);
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 4): size x1_3, bullets by the size
+	EXPECT_EQ(gamepolicy(heavy_gunner_graphics), "x1_3");
+	EXPECT_EQ(gamepolicy(heavy_gunner_bullet_height), 165);
 	EXPECT_EQ(gamepolicy(enemy_elite_heavy_difficulty_modifiers)[0], -1);
 	EXPECT_EQ(gamepolicy(enemy_elite_heavy_difficulty_modifiers)[1],  0);
 	EXPECT_EQ(gamepolicy(enemy_elite_heavy_difficulty_modifiers)[2],  1);

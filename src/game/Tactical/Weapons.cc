@@ -861,6 +861,13 @@ void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo, FLOAT 
 			}
 		}
 
+		// the heavy minigunner has one "Body" zone, nobody aims at its head or
+		// legs (docs/heavy-gunner-engine-plan.md, stage 4)
+		if ( pTargetSoldier->ubBodyType == HEAVYGUNNER )
+		{
+			pSoldier->bAimShotLocation = AIM_SHOT_TORSO;
+		}
+
 		switch( pSoldier->bAimShotLocation )
 		{
 			case AIM_SHOT_HEAD:

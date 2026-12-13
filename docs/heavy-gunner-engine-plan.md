@@ -198,6 +198,24 @@ cursor**, the fastest way for every test:
      exist. Unit test DecideAction.heavyGunnerMayDo.
 4. **One "Body" zone**: the cursor text, the bullet height, the part hit,
    the AI's aim. Check: bullets hit the middle of the figure at 1.3 and 2.0.
+   DONE (2026-12-13, game-verified):
+   - the cursor always aims at the torso and shows "Body"
+     (`BODY_HIT_LOCATION_STR`, appended to TacticalStr in the 9
+     translation files: Body, Ciało, Körper, Corps, Corpo, Lichaam, Тело,
+     身体; TacticalStr_SIZE 140 -> 141);
+   - `CalculateSoldierZPos`: its head, legs and target positions are its
+     torso's, and a standing one's torso height is game.json heavy_gunner
+     "bullet_height"; 0 (the default): 127 x the size read from the
+     graphics folder name (x1_3 1.3, x2 2.0), **at most 175** -- D7 said
+     255, but a standing soldier's structure (the big male's JSD) ends at
+     191, a bullet above it flies over the soldier; higher needs the
+     taller structure of a later stage. So 1.3 gives 165, 1.5-2.0 give 175;
+     a game.json number must be 31-191;
+   - every hit on it is a torso hit (LOS.cc, the part hit);
+   - `GetTargetWorldPositions` (Weapons.cc): every shooter, the AI included, aims at its
+     torso, whatever aim it chose;
+   - unit tests: DecideAction.heavyGunnerBulletHeight (size and height),
+     EnemyEquipment.eliteHeavyOnInGameJson (game.json values).
 5. **Hits and death**: no hit animations, the blast and the body explosion.
    Check: killed by a gun, by a grenade, by a knife.
 6. **Docs and the size choice**: the plan's status; the user picks the size

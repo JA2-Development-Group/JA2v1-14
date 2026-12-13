@@ -3793,6 +3793,20 @@ TEST(DecideAction, heavyGunnerMayDo)
 	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_PICKUP_ITEM, 0));
 }
 
+// its size and bullet height (docs/heavy-gunner-engine-plan.md, stage 4)
+TEST(DecideAction, heavyGunnerBulletHeight)
+{
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_3"), 1.3);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_7"), 1.7);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x2"), 2.0);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("big"), 1.3);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_35"), 1.3);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.0), 127);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.3), 165);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.5), 175);
+	EXPECT_EQ(HeavyGunnerBulletHeight(2.0), 175);
+}
+
 #endif
 
 

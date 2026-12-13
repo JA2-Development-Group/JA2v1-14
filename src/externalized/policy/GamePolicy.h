@@ -69,6 +69,10 @@ public:
 	// docs/heavy-gunner-engine-plan.md: game.json heavy_gunner "graphics", the
 	// folder of the heavy minigunner's pictures in anims/heavy_gunner (its size)
 	ST::string heavy_gunner_graphics;
+	// docs/heavy-gunner-engine-plan.md, stage 4: game.json heavy_gunner
+	// "bullet_height", the height bullets fly at to its one "Body" zone (0 in
+	// game.json: 127 x its size, at most 175)
+	uint8_t heavy_gunner_bullet_height;
 	// docs/tank-classic-graphics-switch-plan.md: the player's Hummer with its
 	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
 	// original unarmed Hummer
@@ -274,3 +278,24 @@ public:
 	//
 	////////////////////////////////////////////////////////////
 };
+
+
+// docs/heavy-gunner-engine-plan.md, stage 4: the heavy minigunner's size from
+// its pictures' folder name ("x1_3" 1.3, "x2" 2.0; 1.3 for any other name)
+inline double HeavyGunnerSizeOf(ST::string const& folder)
+{
+	char const* p = folder.c_str();
+	if (*p != 'x' || p[1] < '1' || p[1] > '9') return 1.3;
+	double size = p[1] - '0';
+	if (p[2] == '\0') return size;
+	if (p[2] != '_' || p[3] < '0' || p[3] > '9' || p[4] != '\0') return 1.3;
+	return size + (p[3] - '0') / 10.0;
+}
+
+// ... and the height its bullets fly at: the torso's 127 x the size, at most
+// 175 (a standing soldier's structure ends at 191)
+inline uint8_t HeavyGunnerBulletHeight(double const size)
+{
+	double const h = 127.0 * size + 0.5;
+	return uint8_t(h > 175.0 ? 175.0 : h < 31.0 ? 31.0 : h);
+}

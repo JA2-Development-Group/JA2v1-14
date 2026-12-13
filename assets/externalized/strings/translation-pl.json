@@ -463,7 +463,8 @@
         "%s nie widzi - %s.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "Ciało"
     ],
     "TeamTurnString": [
         "Tura gracza",

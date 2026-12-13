@@ -463,7 +463,8 @@
         "%s kan %s niet zien.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "Lichaam"
     ],
     "TeamTurnString": [
         "Beurt speler",

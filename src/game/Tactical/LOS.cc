@@ -39,6 +39,7 @@
 #include "CalibreModel.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "WeaponModels.h"
 #include "Logger.h"
 #include "Render_Fun.h"
@@ -1353,6 +1354,12 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 			// high up!
 			ubPosType = HEAD_TARGET_POS;
 		}
+		else if ( pSoldier->ubBodyType == HEAVYGUNNER &&
+			( ubPosType == HEAD_TARGET_POS || ubPosType == LEGS_TARGET_POS || ubPosType == TARGET_POS ) )
+		{
+			// one "Body" zone (docs/heavy-gunner-engine-plan.md, stage 4)
+			ubPosType = TORSO_TARGET_POS;
+		}
 
 		ubHeight = gAnimControl[ pSoldier->usAnimState ].ubEndHeight;
 	}
@@ -1485,6 +1492,11 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 	else if ( TANK ( pSoldier ) )
 	{
 		*pdZPos = (*pdZPos * 4) / 3;
+	}
+	else if ( pSoldier->ubBodyType == HEAVYGUNNER && ubPosType == TORSO_TARGET_POS && ubHeight == ANIM_STAND )
+	{
+		// its bullets' height, by its size (game.json heavy_gunner bullet_height)
+		*pdZPos = (FLOAT)gamepolicy(heavy_gunner_bullet_height);
 	}
 
 	if (pSoldier->bLevel > 0)
@@ -1917,7 +1929,12 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 
 		if (ubHitLocation == AIM_SHOT_RANDOM) // i.e. if not set yet
 		{
-			if (tgt.bOverTerrainType == DEEP_WATER)
+			if (tgt.ubBodyType == HEAVYGUNNER)
+			{
+				// one "Body" zone: every hit is a torso hit (docs/heavy-gunner-engine-plan.md)
+				ubHitLocation = AIM_SHOT_TORSO;
+			}
+			else if (tgt.bOverTerrainType == DEEP_WATER)
 			{
 				// automatic head hit!
 				ubHitLocation = AIM_SHOT_HEAD;

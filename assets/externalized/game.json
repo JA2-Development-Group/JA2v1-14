@@ -276,7 +276,10 @@
   // folder of its pictures in anims/heavy_gunner, i.e. its size: "x1_3", "x1_5",
   // "x1_7" or "x2" (1.3-2.0 times a big male's height). Changed by restarting
   // the game. Cheats on (CTRL+G): ALT+0 places one at the cursor.
-  "heavy_gunner": { "graphics": "x1_3" },
+  // "bullet_height": the height (31-191, a standing soldier 0-191, its
+  // torso's middle 127) bullets fly at to its one aiming zone "Body"; 0: by
+  // its size, 127 x the size, at most 175 (1.3: 165).
+  "heavy_gunner": { "graphics": "x1_3", "bullet_height": 0 },
 
   // true: the player's Hummer has its roof machine gun turret and a Gunner seat
   // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.

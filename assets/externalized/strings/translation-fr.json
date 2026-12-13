@@ -463,7 +463,8 @@
         "%s ne peut pas voir %s.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "Corps"
     ],
     "TeamTurnString": [
         "Tour du joueur",

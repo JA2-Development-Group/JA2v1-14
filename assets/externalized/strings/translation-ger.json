@@ -463,7 +463,8 @@
         "%s kann %s nicht sehen.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "Körper"
     ],
     "TeamTurnString": [
         "Spielzug Spieler",

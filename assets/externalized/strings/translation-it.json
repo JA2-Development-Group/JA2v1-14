@@ -463,7 +463,8 @@
         "%s non riesce a vedere %s.",
         "Short",
         "Long",
-        "Full"
+        "Full",
+        "Corpo"
     ],
     "TeamTurnString": [
         "Turno del giocatore",

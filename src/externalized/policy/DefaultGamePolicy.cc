@@ -292,8 +292,14 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 
 	// docs/heavy-gunner-engine-plan.md: the heavy minigunner's size (its folder)
 	heavy_gunner_graphics = "x1_3";
+	int bullet_height = 0;
 	if (gp.has("heavy_gunner"))
 	{
+		bullet_height = gp["heavy_gunner"].toObject().getOptionalInt("bullet_height", 0);
+		if (bullet_height != 0 && (bullet_height < 31 || bullet_height > 191))
+		{
+			throw DataError(ST::format("game.json: heavy_gunner bullet_height must be 0 or 31-191, not {}", bullet_height));
+		}
 		heavy_gunner_graphics = gp["heavy_gunner"].toObject().getOptionalString("graphics", "x1_3");
 		if (heavy_gunner_graphics.empty() || heavy_gunner_graphics.size() > 8 ||
 			heavy_gunner_graphics.find('/') >= 0 || heavy_gunner_graphics.find('\\') >= 0 || heavy_gunner_graphics.find('.') >= 0)
@@ -301,6 +307,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 			throw DataError(ST::format("game.json: heavy_gunner graphics must be a folder name of 1-8 characters, not '{}'", heavy_gunner_graphics));
 		}
 	}
+	heavy_gunner_bullet_height = uint8_t(bullet_height != 0 ? bullet_height :
+		HeavyGunnerBulletHeight(HeavyGunnerSizeOf(heavy_gunner_graphics)));
 
 	// docs/four-tanks-plan.md: each tank's look moved to vehicles.json
 	if (gp.has("tank_layers"))
