@@ -1,7 +1,7 @@
 # Heavy minigunner: engine plan (stage 1)
 
-Date: 2026-12-13. Branch: `Additional_Animations`. Status: **plan**, decisions
-D1-D8 all A (user, 2026-12-13). Follows docs/heavy-gunner-character-analysis.md (stage 1: the
+Date: 2026-12-13. Branch: `Additional_Animations`. Status: **COMPLETE** (stages 1-6, game-verified,
+2026-12-13; size 1.3), decisions D1-D8 all A (user, 2026-12-13). Follows docs/heavy-gunner-character-analysis.md (stage 1: the
 engine skeleton) now that the art exists (tools/blender/heavy_gunner_*.py,
 packed files in `E:\ToBeMerged\Anims\HEAVY_GUNNER\game\x1_3 .. x2`).
 
@@ -236,6 +236,8 @@ cursor**, the fastest way for every test:
    - unit test: its BODYEXPLODING surface and corpse.
 6. **Docs and the size choice**: the plan's status; the user picks the size
    in the game.
+   DONE (2026-12-13): the user keeps **1.3** (`x1_3`, game.json's default,
+   bullets at 165). The other sizes stay in the game data for later tests.
 
 ## 4. Decisions
 
