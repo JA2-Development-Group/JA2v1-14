@@ -7,6 +7,7 @@
 #include "Animation_Data.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
+#include "LOS.h"
 #include "Logger.h"
 #include "Message.h"
 #include "Overhead.h"
@@ -107,6 +108,39 @@ void VehiclePointPlace(VehiclePoint const& pt, UINT8 const hires_direction, doub
 	// one metre up is 24.5 pixels at one tile a metre (the render camera's
 	// 60 degrees: 40 / sqrt 2 x sin 60)
 	height = INT16(std::lround(pt.up * units_per_metre / 10 * 24.4949));
+}
+
+
+bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid || v.ubVehicleType == HELICOPTER) return false;
+	VehicleEffects const& fx = GCM->getVehicle(v.ubVehicleType)->effects;
+	if (!fx.has_sight_point) return false;
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	if (vs.sGridNo == NOWHERE || vs.bLevel != 0) return false;
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(fx.sight_point, VehicleHullDirection(vs), fx.units_per_metre, dx, dy, height);
+	INT32 const x = INT32(std::lround(vs.dXPos + dx + fx.shift_x));
+	INT32 const y = INT32(std::lround(vs.dYPos + dy + fx.shift_y));
+	if (x < 0 || y < 0) return false;
+	UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+	if (grid == 0xffff) return false;
+	grid_no = GridNo(grid);
+	// one metre = 100 height units (a standing man's eyes: 175)
+	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight);
+	return true;
+}
+
+
+GridNo SightGridNo(SOLDIERTYPE const& s)
+{
+	GridNo grid_no;
+	FLOAT  z;
+	return CrewSightPoint(s, grid_no, z) ? grid_no : s.sGridNo;
 }
 
 
@@ -696,5 +730,13 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(d.shift_y, 5);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [1]})").toObject()));
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [0, 200]})").toObject()));
+	// where the crew looks from (docs/tank-sight-plan.md, S4)
+	EXPECT_FALSE(e.has_sight_point);
+	VehicleEffects const s = ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0, 2.2]})").toObject());
+	EXPECT_TRUE(s.has_sight_point);
+	EXPECT_DOUBLE_EQ(s.sight_point.forward, 0.9);
+	EXPECT_DOUBLE_EQ(s.sight_point.up, 2.2);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0]})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0, 3]})").toObject()));
 }
 #endif

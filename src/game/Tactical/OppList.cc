@@ -55,6 +55,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "policy/GamePolicy.h"
+#include "Vehicle_Particles.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1475,7 +1476,8 @@ static INT16 ManLooksForMan(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, UINT8
 	}
 
 	// calculate how many spaces away soldier is (using Pythagoras' theorem)
-	sDistAway = PythSpacesAway(pSoldier->sGridNo,pOpponent->sGridNo);
+	// a crew member: from his vehicle's sight point (docs/tank-sight-plan.md, S4)
+	sDistAway = PythSpacesAway(SightGridNo(*pSoldier), pOpponent->sGridNo);
 	SLOGD("MANLOOKSFORMAN: ID {}({}) to ID {}: sDistAway {} sDistVisible {}",
 		pSoldier->ubID, pSoldier->name, pOpponent->ubID, sDistAway, sDistVisible);
 
@@ -4006,7 +4008,7 @@ static void HearNoise(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const noise_make
 		noise_maker->fMuzzleFlash = TRUE;
 	}
 
-	if (PythSpacesAway(pSoldier->sGridNo,sGridNo) <= sDistVisible )
+	if (PythSpacesAway(SightGridNo(*pSoldier), sGridNo) <= sDistVisible )
 	{
 		// just use the XXadjustedXX center of the gridno
 		sNoiseX = CenterX(sGridNo);

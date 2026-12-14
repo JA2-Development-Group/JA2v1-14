@@ -50,6 +50,11 @@ struct VehicleEffects
 	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
 	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
 	std::vector<VehiclePoint> lamp_points;        // the headlights (their middle: the light's origin)
+	// where the crew looks from (docs/tank-sight-plan.md, S4): the tile under
+	// the point and the eyes "up" metres above the ground; none: the vehicle's
+	// middle tile, crouched
+	bool                      has_sight_point = false;
+	VehiclePoint              sight_point{ 0, 0, 0 };
 	// the picture's ground middle off the vehicle's place, in world units (from
 	// "pictureShift" in screen pixels; the classic Hummer's art, docs/m1025-separate-vehicle-plan.md):
 	// added to every point, whatever the direction

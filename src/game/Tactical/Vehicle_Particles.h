@@ -3,6 +3,7 @@
 // colour animations in the world, shaded by the ground's light, purely visual
 // and not saved (docs/vehicle-particles-plan.md).
 
+#include "JA2Types.h"
 #include "Types.h"
 
 struct SOLDIERTYPE;
@@ -33,6 +34,13 @@ UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16
 // offset from the vehicle's middle in world units and its height in pixels.
 void VehiclePointPlace(VehiclePoint const&, UINT8 hires_direction, double units_per_metre,
 	double& dx, double& dy, INT16& height);
+
+// Where a crew member of a ground vehicle with a vehicles.json "sightPoint"
+// looks from (docs/tank-sight-plan.md, S4): the tile and the eyes' height
+// (height units, with the ground's); false for everybody else
+bool CrewSightPoint(SOLDIERTYPE const&, GridNo& grid_no, FLOAT& z);
+// The tile one's sight starts from: the sight point's, or his own
+GridNo SightGridNo(SOLDIERTYPE const&);
 
 // game.json vehicle_particles "dust": the chance (0-100) of dust on a terrain
 UINT8 VehicleDustPercent(UINT8 terrain);

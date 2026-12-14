@@ -134,6 +134,15 @@ items:
               maximum: 20
             minItems: 3
             maxItems: 3
+        sightPoint:
+          description: Where the crew looks from, [forward, right, up] metres as the other points (docs/tank-sight-plan.md, S4); the line of sight and the distances start at the tile under it, the eyes up metres above the ground (0.3-2.4, one metre = 100 height units, a standing man's eyes 1.75). None - the middle tile, crouched.
+          type: array
+          items:
+            type: number
+            minimum: -20
+            maximum: 20
+          minItems: 3
+          maxItems: 3
         pictureShift:
           description: Screen pixels [x, y] the picture's ground middle lies off the vehicle's place, added to every point (docs/m1025-separate-vehicle-plan.md).
           type: array

@@ -77,6 +77,23 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	e.track_points       = ParseVehiclePoints(o, "trackPoints");
 	e.track_front_points = ParseVehiclePoints(o, "trackFrontPoints");
 	e.lamp_points        = ParseVehiclePoints(o, "lampPoints");
+	if (o.has("sightPoint"))
+	{
+		std::vector<JsonValue> const v = o["sightPoint"].toVec();
+		if (v.size() != 3) throw DataError("sightPoint is [forward, right, up]");
+		e.sight_point = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(e.sight_point.forward >= -20 && e.sight_point.forward <= 20 &&
+			e.sight_point.right >= -20 && e.sight_point.right <= 20))
+		{
+			throw DataError("sightPoint: forward and right must be -20 to 20 metres");
+		}
+		// below a wall's height: the eyes stay on the ground floor
+		if (!(e.sight_point.up >= 0.3 && e.sight_point.up <= 2.4))
+		{
+			throw DataError(ST::format("sightPoint: up must be 0.3-2.4 metres, not {}", e.sight_point.up));
+		}
+		e.has_sight_point = true;
+	}
 	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
 	e.track_link = o.getOptionalDouble("trackLink", 0.15);
 	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));
