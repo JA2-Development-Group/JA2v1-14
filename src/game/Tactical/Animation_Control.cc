@@ -2534,13 +2534,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT]       = HG_FIRE; // stage 2
 	gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT] = HG_FIRE;
 
-	// M1025 (docs/m1025-separate-vehicle-plan.md, M-1): the Hummer's surfaces
-	// and wreck until it gets its own files (M-2)
-	for (UINT16 state = 0; state < NUMANIMATIONSTATES; ++state)
-	{
-		gubAnimSurfaceIndex[M1025][state]    = gubAnimSurfaceIndex[HUMVEE][state];
-		gubAnimSurfaceCorpseID[M1025][state] = gubAnimSurfaceCorpseID[HUMVEE][state];
-	}
+	// M1025 (docs/m1025-separate-vehicle-plan.md, M-2): as the Hummer, its own
+	// files; it dies as its burnt wreck (docs/hummer-wreck-plan.md)
+	gubAnimSurfaceIndex[M1025][STANDING]    = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][WALKING]     = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][VEHICLE_DIE] = M1025_DIE;
+	gubAnimSurfaceIndex[M1025][TANK_SHOOT]  = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][TANK_BURST]  = M1025_BASIC;
+	gubAnimSurfaceCorpseID[M1025][STANDING] = M1025_DEAD;
 }
 
 
@@ -2916,8 +2917,6 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	// (the classic tank's east-west hull: TANK_NW's files,
 	// docs/tank-two-axis-driving-plan.md)
 	usAnimSurface = TankHullAxisSurface(*pSoldier, gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState]);
-	// (the 3D Hummer dies as its burnt wreck, docs/hummer-wreck-plan.md)
-	usAnimSurface = VehicleDieSurface(*pSoldier, usAnimSurface);
 
 	// CHECK IF WE CAN DO THIS ANIMATION, IE WE HAVE IT AVAILIBLE
 	if ( usAnimSurface == INVALID_ANIMATION	)
@@ -3484,6 +3483,20 @@ TEST_F(AnimationScripts, heavyGunnerScripts)
 	// stage 5: its death, the body bursting
 	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][BODYEXPLODING], BODYEXPLODE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[HEAVYGUNNER][BODYEXPLODING], EXPLODE_DEAD);
+}
+
+// docs/m1025-separate-vehicle-plan.md M-2: the classic Hummer's pictures and
+// wreck, the M1025's own (docs/hummer-wreck-plan.md)
+TEST_F(AnimationScripts, hummerSurfaces)
+{
+	EXPECT_EQ(gubAnimSurfaceIndex[HUMVEE][STANDING], HUMVEE_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[HUMVEE][VEHICLE_DIE], HUMVEE_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[HUMVEE][STANDING], HUMMER_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][STANDING], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][WALKING], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][TANK_BURST], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][VEHICLE_DIE], M1025_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[M1025][STANDING], M1025_DEAD);
 }
 
 #endif

@@ -221,6 +221,29 @@ The surfaces and footprint of 3.2, the turret layer row, the corpse
 new names, the 3D `hummer2*` files moved to a backup (check with cmp); unit
 tests; build and tests.
 
+**Done 2026-12-14** (not checked in the game): surfaces `M1025_BASIC`
+(`anims/vehicles/m1025.sti`, a PNG), `M1025_TURRET` (`m1025_tur.sti`) and
+`M1025_DIE` (`anims/corpses/m1025_wreck.sti`; was HUMVEE3D_DIE), all full
+colour; the turret layer row `{ M1025_BASIC, M1025_TURRET, M1025 }` (always on;
+game.json hummer_turret switches only the classic Hummer's); the M1025's
+own surface rows (stand, walk, shots, VEHICLE_DIE -> M1025_DIE) and corpse
+`M1025_DEAD` (was HUMMER3D_DEAD) in the tables, so VehicleWreckType() and
+VehicleDieSurface() are gone; footprints: HUMVEE back to `HMMV.JSD`, M1025
+`M1025.JSD` (HMMV without the file); `IsModelHummer()` is now "body M1025"
+(the day/night brightness, the map light rule, the wreck's brightness);
+the hull layers `_trk`, `_lgt`, `_shd` follow the file name by themselves.
+Unit tests `AnimationData.HummerStructure`, `AnimationData.M1025Files`,
+`AnimationScripts.hummerSurfaces`.
+Game data (`E:/JA2_Release1/Data`): every 3D `hummer2*` file copied under
+the `m1025` name (`Anims/VEHICLES/m1025*.png/.json/.sti`, `m1025_tur.*`,
+`Anims/STRUCTDATA/M1025.JSD`, `tilecache/M1025_WRECK.jsd`,
+`Anims/corpses/m1025_wreck.png`), the old names moved to
+`E:/JA2_Release1/backup_hummer2_3d_before_m1025_2026-12-14` (all cmp ok),
+the classic turret `hummer2_tur.*` (png, sti, offsets, muzzle, `_mgf.sti`)
+back from `backup_hummer_before_3d_2026-12-14`. The classic Hummer now
+shows `hummer2.sti` from the game's archive with its 2D turret.
+Until M-3 the M1025 has no turret (the rules still ask for profile 160).
+
 ### M-3: rules (half a day)
 The places of section 2 by body (3.3), both Hummers' turrets (D1 B), the
 quests (D4, D5), the panels' names; the classic Hummer's effect points

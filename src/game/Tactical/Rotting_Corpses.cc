@@ -124,7 +124,7 @@ static const char* const zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/s_expld.sti",
 
 	ANIMSDIR "/vehicles/heli_wreck.sti", // (its structure: tilecache/heli_wreck.jsd)
-	ANIMSDIR "/corpses/hummer2_wreck.sti", // a PNG (its structure: tilecache/hummer2_wreck.jsd)
+	ANIMSDIR "/corpses/m1025_wreck.sti", // a PNG (its structure: tilecache/m1025_wreck.jsd)
 };
 
 
@@ -194,7 +194,7 @@ static const char* const zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/s_expld.sti",
 
 	ANIMSDIR "/vehicles/heli_wreck.sti",
-	ANIMSDIR "/corpses/hummer2_wreck.sti",
+	ANIMSDIR "/corpses/m1025_wreck.sti",
 };
 
 UINT8 const gb4DirectionsFrom8[8]
@@ -719,8 +719,6 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	// the classic tank's east-west hull leaves TANK_NW's wreck
 	// (docs/tank-two-axis-driving-plan.md)
 	if (ubType == TANK2_DEAD && IsTwoAxisTank(s) && s.ubHullAxis == TANK_HULL_EW) ubType = TANK1_DEAD;
-	// the 3D Hummer leaves its own burnt wreck (docs/hummer-wreck-plan.md)
-	ubType = VehicleWreckType(s, ubType);
 
 	Corpse.bDirection	= s.bDirection;
 
@@ -729,9 +727,9 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	{
 		Corpse.usFlags |= ROTTING_CORPSE_VEHICLE;
 
-		if (s.ubBodyType == HELICOPTERBODY || ubType == HUMMER3D_DEAD)
+		if (s.ubBodyType == HELICOPTERBODY || ubType == M1025_DEAD)
 		{
-			// the helicopter's and the 3D Hummer's wrecks have their 8 directions
+			// the helicopter's and the M1025's wrecks have their 8 directions
 		}
 		else if (s.ubBodyType != ICECREAMTRUCK && !IsHummerBody(s.ubBodyType))
 		{

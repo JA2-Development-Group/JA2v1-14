@@ -547,7 +547,9 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(HG_IDLE,              ANIMSDIR "/heavy_gunner/x1_3/hg_idle.sti", S_STRUCT, 0,                     8, -1),
 	M(HG_WALK,              ANIMSDIR "/heavy_gunner/x1_3/hg_walk.sti", S_STRUCT, 0,                     8, -1),
 	M(HG_FIRE,              ANIMSDIR "/heavy_gunner/x1_3/hg_fire.sti", S_STRUCT, 0,                     8, -1),
-	M(HUMVEE3D_DIE,         ANIMSDIR "/corpses/hummer2_wreck.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(M1025_BASIC,          ANIMSDIR "/vehicles/m1025.sti",     S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M1025_TURRET,         ANIMSDIR "/vehicles/m1025_tur.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M1025_DIE,            ANIMSDIR "/corpses/m1025_wreck.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -629,7 +631,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	ABCCCD("CR_STAND",  "CR_CROUCH", "CR_PRONE", "M_CROUCH"),                       // crow
 	AAAAAB("CT_BREATH", "M_CROUCH"),                                                // CAT
 	AAAAAA("J_R_BRET"),                                                             // ROBOT1
-	AAAAAB("HUMMER2",   "M_CROUCH"),                                                // vech 1 (HUMVEE: the 3D Hummer's 7 x 3, docs/hummer-3d-pipeline-plan.md H-B2)
+	AAAAAB("HMMV",      "M_CROUCH"),                                                // vech 1 (HUMVEE: the classic Hummer, docs/m1025-separate-vehicle-plan.md)
 	AAAAAB("TNK_SHT",   "M_CROUCH"),                                                // tank 1
 	AAAAAB("TNK2_ROT",  "M_CROUCH"),                                                // tank 2
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ELDORADO
@@ -642,7 +644,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
 	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
-	AAAAAB("HUMMER2",   "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
+	AAAAAB("M1025",     "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
 };
 
 #undef ABCCCD
@@ -725,9 +727,9 @@ void InitAnimationSystem()
 			{
 				Filename = TANK_CLASSIC_NS_STRUCTURE;
 			}
-			// the Hummer's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
-			// without the file the classic HMMV.JSD
-			if (IsHummerBody(cnt1) && !GCM->doesGameResExists(Filename))
+			// the M1025's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
+			// without the file the classic Hummer's HMMV.JSD
+			if (cnt1 == M1025 && !GCM->doesGameResExists(Filename))
 			{
 				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
 			}
@@ -892,6 +894,7 @@ static TurretLayer const gTurretLayers[] =
 	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
 	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
+	{ M1025_BASIC,   M1025_TURRET,   M1025        },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -1626,18 +1629,11 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 }
 
 
-// docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model
-// (hummer2.png in place of the classic hummer2.sti) with its turret layer
+// docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model,
+// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body
 bool IsModelHummer(SOLDIERTYPE const& s)
 {
-	if (s.ubBodyType != HUMVEE || s.ubProfile != PROF_HUMMER || !HasVehicleTurret(s)) return false;
-	static int has_png = -1; // the file is looked up once
-	if (has_png < 0)
-	{
-		ST::string const sti = gAnimSurfaceDatabase[HUMVEE_BASIC].Filename;
-		has_png = sti.size() > 4 && GCM->doesGameResExists(sti.substr(0, sti.size() - 4) + ".png") ? 1 : 0;
-	}
-	return has_png == 1;
+	return s.ubBodyType == M1025;
 }
 
 
@@ -1678,34 +1674,9 @@ double VehicleBrightnessAt(UINT32 const hour, double const day, double const nig
 }
 
 
-// the 3D Hummer's wreck picture (a PNG), looked up once
-static bool HasHummerWreck()
-{
-	static int has_png = -1;
-	if (has_png < 0)
-	{
-		ST::string const sti = gAnimSurfaceDatabase[HUMVEE3D_DIE].Filename;
-		has_png = GCM->doesGameResExists(sti.substr(0, sti.size() - 4) + ".png") ? 1 : 0;
-	}
-	return has_png == 1;
-}
-
-
-UINT8 VehicleWreckType(SOLDIERTYPE const& s, UINT8 const type)
-{
-	return type == HUMMER_DEAD && IsModelHummer(s) && HasHummerWreck() ? UINT8(HUMMER3D_DEAD) : type;
-}
-
-
-UINT16 VehicleDieSurface(SOLDIERTYPE const& s, UINT16 const surface)
-{
-	return surface == HUMVEE_DIE && IsModelHummer(s) && HasHummerWreck() ? UINT16(HUMVEE3D_DIE) : surface;
-}
-
-
 double CorpseBrightness(UINT8 const corpse_type)
 {
-	if (corpse_type != HUMMER3D_DEAD) return 1;
+	if (corpse_type != M1025_DEAD) return 1;
 	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
@@ -2114,7 +2085,9 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case ICECREAMTRUCK_DIE:
 		case JEEP_BASIC:
 		case JEEP_DIE:
-		case HUMVEE3D_DIE:
+		case M1025_BASIC:
+		case M1025_TURRET:
+		case M1025_DIE:
 		case HELICOPTER_BASIC:
 		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
@@ -2756,29 +2729,39 @@ TEST(AnimationData, VehicleSurfaceDirections)
 	EXPECT_EQ(VehicleSurfaceDirections(1, 8), 8u);
 }
 
-// docs/hummer-3d-pipeline-plan.md, H-B2: the Hummer's own footprint, the other cars keep HMMV
+// docs/m1025-separate-vehicle-plan.md M-2: the classic Hummer's footprint HMMV,
+// the M1025's own 7 x 3 (docs/hummer-3d-pipeline-plan.md H-B2)
 TEST(AnimationData, HummerStructure)
 {
-	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
+	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
 	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
-	// docs/m1025-separate-vehicle-plan.md M-1: the M1025 its own body, a Hummer body
-	EXPECT_STREQ(gAnimStructureDatabase[M1025][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
+	EXPECT_STREQ(gAnimStructureDatabase[M1025][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/M1025.JSD");
 	EXPECT_TRUE(IsHummerBody(HUMVEE));
 	EXPECT_TRUE(IsHummerBody(M1025));
 	EXPECT_FALSE(IsHummerBody(ELDORADO));
 }
 
-// docs/hummer-wreck-plan.md, W-G1: the wreck's 8 direction picture; only the
-// 3D Hummer leaves it (any other vehicle or corpse keeps its own)
-TEST(AnimationData, HummerWreck)
+// docs/m1025-separate-vehicle-plan.md M-2: the M1025's own files, its turret
+// layer; its wreck's 8 direction picture (docs/hummer-wreck-plan.md)
+TEST(AnimationData, M1025Files)
 {
-	EXPECT_STREQ(gAnimSurfaceDatabase[HUMVEE3D_DIE].Filename, ANIMSDIR "/corpses/hummer2_wreck.sti");
-	EXPECT_EQ(gAnimSurfaceDatabase[HUMVEE3D_DIE].uiNumDirections, 8u);
-	EXPECT_EQ(GetAnimationSurfaceColours(HUMVEE3D_DIE), AnimationColours::FullColour);
+	EXPECT_STREQ(gAnimSurfaceDatabase[HUMVEE_BASIC].Filename, ANIMSDIR "/vehicles/hummer2.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_BASIC].Filename, ANIMSDIR "/vehicles/m1025.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_TURRET].Filename, ANIMSDIR "/vehicles/m1025_tur.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_DIE].Filename, ANIMSDIR "/corpses/m1025_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M1025_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(gAnimSurfaceDatabase[M1025_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(TankTurretSurface(M1025_BASIC), M1025_TURRET);
+	EXPECT_EQ(TankTurretSurface(HUMVEE_BASIC), HUMVEE_TURRET);
+	for (UINT16 const surface : { M1025_BASIC, M1025_TURRET, M1025_DIE })
+	{
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
 	SOLDIERTYPE s{};
-	s.ubBodyType = ELDORADO;
-	EXPECT_EQ(VehicleWreckType(s, HUMMER_DEAD), HUMMER_DEAD);
-	EXPECT_EQ(VehicleDieSurface(s, HUMVEE_DIE), HUMVEE_DIE);
+	s.ubBodyType = HUMVEE;
+	EXPECT_FALSE(IsModelHummer(s));
+	s.ubBodyType = M1025;
+	EXPECT_TRUE(IsModelHummer(s));
 	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
 	EXPECT_EQ(CorpseBrightness(TANK2_DEAD), 1.0);
 }

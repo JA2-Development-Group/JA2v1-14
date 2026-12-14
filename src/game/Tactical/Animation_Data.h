@@ -595,9 +595,13 @@ enum AnimationSurfaceTypes
 	HG_IDLE,
 	HG_WALK,
 	HG_FIRE,
-	// the 3D Hummer's burnt wreck while it dies, 8 directions: the corpse
-	// HUMMER3D_DEAD's picture (docs/hummer-wreck-plan.md)
-	HUMVEE3D_DIE,
+	// the M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md): its hull
+	// and roof turret (32 directions, layers as the tanks'), its burnt wreck while
+	// it dies (8 directions, the corpse M1025_DEAD's picture,
+	// docs/hummer-wreck-plan.md)
+	M1025_BASIC,
+	M1025_TURRET,
+	M1025_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -741,15 +745,11 @@ double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // night value, 0 for game.json tank_brightness's
 double VehicleBrightnessAt(UINT32 hour, double day, double night);
 
-// The 3D Hummer (hummer2.png with its turret) and its wreck
-// (docs/hummer-3d-pipeline-plan.md, docs/hummer-wreck-plan.md): the corpse
-// type the vehicle leaves (HUMMER_DEAD -> HUMMER3D_DEAD when the wreck's
-// picture exists, else type), its dying picture (HUMVEE_DIE -> HUMVEE3D_DIE,
-// else surface) and the wreck's brightness by the hour, as the live one's
-// (1 for any other corpse).
+// The M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md,
+// docs/hummer-3d-pipeline-plan.md), drawn as the layered tanks by day and
+// night; its wreck's brightness by the hour as the live one's (1 for any
+// other corpse, docs/hummer-wreck-plan.md).
 bool IsModelHummer(SOLDIERTYPE const&);
-UINT8 VehicleWreckType(SOLDIERTYPE const&, UINT8 type);
-UINT16 VehicleDieSurface(SOLDIERTYPE const&, UINT16 surface);
 double CorpseBrightness(UINT8 corpse_type);
 // Whether the player's layered tank takes its tile's light as the ground does
 // (game.json tank_night_darkening mode "light"), not the characters' rule
