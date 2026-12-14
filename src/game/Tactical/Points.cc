@@ -453,9 +453,31 @@ INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, 
 }
 
 
+static INT32 g_vehicle_attack_scope = 0;
+VehicleAttackAPScope::VehicleAttackAPScope()  { ++g_vehicle_attack_scope; }
+VehicleAttackAPScope::~VehicleAttackAPScope() { --g_vehicle_attack_scope; }
+
+
+SOLDIERTYPE* VehicleAttackAPOwner(SOLDIERTYPE const& s)
+{
+	if (!VehicleAPFromDriver(s)) return NULL;
+	SOLDIERTYPE* const g = GetVehicleGunner(s);
+	return g && g->bLife >= OKLIFE ? g : NULL;
+}
+
+
 BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, BOOLEAN fDisplayMsg)
 {
 	INT16 sNewAP = 0;
+
+	// a vehicle's attack: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	if (g_vehicle_attack_scope > 0 || (gCurrentUIMode == ACTION_MODE && pSoldier == GetSelectedMan()))
+	{
+		if (SOLDIERTYPE const* const g = VehicleAttackAPOwner(*pSoldier))
+		{
+			return EnoughPoints(g, sAPCost, sBPCost, fDisplayMsg);
+		}
+	}
 
 	// If this guy is on a special move... don't care about APS, OR BPSs!
 	if ( pSoldier->ubWaitActionToDo  )
@@ -507,6 +529,17 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 	INT16 sNewAP = 0;
 	INT8  bNewBreath;
 
+
+	// a vehicle's attack: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	if (g_vehicle_attack_scope > 0)
+	{
+		if (SOLDIERTYPE* const g = VehicleAttackAPOwner(*pSoldier))
+		{
+			DeductPoints(g, sAPCost, 0);
+			fInterfacePanelDirty = DIRTYLEVEL2;
+			return;
+		}
+	}
 
 	// in real time, there IS no AP cost, (only breath cost)
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))

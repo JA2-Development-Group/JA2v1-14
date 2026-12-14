@@ -10,7 +10,9 @@ the chopper, the classic Hummer without its turret).
 Progress: stage 1 (game.json vehicle_ap_from_driver true; VehicleDriver, SyncVehicleAPFromDriver at
 the turn start, on seat changes and getting out, DeductPoints mirrors the vehicle's AP to the
 driver; the Driver role name on every other vehicle's first seat) checked in the game by
-the user 2026-12-14. Until stage 2 the vehicle's shots come from the shared pool too.
+the user 2026-12-14. Stage 2 (VehicleAttackAPScope: UseGun, the gun branch of HandleItem and the turret turn
+(L key) check and take the Gunner's AP; in the target mode the checks of the selected vehicle
+are the Gunner's) checked in the game by the user 2026-12-15.
 
 ## 1. The request
 

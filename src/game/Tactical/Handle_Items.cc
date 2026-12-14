@@ -409,8 +409,12 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		// Turning and raising the weapon are both paid, in every stance
 		const INT16 sAPCost = CalcTotalAPsToAttack(s, sTargetGridNo, TRUE, s->bAimTime);
 
-		// If this is a player guy, show message about no APS
-		if (!EnoughPoints(s, sAPCost, 0, fFromUI)) return ITEM_HANDLE_NOAPS;
+		// If this is a player guy, show message about no APS (a vehicle: its
+		// Gunner's, docs/vehicle-driver-ap-plan.md, D1)
+		{
+			VehicleAttackAPScope const attack_ap;
+			if (!EnoughPoints(s, sAPCost, 0, fFromUI)) return ITEM_HANDLE_NOAPS;
+		}
 
 		s->fRaisingWeaponForAttack = IsWeaponLoweredForAttack(*s);
 

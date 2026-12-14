@@ -979,6 +979,8 @@ static ST::string GetBurstSoundName(SOLDIERTYPE const& soldier)
 
 static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 {
+	// a vehicle's shot: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	VehicleAttackAPScope const attack_ap;
 	UINT32  uiHitChance, uiDiceRoll;
 	INT16   sAPCost;
 	FLOAT   dTargetX;
