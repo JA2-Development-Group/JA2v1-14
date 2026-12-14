@@ -168,6 +168,27 @@ MODELS = {
         # (stage B1: the T-55's 4.00 x the real hull ratio): 1.394 x 4.06
         'muzzle_reach': 5.66,
     },
+    'hummer': {
+        # the Hummer (docs/hummer-3d-pipeline-plan.md, stage H-B2, 2026-12-14):
+        # hummer_hull.blend (Hull + lamp lenses + empties) and hummer_turret.blend
+        # (Turret: the ring, the shields raised by D3, the M2), cut by
+        # E:/ToBeMerged/Anims/VEHICLES/hummer/b2_split.py from the 600 k model
+        'hull_front_deg': 90,
+        'hull_middle': (-0.006, 0.0),  # the bounding box: x -0.952..0.940
+        'hull_ring': (0.01, 0.0),      # the ring x -0.183..0.209
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.01, 0.0),
+        'turret_barrel_tip_x': -0.531, # the M2's muzzle
+        # the round head lamps in the grille (X, |Y|, Z; --lights)
+        'lamp_place': (-0.875, 0.18, -0.089),
+        'turret_to_hull': 1.0,
+        'mg_tip': (-0.531, 0.0, 0.409),
+        # metres from the middle to the M2's muzzle at the tanks' game scale:
+        # 2.57 real metres a unit x 0.9025 (the T-90's 4.06 / 4.50) = 2.319 m a
+        # unit, x 0.525 units
+        'muzzle_reach': 1.2175,
+    },
     'realistic': {
         # tank_realistic.blend (2026-12-11) cut the same way
         # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
@@ -195,7 +216,8 @@ def args():
     p.add_argument('--model', choices=sorted(MODELS), default='parts',
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
                         'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
-                        'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend')
+                        'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
+                        'hummer = hummer_hull.blend / hummer_turret.blend')
     p.add_argument('--muzzle-reach', type=float,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")
