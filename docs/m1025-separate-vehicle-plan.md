@@ -1,6 +1,6 @@
 # The M1025: the 3D Hummer as a vehicle of its own, beside the classic Hummer
 
-Status: PLAN, written 2026-12-14 (Remote Control mode); **decided by the user
+Status: COMPLETE (M-1 to M-5 done, game-verified 2026-12-14); PLAN written 2026-12-14 (Remote Control mode); **decided by the user
 2026-12-14: D1 B (as specified below), D2-D8 A**.
 After docs/hummer-3d-pipeline-plan.md and docs/hummer-wreck-plan.md (all
 their stages coded, not checked in the game yet).
@@ -273,7 +273,19 @@ Done (2026-12-14, not checked in the game yet):
 ### M-4: tools and docs (an hour)
 D7; this plan's "done" notes.
 
+Done (2026-12-14): `pack_wreck.py` usage and help name `m1025_wreck`;
+`render_tank_32.py` model `hummer` stays, its comment says to pack as
+`m1025*`; notes at the top of docs/hummer-3d-pipeline-plan.md and
+docs/hummer-wreck-plan.md list where the files went (their text keeps the
+history); docs/vehicles-current-implementation.md section 15 describes both
+Hummers. The classic turret's docs (docs/hummer-turret-plan.md,
+docs/blender-render-settings.md section 9) keep `hummer2_tur`: it is the
+classic Hummer's turret.
+
 ### M-5: check in the game (the user)
+Done: game-verified by the user 2026-12-14 (both Hummers, the M1025's
+turret and effects, its wreck).
+
 A new game, both Hummers in A9: the classic one with its old pictures, the
 M1025 with the 3D ones; drive both, the M1025's turret, lamps (SHIFT+H),
 dust and exhaust, the wrecks of both; the classic Hummer's quest in L10 if

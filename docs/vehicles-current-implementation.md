@@ -405,3 +405,27 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
   `gPlayerTankSurfaces` and `gTurretLayers` row, a vehicle type appended
   with its vehicles.json entry. A new game is needed (no save
   compatibility).
+
+## 15. Later changes: the M1025 beside the classic Hummer
+
+Since 2026-12-14 the Hummer from the 3D model is a vehicle of its own,
+the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
+
+- **Two Hummers:** the classic one (profile 160 `PROF_HUMMER`, body
+  `HUMVEE`, type `HUMMER`, `hummer2.sti` with its 2D roof turret
+  `hummer2_tur.*`, footprint `HMMV.JSD`, wreck `hm_wrek`) and the M1025
+  (profile 237 `PROF_M1025`, body `M1025`, type `M1025_CAR`, surfaces
+  `M1025_BASIC` / `M1025_TURRET` / `M1025_DIE` from `m1025*` pictures,
+  footprint `M1025.JSD`, wreck corpse `M1025_DEAD` in 8 directions).
+- **Common rules:** `IsHummerBody` (`HUMVEE` or `M1025`) and
+  `IsHummerVehicleType` (`HUMMER` or `M1025_CAR`) give both the turret,
+  the Driver/Gunner roles, tactical driving and the Hummer panels. The
+  classic turret still follows game.json `hummer_turret`; the M1025's is
+  there whenever its turret pictures load.
+- **Look:** brightness, the map-light rule and the wreck's shade by
+  `IsModelHummer` (body `M1025`), as the 3D tanks'.
+- **Effects:** both by vehicles.json "effects"; the classic Hummer's
+  points sit on its 2D pictures through `pictureShift` (screen pixels the
+  picture's ground middle lies off the vehicle's place).
+- **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
+  M1025 too.

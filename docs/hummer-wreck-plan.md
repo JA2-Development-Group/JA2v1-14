@@ -6,6 +6,13 @@ in the game yet** (W-G2). Written 2026-12-14 in Remote Control mode,
 after docs/hummer-3d-pipeline-plan.md (all its stages done, not checked in the
 game yet).
 
+**Game-verified 2026-12-14. Since then the wreck is the M1025's**
+(docs/m1025-separate-vehicle-plan.md): `HUMMER3D_DEAD` -> `M1025_DEAD`,
+`HUMVEE3D_DIE` -> `M1025_DIE`, `hummer2_wreck` -> `m1025_wreck`,
+`HUMMER2_WRECK.jsd` -> `M1025_WRECK.jsd`; `VehicleWreckType` and
+`VehicleDieSurface` are gone (the body's own rows choose). The text below
+keeps the old names.
+
 ## 1. Today
 
 When the player's Hummer is destroyed:

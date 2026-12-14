@@ -3,7 +3,7 @@
 shadow pass --only hull --shadow) at the 8 frames 0,4,...,28, into the game's
 corpse picture (docs/hummer-wreck-plan.md, stage W-B2).
 
-Usage: pack_wreck.py RENDER_DIR OUT_DIR --name hummer2_wreck --scale 13/10
+Usage: pack_wreck.py RENDER_DIR OUT_DIR --name m1025_wreck --scale 13/10
                      [--match-colours PICTURE --frames-from LIVE_RENDER_DIR
                       [--saturation 1.0] | --grade ja2] [--preview PNG]
 
@@ -59,7 +59,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('render_dir')
     p.add_argument('out_dir')
-    p.add_argument('--name', required=True, help='the corpse picture, e.g. hummer2_wreck')
+    p.add_argument('--name', required=True, help='the corpse picture, e.g. m1025_wreck (the M1025, docs/m1025-separate-vehicle-plan.md)')
     p.add_argument('--scale', default='1')
     p.add_argument('--match-colours', metavar='PICTURE')
     p.add_argument('--frames-from', metavar='LIVE_RENDER_DIR', help="with --match-colours: the live vehicle's render")

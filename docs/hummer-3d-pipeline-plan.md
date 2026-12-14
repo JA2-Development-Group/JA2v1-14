@@ -7,6 +7,16 @@ Status: PLAN, D1-D9 decided. Written 2026-12-14 in Remote Control mode.
 width kept; the model's own colours; turning wheels; antennas removed; the
 tanks' brightness rule; a new footprint about 7 x 3.
 
+**Since 2026-12-14 this 3D Hummer is the M1025**, a vehicle of its own
+(profile 237, body `M1025`) beside the classic Hummer, which shows its 2D
+`hummer2.sti` again (docs/m1025-separate-vehicle-plan.md). The text below
+keeps the old names; the files are now: `hummer2.png` -> `m1025.png`,
+`hummer2_trk` / `_lgt` / `_shd` -> `m1025_trk` / `_lgt` / `_shd`,
+`hummer2_tur.*` (png, offsets, muzzle, `_mgf`, `_shd`) -> `m1025_tur.*`,
+`HUMMER2.JSD` -> `M1025.JSD`; vehicles.json's effects, brightness and
+`trackLink` moved to the M1025 entry. Pack new renders with these names
+(`render_tank_32.py --model hummer` stays).
+
 The user's model: `E:/ToBeMerged/Anims/VEHICLES/hummer/hummer.blend` (a
 realistic HMMWV with a roof gunner turret and an M2 machine gun). The goal:
 give the player's Hummer every effect the M1A2 and the T-90 got

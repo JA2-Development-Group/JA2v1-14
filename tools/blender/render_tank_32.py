@@ -169,7 +169,8 @@ MODELS = {
         'muzzle_reach': 5.66,
     },
     'hummer': {
-        # the Hummer (docs/hummer-3d-pipeline-plan.md, stage H-B2, 2026-12-14):
+        # the Hummer (docs/hummer-3d-pipeline-plan.md, stage H-B2, 2026-12-14), in the game
+        # the M1025: pack its pictures as m1025* (docs/m1025-separate-vehicle-plan.md):
         # hummer_hull.blend (Hull + lamp lenses + empties) and hummer_turret.blend
         # (Turret: the ring, the shields raised by D3, the M2), cut by
         # E:/ToBeMerged/Anims/VEHICLES/hummer/b2_split.py from the 600 k model
