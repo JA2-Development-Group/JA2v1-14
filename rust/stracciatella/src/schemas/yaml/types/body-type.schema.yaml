@@ -36,3 +36,4 @@ enum:
     - TANK_PLAYER3
     - TANK_PLAYER4
     - HEAVYGUNNER
+    - M1025

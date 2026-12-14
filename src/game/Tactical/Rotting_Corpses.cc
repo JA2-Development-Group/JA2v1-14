@@ -733,7 +733,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 		{
 			// the helicopter's and the 3D Hummer's wrecks have their 8 directions
 		}
-		else if (s.ubBodyType != ICECREAMTRUCK && s.ubBodyType != HUMVEE)
+		else if (s.ubBodyType != ICECREAMTRUCK && !IsHummerBody(s.ubBodyType))
 		{
 			Corpse.bDirection = 7;
 		}

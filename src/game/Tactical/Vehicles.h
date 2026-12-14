@@ -32,6 +32,7 @@ enum{
 	TANK2_CAR,   // the player's second tank (docs/four-tanks-plan.md)
 	TANK3_CAR,   // ... third
 	TANK4_CAR,   // ... fourth
+	M1025_CAR,   // the M1025, the 3D Hummer (body M1025, docs/m1025-separate-vehicle-plan.md)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 

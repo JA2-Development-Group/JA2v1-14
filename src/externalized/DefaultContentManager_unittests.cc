@@ -167,8 +167,9 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(t90.track_front_points.size(), 2u);
 	EXPECT_EQ(t90.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
-	// docs/hummer-3d-pipeline-plan.md H-B3: the Hummer's wheels, a quarter turn a cycle
-	VehicleEffects const& hummer = cm->getVehicle(HUMMER)->effects;
+	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, a quarter turn a cycle;
+	// since docs/m1025-separate-vehicle-plan.md M-1 the M1025's (profile 237, its own type)
+	VehicleEffects const& hummer = cm->getVehicle(M1025_CAR)->effects;
 	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
 	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
 	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
@@ -185,6 +186,13 @@ TEST(ExternalizedData, tankVehicleKind)
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
+	// docs/m1025-separate-vehicle-plan.md M-1: the M1025 its own profile and turret speed,
+	// the classic Hummer keeps its turret's speed (D1 B), its effects come in M-3
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->profile, 237);
+	EXPECT_EQ(cm->getVehicle(HUMMER)->profile, 160);
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->turret_step_ms, 80);
+	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
+	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);

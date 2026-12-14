@@ -76,9 +76,16 @@ enum SoldierBodyType
 	TANK_PLAYER3,   // ... third
 	TANK_PLAYER4,   // ... fourth
 	HEAVYGUNNER,    // the heavy minigunner (docs/heavy-gunner-engine-plan.md), as a big male but its own pictures
+	M1025,          // the M1025, the 3D Hummer beside the classic one (docs/m1025-separate-vehicle-plan.md)
 
 	TOTALBODYTYPES
 };
+
+// The classic Hummer's or the M1025's body (docs/m1025-separate-vehicle-plan.md)
+inline bool IsHummerBody(UINT8 const body)
+{
+	return body == HUMVEE || body == M1025;
+}
 
 // The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
 inline bool IsPlayerTankBody(UINT8 const body)

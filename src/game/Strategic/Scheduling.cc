@@ -942,7 +942,7 @@ void PostSchedules()
 				// ATE: There should be a better way here...
 				if( curr->pSoldier->ubBodyType != COW &&
 					curr->pSoldier->ubBodyType != BLOODCAT &&
-					curr->pSoldier->ubBodyType != HUMVEE &&
+					!IsHummerBody(curr->pSoldier->ubBodyType) &&
 					curr->pSoldier->ubBodyType != ELDORADO &&
 					curr->pSoldier->ubBodyType != ICECREAMTRUCK &&
 					curr->pSoldier->ubBodyType != JEEP &&

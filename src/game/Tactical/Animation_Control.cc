@@ -400,6 +400,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER3
 	{ -10, 1.0f },// TANK_PLAYER4
 	{ -10, 1.6f },// HEAVYGUNNER (a big male's for now, docs/heavy-gunner-engine-plan.md)
+	{ -10, 3.0f },// M1025 (as HUMVEE)
 };
 
 
@@ -2532,6 +2533,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HEAVYGUNNER][RUNNING]  = HG_WALK;
 	gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT]       = HG_FIRE; // stage 2
 	gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT] = HG_FIRE;
+
+	// M1025 (docs/m1025-separate-vehicle-plan.md, M-1): the Hummer's surfaces
+	// and wreck until it gets its own files (M-2)
+	for (UINT16 state = 0; state < NUMANIMATIONSTATES; ++state)
+	{
+		gubAnimSurfaceIndex[M1025][state]    = gubAnimSurfaceIndex[HUMVEE][state];
+		gubAnimSurfaceCorpseID[M1025][state] = gubAnimSurfaceCorpseID[HUMVEE][state];
+	}
 }
 
 
@@ -2793,6 +2802,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case CROW:
 		case BLOODCAT:
 		case HUMVEE:
+		case M1025:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:

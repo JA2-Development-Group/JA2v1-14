@@ -197,6 +197,23 @@ AP and height tables), vehicles.json: the M1025 entry with the 3D values,
 the Hummer's entry back to the original; A9 testing placement; unit tests
 (the entry, the profile, the type by body); build and tests.
 
+**Done 2026-12-14** (not checked in the game): body `M1025` appended
+(Animation_Data.h, enums.cc, enums.lua 35, body-type schema, editor list and
+name "M1025", walk speed and AP tables, footprint row `HUMMER2` for now, the
+Hummer's surfaces and corpse copied to it at the start until M-2), helper
+`IsHummerBody()` (HUMVEE or M1025) in the vehicle-body lists (Soldier_Create
+twice, Scheduling, Soldier_Control, Vehicles.cc IsDrivingVehicleBody,
+Rotting_Corpses, the JSD fallback); vehicle type `M1025_CAR` appended
+(Vehicles.h; Soldier_Create body -> type); profile 237 `PROF_M1025`
+(mercs-profile-info.json, names "M1025"); vehicles.json: the M1025 entry with
+the 3D values (effects, turret speed, the brightness rule), the classic
+Hummer's entry keeps its turret speed, its effects left out until M-3;
+`CorpseBrightness()` reads the M1025's entry; CARS_IN_A9_FOR_TESTING puts the
+M1025 in A9. Unit tests (profiles 237/160, turret speeds, the effects now the
+M1025's, the body's footprint, IsHummerBody); build ok, 387 tests passed.
+Until M-2/M-3 the M1025 shows the same pictures as the classic Hummer and has
+no turret (the turret rules still ask for profile 160).
+
 ### M-2: own files and surfaces (half a day)
 The surfaces and footprint of 3.2, the turret layer row, the corpse
 `M1025_DEAD` and dying surface; the classic Hummer back to `HMMV.JSD` and

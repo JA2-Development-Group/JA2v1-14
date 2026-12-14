@@ -329,7 +329,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER2
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER3
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER4
-	AP_MAXIMUM          // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
+	AP_MAXIMUM,         // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
+	AP_MAXIMUM          // M1025 (drives in tactical, as a merc, as HUMVEE)
 };
 
 
@@ -4552,7 +4553,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE )
 	{
 		if ( !TANK( pSoldier ) &&
-			pSoldier->ubBodyType != HUMVEE && pSoldier->ubBodyType != ICECREAMTRUCK &&
+			!IsHummerBody(pSoldier->ubBodyType) && pSoldier->ubBodyType != ICECREAMTRUCK &&
 			!IsDrivingVehicleBody( *pSoldier ) )
 		{
 			return;

@@ -641,7 +641,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
-	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH")  // HEAVYGUNNER (a big male's)
+	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
+	AAAAAB("HUMMER2",   "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
 };
 
 #undef ABCCCD
@@ -726,7 +727,7 @@ void InitAnimationSystem()
 			}
 			// the Hummer's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
 			// without the file the classic HMMV.JSD
-			if (cnt1 == HUMVEE && !GCM->doesGameResExists(Filename))
+			if (IsHummerBody(cnt1) && !GCM->doesGameResExists(Filename))
 			{
 				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
 			}
@@ -1705,7 +1706,7 @@ UINT16 VehicleDieSurface(SOLDIERTYPE const& s, UINT16 const surface)
 double CorpseBrightness(UINT8 const corpse_type)
 {
 	if (corpse_type != HUMMER3D_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(HUMMER);
+	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -2760,6 +2761,11 @@ TEST(AnimationData, HummerStructure)
 {
 	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
 	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
+	// docs/m1025-separate-vehicle-plan.md M-1: the M1025 its own body, a Hummer body
+	EXPECT_STREQ(gAnimStructureDatabase[M1025][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
+	EXPECT_TRUE(IsHummerBody(HUMVEE));
+	EXPECT_TRUE(IsHummerBody(M1025));
+	EXPECT_FALSE(IsHummerBody(ELDORADO));
 }
 
 // docs/hummer-wreck-plan.md, W-G1: the wreck's 8 direction picture; only the

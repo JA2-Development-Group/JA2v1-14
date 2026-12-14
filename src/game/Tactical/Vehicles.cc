@@ -1155,7 +1155,7 @@ bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
-	return vs.ubBodyType == HUMVEE || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
+	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
 		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsPlayerTank(vs);
 }
 
