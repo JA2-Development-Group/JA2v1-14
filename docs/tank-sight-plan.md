@@ -1,7 +1,9 @@
 # Tank sight plan
 
-Status: **decided 2026-12-14: S1-S7 all as recommended** (S1 A, S2 A, S3 A, S4 B, S5 B,
-S6 A, S7 A). Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-14**, all stages checked in the game. Decided 2026-12-14: S1-S7
+all as recommended (S1 A, S2 A, S3 A, S4 B, S5 B, S6 A, S7 A). Branch `Additional_Animations`:
+stage 1 f7784879a, stage 2 9591537d9, stage 3 acb5f56b2, stage 4 22c60fbd2, stage 5 (docs) next
+to them. The current state: docs/vehicles-current-implementation.md, section 16.
 
 Progress: stage 1 (game.json tank_sight 0/0, the original +5/26 only for the enemy tanks) checked in the game by the user 2026-12-14.
 Stage 2 (vehicles.json sightPoint: T-55 [0.8, 0, 2.2], classic tank [0.5, 0, 2.0], M1A2

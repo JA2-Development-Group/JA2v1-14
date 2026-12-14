@@ -429,3 +429,29 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   picture's ground middle lies off the vehicle's place).
 - **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
   M1025 too.
+
+## 16. Later changes: the tanks' sight
+
+Since 2026-12-14 (docs/tank-sight-plan.md) a player tank sees and is seen
+on equal terms with a man:
+
+- **Being seen:** the original rule "a tank is seen 5 tiles further and
+  from at least 26 tiles, in any light" (`DistanceVisible`, `OppList.cc`)
+  stays only for the enemy tanks (`TANK_NE`/`TANK_NW`). For a player tank
+  game.json `tank_sight` { `seen_bonus`, `seen_min` } counts, set to 0/0.
+  The target is still only the tank's middle tile at a man's head height,
+  with no tree cover; its footprint is transparent for sight.
+- **Where the crew looks from:** vehicles.json "effects" `sightPoint`
+  [forward, right, up] metres: distances and the line of sight start at
+  the tile under it, the eyes `up` metres high (1 m = 100 height units,
+  0.3-2.4), by `CrewSightPoint` / `SightGridNo` (`Vehicle_Particles.cc`)
+  in `ManLooksForMan`, `HearNoise`, `CalculateSoldierZPos` (LOS_POS) and
+  every soldier LOS test in `LOS.cc`. Without it: the middle tile, crouched.
+- **Which way:** `CrewLookDirection` by the tank role: Commander all
+  around with full range, Gunner and Loader the turret's direction,
+  Driver the hull's. `UpdateCrewLookDirections` (every update, `Overhead.cc`)
+  makes the crew look again when one of these changes among the 8.
+- **At night:** vehicles.json `nightSight` tiles for the Commander and the
+  Gunner (`CrewNightSight`), the better of it and their own goggles:
+  T-55 3, M1A2 and T-90 8, the classic tank none.
+- **Unchanged:** the engine's noise (25 a step) and other vehicles' crews.
