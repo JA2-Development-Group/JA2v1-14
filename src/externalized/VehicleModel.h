@@ -95,4 +95,9 @@ public:
 	// its turret's step (1/32 of a turn) in ms; 0: game.json
 	// vehicle_turret_step_ms (docs/turret-turn-speed.md)
 	uint16_t turret_step_ms = 0;
+	// a vehicle's (not a tank's: its "tank" block) brightness to its pictures'
+	// colours by day / in the clock's night, "brightness": { "day", "night" };
+	// 0: game.json tank_brightness (docs/hummer-3d-pipeline-plan.md, H-G2)
+	double day_brightness = 0;
+	double night_brightness = 0;
 };

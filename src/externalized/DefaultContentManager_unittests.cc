@@ -179,6 +179,12 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(hummer.track_front_points.size(), 2u);
 	ASSERT_EQ(hummer.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(hummer.lamp_points[0].forward, 2.02);
+	// H-G2: no brightness of its own (game.json tank_brightness's); none for the other cars
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
+		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
+	}
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);

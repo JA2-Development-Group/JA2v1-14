@@ -300,7 +300,7 @@
   // % of the recoil and back in half the "return" time (0-100, 0 none).
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
-  // The player's tank with a turret layer drawn darker at night
+  // The player's tank with a turret layer (and the 3D Hummer, hummer2.png) drawn darker at night
   // (docs/tank-night-darkening.md): "mode" "clock" from "from_hour" to
   // "to_hour" (the game's night: dusk 20:57, night 21:15, dawn 6:47, day
   // 7:05) at tank_brightness "night"; "light": the tank takes the light of
@@ -345,6 +345,8 @@
   // original colours (0.01-1.5, over 1 brighter, the brightest colours may
   // turn white): "day" always ("light" mode: with the ground's light on top),
   // "night" in the "clock" mode's night. Changed by restarting the game.
+  // Also the 3D Hummer's (docs/hummer-3d-pipeline-plan.md, H-G2); a vehicle's
+  // own values in vehicles.json ("tank" "brightness", the Hummer's "brightness").
   "tank_brightness": { "day": 0.75, "night": 0.25 },
 
   // Enable improvements over vanilla game's tactical AI

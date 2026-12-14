@@ -727,6 +727,9 @@ bool IsNightHour(UINT32 hour, UINT8 from_hour, UINT8 to_hour);
 // clock night, else its day (with the mode "light" the ground's light on top);
 // 1 for anything else.
 double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
+// the brightness at that hour of the clock's night rule: a vehicle's own day /
+// night value, 0 for game.json tank_brightness's
+double VehicleBrightnessAt(UINT32 hour, double day, double night);
 // Whether the player's layered tank takes its tile's light as the ground does
 // (game.json tank_night_darkening mode "light"), not the characters' rule
 // (always lighter than the scene).

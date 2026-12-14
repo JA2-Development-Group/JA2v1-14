@@ -89,6 +89,21 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 }
 
 
+// "brightness": { "day": D, "night": N }, each 0 (game.json's) or 0.01-1.5
+static void ParseBrightness(JsonObject const& b, ST::string const& profile, double& day, double& night)
+{
+	day   = b.getOptionalDouble("day", 0);
+	night = b.getOptionalDouble("night", 0);
+	for (double const v : { day, night })
+	{
+		if (v != 0 && !(v >= 0.01 && v <= 1.5))
+		{
+			throw DataError(ST::format("vehicle '{}': brightness must be 0.01-1.5, not {}", profile, v));
+		}
+	}
+}
+
+
 const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemSystem* itemSystem, const MercSystem* mercSystem)
 {
 	auto obj = json.toObject();
@@ -196,19 +211,7 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		}
 		l.day_brightness   = 0;
 		l.night_brightness = 0;
-		if (t.has("brightness"))
-		{
-			JsonObject const b = t["brightness"].toObject();
-			l.day_brightness   = b.getOptionalDouble("day", 0);
-			l.night_brightness = b.getOptionalDouble("night", 0);
-			for (double const v : { l.day_brightness, l.night_brightness })
-			{
-				if (v != 0 && !(v >= 0.01 && v <= 1.5))
-				{
-					throw DataError(ST::format("vehicle '{}': tank brightness must be 0.01-1.5, not {}", profile, v));
-				}
-			}
-		}
+		if (t.has("brightness")) ParseBrightness(t["brightness"].toObject(), profile, l.day_brightness, l.night_brightness);
 		tankLook = l;
 	}
 	else if (obj.has("tank"))
@@ -239,6 +242,15 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("vehicle '{}': turretStepMs must be 0-2000, not {}", profile, turretStepMs));
 	}
 	model->turret_step_ms = uint16_t(turretStepMs);
+	// a vehicle's own brightness (a tank's is in its "tank" block)
+	if (obj.has("brightness"))
+	{
+		if (kind == VehicleKind::TANK)
+		{
+			throw DataError(ST::format("vehicle '{}': a tank's brightness goes in its \"tank\" block", profile));
+		}
+		ParseBrightness(obj["brightness"].toObject(), profile, model->day_brightness, model->night_brightness);
+	}
 	if (obj.has("effects"))
 	{
 		try

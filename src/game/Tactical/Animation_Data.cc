@@ -1623,26 +1623,63 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 }
 
 
+// docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model
+// (hummer2.png in place of the classic hummer2.sti) with its turret layer
+static bool IsModelHummer(SOLDIERTYPE const& s)
+{
+	if (s.ubBodyType != HUMVEE || s.ubProfile != PROF_HUMMER || !HasVehicleTurret(s)) return false;
+	static int has_png = -1; // the file is looked up once
+	if (has_png < 0)
+	{
+		ST::string const sti = gAnimSurfaceDatabase[HUMVEE_BASIC].Filename;
+		has_png = sti.size() > 4 && GCM->doesGameResExists(sti.substr(0, sti.size() - 4) + ".png") ? 1 : 0;
+	}
+	return has_png == 1;
+}
+
+
 double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (!IsPlayerTankBody(s.ubBodyType)) return 1;
-	// only the layered tank (its own art), not the classic pictures
-	if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
-	// its own brightness in vehicles.json, else game.json's
-	TankLook const* const l = PlayerTankLook(s.ubBodyType);
-	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
-		IsNightHour(GetWorldHour(), gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour)))
+	// its own brightness in vehicles.json (0: game.json's)
+	double day, night;
+	if (IsPlayerTankBody(s.ubBodyType))
 	{
-		return l && l->night_brightness ? l->night_brightness : gamepolicy(tank_night_brightness);
+		// only the layered tank (its own art), not the classic pictures
+		if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
+		TankLook const* const l = PlayerTankLook(s.ubBodyType);
+		day   = l ? l->day_brightness : 0;
+		night = l ? l->night_brightness : 0;
 	}
-	return l && l->day_brightness ? l->day_brightness : gamepolicy(tank_day_brightness);
+	else if (IsModelHummer(s))
+	{
+		VehicleModel const* const v = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType);
+		day   = v->day_brightness;
+		night = v->night_brightness;
+	}
+	else
+	{
+		return 1;
+	}
+	return VehicleBrightnessAt(GetWorldHour(), day, night);
+}
+
+
+double VehicleBrightnessAt(UINT32 const hour, double const day, double const night)
+{
+	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
+		IsNightHour(hour, gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour)))
+	{
+		return night ? night : gamepolicy(tank_night_brightness);
+	}
+	return day ? day : gamepolicy(tank_day_brightness);
 }
 
 
 bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
-	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT || !IsPlayerTankBody(s.ubBodyType)) return false;
-	return VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
+	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT) return false;
+	if (IsModelHummer(s)) return true;
+	return IsPlayerTankBody(s.ubBodyType) && VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
 }
 
 
