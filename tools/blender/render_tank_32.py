@@ -6,7 +6,7 @@ Run with Blender in the background, the hull's .blend as the file:
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
       --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
       [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]] [--fire] [--gear 8]
-      [--lights]
+      [--lights] [--mg-fire]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -41,6 +41,11 @@ lens objects *_lens of the hull's file (emissive materials lamp_lens and
 tail_lens, off in the normal render) switched on with a soft halo in their
 plane, the hull and its running gear as holdouts, so a lamp facing away is
 hidden.
+
+With --mg-fire it renders the roof machine gun's flash alone (mgf_KK_FF.png,
+MG_FLASH frames a turret direction): a long ragged flame pointed at both ends
+ahead of the model's mg_tip, the turret as holdout; pack_fire.py --mg packs it
+as <turret>_mgf.png.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -198,6 +203,9 @@ def args():
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
                         'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
                         'the turret as holdout) + fire.json; the model needs a Gun child of its Turret')
+    p.add_argument('--mg-fire', action='store_true',
+                   help="render the roof machine gun's flash instead: mgf_KK_FF.png (the turret as holdout) + "
+                        "mg.json; the model needs mg_tip")
     p.add_argument('--gear', type=int, metavar='PHASES',
                    help="render the hull without its running gear and the running gear's PHASES phases "
                         '(trk_KK_PP.png), the hull as holdout (stage G3)')
@@ -584,6 +592,101 @@ def update_billow_flash(root, parts, f):
     root.rotation_euler = (math.radians(f * 9.0), 0, 0)   # a slow turn about the axis
 
 
+# The roof machine gun's flash (the user's picture 2026-12-14: a long flame
+# pointed at both ends, a white core and peach edges, wavy and ragged): per
+# frame (length share, width share, glow, fade, seed, ms); about 0.11 s, each
+# shot of a burst starts it again, the frames differ so a burst flickers.
+MG_FLASH_LENGTH_M = 1.0
+MG_FLASH_RADIUS_M = 0.11
+MG_FLASH = [(0.65, 0.8, 1.7, 1.0, 1, 25), (1.0, 1.0, 1.5, 1.0, 2, 30),
+            (0.9, 1.05, 1.3, 0.9, 3, 30), (0.6, 0.9, 1.0, 0.6, 4, 25)]
+MG_FLASH_OUTER = (1.0, 0.72, 0.5)
+MG_FLASH_CORE = (1.0, 0.95, 0.85)
+MG_FLASH_HALO = (1.0, 0.55, 0.3)
+
+
+def mg_flame_profile(t):
+    """The flame's radius share along it, t 0 at the muzzle, 1 at the far tip:
+    quickly wide, then a long taper to a point."""
+    if t < 0.28:
+        return math.sin(t / 0.28 * math.pi / 2) ** 0.8
+    return max(0.0, 1.0 - (t - 0.28) / 0.72) ** 0.75
+
+
+def make_mg_flame(name, root, length, radius, seed, colour):
+    """A spindle along -X from the root (the muzzle), its radius by
+    mg_flame_profile, made wavy and ragged by a fixed noise (seed)."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=32, radius=1.0)
+    o = bpy.context.active_object
+    o.name = name
+    o.parent = root
+    o.matrix_parent_inverse.identity()
+    o.location = (0, 0, 0)          # made at the 3D cursor, wherever the file left it
+    o.rotation_euler = (0, 0, 0)
+    off = mathutils.Vector((seed * 7.31, seed * 3.17, seed * 5.53))
+    for v in o.data.vertices:
+        x, y, z = v.co
+        t = (1.0 - z) / 2.0                       # z 1 -> the muzzle
+        rho = math.hypot(x, y)
+        ux, uy = (x / rho, y / rho) if rho > 1e-6 else (0.0, 0.0)
+        # bulges along the flame and small tongues round it
+        wave = 1.0 + 0.18 * mathutils.noise.noise(mathutils.Vector((t * 5.0, 0.0, 0.0)) + off)
+        rag = 1.0 + 0.28 * mathutils.noise.noise(mathutils.Vector((t * 14.0, ux * 1.6, uy * 1.6)) + off * 2.0)
+        r = radius * mg_flame_profile(t) * wave * rag
+        v.co = (-t * length, ux * r, uy * r)
+    o.data.update()
+    mat = flash_material(name + '_mat', (*colour, 1))
+    mat.node_tree.nodes['noise'].inputs['Scale'].default_value = 3.0 / max(length, 1e-6)
+    o.data.materials.append(mat)
+    return o
+
+
+def render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s):
+    """32 turret directions x the roof machine gun's flash frames
+    (mgf_KK_FF.png), the turret as holdout; mg.json the frames' times."""
+    r = scene.render
+    if not m.get('mg_tip'):
+        raise SystemExit('--mg-fire needs mg_tip in MODELS')
+    hull.hide_render = True
+    turret.hide_render = False
+    turret.is_holdout = True
+    for c in turret.children:
+        if c.type == 'MESH':
+            c.hide_render = False
+            c.is_holdout = True
+    root = bpy.data.objects.new('mg_flash', None)
+    scene.collection.objects.link(root)
+    root.parent = turret
+    root.location = m['mg_tip']
+    length, radius = MG_FLASH_LENGTH_M / s, MG_FLASH_RADIUS_M / s
+    flames = []
+    for f, (ls, ws, glow, fade, seed, _) in enumerate(MG_FLASH):
+        pair = []
+        for kind, lf, rf, colour, g in (('halo', 1.08, 1.6, MG_FLASH_HALO, glow * 0.45),
+                                        ('outer', 1.0, 1.0, MG_FLASH_OUTER, glow * 0.6),
+                                        ('core', 0.72, 0.55, MG_FLASH_CORE, glow * 1.4)):
+            o = make_mg_flame(f'mgf_{f}_{kind}', root, length * ls * lf, radius * ws * rf, seed + {'halo': 20, 'outer': 0, 'core': 10}[kind], colour)
+            nt = o.data.materials[0].node_tree
+            nt.nodes['glow'].outputs[0].default_value = g
+            # the halo thin and soft, a glow round the flame
+            nt.nodes['fade'].outputs[0].default_value = fade * (0.55 if kind == 'halo' else 1.0)
+            nt.nodes['noise'].inputs['W'].default_value = seed * 0.61
+            o.hide_render = True
+            pair.append(o)
+        flames.append(pair)
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for f, pair in enumerate(flames):
+            for g, other in enumerate(flames):
+                for o in other:
+                    o.hide_render = g != f
+            r.filepath = os.path.join(a.out, f'mgf_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('mg flash frames of direction', k, flush=True)
+    with open(os.path.join(a.out, 'mg.json'), 'w') as fj:
+        json.dump({'mg_flash_ms': [v[5] for v in MG_FLASH], 'length_m': MG_FLASH_LENGTH_M}, fj, indent=1)
+
+
 def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
     """32 turret directions x the gun's recoil frames and the flash frames."""
     r = scene.render
@@ -787,7 +890,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.fire or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.fire or a.mg_fire or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -803,6 +906,8 @@ def main():
             bpy.ops.render.render(write_still=True)
             print('rendered', r.filepath, flush=True)
 
+    if a.mg_fire:
+        render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s)
     if a.fire:
         render_fire(scene, a, m, hull, turret, turret_pivot, frames)
     if a.gear:

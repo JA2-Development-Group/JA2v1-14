@@ -18,6 +18,11 @@ From RENDER_DIR (rcl_KK_FF.png, fla_KK_FF.png, render.json, fire.json):
 - <turret>_fla.png + .png.json: the muzzle flash, full colour with its soft
   alpha, 32 directions x the flash frames with their durations (fire.json
   flash_ms), drawn over the turret (docs/tank-flash-frame-durations-plan.md).
+
+With --mg (render_tank_32.py --mg-fire: mgf_KK_FF.png, mg.json) only
+<turret>_mgf.png + .png.json: the roof machine gun's flash, full colour with
+its soft alpha, 32 directions x its frames with their durations (mg.json
+mg_flash_ms); it wins over <turret>_mgf.sti. No --palette-from needed.
 """
 
 import argparse
@@ -55,7 +60,8 @@ def main():
     p.add_argument('render_dir')
     p.add_argument('out_dir')
     p.add_argument('--turret', required=True, help='the turret file name, e.g. tnk4_tur')
-    p.add_argument('--palette-from', required=True, help='the installed turret PNG (palettised)')
+    p.add_argument('--palette-from', help='the installed turret PNG (palettised); not with --mg')
+    p.add_argument('--mg', action='store_true', help="pack the roof machine gun's flash (mgf_KK_FF.png) only")
     p.add_argument('--grade', default='ja2', help="the turret's grade (pack_frames.GRADE), 'none' for none")
     p.add_argument('--scale', default='1')
     p.add_argument('--match-colours', metavar='PICTURE', help="the turret's pack_frames.py --match-colours picture")
@@ -68,10 +74,15 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.render_dir, 'render.json')) as f:
         info = json.load(f)
-    with open(os.path.join(a.render_dir, 'fire.json')) as f:
-        fire = json.load(f)
     ss = info['supersample'] / scale
     anchor = info['anchor']
+    if a.mg:
+        pack_mg(a, ss, anchor)
+        return
+    if not a.palette_from:
+        raise SystemExit('--palette-from is needed (but for --mg)')
+    with open(os.path.join(a.render_dir, 'fire.json')) as f:
+        fire = json.load(f)
     n_rcl, n_fla = len(fire['recoil_ms']), len(fire['flash_ms'])
 
     ref = Image.open(a.palette_from)
@@ -130,6 +141,28 @@ def main():
 
     if a.preview:
         preview(rcl_rgba, fla, n_rcl, n_fla, fire, a.preview)
+
+
+def flash_frames(render_dir, prefix, n, ss, anchor):
+    """32 directions x n flash frames, full colour with their soft alpha"""
+    out = []
+    for k in range(FRAMES):
+        for f in range(n):
+            im = scaled(os.path.join(render_dir, f'{prefix}_{k:02d}_{f:02d}.png'), ss)
+            box = im.getchannel('A').point(lambda v: 255 if v >= 8 else 0).getbbox()
+            if box is None:   # faded out: one transparent pixel at the anchor
+                out.append((Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0))
+            else:
+                out.append(offset_frame(im, box, anchor, ss))
+    return out
+
+
+def pack_mg(a, ss, anchor):
+    with open(os.path.join(a.render_dir, 'mg.json')) as f:
+        ms = json.load(f)['mg_flash_ms']
+    frames = flash_frames(a.render_dir, 'mgf', len(ms), ss, anchor)
+    rects = write_sheet(frames, a.out_dir, a.turret + '_mgf', len(ms), ms * FRAMES)
+    print(f'{a.turret}_mgf.png: {len(frames)} frames ({len(ms)} a direction), widest {max(r["w"] for r in rects)} px')
 
 
 def write_sheet(frames, out_dir, name, per_dir, durations, pal=None):

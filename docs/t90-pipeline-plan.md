@@ -429,6 +429,29 @@ adapted from the M1A2's; helpers b3_gear_view.py, b3_grid.py, b3_zoom.py
   equal HEAD: the user may overwrite them. **Not checked in the game yet.**
   The T-90 pipeline is complete once checked in the game.
 
+### Roof machine gun flash from Blender (2026-12-14, the user's picture)
+
+For the M1A2 and the T-90 alike (it replaces the S_SR_AIM.STI flash of
+turret_flashes.py, which stays as the fallback `_mgf.sti`): a long flame,
+narrow at the muzzle, wide at once and tapering to a far point, a white core
+and peach edges, wavy and ragged (the user's photo of a machine gun's flash).
+
+- tools/blender/render_tank_32.py `--mg-fire`: `make_mg_flame` (a spindle
+  along the turret's forward from the model's `mg_tip`, radius by
+  `mg_flame_profile`, a fixed noise for bulges and tongues), three layers
+  (orange halo, peach flame, white core), 1.0 m long, 0.11 m radius;
+  `MG_FLASH` 4 frames (25 / 30 / 30 / 25 ms, about 0.11 s; each shot of a
+  burst starts it again, the frames differ so a burst flickers), the turret
+  as holdout -> `mgf_KK_FF.png` + mg.json;
+- tools/blender/pack_fire.py `--mg` -> `<turret>_mgf.png` + json (full colour,
+  soft alpha, durations); the PNG wins over `<turret>_mgf.sti`;
+- `t90/mg/render` -> `tnk5_tur_mgf.png` (128 frames, widest 40 px),
+  `m1a2_abrams/mg/render` -> `tnk4_tur_mgf.png` (widest 38 px), both
+  `--scale 13/10`; previews `mg/prev_game.png`, `mg/prev_close.png`;
+- installed in `E:/JA2_Release1/Data/Anims/VEHICLES` (new files,
+  cmp-checked; the `_mgf.sti` files untouched). **Not checked in the game
+  yet.**
+
 ## 5. Work and order
 
 | Stage | Days |

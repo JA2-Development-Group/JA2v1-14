@@ -606,3 +606,9 @@ running gear needs its wheels separated first).
 - The generated model and every installed picture are backed up before
   they are replaced.
 - Commits only on request, after the user's check in the game.
+
+## Later: roof machine gun flash from Blender (2026-12-14)
+
+The M1A2 shares the T-90's new machine gun flash: see
+docs/t90-pipeline-plan.md, "Roof machine gun flash from Blender"
+(`tnk4_tur_mgf.png`, not checked in the game yet).
