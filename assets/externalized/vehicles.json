@@ -226,7 +226,7 @@
         "travelTimePerSector": 45,
         "fuelPerTravelMinute": 18
     },
-    // Tank 4: in layers, for now the T-55's pictures under its own names (docs/four-tanks-plan.md)
+    // Tank 4: the T-90 in layers (docs/four-tanks-plan.md, docs/t90-pipeline-plan.md)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
@@ -239,13 +239,26 @@
             "turret": "anims/vehicles/tnk5_tur.sti",
             "structure": "anims/STRUCTDATA/TNK5_ROT.JSD"
         },
+        "effects": {
+            // the T-72 family's exhaust on the left side above the last road wheels; points
+            // from the model's empties (tools/blender/vehicle_points.py, docs/t90-pipeline-plan.md)
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.91, -1.62, 1.3]],
+            "trackPoints": [[-1.91, -1.36, 0], [-1.91, 1.36, 0]],
+            "trackFrontPoints": [[2.24, -1.36, 0], [2.24, 1.36, 0]],
+            "muzzleUp": 1.72, // the bore (z 0.0035) 0.4235 model units above the ground x 4.06
+            "trackLink": 0.138, // stage G3: one link 0.0340 model units x 4.06 m a unit
+            "lampPoints": [[2.58, -0.69, 1.24], [2.58, 0.69, 1.24]]
+        },
+        "turretStepMs": 100, // half a turn in 1.6 s: slower than the M1A2 (75), faster than the T-55 (240)
         "movementType": "TRACKED",
-        "armourType": "SPECTRA_VEST",
+        "armourType": "SPECTRA_VEST_18", // between the T-55's SPECTRA_VEST and the M1A2's SPECTRA_VEST_Y
         "seats": 4,
         "repairPointsDivisor": 12,
         "slotLimitMultiplier": 4,
-        "tacticalFuelPer100Tiles": 800,
-        "travelTimePerSector": 60,
-        "fuelPerTravelMinute": 12
+        "tacticalFuelPer100Tiles": 900, // a diesel a little thirstier than the T-55's (800)
+        "travelTimePerSector": 50, // between the T-55's 60 and the M1A2's 45 minutes
+        "fuelPerTravelMinute": 13
     }
 ]

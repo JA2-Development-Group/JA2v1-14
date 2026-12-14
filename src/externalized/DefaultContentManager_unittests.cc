@@ -155,6 +155,21 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
 	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_rot.sti");
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
+	// docs/t90-pipeline-plan.md stage G3: the T-90's track link
+	VehicleEffects const& t90 = cm->getVehicle(TANK4_CAR)->effects;
+	EXPECT_DOUBLE_EQ(t90.track_link, 0.138);
+	// stage G1 / G4 data: one exhaust on the left side, the lamps on the glacis
+	EXPECT_EQ(t90.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(t90.units_per_metre, 13);
+	ASSERT_EQ(t90.exhaust_points.size(), 1u);
+	EXPECT_LT(t90.exhaust_points[0].right, 0);
+	EXPECT_EQ(t90.track_points.size(), 2u);
+	EXPECT_EQ(t90.track_front_points.size(), 2u);
+	EXPECT_EQ(t90.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
+	// stage G5: between the T-55 and the M1A2
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);
 	delete cm;
 }
 

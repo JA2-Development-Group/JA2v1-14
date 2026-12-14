@@ -213,6 +213,9 @@ profiles mean a new game.
    stage G5): profile 235 "M1A2 Abrams" / "M1A2", its own art, shadows,
    running gear, lamps and an 11x5 footprint TNK4_ROT.JSD; tank 4 waits for
    the T-90.
+   2026-12-14: tank 4 IS the T-90 (docs/t90-pipeline-plan.md, stage G5):
+   profile 236 "T-90", its own art (tnk5_*), shadows, running gear, billow
+   flash, exhaust on the left, lamps and a 9x3 footprint TNK5_ROT.JSD.
 5. **Docs**: this plan's status, docs/vehicles-current-implementation.md,
    the classic-switch and night docs (tank_layers gone).
    DONE (2026-12-11): docs/vehicles-current-implementation.md section 14
