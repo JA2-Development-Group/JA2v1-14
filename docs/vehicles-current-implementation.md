@@ -455,3 +455,28 @@ on equal terms with a man:
   Gunner (`CrewNightSight`), the better of it and their own goggles:
   T-55 3, M1A2 and T-90 8, the classic tank none.
 - **Unchanged:** the engine's noise (25 a step) and other vehicles' crews.
+
+## 17. Later changes: the vehicles' action points
+
+Since 2026-12-14 (docs/vehicle-driver-ap-plan.md), with game.json `vehicle_ap_from_driver`
+true, a player's vehicle that drives in tactical (`IsDrivingVehicleBody`: both Hummers, the
+ice cream truck, the Eldorado, the jeep, the chopper, the four tanks) has no AP of its own in
+turn-based combat:
+
+- **Driving: the driver's AP.** `VehicleDriver` (the tank's Driver role, else the first seat).
+  `SyncVehicleAPFromDriver` sets the vehicle's AP to its able driver's (0 without one: none,
+  below OKLIFE, asleep, collapsed) at the turn start (`CalcNewActionPoints`, whichever of
+  the two is refreshed last), on every change of seats (`UpdateTankCrewFlags`,
+  `UpdateCarDriverFlags`) and on getting out. `DeductPoints` on the vehicle gives the driver
+  the same AP. So AP spent before getting in are missing in the vehicle, the driver keeps
+  only what is left after getting out, a new driver brings his own pool, and the driver's
+  agility, wounds, breath and weight decide how far the vehicle drives (1 AP a road tile,
+  2 off road, unchanged).
+- **Firing: the Gunner's AP.** `VehicleAttackAPScope` (`Points.cc`) makes `EnoughPoints` and
+  `DeductPoints` use the vehicle's Gunner (`GetVehicleGunner`: the tank's Gunner, the turret
+  Hummer's) in `UseGun` (shots, bursts, shots on the move), in the gun branch of `HandleItem`
+  and in the turret turn (L key); in the target (action) mode the checks of the selected
+  vehicle are the Gunner's too. Without an able Gunner the vehicle's own pool pays.
+- **The Driver role** shows on the first seat of every vehicle in the team panel
+  (`TeamPanelRoles`), as the tanks' and the turret Hummer's roles.
+- The helicopter and the enemy's tanks keep their own AP. `false`: the old fixed 25 AP a turn.

@@ -1,7 +1,9 @@
 # Vehicle AP from the driver plan
 
-Status: **decided 2026-12-14**: D1 A, D2 A with a change (below), D3-D8 A. Branch
-`Additional_Animations`.
+Status: **COMPLETE 2026-12-15**, all stages checked in the game. Decided 2026-12-14: D1 A, D2 A
+with a change (below), D3-D8 A. Branch `Additional_Animations`: stage 1 d5f118487, stage 2
+36e9e450c, stage 3 (docs) next to them. The current state: docs/vehicles-current-implementation.md,
+section 17.
 
 D2 change (user): every other vehicle gets the **Driver** role shown on its first seat in the
 team panel too, as the tanks and the turret Hummer show theirs (the cars, the ice cream truck,
