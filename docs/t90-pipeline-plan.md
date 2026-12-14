@@ -451,6 +451,13 @@ and peach edges, wavy and ragged (the user's photo of a machine gun's flash).
 - installed in `E:/JA2_Release1/Data/Anims/VEHICLES` (new files,
   cmp-checked; the `_mgf.sti` files untouched). **Not checked in the game
   yet.**
+- the T-55 too (2026-12-14, the user: A, the same flame): `render_tank_32.py
+  --model realistic --mg-fire` on `tank_realistic_hull.blend` /
+  `tank_realistic_turret.blend` (its `mg_tip`), `pack_fire.py --turret
+  tnk3_tur --mg --scale 13/10` -> `tank_realistic/mg/game/tnk3_tur_mgf.png`
+  (128 frames, widest 40 px), previews `tank_realistic/mg/prev_game.png`,
+  `prev_close.png`; installed (new file, cmp ok; `tnk3_tur_mgf.sti` stays as
+  the fallback). Verified in the game 2026-12-14 by the user.
 
 ### Shtora glow and its game.json switch (2026-12-14, the user: T6 changed to B)
 
