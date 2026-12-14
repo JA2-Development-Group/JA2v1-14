@@ -167,6 +167,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(t90.track_front_points.size(), 2u);
 	EXPECT_EQ(t90.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
+	// docs/hummer-3d-pipeline-plan.md H-B3: the Hummer's wheels, a quarter turn a cycle
+	VehicleEffects const& hummer = cm->getVehicle(HUMMER)->effects;
+	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
+	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
+	EXPECT_EQ(hummer.exhaust, VehicleExhaust::NONE);
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);

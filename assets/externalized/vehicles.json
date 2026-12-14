@@ -61,6 +61,13 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_HUMMER",
         "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
+        // the 3D Hummer's turning wheels (docs/hummer-3d-pipeline-plan.md, H-B3):
+        // hummer2_trk.png's 8 phases are a quarter turn of a wheel (the rim's
+        // bolts repeat in 90 degrees): radius 0.177 x 2.319 m a unit x pi / 2
+        "effects": {
+            "unitsPerMetre": 13,
+            "trackLink": 0.645
+        },
         "movementType": "CAR",
         "armourType": "SPECTRA_VEST_Y",
         "seats": 6,
