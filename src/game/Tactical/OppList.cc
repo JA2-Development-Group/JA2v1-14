@@ -54,6 +54,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1020,10 +1021,17 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 	}
 
 
-	// let tanks see and be seen further (at night)
-	if ( (TANK( pSoldier ) && sDistVisible > 0) || (pSubject && TANK( pSubject ) ) )
+	// let tanks see and be seen further (at night); a player tank is seen by
+	// game.json "tank_sight" (docs/tank-sight-plan.md, S1)
+	bool const player_tank_seen = pSubject && IsPlayerTankBody(pSubject->ubBodyType);
+	if ( (TANK( pSoldier ) && sDistVisible > 0) || (pSubject && TANK( pSubject ) && !player_tank_seen) )
 	{
 		sDistVisible = std::max(sDistVisible + 5, int(MaxDistanceVisible()));
+	}
+	else if (player_tank_seen)
+	{
+		sDistVisible = std::max(sDistVisible + int(gamepolicy(tank_sight_seen_bonus)),
+			int(gamepolicy(tank_sight_seen_min)));
 	}
 
 	auto smokeEffectID = GetSmokeEffectOnTile(pSoldier->sGridNo, bLevel);

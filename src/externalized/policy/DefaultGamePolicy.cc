@@ -318,6 +318,21 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	hummer_turret = gp.getOptionalBool("hummer_turret", true);
 	vehicle_code_shadow = gp.getOptionalBool("vehicle_code_shadow", true);
 
+	// docs/tank-sight-plan.md, S1: without the entry the original rule
+	// (+5 tiles, never below 26)
+	tank_sight_seen_bonus = 5;
+	tank_sight_seen_min   = 26;
+	if (gp.has("tank_sight"))
+	{
+		JsonObject const t = gp["tank_sight"].toObject();
+		tank_sight_seen_bonus = t.getOptionalUInt("seen_bonus", 5);
+		tank_sight_seen_min   = t.getOptionalUInt("seen_min", 26);
+		if (tank_sight_seen_bonus > 20 || tank_sight_seen_min > 50)
+		{
+			throw DataError(ST::format("game.json: tank_sight seen_bonus must be 0-20 and seen_min 0-50, not {} and {}", tank_sight_seen_bonus, tank_sight_seen_min));
+		}
+	}
+
 	// docs/tank-recoil-plan.md
 	tank_recoil_distance = 0;
 	tank_recoil_back     = 60;

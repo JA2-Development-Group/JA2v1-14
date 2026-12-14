@@ -346,6 +346,26 @@ properties:
         minimum: 0
         maximum: 100
     additionalProperties: false
+  tank_sight:
+    title: Tank sight
+    description: |
+      How far a player tank is seen (docs/tank-sight-plan.md, S1): `seen_bonus` tiles are added
+      to the looker's sight range when the target is a player tank, and the range is never below
+      `seen_min` tiles (whatever the light and the looker's facing). The original enemy tanks keep
+      the original rule (+5, at least 26). Without the entry the player tanks get it too.
+
+      Vanilla setting: `{ "seen_bonus": 5, "seen_min": 26 }`
+    type: object
+    properties:
+      seen_bonus:
+        type: integer
+        minimum: 0
+        maximum: 20
+      seen_min:
+        type: integer
+        minimum: 0
+        maximum: 50
+    additionalProperties: false
   vehicle_particles:
     title: Vehicle particles
     description: |

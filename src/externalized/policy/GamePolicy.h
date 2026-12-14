@@ -91,6 +91,10 @@ public:
 	// none) and the bounce past the rest place in % of the recoil (0: none)
 	uint32_t tank_recoil_lift;
 	uint32_t tank_recoil_bounce;
+	// docs/tank-sight-plan.md, S1: tiles added to a looker's sight range when
+	// the target is a player tank, and the range never below the minimum
+	uint32_t tank_sight_seen_bonus;
+	uint32_t tank_sight_seen_min;
 	// docs/vehicle-particles-plan.md: vehicles' particles (exhaust, track
 	// dust, shot dust and smoke, the shot's light) and their caps
 	bool     vehicle_particles_exhaust;

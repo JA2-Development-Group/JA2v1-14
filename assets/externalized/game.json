@@ -298,6 +298,13 @@
   // "lift": pixels up at the same time (0-20; the far side rising reads as
   // a rock), "bounce": after the return the tank goes past its place by this
   // % of the recoil and back in half the "return" time (0-100, 0 none).
+  // How far the player's tanks are seen (docs/tank-sight-plan.md, S1):
+  // "seen_bonus" tiles added to the looker's range when he looks at a player
+  // tank, the range never below "seen_min" tiles (light and facing aside).
+  // Original: 5 and 26 (still used for the enemy tanks); 0 and 0: a tank is
+  // seen as far as a man.
+  "tank_sight": { "seen_bonus": 0, "seen_min": 0 },
+
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
   // The player's tank with a turret layer (and the 3D Hummer, hummer2.png) drawn darker at night
