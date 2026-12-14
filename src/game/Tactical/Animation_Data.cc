@@ -627,7 +627,7 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	ABCCCD("CR_STAND",  "CR_CROUCH", "CR_PRONE", "M_CROUCH"),                       // crow
 	AAAAAB("CT_BREATH", "M_CROUCH"),                                                // CAT
 	AAAAAA("J_R_BRET"),                                                             // ROBOT1
-	AAAAAB("HMMV",      "M_CROUCH"),                                                // vech 1
+	AAAAAB("HUMMER2",   "M_CROUCH"),                                                // vech 1 (HUMVEE: the 3D Hummer's 7 x 3, docs/hummer-3d-pipeline-plan.md H-B2)
 	AAAAAB("TNK_SHT",   "M_CROUCH"),                                                // tank 1
 	AAAAAB("TNK2_ROT",  "M_CROUCH"),                                                // tank 2
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ELDORADO
@@ -721,6 +721,12 @@ void InitAnimationSystem()
 				GCM->doesGameResExists(TANK_CLASSIC_NS_STRUCTURE))
 			{
 				Filename = TANK_CLASSIC_NS_STRUCTURE;
+			}
+			// the Hummer's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
+			// without the file the classic HMMV.JSD
+			if (cnt1 == HUMVEE && !GCM->doesGameResExists(Filename))
+			{
+				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
 			}
 
 			if (GCM->doesGameResExists(Filename))
@@ -1263,8 +1269,9 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 {
 	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
 	if (!gamepolicy(vehicle_code_shadow)) return NULL;
-	// stage 2: the hulls with a turret layer switched on (the layered tanks;
-	// the Hummer's hull has its shadow painted and no shadow file)
+	// stage 2: the hulls with a turret layer switched on (the layered tanks
+	// and the 3D Hummer, docs/hummer-3d-pipeline-plan.md H-B2: its shadow file;
+	// without one, as the classic painted Hummer, none)
 	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
 	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
 	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
@@ -2673,6 +2680,13 @@ TEST(AnimationData, VehicleSurfaceDirections)
 	EXPECT_EQ(VehicleSurfaceDirections(32, 8), 32u);
 	EXPECT_EQ(VehicleSurfaceDirections(88, 32), 32u);
 	EXPECT_EQ(VehicleSurfaceDirections(1, 8), 8u);
+}
+
+// docs/hummer-3d-pipeline-plan.md, H-B2: the Hummer's own footprint, the other cars keep HMMV
+TEST(AnimationData, HummerStructure)
+{
+	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
+	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
 }
 
 #endif
