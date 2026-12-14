@@ -468,6 +468,11 @@ void CalcNewActionPoints( SOLDIERTYPE *pSoldier )
 	}
 
 	pSoldier->bInitialActionPoints	= pSoldier->bActionPoints;
+
+	// a vehicle and its driver share one pool, whichever is refreshed last
+	// (docs/vehicle-driver-ap-plan.md)
+	SyncVehicleAPFromDriver(*pSoldier);
+	SyncVehicleAPOfDriver(*pSoldier);
 }
 
 

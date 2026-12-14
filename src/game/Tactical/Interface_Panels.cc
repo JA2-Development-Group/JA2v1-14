@@ -5059,6 +5059,12 @@ static std::vector<ST::string> TeamPanelRoles()
 		{
 			return { pTankCrewStrings[TANK_DRIVER], pTankCrewStrings[TANK_GUNNER] };
 		}
+		// every other vehicle that drives: its Driver on the first seat
+		// (docs/vehicle-driver-ap-plan.md, D2)
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsDrivingVehicleBody(s))
+		{
+			return { pTankCrewStrings[TANK_DRIVER] };
+		}
 	}
 	return {};
 }

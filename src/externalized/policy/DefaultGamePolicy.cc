@@ -316,6 +316,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		throw DataError("game.json: tank_layers moved to vehicles.json, each tank's \"tank\" \"graphics\": \"layers\" or \"classic\"");
 	}
 	hummer_turret = gp.getOptionalBool("hummer_turret", true);
+	vehicle_ap_from_driver = gp.getOptionalBool("vehicle_ap_from_driver", false);
 	vehicle_code_shadow = gp.getOptionalBool("vehicle_code_shadow", true);
 
 	// docs/tank-sight-plan.md, S1: without the entry the original rule

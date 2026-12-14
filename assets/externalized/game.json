@@ -285,6 +285,10 @@
   // (docs/hummer-turret-plan.md). false: the original unarmed Hummer.
   "hummer_turret": true,
 
+  // true: a player's vehicle driving in tactical has its driver's action points, one pool
+  // for both (docs/vehicle-driver-ap-plan.md); false: its own fixed 25 AP a turn
+  "vehicle_ap_from_driver": true,
+
   // true: a vehicle made in Blender gets its shadow drawn by the game from its
   // shadow pictures (<hull>_shd next to its hull picture,
   // docs/vehicle-code-shadow-plan.md). false: drawn without a shadow (for

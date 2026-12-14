@@ -51,6 +51,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
 #include "ShippingDestinationModel.h"
 #include "VehicleModel.h"
 
@@ -357,6 +358,9 @@ static void TeleportVehicleToItsClosestSector(UINT8 ubGroupID);
 
 
 // remove soldier from vehicle
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const&);
+
+
 static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 {
 	VEHICLETYPE& v = GetVehicle(s.iVehicleId);
@@ -400,6 +404,9 @@ static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 	else
 	{
 		CancelRouteWithoutDriver(v);
+		// the driver got out: the vehicle has no AP of its own
+		// (docs/vehicle-driver-ap-plan.md)
+		if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 
 		// check if anyone left in vehicle
 		CFOR_EACH_PASSENGER(v, i) return true;
@@ -1160,6 +1167,53 @@ bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 }
 
 
+bool VehicleAPFromDriver(SOLDIERTYPE const& vs)
+{
+	return gamepolicy(vehicle_ap_from_driver) && vs.uiStatusFlags & SOLDIER_VEHICLE &&
+		vs.bTeam == OUR_TEAM && IsDrivingVehicleBody(vs);
+}
+
+
+SOLDIERTYPE* VehicleDriver(VEHICLETYPE const& v)
+{
+	if (!v.fValid || v.ubVehicleType == HELICOPTER) return NULL;
+	return IsTankVehicle(v) ? GetTankCrewMember(v, TANK_DRIVER) : v.pPassengers[0];
+}
+
+
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const& v)
+{
+	FOR_EACH_SOLDIER(s)
+	{
+		if (s->uiStatusFlags & SOLDIER_VEHICLE && s->bVehicleID == VEHICLE2ID(v)) return s;
+	}
+	return NULL;
+}
+
+
+void SyncVehicleAPFromDriver(SOLDIERTYPE& vs)
+{
+	if (!VehicleAPFromDriver(vs)) return;
+	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return;
+	SOLDIERTYPE const* const d = VehicleDriver(pVehicleList[vs.bVehicleID]);
+	bool const able = d && d->bLife >= OKLIFE && !d->fMercAsleep && !d->bCollapsed;
+	INT8 const ap = able ? d->bActionPoints : 0;
+	if (vs.bActionPoints != ap) fInterfacePanelDirty = DIRTYLEVEL2;
+	vs.bActionPoints        = ap;
+	vs.bInitialActionPoints = able ? d->bInitialActionPoints : 0;
+}
+
+
+void SyncVehicleAPOfDriver(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_DRIVER)) return;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (VehicleDriver(v) != &s) return;
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
+}
+
+
 bool IsPlayerTank(SOLDIERTYPE const& s)
 {
 	return TANK(&s) && s.bTeam != ENEMY_TEAM;
@@ -1369,6 +1423,8 @@ void UpdateTankCrewFlags(VEHICLETYPE const& v)
 		s->uiStatusFlags &= ~(SOLDIER_DRIVER | SOLDIER_PASSENGER);
 		s->uiStatusFlags |= seat == TANK_DRIVER ? SOLDIER_DRIVER : SOLDIER_PASSENGER;
 	}
+	// the vehicle's AP follow its (new) driver (docs/vehicle-driver-ap-plan.md)
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 }
 
 
@@ -1392,6 +1448,8 @@ void UpdateCarDriverFlags(VEHICLETYPE const& v)
 		s->uiStatusFlags &= ~(SOLDIER_DRIVER | SOLDIER_PASSENGER);
 		s->uiStatusFlags |= seat == 0 ? SOLDIER_DRIVER : SOLDIER_PASSENGER;
 	}
+	// the vehicle's AP follow its (new) driver (docs/vehicle-driver-ap-plan.md)
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 }
 
 

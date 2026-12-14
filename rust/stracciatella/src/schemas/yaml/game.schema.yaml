@@ -527,6 +527,16 @@ properties:
       (docs/hummer-turret-plan.md). `false`: the original unarmed Hummer.
 
       Vanilla setting: `true`
+  vehicle_ap_from_driver:
+    type: boolean
+    title: Vehicle AP from the driver
+    description: |
+      `true`: a player's vehicle that drives in tactical has and shows its driver's action points
+      in turn-based combat, one pool for both (docs/vehicle-driver-ap-plan.md): every AP it spends
+      the driver loses too, a new driver brings his own, no able driver means no AP. `false`: the
+      vehicle's own fixed 25 AP a turn, the driver's untouched.
+
+      Vanilla setting: `false`
   vehicle_code_shadow:
     type: boolean
     title: Vehicle shadow drawn by the game

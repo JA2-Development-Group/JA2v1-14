@@ -531,6 +531,16 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 
 	pSoldier->bActionPoints = (INT8)sNewAP;
 
+	// a vehicle's AP are its driver's (docs/vehicle-driver-ap-plan.md)
+	if (VehicleAPFromDriver(*pSoldier) && pSoldier->bVehicleID >= 0 &&
+		pSoldier->bVehicleID < static_cast<INT32>(pVehicleList.size()))
+	{
+		if (SOLDIERTYPE* const d = VehicleDriver(pVehicleList[pSoldier->bVehicleID]))
+		{
+			d->bActionPoints = pSoldier->bActionPoints; // the same taken from both
+		}
+	}
+
 	SLOGD("Deduct Points ({} at {}) {} {}",
 				pSoldier->ubID, pSoldier->sGridNo, sAPCost, sBPCost);
 

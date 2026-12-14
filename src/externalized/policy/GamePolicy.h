@@ -77,6 +77,8 @@ public:
 	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
 	// original unarmed Hummer
 	bool hummer_turret;
+	// docs/vehicle-driver-ap-plan.md, D8: a driving vehicle shares its driver's AP
+	bool vehicle_ap_from_driver;
 	// docs/vehicle-code-shadow-plan.md: a vehicle with shadow pictures
 	// (<hull>_shd) gets its shadow drawn by the game; false: drawn without
 	bool vehicle_code_shadow;

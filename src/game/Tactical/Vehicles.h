@@ -173,6 +173,15 @@ bool VehicleDrivesInTactical(VEHICLETYPE const&);
 // D1: the Hummer, the ice cream truck, the Eldorado, the Jeep and the player's tank
 // (not the enemy's)
 bool IsDrivingVehicleBody(SOLDIERTYPE const&);
+// docs/vehicle-driver-ap-plan.md: game.json vehicle_ap_from_driver and a
+// player's vehicle that drives in tactical
+bool VehicleAPFromDriver(SOLDIERTYPE const& vehicle);
+// its driver (the tank's Driver role, else the first seat), NULL if none
+SOLDIERTYPE* VehicleDriver(VEHICLETYPE const&);
+// the vehicle's AP = its able driver's, 0 without one
+void SyncVehicleAPFromDriver(SOLDIERTYPE& vehicle);
+// the same for the vehicle this soldier drives, if he does
+void SyncVehicleAPOfDriver(SOLDIERTYPE const& driver);
 // The tank on the player's side, not the enemy's (tank cannon plan,
 // docs/tank-cannon-firing-plan.md)
 bool IsPlayerTank(SOLDIERTYPE const&);
