@@ -267,14 +267,66 @@ Cut the four wheels (tyre + hub) out of the body; `running_gear` empty with
 `render_tank_32.py --model hummer --mg-fire`, `pack_fire.py --mg` ->
 `hummer2_tur_mgf.png` (wins over the drawn `hummer2_tur_mgf.sti`).
 
+**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/mg/`): the M1A2's
+and the T-90's long flame (1.0 m, 4 frames 25 / 30 / 30 / 25 ms) from the
+model's `mg_tip` (-0.531, 0, 0.409), the turret as holdout: `mg/render`
+(`--mg-fire`, 128 frames + mg.json); `pack_fire.py --turret hummer2_tur --mg
+--scale 13/10`: `hummer2_tur_mgf.png` (128 frames, widest 40 px) + json;
+previews `mg/prev_game.png`, `mg/prev_close.png`; installed in
+`E:/JA2_Release1/Data/Anims/VEHICLES` (new files, cmp-checked; the
+`hummer2_tur_mgf.sti` of H-B2 stays as the fallback, the bullets' start
+stays `hummer2_tur.muzzle.json`). No code. **Not checked in the game yet.**
+
 ### H-G1: effects and headlights data (half a day)
 vehicle_points.py -> vehicles.json Hummer `"effects"`: `"exhaust":
 "diesel"`, `unitsPerMetre`, points, `lampPoints`, `trackLink`;
 `render_tank_32.py --lights` + `pack_gear.py --lights` -> `hummer2_lgt.png`.
 
+**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/g1/`):
+
+- `vehicle_points.py` on `b2/hummer_hull.blend` (the wheels in the Hull, so
+  the ground is the tyres' bottom; on `b3/hummer_hull_wheels.blend` the
+  ground would be the body's lowest point, 0.27 m too high) with
+  `b3/render/render.json`, `--middle=-0.006,0 --front-deg 90 --scale 13/10`:
+  vehicles.json Hummer `"effects"`: `"exhaust": "diesel"` (the HMMWV's
+  6.5 l diesel), `exhaustPoints` [[-0.87, 0.86, 0.42]] (the tailpipe on the
+  right before the rear wheel), `trackPoints` [[-1.66, +-0.8, 0]] (behind the
+  rear tyres), `trackFrontPoints` [[1.86, +-0.8, 0]], `lampPoints` [[2.02,
+  +-0.42, 0.91]], with H-B3's `trackLink` 0.645 and `unitsPerMetre` 13; unit
+  test extended;
+- `render_tank_32.py --model hummer --lights` on `b3/hummer_hull_wheels.blend`
+  (`g1/render_lights`, the model's `lamp_place` (-0.875, 0.18, -0.089)) and
+  `pack_gear.py --hull hummer2 --lights --scale 13/10`: `hummer2_lgt.png`
+  (32 frames, widest 68 px; no lamp in sight from the sides and the rear);
+  night preview `g1/prev_lights.png`;
+- the game's code needed nothing: the exhaust, the dust, the cone light, the
+  SHIFT+H switch and the LIGHTS ON/OFF text serve any vehicle with
+  `lampPoints` (`VehicleHasHeadlights`), the glow layer any hull with a turret
+  layer (`GetTankHullLights`);
+- installed in `E:/JA2_Release1/Data/Anims/VEHICLES` (new `hummer2_lgt.png`
+  + json, cmp-checked). **Not checked in the game yet.**
+
 ### H-G2: brightness for the Hummer (half a day, code, D8)
 `TankBrightness()` and the night rule for the Hummer's body when it has its
 turret layer; vehicles.json brightness for it; unit test.
+
+**Done 2026-12-14:**
+
+- Animation_Data.cc `IsModelHummer`: the HUMVEE body with the Hummer's
+  profile and its turret (`HasVehicleTurret`) when `hummer2.png` exists (the
+  3D pictures in place of the classic `hummer2.sti`; looked up once): the
+  classic painted Hummer keeps the game's usual shading;
+- `TankBrightness` takes it as a layered tank: game.json `tank_brightness`
+  (day 0.75, night 0.25 in the clock's night) or its own vehicles.json
+  values; the clock's rule moved to `VehicleBrightnessAt(hour, day, night)`;
+  `TankShadedByMapLight` ("light" mode) too;
+- vehicles.json: a vehicle's (not a tank's) `"brightness": { "day", "night" }`
+  (VehicleModel `day_brightness` / `night_brightness`, 0 = game.json's,
+  0.01-1.5; on a tank an error: its brightness stays in the "tank" block;
+  `ParseBrightness` shared with it); the Hummer has none (game.json's values,
+  a comment says how to give its own); game.json comments name the Hummer;
+- unit test: no vehicle has its own brightness in the data.
+  **Not checked in the game yet.**
 
 ### Order and time
 
