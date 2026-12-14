@@ -302,3 +302,32 @@ About 1.5-2 days of work.
   it; it is placed by code (testing) or by the editor later.
 - The classic Hummer's look has not been seen since the 3D files went in:
   its pictures must be checked again (D1).
+
+## 7. Later: desert palette (2026-12-14, the user: variant A)
+
+The user asked for a browner, desert look like a photo of a tan HMMWV, the
+palettes only (no change of contrast, light or pattern). The Humvee cut
+out of the photo (`E:/ToBeMerged/Anims/VEHICLES/hummer/m1025_colour/
+m1025_photo.png`, mean colour 108,91,74; the M1025's hull + turret pixels
+108,99,83): channel gains that move the M1025's mean chromaticity to the
+photo's, (1.062, 0.974, 0.946), applied to every palette entry of
+`m1025.png`, `m1025_trk.png` and `m1025_tur.png` (not 0, 254, 255), each
+entry then scaled back to its own luminance, so every pixel keeps its
+brightness; the pixels (indices) are unchanged. Variants A (the full
+gains), B (60 %), C (180 %): `m1025_colour/compare.png`; **A chosen**,
+installed in `E:/JA2_Release1/Data/Anims/VEHICLES` (the old files in
+`E:/JA2_Release1/backup_m1025_before_palette_2026-12-14`). The shadow,
+lamp glow, MG flash, wreck and the fallback `m1025_tur.sti` unchanged.
+Checked in the game by the user 2026-12-14.
+
+Then (the user, same day): the classic Hummer's colours. From the 130
+colours HUMMER2.STI's pixels use (mean 67,50,16, luminance 51 against the
+M1025's 100), from the original files of the backup: D the classic tint at
+the M1025's brightness, E each entry the classic colour of the nearest
+luminance, F the classic colours with their brightness (each entry by its
+luminance's percentile among the M1025's hull + turret pixels to the
+classic colour at the same percentile of the classic pixels):
+`m1025_colour/compare_classic.png`. **F chosen** and installed over A (A
+stays in `m1025_colour/P100`, F in `m1025_colour/F_classic_exact`).
+Checked in the game by the user 2026-12-14.
+
