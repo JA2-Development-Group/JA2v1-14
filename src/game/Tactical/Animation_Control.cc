@@ -2906,6 +2906,8 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	// (the classic tank's east-west hull: TANK_NW's files,
 	// docs/tank-two-axis-driving-plan.md)
 	usAnimSurface = TankHullAxisSurface(*pSoldier, gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState]);
+	// (the 3D Hummer dies as its burnt wreck, docs/hummer-wreck-plan.md)
+	usAnimSurface = VehicleDieSurface(*pSoldier, usAnimSurface);
 
 	// CHECK IF WE CAN DO THIS ANIMATION, IE WE HAVE IT AVAILIBLE
 	if ( usAnimSurface == INVALID_ANIMATION	)

@@ -737,6 +737,19 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 										pRGBAShade  = &pCorpse->rgbaShades[pNode->ubShadeLevel];
 										pRGBARecolour = &pCorpse->rgbaRecolour;
 
+										// the 3D Hummer's wreck at the live one's brightness by the hour
+										// (docs/hummer-wreck-plan.md, W8)
+										double const brightness = CorpseBrightness(pCorpse->def.ubType);
+										if (brightness != 1 && pShadeTable)
+										{
+											static UINT16 wreck_table[256];
+											static RGBAShade wreck_rgba;
+											DarkenShadeTable(pShadeTable, brightness, wreck_table);
+											pShadeTable = wreck_table;
+											wreck_rgba = DarkenedRGBAShade(*pRGBAShade, brightness);
+											pRGBAShade = &wreck_rgba;
+										}
+
 										// OK, if this is a corpse.... stop if not visible
 										if (pCorpse->def.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) goto next_prev_node;
 

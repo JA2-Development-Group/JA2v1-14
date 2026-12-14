@@ -915,6 +915,7 @@ void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* const s,
 	c.ubType = gubAnimSurfaceCorpseID[s->ubBodyType][death_anim];
 	// (the classic tank's east-west hull, docs/tank-two-axis-driving-plan.md)
 	if (c.ubType == TANK2_DEAD && IsTwoAxisTank(*s) && s->ubHullAxis == TANK_HULL_EW) c.ubType = TANK1_DEAD;
+	c.ubType = VehicleWreckType(*s, c.ubType); // (docs/hummer-wreck-plan.md)
 
 	AddRottingCorpseToUnloadedSectorsRottingCorpseFile(sMap, &c);
 }

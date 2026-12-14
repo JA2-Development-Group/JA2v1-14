@@ -18,6 +18,7 @@
 #include "Json.h"
 #include "SGPFile.h"
 #include "policy/GamePolicy.h"
+#include "Rotting_Corpses.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Game_Clock.h"
@@ -546,6 +547,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(HG_IDLE,              ANIMSDIR "/heavy_gunner/x1_3/hg_idle.sti", S_STRUCT, 0,                     8, -1),
 	M(HG_WALK,              ANIMSDIR "/heavy_gunner/x1_3/hg_walk.sti", S_STRUCT, 0,                     8, -1),
 	M(HG_FIRE,              ANIMSDIR "/heavy_gunner/x1_3/hg_fire.sti", S_STRUCT, 0,                     8, -1),
+	M(HUMVEE3D_DIE,         ANIMSDIR "/corpses/hummer2_wreck.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -1625,7 +1627,7 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 // docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model
 // (hummer2.png in place of the classic hummer2.sti) with its turret layer
-static bool IsModelHummer(SOLDIERTYPE const& s)
+bool IsModelHummer(SOLDIERTYPE const& s)
 {
 	if (s.ubBodyType != HUMVEE || s.ubProfile != PROF_HUMMER || !HasVehicleTurret(s)) return false;
 	static int has_png = -1; // the file is looked up once
@@ -1672,6 +1674,39 @@ double VehicleBrightnessAt(UINT32 const hour, double const day, double const nig
 		return night ? night : gamepolicy(tank_night_brightness);
 	}
 	return day ? day : gamepolicy(tank_day_brightness);
+}
+
+
+// the 3D Hummer's wreck picture (a PNG), looked up once
+static bool HasHummerWreck()
+{
+	static int has_png = -1;
+	if (has_png < 0)
+	{
+		ST::string const sti = gAnimSurfaceDatabase[HUMVEE3D_DIE].Filename;
+		has_png = GCM->doesGameResExists(sti.substr(0, sti.size() - 4) + ".png") ? 1 : 0;
+	}
+	return has_png == 1;
+}
+
+
+UINT8 VehicleWreckType(SOLDIERTYPE const& s, UINT8 const type)
+{
+	return type == HUMMER_DEAD && IsModelHummer(s) && HasHummerWreck() ? UINT8(HUMMER3D_DEAD) : type;
+}
+
+
+UINT16 VehicleDieSurface(SOLDIERTYPE const& s, UINT16 const surface)
+{
+	return surface == HUMVEE_DIE && IsModelHummer(s) && HasHummerWreck() ? UINT16(HUMVEE3D_DIE) : surface;
+}
+
+
+double CorpseBrightness(UINT8 const corpse_type)
+{
+	if (corpse_type != HUMMER3D_DEAD) return 1;
+	VehicleModel const* const v = GCM->getVehicle(HUMMER);
+	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
 
@@ -2078,6 +2113,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case ICECREAMTRUCK_DIE:
 		case JEEP_BASIC:
 		case JEEP_DIE:
+		case HUMVEE3D_DIE:
 		case HELICOPTER_BASIC:
 		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
@@ -2724,6 +2760,21 @@ TEST(AnimationData, HummerStructure)
 {
 	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HUMMER2.JSD");
 	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
+}
+
+// docs/hummer-wreck-plan.md, W-G1: the wreck's 8 direction picture; only the
+// 3D Hummer leaves it (any other vehicle or corpse keeps its own)
+TEST(AnimationData, HummerWreck)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[HUMVEE3D_DIE].Filename, ANIMSDIR "/corpses/hummer2_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[HUMVEE3D_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(HUMVEE3D_DIE), AnimationColours::FullColour);
+	SOLDIERTYPE s{};
+	s.ubBodyType = ELDORADO;
+	EXPECT_EQ(VehicleWreckType(s, HUMMER_DEAD), HUMMER_DEAD);
+	EXPECT_EQ(VehicleDieSurface(s, HUMVEE_DIE), HUMVEE_DIE);
+	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
+	EXPECT_EQ(CorpseBrightness(TANK2_DEAD), 1.0);
 }
 
 #endif

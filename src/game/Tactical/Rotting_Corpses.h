@@ -73,6 +73,7 @@ enum RottingCorpseDefines
 	EXPLODE_DEAD,
 
 	HELI_DEAD, // Skyrider's helicopter destroyed in tactical
+	HUMMER3D_DEAD, // the 3D Hummer's burnt wreck, 8 directions (docs/hummer-wreck-plan.md)
 
 	NUM_CORPSES
 };
