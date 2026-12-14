@@ -55,6 +55,9 @@ struct VehicleEffects
 	// middle tile, crouched
 	bool                      has_sight_point = false;
 	VehiclePoint              sight_point{ 0, 0, 0 };
+	// tiles the Commander and the Gunner see further in the dark through the
+	// vehicle's night sights (docs/tank-sight-plan.md, S7), 0-20
+	uint8_t                   night_sight = 0;
 	// the picture's ground middle off the vehicle's place, in world units (from
 	// "pictureShift" in screen pixels; the classic Hummer's art, docs/m1025-separate-vehicle-plan.md):
 	// added to every point, whatever the direction

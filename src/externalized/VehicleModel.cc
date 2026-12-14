@@ -94,6 +94,11 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 		}
 		e.has_sight_point = true;
 	}
+	{
+		unsigned const night_sight = o.getOptionalUInt("nightSight", 0);
+		if (night_sight > 20) throw DataError(ST::format("nightSight must be 0-20 tiles, not {}", night_sight));
+		e.night_sight = uint8_t(night_sight);
+	}
 	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
 	e.track_link = o.getOptionalDouble("trackLink", 0.15);
 	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));

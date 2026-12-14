@@ -141,7 +141,8 @@
             "lampPoints": [[2.81, -1.2, 1.15], [2.81, 1.2, 1.15]],
             // the crew looks from the turret's front top: the sights and the
             // cupola (docs/tank-sight-plan.md, S4)
-            "sightPoint": [0.8, 0, 2.2]
+            "sightPoint": [0.8, 0, 2.2],
+            "nightSight": 3 // the infrared sights (docs/tank-sight-plan.md, S7)
         },
         "turretStepMs": 240, // half a turn in 3.8 s, slower than the M1A2
         "movementType": "TRACKED",
@@ -236,7 +237,8 @@
             "muzzleUp": 1.83,
             "trackLink": 0.153,
             "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]],
-            "sightPoint": [0.9, 0, 2.4] // docs/tank-sight-plan.md, S4
+            "sightPoint": [0.9, 0, 2.4], // docs/tank-sight-plan.md, S4
+            "nightSight": 8 // the thermal sights (S7)
         },
         "turretStepMs": 75, // half a turn in 1.2 s (the T-55 240, tank 4: game.json, 200)
         "movementType": "TRACKED",
@@ -273,7 +275,8 @@
             "muzzleUp": 1.72, // the bore (z 0.0035) 0.4235 model units above the ground x 4.06
             "trackLink": 0.138, // stage G3: one link 0.0340 model units x 4.06 m a unit
             "lampPoints": [[2.58, -0.69, 1.24], [2.58, 0.69, 1.24]],
-            "sightPoint": [0.9, 0, 2.2] // docs/tank-sight-plan.md, S4
+            "sightPoint": [0.9, 0, 2.2], // docs/tank-sight-plan.md, S4
+            "nightSight": 8 // the thermal sights (S7)
         },
         "turretStepMs": 100, // half a turn in 1.6 s: slower than the M1A2 (75), faster than the T-55 (240)
         "movementType": "TRACKED",

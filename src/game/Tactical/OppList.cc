@@ -989,6 +989,7 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 	}
 	else if (bLightLevel > NORMAL_LIGHTLEVEL_DAY + 5)
 	{
+		int const sDistUnaided = sDistVisible;
 		if (IsWearingHeadGear(*pSoldier, NIGHTGOGGLES) || IsWearingHeadGear(*pSoldier, UVGOGGLES) ||
 			pSoldier->ubBodyType == BLOODCAT || AM_A_ROBOT(pSoldier))
 		{
@@ -1016,6 +1017,10 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 			}
 
 		}
+
+		// a tank's Commander or Gunner: the better of his goggles and the tank's
+		// night sights (docs/tank-sight-plan.md, S7)
+		sDistVisible = std::max(sDistVisible, sDistUnaided + int(CrewNightSight(*pSoldier)));
 
 		// give one step better vision for people with nightops
 		sDistVisible += 1 * NUM_SKILL_TRAITS(pSoldier, NIGHTOPS);

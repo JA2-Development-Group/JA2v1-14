@@ -157,6 +157,15 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 }
 
 
+UINT8 CrewNightSight(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return 0;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
+	return GCM->getVehicle(v.ubVehicleType)->effects.night_sight;
+}
+
+
 // the crew's last look directions, by the vehicle's soldier and the role
 static INT8 g_crew_look[TOTAL_SOLDIERS][NUM_TANK_ROLES];
 static bool g_crew_look_set[TOTAL_SOLDIERS][NUM_TANK_ROLES];
@@ -775,5 +784,9 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(s.sight_point.up, 2.2);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0]})").toObject()));
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0, 3]})").toObject()));
+	// night sights (S7)
+	EXPECT_EQ(e.night_sight, 0);
+	EXPECT_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"nightSight": 8})").toObject()).night_sight, 8);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"nightSight": 21})").toObject()));
 }
 #endif

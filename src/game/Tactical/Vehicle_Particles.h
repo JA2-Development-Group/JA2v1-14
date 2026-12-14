@@ -46,6 +46,9 @@ GridNo SightGridNo(SOLDIERTYPE const&);
 // turret's direction, the Driver the hull's (8 directions); -1 for everybody
 // else (his own direction)
 INT8 CrewLookDirection(SOLDIERTYPE const&);
+// The tiles a tank's Commander or Gunner sees further in the dark through the
+// vehicle's night sights (vehicles.json "nightSight", docs/tank-sight-plan.md, S7); 0 else
+UINT8 CrewNightSight(SOLDIERTYPE const&);
 // A player tank: its crew looks again when one's direction above changes
 // (the turret or the hull turned)
 void UpdateCrewLookDirections(SOLDIERTYPE const& vehicle);

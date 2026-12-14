@@ -10,6 +10,8 @@ in render_tank_32.py and the real heights) checked in the game by the user 2026-
 Stage 3 (CrewLookDirection by role, UpdateCrewLookDirections re-looks when the turret or
 the hull turns; Overhead.cc still copies the hull direction to the crew, harmless) checked
 in the game by the user 2026-12-14.
+Stage 4 (vehicles.json nightSight: T-55 3, M1A2 and T-90 8, classic tank none; the better of
+the goggles and the sights, CrewNightSight) checked in the game by the user 2026-12-14.
 
 ## 1. The problem
 
