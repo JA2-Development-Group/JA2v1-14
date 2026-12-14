@@ -149,3 +149,19 @@ No save format change is needed (all values from data and roles).
 - Night without goggles, with goggles, T-90/M1A2 vs T-55.
 - An enemy behind the tank: the commander sees him (S5 B), the driver alone does not.
 - Turret turned sideways: the gunner sees that side.
+
+## 6. Extension: the Hummers (2026-12-14)
+
+Asked by the user after the plan was complete: both Hummers (the classic one and the M1025)
+get the tanks' rules where they fit.
+
+- **Sight point:** vehicles.json `sightPoint` [-0.2, 0, 2.3] on both: the roof turret, the
+  gunner's head above the roof. In a Hummer it counts **only for the Gunner** in the turret
+  (`CrewSightPoint`); the Driver and the passengers look from the middle tile as before.
+- **Directions:** the Driver looks the hull's way, the Gunner the roof turret's
+  (`CrewLookDirection`); the others their own (the vehicle's while driving). The crew looks
+  again when the turret or the hull turns (`UpdateCrewLookDirections`).
+- **Unchanged:** no night sights, being seen as a standing man (no tank bonus), the
+  Eldorado, the jeep, the ice cream truck and the motorbike (no sight point, no roles).
+
+Progress: checked in the game by the user 2026-12-14.

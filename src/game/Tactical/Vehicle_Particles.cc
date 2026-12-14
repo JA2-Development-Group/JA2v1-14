@@ -122,6 +122,10 @@ bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
 	if (!fx.has_sight_point) return false;
 	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
 	if (vs.sGridNo == NOWHERE || vs.bLevel != 0) return false;
+	// a Hummer's point is its roof turret's: only for its Gunner
+	// (docs/tank-sight-plan.md, section 6)
+	if (IsHummerVehicleType(v.ubVehicleType) &&
+		!(HasVehicleTurret(vs) && v.pPassengers[HUMMER_GUNNER] == &s)) return false;
 	double dx, dy;
 	INT16 height;
 	VehiclePointPlace(fx.sight_point, VehicleHullDirection(vs), fx.units_per_metre, dx, dy, height);
@@ -147,11 +151,30 @@ GridNo SightGridNo(SOLDIERTYPE const& s)
 
 INT8 CrewLookDirection(SOLDIERTYPE const& s)
 {
-	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return -1;
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return -1;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return -1;
 	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
-	if (&s == GetTankCrewMember(v, TANK_COMMANDER)) return DIRECTION_IRRELEVANT;
+	if (!v.fValid) return -1;
+	bool hull;
+	if (IsTankVehicle(v))
+	{
+		if (&s == GetTankCrewMember(v, TANK_COMMANDER)) return DIRECTION_IRRELEVANT;
+		hull = &s == GetTankCrewMember(v, TANK_DRIVER);
+	}
+	else if (IsHummerVehicleType(v.ubVehicleType))
+	{
+		// the Hummers (docs/tank-sight-plan.md, section 6): the Driver the
+		// hull's way, the Gunner the roof turret's; the others their own
+		if (v.pPassengers[HUMMER_DRIVER] == &s) hull = true;
+		else if (v.pPassengers[HUMMER_GUNNER] == &s) hull = false;
+		else return -1;
+	}
+	else
+	{
+		return -1;
+	}
 	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
-	bool const hull = &s == GetTankCrewMember(v, TANK_DRIVER) || !HasOwnTurretDirection(vs);
+	if (!hull && !HasOwnTurretDirection(vs)) hull = true;
 	UINT8 const d32 = hull ? VehicleHullDirection(vs) : vs.ubTurretDirection % 32;
 	return INT8((d32 + 2) / 4 % 8);
 }
@@ -176,10 +199,14 @@ void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || vs.bTeam != OUR_TEAM || vs.bLife <= 0 || vs.sGridNo == NOWHERE) return;
 	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
 	VEHICLETYPE const& v = GetVehicle(vs.bVehicleID);
-	if (!IsTankVehicle(v)) return;
-	for (INT32 role = 0; role != NUM_TANK_ROLES; ++role)
+	INT32 roles;
+	if (IsTankVehicle(v)) roles = NUM_TANK_ROLES;
+	else if (IsHummerVehicleType(v.ubVehicleType)) roles = NUM_HUMMER_ROLES;
+	else return;
+	roles = std::min<INT32>(roles, GetVehicleSeats(v));
+	for (INT32 role = 0; role != roles; ++role)
 	{
-		SOLDIERTYPE* const c = GetTankCrewMember(v, static_cast<TankRole>(role));
+		SOLDIERTYPE* const c = v.pPassengers[role];
 		if (!c) continue;
 		INT8 const d = CrewLookDirection(*c);
 		if (g_crew_look_set[vs.ubID][role] && g_crew_look[vs.ubID][role] == d) continue;

@@ -76,7 +76,9 @@
             "exhaustPoints": [[-0.85, 0.94, 0.47]],
             "trackPoints": [[-1.61, -0.87, 0], [-1.61, 0.87, 0]],
             "trackFrontPoints": [[1.81, -0.87, 0], [1.81, 0.87, 0]],
-            "lampPoints": [[1.96, -0.46, 1.02], [1.96, 0.46, 1.02]]
+            "lampPoints": [[1.96, -0.46, 1.02], [1.96, 0.46, 1.02]],
+            // the roof turret's gunner looks from here (docs/tank-sight-plan.md, section 6)
+            "sightPoint": [-0.2, 0, 2.3]
         },
         "movementType": "CAR",
         "armourType": "SPECTRA_VEST_Y",
@@ -311,7 +313,8 @@
             "trackPoints": [[-1.66, -0.8, 0], [-1.66, 0.8, 0]],
             "trackFrontPoints": [[1.86, -0.8, 0], [1.86, 0.8, 0]],
             "trackLink": 0.645,
-            "lampPoints": [[2.02, -0.42, 0.91], [2.02, 0.42, 0.91]]
+            "lampPoints": [[2.02, -0.42, 0.91], [2.02, 0.42, 0.91]],
+            "sightPoint": [-0.2, 0, 2.3] // the roof turret's gunner (docs/tank-sight-plan.md, section 6)
         },
         "movementType": "CAR",
         "armourType": "SPECTRA_VEST_Y",
