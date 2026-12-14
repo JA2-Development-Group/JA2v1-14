@@ -3,7 +3,11 @@
 files (docs/m1a2-abrams-pipeline-plan.md, stage B4).
 
 Usage: pack_fire.py RENDER_DIR OUT_DIR --turret tnk4_tur --palette-from TURRET.png
-                    [--grade ja2] [--scale 3/2] [--preview GIF]
+                    [--grade ja2 | --match-colours PICTURE --frames-from RENDER_DIR
+                     [--saturation 1.0]] [--scale 3/2] [--preview GIF]
+With --match-colours (a turret packed by pack_frames.py --match-colours, the
+T-90) the recoil frames get the same grade: worked out again from the hull and
+turret frames of --frames-from (pack_frames.py's RENDER_DIR) and PICTURE.
 
 From RENDER_DIR (rcl_KK_FF.png, fla_KK_FF.png, render.json, fire.json):
 - <turret>_rcl.png + .png.json: the turret with the gun recoiling, 32
@@ -54,6 +58,9 @@ def main():
     p.add_argument('--palette-from', required=True, help='the installed turret PNG (palettised)')
     p.add_argument('--grade', default='ja2', help="the turret's grade (pack_frames.GRADE), 'none' for none")
     p.add_argument('--scale', default='1')
+    p.add_argument('--match-colours', metavar='PICTURE', help="the turret's pack_frames.py --match-colours picture")
+    p.add_argument('--frames-from', metavar='RENDER_DIR', help="with --match-colours: pack_frames.py's RENDER_DIR")
+    p.add_argument('--saturation', type=float, default=1.6, help='with --match-colours: as pack_frames.py')
     p.add_argument('--preview', help='an animated GIF of a few directions (turret + flash)')
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
@@ -72,11 +79,20 @@ def main():
         raise SystemExit(f'{a.palette_from} is not palettised')
     flat = ref.getpalette()[:768]
     pal = [tuple(flat[i:i + 3]) for i in range(0, 768, 3)]
-    grade = None if a.grade == 'none' else pack_frames.GRADE[a.grade]
+    grade = None if a.grade == 'none' or a.match_colours else pack_frames.GRADE[a.grade]
+    matched = None
+    if a.match_colours:
+        if not a.frames_from:
+            raise SystemExit('--match-colours needs --frames-from')
+        with open(os.path.join(a.frames_from, 'render.json')) as f:
+            finfo = json.load(f)
+        pack_frames.SCALE = scale
+        parts = [pack_frames.load_frames(a.frames_from, part, finfo) for part in ('hull', 'turret')]
+        matched = pack_frames.matching_grade(parts, a.match_colours, a.saturation)
     cache = {}
 
     def index(r, g, b):
-        c = pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
+        c = matched(r, g, b) if matched else pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
         if c not in cache:
             cache[c] = min(range(1, 254), key=lambda i: (pal[i][0] - c[0]) ** 2 +
                            (pal[i][1] - c[1]) ** 2 + (pal[i][2] - c[2]) ** 2)
