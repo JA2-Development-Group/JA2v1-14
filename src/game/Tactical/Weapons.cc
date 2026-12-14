@@ -2541,7 +2541,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 		iChance -= iPenalty;
 	}
 
-	sDistVis = DistanceVisible( pSoldier, DIRECTION_IRRELEVANT, DIRECTION_IRRELEVANT, sGridNo, 0 );
+	// a vehicle's shot: how far its Gunner sees (his goggles, Night Ops, the tank's
+	// night sights), as when he looks for the enemy; no tank bonus for the shooter
+	sDistVis = DistanceVisible( aimer, DIRECTION_IRRELEVANT, DIRECTION_IRRELEVANT, sGridNo, 0 );
 
 	// give some leeway to allow people to spot for each other...
 	// use distance limitation for LOS routine of 2 x maximum distance EVER visible, so that we get accurate
