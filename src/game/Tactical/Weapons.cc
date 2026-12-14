@@ -2408,13 +2408,15 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );
 
-	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand))
+	// the player's tank cannon: its Gunner aims it as a heavy weapon
+	bool const fGunnerCannon = aimer != pSoldier && IsTankCannon( usInHand );
+	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand) || fGunnerCannon)
 	{
 		// use the same calculation as for mechanical thrown weapons (also the
 		// flamethrower, docs/explosives-plan.md E10)
-		iMarksmanship = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;
+		iMarksmanship = ( EffectiveDexterity( aimer ) + EffectiveMarksmanship( aimer ) + EffectiveWisdom( aimer ) + (10 * EffectiveExpLevel( aimer ) )) / 4;
 		// heavy weapons trait helps out
-		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(pSoldier, HEAVY_WEAPS);
+		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(aimer, HEAVY_WEAPS);
 	}
 	else
 	{
