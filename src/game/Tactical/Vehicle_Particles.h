@@ -36,6 +36,11 @@ void VehiclePointPlace(VehiclePoint const&, UINT8 hires_direction, double units_
 
 // game.json vehicle_particles "dust": the chance (0-100) of dust on a terrain
 UINT8 VehicleDustPercent(UINT8 terrain);
+// The hull's direction (32 steps): ubHiResDirection, but for the classic
+// tank (its frame shows the turret) its hull axis' front
+// (docs/classic-tank-effects-plan.md)
+UINT8 VehicleHullDirection(SOLDIERTYPE const&);
+UINT8 TwoAxisHullDirection(UINT8 axis); // TANK_HULL_NS / TANK_HULL_EW
 // whether a move of dx, dy (world units) goes against the hull's direction
 bool VehicleMovesBackwards(UINT8 hires_direction, double dx, double dy);
 

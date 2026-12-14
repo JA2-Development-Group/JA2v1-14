@@ -189,9 +189,25 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 }
 
 
+UINT8 TwoAxisHullDirection(UINT8 const axis)
+{
+	// the hulls' fronts in the original pictures (docs/classic-tank-effects-plan.md
+	// 1.2): TNK2_ROT north, TANK_ROT west
+	return axis == TANK_HULL_EW ? 24 : 0;
+}
+
+
+UINT8 VehicleHullDirection(SOLDIERTYPE const& s)
+{
+	if (IsTwoAxisTank(s)) return TwoAxisHullDirection(s.ubHullAxis);
+	return s.ubHiResDirection % 32;
+}
+
+
 void UpdateVehicleParticles(SOLDIERTYPE& s)
 {
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	bool const exhaust = fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
 	bool const dust    = !fx.track_points.empty() && gamepolicy(vehicle_particles_track_dust);
@@ -207,15 +223,15 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		st.seen = true;
 		st.x = s.dXPos;
 		st.y = s.dYPos;
-		st.direction = s.ubHiResDirection;
+		st.direction = hull;
 		st.last_move = now - START_OFF_MS;
 	}
 	double const move_x = s.dXPos - st.x;
 	double const move_y = s.dYPos - st.y;
-	bool const moved = std::fabs(move_x) > 0.01 || std::fabs(move_y) > 0.01 || s.ubHiResDirection != st.direction;
+	bool const moved = std::fabs(move_x) > 0.01 || std::fabs(move_y) > 0.01 || hull != st.direction;
 	st.x = s.dXPos;
 	st.y = s.dYPos;
-	st.direction = s.ubHiResDirection;
+	st.direction = hull;
 	if (!moved) return;
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
@@ -229,23 +245,23 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		{
 			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
 			{
-				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, s.ubHiResDirection);
+				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
 			}
 			st.next_exhaust = now + every;
 		}
 		else if (INT32(now - st.next_exhaust) >= 0)
 		{
-			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, s.ubHiResDirection);
+			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
 			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
 		}
 	}
 	if (dust && (start_off || INT32(now - st.next_dust) >= 0))
 	{
 		// behind the tracks: their rear ends forward, their front ends backwards
-		bool const back = VehicleMovesBackwards(s.ubHiResDirection, move_x, move_y) && !fx.track_front_points.empty();
+		bool const back = VehicleMovesBackwards(hull, move_x, move_y) && !fx.track_front_points.empty();
 		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
 		{
-			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, s.ubHiResDirection);
+			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
 		}
 		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
 	}
@@ -284,6 +300,7 @@ UINT8 VehicleTrackPhaseOf(double const along, double const link, UINT16 const ph
 void UpdateVehicleTrack(SOLDIERTYPE const& s)
 {
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE) return;
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	VehicleTrackState& t = g_vehicle_tracks[UINT16(s.ubID)];
 	if (!t.seen)
@@ -292,21 +309,21 @@ void UpdateVehicleTrack(SOLDIERTYPE const& s)
 		t.seen = true;
 		t.x = s.dXPos;
 		t.y = s.dYPos;
-		t.direction = s.ubHiResDirection;
+		t.direction = hull;
 		return;
 	}
 	double const dx = s.dXPos - t.x;
 	double const dy = s.dYPos - t.y;
-	UINT8 const turned = UINT8(std::abs(INT32(s.ubHiResDirection % 32) - INT32(t.direction % 32)));
+	UINT8 const turned = UINT8(std::abs(INT32(hull % 32) - INT32(t.direction % 32)));
 	t.x = s.dXPos;
 	t.y = s.dYPos;
-	t.direction = s.ubHiResDirection;
+	t.direction = hull;
 	double const moved = std::hypot(dx, dy);
 	if (moved > 50) return; // put elsewhere, not driven
 	// driving: the distance, backwards against; turning in place: the
 	// tracks' arc (half their distance apart x the angle)
 	double metres = moved / fx.units_per_metre;
-	if (VehicleMovesBackwards(s.ubHiResDirection, dx, dy)) metres = -metres;
+	if (VehicleMovesBackwards(hull, dx, dy)) metres = -metres;
 	if (turned != 0)
 	{
 		double half = 1.3;
@@ -399,6 +416,7 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 		ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS;
 	if (!burning) { PutOut(l); return; }
 
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	// the cone's origin: the lamps' middle on the ground
 	VehiclePoint mid{ 0, 0, 0 };
@@ -409,12 +427,12 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 	}
 	double dx, dy;
 	INT16 height;
-	VehiclePointPlace(mid, s.ubHiResDirection, fx.units_per_metre, dx, dy, height);
+	VehiclePointPlace(mid, hull, fx.units_per_metre, dx, dy, height);
 	INT32 const x = INT32(std::lround(s.dXPos + dx));
 	INT32 const y = INT32(std::lround(s.dYPos + dy));
 	if (x < 0 || y < 0) { PutOut(l); return; }
 
-	UINT8 const direction = VehicleHeadlightDirection(s.ubHiResDirection);
+	UINT8 const direction = VehicleHeadlightDirection(hull);
 	if (l.light && l.direction != direction) PutOut(l);
 	if (!l.light)
 	{
@@ -622,6 +640,20 @@ TEST(VehicleParticles, backwards)
 	EXPECT_TRUE(VehicleMovesBackwards(8, -1, 0));
 	// sideways (turning in place moves nothing): not backwards
 	EXPECT_FALSE(VehicleMovesBackwards(0, 1, 0));
+}
+
+TEST(VehicleParticles, twoAxisHullDirection)
+{
+	// the classic tank's hull: TNK2_ROT's front north, TANK_ROT's west
+	EXPECT_EQ(TwoAxisHullDirection(TANK_HULL_NS), 0);
+	EXPECT_EQ(TwoAxisHullDirection(TANK_HULL_EW), 24);
+	// its rear exhaust, facing west: behind is east (+x)
+	double dx, dy;
+	INT16 h;
+	VehiclePointPlace(VehiclePoint{ -2.5, 1.1, 1.0 }, TwoAxisHullDirection(TANK_HULL_EW), 10, dx, dy, h);
+	EXPECT_NEAR(dx, 25, 1e-9);
+	EXPECT_NEAR(dy, -11, 1e-9); // its right is north (-y)
+	EXPECT_EQ(h, 24);
 }
 
 TEST(VehicleParticles, effectsParsing)

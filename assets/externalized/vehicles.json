@@ -169,6 +169,18 @@
             "body": "TANK_PLAYER2",
             "graphics": "classic"
         },
+        // its diesel at the rear deck's corners, the tracks' ends, the head lamps on
+        // the front fenders and the muzzle's height, measured on the 2D pictures
+        // TNK2_ROT / TANK_ROT (one metre = one tile; docs/classic-tank-effects-plan.md)
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 10,
+            "exhaustPoints": [[-2.5, -1.1, 1.0], [-2.5, 1.1, 1.0]],
+            "trackPoints": [[-2.5, -1.6, 0], [-2.5, 1.6, 0]],
+            "trackFrontPoints": [[2.45, -1.6, 0], [2.45, 1.6, 0]],
+            "muzzleUp": 1.2,
+            "lampPoints": [[2.45, -1.5, 0.9], [2.45, 1.5, 0.9]]
+        },
         "movementType": "TRACKED",
         "armourType": "SPECTRA_VEST",
         "seats": 4,

@@ -1379,6 +1379,13 @@ zlevel_topmost:
 											sXPos += recoil_dx;
 											sYPos += recoil_dy;
 										}
+										// its lamps' glow, the picture's frame (docs/classic-tank-effects-plan.md, stage 2)
+										if (VehicleHeadlightsBurning(s))
+										{
+											lamps_vo = GetTankHullLights(usAnimSurface);
+											if (lamps_vo && s.usAniFrame < lamps_vo->SubregionCount()) lamps_frame = s.usAniFrame;
+											else lamps_vo = NULL;
+										}
 									}
 								}
 

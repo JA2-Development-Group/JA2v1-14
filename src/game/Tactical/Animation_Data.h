@@ -834,7 +834,9 @@ SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
 // A layered tank's lamps' glow: <hull>_lgt (STI or PNG), one frame a hull
 // direction, full colour, drawn unshaded while its headlights burn; NULL
-// without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2).
+// without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2). The
+// classic tank's: one frame a frame of its picture (TNK2_ROT / TANK_ROT,
+// tools/tank_placeholders/classic_lamp_glow.py, docs/classic-tank-effects-plan.md).
 SGPVObject* GetTankHullLights(UINT16 hull_surface);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
 // 32 points, relative to the anchor without the turret's offset); false without.

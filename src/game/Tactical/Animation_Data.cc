@@ -1318,7 +1318,8 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 
 // The classic tank's flashes, over the whole tank picture: <hull file>_fla /
 // _mgf, loaded when first wanted, with the hull axis' z-strips
-// (docs/tank-firing-while-moving-plan.md, K2)
+// (docs/tank-firing-while-moving-plan.md, K2); also its lamps' glow
+// <hull file>_lgt (docs/classic-tank-effects-plan.md, stage 2)
 static bool gClassicFlashTried[NUM_ANIMATION_SURFACES];
 
 
@@ -1339,6 +1340,8 @@ static void LoadClassicTankFlashes(UINT16 const surface)
 	{
 		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(file, mg != 0), sfr);
 	}
+	// its lamps' glow, one frame a picture frame (docs/classic-tank-effects-plan.md, stage 2)
+	gHullLights[surface] = LoadTankTurretFlash(HullLightsFileName(file), sfr, "lamps");
 }
 
 
@@ -1462,6 +1465,8 @@ SGPVObject* GetTankHullTracks(UINT16 const hull_surface, UINT16& frames_per_dir)
 
 SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 {
+	// the classic tank's: loaded with its flashes
+	if (hull_surface < NUMANIMATIONSURFACETYPES) LoadClassicTankFlashes(hull_surface);
 	UINT16 per_dir;
 	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLights, gHullLightsTried, HullLightsFileName, "lamps", per_dir);
 	return per_dir == 1 ? vo : NULL;
@@ -2709,6 +2714,8 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
 	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
 	EXPECT_EQ(HullLightsFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_lgt.sti");
+	// the classic tank's pictures (docs/classic-tank-effects-plan.md, stage 2)
+	EXPECT_EQ(HullLightsFileName("ANIMS/VEHICLES/TNK2_ROT.STI"), "ANIMS/VEHICLES/TNK2_ROT_lgt.STI");
 
 	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
 	ASSERT_EQ(offsets.size(), 3u);

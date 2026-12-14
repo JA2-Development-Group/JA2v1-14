@@ -140,6 +140,16 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(c.body, TANK_PLAYER2);
 	EXPECT_FALSE(c.layers);
 	EXPECT_TRUE(c.hull.empty());
+	// docs/classic-tank-effects-plan.md stage 1: its effects from the 2D pictures
+	VehicleEffects const& fx = cm->getVehicle(TANK2_CAR)->effects;
+	EXPECT_EQ(fx.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(fx.units_per_metre, 10);
+	EXPECT_EQ(fx.exhaust_points.size(), 2u);
+	EXPECT_EQ(fx.track_points.size(), 2u);
+	EXPECT_EQ(fx.track_front_points.size(), 2u);
+	ASSERT_EQ(fx.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(fx.lamp_points[0].forward, 2.45);
+	EXPECT_DOUBLE_EQ(fx.muzzle_up, 1.2);
 	// stage 4: tanks 3 and 4 in layers, each its own body and files
 	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->body, TANK_PLAYER3);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
