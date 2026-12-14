@@ -165,3 +165,12 @@ get the tanks' rules where they fit.
   Eldorado, the jeep, the ice cream truck and the motorbike (no sight point, no roles).
 
 Progress: checked in the game by the user 2026-12-14.
+
+## 7. Extension: the other cars (2026-12-14)
+
+Asked by the user: vehicles.json `sightPoint` for the Eldorado [0.2, 0, 1.2] (a low car), the ice
+cream truck [1.0, 0, 1.8] (the cab, high up), the jeep [0, 0, 1.4] (open seats) and the motorbike
+(chopper) [0, 0, 1.4] (the rider). The whole crew looks from it (data only, no code). Nothing else
+changes for them: no roles, no night sights, seen as a standing man.
+
+Progress: checked in the game by the user 2026-12-14.

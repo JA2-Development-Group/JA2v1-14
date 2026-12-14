@@ -55,7 +55,9 @@
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 400,
         "travelTimePerSector": 20,
-        "fuelPerTravelMinute": 18
+        "fuelPerTravelMinute": 18,
+        // the crew looks from the driver's seat height (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0.2, 0, 1.2] }
     },
     // Hummer: the classic one (2D pictures, roof turret; docs/m1025-separate-vehicle-plan.md D1 B)
     {
@@ -101,7 +103,9 @@
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 133,
         "travelTimePerSector": 40,
-        "fuelPerTravelMinute": 3
+        "fuelPerTravelMinute": 3,
+        // the crew looks from the cab, high up (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [1.0, 0, 1.8] }
     },
     // Jeep (unused)
     {
@@ -115,7 +119,9 @@
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 200,
         "travelTimePerSector": 30,
-        "fuelPerTravelMinute": 6
+        "fuelPerTravelMinute": 6,
+        // the crew looks from the open seats (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0, 0, 1.4] }
     },
     // Tank 1: the realistic T-55 in layers (docs/four-tanks-plan.md)
     {
@@ -180,7 +186,9 @@
         "slotLimitMultiplier": 1,
         "tacticalFuelPer100Tiles": 100,
         "travelTimePerSector": 20,
-        "fuelPerTravelMinute": 2
+        "fuelPerTravelMinute": 2,
+        // the rider's eyes on the bike (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0, 0, 1.4] }
     },
     // Tank 2: the classic tank (docs/four-tanks-plan.md)
     {
