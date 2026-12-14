@@ -180,9 +180,12 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(hummer.track_front_points.size(), 2u);
 	ASSERT_EQ(hummer.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(hummer.lamp_points[0].forward, 2.02);
-	// H-G2: no brightness of its own (game.json tank_brightness's); none for the other cars
+	// H-G2: the M1025's own brightness (the user, 2026-12-14); none for the other cars
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->day_brightness, 1.0);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
+		if (v == M1025_CAR) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
