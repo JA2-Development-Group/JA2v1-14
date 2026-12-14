@@ -215,23 +215,37 @@ def colour_stats(pixels):
     return mean, std
 
 
-def matching_grade(parts, ref_path, saturation):
+def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     """A grade that gives the frames the colours of a reference picture
     (--match-colours): each channel's mean and spread moved to the
     reference's (its opaque, not near-white pixels), then the saturation
     raised or lowered (the render's own colours, e.g. jeans and leather,
-    come back above 1)."""
+    come back above 1).
+
+    contrast (--match-contrast) scales the reference's spread: a sunlit photo
+    has a wide one, and taking it whole turns the light edges nearly white,
+    a shiny look; below 1 keeps the photo's colours with a flatter, matt
+    light. highlights (--highlights K) softly compresses every luminance
+    above K (a third of what is above it is kept), as the JA2 grade's darker
+    light (the M1A2, T-55: their brightest pixels about 150-190)."""
     ref = Image.open(ref_path).convert('RGBA')
     mf, sf = colour_stats([(r, g, b) for r, g, b, a in ref.getdata()
                            if a > 128 and not (r > 245 and g > 245 and b > 245)])
     mr, sr = colour_stats([(r, g, b) for frames in parts for im, _, _ in frames
                            for r, g, b, a in im.getdata() if a])
 
+    sf = [s * contrast for s in sf]
+
     def grade(r, g, b):
         v = [(c - m0) / s0 * s1 + m1 for c, m0, s0, m1, s1 in zip((r, g, b), mr, sr, mf, sf)]
         lum = luminance(*v)
-        return tuple(min(255, max(0, int(round(lum + (c - lum) * saturation)))) for c in v)
-    print(f'colours matched to {os.path.basename(ref_path)}, saturation {saturation}')
+        v = [lum + (c - lum) * saturation for c in v]
+        if highlights is not None and lum > highlights:
+            k = (highlights + (lum - highlights) / 3) / lum
+            v = [c * k for c in v]
+        return tuple(min(255, max(0, int(round(c)))) for c in v)
+    print(f'colours matched to {os.path.basename(ref_path)}, saturation {saturation}, '
+          f'contrast {contrast}, highlights {highlights}')
     return grade
 
 
@@ -398,6 +412,10 @@ def main():
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,
                    help='with --match-colours: the saturation after the match (default 1.6)')
+    p.add_argument('--match-contrast', type=float, default=1.0,
+                   help="with --match-colours: the reference's spread times this (below 1: flatter, matt light)")
+    p.add_argument('--highlights', type=int, metavar='K',
+                   help='with --match-colours: luminance above K softly compressed (a third kept), e.g. 150')
     p.add_argument('--sti', metavar='REF_TURRET.STI',
                    help='also write <turret>.sti in the palette of this STI')
     p.add_argument('--black-mask', action='store_true',
@@ -425,7 +443,7 @@ def main():
             if a.palette:
                 pal, done = palettise([hull], a.palette)
             else:
-                fn = matching_grade([hull], a.match_colours, a.saturation) if a.match_colours else None
+                fn = matching_grade([hull], a.match_colours, a.saturation, a.match_contrast, a.highlights) if a.match_colours else None
                 pal, done = own_palette([hull], None if fn else a.own_palette, grade_fn=fn)
                 pal = brightened(pal, a.brightness)
             write_sheet(done[0], a.out_dir, a.hull, pal)
@@ -447,7 +465,7 @@ def main():
         # one palette keeps them alike)
         if levels:
             raise SystemExit('--own-palette with --black-mask is not supported')
-        fn = matching_grade(parts, a.match_colours, a.saturation) if a.match_colours else None
+        fn = matching_grade(parts, a.match_colours, a.saturation, a.match_contrast, a.highlights) if a.match_colours else None
         pal, done = own_palette(parts, None if fn else a.own_palette, grade_fn=fn)
         pal = brightened(pal, a.brightness)
         if hull:

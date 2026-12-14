@@ -517,3 +517,84 @@ gear.
   are replaced; copies checked with cmp.
 - Data for E:\Release1\externalized compared first (CRLF kept).
 - Commits only on request, after the user's check in the game.
+
+### Colours from a photo (2026-12-14, the user: variant B)
+
+The model's texture made the T-90 too dark, its camouflage hardly seen. The
+user's photo of a T-90 (sand, olive and dark green) is the colour reference
+now: the tank cut out of it (`t90/colour_photo/t90_photo_tank.png`, no sky,
+no ground) and every colour layer packed again with `--match-colours` on it,
+`--saturation 1.0` (variant B of A 0.8 / B 1.0 / C 1.3, `compare_game.png`):
+
+- `pack_frames.py b2/render colour_photo/install/b2 --hull tnk5_rot --turret
+  tnk5_tur --own-palette ja2 --match-colours colour_photo/t90_photo_tank.png
+  --saturation 1.0 --scale 13/10 --sti <installed tnk5_tur.sti>`;
+- `pack_gear.py g3/render .../g3 --hull tnk5_rot --palette-from
+  .../b2/tnk5_rot.png --match-colours <photo> --frames-from b2/render
+  --saturation 1.0 --scale 13/10` (the hull without its running gear, `_trk`);
+- `pack_fire.py b4/fire_1920 .../b4 --turret tnk5_tur --palette-from
+  .../b2/tnk5_tur.png --match-colours <photo> --frames-from b2/render
+  --saturation 1.0 --scale 13/10` (`_rcl`, `_fla`); `tnk5_tur_rcl.sti` a copy
+  of the new `tnk5_tur.sti`;
+- unchanged: offsets, muzzle, shadows, lamp glow, Shtora, MG flash;
+- installed (cmp-checked), the old files in
+  `E:/JA2_Release1/backup_tnk5_t90_before_photo_colours_2026-12-14`; preview
+  `colour_photo/install/final_preview.png`. **Not checked in the game yet.**
+- then variant A for a game test (the user): the same three packs with
+  `--saturation 0.8` in `colour_photo/install_s0.8` installed over B (B's
+  files stay in `colour_photo/install`). **Not checked in the game yet.**
+- then a second photo (the user: a sand / khaki T-90 like the other tanks):
+  the tank cut out as `colour_photo2/t90_photo2_tank.png`, variants D 0.8 /
+  E 1.0 / F 1.3 (`colour_photo2/compare_game.png`); E, the closest, packed
+  as above in `colour_photo2/install_s1.0` and installed over A (A's files
+  stay in `colour_photo/install_s0.8`). **Not checked in the game yet.**
+- E looked shiny beside the matt M1A2: not the model nor the render (both
+  raw renders matt, brightest 1 % below 177 / 145) but `--match-colours`,
+  which took the sunlit photo's whole spread (E: 7 % of pixels above 200,
+  the M1A2's JA2 grade none, its brightest 1 % below 151). New options of
+  pack_frames.py, pack_gear.py and pack_fire.py: `--match-contrast F` (the
+  reference's spread times F) and `--highlights K` (luminance above K
+  softly compressed, a third kept); variants G 0.5 / 150, H 0.6 / 160,
+  I 0.75 / 175 (`colour_photo2/compare_matt.png`). **Chosen H (user)**:
+  every layer packed with `--saturation 1.0 --match-contrast 0.6
+  --highlights 160` in `colour_photo2/install_H` and installed over E (E's
+  files stay in `colour_photo2/install_s1.0`). **Not checked in the game
+  yet.**
+- then the forest camouflage matt for a game test (the user): photo 1,
+  `--saturation 0.8 --match-contrast 0.6 --highlights 160`, every layer in
+  `colour_photo/install_A_matt`, installed over H (H's files stay in
+  `colour_photo2/install_H`); preview `colour_photo/compare_A_matt.png`.
+  **Not checked in the game yet.**
+- then a third photo, a plain desert brown T-90 (the user, variant I at
+  once): the middle tank cut out as `colour_photo3/t90_photo3_tank.png`
+  without the green emblem and the white number, every layer packed with
+  `--saturation 1.0 --match-contrast 0.75 --highlights 175` in
+  `colour_photo3/install_I`, installed over the forest matt one (its files
+  stay in `colour_photo/install_A_matt`); preview
+  `colour_photo3/compare_I.png`. **Not checked in the game yet.**
+- **T90-Best (user, 2026-12-14): variant I** kept as the best: every
+  `tnk5_*` file of the game data copied to `t90/T90-Best` and
+  `E:/JA2_Release1/T90-Best_2026-12-14` (README inside).
+- one paint, no camouflage (the user): smoothing the packed colours cannot
+  do it (the camouflage's light and dark stripes differ in brightness as the
+  shading does), so the paint is changed in the render:
+  `render_tank_32.py --flat-colour R,G,B` (new) sets every Principled
+  BSDF's Base Color of the body to one sRGB colour (the normal, metallic and
+  roughness maps stay; the running gear, GEAR_PREFIXES, keeps its textures
+  through copied materials). `--flat-colour 150,128,95` (the photo 3
+  paint): `flat/render` (b2 hull + turret), `flat/g3_render` (`--gear 8`
+  on `b3/t90_hull_gear.blend`), `flat/fire_1920` (`--fire --resolution
+  1920`). Packed as variant M with the JA2 grade as the M1A2 (variants N /
+  O matched to photo 3 at `--brightness` 1.35 / 1.6 tried,
+  `flat/compare_flat.png`): the palette from `flat/render_pal` (the g3
+  hulls with their running gear's phase 0 composited, so the tracks' dark
+  greys are in it, + the b2 turrets) `pack_frames.py --own-palette ja2
+  --sti`, then `pack_gear.py flat/g3_render --palette-from <its hull>
+  --grade ja2` and `pack_fire.py flat/fire_1920 --palette-from <its turret>
+  --grade ja2`, all `--scale 13/10`, in `flat/install_M`; installed over I
+  (preview `flat/install_M/final_preview.png`). Checked in the game by the
+  user 2026-12-14.
+- **Final (user, 2026-12-14): T90-Best restored** in the game data (all
+  `tnk5_*` from `E:/JA2_Release1/T90-Best_2026-12-14`, cmp-checked); the
+  other variants stay in `t90/colour_photo*` and `t90/flat` for later.
+

@@ -250,6 +250,9 @@ def args():
                    help="with --lights: the head lamps' lenses at X, +-Y, Z (model units; default the model's "
                         "lamp_place, else where the file has them)")
     p.add_argument('--tail-place', metavar='X,Y,Z', help='with --lights: the tail lights\' lenses alike')
+    p.add_argument('--flat-colour', metavar='R,G,B',
+                   help='one paint over the whole vehicle (sRGB 0-255) in place of the base colour '
+                        'textures (no camouflage); the normal, metallic and roughness maps stay')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -473,6 +476,39 @@ FLASH_FADE = [1.0, 1.0, 0.95, 0.85, 0.7, 0.55, 0.4, 0.25]
 FLASH_COLOUR = [(1.0, 0.85, 0.45), (1.0, 0.72, 0.3), (1.0, 0.6, 0.2), (1.0, 0.5, 0.14),
                 (0.95, 0.4, 0.1), (0.85, 0.32, 0.08), (0.7, 0.25, 0.07), (0.55, 0.2, 0.06)]
 FLASH_MS = [20, 25, 30, 35, 40, 45, 50, 55]
+
+
+def flat_paint(scene, rgb):
+    """--flat-colour: every Principled BSDF of the scene's meshes painted one
+    colour (sRGB 0-255 to linear): its Base Color input unlinked from the
+    texture and set; the other maps (normal, metallic, roughness) stay. The
+    running gear (GEAR_PREFIXES: wheels, tracks) keeps its textures: a
+    material it shares with the body is copied for it first."""
+    lin = [((c / 255 + 0.055) / 1.055) ** 2.4 if c / 255 > 0.04045 else c / 255 / 12.92 for c in rgb]
+    gear = [ob for ob in scene.objects if ob.type == 'MESH' and ob.name.startswith(GEAR_PREFIXES)]
+    copies = {}
+    for ob in gear:
+        for slot in ob.material_slots:
+            if slot.material:
+                if slot.material.name not in copies:
+                    copies[slot.material.name] = slot.material.copy()
+                slot.material = copies[slot.material.name]
+    seen = set(m.name for m in copies.values())
+    for ob in scene.objects:
+        if ob.type != 'MESH' or ob in gear:
+            continue
+        for slot in ob.material_slots:
+            m = slot.material
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            seen.add(m.name)
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED':
+                    inp = n.inputs['Base Color']
+                    for l in list(inp.links):
+                        m.node_tree.links.remove(l)
+                    inp.default_value = (*lin, 1)
+    print('flat colour', rgb, 'on', len(seen), 'materials')
 
 
 def flash_material(name, colour_node_value):
@@ -953,6 +989,8 @@ def main():
     scene.view_settings.exposure = 0
     scene.view_settings.gamma = 1
 
+    if a.flat_colour:
+        flat_paint(scene, [float(c) for c in a.flat_colour.split(',')])
     if a.shadow:
         setup_shadow_pass(scene, a, [hull, turret] + [c for c in turret.children if c.type == 'MESH'])
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
