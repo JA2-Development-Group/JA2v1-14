@@ -64,9 +64,17 @@
         // the 3D Hummer's turning wheels (docs/hummer-3d-pipeline-plan.md, H-B3):
         // hummer2_trk.png's 8 phases are a quarter turn of a wheel (the rim's
         // bolts repeat in 90 degrees): radius 0.177 x 2.319 m a unit x pi / 2
+        // H-G1: its diesel's tailpipe on the right before the rear wheel, the dust behind
+        // the rear tyres (reversing: before the front ones), the round head lamps in the
+        // grille; from the model's empties (tools/blender/vehicle_points.py)
         "effects": {
+            "exhaust": "diesel",
             "unitsPerMetre": 13,
-            "trackLink": 0.645
+            "exhaustPoints": [[-0.87, 0.86, 0.42]],
+            "trackPoints": [[-1.66, -0.8, 0], [-1.66, 0.8, 0]],
+            "trackFrontPoints": [[1.86, -0.8, 0], [1.86, 0.8, 0]],
+            "trackLink": 0.645,
+            "lampPoints": [[2.02, -0.42, 0.91], [2.02, 0.42, 0.91]]
         },
         "movementType": "CAR",
         "armourType": "SPECTRA_VEST_Y",

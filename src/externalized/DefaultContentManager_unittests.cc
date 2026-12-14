@@ -171,7 +171,14 @@ TEST(ExternalizedData, tankVehicleKind)
 	VehicleEffects const& hummer = cm->getVehicle(HUMMER)->effects;
 	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
 	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
-	EXPECT_EQ(hummer.exhaust, VehicleExhaust::NONE);
+	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
+	EXPECT_EQ(hummer.exhaust, VehicleExhaust::DIESEL);
+	ASSERT_EQ(hummer.exhaust_points.size(), 1u);
+	EXPECT_GT(hummer.exhaust_points[0].right, 0);
+	EXPECT_EQ(hummer.track_points.size(), 2u);
+	EXPECT_EQ(hummer.track_front_points.size(), 2u);
+	ASSERT_EQ(hummer.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(hummer.lamp_points[0].forward, 2.02);
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);
