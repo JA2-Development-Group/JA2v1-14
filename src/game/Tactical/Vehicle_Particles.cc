@@ -10,6 +10,7 @@
 #include "LOS.h"
 #include "Logger.h"
 #include "Message.h"
+#include "OppList.h"
 #include "Overhead.h"
 #include "Overhead_Types.h"
 #include "Random.h"
@@ -141,6 +142,42 @@ GridNo SightGridNo(SOLDIERTYPE const& s)
 	GridNo grid_no;
 	FLOAT  z;
 	return CrewSightPoint(s, grid_no, z) ? grid_no : s.sGridNo;
+}
+
+
+INT8 CrewLookDirection(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return -1;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (&s == GetTankCrewMember(v, TANK_COMMANDER)) return DIRECTION_IRRELEVANT;
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	bool const hull = &s == GetTankCrewMember(v, TANK_DRIVER) || !HasOwnTurretDirection(vs);
+	UINT8 const d32 = hull ? VehicleHullDirection(vs) : vs.ubTurretDirection % 32;
+	return INT8((d32 + 2) / 4 % 8);
+}
+
+
+// the crew's last look directions, by the vehicle's soldier and the role
+static INT8 g_crew_look[TOTAL_SOLDIERS][NUM_TANK_ROLES];
+static bool g_crew_look_set[TOTAL_SOLDIERS][NUM_TANK_ROLES];
+
+
+void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
+{
+	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || vs.bTeam != OUR_TEAM || vs.bLife <= 0 || vs.sGridNo == NOWHERE) return;
+	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+	VEHICLETYPE const& v = GetVehicle(vs.bVehicleID);
+	if (!IsTankVehicle(v)) return;
+	for (INT32 role = 0; role != NUM_TANK_ROLES; ++role)
+	{
+		SOLDIERTYPE* const c = GetTankCrewMember(v, static_cast<TankRole>(role));
+		if (!c) continue;
+		INT8 const d = CrewLookDirection(*c);
+		if (g_crew_look_set[vs.ubID][role] && g_crew_look[vs.ubID][role] == d) continue;
+		g_crew_look[vs.ubID][role]     = d;
+		g_crew_look_set[vs.ubID][role] = true;
+		if (c->bLife >= OKLIFE && c->bInSector) HandleSight(*c, SIGHT_LOOK | SIGHT_RADIO);
+	}
 }
 
 

@@ -753,6 +753,8 @@ void ExecuteOverhead(void)
 
 				// a turret at its own pace (docs/turret-turn-speed.md)
 				TurnTankTurretOnItsOwn(*pSoldier);
+				// the tank's crew looks the turret's / the hull's way (docs/tank-sight-plan.md, S5)
+				UpdateCrewLookDirections(*pSoldier);
 
 				// Handle animation update counters
 				// ATE: Added additional check here for special value of anispeed that pauses all updates

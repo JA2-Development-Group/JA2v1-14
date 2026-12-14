@@ -1471,7 +1471,21 @@ static INT16 ManLooksForMan(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, UINT8
 		// BIG NOTE: must use desdir instead of direction, since in a projected
 		// situation, the direction may still be changing if it's one of the first
 		// few animation steps when this guy's turn to do his stepped look comes up
-		sDistVisible = DistanceVisible(pSoldier,pSoldier->bDesiredDirection,bDir, pOpponent->sGridNo,
+		INT8 bFacing = pSoldier->bDesiredDirection;
+		// a tank's crew member looks by his role (docs/tank-sight-plan.md, S5)
+		INT8 const bCrewLook = CrewLookDirection(*pSoldier);
+		if (bCrewLook == DIRECTION_IRRELEVANT)
+		{
+			bFacing = DIRECTION_IRRELEVANT;
+			bDir    = 0;
+		}
+		else if (bCrewLook >= 0)
+		{
+			GridNo const sight = SightGridNo(*pSoldier);
+			bFacing = bCrewLook;
+			bDir    = atan8(CenterX(sight), CenterY(sight), pOpponent->sX, pOpponent->sY);
+		}
+		sDistVisible = DistanceVisible(pSoldier, bFacing, bDir, pOpponent->sGridNo,
 						pOpponent->bLevel);
 	}
 

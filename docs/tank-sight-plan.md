@@ -7,6 +7,9 @@ Progress: stage 1 (game.json tank_sight 0/0, the original +5/26 only for the ene
 Stage 2 (vehicles.json sightPoint: T-55 [0.8, 0, 2.2], classic tank [0.5, 0, 2.0], M1A2
 [0.9, 0, 2.4], T-90 [0.9, 0, 2.2], the turret's front top, estimated from the turret ring places
 in render_tank_32.py and the real heights) checked in the game by the user 2026-12-14.
+Stage 3 (CrewLookDirection by role, UpdateCrewLookDirections re-looks when the turret or
+the hull turns; Overhead.cc still copies the hull direction to the crew, harmless) checked
+in the game by the user 2026-12-14.
 
 ## 1. The problem
 
