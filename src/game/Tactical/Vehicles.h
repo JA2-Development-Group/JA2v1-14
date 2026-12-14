@@ -213,6 +213,8 @@ bool TankCanFire(VEHICLETYPE const&); // all four
 // 3): seat 0 the Driver (as in any car), seat 1 the Gunner, the others
 // passengers without a role
 enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
+// the classic Hummer or the M1025 (docs/m1025-separate-vehicle-plan.md)
+bool IsHummerVehicleType(UINT8 vehicle_type);
 bool IsTurretHummer(VEHICLETYPE const&);
 // Someone in the Gunner's seat who can do the job (awake, able, not an EPC or
 // the robot, marksmanship above 0), or NULL

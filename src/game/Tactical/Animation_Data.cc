@@ -938,7 +938,7 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
 	if (!TurretLayerOn(hull_surface)) return INVALID_ANIMATION_SURFACE;
 	if (IsPlayerTankBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
-	if (s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER) return TankTurretSurface(hull_surface);
+	if (IsHummerBody(s.ubBodyType) && HasVehicleTurret(s)) return TankTurretSurface(hull_surface);
 	return INVALID_ANIMATION_SURFACE;
 }
 
@@ -2764,6 +2764,10 @@ TEST(AnimationData, M1025Files)
 	EXPECT_TRUE(IsModelHummer(s));
 	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
 	EXPECT_EQ(CorpseBrightness(TANK2_DEAD), 1.0);
+	// M-3: both Hummers' rules (turret, roles, panel) by their type
+	EXPECT_TRUE(IsHummerVehicleType(HUMMER));
+	EXPECT_TRUE(IsHummerVehicleType(M1025_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(JEEP_CAR));
 }
 
 #endif

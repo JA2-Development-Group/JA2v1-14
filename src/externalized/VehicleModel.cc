@@ -81,6 +81,17 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	e.track_link = o.getOptionalDouble("trackLink", 0.15);
 	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));
 	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
+	if (o.has("pictureShift"))
+	{
+		std::vector<JsonValue> const v = o["pictureShift"].toVec();
+		if (v.size() != 2) throw DataError("pictureShift is [x, y] screen pixels");
+		double const px = JsonNumber(v[0]);
+		double const py = JsonNumber(v[1]);
+		if (!(px >= -100 && px <= 100 && py >= -100 && py <= 100)) throw DataError("pictureShift must be -100 to 100 pixels");
+		// screen x = 2 (dx - dy), y = dx + dy
+		e.shift_x = (px / 2 + py) / 2;
+		e.shift_y = (py - px / 2) / 2;
+	}
 	if (e.exhaust != VehicleExhaust::NONE && e.exhaust_points.empty())
 	{
 		throw DataError("an exhaust needs its exhaustPoints");

@@ -4472,7 +4472,8 @@ static bool WantMapInvJeepPanel()
 
 
 // ... and the tank its own
-// the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own)
+// the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own),
+// also of the selected Hummer (the classic one or the M1025)
 static UINT8 SelectedTankVehicleType()
 {
 	SOLDIERTYPE const* const s = GetSelectedInfoChar();
@@ -4589,7 +4590,7 @@ static void BltCharInvPanel(void)
 	{
 		DrawHummerDetailsTexts(guiSAVEBUFFER, PLAYER_INFO_X, PLAYER_INFO_Y, true,
 			gfMapInvIceTruckPanel ? ICE_CREAM_TRUCK : gfMapInvJeepPanel ? JEEP_CAR : gfMapInvEldoradoPanel ? ELDORADO_CAR :
-			gfMapInvTankPanel ? SelectedTankVehicleType() : HUMMER);
+			gfMapInvTankPanel || gfMapInvHummerPanel ? SelectedTankVehicleType() : HUMMER);
 		SetFontDestBuffer(guiSAVEBUFFER);
 	}
 	else

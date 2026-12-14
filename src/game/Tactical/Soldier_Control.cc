@@ -4398,9 +4398,14 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 {
 	if (HasTankTurret(s)) return true;
 	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
-	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md)
-	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
-		GetTankTurretObject(HUMVEE_TURRET) != NULL;
+	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md);
+	// the M1025 always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
+	if (s.ubBodyType == HUMVEE)
+	{
+		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
+			GetTankTurretObject(HUMVEE_TURRET) != NULL;
+	}
+	return s.ubBodyType == M1025 && GetTankTurretObject(M1025_TURRET) != NULL;
 }
 
 

@@ -171,6 +171,9 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	double dx, dy;
 	INT16 height;
 	VehiclePointPlace(pt, direction, units_per_metre, dx, dy, height);
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	dx += fx.shift_x;
+	dy += fx.shift_y;
 	INT16 const x = INT16(std::lround(s.dXPos + dx)) + INT16(Random(5)) - 2;
 	INT16 const y = INT16(std::lround(s.dYPos + dy)) + INT16(Random(5)) - 2;
 	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
@@ -428,6 +431,8 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 	double dx, dy;
 	INT16 height;
 	VehiclePointPlace(mid, hull, fx.units_per_metre, dx, dy, height);
+	dx += fx.shift_x;
+	dy += fx.shift_y;
 	INT32 const x = INT32(std::lround(s.dXPos + dx));
 	INT32 const y = INT32(std::lround(s.dYPos + dy));
 	if (x < 0 || y < 0) { PutOut(l); return; }
@@ -482,6 +487,8 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 		double dx, dy;
 		INT16 height;
 		VehiclePointPlace(VehiclePoint{ reach, 0, 0 }, dir, upm, dx, dy, height);
+		dx += fx.shift_x;
+		dy += fx.shift_y;
 		INT32 const x = INT32(std::lround(s.dXPos + dx));
 		INT32 const y = INT32(std::lround(s.dYPos + dy));
 		if (x < 0 || y < 0) return;
@@ -678,5 +685,16 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(e.track_link, 0.15);
 	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0.153})").toObject()).track_link, 0.153);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0})").toObject()));
+	// the picture's shift (docs/m1025-separate-vehicle-plan.md M-3): 8 px right = 2 units east
+	// and 2 north; 10 px down = 5 east and 5 south
+	EXPECT_DOUBLE_EQ(e.shift_x, 0);
+	VehicleEffects const r = ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [8, 0]})").toObject());
+	EXPECT_DOUBLE_EQ(r.shift_x, 2);
+	EXPECT_DOUBLE_EQ(r.shift_y, -2);
+	VehicleEffects const d = ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [0, 10]})").toObject());
+	EXPECT_DOUBLE_EQ(d.shift_x, 5);
+	EXPECT_DOUBLE_EQ(d.shift_y, 5);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [1]})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [0, 200]})").toObject()));
 }
 #endif

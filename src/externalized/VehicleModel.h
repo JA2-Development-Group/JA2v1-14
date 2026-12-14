@@ -50,6 +50,11 @@ struct VehicleEffects
 	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
 	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
 	std::vector<VehiclePoint> lamp_points;        // the headlights (their middle: the light's origin)
+	// the picture's ground middle off the vehicle's place, in world units (from
+	// "pictureShift" in screen pixels; the classic Hummer's art, docs/m1025-separate-vehicle-plan.md):
+	// added to every point, whatever the direction
+	double                    shift_x = 0;
+	double                    shift_y = 0;
 };
 
 // "effects" of vehicles.json; std::runtime_error (DataError) when wrong

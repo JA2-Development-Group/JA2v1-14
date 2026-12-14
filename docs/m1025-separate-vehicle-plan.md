@@ -249,6 +249,27 @@ The places of section 2 by body (3.3), both Hummers' turrets (D1 B), the
 quests (D4, D5), the panels' names; the classic Hummer's effect points
 measured on its 2D pictures (D1 B); unit tests; build and tests.
 
+Done (2026-12-14, not checked in the game yet):
+- `HasVehicleTurret`: the classic Hummer (body `HUMVEE`, profile 160) by
+  game.json `hummer_turret` as before, the M1025 always when its
+  `M1025_TURRET` pictures load; `VehicleTurretSurface` for both bodies.
+- `IsHummerVehicleType` (`HUMMER` or `M1025_CAR`) for the turret, roles,
+  tactical driving and `IsHummerSoldier`; the Hummer panel is built for the
+  selected type (`UpdateHummerSMPanelSurface`), the map inventory's Hummer
+  panel likewise; the M1025 ranks with the Hummer in the big team panel and
+  shows its profile's nickname.
+- Quests: `FACT_VEHICLE_PRESENT` also true with the M1025 on the team, and
+  `NPC_ACTION_FILL_UP_CAR` fills the M1025 when no Hummer or ice cream truck
+  needs it; `OKUseVehicle` lets the M1025 be used at once (D4).
+- The classic Hummer's effects: the M1025's points scaled to HUMMER2.STI's
+  footprint, fitted on its 32 frames (4.15 x 2.1 tiles against 5.55 x 2.5),
+  `unitsPerMetre` 10, and a new `"effects"` field `pictureShift` [-4, 4]
+  (screen pixels: the 2D picture's ground middle lies off the vehicle's
+  place), added to every exhaust, dust, lamp and shot point; checked by
+  drawing the points on the frames (dust at the tyres, lamps in the grille).
+- Tests: effects parsing (`pictureShift`), the classic Hummer's effects,
+  `IsHummerVehicleType`; 388 pass.
+
 ### M-4: tools and docs (an hour)
 D7; this plan's "done" notes.
 

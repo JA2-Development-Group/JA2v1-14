@@ -7,6 +7,8 @@
 #include "GameInstance.h"
 #include "policy/GamePolicy.h"
 #include "ContentManager.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
 #include "FactParamsModel.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
@@ -1075,11 +1077,13 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 
 		case FACT_VEHICLE_PRESENT:
 			gubFact[usFact] =
-				CheckFact(FACT_OK_USE_HUMMER, ubProfileID) &&
+				(CheckFact(FACT_OK_USE_HUMMER, ubProfileID) &&
 				(
 					FindSoldierByProfileIDOnPlayerTeam(PROF_HUMMER)   != NULL ||
 					FindSoldierByProfileIDOnPlayerTeam(PROF_ICECREAM) != NULL
-				);
+				)) ||
+				// the M1025 counts too (docs/m1025-separate-vehicle-plan.md D5)
+				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(M1025_CAR)->profile) != NULL;
 			break;
 
 		case FACT_PLAYER_KILLED_BOXERS:

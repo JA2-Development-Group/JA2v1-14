@@ -1194,7 +1194,8 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		MPrint(x, y0 + dy + ly, value);
 	};
 	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
-	label_value(11, 136, tank ? GetProfile(model->profile).zNickname :
+	// (the M1025 too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, tank || vehicle_type == M1025_CAR ? GetProfile(model->profile).zNickname :
 		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
@@ -1213,12 +1214,24 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 
 // The Hummer's panel surface: its graphic and texts
+static UINT8 gubSMPanelHummerType = HUMMER;
 static void BuildHummerSMPanelSurface()
 {
 	guiSMPanelHummer->Fill(0);
 	AutoSGPVObject const hummer_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" HUMMER_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelHummer, hummer_panel.get(), 0, 0, 0);
-	DrawHummerDetailsTexts(guiSMPanelHummer, 0, 0, false, HUMMER);
+	DrawHummerDetailsTexts(guiSMPanelHummer, 0, 0, false, gubSMPanelHummerType);
+}
+
+
+// the Hummer panel rebuilt for this Hummer when the other one was shown (the
+// classic Hummer or the M1025, docs/m1025-separate-vehicle-plan.md)
+static void UpdateHummerSMPanelSurface(SOLDIERTYPE const& s)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	if (type == gubSMPanelHummerType) return;
+	gubSMPanelHummerType = type;
+	BuildHummerSMPanelSurface();
 }
 
 
@@ -2963,6 +2976,7 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 	if (*dirty_level == DIRTYLEVEL2)
 	{
 		if (IsTankSMPanel(&s)) UpdateTankSMPanelSurface(s);
+		if (IsHummerSMPanel(&s)) UpdateHummerSMPanelSurface(s);
 		BltVideoSurface(guiSAVEBUFFER, IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
 			IsIceTruckSMPanel(&s) ? guiSMPanelIceTruck : IsEldoradoSMPanel(&s) ? guiSMPanelEldorado :
 			IsJeepSMPanel(&s) ? guiSMPanelJeep : IsTankSMPanel(&s) ? guiSMPanelTank : guiSMPanel, dx, dy, NULL);
@@ -4332,6 +4346,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 	{
 		case HELICOPTER:      return 0;
 		case HUMMER:          return 1;
+		case M1025_CAR:       return 1;
 		case ICE_CREAM_TRUCK: return 2;
 		default:              return 3;
 	}

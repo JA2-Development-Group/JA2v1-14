@@ -187,12 +187,23 @@ TEST(ExternalizedData, tankVehicleKind)
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
 	// docs/m1025-separate-vehicle-plan.md M-1: the M1025 its own profile and turret speed,
-	// the classic Hummer keeps its turret's speed (D1 B), its effects come in M-3
+	// the classic Hummer keeps its turret's speed (D1 B)
 	EXPECT_EQ(cm->getVehicle(M1025_CAR)->profile, 237);
 	EXPECT_EQ(cm->getVehicle(HUMMER)->profile, 160);
 	EXPECT_EQ(cm->getVehicle(M1025_CAR)->turret_step_ms, 80);
 	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
 	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
+	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
+	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
+	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;
+	EXPECT_EQ(classic.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(classic.units_per_metre, 10);
+	EXPECT_EQ(classic.track_points.size(), 2u);
+	EXPECT_EQ(classic.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(2 * (classic.shift_x - classic.shift_y), -4);
+	EXPECT_DOUBLE_EQ(classic.shift_x + classic.shift_y, 4);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->effects.shift_x, 0);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(TANK2_CAR)->effects.shift_y, 0);
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);

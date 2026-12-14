@@ -1148,7 +1148,7 @@ INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const 
 
 bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
-	return v.ubVehicleType == HUMMER || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
+	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
 		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR;
 }
 
@@ -1302,9 +1302,15 @@ bool IsTankRoleManned(VEHICLETYPE const& v, TankRole const role)
 }
 
 
+bool IsHummerVehicleType(UINT8 const vehicle_type)
+{
+	return vehicle_type == HUMMER || vehicle_type == M1025_CAR;
+}
+
+
 bool IsTurretHummer(VEHICLETYPE const& v)
 {
-	if (v.ubVehicleType != HUMMER || !v.fValid) return false;
+	if (!IsHummerVehicleType(v.ubVehicleType) || !v.fValid) return false;
 	FOR_EACH_SOLDIER(vs)
 	{
 		if (vs->uiStatusFlags & SOLDIER_VEHICLE && vs->bVehicleID == VEHICLE2ID(v)) return HasVehicleTurret(*vs);
@@ -1428,8 +1434,7 @@ bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target)
 
 bool IsPlayerTurretHummer(SOLDIERTYPE const& s)
 {
-	return s.ubBodyType == HUMVEE && s.ubProfile == PROF_HUMMER && s.uiStatusFlags & SOLDIER_VEHICLE &&
-		HasVehicleTurret(s);
+	return IsHummerBody(s.ubBodyType) && s.uiStatusFlags & SOLDIER_VEHICLE && HasVehicleTurret(s);
 }
 
 
@@ -1801,7 +1806,7 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == HUMMER;
+	return VehicleTypeOfSoldier(s) == HUMMER || VehicleTypeOfSoldier(s) == M1025_CAR;
 }
 
 
