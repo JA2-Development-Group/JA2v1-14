@@ -103,6 +103,9 @@ public:
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark
 	bool     vehicle_headlights;
+	// the T-90's Shtora jammers glow red on its turret (<turret>_stg, its
+	// own layer; docs/t90-pipeline-plan.md)
+	bool     tank_shtora_glow;
 	// a turret's step (1/32 of a turn) in ms, the vehicle's own
 	// (vehicles.json "turretStepMs") first; 0: one step a tick of the
 	// vehicle's animation, as before (docs/turret-turn-speed.md)

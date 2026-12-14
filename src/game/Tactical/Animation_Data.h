@@ -785,6 +785,8 @@ SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& 
 // drawn instead of the turret after a cannon shot while its frames last
 // (each TURRET_RECOIL_MS, or the PNG's durations); NULL without the file.
 ST::string TurretRecoilFileName(char const* turret_file);
+// <name>_stg.sti for the turret file <name>.sti: the T-90's Shtora glow
+ST::string TurretShtoraFileName(char const* turret_file);
 // <hull>_trk: the hull's running gear (docs/m1a2-abrams-pipeline-plan.md, G3)
 ST::string HullTracksFileName(char const* hull_file);
 // <hull>_lgt: the hull's lamps' glow (G4.2)
@@ -827,6 +829,11 @@ VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_f
 	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
+// The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or
+// PNG), one frame a turret direction, full colour, drawn unshaded; NULL
+// without the file or when game.json tank_shtora_glow is false
+// (docs/t90-pipeline-plan.md).
+SGPVObject* GetTankTurretShtora(UINT16 turret_surface);
 // A layered tank's running gear over its hull: <hull>_trk (STI or PNG), 32
 // hull directions x the track's phases (frames_per_dir), loaded when first
 // wanted with the hull's z-strips; NULL without the file

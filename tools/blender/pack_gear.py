@@ -16,7 +16,10 @@ From RENDER_DIR (hull_KK.png, trk_KK_PP.png, render.json with gear_phases):
 With --lights (render_tank_32.py --lights, stage G4.2) only <hull>_lgt.png +
 .png.json: the lamps' glow, 32 frames in full colour with their soft alpha
 (a frame with no lamp in sight is one transparent pixel), drawn unshaded
-over the hull while the headlights burn.
+over the hull while the headlights burn. With --lights --layer stg
+(render_tank_32.py --shtora) the same for the T-90's Shtora glow, --hull
+naming the turret: <turret>_stg.png, drawn over the turret while game.json
+tank_shtora_glow is true.
 
 Both in the palette of the installed hull (--palette-from: the hull and the
 turret share one palette, so the turret and its recoil frames stay as they
@@ -62,6 +65,9 @@ def main():
     p.add_argument('--hull', required=True, help='the hull file name, e.g. tnk4_rot')
     p.add_argument('--palette-from', help='the installed hull PNG (palettised); not with --lights')
     p.add_argument('--lights', action='store_true', help="pack the lamps' glow (lgt_KK.png) only")
+    p.add_argument('--layer', default='lgt', choices=('lgt', 'stg'),
+                   help="with --lights: lgt (the lamps, <hull>_lgt) or stg (the Shtora's glow over the turret: "
+                        "render_tank_32.py --shtora, give the turret's name as --hull: <turret>_stg)")
     p.add_argument('--grade', default='ja2', help="the hull's grade (pack_frames.GRADE), 'none' for none")
     p.add_argument('--scale', default='1')
     p.add_argument('--match-colours', metavar='PICTURE', help="the hull's pack_frames.py --match-colours picture")
@@ -157,7 +163,7 @@ def pack_lights(a, info, scale):
     ax, ay = info['anchor']
     frames = []
     for k in range(FRAMES):
-        im = Image.open(os.path.join(a.render_dir, f'lgt_{k:02d}.png')).convert('RGBa')  # premultiplied
+        im = Image.open(os.path.join(a.render_dir, f'{a.layer}_{k:02d}.png')).convert('RGBa')  # premultiplied
         im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS).convert('RGBA')
         box = im.getchannel('A').point(lambda v: 255 if v >= 8 else 0).getbbox()
         if box is None:
@@ -165,7 +171,8 @@ def pack_lights(a, info, scale):
         else:
             frames.append((im.crop(box), box[0] - round(ax / ss), box[1] - round(ay / ss)))
     pack_frames.FRAMES = FRAMES
-    pack_frames.write_sheet(frames, a.out_dir, a.hull + '_lgt')
+    pack_frames.write_sheet(frames, a.out_dir, a.hull + '_' + a.layer)
+    print(f'{a.hull}_{a.layer}.png: {len(frames)} frames, widest {max(im.width for im, _, _ in frames)} px')
 
 
 def preview(hull, gear, phases, path, dirs=(0, 4, 8, 12, 20, 28)):

@@ -407,6 +407,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		vehicle_headlights_length     = uint8_t(length);
 		vehicle_headlights_half_angle = uint8_t(half_angle);
 	}
+	tank_shtora_glow = gp.getOptionalBool("tank_shtora_glow", true);
 
 	// docs/tank-night-darkening.md
 	tank_night_mode       = TANK_NIGHT_CLOCK;

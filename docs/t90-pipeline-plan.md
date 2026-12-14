@@ -452,6 +452,29 @@ and peach edges, wavy and ragged (the user's photo of a machine gun's flash).
   cmp-checked; the `_mgf.sti` files untouched). **Not checked in the game
   yet.**
 
+### Shtora glow and its game.json switch (2026-12-14, the user: T6 changed to B)
+
+The user asked for the Shtora's red glow after all, with a true/false switch:
+
+- the lenses measured on a textured front view of `b2/t90_turret.blend`
+  (`b2_views/shtora_front.png`): two round lenses in the boxes beside the
+  gun, the boxes' front faces at x -0.233 -> model `shtora_place` (-0.234,
+  +-0.19, 0.01) in render_tank_32.py;
+- render_tank_32.py `--shtora`: `stg_KK.png`, 32 turret directions, a lens
+  disc (r 0.020, strength 5) and a halo (r 0.06, 1.6) per lens, faint red
+  (1.0, 0.07, 0.03), facing forward with backface culling, the turret and
+  gun as holdouts -> `shtora/render`;
+- pack_gear.py `--lights --layer stg --hull tnk5_tur --scale 13/10` ->
+  `tnk5_tur_stg.png` (32 frames, widest 72 px), preview `shtora/preview.png`;
+  installed (new files, cmp-checked);
+- game: Animation_Data `TurretShtoraFileName` / `GetTankTurretShtora`
+  (`<turret>_stg`, loaded with the turret, its z-strips; NULL without the
+  file or with the switch off); RenderWorld draws it unshaded over the turret
+  at the turret's direction frame, under the muzzle flash; game.json
+  `"tank_shtora_glow": true` (GamePolicy `tank_shtora_glow`, default true;
+  shown day and night); unit test of the file name. **Not checked in the
+  game yet.**
+
 ## 5. Work and order
 
 | Stage | Days |

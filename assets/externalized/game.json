@@ -336,6 +336,11 @@
   // vehicle is a lit target too).
   "vehicle_headlights": { "enabled": true, "length": 10, "half_angle": 20 },
 
+  // The T-90's Shtora infra-red jammers (the two boxes beside its gun) glow
+  // faint red on its turret: true shows the glow (its turret's own layer
+  // tnk5_tur_stg, day and night), false never (docs/t90-pipeline-plan.md).
+  "tank_shtora_glow": true,
+
   // The brightness of the player's tank with a turret layer to its pictures'
   // original colours (0.01-1.5, over 1 brighter, the brightest colours may
   // turn white): "day" always ("light" mode: with the ground's light on top),

@@ -566,6 +566,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						UINT16 tracks_frame = 0;
 						SGPVObject* lamps_vo = NULL;  // its lamps' glow while its headlights burn
 						UINT16 lamps_frame = 0;
+						SGPVObject* shtora_vo = NULL; // the T-90's Shtora glow over its turret
+						UINT16 shtora_frame = 0;
 						INT16  turret_dx = 0;
 						INT16  turret_dy = 0;
 						INT16  layer_x = 0;
@@ -1312,6 +1314,14 @@ zlevel_topmost:
 										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
 											turret_surface, turret_frame, turret_dx, turret_dy);
 
+										// the T-90's Shtora glow, one frame a turret direction
+										// (game.json tank_shtora_glow, docs/t90-pipeline-plan.md)
+										if (turret_vo)
+										{
+											shtora_vo = GetTankTurretShtora(turret_surface);
+											shtora_frame = turret_frame;
+										}
+
 										// its muzzle flash, a few frames after a shot
 										bool machine_gun = false;
 										INT32 const ms = turret_vo ? TankTurretFlashTime(s, machine_gun) : -1;
@@ -1930,10 +1940,14 @@ zlevel_topmost:
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+						// the Shtora's glow on the turret, unshaded (it shines)
+						if (shtora_vo) RenderTankTurret(shtora_vo, shtora_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, shtora_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
 						// the flash over the turret, unshaded (it shines)
 						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above + (shtora_vo ? 1 : 0));
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)

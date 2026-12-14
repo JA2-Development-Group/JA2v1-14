@@ -1040,6 +1040,7 @@ static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
 static INT16                     gTurretMuzzleReach[NUM_ANIMATION_SURFACES];  // 0: TANK_MUZZLE_REACH
 static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
 static SGPVObject*               gTurretRecoil[NUM_ANIMATION_SURFACES];  // <turret>_rcl, the barrel recoiling
+static SGPVObject*               gTurretShtora[NUM_ANIMATION_SURFACES];  // <turret>_stg, the T-90's Shtora glow
 // <hull>_trk, the running gear over the hull (docs/m1a2-abrams-pipeline-plan.md, G3)
 static SGPVObject*               gHullTracks[NUM_ANIMATION_SURFACES];
 static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
@@ -1071,6 +1072,12 @@ ST::string TurretFlashFileName(char const* const turret_file, bool const machine
 ST::string TurretRecoilFileName(char const* const turret_file)
 {
 	return TurretLayerFileName(turret_file, "_rcl");
+}
+
+
+ST::string TurretShtoraFileName(char const* const turret_file)
+{
+	return TurretLayerFileName(turret_file, "_stg");
 }
 
 
@@ -1473,6 +1480,14 @@ SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 }
 
 
+SGPVObject* GetTankTurretShtora(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES || !gamepolicy(tank_shtora_glow)) return NULL;
+	SGPVObject* const vo = gTurretShtora[surface];
+	return vo && vo->SubregionCount() == 32 ? vo : NULL;
+}
+
+
 SGPVObject* GetTankTurretRecoil(UINT16 const surface, UINT16& frames_per_dir)
 {
 	frames_per_dir = 0;
@@ -1559,6 +1574,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0), sfr);
 	}
 	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), sfr, "recoil");
+	gTurretShtora[surface] = LoadTankTurretFlash(TurretShtoraFileName(a.Filename), sfr, "Shtora glow");
 
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
@@ -1809,6 +1825,11 @@ void DeInitAnimationSystem()
 		}
 	}
 	for (SGPVObject*& vo : gTurretRecoil)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	for (SGPVObject*& vo : gTurretShtora)
 	{
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
@@ -2712,6 +2733,7 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", true), "anims/vehicles/tnk3_tur_mgf.sti");
 	EXPECT_EQ(TurretFlashFileName("ANIMS/VEHICLES/TNK3_TUR.PNG", true), "ANIMS/VEHICLES/TNK3_TUR_mgf.PNG");
 	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
+	EXPECT_EQ(TurretShtoraFileName("anims/vehicles/tnk5_tur.sti"), "anims/vehicles/tnk5_tur_stg.sti");  // docs/t90-pipeline-plan.md
 	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
 	EXPECT_EQ(HullLightsFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_lgt.sti");
 	// the classic tank's pictures (docs/classic-tank-effects-plan.md, stage 2)

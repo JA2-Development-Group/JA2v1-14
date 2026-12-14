@@ -6,7 +6,7 @@ Run with Blender in the background, the hull's .blend as the file:
   blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
       --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
       [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]] [--fire] [--gear 8]
-      [--lights] [--mg-fire]
+      [--lights] [--mg-fire] [--shtora]
 
 The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
 hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
@@ -46,6 +46,12 @@ With --mg-fire it renders the roof machine gun's flash alone (mgf_KK_FF.png,
 MG_FLASH frames a turret direction): a long ragged flame pointed at both ends
 ahead of the model's mg_tip, the turret as holdout; pack_fire.py --mg packs it
 as <turret>_mgf.png.
+
+With --shtora the T-90's Shtora jammers' faint red glow alone (stg_KK.png, one
+frame a turret direction): lens and halo discs at the model's shtora_place,
+the turret as holdout; pack_gear.py --lights --layer stg packs it as
+<turret>_stg.png, drawn by the game over the turret while game.json
+tank_shtora_glow is true.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -152,6 +158,9 @@ MODELS = {
         'flash': 'billow',             # its own irregular flash (make_billow_flash), stage B4
         # the round head lamps on the upper glacis (X, |Y|, Z; --lights)
         'lamp_place': (-0.488, 0.17, -0.115),
+        # the Shtora's two round lenses in the boxes beside the gun, the boxes'
+        # front faces at x -0.233 (X, |Y|, Z in the turret's file; --shtora)
+        'shtora_place': (-0.234, 0.19, 0.01),
         'turret_to_hull': 1.0,
         # the commander's 12.7 mm on the turret roof (its front-most vertex)
         'mg_tip': (-0.1523, 0.1113, 0.1900),
@@ -203,6 +212,9 @@ def args():
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
                         'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
                         'the turret as holdout) + fire.json; the model needs a Gun child of its Turret')
+    p.add_argument('--shtora', action='store_true',
+                   help="render the Shtora's red glow alone: stg_KK.png, 32 turret directions, the turret as "
+                        "holdout; the model needs shtora_place (docs/t90-pipeline-plan.md)")
     p.add_argument('--mg-fire', action='store_true',
                    help="render the roof machine gun's flash instead: mgf_KK_FF.png (the turret as holdout) + "
                         "mg.json; the model needs mg_tip")
@@ -343,6 +355,41 @@ def glow_disc(name, lens, radius, material, ahead):
     disc.rotation_euler = (0, math.radians(90 * out), 0)   # the circle's normal +Z turned to +-X
     disc.data.materials.append(material)
     return disc
+
+
+# the Shtora's infra-red jammers' faint red glow: lens radius and strength,
+# halo radius and strength (turret units), colour
+SHTORA = (0.020, 5.0, 0.06, 1.6, (1.0, 0.07, 0.03, 1))
+
+
+def render_shtora(scene, a, m, hull, turret, turret_pivot, frames):
+    """32 turret directions of the Shtora's glow alone (stg_KK.png), the
+    turret and its gun as holdouts, so a lens facing away is hidden."""
+    r = scene.render
+    if not m.get('shtora_place'):
+        raise SystemExit('--shtora needs shtora_place in MODELS')
+    hull.hide_render = True
+    turret.hide_render = False
+    turret.is_holdout = True
+    for c in turret.children:
+        if c.type == 'MESH':
+            c.hide_render = False
+            c.is_holdout = True
+    lens_r, lens_glow, halo_r, halo_glow, colour = SHTORA
+    x, y, z = m['shtora_place']
+    for side, sy in (('L', -y), ('R', y)):
+        lens = bpy.data.objects.new(f'shtora_{side}', None)
+        scene.collection.objects.link(lens)
+        lens.parent = turret
+        lens.matrix_parent_inverse.identity()
+        lens.location = (x, sy, z)
+        glow_disc(lens.name + '_on', lens, lens_r, glow_material(lens.name + '_on', colour, lens_glow), 0.001)
+        glow_disc(lens.name + '_halo', lens, halo_r, glow_material(lens.name + '_halo', colour, halo_glow, halo_r), 0.003)
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        r.filepath = os.path.join(a.out, f'stg_{k:02d}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendered', r.filepath, flush=True)
 
 
 def render_lights(scene, a, m, hull, turret, pivot, frames, gear):
@@ -890,7 +937,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.fire or a.mg_fire or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -906,6 +953,8 @@ def main():
             bpy.ops.render.render(write_still=True)
             print('rendered', r.filepath, flush=True)
 
+    if a.shtora:
+        render_shtora(scene, a, m, hull, turret, turret_pivot, frames)
     if a.mg_fire:
         render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s)
     if a.fire:
