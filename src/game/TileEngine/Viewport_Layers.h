@@ -24,9 +24,24 @@ bool WorldLayerOn();
 // Where the world is drawn: guiWORLDBUFFER while the world layer is on,
 // FRAME_BUFFER otherwise.
 SGPVSurface* WorldTarget();
-// The world's saved background: guiSAVEBUFFER (the world layer gets its own
-// one with the UI transparency, stage 3).
+// The world's saved background: guiWORLDSAVEBUFFER while the world layer is
+// on, guiSAVEBUFFER otherwise.
 SGPVSurface* WorldSaveTarget();
+
+// Stage 3: while the layers are active the world's zone of FRAME_BUFFER and
+// guiSAVEBUFFER holds UI_KEY_CLEAR (HImage.h) where there is no UI, and the
+// world is drawn under the UI on the GPU. Leaving that state (another screen,
+// a message box, the overhead map) the frame is flattened: the keys are
+// replaced by the world, so the other screens get a normal picture.
+bool WorldKeyMode();
+// Checks the state above; called on each screen change and refresh.
+void UpdateViewportLayers();
+// A full render of the world: the world's zone of the frame becomes
+// transparent again (key mode only).
+void WorldLayerClearFrame();
+// After UpdateSaveBuffer() saved the world: the UI's save buffer gets the
+// key (key mode) or a copy of the world.
+void WorldLayerUpdateUiSave();
 
 // Drawing the world: between WorldDrawBegin() and WorldDrawEnd() (nested
 // calls allowed) the invalidated regions are the parts of the world that

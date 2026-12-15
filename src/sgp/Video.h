@@ -55,21 +55,25 @@ SGPPoint         VideoZoomFrameToScreen(int x, int y);
 // The screen as two layers composed on the GPU (docs/viewport-upgrade-plan.md):
 // while `active`, the picture goes to the GPU as the UI layer (32-bit, with
 // alpha) instead of the plain 16-bit screen texture, only the changed
-// rectangles of it. With `transparentUi`, VIDEO_UI_KEY_CLEAR pixels are
-// transparent (from stage 3 on; until then the UI layer is the whole,
-// opaque picture).
+// rectangles of it. With `transparentUi` the reserved colours (UI_KEY_*,
+// HImage.h) are transparent or shadows, and `world` is drawn under it
+// (stage 3): only the parts reported by VideoWorldChanged() are uploaded.
 struct VideoLayers
 {
-	bool active;
-	bool transparentUi;
+	bool               active;
+	bool               transparentUi;
+	SDL_Surface const* world;
 };
 // `provider` is asked on every screen refresh.
 void VideoSetLayerProvider(void (*provider)(VideoLayers&));
 
-// The UI layer's transparent colour (RGB565 r=g=b=1).
-#define VIDEO_UI_KEY_CLEAR 0x0821
-// One RGB565 pixel as the UI layer's ARGB8888 pixel; `keyed`: the key colour
-// is transparent.
+// A part of the world layer changed (frame coordinates).
+void VideoWorldChanged(INT32 left, INT32 top, INT32 right, INT32 bottom);
+// The opacity of UI_KEY_SHADE (from ShadeTable's percent); UI_KEY_SHADE_LOW
+// is 51 (IntensityTable, 80%).
+void VideoSetUiShadeAlpha(UINT8 alpha);
+// One RGB565 pixel as the UI layer's ARGB8888 pixel; `keyed`: the reserved
+// colours are transparent / translucent black.
 UINT32 VideoUiPixel(UINT16 px, bool keyed);
 // Converts a w x h rectangle (pitches in bytes) through a 65536 entry table
 // made of VideoUiPixel().

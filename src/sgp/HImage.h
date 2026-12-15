@@ -70,6 +70,26 @@
 // from going transparent (0x0000) -- DB
 #define BLACK_SUBSTITUTE	0x0001
 
+// The UI layer's reserved colours (docs/viewport-upgrade-plan.md, P1): in the
+// world's zone of the frame they are no picture but the world under it --
+// transparent, under a shadow (ShadeTable) or under a light shadow
+// (IntensityTable). No image, palette or blend produces them: such a
+// colour becomes UI_KEY_SUBSTITUTE (as black becomes BLACK_SUBSTITUTE).
+#define UI_KEY_CLEAR      0x0821 // r = g = b = 1
+#define UI_KEY_SHADE      0x0822
+#define UI_KEY_SHADE_LOW  0x0841
+#define UI_KEY_SUBSTITUTE 0x0861
+
+constexpr bool IsUiKey(UINT16 const c)
+{
+	return c == UI_KEY_CLEAR || c == UI_KEY_SHADE || c == UI_KEY_SHADE_LOW;
+}
+
+constexpr UINT16 AvoidUiKeys(UINT16 const c)
+{
+	return IsUiKey(c) ? UI_KEY_SUBSTITUTE : c;
+}
+
 #define AUX_FULL_TILE					0x01
 #define AUX_ANIMATED_TILE			0x02
 #define AUX_DYNAMIC_TILE			0x04

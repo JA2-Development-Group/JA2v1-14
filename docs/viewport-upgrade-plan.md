@@ -277,6 +277,34 @@ Goal: the UI layer is transparent where there is no UI.
   help texts, assignment boxes open and close with no stale world; the
   side strips' see-through slots show the world.
 
+#### As built (2026-12-15)
+
+- Keys (`HImage.h`): `UI_KEY_CLEAR` 0x0821 (r = g = b = 1), `UI_KEY_SHADE`
+  0x0822, `UI_KEY_SHADE_LOW` 0x0841; a real colour equal to one becomes
+  `UI_KEY_SUBSTITUTE` 0x0861 (`Get16BPPColor()`, `Format16::Pack()`).
+  `ShadeTable` maps the keys to `UI_KEY_SHADE` (opacity 133 = 52%, from the
+  table's 48%, `VideoSetUiShadeAlpha()`), `IntensityTable` to
+  `UI_KEY_SHADE_LOW` (opacity 51 = 20%).
+- `guiWORLDSAVEBUFFER` is the world's save buffer (`WorldSaveTarget()`); the
+  world-owned background rects restore from it.
+- Key mode (`WorldKeyMode()`, `UpdateViewportLayers()` on each screen change
+  and refresh): while the layers are active the full world render fills
+  the world's zone of the frame with `UI_KEY_CLEAR`
+  (`WorldLayerClearFrame()`), `UpdateSaveBuffer()` fills it in
+  `guiSAVEBUFFER`, and the world's changed parts go to the world texture
+  (`VideoWorldChanged()`) instead of being copied into the frame. Leaving
+  key mode (another screen, a message box, the overhead map) flattens the
+  frame and `guiSAVEBUFFER` (keys -> the world, shaded where a shade key
+  is), so every other screen gets a normal picture; entering it again
+  forces a full render.
+- Compositor: `WorldTexture` (RGB565, only the changed parts uploaded) is
+  drawn under `UiTexture`, also inside the zoom (`CopyPicture()`).
+- **Temporary until stage 4:** in key mode the world is not scrolled by
+  shifting the back buffer (that would shift the UI) but rendered whole on
+  each scroll step, as with video scroll off (~9 ms at 1920x1080).
+- Not done: the "world under a popup" workarounds stay (harmless); the
+  alpha blitter's key rule has no unit test (needs an RGBA video object).
+
 ### Stage 4 - scrolling without ghosts (picture 3)
 
 - `ScrollJA2Background()` moves `WORLD_BUFFER` (and the world z-buffer

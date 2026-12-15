@@ -2026,8 +2026,16 @@ next_tile:
 // by the normal render cycle
 static void ScrollBackground(INT16 sScrollXIncrement, INT16 sScrollYIncrement)
 {
-	if (!gfDoVideoScroll)
+	// With the world as its own layer the back buffer (the UI) must not be
+	// shifted: the world is rendered whole until stage 4 shifts the world's
+	// own buffer (docs/viewport-upgrade-plan.md).
+	if (!gfDoVideoScroll || WorldKeyMode())
 	{
+		// The UI drawn over the world (names and bars above the mercs) was
+		// covered by this render in the frame; in the UI layer it is cleared
+		// (its background rects are dropped while scrolling).
+		WorldLayerClearFrame();
+
 		// Clear z-buffer
 		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
 
@@ -2100,6 +2108,9 @@ void RenderWorld(void)
 
 	if (gRenderFlags & RENDER_FLAG_FULL)
 	{
+		// The world's zone of the frame is transparent again (layers active)
+		WorldLayerClearFrame();
+
 		gfRenderFullThisFrame = TRUE;
 		gfTopMessageDirty     = TRUE;
 

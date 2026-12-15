@@ -9,10 +9,14 @@
 #include "ScreenIDs.h"
 #include "Sys_Globals.h"
 #include "GameMode.h"
+#include "HImage.h"
+#include "RenderWorld.h"
+#include "Shading.h"
 #include "Render_Dirty.h"
 #include "SysUtil.h"
 #include "UILayout.h"
 #include "Video.h"
+#include "VObject.h"
 #include "VSurface.h"
 
 #include <algorithm>
@@ -29,10 +33,88 @@ bool ViewportLayersActive()
 }
 
 
+static bool g_key_mode = false;
+
+bool WorldKeyMode()
+{
+	return g_key_mode;
+}
+
+
+// The keys of `ui` (the world's zone) replaced by the world in `world`.
+static void Flatten(SGPVSurface* const ui, SGPVSurface* const world)
+{
+	SGPVSurface::Lock lui(ui);
+	SGPVSurface::Lock lworld(world);
+	UINT32 const uiPitch    = lui.Pitch() / 2;
+	UINT32 const worldPitch = lworld.Pitch() / 2;
+	for (INT32 y = gsVIEWPORT_WINDOW_START_Y; y < gsVIEWPORT_WINDOW_END_Y; ++y)
+	{
+		UINT16*       u = lui.Buffer<UINT16>() + y * uiPitch;
+		UINT16 const* w = lworld.Buffer<UINT16>() + y * worldPitch;
+		for (INT32 x = 0; x != SCREEN_WIDTH; ++x)
+		{
+			switch (u[x])
+			{
+				case UI_KEY_CLEAR:     u[x] = w[x];                 break;
+				case UI_KEY_SHADE:     u[x] = ShadeTable[w[x]];     break;
+				case UI_KEY_SHADE_LOW: u[x] = IntensityTable[w[x]]; break;
+				default: break;
+			}
+		}
+	}
+}
+
+
+void UpdateViewportLayers()
+{
+	bool const want = ViewportLayersActive() && WorldLayerOn();
+	if (want == g_key_mode) return;
+	g_key_mode = want;
+	if (want)
+	{
+		// The flat picture is replaced by the next full render.
+		SetRenderFlags(RENDER_FLAG_FULL);
+	}
+	else
+	{
+		Flatten(FRAME_BUFFER,  guiWORLDBUFFER);
+		Flatten(guiSAVEBUFFER, guiWORLDSAVEBUFFER);
+		InvalidateScreen();
+	}
+}
+
+
+void WorldLayerClearFrame()
+{
+	if (!g_key_mode) return;
+	ColorFillVideoSurfaceArea(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y, UI_KEY_CLEAR);
+	WorldDrawPause const ui;
+	InvalidateRegionEx(0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+}
+
+
+void WorldLayerUpdateUiSave()
+{
+	if (!WorldLayerOn()) return;
+	if (g_key_mode)
+	{
+		ColorFillVideoSurfaceArea(guiSAVEBUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y, UI_KEY_CLEAR);
+	}
+	else
+	{
+		BlitBufferToBuffer(guiWORLDSAVEBUFFER, guiSAVEBUFFER, 0, gsVIEWPORT_WINDOW_START_Y,
+			SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
+	}
+}
+
+
 static void ProvideViewportLayers(VideoLayers& layers)
 {
+	UpdateViewportLayers();
 	layers.active        = ViewportLayersActive();
-	layers.transparentUi = false; // stage 3
+	layers.transparentUi = g_key_mode;
+	layers.world         = g_key_mode ? &guiWORLDBUFFER->GetSDLSurface() : nullptr;
 }
 
 
@@ -52,7 +134,7 @@ SGPVSurface* WorldTarget()
 
 SGPVSurface* WorldSaveTarget()
 {
-	return guiSAVEBUFFER;
+	return WorldLayerOn() ? guiWORLDSAVEBUFFER : guiSAVEBUFFER;
 }
 
 
@@ -96,7 +178,19 @@ static void OnInvalidate(INT32 const left, INT32 const top, INT32 const right, I
 
 void WorldDrawFlush()
 {
-	if (WorldLayerOn())
+	if (g_key_mode)
+	{
+		// The world shows through the UI: the world texture is told
+		if (g_changed_all)
+		{
+			VideoWorldChanged(0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+		}
+		else
+		{
+			for (SGPRect const& r : g_changed) VideoWorldChanged(r.iLeft, r.iTop, r.iRight, r.iBottom);
+		}
+	}
+	else if (WorldLayerOn())
 	{
 		if (g_changed_all)
 		{
@@ -149,7 +243,6 @@ void InitViewportLayers()
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
-#include "HImage.h"
 
 TEST(Viewport_Layers, UiPixel)
 {
@@ -161,12 +254,58 @@ TEST(Viewport_Layers, UiPixel)
 	EXPECT_EQ(VideoUiPixel(0x0000, false), 0xFF000000u);
 
 	// The key: transparent only when keyed
-	EXPECT_EQ(VideoUiPixel(VIDEO_UI_KEY_CLEAR, true), 0u);
-	EXPECT_EQ(VideoUiPixel(VIDEO_UI_KEY_CLEAR, false), 0xFF080408u);
+	EXPECT_EQ(VideoUiPixel(UI_KEY_CLEAR, true), 0u);
+	EXPECT_EQ(VideoUiPixel(UI_KEY_CLEAR, false), 0xFF080408u);
 
 	// Black and the black substitute stay opaque
 	EXPECT_EQ(VideoUiPixel(0x0000, true), 0xFF000000u);
 	EXPECT_EQ(VideoUiPixel(BLACK_SUBSTITUTE, true), 0xFF000008u);
+}
+
+TEST(Viewport_Layers, UiShadeKeys)
+{
+	BuildShadeTable();
+	BuildIntensityTable();
+
+	// The shadows over the world are translucent black, of the tables' strength
+	EXPECT_EQ(VideoUiPixel(UI_KEY_SHADE,     true), 133u << 24);
+	EXPECT_EQ(VideoUiPixel(UI_KEY_SHADE_LOW, true),  51u << 24);
+
+	EXPECT_EQ(ShadeTable[UI_KEY_CLEAR],         UI_KEY_SHADE);
+	EXPECT_EQ(ShadeTable[UI_KEY_SHADE],         UI_KEY_SHADE);
+	EXPECT_EQ(ShadeTable[UI_KEY_SHADE_LOW],     UI_KEY_SHADE);
+	EXPECT_EQ(IntensityTable[UI_KEY_CLEAR],     UI_KEY_SHADE_LOW);
+	EXPECT_EQ(IntensityTable[UI_KEY_SHADE_LOW], UI_KEY_SHADE_LOW);
+	EXPECT_EQ(IntensityTable[UI_KEY_SHADE],     UI_KEY_SHADE);
+
+	// No real colour shades into a key
+	for (UINT32 i = 0; i != 65536; ++i)
+	{
+		if (IsUiKey(UINT16(i))) continue;
+		ASSERT_FALSE(IsUiKey(ShadeTable[i])) << i;
+		ASSERT_FALSE(IsUiKey(IntensityTable[i])) << i;
+	}
+}
+
+TEST(Viewport_Layers, NoColourIsAKey)
+{
+	EXPECT_EQ(AvoidUiKeys(UI_KEY_CLEAR),     UI_KEY_SUBSTITUTE);
+	EXPECT_EQ(AvoidUiKeys(UI_KEY_SHADE),     UI_KEY_SUBSTITUTE);
+	EXPECT_EQ(AvoidUiKeys(UI_KEY_SHADE_LOW), UI_KEY_SUBSTITUTE);
+	EXPECT_EQ(AvoidUiKeys(0x1234),           0x1234);
+	EXPECT_FALSE(IsUiKey(UI_KEY_SUBSTITUTE));
+
+	// every dark colour, where the keys are
+	for (UINT32 r = 0; r != 64; ++r)
+	{
+		for (UINT32 g = 0; g != 64; ++g)
+		{
+			for (UINT32 b = 0; b != 64; ++b)
+			{
+				ASSERT_FALSE(IsUiKey(Get16BPPColor(FROMRGB(r, g, b)))) << r << "," << g << "," << b;
+			}
+		}
+	}
 }
 
 TEST(Viewport_Layers, ConvertUiRect)
@@ -176,7 +315,7 @@ TEST(Viewport_Layers, ConvertUiRect)
 
 	// a 3x2 rectangle out of a 4 pixel wide source, into a 5 pixel wide target
 	UINT16 const src[2][4] = {
-		{ 0xF800, VIDEO_UI_KEY_CLEAR, 0x07E0, 0x1234 },
+		{ 0xF800, UI_KEY_CLEAR, 0x07E0, 0x1234 },
 		{ 0x001F, 0xFFFF,             0x0000, 0x1234 }
 	};
 	UINT32 dst[2][5] = {};

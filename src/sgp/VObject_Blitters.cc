@@ -5575,7 +5575,7 @@ struct Format16
 	{
 		UINT16 const px = r.Pack(red) | g.Pack(green) | b.Pack(blue);
 		// 0 is the colour key of the mouse buffer and many surfaces
-		return px != 0 ? px : BLACK_SUBSTITUTE;
+		return px != 0 ? AvoidUiKeys(px) : BLACK_SUBSTITUTE;
 	}
 };
 
@@ -5644,6 +5644,14 @@ void Blt32BPPDataTo16BPPBufferAlpha(UINT16* const buf, UINT32 const uiDestPitchB
 				continue;
 			}
 			UINT16 const d = *dst;
+			if (IsUiKey(d))
+			{
+				// Over the world in the UI layer (docs/viewport-upgrade-plan.md,
+				// V3 A): the world is not here to blend with -- half opaque and
+				// more is drawn opaque, less is left out.
+				if (a >= 128) *dst = f.Pack(src[0], src[1], src[2]);
+				continue;
+			}
 			*dst = f.Pack(
 				Blend(src[0], f.r.Unpack(d), a),
 				Blend(src[1], f.g.Unpack(d), a),

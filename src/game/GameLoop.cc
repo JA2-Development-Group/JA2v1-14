@@ -1,4 +1,5 @@
 #include "GameLoop.h"
+#include "Viewport_Layers.h"
 #include "GameVersion.h"
 #include "Input.h"
 #include "SGP.h"
@@ -245,6 +246,7 @@ try
 		}
 		guiCurrentScreen = guiPendingScreen;
 		guiPendingScreen = NO_PENDING_SCREEN;
+		UpdateViewportLayers();
 
 	}
 
@@ -257,6 +259,7 @@ try
 	{
 		HandleNewScreenChange( uiOldScreen, guiCurrentScreen );
 		guiCurrentScreen = uiOldScreen;
+		UpdateViewportLayers();
 	}
 
 	// Call the special version of RefreshScreen that respects the

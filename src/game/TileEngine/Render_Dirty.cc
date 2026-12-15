@@ -151,12 +151,13 @@ void RestoreBackgroundRects(void)
 	WorldDrawScope const world;
 
 	{ SGPVSurface* const worldTarget = WorldTarget();
+		SGPVSurface* const worldSave   = WorldSaveTarget();
 		SGPVSurface::Lock lsrc(guiSAVEBUFFER);
 		SGPVSurface::Lock ldst(FRAME_BUFFER);
 		SGPVSurface::Lockable lworld;
-		if (worldTarget != FRAME_BUFFER) lworld.Lock(worldTarget);
-		UINT16* const pSrcBuf          = lsrc.Buffer<UINT16>();
-		UINT32        uiSrcPitchBYTES  = lsrc.Pitch();
+		SGPVSurface::Lockable lworldSave;
+		if (worldTarget != FRAME_BUFFER)  lworld.Lock(worldTarget);
+		if (worldSave   != guiSAVEBUFFER) lworldSave.Lock(worldSave);
 
 		for (auto & backsave : gBackSaves)
 		{
@@ -166,6 +167,9 @@ void RestoreBackgroundRects(void)
 			bool    const toWorld          = b->fWorld && worldTarget != FRAME_BUFFER;
 			UINT16* const pDestBuf         = toWorld ? lworld.Buffer<UINT16>() : ldst.Buffer<UINT16>();
 			UINT32  const uiDestPitchBYTES = toWorld ? lworld.Pitch()           : ldst.Pitch();
+			bool    const fromWorldSave    = b->fWorld && worldSave != guiSAVEBUFFER;
+			UINT16* const pSrcBuf          = fromWorldSave ? lworldSave.Buffer<UINT16>() : lsrc.Buffer<UINT16>();
+			UINT32  const uiSrcPitchBYTES  = fromWorldSave ? lworldSave.Pitch()           : lsrc.Pitch();
 
 			if (b->pSaveArea)
 			{
@@ -308,6 +312,7 @@ void UpdateSaveBuffer(void)
 {
 	// Update saved buffer - do for the viewport size ony!
 	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
+	WorldLayerUpdateUiSave();
 }
 
 
