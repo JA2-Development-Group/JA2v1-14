@@ -2,6 +2,7 @@
 #include "RenderWorld.h"
 #include "VSurface.h"
 #include "Render_Dirty.h"
+#include "Viewport_Layers.h"
 #include "SysUtil.h"
 #include "Video.h"
 #include "VObject_Blitters.h"
@@ -28,6 +29,9 @@ struct BACKGROUND_SAVE
 	INT16           sBottom;
 	INT16           sWidth;
 	INT16           sHeight;
+	// Registered while the world was drawn (docs/viewport-upgrade-plan.md):
+	// restored and saved in the world layer's buffer, see WorldTarget().
+	bool            fWorld;
 };
 
 static std::forward_list<BACKGROUND_SAVE> gBackSaves;
@@ -106,6 +110,7 @@ BACKGROUND_SAVE* RegisterBackgroundRect(BackgroundFlags const uiFlags, INT16 sLe
 	b->sBottom     = sBottom;
 	b->sWidth      = sRight  - sLeft;
 	b->sHeight     = sBottom - sTop;
+	b->fWorld      = WorldDrawing();
 
 	return b;
 }
@@ -121,24 +126,51 @@ void RegisterBackgroundRectSingleFilled(INT16 const x, INT16 const y, INT16 cons
 }
 
 
+// A background rect's changed area: a world one is copied into the frame
+// (WorldDrawAddRect()), a UI one is not part of the world even while the
+// world is drawn.
+static void InvalidateBackgroundRect(BACKGROUND_SAVE const* const b)
+{
+	if (b->fWorld)
+	{
+		WorldDrawAddRect(b->sLeft, b->sTop, b->sRight, b->sBottom);
+		InvalidateRegionEx(b->sLeft, b->sTop, b->sRight, b->sBottom);
+	}
+	else
+	{
+		WorldDrawPause const ui;
+		InvalidateRegionEx(b->sLeft, b->sTop, b->sRight, b->sBottom);
+	}
+}
+
+
 void RestoreBackgroundRects(void)
 {
-	{ SGPVSurface::Lock lsrc(guiSAVEBUFFER);
+	// World rects restored here reach the frame when this ends (if the world
+	// is not being drawn around it anyway).
+	WorldDrawScope const world;
+
+	{ SGPVSurface* const worldTarget = WorldTarget();
+		SGPVSurface::Lock lsrc(guiSAVEBUFFER);
 		SGPVSurface::Lock ldst(FRAME_BUFFER);
+		SGPVSurface::Lockable lworld;
+		if (worldTarget != FRAME_BUFFER) lworld.Lock(worldTarget);
 		UINT16* const pSrcBuf          = lsrc.Buffer<UINT16>();
 		UINT32        uiSrcPitchBYTES  = lsrc.Pitch();
-		UINT16* const pDestBuf         = ldst.Buffer<UINT16>();
-		UINT32        uiDestPitchBYTES = ldst.Pitch();
 
 		for (auto & backsave : gBackSaves)
 		{
 			const BACKGROUND_SAVE* const b = &backsave;
 			if (!b->fFilled || b->fDisabled) continue;
 
+			bool    const toWorld          = b->fWorld && worldTarget != FRAME_BUFFER;
+			UINT16* const pDestBuf         = toWorld ? lworld.Buffer<UINT16>() : ldst.Buffer<UINT16>();
+			UINT32  const uiDestPitchBYTES = toWorld ? lworld.Pitch()           : ldst.Pitch();
+
 			if (b->pSaveArea)
 			{
 				Blt16BPPTo16BPP(pDestBuf, uiDestPitchBYTES, b->pSaveArea.get(), b->sWidth * 2, b->sLeft, b->sTop, 0, 0, b->sWidth, b->sHeight);
-				InvalidateRegionEx(b->sLeft, b->sTop, b->sRight, b->sBottom);
+				InvalidateBackgroundRect(b);
 			}
 			else if (b->pZSaveArea)
 			{
@@ -147,7 +179,7 @@ void RestoreBackgroundRects(void)
 			else
 			{
 				Blt16BPPTo16BPP(pDestBuf, uiDestPitchBYTES, pSrcBuf, uiSrcPitchBYTES, b->sLeft, b->sTop, b->sLeft, b->sTop, b->sWidth, b->sHeight);
-				InvalidateRegionEx(b->sLeft, b->sTop, b->sRight, b->sBottom);
+				InvalidateBackgroundRect(b);
 			}
 		}
 	}
@@ -185,14 +217,21 @@ void EmptyBackgroundRects(void)
 
 void SaveBackgroundRects(void)
 {
+	WorldDrawScope const world;
+
+	SGPVSurface* const worldTarget = WorldTarget();
 	SGPVSurface::Lock l(FRAME_BUFFER);
-	UINT16* const pSrcBuf          = l.Buffer<UINT16>();
-	UINT32  const uiDestPitchBYTES = l.Pitch();
+	SGPVSurface::Lockable lworld;
+	if (worldTarget != FRAME_BUFFER) lworld.Lock(worldTarget);
 
 	for (auto & backsave : gBackSaves)
 	{
 		BACKGROUND_SAVE* const b = &backsave;
 		if (!b->fAllocated || b->fDisabled) continue;
+
+		bool    const fromWorld        = b->fWorld && worldTarget != FRAME_BUFFER;
+		UINT16* const pSrcBuf          = fromWorld ? lworld.Buffer<UINT16>() : l.Buffer<UINT16>();
+		UINT32  const uiDestPitchBYTES = fromWorld ? lworld.Pitch()           : l.Pitch();
 
 		if (b->pSaveArea)
 		{
@@ -204,7 +243,7 @@ void SaveBackgroundRects(void)
 		}
 		else
 		{
-			InvalidateRegionEx(b->sLeft, b->sTop, b->sRight, b->sBottom);
+			InvalidateBackgroundRect(b);
 		}
 
 		b->fFilled = TRUE;
@@ -268,7 +307,7 @@ void InvalidateBackgroundRects(void)
 void UpdateSaveBuffer(void)
 {
 	// Update saved buffer - do for the viewport size ony!
-	BlitBufferToBuffer(FRAME_BUFFER, guiSAVEBUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
+	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
 }
 
 
@@ -286,6 +325,13 @@ void RestoreExternBackgroundRect(const INT16 sLeft, const INT16 sTop, const INT1
 void RestoreExternBackgroundRectGivenID(const BACKGROUND_SAVE* const b)
 {
 	if (!b->fAllocated) return;
+	if (b->fWorld && WorldTarget() != FRAME_BUFFER)
+	{
+		WorldDrawScope const world;
+		BlitBufferToBuffer(WorldSaveTarget(), WorldTarget(), b->sLeft, b->sTop, b->sWidth, b->sHeight);
+		InvalidateBackgroundRect(b);
+		return;
+	}
 	RestoreExternBackgroundRect(b->sLeft, b->sTop, b->sWidth, b->sHeight);
 }
 

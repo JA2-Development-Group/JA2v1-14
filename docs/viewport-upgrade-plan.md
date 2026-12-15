@@ -208,6 +208,41 @@ an opaque copy of it, so nothing changes on the screen yet.
   particles, item locators, names/bars, rubber band, overhead map,
   tactical placement, the editor (old path).
 
+#### As built (2026-12-15)
+
+What the code learned while doing it moved three items to later stages,
+where they first change something:
+
+- **Only `WORLD_BUFFER` (`guiWORLDBUFFER`, SysUtil.cc) is new.** It has the
+  frame's size and coordinates, so `gsVIEWPORT_*` mean the same in both
+  and the **geometry split moves to stage 5** (the zoom: the first stage
+  where the world buffer stops matching the frame). The **world z-buffer
+  moves to stage 5** too (same size until then, so `gpZBuffer` serves).
+- **`WorldSaveTarget()` is still `guiSAVEBUFFER`; `WORLD_SAVE_BUFFER` comes
+  with stage 3**, when `guiSAVEBUFFER`'s world zone becomes the transparent
+  key. Until then one save buffer keeps UI-owned rects in the world zone
+  restoring the world, so no second copy is needed.
+- **The world-anchored overlays stay in `FRAME_BUFFER` until stage 5.** They
+  are drawn after the world (in `RenderTopmostTacticalInterface()`), so in
+  stage 3 they are simply UI over the world; they must move into the world
+  only when the world is zoomed.
+- The bridge "copy the visible world into the frame": every world write is
+  done between `WorldDrawBegin()`/`WorldDrawEnd()` (`RenderWorld()`,
+  `RenderStaticWorldRect()` - also the scroll strips -, and the background
+  rect restore/save). The video manager reports every invalidated region
+  (`VideoSetInvalidateListener()`); those of the world are collected and the
+  outermost `WorldDrawEnd()` copies exactly them into the frame, clipped to
+  the world window. A copy at the end of the frame or of the whole zone
+  would erase UI drawn over the world in between; this way every world
+  pixel reaches the frame at the same point as before. The tactical panel,
+  drawn in the middle of `RenderDynamicWorld()`, gets the world drawn so far
+  first (`WorldDrawFlush()`) and is drawn as UI (`WorldDrawPause`).
+- Background rects remember their owner (`fWorld`: registered while the
+  world is drawn); restore/save use the world buffer for the world ones,
+  the frame for the UI ones (the UI ones restored in the middle of the
+  world's drawing are not copied as world).
+- Editor mode keeps the old path (`WorldLayerOn()` is false there).
+
 ### Stage 3 - UI transparency (key colours)
 
 Goal: the UI layer is transparent where there is no UI.

@@ -76,6 +76,10 @@ UINT32 VideoUiPixel(UINT16 px, bool keyed);
 void VideoConvertUiRect(UINT16 const* src, int srcPitch, UINT32* dst, int dstPitch, int w, int h, UINT32 const* table);
 void         ShutdownVideoManager(void);
 void         InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom);
+// Told of every invalidated region (a whole-screen one too), before the
+// video manager files it: the world layer (docs/viewport-upgrade-plan.md)
+// learns which parts of the world changed while the world is drawn.
+void         VideoSetInvalidateListener(void (*listener)(INT32 left, INT32 top, INT32 right, INT32 bottom));
 void         InvalidateScreen(void);
 
 void VideoSetBrightness(float brightness);

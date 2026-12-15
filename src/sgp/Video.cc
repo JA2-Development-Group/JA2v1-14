@@ -736,8 +736,17 @@ void AddRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 }
 }
 
+static void (*g_invalidate_listener)(INT32, INT32, INT32, INT32) = nullptr;
+
+void VideoSetInvalidateListener(void (*const listener)(INT32, INT32, INT32, INT32))
+{
+	g_invalidate_listener = listener;
+}
+
+
 void InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 {
+	if (g_invalidate_listener) g_invalidate_listener(iLeft, iTop, iRight, iBottom);
 	AddToGivenRegionsList(iLeft, iTop, iRight, iBottom, DirtyRegions, guiDirtyRegionCount);
 }
 
@@ -745,6 +754,7 @@ void InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 
 void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 {
+	if (g_invalidate_listener) g_invalidate_listener(iLeft, iTop, iRight, iBottom);
 	if (gfForceFullScreenRefresh)
 	{
 		// There's no point in going on since we are forcing a full screen refresh
@@ -769,6 +779,7 @@ void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 
 void InvalidateScreen(void)
 {
+	if (g_invalidate_listener) g_invalidate_listener(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	guiDirtyRegionCount = 0;
 	guiDirtyRegionExCount = 0;
 	gfForceFullScreenRefresh = TRUE;

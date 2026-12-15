@@ -6,6 +6,9 @@
 
 extern SGPVSurface* guiSAVEBUFFER;
 extern SGPVSurface* guiEXTRABUFFER;
+// The world layer (docs/viewport-upgrade-plan.md): the tactical world is
+// drawn here instead of FRAME_BUFFER while it is on, see WorldTarget().
+extern SGPVSurface* guiWORLDBUFFER;
 
 void InitializeGameVideoObjects(void);
 

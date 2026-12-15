@@ -8,7 +8,15 @@
 #include "Overhead_Map.h"
 #include "ScreenIDs.h"
 #include "Sys_Globals.h"
+#include "GameMode.h"
+#include "Render_Dirty.h"
+#include "SysUtil.h"
+#include "UILayout.h"
 #include "Video.h"
+#include "VSurface.h"
+
+#include <algorithm>
+#include <vector>
 
 
 bool ViewportLayersActive()
@@ -28,9 +36,114 @@ static void ProvideViewportLayers(VideoLayers& layers)
 }
 
 
+bool WorldLayerOn()
+{
+	return guiWORLDBUFFER &&
+		GCM->getGamePolicy()->viewport_layers &&
+		!GameMode::getInstance()->isEditorMode();
+}
+
+
+SGPVSurface* WorldTarget()
+{
+	return WorldLayerOn() ? guiWORLDBUFFER : FRAME_BUFFER;
+}
+
+
+SGPVSurface* WorldSaveTarget()
+{
+	return guiSAVEBUFFER;
+}
+
+
+// The parts of the world changed since the last copy into the frame.
+static int                  g_draw_depth  = 0;
+static int                  g_pause_depth = 0;
+static std::vector<SGPRect> g_changed;
+static bool                 g_changed_all = false; // too many: the whole zone
+
+bool WorldDrawing()
+{
+	return g_draw_depth > 0 && g_pause_depth == 0 && WorldLayerOn();
+}
+
+
+void WorldDrawAddRect(INT32 left, INT32 top, INT32 right, INT32 bottom)
+{
+	if (!WorldLayerOn()) return;
+
+	// The world's zone of the frame, as the world's own drawing is clipped
+	left   = std::max(left,   INT32(0));
+	top    = std::max(top,    INT32(gsVIEWPORT_WINDOW_START_Y));
+	right  = std::min(right,  INT32(SCREEN_WIDTH));
+	bottom = std::min(bottom, INT32(gsVIEWPORT_WINDOW_END_Y));
+	if (left >= right || top >= bottom) return;
+
+	if (g_changed.size() >= 256)
+	{
+		g_changed_all = true;
+		return;
+	}
+	g_changed.push_back(SGPRect{ UINT16(left), UINT16(top), UINT16(right), UINT16(bottom) });
+}
+
+
+static void OnInvalidate(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
+{
+	if (WorldDrawing()) WorldDrawAddRect(left, top, right, bottom);
+}
+
+
+void WorldDrawFlush()
+{
+	if (WorldLayerOn())
+	{
+		if (g_changed_all)
+		{
+			BlitBufferToBuffer(guiWORLDBUFFER, FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y,
+				SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
+		}
+		else
+		{
+			for (SGPRect const& r : g_changed)
+			{
+				BlitBufferToBuffer(guiWORLDBUFFER, FRAME_BUFFER, r.iLeft, r.iTop, r.iRight - r.iLeft, r.iBottom - r.iTop);
+			}
+		}
+	}
+	g_changed.clear();
+	g_changed_all = false;
+}
+
+
+void WorldDrawBegin()
+{
+	++g_draw_depth;
+}
+
+
+void WorldDrawEnd()
+{
+	if (--g_draw_depth == 0) WorldDrawFlush();
+}
+
+
+WorldDrawPause::WorldDrawPause()
+{
+	++g_pause_depth;
+}
+
+
+WorldDrawPause::~WorldDrawPause()
+{
+	--g_pause_depth;
+}
+
+
 void InitViewportLayers()
 {
 	VideoSetLayerProvider(ProvideViewportLayers);
+	VideoSetInvalidateListener(OnInvalidate);
 }
 
 

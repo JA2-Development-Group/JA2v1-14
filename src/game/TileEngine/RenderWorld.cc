@@ -40,6 +40,7 @@
 #include "Timer_Control.h"
 #include "Side_Strips.h"
 #include "UILayout.h"
+#include "Viewport_Layers.h"
 #include "Video.h"
 #include "Viewport_Zoom.h"
 #include "VObject.h"
@@ -463,7 +464,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 	SGPVSurface::Lockable lock;
 	if  (!(uiFlags & TILES_DIRTY))
 	{
-		lock.Lock(FRAME_BUFFER);
+		lock.Lock(WorldTarget());
 		pDestBuf         = lock.Buffer<UINT16>();
 		uiDestPitchBYTES = lock.Pitch();
 	}
@@ -1496,7 +1497,7 @@ zlevel_topmost:
 
 							UINT8 const foreground = gfUIDisplayActionPointsBlack ? FONT_MCOLOR_BLACK : FONT_MCOLOR_WHITE;
 							SetFontAttributes(TINYFONT1, foreground);
-							SetFontDestBuffer(guiSAVEBUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+							SetFontDestBuffer(WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
 							ST::string buf = ST::format("{}", pNode->uiAPCost);
 							INT16 sX;
 							INT16 sY;
@@ -1602,7 +1603,7 @@ zlevel_topmost:
 
 									if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 									{
-										SGPVSurface::Lock l(guiSAVEBUFFER);
+										SGPVSurface::Lock l(WorldSaveTarget());
 										Blt32BPPDataTo16BPPBufferShadeZ(l.Buffer<UINT16>(), l.Pitch(), NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, shade, pRGBARecolour, false, false, false);
 										pNode->uiFlags &= ~LEVELNODE_UPDATESAVEBUFFERONCE;
 									}
@@ -1657,7 +1658,7 @@ zlevel_topmost:
 
 								if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 								{
-									SGPVSurface::Lock l(guiSAVEBUFFER);
+									SGPVSurface::Lock l(WorldSaveTarget());
 									Blt32BPPDataTo16BPPBufferAlphaZ(l.Buffer<UINT16>(), l.Pitch(), gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, true, false);
 									pNode->uiFlags &= ~LEVELNODE_UPDATESAVEBUFFERONCE;
 								}
@@ -1732,7 +1733,7 @@ zlevel_topmost:
 
 											if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 											{
-												SGPVSurface::Lock l(guiSAVEBUFFER);
+												SGPVSurface::Lock l(WorldSaveTarget());
 
 												// BLIT HERE
 												Blt8BPPDataTo16BPPBufferTransShadowClip(l.Buffer<UINT16>(), l.Pitch(), hVObject, sXPos, sYPos, usImageIndex, &gClippingRect, pShadeTable);
@@ -1802,7 +1803,7 @@ zlevel_topmost:
 
 										if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 										{
-											SGPVSurface::Lock l(guiSAVEBUFFER);
+											SGPVSurface::Lock l(WorldSaveTarget());
 
 											// BLIT HERE
 											Blt8BPPDataTo16BPPBufferTransZClip(l.Buffer<UINT16>(), l.Pitch(), gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, &gClippingRect);
@@ -1851,7 +1852,7 @@ zlevel_topmost:
 
 											if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 											{
-												SGPVSurface::Lock l(guiSAVEBUFFER);
+												SGPVSurface::Lock l(WorldSaveTarget());
 
 												// BLIT HERE
 												Blt8BPPDataTo16BPPBufferTransShadow(l.Buffer<UINT16>(), l.Pitch(), hVObject, sXPos, sYPos, usImageIndex, pShadeTable);
@@ -1921,7 +1922,7 @@ zlevel_topmost:
 
 										if (uiLevelNodeFlags & LEVELNODE_UPDATESAVEBUFFERONCE)
 										{
-											SGPVSurface::Lock l(guiSAVEBUFFER);
+											SGPVSurface::Lock l(WorldSaveTarget());
 
 											// BLIT HERE
 											Blt8BPPDataTo16BPPBufferTransZ(l.Buffer<UINT16>(), l.Pitch(), gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex);
@@ -1989,7 +1990,7 @@ next_node:
 						 * taskbar. */
 						if (iTempPosY_S < 360)
 						{
-							ColorFillVideoSurfaceArea(FRAME_BUFFER, iTempPosX_S, iTempPosY_S, iTempPosX_S + 40, std::min(iTempPosY_S + 20, 360), Get16BPPColor(FROMRGB(0, 0, 0)));
+							ColorFillVideoSurfaceArea(WorldTarget(), iTempPosX_S, iTempPosY_S, iTempPosX_S + 40, std::min(iTempPosY_S + 20, 360), Get16BPPColor(FROMRGB(0, 0, 0)));
 						}
 					}
 				}
@@ -2063,12 +2064,15 @@ static void RenderStaticWorld(void);
 // For coordinate transformations
 void RenderWorld(void)
 {
+	// docs/viewport-upgrade-plan.md: the changed parts reach the frame at the end
+	WorldDrawScope const world;
+
 	gfRenderFullThisFrame = FALSE;
 
 	// If we are testing renderer, set background to pink!
 	if (gTacticalStatus.uiFlags & DEBUGCLIFFS)
 	{
-		ColorFillVideoSurfaceArea(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y, Get16BPPColor(FROMRGB(0, 255, 0)));
+		ColorFillVideoSurfaceArea(WorldTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y, Get16BPPColor(FROMRGB(0, 255, 0)));
 		SetRenderFlags(RENDER_FLAG_FULL);
 	}
 
@@ -2167,7 +2171,7 @@ void RenderWorld(void)
 	if (gTacticalStatus.uiFlags & SHOW_Z_BUFFER)
 	{
 		// COPY Z BUFFER TO FRAME BUFFER
-		SGPVSurface::Lock l(FRAME_BUFFER);
+		SGPVSurface::Lock l(WorldTarget());
 		UINT16* const pDestBuf = l.Buffer<UINT16>();
 
 		for (UINT32 i = 0; i < SCREEN_WIDTH * SCREEN_HEIGHT; ++i)
@@ -2187,6 +2191,11 @@ static void ResetRenderParameters(void);
 // Then render away!
 void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom, BOOLEAN fDynamicsToo)
 {
+	// While scrolling the strips are not invalidated (the video manager copies
+	// them itself): the world layer is told of them.
+	WorldDrawScope const world;
+	WorldDrawAddRect(sLeft, sTop, sRight, sBottom);
+
 	// Calculate render starting parameters
 	CalcRenderParameters(sLeft, sTop, sRight, sBottom);
 
@@ -2324,6 +2333,10 @@ static void RenderDynamicWorld(void)
 	// is drawn over the world afterwards.
 	if ((!GameMode::getInstance()->isEditorMode() || !gfEditMode) && !gfTacticalPlacementGUIActive)
 	{
+		// The world drawn so far reaches the frame before the panel is drawn
+		// over it, the panel is not part of the world.
+		WorldDrawFlush();
+		WorldDrawPause const ui;
 		RenderTacticalInterface();
 	}
 
@@ -4198,7 +4211,7 @@ static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sSt
 	INT16 sAnchorPosX_S = sStartPointX_S;
 	INT16 sAnchorPosY_S = sStartPointY_S;
 
-	SGPVSurface::Lock l(FRAME_BUFFER);
+	SGPVSurface::Lock l(WorldTarget());
 	UINT16* const pDestBuf         = l.Buffer<UINT16>();
 	UINT32  const uiDestPitchBYTES = l.Pitch();
 
@@ -4227,7 +4240,7 @@ static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sSt
 				if (gubWorldRoomInfo[usTileIndex] != NO_ROOM)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
 					switch (gubWorldRoomInfo[usTileIndex] % 5)
 					{
 						case 0: SetFontForeground(FONT_GRAY3);   break;
@@ -4272,7 +4285,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 	INT16 sAnchorPosX_S = sStartPointX_S;
 	INT16 sAnchorPosY_S = sStartPointY_S;
 
-	SGPVSurface::Lock l(FRAME_BUFFER);
+	SGPVSurface::Lock l(WorldTarget());
 	UINT16* const pDestBuf         = l.Buffer<UINT16>();
 	UINT32  const uiDestPitchBYTES = l.Pitch();
 
@@ -4301,7 +4314,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 				if (gubFOVDebugInfoInfo[usTileIndex] != 0)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
 					SetFontForeground(FONT_GRAY3);
 					MPrintBuffer(pDestBuf, uiDestPitchBYTES, sX, sY, ST::format("{}", gubFOVDebugInfoInfo[usTileIndex]));
 					SetFontDestBuffer(FRAME_BUFFER);
@@ -4312,7 +4325,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 				if (gubGridNoMarkers[usTileIndex] == gubGridNoValue)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
 					SetFontForeground(FONT_FCOLOR_YELLOW);
 					MPrintBuffer(pDestBuf, uiDestPitchBYTES, sX, sY + 4, "x");
 					SetFontDestBuffer(FRAME_BUFFER);
@@ -4348,7 +4361,7 @@ static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT
 	INT16 sAnchorPosX_S = sStartPointX_S;
 	INT16 sAnchorPosY_S = sStartPointY_S;
 
-	SGPVSurface::Lock l(FRAME_BUFFER);
+	SGPVSurface::Lock l(WorldTarget());
 	UINT16* const pDestBuf         = l.Buffer<UINT16>();
 	UINT32  const uiDestPitchBYTES = l.Pitch();
 
@@ -4377,7 +4390,7 @@ static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT
 				if (gsCoverValue[usTileIndex] != 0x7F7F)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
 					if (usTileIndex == gsBestCover)
 					{
 						SetFontForeground(FONT_MCOLOR_RED);
@@ -4424,7 +4437,7 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 	INT16 sAnchorPosX_S = sStartPointX_S;
 	INT16 sAnchorPosY_S = sStartPointY_S;
 
-	SGPVSurface::Lock l(FRAME_BUFFER);
+	SGPVSurface::Lock l(WorldTarget());
 	UINT16* const pDestBuf         = l.Buffer<UINT16>();
 	UINT32  const uiDestPitchBYTES = l.Pitch();
 
@@ -4451,7 +4464,7 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 				sY += gsRenderHeight;
 
 				SetFont(SMALLCOMPFONT);
-				SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+				SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
 
 				if (!GridNoOnVisibleWorldTile(usTileIndex))
 				{
