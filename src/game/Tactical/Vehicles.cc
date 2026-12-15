@@ -1650,7 +1650,7 @@ SOLDIERTYPE* ShooterFor(SOLDIERTYPE* const s)
 }
 
 
-void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp)
+void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp, UINT16 const role_chances)
 {
 	UINT32 const share = gamepolicy(vehicle_crew_kill_share);
 	if (!attacker || share == 0 || !IsPlayerArmedVehicle(*attacker)) return;
@@ -1667,6 +1667,20 @@ void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp)
 		CFOR_EACH_PASSENGER(v, i)
 		{
 			if (*i != gunner) StatChange(**i, EXPERAMT, exp, FROM_SUCCESS);
+		}
+
+		// the roles' own stats (D3): the Commander leads, the Loader carries
+		// the shells; the Driver has none
+		if (gamepolicy(vehicle_crew_role_stats) && role_chances > 0)
+		{
+			if (SOLDIERTYPE* const c = GetTankCrewMember(v, TANK_COMMANDER))
+			{
+				StatChange(*c, LDRAMT, role_chances, FROM_SUCCESS);
+			}
+			if (SOLDIERTYPE* const l = GetTankCrewMember(v, TANK_LOADER))
+			{
+				StatChange(*l, STRAMT, role_chances, FROM_SUCCESS);
+			}
 		}
 	}
 	else if (SOLDIERTYPE* const driver = VehicleDriver(v))

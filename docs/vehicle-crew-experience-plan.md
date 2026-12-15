@@ -95,4 +95,6 @@ The Driver's own skill from driving (Agility or Dexterity for tiles driven in co
 be a separate small plan if wanted.
 
 Progress: stage 1 (game.json vehicle_crew_experience, CreditVehicleCrew on the vehicle's kills and
-assists) coded (build + tests), not checked in the game yet.
+assists) c7f9776a6 pushed, to be checked in the game. Stage 2 (role_stats: on a tank's kill the
+Commander gets 2 x the victim's level chances of Leadership, the Loader of Strength; none on an
+assist) coded (build + tests), to be checked in the game.

@@ -280,8 +280,10 @@ bool IsVehicleGunReload(SOLDIERTYPE const&, OBJECTTYPE const& ammo, INT8 slot);
 SOLDIERTYPE* ShooterFor(SOLDIERTYPE*);
 // the rest of an armed player vehicle's crew share its kill or assist: each
 // able one aboard gets game.json vehicle_crew_experience kill_share percent of
-// gunner_exp, the Gunner's (docs/vehicle-crew-experience-plan.md)
-void CreditVehicleCrew(SOLDIERTYPE* attacker, UINT16 gunner_exp);
+// gunner_exp, the Gunner's (docs/vehicle-crew-experience-plan.md); with
+// role_stats a tank's Commander also gets role_chances of Leadership and its
+// Loader of Strength (D3: kills only, 0 for an assist)
+void CreditVehicleCrew(SOLDIERTYPE* attacker, UINT16 gunner_exp, UINT16 role_chances);
 // Whether a soldier sees the target now; a vehicle has no sight of its own, so
 // for it, whether anyone aboard does
 bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target);

@@ -2673,7 +2673,7 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 			// EXPERIENCE CLASS GAIN:  Earned a kill
 			StatChange(*killer, EXPERAMT, 10 * pSoldierOld->bExpLevel, FROM_SUCCESS);
 			// a vehicle's kill: its crew's share (docs/vehicle-crew-experience-plan.md)
-			CreditVehicleCrew(pSoldierOld->attacker, 10 * pSoldierOld->bExpLevel);
+			CreditVehicleCrew(pSoldierOld->attacker, 10 * pSoldierOld->bExpLevel, 2 * pSoldierOld->bExpLevel);
 		}
 
 		// JA2 Gold: if previous and current attackers are the same, the next-to-previous attacker gets the assist
@@ -2690,7 +2690,7 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 		{
 			// EXPERIENCE CLASS GAIN:  Earned an assist
 			StatChange(*assister, EXPERAMT, 5 * pSoldierOld->bExpLevel, FROM_SUCCESS);
-			CreditVehicleCrew(assist_attacker, 5 * pSoldierOld->bExpLevel);
+			CreditVehicleCrew(assist_attacker, 5 * pSoldierOld->bExpLevel, 0);
 		}
 	}
 
