@@ -131,7 +131,7 @@ class StracciatellaLauncher {open
               xywh {17 113 300 18} align 20
             }
             Fl_Group {} {open
-              xywh {149 135 140 22}
+              xywh {149 135 280 22}
             } {
               Fl_Round_Button autoModeRadio {
                 label Auto
@@ -140,6 +140,10 @@ class StracciatellaLauncher {open
               Fl_Round_Button manualModeRadio {
                 label Manual
                 xywh {214 135 75 22} type Radio down_box ROUND_DOWN_BOX
+              }
+              Fl_Round_Button scaledModeRadio {
+                label {Scaled 1920x1080}
+                tooltip {The interface laid out for 1920x1080 and scaled to the desktop resolution by the graphics card.} xywh {294 135 135 22} type Radio down_box ROUND_DOWN_BOX
               }
             }
             Fl_Group {} {open

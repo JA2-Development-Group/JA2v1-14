@@ -14,8 +14,8 @@ pub use self::engine_options::{EngineOptions, EngineOptionsError};
 pub use self::ja2_json::{Ja2Json, Ja2JsonError};
 pub use self::resolution::Resolution;
 pub use self::resolution_mode::{
-    auto_base_resolution, auto_base_resolution_index, base_resolution_fits_desktop, ResolutionMode,
-    BASE_RESOLUTIONS,
+    auto_base_resolution, auto_base_resolution_index, base_resolution_fits_desktop, scaled_canvas,
+    ResolutionMode, BASE_RESOLUTIONS, UI_CANVAS,
 };
 pub use self::scaling_quality::ScalingQuality;
 pub use self::stracciatella_home::find_stracciatella_home;

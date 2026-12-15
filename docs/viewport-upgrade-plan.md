@@ -490,6 +490,26 @@ A simpler way to the same result than the list above:
 - Game check: 1280x720, 1366x768, 1920x1080, 2560x1440, 3840x2160,
   ultrawide, windowed and fullscreen.
 
+#### As built (2026-12-15)
+
+- New resolution mode `SCALED` (ja2.json `"resolution_mode": "scaled"`,
+  Rust `ResolutionMode::SCALED`): the canvas is `scaled_canvas(desktop)`
+  (`ScaledCanvas_getWidth/Height` in the C API), the shorter side 1920x1080
+  and the other one with the desktop's aspect ratio (1366x768 -> 1920x1080,
+  1920x1200 -> 1920x1200, 3440x1440 -> 2580x1080; unit tests in
+  `resolution_mode.rs`). `res` is not used in this mode.
+- The canvas reaches the window as before: `SDL_RenderSetLogicalSize()`
+  scales both textures; the world texture is cropped by the zoom and scaled
+  in the same GPU copy, so canvas scale and zoom are one step already.
+  Pixel-perfect scaling cannot scale down: in `SCALED` mode on a desktop
+  below the canvas the game logs a warning and uses linear scaling.
+- Launcher: a third mode radio "Scaled 1920x1080" next to Auto/Manual; the
+  base resolution radios are inactive in it and the label's tooltip shows the
+  canvas for the desktop. The TEMP-1920 Manual radio is left as it is (the
+  user decides when it goes).
+- `UILayout.h`: `UiAnchorLeft/Right/CentreX/Top/Bottom/CentreY()` for the
+  new UI; the existing panels keep their positions.
+
 ### Stage 9 - zoom out below 100% (V4 A, part 2)
 
 - Levels e.g. 85 / 75 / 67 / 50%, the world buffer grows accordingly;

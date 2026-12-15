@@ -113,7 +113,7 @@ on their features.");
           { resolutionLabel = new Fl_Box(17, 113, 300, 18, "Current Screen Resolution:");
             resolutionLabel->align(Fl_Align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE));
           } // Fl_Box* resolutionLabel
-          { Fl_Group* o = new Fl_Group(149, 135, 140, 22);
+          { Fl_Group* o = new Fl_Group(149, 135, 280, 22);
             { autoModeRadio = new Fl_Round_Button(149, 135, 60, 22, "Auto");
               autoModeRadio->type(102);
               autoModeRadio->down_box(FL_ROUND_DOWN_BOX);
@@ -122,6 +122,12 @@ on their features.");
               manualModeRadio->type(102);
               manualModeRadio->down_box(FL_ROUND_DOWN_BOX);
             } // Fl_Round_Button* manualModeRadio
+            { scaledModeRadio = new Fl_Round_Button(294, 135, 135, 22, "Scaled 1920x1080");
+              scaledModeRadio->tooltip("The interface laid out for 1920x1080 and scaled to the desktop resolution by t\
+he graphics card.");
+              scaledModeRadio->type(102);
+              scaledModeRadio->down_box(FL_ROUND_DOWN_BOX);
+            } // Fl_Round_Button* scaledModeRadio
             o->end();
           } // Fl_Group* o
           { Fl_Group* o = new Fl_Group(149, 156, 280, 22);

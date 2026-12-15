@@ -403,6 +403,7 @@ void Launcher::show() {
 	scalingModeChoice->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
 	autoModeRadio->callback( (Fl_Callback*)resolutionModeChanged, (void*)(this) );
 	manualModeRadio->callback( (Fl_Callback*)resolutionModeChanged, (void*)(this) );
+	scaledModeRadio->callback( (Fl_Callback*)resolutionModeChanged, (void*)(this) );
 	baseResolutionRadio0->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
 	baseResolutionRadio1->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
 	detectDesktopResolution(desktopWidth, desktopHeight);
@@ -528,8 +529,8 @@ void Launcher::initializeInputsFromDefaults() {
 	for (size_t i = 0; i < NumBaseResolutionRadios(); ++i) {
 		if (RadioResolutionWidth(i) == resX && RadioResolutionHeight(i) == resY) manualBaseResolution = (int)i;
 	}
-	bool const manual = EngineOptions_getResolutionMode(this->engineOptions.get()) == ResolutionMode::MANUAL;
-	(manual ? manualModeRadio : autoModeRadio)->setonly();
+	ResolutionMode const mode = EngineOptions_getResolutionMode(this->engineOptions.get());
+	(mode == ResolutionMode::MANUAL ? manualModeRadio : mode == ResolutionMode::SCALED ? scaledModeRadio : autoModeRadio)->setonly();
 	selectBaseResolution(manualBaseResolution);
 
 	VideoScaleQuality quality = EngineOptions_getScalingQuality(this->engineOptions.get());
@@ -574,7 +575,8 @@ int Launcher::writeJsonFile() {
 	// "res" only changes for a base resolution picked in the MANUAL mode; the
 	// AUTO mode picks on every start, and a custom "res" stays as it is.
 	bool const manual = manualModeRadio->value() != 0;
-	EngineOptions_setResolutionMode(this->engineOptions.get(), manual ? ResolutionMode::MANUAL : ResolutionMode::AUTO);
+	EngineOptions_setResolutionMode(this->engineOptions.get(),
+		manual ? ResolutionMode::MANUAL : scaledModeRadio->value() ? ResolutionMode::SCALED : ResolutionMode::AUTO);
 	int const base = selectedBaseResolution();
 	if (manual && base >= 0) {
 		EngineOptions_setResolution(this->engineOptions.get(), RadioResolutionWidth(base), RadioResolutionHeight(base));
@@ -874,8 +876,12 @@ void Launcher::selectBaseResolution(int const index) {
 // top of it telling why (inactive widgets show no tooltip themselves).
 void Launcher::updateResolutionWidgets() {
 	bool const manual = manualModeRadio->value() != 0;
+	bool const scaled = scaledModeRadio->value() != 0;
 	if (manual) {
 		manualBaseResolution = selectedBaseResolution();
+	} else if (scaled) {
+		// no base resolution: the canvas follows the desktop
+		selectBaseResolution(-1);
 	} else {
 		selectBaseResolution((int)BaseResolution_getAutoIndex(desktopWidth, desktopHeight));
 	}
@@ -905,7 +911,9 @@ void Launcher::updateResolutionWidgets() {
 		hint->show();
 	}
 
-	if (desktopBelowMinimum) {
+	if (scaled) {
+		invalidResolutionTooltip.clear();
+	} else if (desktopBelowMinimum) {
 		std::string const minimum = resolutionText(BaseResolution_getWidth(0), BaseResolution_getHeight(0));
 		invalidResolutionTooltip = "Desktop resolution " + desktopText + " is below the supported minimum " + minimum + ". The game will still start in " + minimum + ".";
 	} else if (manual && selected >= 0 && !baseResolutionFits(selected)) {
@@ -923,6 +931,12 @@ void Launcher::updateResolutionWidgets() {
 	// MANUAL with a "res" from ja2.json that is no base resolution: no radio
 	// is selected, the label's tooltip also says why.
 	baseResolutionLabelTooltip = "Base interface resolution used for scaling in the game.";
+	if (scaled) {
+		uint16_t const w = ScaledCanvas_getWidth(desktopWidth, desktopHeight);
+		uint16_t const h = ScaledCanvas_getHeight(desktopWidth, desktopHeight);
+		baseResolutionLabelTooltip += " Scaled mode: the game's canvas is " + resolutionText(w, h)
+			+ ", scaled to the desktop (" + desktopText + ").";
+	}
 	if (manual && selected < 0) {
 		baseResolutionLabelTooltip += " Custom resolution " + resolutionText(EngineOptions_getResolutionX(engineOptions.get()), EngineOptions_getResolutionY(engineOptions.get()))
 			+ " from ja2.json, not one of the base resolutions. Select one to replace it.";

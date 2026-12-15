@@ -40,6 +40,7 @@ public:
   Fl_Box *resolutionLabel;
   Fl_Round_Button *autoModeRadio;
   Fl_Round_Button *manualModeRadio;
+  Fl_Round_Button *scaledModeRadio;
   Fl_Round_Button *baseResolutionRadio0;
   Fl_Round_Button *baseResolutionRadio1;
   Fl_Round_Button *baseResolutionRadio2;
