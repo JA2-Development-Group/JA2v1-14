@@ -334,6 +334,20 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/vehicle-crew-experience-plan.md (D8)
+	vehicle_crew_kill_share = 0;
+	vehicle_crew_role_stats = false;
+	if (gp.has("vehicle_crew_experience"))
+	{
+		JsonObject const c = gp["vehicle_crew_experience"].toObject();
+		vehicle_crew_kill_share = c.getOptionalUInt("kill_share", 0);
+		vehicle_crew_role_stats = c.getOptionalBool("role_stats", false);
+		if (vehicle_crew_kill_share > 100)
+		{
+			throw DataError(ST::format("game.json: vehicle_crew_experience kill_share must be 0-100, not {}", vehicle_crew_kill_share));
+		}
+	}
+
 	// docs/tank-recoil-plan.md
 	tank_recoil_distance = 0;
 	tank_recoil_back     = 60;

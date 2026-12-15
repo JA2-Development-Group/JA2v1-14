@@ -33,6 +33,7 @@
 #include "Overhead_Types.h"
 #include "WorldDef.h"
 #include "StrategicMap.h"
+#include "Campaign.h"
 #include "Campaign_Types.h"
 #include "Sys_Globals.h"
 #include "Map_Screen_Interface.h"
@@ -1646,6 +1647,33 @@ SOLDIERTYPE* ShooterFor(SOLDIERTYPE* const s)
 	if (!s || !IsPlayerArmedVehicle(*s)) return s;
 	SOLDIERTYPE* const gunner = GetVehicleGunner(*s);
 	return gunner ? gunner : s;
+}
+
+
+void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp)
+{
+	UINT32 const share = gamepolicy(vehicle_crew_kill_share);
+	if (!attacker || share == 0 || !IsPlayerArmedVehicle(*attacker)) return;
+	if (attacker->bVehicleID < 0 || attacker->bVehicleID >= static_cast<INT32>(pVehicleList.size())) return;
+	VEHICLETYPE const& v = pVehicleList[attacker->bVehicleID];
+	UINT16 const exp = static_cast<UINT16>(gunner_exp * share / 100);
+	if (exp == 0) return;
+
+	// the Gunner has his own (D1); without one the vehicle got it, lost (D6)
+	SOLDIERTYPE const* const gunner = GetVehicleGunner(*attacker);
+	if (IsTankVehicle(v))
+	{
+		// the whole crew aboard: Commander, Driver, Loader
+		CFOR_EACH_PASSENGER(v, i)
+		{
+			if (*i != gunner) StatChange(**i, EXPERAMT, exp, FROM_SUCCESS);
+		}
+	}
+	else if (SOLDIERTYPE* const driver = VehicleDriver(v))
+	{
+		// a turret Hummer: its Driver, not the other passengers
+		if (driver != gunner) StatChange(*driver, EXPERAMT, exp, FROM_SUCCESS);
+	}
 }
 
 

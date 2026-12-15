@@ -97,6 +97,11 @@ public:
 	// the target is a player tank, and the range never below the minimum
 	uint32_t tank_sight_seen_bonus;
 	uint32_t tank_sight_seen_min;
+	// docs/vehicle-crew-experience-plan.md: the share (percent of the Gunner's)
+	// of an armed vehicle's kill and assist experience for the rest of its
+	// crew, 0 = none; and the crew's role stats on those kills
+	uint32_t vehicle_crew_kill_share;
+	bool     vehicle_crew_role_stats;
 	// docs/vehicle-particles-plan.md: vehicles' particles (exhaust, track
 	// dust, shot dust and smoke, the shot's light) and their caps
 	bool     vehicle_particles_exhaust;

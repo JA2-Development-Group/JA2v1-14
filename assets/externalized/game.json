@@ -309,6 +309,14 @@
   // seen as far as a man.
   "tank_sight": { "seen_bonus": 0, "seen_min": 0 },
 
+  // The rest of an armed vehicle's crew share its kills
+  // (docs/vehicle-crew-experience-plan.md): each able one aboard (a tank's
+  // Commander, Driver and Loader, a turret Hummer's Driver) gets "kill_share"
+  // percent of the Gunner's experience for a kill or an assist, the Gunner
+  // keeps all of his; "role_stats": the Commander also gains Leadership and
+  // the Loader Strength. Original: 0 and false.
+  "vehicle_crew_experience": { "kill_share": 50, "role_stats": true },
+
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
   // The player's tank with a turret layer (and the 3D Hummer, hummer2.png) drawn darker at night
