@@ -423,6 +423,17 @@ const char* Internals::getAnimationName(UINT16 animation)
 		case CRIPPLE_END_OPEN_DOOR:           return "CRIPPLE_END_OPEN_DOOR";
 		case CRIPPLE_END_OPEN_LOCKED_DOOR:    return "CRIPPLE_END_OPEN_LOCKED_DOOR";
 		case LOCKPICK_CROUCHED:               return "LOCKPICK_CROUCHED";
+		case DUAL_BURST_STAND:                return "DUAL_BURST_STAND";
+		case DUAL_BURST_CROUCH:               return "DUAL_BURST_CROUCH";
+		case DUAL_BURST_PRONE:                return "DUAL_BURST_PRONE";
+		case CROUCH_THROW_ITEM:               return "CROUCH_THROW_ITEM";
+		case CROUCH_SHOOT_ROCKET:             return "CROUCH_SHOOT_ROCKET";
+		case START_AID_PRONE:                 return "START_AID_PRONE";
+		case GIVING_AID_PRONE:                return "GIVING_AID_PRONE";
+		case END_AID_PRONE:                   return "END_AID_PRONE";
+		case PRONE_THROW_ITEM:                return "PRONE_THROW_ITEM";
+		case HG_SHOOT:                        return "HG_SHOOT";
+		case HG_BURST_SHOOT:                  return "HG_BURST_SHOOT";
 		default:                              return "???";
 	}
 }
@@ -608,6 +619,13 @@ const char* Internals::getBodyTypeName(enum SoldierBodyType type)
 		case ICECREAMTRUCK:						return "ICECREAMTRUCK";
 		case JEEP:								return "JEEP";
 		case HELICOPTERBODY:					return "HELICOPTERBODY";
+		case TANK_PLAYER:						return "TANK_PLAYER";
+		case CHOPPER_M:							return "CHOPPER_M";
+		case TANK_PLAYER2:						return "TANK_PLAYER2";
+		case TANK_PLAYER3:						return "TANK_PLAYER3";
+		case TANK_PLAYER4:						return "TANK_PLAYER4";
+		case HEAVYGUNNER:						return "HEAVYGUNNER";
+		case M1025:								return "M1025";
 		default:								return "???";
 	}
 }
@@ -644,6 +662,13 @@ SoldierBodyType Internals::getBodyTypeEnumFromString(const ST::string& s)
 	else if (s == "ICECREAMTRUCK") return SoldierBodyType::ICECREAMTRUCK;
 	else if (s == "JEEP") return SoldierBodyType::JEEP;
 	else if (s == "HELICOPTERBODY") return SoldierBodyType::HELICOPTERBODY;
+	else if (s == "TANK_PLAYER") return SoldierBodyType::TANK_PLAYER;
+	else if (s == "CHOPPER_M") return SoldierBodyType::CHOPPER_M;
+	else if (s == "TANK_PLAYER2") return SoldierBodyType::TANK_PLAYER2;
+	else if (s == "TANK_PLAYER3") return SoldierBodyType::TANK_PLAYER3;
+	else if (s == "TANK_PLAYER4") return SoldierBodyType::TANK_PLAYER4;
+	else if (s == "HEAVYGUNNER") return SoldierBodyType::HEAVYGUNNER;
+	else if (s == "M1025") return SoldierBodyType::M1025;
 	else throw DataError(ST::format("unknown body type value: {}", s));
 }
 

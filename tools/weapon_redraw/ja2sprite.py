@@ -3,7 +3,8 @@ import os
 import struct
 
 def slf_file(slf, want):
-    f = open(slf, 'rb').read()
+    with open(slf, 'rb') as fh:
+        f = fh.read()
     n = struct.unpack_from('<i', f, 512)[0]
     base = len(f) - n * 280
     for i in range(n):
@@ -42,7 +43,8 @@ def read_sti(d):
     return pal, frames
 
 def read_palreps(data_dir):
-    f = open(os.path.join(data_dir, 'Binarydata.slf'), 'rb').read()
+    with open(os.path.join(data_dir, 'Binarydata.slf'), 'rb') as fh:
+        f = fh.read()
     n = struct.unpack_from('<i', f, 512)[0]; base = len(f) - n * 280
     for i in range(n):
         e = f[base + i * 280: base + (i + 1) * 280]

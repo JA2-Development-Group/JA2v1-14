@@ -613,8 +613,9 @@ static void AdjustImpactByHitLocation(INT32 iImpact, UINT8 ubHitLocation, INT32*
 
 FireWeaponResult CheckForGunJam(SOLDIERTYPE * const pSoldier)
 {
-	// should jams apply to enemies? (nor to the player's tank: nobody can reach its gun)
-	if (pSoldier->uiStatusFlags & SOLDIER_PC && !IsPlayerTank(*pSoldier))
+	// should jams apply to enemies? (nor to the player's tank or turret Hummer:
+	// nobody can reach its gun)
+	if (pSoldier->uiStatusFlags & SOLDIER_PC && !IsPlayerArmedVehicle(*pSoldier))
 	{
 		if ( GCM->getItem(pSoldier->usAttackingWeapon)->getItemClass() == IC_GUN && !EXPLOSIVE_GUN( pSoldier->usAttackingWeapon ) )
 		{
@@ -860,6 +861,13 @@ void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo, FLOAT 
 			}
 		}
 
+		// the heavy minigunner has one "Body" zone, nobody aims at its head or
+		// legs (docs/heavy-gunner-engine-plan.md, stage 4)
+		if ( pTargetSoldier->ubBodyType == HEAVYGUNNER )
+		{
+			pSoldier->bAimShotLocation = AIM_SHOT_TORSO;
+		}
+
 		switch( pSoldier->bAimShotLocation )
 		{
 			case AIM_SHOT_HEAD:
@@ -971,6 +979,8 @@ static ST::string GetBurstSoundName(SOLDIERTYPE const& soldier)
 
 static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 {
+	// a vehicle's shot: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	VehicleAttackAPScope const attack_ap;
 	UINT32  uiHitChance, uiDiceRoll;
 	INT16   sAPCost;
 	FLOAT   dTargetX;
@@ -1286,7 +1296,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	// CJC: since jamming is no longer affected by reliability, increase chance of status going down for really unreliabile guns
 	uiDepreciateTest = BASIC_DEPRECIATE_CHANCE + 3 * GCM->getItem(usItemNum)->getReliability();
 
-	if ( !IsPlayerTank( *pSoldier ) && !PreRandom( uiDepreciateTest ) && ( pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[0] > 1) )
+	if ( !IsPlayerArmedVehicle( *pSoldier ) && !PreRandom( uiDepreciateTest ) && ( pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[0] > 1) )
 	{
 		pSoldier->inv[ pSoldier->ubAttackingHand ].bStatus[ 0 ]--;
 	}
@@ -2378,8 +2388,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	UINT8 ubAdjAimPos;
 
 	// the player's tank aims with the best marksman aboard: his skills and
-	// condition count, not the tank's (a damaged tank fires as usual)
-	SOLDIERTYPE const* const aimer = IsPlayerTank(*pSoldier) ? GetTankGunner(*pSoldier) : pSoldier;
+	// condition count, not the tank's (a damaged tank fires as usual); the turret
+	// Hummer with its Gunner (docs/hummer-turret-plan.md, H2)
+	SOLDIERTYPE const* const aimer = IsPlayerArmedVehicle(*pSoldier) ? GetVehicleGunner(*pSoldier) : pSoldier;
 
 	if ( !aimer || aimer->bMarksmanship == 0 )
 	{
@@ -2397,13 +2408,15 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// DETERMINE BASE CHANCE OF HITTING
 	iGunCondition = WEAPON_STATUS_MOD( pInHand->bGunStatus );
 
-	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand))
+	// the player's tank cannon: its Gunner aims it as a heavy weapon
+	bool const fGunnerCannon = aimer != pSoldier && IsTankCannon( usInHand );
+	if (IsRocketLauncher(usInHand) || IsFlameGun(usInHand) || fGunnerCannon)
 	{
 		// use the same calculation as for mechanical thrown weapons (also the
 		// flamethrower, docs/explosives-plan.md E10)
-		iMarksmanship = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;
+		iMarksmanship = ( EffectiveDexterity( aimer ) + EffectiveMarksmanship( aimer ) + EffectiveWisdom( aimer ) + (10 * EffectiveExpLevel( aimer ) )) / 4;
 		// heavy weapons trait helps out
-		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(pSoldier, HEAVY_WEAPS);
+		iMarksmanship += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(aimer, HEAVY_WEAPS);
 	}
 	else
 	{
@@ -2530,7 +2543,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 		iChance -= iPenalty;
 	}
 
-	sDistVis = DistanceVisible( pSoldier, DIRECTION_IRRELEVANT, DIRECTION_IRRELEVANT, sGridNo, 0 );
+	// a vehicle's shot: how far its Gunner sees (his goggles, Night Ops, the tank's
+	// night sights), as when he looks for the enemy; no tank bonus for the shooter
+	sDistVis = DistanceVisible( aimer, DIRECTION_IRRELEVANT, DIRECTION_IRRELEVANT, sGridNo, 0 );
 
 	// give some leeway to allow people to spot for each other...
 	// use distance limitation for LOS routine of 2 x maximum distance EVER visible, so that we get accurate
@@ -2927,6 +2942,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 
 	// taken last, so nothing above scales it and it stays what the "Base:" field shows
 	iChance += GunVehiclePassengerPenalty(pSoldier);
+
+	// a player tank's shot: its Commander's Leadership (docs/tank-commander-leadership-plan.md, L4)
+	if (aimer != pSoldier) iChance += TankCommanderLeadership(*pSoldier).hit;
 
 	// MAKE SURE CHANCE TO HIT IS WITHIN DEFINED LIMITS
 	if (iChance < MINCHANCETOHIT)

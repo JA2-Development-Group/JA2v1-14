@@ -44,7 +44,7 @@
 #include <stdexcept>
 #include <vector>
 
-#define MAX_LIGHT_TEMPLATES 32 // maximum number of light types
+#define MAX_LIGHT_TEMPLATES 64 // maximum number of light types (vehicles' headlight cones too)
 
 
 // stucture of node in linked list for lights
@@ -1466,6 +1466,36 @@ LightTemplate* LightCreateOmni(const UINT8 ubIntensity, const INT16 iRadius)
 	return t;
 }
 
+// A cone of light (a vehicle's headlights, docs/m1a2-abrams-pipeline-plan.md
+// G4): rays from the origin, iLength tiles towards the direction (16 steps,
+// 0 north = -Y, clockwise) within half_angle degrees of it, and a little light
+// round the origin (the vehicle itself is lit).
+static ST::string LightConeName(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+{
+	return ST::format("LTC{}_{}_{}.LHT", direction % 16, iLength, half_angle);
+}
+
+
+static LightTemplate* LightCreateCone(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+{
+	LightTemplate* const t = LightGetFree();
+	UINT8 const intensity = (UINT8)(iLength / LIGHT_DECAY);
+	LightGenerateElliptical(t, (UINT8)(2 / LIGHT_DECAY), 2 * DISTANCE_SCALE, 2 * DISTANCE_SCALE);
+	DOUBLE const axis = (direction % 16) * (2 * PI / 16);
+	DOUBLE const half = half_angle * PI / 180;
+	INT16  const len  = iLength * DISTANCE_SCALE;
+	// one ray per unit of the arc at its end
+	INT32 const n = std::max(2, (INT32)ceil(2 * half * len));
+	for (INT32 i = 0; i <= n; ++i)
+	{
+		DOUBLE const a = axis - half + 2 * half * i / n;
+		LightCastRay(t, 0, 0, (INT16)lround(sin(a) * len), (INT16)lround(-cos(a) * len), intensity, 1);
+	}
+	t->name = LightConeName(direction, iLength, half_angle);
+	return t;
+}
+
+
 // Renders a light template at the specified X,Y coordinates.
 static BOOLEAN LightIlluminateWall(INT16 iSourceX, INT16 iSourceY, INT16 iTileX, INT16 iTileY, LEVELNODE* pStruct)
 {
@@ -1896,6 +1926,24 @@ catch (const std::runtime_error& err) {
 }
 
 
+LIGHT_SPRITE* LightSpriteCreateCone(UINT8 const direction, INT16 const iLength, INT16 const half_angle)
+try
+{
+	ST::string const name = LightConeName(direction, iLength, half_angle);
+	bool found = false;
+	FOR_EACH_LIGHT_TEMPLATE(t)
+	{
+		if (name.compare_i(t->name) == 0) { found = true; break; }
+	}
+	if (!found) LightCreateCone(direction, iLength, half_angle);
+	return LightSpriteCreate(name);
+}
+catch (const std::runtime_error& err) {
+	SLOGE("Failed to create a cone light sprite: {}", err.what());
+	return nullptr;
+}
+
+
 BOOLEAN LightSpriteFake(LIGHT_SPRITE* const l)
 {
 	if (l->uiFlags & LIGHT_SPR_ACTIVE)
@@ -2104,6 +2152,18 @@ void CreateBiasedRGBAShades(RGBAShade Shades[16])
 }
 
 
+RGBAShade LightLevelRGBAShade(UINT8 const shade_level)
+{
+	UINT8 const level = std::max<UINT8>(1, shade_level & 0x0f);
+	UINT16 const* const sl = gusShadeLevels[level];
+	RGBAShade shade = MakeRGBAShade(sl[0], sl[1], sl[2], false);
+	shade.biasR = g_light_color.r;
+	shade.biasG = g_light_color.g;
+	shade.biasB = g_light_color.b;
+	return shade;
+}
+
+
 /**********************************************************************************************
 CreateObjectPaletteTables
 
@@ -2139,6 +2199,26 @@ const char* LightSpriteGetTypeName(const LIGHT_SPRITE* const l)
 TEST(Lighting, asserts)
 {
 	EXPECT_EQ(sizeof(LIGHT_NODE), 6u);
+}
+
+TEST(Lighting, LightLevelRGBAShade)
+{
+	// the same shades as CreateBiasedRGBAShades(), 0 (the highlight) as 1,
+	// the high bits (flags) ignored
+	RGBAShade all[16];
+	CreateBiasedRGBAShades(all);
+	auto const same = [](RGBAShade const& a, RGBAShade const& b)
+	{
+		return a.scaleR == b.scaleR && a.scaleG == b.scaleG && a.scaleB == b.scaleB &&
+			a.biasR == b.biasR && a.biasG == b.biasG && a.biasB == b.biasB && a.mono == b.mono;
+	};
+	EXPECT_TRUE(same(LightLevelRGBAShade(4), all[4]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(15), all[15]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(0), all[1]));
+	EXPECT_TRUE(same(LightLevelRGBAShade(0x34), all[4]));
+	EXPECT_FALSE(LightLevelRGBAShade(0).mono);
+	// darker levels scale the colours down
+	EXPECT_GT(LightLevelRGBAShade(2).scaleR, LightLevelRGBAShade(12).scaleR);
 }
 
 #endif

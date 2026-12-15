@@ -26,6 +26,7 @@ class FactParamsModel;
 class GamePolicy;
 class SmokeEffectModel;
 struct TilesetModel;
+struct WeaponClassAnimationModel;
 class GarrisonGroupModel;
 class IMPPolicy;
 class ExplosiveCalibreModel;
@@ -90,6 +91,14 @@ public:
 
 	/** The tilesets of tilesets.json (docs/tilesets-json-and-item-tile-types-plan.md). */
 	virtual const std::vector<TilesetModel>& getTilesets() const = 0;
+
+	/** The animation scripts of animation-scripts.json as the codes of the interpreter,
+	 * indexed by animation state (docs/animation-scripts-json-plan.md). */
+	virtual const std::vector<std::vector<uint16_t>>& getAnimationScripts() const = 0;
+
+	/** The weapon classes of weapon-class-animations.json: their animation files
+	 * (docs/weapon-class-animations-plan.md). */
+	virtual const std::vector<WeaponClassAnimationModel>& getWeaponClassAnimations() const = 0;
 
 	/** Get all files in a specified directory. */
 	virtual std::vector<ST::string> getAllFiles(const ST::string& directory, const ST::string& extension) const = 0;

@@ -636,6 +636,7 @@ enum
 	BURST_MODE_SHORT_STR, // the label above the burst cursor, in the order of the burst modes
 	BURST_MODE_LONG_STR,
 	BURST_MODE_FULL_STR,
+	BODY_HIT_LOCATION_STR, // the heavy minigunner's one aiming zone (docs/heavy-gunner-engine-plan.md)
 };
 
 enum{

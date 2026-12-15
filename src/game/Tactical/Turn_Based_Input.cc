@@ -58,6 +58,7 @@
 #include "Quest_Debug_System.h"
 #include "GameSettings.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "SaveLoadScreen.h"
 #include "Meanwhile.h"
 #include "Text.h"
@@ -1764,6 +1765,24 @@ static void HandleModShift(UINT32 const key, UIEventKind* const new_event)
 		}
 		break;
 
+	case 'h':
+		// a vehicle's headlights: the selected vehicle or the one its passenger
+		// sits in (docs/m1a2-abrams-pipeline-plan.md, G4)
+		if (gamepolicy(isHotkeyEnabled(UI_Tactical, HKMOD_SHIFT, 'h')) && gamepolicy(vehicle_headlights))
+		{
+			SOLDIERTYPE const* const sel = GetSelectedMan();
+			SOLDIERTYPE const* vehicle = NULL;
+			if (sel && sel->uiStatusFlags & SOLDIER_VEHICLE) vehicle = sel;
+			else if (sel && sel->bAssignment == VEHICLE) vehicle = &GetSoldierStructureForVehicle(GetVehicle(sel->iVehicleId));
+			if (vehicle && VehicleHasHeadlights(*vehicle))
+			{
+				bool const on = ToggleVehicleHeadlights(*vehicle);
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, on ? "Headlights on" : "Headlights off");
+				fInterfacePanelDirty = DIRTYLEVEL2; // the team panel's LIGHTS ON / OFF
+			}
+		}
+		break;
+
 		case SDLK_F1:
 		case SDLK_F2:
 		case SDLK_F3:
@@ -2044,14 +2063,21 @@ static void HandleModAltCheats(UINT32 const key, UIEventKind * const new_event)
 			// Next hit by anybody does 100 damage.
 			gfNextShotKills = !gfNextShotKills;
 			break;
+		case '9':
+			// a vehicle particle at the cursor, the next kind each time
+			// (docs/vehicle-particles-plan.md, stage 1)
+			SpawnTestVehicleParticle(guiCurrentCursorGridNo);
+			break;
 
 		// Spawn one enemy of a chosen type at the cursor (a permanent cheat, not testing code):
-		// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy; the soldier also joins
+		// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy, ALT+0 the heavy
+		// minigunner (docs/heavy-gunner-engine-plan.md); the soldier also joins
 		// the sector's strategic counts (UIHandleNewBadMerc)
-		case 'a': gNewBadMercClass = SOLDIER_CLASS_ADMINISTRATOR; *new_event = I_NEW_BADMERC; break;
-		case 'b': gNewBadMercClass = SOLDIER_CLASS_ARMY;          *new_event = I_NEW_BADMERC; break;
-		case 'q': gNewBadMercClass = SOLDIER_CLASS_ELITE;         *new_event = I_NEW_BADMERC; break;
-		case 'p': gNewBadMercClass = SOLDIER_CLASS_ELITE_HEAVY;   *new_event = I_NEW_BADMERC; break;
+		case 'a': gNewBadMercClass = SOLDIER_CLASS_ADMINISTRATOR; gfNewBadMercHeavyGunner = false; *new_event = I_NEW_BADMERC; break;
+		case 'b': gNewBadMercClass = SOLDIER_CLASS_ARMY;          gfNewBadMercHeavyGunner = false; *new_event = I_NEW_BADMERC; break;
+		case 'q': gNewBadMercClass = SOLDIER_CLASS_ELITE;         gfNewBadMercHeavyGunner = false; *new_event = I_NEW_BADMERC; break;
+		case 'p': gNewBadMercClass = SOLDIER_CLASS_ELITE_HEAVY;   gfNewBadMercHeavyGunner = false; *new_event = I_NEW_BADMERC; break;
+		case '0': gNewBadMercClass = SOLDIER_CLASS_ELITE_HEAVY;   gfNewBadMercHeavyGunner = true;  *new_event = I_NEW_BADMERC; break;
 		case 'c': CreateNextCivType();          break;
 
 		case 'd':
@@ -2807,6 +2833,10 @@ static void ChangeSoldiersBodyType(SoldierBodyType const ubBodyType, BOOLEAN con
 
 			case TANK_NW:
 			case TANK_NE:
+			case TANK_PLAYER:
+			case TANK_PLAYER2:
+			case TANK_PLAYER3:
+			case TANK_PLAYER4:
 				sel->uiStatusFlags |= SOLDIER_VEHICLE;
 				//sel->inv[HANDPOS].usItem = TANK_CANNON;
 				sel->inv[HANDPOS].usItem = MINIMI;
@@ -3164,8 +3194,10 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 	if (sel->uiStatusFlags & SOLDIER_VEHICLE)
 	{
 		// not while a passenger's shot is under way (passenger shooting,
-		// stage 3)
-		if (gTacticalStatus.ubAttackBusyCount > 0) return -3;
+		// stage 3); the tank's own shot on the move doesn't stop its drive
+		// (docs/tank-firing-while-moving-plan.md, stage 3)
+		if (gTacticalStatus.ubAttackBusyCount > 0 &&
+			!(sel->fMoveShotUnderWay && !(gTacticalStatus.uiFlags & INCOMBAT))) return -3;
 		if (!CanVehicleDriveInTactical(*sel))
 		{
 			// a car out of fuel says so; anything else, as before
@@ -3270,6 +3302,19 @@ BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[6]);
 		return TRUE;
 	}
+	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md)
+	if (IsPlayerTurretHummer(*pSoldier) && !PlayerVehicleCanFire(*pSoldier))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], pSoldier->name));
+		return TRUE;
+	}
+	// a driving armed vehicle fires only the tank's cannon
+	// (docs/tank-firing-while-moving-plan.md, stage 5)
+	if (VehicleCantFireDriving(*pSoldier))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], pSoldier->name));
+		return TRUE;
+	}
 
 	INT8 bAPs = 0;
 
@@ -3330,8 +3375,9 @@ static void HandleSelectMercSlot(UINT8 const ubPanelSlot, bool const force_selec
 	{
 		NoteTeamPanelOrderChoice(*s);
 
-		// the tank's Driver and Gunner select the tank, as a click on them does
-		if (IsTankCrewMember(*s) && !IsSelectablePassenger(*s))
+		// the tank's Driver and Gunner select the tank, as a click on them does;
+		// the turret Hummer's Gunner selects the Hummer
+		if ((IsTankCrewMember(*s) && !IsSelectablePassenger(*s)) || SelectsVehicleAsGunner(*s))
 		{
 			s = &GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 		}

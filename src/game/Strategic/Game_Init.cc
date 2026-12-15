@@ -172,11 +172,18 @@ void InitStrategicLayer( void )
 	RevealWholeMapForTesting();
 #endif
 #if TANK_IN_A9_FOR_TESTING
-	GetProfile(GCM->getVehicle(TANK_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK_CAR)->profile).sSector  = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK2_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK3_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK4_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 #endif
 #if CARS_IN_A9_FOR_TESTING
 	GetProfile(GCM->getVehicle(ELDORADO_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(JEEP_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(HUMMER)->profile).sSector       = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(CHOPPER_CAR)->profile).sSector  = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(M1025_CAR)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	SetFactTrue(FACT_OK_USE_HUMMER); // mercs may get in at once (normally after a quest)
 #endif
 
 

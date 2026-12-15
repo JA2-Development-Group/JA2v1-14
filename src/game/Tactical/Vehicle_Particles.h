@@ -1,0 +1,110 @@
+#pragma once
+// Vehicles' particles: exhaust, track dust, shot dust and smoke as short full
+// colour animations in the world, shaded by the ground's light, purely visual
+// and not saved (docs/vehicle-particles-plan.md).
+
+#include "JA2Types.h"
+#include "Types.h"
+
+struct SOLDIERTYPE;
+struct VehiclePoint;
+
+enum class VehicleParticle : UINT8
+{
+	DIESEL,
+	TURBINE,
+	DUST,
+	SHOT_DUST,
+	MUZZLE_SMOKE,
+	COUNT
+};
+
+// The particle's picture: tilecache/vp_<kind>.png (tools/vehicle_particles/make_puffs.py)
+char const* VehicleParticleFile(VehicleParticle);
+char const* VehicleParticleName(VehicleParticle);
+
+// A particle at the world position (world units, as a character's dXPos /
+// dYPos) height pixels above the ground, on the ground floor: how long it
+// lives (ms, its frames' durations), 0 when the place is off the map or its
+// picture is missing.
+UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16 height);
+
+// A vehicle's point ([forward, right, up] metres, vehicles.json "effects")
+// at the hull's direction (32 steps, north 0, as ubHiResDirection): its
+// offset from the vehicle's middle in world units and its height in pixels.
+void VehiclePointPlace(VehiclePoint const&, UINT8 hires_direction, double units_per_metre,
+	double& dx, double& dy, INT16& height);
+
+// Where a crew member of a ground vehicle with a vehicles.json "sightPoint"
+// looks from (docs/tank-sight-plan.md, S4): the tile and the eyes' height
+// (height units, with the ground's); false for everybody else
+bool CrewSightPoint(SOLDIERTYPE const&, GridNo& grid_no, FLOAT& z);
+// The tile one's sight starts from: the sight point's, or his own
+GridNo SightGridNo(SOLDIERTYPE const&);
+// Which way a tank's crew member looks (docs/tank-sight-plan.md, S5): the
+// Commander all around (DIRECTION_IRRELEVANT), the Gunner and the Loader the
+// turret's direction, the Driver the hull's (8 directions); a Hummer's
+// Driver the hull's, its Gunner the roof turret's (section 6); -1 for
+// everybody else (his own direction)
+INT8 CrewLookDirection(SOLDIERTYPE const&);
+// The tiles a tank's Commander or Gunner sees further in the dark through the
+// vehicle's night sights (vehicles.json "nightSight", docs/tank-sight-plan.md, S7); 0 else
+UINT8 CrewNightSight(SOLDIERTYPE const&);
+// A player tank or Hummer: its crew looks again when one's direction above changes
+// (the turret or the hull turned)
+void UpdateCrewLookDirections(SOLDIERTYPE const& vehicle);
+
+// game.json vehicle_particles "dust": the chance (0-100) of dust on a terrain
+UINT8 VehicleDustPercent(UINT8 terrain);
+// The hull's direction (32 steps): ubHiResDirection, but for the classic
+// tank (its frame shows the turret) its hull axis' front
+// (docs/classic-tank-effects-plan.md)
+UINT8 VehicleHullDirection(SOLDIERTYPE const&);
+UINT8 TwoAxisHullDirection(UINT8 axis); // TANK_HULL_NS / TANK_HULL_EW
+// whether a move of dx, dy (world units) goes against the hull's direction
+bool VehicleMovesBackwards(UINT8 hires_direction, double dx, double dy);
+
+// Each tactical update of a vehicle: its exhaust while it drives or turns, a
+// burst when it starts off, the dust behind its tracks by the terrain
+// (game.json vehicle_particles, the caps).
+void UpdateVehicleParticles(SOLDIERTYPE&);
+
+// The running gear layer (docs/m1a2-abrams-pipeline-plan.md, G3): each
+// tactical update the distance a vehicle drove (backwards against) or its
+// tracks turned in place moves its tracks along one link (vehicles.json
+// "effects" "trackLink"); not saved.
+void UpdateVehicleTrack(SOLDIERTYPE const&);
+// its phase of phases (the layer's frames per direction)
+UINT8 VehicleTrackPhase(SOLDIERTYPE const&, UINT16 phases);
+// the track's place after moving metres along a link of link metres, and its phase
+double VehicleTrackAdvance(double along, double metres, double link);
+UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
+
+// A player vehicle's headlights (vehicles.json "effects" "lampPoints",
+// game.json vehicle_headlights; docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H
+// switches them; in the dark a cone of light from the lamps' middle along the
+// hull, turned in 16 steps; on / off saved with the vehicle (VEHICLETYPE
+// fHeadlights).
+bool VehicleHasHeadlights(SOLDIERTYPE const&);
+bool VehicleHeadlightsOn(SOLDIERTYPE const&);
+// on and lit now (in the dark): its cone burns, its lamps glow
+bool VehicleHeadlightsBurning(SOLDIERTYPE const&);
+// on / off; whether they are on now
+bool ToggleVehicleHeadlights(SOLDIERTYPE const&);
+// each tactical update: the cone follows the vehicle, burns only in the dark
+void UpdateVehicleHeadlights(SOLDIERTYPE const&);
+// the cone's direction (16 steps) of a hull direction (32 steps)
+UINT8 VehicleHeadlightDirection(UINT8 hires_direction);
+
+// A vehicle's cannon shot: smoke out of the muzzle, the blast's dust on the
+// ground in front of it (by the terrain) and a short light at night
+// (game.json vehicle_particles shot_dust, shot_light).
+void StartVehicleShotEffects(SOLDIERTYPE const&);
+// The shots' lights go out after 150 ms.
+void UpdateVehicleShotLights();
+// A new world: no particle states, no shot lights.
+void ResetVehicleParticles();
+
+// Cheat (ALT+9 in cheat mode): the next kind of particle in the middle of the
+// grid number, 20 px above the ground, named in a message.
+void SpawnTestVehicleParticle(INT16 grid_no);

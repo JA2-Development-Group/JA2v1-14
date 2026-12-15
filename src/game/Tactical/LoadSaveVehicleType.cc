@@ -66,7 +66,9 @@ void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 
 			}
 		}
 	}
-	EXTR_SKIP(d, 61)
+	// the headlights in the first free byte (an older save: 0, off)
+	EXTR_BOOL(d, v->fHeadlights)
+	EXTR_SKIP(d, 60)
 	EXTR_BOOL(d, v->fDestroyed)
 	EXTR_SKIP(d, 2)
 	EXTR_U32(d, v->uiMovementSoundID)
@@ -98,7 +100,8 @@ void InjectVehicleTypeIntoFile(HWFILE const file, VEHICLETYPE const* const v)
 		INJ_U8(d, id)
 		INJ_SKIP(d, 3)
 	}
-	INJ_SKIP(d, 61)
+	INJ_BOOL(d, v->fHeadlights)
+	INJ_SKIP(d, 60)
 	INJ_BOOL(d, v->fDestroyed)
 	INJ_SKIP(d, 2)
 	INJ_U32(d, v->uiMovementSoundID)

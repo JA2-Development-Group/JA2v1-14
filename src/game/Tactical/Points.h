@@ -286,6 +286,16 @@ INT16 ActionPointCost(const SOLDIERTYPE* s, INT16 sGridNo, INT8 bDir, UINT16 usM
 INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength );
 
 BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, BOOLEAN fDisplayMsg);
+// docs/vehicle-driver-ap-plan.md, D1: while one lives, the AP a vehicle that
+// shares its driver's pool checks and spends are its Gunner's (its shots and
+// its turret's turns); so are its checks in the target (action) mode
+struct VehicleAttackAPScope
+{
+	VehicleAttackAPScope();
+	~VehicleAttackAPScope();
+};
+// the Gunner who pays a vehicle's attack, NULL if its own pool does
+SOLDIERTYPE* VehicleAttackAPOwner(SOLDIERTYPE const&);
 void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost );
 void UnusedAPsToBreath(SOLDIERTYPE *pSold);
 INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, INT16 sGridno,INT8 bDir, UINT16 usMovementMode);

@@ -21,6 +21,32 @@
  * - gunStackBigPocket: Guns of one kind in one big cargo pocket, never more than the gun's own stack size (weapons.json stackSize,
  *   else game.json gun_stack_size); 0-94, default 0 = the gun's stack size.
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
+ * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
+ * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
+ *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER4), each tank its own;
+ *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
+ *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
+ *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
+ *     muzzle and offsets files next to the turret by name) and the footprint (.JSD);
+ *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
+ *     missing: game.json tank_brightness.
+ * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
+ *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
+ *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
+ *   the ground (tools/blender/vehicle_points.py prints them from the model's empties); "muzzleUp" the cannon's muzzle
+ *   above the ground in metres (default 1.5; the shot's smoke); "trackLink" one track link in metres (default 0.15;
+ *   the running gear picture <hull>_trk turns one link through its phases, docs/m1a2-abrams-pipeline-plan.md G3);
+ *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4);
+ *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
+ *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
+ * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
+ *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
+ * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
+ *   and the picture's recoil push together (0.1-10, default 1; 2 = twice as fast, 0.5 = twice as slow; the roof
+ *   machine gun's flash not; docs/vehicle-flash-and-move-speed-plan.md).
+ * - moveSpeed: optional, how fast the vehicle drives across the tactical screen: its move ticks come this many times
+ *   as often (0.1-10, default 1; 2 = twice as fast; above about 2-3 it moves in bigger jumps); AP, fuel, noise and
+ *   the strategic map as they are (docs/vehicle-flash-and-move-speed-plan.md).
  */
 [
     // Eldorado (unused)
@@ -29,20 +55,42 @@
         "moveSound": "sounds/driving 01.wav", // S_VECH1_MOVE
         "profile": "PROF_ELDERODO",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR2_VEST_Y",
         "seats": 6,
         "repairPointsDivisor": 8,
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 400,
         "travelTimePerSector": 20,
-        "fuelPerTravelMinute": 18
+        "fuelPerTravelMinute": 18,
+        // the crew looks from the driver's seat height (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0.2, 0, 1.2] }
     },
-    // Hummer
+    // Hummer: the classic one (2D pictures, roof turret; docs/m1025-separate-vehicle-plan.md D1 B)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_HUMMER",
+        "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
+        // its effects on the classic pictures (docs/m1025-separate-vehicle-plan.md M-3): the
+        // M1025's points scaled to HUMMER2.STI's footprint (fitted on its 32 frames: 4.15 x 2.1
+        // tiles against the M1025's 5.55 x 2.5 at 13 units a metre; heights x 0.86), the
+        // picture's middle 4 px left and 4 px below its place (pictureShift; checked by drawing
+        // the points on its frames: the dust at the tyres, the lamps in the grille); the 3D look's
+        // wheels, lamp glow, shadow, brightness and wreck are the M1025's
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 10,
+            "pictureShift": [-4, 4],
+            "exhaustPoints": [[-0.85, 0.94, 0.47]],
+            "trackPoints": [[-1.61, -0.87, 0], [-1.61, 0.87, 0]],
+            "trackFrontPoints": [[1.81, -0.87, 0], [1.81, 0.87, 0]],
+            "lampPoints": [[1.96, -0.46, 1.02], [1.96, 0.46, 1.02]],
+            // the roof turret's gunner looks from here (docs/tank-sight-plan.md, section 6)
+            "sightPoint": [-0.2, 0, 2.3]
+        },
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_Y",
         "seats": 6,
         "repairPointsDivisor": 10,
@@ -57,13 +105,16 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_ICECREAM",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET_Y",
         "seats": 6,
         "repairPointsDivisor": 4,
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 133,
         "travelTimePerSector": 40,
-        "fuelPerTravelMinute": 3
+        "fuelPerTravelMinute": 3,
+        // the crew looks from the cab, high up (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [1.0, 0, 1.8] }
     },
     // Jeep (unused)
     {
@@ -71,20 +122,50 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_JEEP",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR_VEST_Y",
         "seats":  6,
         "repairPointsDivisor": 6,
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 200,
         "travelTimePerSector": 30,
-        "fuelPerTravelMinute": 6
+        "fuelPerTravelMinute": 6,
+        // the crew looks from the open seats (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0, 0, 1.4] }
     },
-    // Tank (unused)
+    // Tank 1: the realistic T-55 in layers (docs/four-tanks-plan.md)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
         "profile": "PROF_TANK",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk3_rot.sti",
+            "turret": "anims/vehicles/tnk3_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK3_ROT.JSD"
+        },
+        // its diesel's exhaust on the left rear fender, the tracks' ends, the
+        // muzzle's height and the head lamps on the front fenders, measured on
+        // tank_realistic_hull/_turret.blend (docs/vehicle-particles-plan.md, stage 5)
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.83, -1.42, 1.25]],
+            "trackPoints": [[-1.87, -1.21, 0], [-1.87, 1.21, 0]],
+            "trackFrontPoints": [[2.35, -1.21, 0], [2.35, 1.21, 0]],
+            "muzzleUp": 1.59,
+            "lampPoints": [[2.81, -1.2, 1.15], [2.81, 1.2, 1.15]],
+            // the crew looks from the turret's front top: the sights and the
+            // cupola (docs/tank-sight-plan.md, S4)
+            "sightPoint": [0.8, 0, 2.2],
+            "nightSight": 3 // the infrared sights (docs/tank-sight-plan.md, S7)
+        },
+        "turretStepMs": 240, // half a turn in 3.8 s, slower than the M1A2
         "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST",
         "seats": 4,
         "repairPointsDivisor": 12,
@@ -99,10 +180,178 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_HELICOPTER",
         "movementType": "AIR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR_VEST",
         "seats":6,
         "repairPointsDivisor": 12,
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 200
+    },
+    // Chopper motorbike (male rider; its rules are a later stage)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_CHOPPER",
+        "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "FLAK_JACKET",
+        "seats": 2,
+        "repairPointsDivisor": 6,
+        "slotLimitMultiplier": 1,
+        "tacticalFuelPer100Tiles": 100,
+        "travelTimePerSector": 20,
+        "fuelPerTravelMinute": 2,
+        // the rider's eyes on the bike (docs/tank-sight-plan.md, section 7)
+        "effects": { "sightPoint": [0, 0, 1.4] }
+    },
+    // Tank 2: the classic tank (docs/four-tanks-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_TANK2",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER2",
+            "graphics": "classic"
+        },
+        // its diesel at the rear deck's corners, the tracks' ends, the head lamps on
+        // the front fenders and the muzzle's height, measured on the 2D pictures
+        // TNK2_ROT / TANK_ROT (one metre = one tile; docs/classic-tank-effects-plan.md)
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 10,
+            "exhaustPoints": [[-2.5, -1.1, 1.0], [-2.5, 1.1, 1.0]],
+            "trackPoints": [[-2.5, -1.6, 0], [-2.5, 1.6, 0]],
+            "trackFrontPoints": [[2.45, -1.6, 0], [2.45, 1.6, 0]],
+            "muzzleUp": 1.2,
+            "lampPoints": [[2.45, -1.5, 0.9], [2.45, 1.5, 0.9]],
+            "sightPoint": [0.5, 0, 2.0] // docs/tank-sight-plan.md, S4
+        },
+        "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 800,
+        "travelTimePerSector": 60,
+        "fuelPerTravelMinute": 12
+    },
+    // Tank 3: the M1A2 Abrams in layers (docs/m1a2-abrams-pipeline-plan.md); its turbine's
+    // exhaust and the tracks' ends from the model's empties (tools/blender/vehicle_points.py,
+    // docs/vehicle-particles-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/m1a2_turbine.wav", // the turbine (a copy of tank_tracks.wav until its own sound)
+        "profile": "PROF_TANK3",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER3",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk4_rot.sti",
+            "turret": "anims/vehicles/tnk4_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK4_ROT.JSD",
+            "brightness": { "day": 0.85, "night": 0.3 }
+        },
+        "effects": {
+            "exhaust": "turbine",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-3.61, 0, 1.2]],
+            "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
+            "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],
+            "muzzleUp": 1.83,
+            "trackLink": 0.153,
+            "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]],
+            "sightPoint": [0.9, 0, 2.4], // docs/tank-sight-plan.md, S4
+            "nightSight": 8 // the thermal sights (S7)
+        },
+        "turretStepMs": 75, // half a turn in 1.2 s (the T-55 240, tank 4: game.json, 200)
+        "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST_Y",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 1200, // the turbine: 1.5x the T-55
+        "travelTimePerSector": 45,
+        "fuelPerTravelMinute": 18
+    },
+    // Tank 4: the T-90 in layers (docs/four-tanks-plan.md, docs/t90-pipeline-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_TANK4",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER4",
+            "graphics": "layers",
+            "hull": "anims/vehicles/tnk5_rot.sti",
+            "turret": "anims/vehicles/tnk5_tur.sti",
+            "structure": "anims/STRUCTDATA/TNK5_ROT.JSD",
+            "brightness": { "day": 1.0, "night": 0.3 }
+        },
+        "effects": {
+            // the T-72 family's exhaust on the left side above the last road wheels; points
+            // from the model's empties (tools/blender/vehicle_points.py, docs/t90-pipeline-plan.md)
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.91, -1.62, 1.3]],
+            "trackPoints": [[-1.91, -1.36, 0], [-1.91, 1.36, 0]],
+            "trackFrontPoints": [[2.24, -1.36, 0], [2.24, 1.36, 0]],
+            "muzzleUp": 1.72, // the bore (z 0.0035) 0.4235 model units above the ground x 4.06
+            "trackLink": 0.138, // stage G3: one link 0.0340 model units x 4.06 m a unit
+            "lampPoints": [[2.58, -0.69, 1.24], [2.58, 0.69, 1.24]],
+            "sightPoint": [0.9, 0, 2.2], // docs/tank-sight-plan.md, S4
+            "nightSight": 8 // the thermal sights (S7)
+        },
+        "turretStepMs": 100, // half a turn in 1.6 s: slower than the M1A2 (75), faster than the T-55 (240)
+        "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST_18", // between the T-55's SPECTRA_VEST and the M1A2's SPECTRA_VEST_Y
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 900, // a diesel a little thirstier than the T-55's (800)
+        "travelTimePerSector": 50, // between the T-55's 60 and the M1A2's 45 minutes
+        "fuelPerTravelMinute": 13
+    },
+    // M1025: the 3D Hummer made in Blender, a vehicle of its own beside the classic Hummer
+    // (docs/m1025-separate-vehicle-plan.md, docs/hummer-3d-pipeline-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_M1025",
+        "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
+        // H-G2: the M1025 is drawn by the tanks' day / night rule, with its own values
+        // (the user, 2026-12-14; none: game.json tank_brightness's)
+        "brightness": { "day": 1.0, "night": 0.3 },
+        // the M1025's turning wheels (docs/hummer-3d-pipeline-plan.md, H-B3):
+        // the wheels picture's 8 phases are a quarter turn of a wheel (the rim's
+        // bolts repeat in 90 degrees): radius 0.177 x 2.319 m a unit x pi / 2
+        // H-G1: its diesel's tailpipe on the right before the rear wheel, the dust behind
+        // the rear tyres (reversing: before the front ones), the round head lamps in the
+        // grille; from the model's empties (tools/blender/vehicle_points.py)
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-0.87, 0.86, 0.42]],
+            "trackPoints": [[-1.66, -0.8, 0], [-1.66, 0.8, 0]],
+            "trackFrontPoints": [[1.86, -0.8, 0], [1.86, 0.8, 0]],
+            "trackLink": 0.645,
+            "lampPoints": [[2.02, -0.42, 0.91], [2.02, 0.42, 0.91]],
+            "sightPoint": [-0.2, 0, 2.3] // the roof turret's gunner (docs/tank-sight-plan.md, section 6)
+        },
+        "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST_Y",
+        "seats": 6,
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 200,
+        "travelTimePerSector": 30,
+        "fuelPerTravelMinute": 6
     }
 ]

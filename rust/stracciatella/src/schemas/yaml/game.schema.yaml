@@ -276,8 +276,326 @@ properties:
     description: |
       Guns of one kind in one sector inventory slot, unless weapons.json gives the gun its own stackSize.
       Guns that differ only in condition share a slot; a merc still carries one gun per pocket.
+  bullet_from_muzzle:
+    type: integer
+    minimum: 0
+    maximum: 1
+    title: Bullets drawn from the muzzle
+    description: |
+      1: a fired bullet is drawn leaving the muzzle of the weapon in the animation, where the animation
+      file has a <name>.muzzle.json (made by tools/weapon_redraw), and joins its real path within 2 tiles.
+      Only the picture: the flight, hits and chances are the same. 0: as in the original game.
 
       Vanilla setting: `1`
+  weapon_class_animations:
+    title: Weapon class animations
+    description: |
+      The weapon class animations of `weapon-class-animations.json` (docs/weapon-class-animations-plan.md).
+      `true` / `false`, or an object: `enabled` false uses no normal class (the original animations),
+      `classes` turns single classes on or off by name (a class left out is on). A fallback class
+      (`DUAL_BURST`) stays on with `enabled` false; only its own entry in `classes` turns it off.
+      Takes effect at the next start.
+
+      Vanilla setting: `true`
+    oneOf:
+      - type: boolean
+      - type: object
+        properties:
+          enabled:
+            type: boolean
+          classes:
+            type: object
+            additionalProperties:
+              type: boolean
+        additionalProperties: false
+  tank_recoil:
+    title: Tank recoil
+    description: |
+      The player's tank with a turret layer is drawn pushed back from the barrel after a cannon
+      shot (docs/tank-recoil-plan.md): `distance` pixels (0 turns it off), reached in `back` ms,
+      held `hold` ms, back in `return` ms. Only the picture: the tank's place, line of sight and
+      the shot stay. `lift`: pixels up at the same time (0 none; the far side rising reads as a
+      rock); `bounce`: after the return the tank goes past its place by this % of the recoil and
+      back in half the `return` time (0 none; docs/m1a2-abrams-pipeline-plan.md, stage G2).
+
+      Vanilla setting: `{ "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 }`
+    type: object
+    properties:
+      distance:
+        type: integer
+        minimum: 0
+        maximum: 20
+      back:
+        type: integer
+        minimum: 0
+        maximum: 5000
+      hold:
+        type: integer
+        minimum: 0
+        maximum: 5000
+      return:
+        type: integer
+        minimum: 0
+        maximum: 5000
+      lift:
+        type: integer
+        minimum: 0
+        maximum: 20
+      bounce:
+        type: integer
+        minimum: 0
+        maximum: 100
+    additionalProperties: false
+  tank_sight:
+    title: Tank sight
+    description: |
+      How far a player tank is seen (docs/tank-sight-plan.md, S1): `seen_bonus` tiles are added
+      to the looker's sight range when the target is a player tank, and the range is never below
+      `seen_min` tiles (whatever the light and the looker's facing). The original enemy tanks keep
+      the original rule (+5, at least 26). Without the entry the player tanks get it too.
+
+      Vanilla setting: `{ "seen_bonus": 5, "seen_min": 26 }`
+    type: object
+    properties:
+      seen_bonus:
+        type: integer
+        minimum: 0
+        maximum: 20
+      seen_min:
+        type: integer
+        minimum: 0
+        maximum: 50
+    additionalProperties: false
+  tank_commander_leadership:
+    title: Tank Commander's leadership
+    description: |
+      Bonuses from a player tank's Commander's Leadership stat (docs/tank-commander-leadership-plan.md):
+      the highest tier whose `min` the able Commander's Leadership reaches gives the Commander
+      `sight` tiles more sight, the Driver `ap` more AP at the turn start (at most 25) and the
+      Gunner `hit` percent more hit chance. Tiers ascending by `min`; an empty table: no bonuses.
+
+      Vanilla setting: `[]`
+    type: array
+    items:
+      type: object
+      properties:
+        min:
+          type: integer
+          minimum: 1
+          maximum: 100
+        sight:
+          type: integer
+          minimum: 0
+          maximum: 10
+        ap:
+          type: integer
+          minimum: 0
+          maximum: 10
+        hit:
+          type: integer
+          minimum: 0
+          maximum: 50
+      required: [min]
+      additionalProperties: false
+  vehicle_crew_experience:
+    title: Vehicle crew experience
+    description: |
+      The rest of an armed player vehicle's crew (a tank's Commander, Driver and Loader, a turret
+      Hummer's Driver) share its kills (docs/vehicle-crew-experience-plan.md): each able one
+      aboard gets `kill_share` percent of the Gunner's experience for the kill or the assist, the
+      Gunner keeps all of his. `role_stats`: the Commander also gains Leadership and the Loader
+      Strength on those kills.
+
+      Vanilla setting: `{ "kill_share": 0, "role_stats": false }`
+    type: object
+    properties:
+      kill_share:
+        type: integer
+        minimum: 0
+        maximum: 100
+      role_stats:
+        type: boolean
+    additionalProperties: false
+  vehicle_particles:
+    title: Vehicle particles
+    description: |
+      Vehicles' particles (docs/vehicle-particles-plan.md), purely visual: the exhaust while
+      driving (vehicles.json `effects`), the dust of the tracks, the dust and smoke of a cannon
+      shot and its light; `enabled` false turns all off. `max_per_vehicle` and `max_total`
+      particles at a time.
+
+      Vanilla setting: `{ "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true, "max_per_vehicle": 16, "max_total": 64 }`
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      exhaust:
+        type: boolean
+      track_dust:
+        type: boolean
+      shot_dust:
+        type: boolean
+      shot_light:
+        type: boolean
+      max_per_vehicle:
+        type: integer
+        minimum: 1
+        maximum: 100
+      max_total:
+        type: integer
+        minimum: 1
+        maximum: 500
+      dust:
+        description: How much dust the tracks (and a shot) raise on each terrain, 0-100 %.
+        type: object
+        properties:
+          flat_ground:
+            type: integer
+            minimum: 0
+            maximum: 100
+          flat_floor:
+            type: integer
+            minimum: 0
+            maximum: 100
+          paved_road:
+            type: integer
+            minimum: 0
+            maximum: 100
+          dirt_road:
+            type: integer
+            minimum: 0
+            maximum: 100
+          low_grass:
+            type: integer
+            minimum: 0
+            maximum: 100
+          high_grass:
+            type: integer
+            minimum: 0
+            maximum: 100
+          train_tracks:
+            type: integer
+            minimum: 0
+            maximum: 100
+          low_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+          med_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+          deep_water:
+            type: integer
+            minimum: 0
+            maximum: 100
+        additionalProperties: false
+    additionalProperties: false
+  vehicle_headlights:
+    description: A player vehicle's headlights (SHIFT+H), a cone of light in the dark.
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      length:
+        type: integer
+        minimum: 2
+        maximum: 20
+      half_angle:
+        type: integer
+        minimum: 5
+        maximum: 60
+    additionalProperties: false
+  tank_night_darkening:
+    title: Tank night darkening
+    description: |
+      The player's tank with a turret layer drawn darker at night (docs/tank-night-darkening.md):
+      `mode` `clock` from `from_hour` to `to_hour` (across midnight when from_hour is the later)
+      at `tank_brightness` `night`; `light` shades it by the ground's light under it (the hours
+      unused); `off` draws it as any character, always lighter than the scene at night. The
+      tank's flashes stay unshaded.
+
+      Default: `{ "mode": "clock", "from_hour": 21, "to_hour": 7 }`
+    type: object
+    properties:
+      mode:
+        type: string
+        enum: [clock, light, "off"]
+      from_hour:
+        type: integer
+        minimum: 0
+        maximum: 23
+      to_hour:
+        type: integer
+        minimum: 0
+        maximum: 23
+    additionalProperties: false
+  tank_brightness:
+    title: Tank brightness
+    description: |
+      The brightness of the player's tank with a turret layer to its pictures' original colours
+      (each tank's own vehicles.json tank brightness first, docs/four-tanks-plan.md)
+      (docs/tank-night-darkening.md), 0.01-1.5 (over 1 brighter, the brightest colours may turn
+      white): `day` always (with the mode `light` the ground's light on top), `night` in the
+      `clock` mode's night hours. The flashes stay as they are.
+
+      Default: `{ "day": 0.75, "night": 0.25 }`
+    type: object
+    properties:
+      day:
+        type: number
+        minimum: 0.01
+        maximum: 1.5
+      night:
+        type: number
+        minimum: 0.01
+        maximum: 1.5
+    additionalProperties: false
+  dual_burst_simultaneous:
+    type: boolean
+    title: Simultaneous dual burst
+    description: |
+      `true`: two one-handed guns of one weapon type fire at once in a dual burst, where the
+      animation file has the pair frames (docs/dual-burst-simultaneous-plan.md). `false`: they fire
+      in turn as in the original game.
+
+      Vanilla setting: `true`
+  prone_throw:
+    type: boolean
+    title: Throw from the prone position
+    description: |
+      `true`: a prone regular or stocky male throws lying down (the prone throw animation
+      s_merc/s_pr_thr, docs/additional-animations-plan.md, stage 5). `false`: a prone merc gets up
+      to crouch and throws crouched.
+
+      Vanilla setting: `false`
+  hummer_turret:
+    type: boolean
+    title: Hummer roof turret
+    description: |
+      `true`: the player's Hummer has its roof machine gun turret and a Gunner seat
+      (docs/hummer-turret-plan.md). `false`: the original unarmed Hummer.
+
+      Vanilla setting: `true`
+  vehicle_ap_from_driver:
+    type: boolean
+    title: Vehicle AP from the driver
+    description: |
+      `true`: a player's vehicle that drives in tactical has and shows its driver's action points
+      in turn-based combat, one pool for both (docs/vehicle-driver-ap-plan.md): every AP it spends
+      the driver loses too, a new driver brings his own, no able driver means no AP. `false`: the
+      vehicle's own fixed 25 AP a turn, the driver's untouched.
+
+      Vanilla setting: `false`
+  vehicle_code_shadow:
+    type: boolean
+    title: Vehicle shadow drawn by the game
+    description: |
+      `true`: a vehicle made in Blender gets its shadow drawn by the game from its shadow pictures
+      (<hull>_shd next to its hull picture, docs/vehicle-code-shadow-plan.md). `false`: drawn
+      without a shadow. Vehicles with a shadow painted in their pictures keep it.
+
+      Vanilla setting: `true`
   ai:
     type: object
     title: AI Settings

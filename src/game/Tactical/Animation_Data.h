@@ -3,6 +3,13 @@
 
 #include "JA2Types.h"
 
+#include <string_theory/string>
+
+#include <functional>
+#include <vector>
+
+struct WeaponClassAnimationModel;
+
 
 // DEFINES FOR ANIMATION PROFILES
 #define TILE_FLAG_FEET			0x0001
@@ -63,9 +70,28 @@ enum SoldierBodyType
 	ICECREAMTRUCK,
 	JEEP,
 	HELICOPTERBODY, // Skyrider's helicopter in tactical (anims/vehicles/heli.sti)
+	TANK_PLAYER,    // the player's tank (docs/tank-rotating-hull-plan.md); maps store body numbers: append new ones
+	CHOPPER_M,      // the chopper motorbike with its male rider (anims/vehicles/chopper_m_rot.png, 32 directions)
+	TANK_PLAYER2,   // the player's second tank (docs/four-tanks-plan.md), its look from vehicles.json
+	TANK_PLAYER3,   // ... third
+	TANK_PLAYER4,   // ... fourth
+	HEAVYGUNNER,    // the heavy minigunner (docs/heavy-gunner-engine-plan.md), as a big male but its own pictures
+	M1025,          // the M1025, the 3D Hummer beside the classic one (docs/m1025-separate-vehicle-plan.md)
 
 	TOTALBODYTYPES
 };
+
+// The classic Hummer's or the M1025's body (docs/m1025-separate-vehicle-plan.md)
+inline bool IsHummerBody(UINT8 const body)
+{
+	return body == HUMVEE || body == M1025;
+}
+
+// The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
+inline bool IsPlayerTankBody(UINT8 const body)
+{
+	return body == TANK_PLAYER || body == TANK_PLAYER2 || body == TANK_PLAYER3 || body == TANK_PLAYER4;
+}
 
 
 // This enumeration defines the graphic image file per animation
@@ -507,8 +533,84 @@ enum AnimationSurfaceTypes
 	// Skyrider's helicopter standing in tactical (8 directions, no frames)
 	HELICOPTER_BASIC,
 
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md)
+	RGMCROUCHTHROW,
+	RGMCROUCHROCKET,
+	RGMPRONEMEDIC,
+	BGMCROUCHTHROW,
+	BGMCROUCHROCKET,
+	BGMPRONEMEDIC,
+	RGFCROUCHTHROW,
+	RGFCROUCHROCKET,
+	RGFPRONEMEDIC,
+
+	// The player's tank (docs/tank-rotating-hull-plan.md, stage 1: still the
+	// TNK2_* files)
+	TANKPL_READY,
+	TANKPL_SHOOT,
+	TANKPL_DIE,
+	// its turret, drawn over the hull (docs/tank-hull-and-turret-layers-plan.md)
+	TANKPL_TURRET,
+	// the player's Hummer's roof turret over HUMVEE_BASIC, if the file exists
+	// (docs/hummer-turret-plan.md)
+	HUMVEE_TURRET,
+	// the classic player's tank with its hull on the world's east-west axis
+	// (the TANK_NW files, docs/tank-two-axis-driving-plan.md)
+	TANKPL_READY_NW,
+	TANKPL_SHOOT_NW,
+	TANKPL_DIE_NW,
+	// the chopper motorbike with its male rider: 32 directions, turns while
+	// driving like the player's tank
+	CHOPPER_M_BASIC,
+	// the throw from the prone position (docs/additional-animations-plan.md,
+	// stage 5): a full colour PNG with a colour mask, made in Blender
+	RGMPRONETHROW,
+	// the player's second tank (docs/four-tanks-plan.md): as TANKPL_*, its
+	// hull and turret files from vehicles.json, or the classic ones
+	TANKPL2_READY,
+	TANKPL2_SHOOT,
+	TANKPL2_DIE,
+	TANKPL2_TURRET,
+	TANKPL2_READY_NW,
+	TANKPL2_SHOOT_NW,
+	TANKPL2_DIE_NW,
+	// the third and fourth tanks, the same
+	TANKPL3_READY,
+	TANKPL3_SHOOT,
+	TANKPL3_DIE,
+	TANKPL3_TURRET,
+	TANKPL3_READY_NW,
+	TANKPL3_SHOOT_NW,
+	TANKPL3_DIE_NW,
+	TANKPL4_READY,
+	TANKPL4_SHOOT,
+	TANKPL4_DIE,
+	TANKPL4_TURRET,
+	TANKPL4_READY_NW,
+	TANKPL4_SHOOT_NW,
+	TANKPL4_DIE_NW,
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md): standing, walking,
+	// firing; the size folder from game.json heavy_gunner "graphics"
+	HG_IDLE,
+	HG_WALK,
+	HG_FIRE,
+	// the M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md): its hull
+	// and roof turret (32 directions, layers as the tanks'), its burnt wreck while
+	// it dies (8 directions, the corpse M1025_DEAD's picture,
+	// docs/hummer-wreck-plan.md)
+	M1025_BASIC,
+	M1025_TURRET,
+	M1025_DIE,
+
 	NUMANIMATIONSURFACETYPES
 };
+
+// The animation files of the weapon classes (weapon-class-animations.json,
+// docs/weapon-class-animations-plan.md) are additional surfaces after the
+// built-in ones: NUMANIMATIONSURFACETYPES .. NUM_ANIMATION_SURFACES - 1.
+#define MAX_WEAPON_CLASS_ANIMATION_SURFACES 512
+#define NUM_ANIMATION_SURFACES (NUMANIMATIONSURFACETYPES + MAX_WEAPON_CLASS_ANIMATION_SURFACES)
 
 // Enumerations for struct data
 enum
@@ -524,21 +626,252 @@ enum
 };
 
 // Struct for animation 'surface' information
+// (not const: the weapon class surfaces are copies of their base surfaces with
+// another file, made at start)
 struct AnimationSurfaceType
 {
-	const UINT16 ubName;
-	const char   Filename[50];
-	const CHAR8  bStructDataType;
-	const UINT8  ubFlags;
+	UINT16       ubName;
+	char         Filename[50];
+	CHAR8        bStructDataType;
+	UINT8        ubFlags;
 	UINT32       uiNumDirections; // a vehicle's: from the file, once loaded
 	UINT32       uiNumFramesPerDir;
 	HVOBJECT     hVideoObject;
 	INT16        bUsageCount; // soldiers holding the surface (was INT8: up to 127)
-	const INT8   bProfile;
+	INT8         bProfile;
 };
 
 
-extern AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES];
+extern AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES];
+
+// docs/weapon-class-animations-plan.md, stage 1: makes the surfaces of the class
+// files, a copy of the base surface (structure data, flags, directions,
+// profile) with the class file, for every built-in surface of the base file.
+// isUsable(base surface, class file, extra frames): the class file exists, loads
+// and has the frames of the base file (A8) plus the extra frames per direction
+// (docs/dual-burst-simultaneous-plan.md, D2); a file that isn't is logged and
+// not used (A5).
+void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
+	std::function<bool(UINT16 base_surface, char const* file, UINT8 extra_frames)> const& isUsable);
+// The surface for a character holding a weapon of this type (GUN_*): the class
+// file of the surface, or the surface itself.
+UINT16 WeaponClassAnimationSurface(UINT16 surface, UINT8 weapon_type);
+// The built-in surface a weapon class surface replaces, or the surface itself:
+// what the special cases of the built-in surfaces are keyed by.
+UINT16 BaseAnimationSurface(UINT16 surface);
+// The number of weapon class surfaces made by InitWeaponClassAnimationSurfaces().
+UINT16 NumWeaponClassAnimationSurfaces();
+// The frames per direction a weapon class surface has after its base file's
+// ones (the pair frames of a dual burst), 0 for any other surface.
+UINT8 AnimationSurfaceExtraFrames(UINT16 surface);
+
+// docs/bullet-muzzle-start-plan.md: where the bullet leaves the weapon drawn in
+// a frame, in screen pixels relative to the frame's anchor (as the frame offsets).
+struct MuzzlePoint
+{
+	INT16 x;
+	INT16 y;
+	bool  valid; // false: no weapon in the frame
+};
+// <name>.muzzle.json of an animation file with frames_per_dir frames in each of
+// its directions, frames in all: one point per frame (null: none). A
+// std::runtime_error if the file doesn't fit.
+std::vector<MuzzlePoint> ParseMuzzlePoints(char const* json, UINT32 frames_per_dir, UINT32 frames);
+// <name>.muzzle.json for the animation file <name>.sti
+ST::string MuzzleFileName(char const* animation_file);
+// The muzzle of frame (the frame index in the file, as usAniFrame) of a loaded
+// surface; false if it has none (no muzzle file, a frame without a weapon, or
+// game.json bullet_from_muzzle 0 when the surface was loaded).
+bool GetAnimationMuzzle(UINT16 surface, UINT16 frame, INT16& x, INT16& y);
+
+// docs/tank-hull-and-turret-layers-plan.md: a tank drawn as two layers, the
+// hull (the body's own surfaces) and a turret over it, 32 directions each.
+struct TurretOffset
+{
+	INT16 x;
+	INT16 y;
+};
+// The turret surface drawn over a hull surface, INVALID_ANIMATION_SURFACE if it
+// has none (a tank's shot and wreck are still whole pictures).
+UINT16 TankTurretSurface(UINT16 hull_surface);
+// The turret surface drawn over this soldier's hull surface: the tank's for the
+// player's tank, the Hummer's roof turret for the player's Hummer
+// (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
+UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
+
+// docs/tank-two-axis-driving-plan.md: the classic player's tank (vehicles.json
+// tank graphics "classic") drives only along the world's straight directions, its
+// hull lying north-south (the TANK_NE pictures) or east-west (TANK_NW's)
+enum { TANK_HULL_NS = 0, TANK_HULL_EW = 1, TANK_HULL_NONE = 255 };
+bool IsTwoAxisTank(SOLDIERTYPE const&);
+// the hull axis of a step in this direction (TANK_HULL_NONE: a diagonal)
+UINT8 TankHullAxisOf(UINT8 direction);
+// the surface for the tank's hull axis
+UINT16 TankHullAxisSurface(SOLDIERTYPE const&, UINT16 surface);
+// the structure (footprint) of a hull axis of the classic tank with this body
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 body, UINT8 axis);
+// The direction the turret is drawn in: its own (HasVehicleTurret()), else
+// the hull's.
+UINT8 VehicleTurretDirection(SOLDIERTYPE const&);
+// The turret frame for a direction in 32 steps (ubHiResDirection), in the order
+// of the 32 direction vehicle files (as ExtOneCDirection()).
+UINT16 TankTurretFrame(UINT8 hires_direction);
+// <name>.offsets.json for the turret file <name>.sti
+ST::string TurretOffsetsFileName(char const* turret_file);
+// The turret's offset per hull frame, { "offsets": [ [x, y], ... ] }, in
+// screen pixels added to the turret frame's own offsets; std::runtime_error if
+// the file doesn't fit.
+std::vector<TurretOffset> ParseTurretOffsets(char const* json, UINT32 hull_frames);
+// The barrel's end from the tank's middle in world units, the optional
+// "muzzle_reach" of the same file (art drawn bigger than the game's size,
+// docs/blender-render-settings.md, section 8); TANK_MUZZLE_REACH without it,
+// std::runtime_error if out of range.
+INT16 ParseTurretMuzzleReach(char const* json);
+// The turret's video object, loaded at the first call (with its offsets) and
+// kept until the animation system shuts down; NULL if it can't be loaded.
+SGPVObject* GetTankTurretObject(UINT16 turret_surface);
+// The turret's offset for a hull frame; 0, 0 without an offsets file.
+void GetTankTurretOffset(UINT16 turret_surface, UINT16 hull_frame, INT16& x, INT16& y);
+// docs/tank-night-darkening.md: whether an hour (0-23) lies in the night from
+// from_hour to to_hour (to_hour itself not; across midnight when from_hour >
+// to_hour; never when they are equal).
+bool IsNightHour(UINT32 hour, UINT8 from_hour, UINT8 to_hour);
+// How bright the player's layered tank is drawn now, to its pictures'
+// original colours: game.json tank_brightness night in tank_night_darkening's
+// clock night, else its day (with the mode "light" the ground's light on top);
+// 1 for anything else.
+double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
+// the brightness at that hour of the clock's night rule: a vehicle's own day /
+// night value, 0 for game.json tank_brightness's
+double VehicleBrightnessAt(UINT32 hour, double day, double night);
+
+// The M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md,
+// docs/hummer-3d-pipeline-plan.md), drawn as the layered tanks by day and
+// night; its wreck's brightness by the hour as the live one's (1 for any
+// other corpse, docs/hummer-wreck-plan.md).
+bool IsModelHummer(SOLDIERTYPE const&);
+double CorpseBrightness(UINT8 corpse_type);
+// Whether the player's layered tank takes its tile's light as the ground does
+// (game.json tank_night_darkening mode "light"), not the characters' rule
+// (always lighter than the scene).
+bool TankShadedByMapLight(SOLDIERTYPE const&, UINT16 hull_surface);
+// A character's shade level from its tile's (the low 4 bits the light, the
+// rest flags): as the tile's when shaded by the map's light, else 2 lighter,
+// never darker than DEFAULT_SHADE_LEVEL (the game's rule for characters).
+UINT8 CharacterShadeLevel(UINT8 tile_shade_level, bool map_light);
+// The barrel's end of the turret from the tank's middle in world units: the
+// offsets file's "muzzle_reach", else TANK_MUZZLE_REACH (also for a turret
+// not loaded or INVALID_ANIMATION_SURFACE).
+INT16 GetTankMuzzleReach(UINT16 turret_surface);
+// <name>_fla.sti (the cannon) or <name>_mgf.sti (the machine gun) for the
+// turret file <name>.sti: the muzzle flash, 32 directions x N frames on the
+// turret's canvas
+ST::string TurretFlashFileName(char const* turret_file, bool machine_gun);
+// how long each frame of a flash shows, unless the flash PNG gives its own
+// durations (docs/tank-flash-frame-durations-plan.md)
+constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
+// the barrel's end of the player's tank: about 47 world units from its middle
+// in every direction (fitted to the 32 frames of TNK2_ROT / TANK_ROT); its
+// shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md);
+// a turret drawn bigger gives its own in its offsets file (muzzle_reach)
+constexpr INT16 TANK_MUZZLE_REACH = 47;
+// the widest frame of a turret layer (flash, recoil): 31 z-strips of 20 pixels,
+// one left for a frame not starting on a strip's edge
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 31 * 20 - 20;
+constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
+// The flash frame shown ms after the shot: of the per_dir frames from first,
+// the one whose time span holds ms, each frame lasting duration(frame); -1
+// when ms is past the last one (the flash is over).
+INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::function<UINT32(UINT32)> const& duration);
+// The z-strips of a turret or flash frame for the hull's structure z_index,
+// made from that frame's own offset and width (flash frames cropped to the
+// flash differ from frame to frame). dx: the layer drawn this many pixels right
+// of the hull's anchor (the turret's offset): the strips are counted from the
+// hull's anchor as the hull's own, so that they line up with the hull's on the
+// screen (else the turret falls behind the hull in narrow bands, drawn
+// pixelated when the tank is obscured).
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0);
+// docs/tank-recoil-plan.md: the share (0-1) of the layered tank's recoil ms
+// after a cannon shot: out to 1 in back ms (eased out), held hold ms, back to
+// 0 in ret ms (eased in and out); then (docs/m1a2-abrams-pipeline-plan.md,
+// G2) past the rest place down to -bounce % and back in ret / 2 ms; 0 after.
+double TankRecoilShare(UINT32 ms, UINT32 back, UINT32 hold, UINT32 ret, UINT32 bounce = 0);
+// How far (px) the tank is pushed back: distance x TankRecoilShare.
+double TankRecoilDistance(UINT32 ms, UINT32 distance, UINT32 back, UINT32 hold, UINT32 ret, UINT32 bounce = 0);
+// The screen offset of a recoil of distance px for the turret's hi-res
+// direction (0-31, north = 0): away from the barrel, rounded.
+void TankRecoilScreenOffset(UINT8 hires_direction, double distance, INT16& dx, INT16& dy);
+// The turret's flash and its frames per direction, loaded with the turret; NULL
+// without the file.
+SGPVObject* GetTankTurretFlash(UINT16 turret_surface, bool machine_gun, UINT16& frames_per_dir);
+// docs/tank-recoil-plan.md stage 2: <name>_rcl.sti for the turret file
+// <name>.sti, the turret with its barrel recoiling, 32 directions x N frames,
+// drawn instead of the turret after a cannon shot while its frames last
+// (each TURRET_RECOIL_MS, or the PNG's durations); NULL without the file.
+ST::string TurretRecoilFileName(char const* turret_file);
+// <name>_stg.sti for the turret file <name>.sti: the T-90's Shtora glow
+ST::string TurretShtoraFileName(char const* turret_file);
+// <hull>_trk: the hull's running gear (docs/m1a2-abrams-pipeline-plan.md, G3)
+ST::string HullTracksFileName(char const* hull_file);
+// <hull>_lgt: the hull's lamps' glow (G4.2)
+ST::string HullLightsFileName(char const* hull_file);
+// docs/vehicle-code-shadow-plan.md: <name>_shd.png for the picture <name>.sti /
+// .png, its shadow (tools/blender/pack_shadows.py)
+ST::string VehicleShadowFileName(char const* picture_file);
+// The shadow picture of a hull surface (one frame per hull frame, every pixel a
+// shadow), loaded when first wanted; NULL without the file, for a hull without a
+// turret layer, before the hull is loaded or with game.json vehicle_code_shadow
+// false.
+SGPVObject* GetVehicleHullShadow(UINT16 hull_surface);
+// The turret's shadow picture (<turret>_shd, 32 frames, one per turret frame),
+// loaded with the turret; NULL without it or with vehicle_code_shadow false.
+SGPVObject* GetVehicleTurretShadow(UINT16 turret_surface);
+// A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from
+// the vehicle's anchor
+struct VehicleShadowMask
+{
+	INT16  x = 0;
+	INT16  y = 0;
+	UINT16 w = 0;
+	UINT16 h = 0;
+	std::vector<UINT8> px;
+};
+// An ETRLE frame (the STI's compressed pixels: 0 ends a row, 0x80 | n skips n
+// transparent pixels, n is followed by n pixels) as a w x h bitmap, 1 where a
+// pixel is; std::runtime_error if the data doesn't fit w x h.
+std::vector<UINT8> DecodeShadowFrame(UINT8 const* data, UINT32 size, UINT16 w, UINT16 h);
+// The union of two shadows, b moved by bdx, bdy (the turret's offset on the
+// hull): one bitmap, so that where they overlap the ground is darkened once
+// (docs/vehicle-code-shadow-plan.md stage 3). An empty one gives the other.
+VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask const& b, INT16 bdx, INT16 bdy);
+// The vehicle's shadow for a hull frame and turret frame (the turret drawn at
+// turret_dx, turret_dy): the hull's and the turret's shadows joined, made at
+// the first use and kept (per hull surface, hull frame and turret frame);
+// NULL when the hull has no shadow picture. turret_surface may be
+// INVALID_ANIMATION_SURFACE (the hull's shadow alone).
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy);
+constexpr UINT32 TURRET_RECOIL_MS = 40;
+SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
+// The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or
+// PNG), one frame a turret direction, full colour, drawn unshaded; NULL
+// without the file or when game.json tank_shtora_glow is false
+// (docs/t90-pipeline-plan.md).
+SGPVObject* GetTankTurretShtora(UINT16 turret_surface);
+// A layered tank's running gear over its hull: <hull>_trk (STI or PNG), 32
+// hull directions x the track's phases (frames_per_dir), loaded when first
+// wanted with the hull's z-strips; NULL without the file
+// (docs/m1a2-abrams-pipeline-plan.md, stage G3).
+SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
+// A layered tank's lamps' glow: <hull>_lgt (STI or PNG), one frame a hull
+// direction, full colour, drawn unshaded while its headlights burn; NULL
+// without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2). The
+// classic tank's: one frame a frame of its picture (TNK2_ROT / TANK_ROT,
+// tools/tank_placeholders/classic_lamp_glow.py, docs/classic-tank-effects-plan.md).
+SGPVObject* GetTankHullLights(UINT16 hull_surface);
+// The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
+// 32 points, relative to the anchor without the turret's offset); false without.
+bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);
 
 
 void InitAnimationSystem(void);

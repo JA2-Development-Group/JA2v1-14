@@ -1,0 +1,53 @@
+$schema: http://json-schema.org/schema#
+type: object
+title: Animation scripts
+description: |
+  The animation scripts of the characters (docs/animation-scripts-json-plan.md), exported once
+  from the original `BinaryData/ja2bin.dat` by `tools/animation_scripts/export_ja2bin.py`.
+  Key: the name of an animation state (`AnimationStates` in `Animation_Control.h`); a state
+  left out has no script.
+
+  **Limitations**: at most 100 codes per script, the end included (a goto to a state from 299
+  on takes two). State and action names are checked by the game when it loads the file.
+minProperties: 1
+additionalProperties:
+  title: Script
+  description: The items of the script, run in order.
+  type: array
+  minItems: 1
+  maxItems: 100
+  items:
+    oneOf:
+      - title: Frame
+        description: The frame to show, 1-based within one direction of the animation file.
+        type: integer
+        minimum: 1
+        maximum: 398
+      - title: Action
+        description: |
+          An action of `animation-script-codes.json`, `CODE_<n>` for an action code without a
+          name, or `END` (the end of the script; many scripts end with a jump or an action
+          that changes the state instead).
+        type: string
+        pattern: "^[A-Z0-9_]+$"
+      - title: Loop
+        description: Jump to the item at this position of the same script (0-based).
+        type: object
+        properties:
+          loop:
+            type: integer
+            minimum: 0
+            maximum: 97
+        required:
+          - loop
+        additionalProperties: false
+      - title: Goto
+        description: Go on with the script of another animation state.
+        type: object
+        properties:
+          goto:
+            type: string
+            minLength: 1
+        required:
+          - goto
+        additionalProperties: false

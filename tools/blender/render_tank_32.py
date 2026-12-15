@@ -1,0 +1,1237 @@
+"""Render a tank's hull and turret in the game's 32 directions with Blender
+(docs/blender-render-settings.md).
+
+Run with Blender in the background, the hull's .blend as the file:
+
+  blender -b Tank_Hull.blend -P tools/blender/render_tank_32.py -- \
+      --turret Tank_Turret.blend --out OUT_DIR [--model parts|entire] [--muzzle-reach 4.7]
+      [--only hull|turret] [--frames 0,8,16] [--shadow [--shadow-vector -9,1]] [--fire] [--gear 8]
+      [--lights] [--mg-fire] [--shtora]
+
+The .blend files are only read; nothing is saved. Writes OUT_DIR/hull_00.png ...
+hull_31.png (the hull alone) and OUT_DIR/turret_00.png ... turret_31.png (the
+turret alone, its axis on the world's origin at the height where it sits on the
+hull), all RESOLUTION x RESOLUTION at 4 times the game's size, the world's
+origin (the vehicle's middle on the ground) in the image's middle, and
+OUT_DIR/render.json: the scale, and the turret's offset per hull frame in game
+pixels (the turret ring's place on the hull, for <turret>.offsets.json).
+
+With --shadow (docs/vehicle-code-shadow-plan.md, S1 D) it renders the shadows
+instead: OUT_DIR/hull_shd_00.png ... and turret_shd_00.png ..., each part's
+shadow alone on a shadow-catcher ground (Cycles), the part itself invisible,
+the same size and anchor as the colour frames; the alpha is the shadow. The
+turret's shadow is rendered with the turret over the origin, as its colour
+frames: the game draws it at the turret's offset (a flat ground and a sun's
+parallel light move a shadow as the ground point under the turret moves).
+The sun: --shadow-vector SX,SY, the screen pixels (at the game's size) that
+the shadow of a point moves on the ground per metre of the point's height;
+the default -9,1 was measured on the mercs' shadows (S_R_STD.STI: a 1.6 m
+merc's head's shadow about 15 px left, 2 px down).
+
+With --gear N (docs/m1a2-abrams-pipeline-plan.md, stage G3) the hull's file
+holds a running gear of its own (stage B3: the Hull's children wheel_*,
+sprocket_*, idler_*, track_*, and the empty running_gear whose property
+'phase', 0 ... 1 = one track link, drives them): it renders the hull without
+its running gear (hull_KK.png) and the running gear alone at N phases a
+direction, the hull as holdout (trk_KK_PP.png, for pack_gear.py); the
+running gear stands on the ground as it does in the full hull.
+
+With --lights (stage G4.2) it renders the lamps' glow alone (lgt_KK.png): the
+lens objects *_lens of the hull's file (emissive materials lamp_lens and
+tail_lens, off in the normal render) switched on with a soft halo in their
+plane, the hull and its running gear as holdouts, so a lamp facing away is
+hidden.
+
+With --mg-fire it renders the roof machine gun's flash alone (mgf_KK_FF.png,
+MG_FLASH frames a turret direction): a long ragged flame pointed at both ends
+ahead of the model's mg_tip, the turret as holdout; pack_fire.py --mg packs it
+as <turret>_mgf.png.
+
+With --shtora the T-90's Shtora jammers' faint red glow alone (stg_KK.png, one
+frame a turret direction): lens and halo discs at the model's shtora_place,
+the turret as holdout; pack_gear.py --lights --layer stg packs it as
+<turret>_stg.png, drawn by the game over the turret while game.json
+tank_shtora_glow is true.
+
+Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
+along Blender's +Y (the game's north): frame 0 straight up on the screen,
+frame 4 the game's north, frame 8 straight right.
+
+The model's own values (MODELS below) were measured in the .blend files:
+- parts: Tank_Hull.blend and Tank_Turret.blend (2026-12-10), two models made
+  apart: both normalised to about 1.9 units long, the hull's front -X, the
+  turret's barrel along -X, the turret scaled onto the hull's ring;
+- entire: tank_hull_from_entire.blend and tank_turret_from_entire.blend, one
+  model (entire_tank.blend) cut in two in the same coordinates (2026-12-10):
+  the ring's middle is the empty circle in the hull's deck (r 0.23), the
+  turret stays at its own height and size;
+- realistic: tank_realistic_hull.blend and tank_realistic_turret.blend, one
+  model (tank_realistic.blend) cut in two the same way (2026-12-11).
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+import mathutils
+
+# --- the game's projection (docs/blender-render-settings.md) ---------------
+PX_PER_M_GAME = 40 / math.sqrt(2)      # 28.28 px per metre across the screen
+SUPERSAMPLE = 4                        # rendered 4 times larger
+PX_PER_M = PX_PER_M_GAME * SUPERSAMPLE  # 113.14
+RESOLUTION = 1280                      # the turret's barrel reaches about 570 px
+CAMERA_ROT = (60, 0, 45)               # degrees: 30 above the ground, 45 turned
+CAMERA_DIST = 30.0
+
+# --- the models (units of the .blend files) --------------------------------
+MODELS = {
+    'parts': {
+        # the hull's front: -X; its turret ring's middle and the ring's top
+        'hull_front_deg': 90,          # rotation that turns -X to +Y is -90; front angle of -X is 90
+        'hull_middle': (0.0, 0.0),     # the vehicle's middle (the mesh's origin)
+        'hull_ring': (0.087, 0.001),   # ring middle (fitted to the ring's inner edge, r 0.266)
+        'hull_ring_top': 0.256,        # top of the ring's rim (z)
+        # the turret: barrel along -X; axis = middle of its bottom ring (r 0.328)
+        'turret_front_deg': 90,
+        'turret_axis': (0.4775, 0.0012),
+        'turret_barrel_tip_x': -0.951,
+        # the turret's ring outer radius on the hull's rim, about 0.30 hull units:
+        # turret units -> hull units
+        'turret_to_hull': 0.30 / 0.328,
+    },
+    'entire': {
+        'hull_front_deg': 90,
+        'hull_middle': (0.1725, 0.0),  # the hull's bounding box: x -0.606..0.951
+        'hull_ring': (0.1612, -0.0020),  # the empty circle in the deck, r 0.230
+        'hull_ring_top': None,         # the turret sits at its own height (its lowest z)
+        'turret_front_deg': 90,
+        'turret_axis': (0.1612, -0.0020),  # the same coordinates as the hull
+        'turret_barrel_tip_x': -0.952,
+        'turret_to_hull': 1.0,
+        # the roof machine gun's muzzle (its front-most vertex, left of the roof)
+        'mg_tip': (-0.0749, -0.1513, 0.3087),
+    },
+    'm1a2': {
+        # the M1A2 Abrams (docs/m1a2-abrams-pipeline-plan.md, stage B2, 2026-12-12):
+        # m1a2_hull.blend (Hull + lamp lenses + empties) and m1a2_turret.blend
+        # (Turret with its child Gun + empties), cut by
+        # E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b2_split.py; the gun's
+        # overhang lengthened to 1.84 m
+        'hull_front_deg': 90,
+        'hull_middle': (0.1515, 0.0),  # the hull's bounding box: x -0.647..0.950
+        'hull_ring': (0.08, 0.0),      # the empty circle in the deck, r 0.215
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.08, 0.0),
+        'turret_barrel_tip_x': -1.0175,
+        'gun_axis': (0.0, 0.021),      # y, z of the bore (the muzzle flash, --fire)
+        'gun_recoil': 0.060,           # 0.3 m at 4.97 m a unit (the M256's stroke)
+        # the head lamps' lenses (X, |Y|, Z; --lights): in the dark recesses of the
+        # fenders' front faces (stage G4.2, checked in the game: the B2 estimate
+        # -0.639, 0.33, -0.075 sat on the fenders' outer top corners)
+        'lamp_place': (-0.626, 0.28, -0.13),
+        'turret_to_hull': 1.0,
+        # the commander's M2 on the cupola (its front-most vertex)
+        'mg_tip': (-0.1786, 0.1021, 0.2020),
+        # metres from the middle to the muzzle: the T-55's game scale (4.00 m a
+        # unit at 4.7) x the real hull ratio 7.93 / 6.45 -> 4.49 m a unit (P4)
+        'muzzle_reach': 5.25,
+    },
+    't90': {
+        # the T-90 (docs/t90-pipeline-plan.md, stage B2, 2026-12-14):
+        # t90_hull.blend (Hull + lamp lenses + empties) and t90_turret.blend
+        # (Turret with its child Gun + empties), cut by
+        # E:/ToBeMerged/Anims/VEHICLES/t90/b2_split.py from the 600 k model;
+        # the gun's overhang lengthened to the real 2.67 m (T3 A)
+        'hull_front_deg': 90,
+        'hull_middle': (0.1505, 0.0),  # the bounding box with the fuel drums: x -0.650..0.951
+        'hull_ring': (0.07, 0.0),      # the deck's hole x -0.15..0.30
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.07, 0.0),
+        'turret_barrel_tip_x': -1.2434,
+        'gun_axis': (0.0, 0.0035),     # y, z of the bore (the muzzle flash, --fire)
+        'gun_recoil': 0.067,           # 0.3 m at 4.50 real metres a unit
+        # its own big fireball from the user's photo (docs/tank-muzzle-flashes-plan.md,
+        # stage 3; was 'billow', now the T-55's improved 'billow2'), 0.55 of the
+        # photo's size, chosen on game-size previews of 0.4 / 0.55 / 0.7 / 1.0
+        'flash': 'fireball',
+        'flash_scale': 0.55,
+        # the round head lamps on the upper glacis (X, |Y|, Z; --lights)
+        'lamp_place': (-0.488, 0.17, -0.115),
+        # the Shtora's two round lenses in the boxes beside the gun, the boxes'
+        # front faces at x -0.233 (X, |Y|, Z in the turret's file; --shtora)
+        'shtora_place': (-0.234, 0.19, 0.01),
+        'turret_to_hull': 1.0,
+        # the commander's 12.7 mm on the turret roof (its front-most vertex)
+        'mg_tip': (-0.1523, 0.1113, 0.1900),
+        # metres from the middle to the muzzle at 4.06 game metres a unit
+        # (stage B1: the T-55's 4.00 x the real hull ratio): 1.394 x 4.06
+        'muzzle_reach': 5.66,
+    },
+    'hummer': {
+        # the Hummer (docs/hummer-3d-pipeline-plan.md, stage H-B2, 2026-12-14), in the game
+        # the M1025: pack its pictures as m1025* (docs/m1025-separate-vehicle-plan.md):
+        # hummer_hull.blend (Hull + lamp lenses + empties) and hummer_turret.blend
+        # (Turret: the ring, the shields raised by D3, the M2), cut by
+        # E:/ToBeMerged/Anims/VEHICLES/hummer/b2_split.py from the 600 k model
+        'hull_front_deg': 90,
+        'hull_middle': (-0.006, 0.0),  # the bounding box: x -0.952..0.940
+        'hull_ring': (0.01, 0.0),      # the ring x -0.183..0.209
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.01, 0.0),
+        'turret_barrel_tip_x': -0.531, # the M2's muzzle
+        # the round head lamps in the grille (X, |Y|, Z; --lights)
+        'lamp_place': (-0.875, 0.18, -0.089),
+        'turret_to_hull': 1.0,
+        'mg_tip': (-0.531, 0.0, 0.409),
+        # metres from the middle to the M2's muzzle at the tanks' game scale:
+        # 2.57 real metres a unit x 0.9025 (the T-90's 4.06 / 4.50) = 2.319 m a
+        # unit, x 0.525 units
+        'muzzle_reach': 1.2175,
+    },
+    'realistic': {
+        # tank_realistic.blend (2026-12-11) cut the same way
+        # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
+        # the turret is above the deck (z 0.012) within 0.42 of its axis, in
+        # front of x -0.2 only the gun
+        'hull_front_deg': 90,
+        'hull_middle': (0.2224, 0.0),  # the hull's bounding box: x -0.506..0.951
+        'hull_ring': (0.172, 0.0),     # the rear arc of the deck's (egg-shaped) hole, r 0.278
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.172, 0.0),
+        'turret_barrel_tip_x': -0.952,
+        'turret_to_hull': 1.0,
+        # the roof (anti-aircraft) machine gun's muzzle
+        'mg_tip': (-0.0740, 0.1064, 0.2537),
+        # --fire (docs/tank-muzzle-flashes-plan.md, stage 1): with
+        # tank_realistic_turret_gun.blend, the gun cut out as a Gun child by
+        # E:/ToBeMerged/Anims/VEHICLES/tank_realistic/flash/gun_split.py
+        'gun_axis': (0.0, 0.0655),     # y, z of the bore
+        'gun_recoil': 0.068,           # 0.3 m at 4.43 real metres a unit (6.45 m / 1.457)
+        'flash': 'billow2',            # the T-90's former flash improved by the user's picture (F1) ...
+        'flash_scale': 0.8,            # ... for the 100 mm D-10T, not the 125 mm (F2 A)
+        # metres from the middle to the muzzle at 4.00 game metres a unit
+        'muzzle_reach': 4.70,
+    },
+}
+
+
+def args():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument('--turret', required=True, help='the turret .blend')
+    p.add_argument('--out', required=True)
+    p.add_argument('--model', choices=sorted(MODELS), default='parts',
+                   help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
+                        'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
+                        'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
+                        'hummer = hummer_hull.blend / hummer_turret.blend')
+    p.add_argument('--muzzle-reach', type=float,
+                   help='metres from the vehicle middle to the muzzle, turret forward '
+                        "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")
+    p.add_argument('--only', choices=('hull', 'turret'))
+    p.add_argument('--frames', help='only these frames, e.g. 0,8,16')
+    p.add_argument('--samples', type=int, default=32, help='EEVEE render samples')
+    p.add_argument('--shadow', action='store_true',
+                   help='render the parts\' shadows (hull_shd_KK.png, turret_shd_KK.png) instead')
+    p.add_argument('--resolution', type=int, default=RESOLUTION,
+                   help='the square frame in px (default %(default)s); the scale and the anchor in the '
+                        'middle stay, a bigger frame only has more room (--fire: 1920, a flash ahead of a '
+                        'long barrel leaves 1280 at the sides)')
+    p.add_argument('--flash-scale', type=float, help="with --fire: this flash size instead of the model's flash_scale")
+    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'ball'),
+                   help="with --fire: this flash instead of the model's (ball = make_flash)")
+    p.add_argument('--fire', action='store_true',
+                   help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
+                        'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
+                        'the turret as holdout) + fire.json; the model needs a Gun child of its Turret')
+    p.add_argument('--shtora', action='store_true',
+                   help="render the Shtora's red glow alone: stg_KK.png, 32 turret directions, the turret as "
+                        "holdout; the model needs shtora_place (docs/t90-pipeline-plan.md)")
+    p.add_argument('--mg-fire', action='store_true',
+                   help="render the roof machine gun's flash instead: mgf_KK_FF.png (the turret as holdout) + "
+                        "mg.json; the model needs mg_tip")
+    p.add_argument('--gear', type=int, metavar='PHASES',
+                   help="render the hull without its running gear and the running gear's PHASES phases "
+                        '(trk_KK_PP.png), the hull as holdout (stage G3)')
+    p.add_argument('--lights', action='store_true',
+                   help="render the lamps' glow (lgt_KK.png), the hull as holdout (stage G4.2)")
+    p.add_argument('--lamp-place', metavar='X,Y,Z',
+                   help="with --lights: the head lamps' lenses at X, +-Y, Z (model units; default the model's "
+                        "lamp_place, else where the file has them)")
+    p.add_argument('--tail-place', metavar='X,Y,Z', help='with --lights: the tail lights\' lenses alike')
+    p.add_argument('--flat-colour', metavar='R,G,B',
+                   help='one paint over the whole vehicle (sRGB 0-255) in place of the base colour '
+                        'textures (no camouflage); the normal, metallic and roughness maps stay')
+    p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
+                   help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
+    return p.parse_args(argv)
+
+
+def mesh_objects(scene):
+    return [o for o in scene.objects if o.type == 'MESH']
+
+
+def bounds_z(obj):
+    zs = [(obj.matrix_world @ mathutils.Vector(c)).z for c in obj.bound_box]
+    return min(zs), max(zs)
+
+
+GEAR_PREFIXES = ('wheel_', 'sprocket_', 'idler_', 'track_')
+
+
+def descendants(obj):
+    out = []
+    for c in obj.children:
+        out.append(c)
+        out.extend(descendants(c))
+    return out
+
+
+def gear_objects(hull):
+    """The running gear of stage B3: the Hull's mesh children by name."""
+    return [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(GEAR_PREFIXES)]
+
+
+def set_gear_phase(scene, phase):
+    ctrl = scene.objects.get('running_gear')
+    if ctrl is None:
+        raise SystemExit('--gear needs the empty running_gear (its property phase)')
+    ctrl['phase'] = phase
+    bpy.context.view_layer.update()
+    scene.frame_set(scene.frame_current)   # evaluate the drivers
+
+
+def render_gear(scene, a, hull, turret, pivot, frames, gear):
+    """32 hull directions x a.gear phases of the running gear alone, the
+    hull hiding it where the hull is in front (the skirts)."""
+    r = scene.render
+    turret.hide_render = True
+    for c in turret.children:
+        c.hide_render = True
+    hull.hide_render = False
+    hull.is_holdout = True
+    for o in gear:
+        o.hide_render = False
+    # the deck's hole under the turret: a holdout cylinder in it (the turret covers
+    # it in the game, the running gear must not show through it)
+    ring = scene.objects.get('ring')
+    if ring is not None:
+        bpy.context.view_layer.update()
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.25, depth=0.16)
+        disc = bpy.context.active_object
+        disc.name = 'ring_holdout'
+        disc.matrix_world = ring.matrix_world.copy()
+        disc.is_holdout = True
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for f in range(a.gear):
+            set_gear_phase(scene, f / a.gear)
+            r.filepath = os.path.join(a.out, f'trk_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('running gear frames of direction', k, flush=True)
+    hull.is_holdout = False
+    set_gear_phase(scene, 0.0)
+
+
+# the lamps' glow by the lens's material: the lens's radius and strength, the
+# halo's radius and strength (units of the model)
+LENS = {'lamp_lens': (0.016, 12.0, 0.09, 4.0), 'tail_lens': (0.012, 8.0, 0.05, 3.0)}
+
+
+def glow_material(name, colour, glow, radius=None):
+    """Emission seen from the front only (backface culling: a lamp facing
+    away shows nothing); with a radius fading out from the middle (a
+    spherical gradient, the halo), mixed with transparency."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    try:
+        mat.surface_render_method = 'BLENDED'
+    except AttributeError:
+        mat.blend_method = 'BLEND'
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = colour
+    em.inputs['Strength'].default_value = glow
+    if radius is None:
+        nt.links.new(em.outputs[0], out.inputs['Surface'])
+        return mat
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / radius,) * 3
+    grad = nt.nodes.new('ShaderNodeTexGradient')
+    grad.gradient_type = 'SPHERICAL'
+    sq = nt.nodes.new('ShaderNodeMath'); sq.operation = 'POWER'; sq.inputs[1].default_value = 1.5
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nt.links.new(mp.outputs['Vector'], grad.inputs['Vector'])
+    nt.links.new(grad.outputs['Fac'], sq.inputs[0])
+    nt.links.new(sq.outputs[0], mix.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    return mat
+
+
+def glow_disc(name, lens, radius, material, ahead):
+    """A disc at the lens, facing out of the hull (its front -X, its rear +X)."""
+    bpy.ops.mesh.primitive_circle_add(vertices=32, radius=radius, fill_type='NGON')
+    disc = bpy.context.active_object
+    disc.name = name
+    disc.parent = lens.parent
+    disc.matrix_parent_inverse = lens.matrix_parent_inverse.copy()
+    out = 1 if lens.location.x > 0 else -1
+    disc.location = lens.location
+    disc.location.x += ahead * out
+    disc.rotation_euler = (0, math.radians(90 * out), 0)   # the circle's normal +Z turned to +-X
+    disc.data.materials.append(material)
+    return disc
+
+
+# the Shtora's infra-red jammers' faint red glow: lens radius and strength,
+# halo radius and strength (turret units), colour
+SHTORA = (0.020, 5.0, 0.06, 1.6, (1.0, 0.07, 0.03, 1))
+
+
+def render_shtora(scene, a, m, hull, turret, turret_pivot, frames):
+    """32 turret directions of the Shtora's glow alone (stg_KK.png), the
+    turret and its gun as holdouts, so a lens facing away is hidden."""
+    r = scene.render
+    if not m.get('shtora_place'):
+        raise SystemExit('--shtora needs shtora_place in MODELS')
+    hull.hide_render = True
+    turret.hide_render = False
+    turret.is_holdout = True
+    for c in turret.children:
+        if c.type == 'MESH':
+            c.hide_render = False
+            c.is_holdout = True
+    lens_r, lens_glow, halo_r, halo_glow, colour = SHTORA
+    x, y, z = m['shtora_place']
+    for side, sy in (('L', -y), ('R', y)):
+        lens = bpy.data.objects.new(f'shtora_{side}', None)
+        scene.collection.objects.link(lens)
+        lens.parent = turret
+        lens.matrix_parent_inverse.identity()
+        lens.location = (x, sy, z)
+        glow_disc(lens.name + '_on', lens, lens_r, glow_material(lens.name + '_on', colour, lens_glow), 0.001)
+        glow_disc(lens.name + '_halo', lens, halo_r, glow_material(lens.name + '_halo', colour, halo_glow, halo_r), 0.003)
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        r.filepath = os.path.join(a.out, f'stg_{k:02d}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendered', r.filepath, flush=True)
+
+
+def render_lights(scene, a, m, hull, turret, pivot, frames, gear):
+    """32 hull directions of the lamps' glow alone."""
+    r = scene.render
+    lenses = [o for o in descendants(hull) if o.type == 'MESH' and o.name.endswith('_lens')]
+    if not lenses:
+        raise SystemExit('--lights: the Hull has no lens objects (*_lens)')
+    # the lenses moved (mirrored by their side)
+    places = {'lamp_': a.lamp_place or m.get('lamp_place'), 'tail_': a.tail_place or m.get('tail_place')}
+    for lens in lenses:
+        for prefix, place in places.items():
+            if place and lens.name.startswith(prefix):
+                x, y, z = (float(v) for v in place.split(',')) if isinstance(place, str) else place
+                lens.location = (x, y if lens.location.y > 0 else -y, z)
+    turret.hide_render = True
+    for c in turret.children:
+        c.hide_render = True
+    for o in [hull] + gear:
+        o.hide_render = False
+        o.is_holdout = True
+    for lens in lenses:
+        lens.hide_render = True   # replaced by a lens facing out, seen from the front only
+        mat = lens.data.materials[0]
+        emit = next(n for n in mat.node_tree.nodes if n.type == 'EMISSION')
+        colour = tuple(emit.inputs['Color'].default_value)
+        lens_r, lens_glow, halo_r, halo_glow = LENS.get(mat.name, LENS['lamp_lens'])
+        glow_disc(lens.name + '_on', lens, lens_r, glow_material(lens.name + '_on', colour, lens_glow), 0.001)
+        glow_disc(lens.name + '_halo', lens, halo_r, glow_material(lens.name + '_halo', colour, halo_glow, halo_r), 0.003)
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        r.filepath = os.path.join(a.out, f'lgt_{k:02d}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendered', r.filepath, flush=True)
+
+
+def sun_towards(shadow_vector):
+    """The direction to the sun (world, +Y north) from the shadow's screen
+    move per metre of height: sx = 20 (X + Y), sy = 10 (X - Y) as the turret
+    offsets below; a point at height 1 casts its shadow at (X, Y) on the ground,
+    the sun lies the other way, 1 up."""
+    sx, sy = (float(v) for v in shadow_vector.split(','))
+    x = (sx / 20 + sy / 10) / 2
+    y = (sx / 20 - sy / 10) / 2
+    return mathutils.Vector((-x, -y, 1.0)).normalized()
+
+
+# --- the cannon shot (--fire) ------------------------------------------------
+# The gun's recoil: the share of the stroke per frame and how long each frame
+# shows (ms): back at once, out again in about half a second.
+RECOIL_STEPS = [1.0, 0.8, 0.55, 0.32, 0.15, 0.05]
+RECOIL_MS = [50, 70, 90, 100, 110, 120]
+# The muzzle flash: length scale, brightness, opacity, colour (white -> orange
+# -> dark red) per frame and the frames' times (ms), about 0.3 s.
+FLASH_SCALE = [0.55, 1.0, 1.15, 1.2, 1.15, 1.05, 0.9, 0.75]
+FLASH_GLOW = [1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8]
+FLASH_FADE = [1.0, 1.0, 0.95, 0.85, 0.7, 0.55, 0.4, 0.25]
+FLASH_COLOUR = [(1.0, 0.85, 0.45), (1.0, 0.72, 0.3), (1.0, 0.6, 0.2), (1.0, 0.5, 0.14),
+                (0.95, 0.4, 0.1), (0.85, 0.32, 0.08), (0.7, 0.25, 0.07), (0.55, 0.2, 0.06)]
+FLASH_MS = [20, 25, 30, 35, 40, 45, 50, 55]
+
+
+def flat_paint(scene, rgb):
+    """--flat-colour: every Principled BSDF of the scene's meshes painted one
+    colour (sRGB 0-255 to linear): its Base Color input unlinked from the
+    texture and set; the other maps (normal, metallic, roughness) stay. The
+    running gear (GEAR_PREFIXES: wheels, tracks) keeps its textures: a
+    material it shares with the body is copied for it first."""
+    lin = [((c / 255 + 0.055) / 1.055) ** 2.4 if c / 255 > 0.04045 else c / 255 / 12.92 for c in rgb]
+    gear = [ob for ob in scene.objects if ob.type == 'MESH' and ob.name.startswith(GEAR_PREFIXES)]
+    copies = {}
+    for ob in gear:
+        for slot in ob.material_slots:
+            if slot.material:
+                if slot.material.name not in copies:
+                    copies[slot.material.name] = slot.material.copy()
+                slot.material = copies[slot.material.name]
+    seen = set(m.name for m in copies.values())
+    for ob in scene.objects:
+        if ob.type != 'MESH' or ob in gear:
+            continue
+        for slot in ob.material_slots:
+            m = slot.material
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            seen.add(m.name)
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED':
+                    inp = n.inputs['Base Color']
+                    for l in list(inp.links):
+                        m.node_tree.links.remove(l)
+                    inp.default_value = (*lin, 1)
+    print('flat colour', rgb, 'on', len(seen), 'materials')
+
+
+def flash_material(name, colour_node_value):
+    """Emission mixed with transparency by a noise (ragged edges); its colour,
+    strength and fade are the nodes 'colour', 'glow', 'fade' set per frame."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    try:
+        mat.surface_render_method = 'BLENDED'
+    except AttributeError:
+        mat.blend_method = 'BLEND'
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    em = nt.nodes.new('ShaderNodeEmission')
+    col = nt.nodes.new('ShaderNodeRGB'); col.name = 'colour'
+    col.outputs[0].default_value = colour_node_value
+    glow = nt.nodes.new('ShaderNodeValue'); glow.name = 'glow'
+    fade = nt.nodes.new('ShaderNodeValue'); fade.name = 'fade'
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    noise = nt.nodes.new('ShaderNodeTexNoise'); noise.name = 'noise'
+    noise.noise_dimensions = '4D'   # W changes the pattern per frame
+    noise.inputs['Scale'].default_value = 6.0
+    noise.inputs['Detail'].default_value = 6.0
+    # opacity = (noise - (1 - fade)) x 4, clamped
+    sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'
+    one_minus = nt.nodes.new('ShaderNodeMath'); one_minus.operation = 'SUBTRACT'
+    one_minus.inputs[0].default_value = 1.0
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.use_clamp = True
+    mul.inputs[1].default_value = 2.5
+    # soft rim: the opacity falls off where the surface turns away from the view
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+    rim = nt.nodes.new('ShaderNodeMath'); rim.operation = 'SUBTRACT'; rim.inputs[0].default_value = 1.0
+    soft = nt.nodes.new('ShaderNodeMath'); soft.operation = 'MULTIPLY'; soft.use_clamp = True
+    nt.links.new(tc.outputs['Object'], noise.inputs['Vector'])
+    nt.links.new(fade.outputs[0], one_minus.inputs[1])
+    nt.links.new(noise.outputs['Fac'], sub.inputs[0])
+    nt.links.new(one_minus.outputs[0], sub.inputs[1])
+    nt.links.new(sub.outputs[0], mul.inputs[0])
+    nt.links.new(col.outputs[0], em.inputs['Color'])
+    nt.links.new(glow.outputs[0], em.inputs['Strength'])
+    nt.links.new(lw.outputs['Facing'], rim.inputs[1])
+    nt.links.new(mul.outputs[0], soft.inputs[0])
+    nt.links.new(rim.outputs[0], soft.inputs[1])
+    nt.links.new(soft.outputs[0], mix.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    return mat
+
+
+def make_flash(scene, turret, tip_x, axis_y, axis_z):
+    """The flash at the muzzle in the turret's own coordinates (barrel along
+    -X): a bright core and an outer fireball, both ragged by a displacement."""
+    root = bpy.data.objects.new('flash', None)
+    scene.collection.objects.link(root)
+    root.parent = turret
+    root.location = (tip_x, axis_y, axis_z)
+    tex = bpy.data.textures.new('flash_clouds', 'CLOUDS')
+    tex.noise_scale = 0.03
+    parts = []
+    # the M256 has no muzzle brake: one fireball ahead of the muzzle, ~2 m
+    for name, length, radius, ahead, colour in (('flash_outer', 0.42, 0.10, 0.20, (1.0, 0.6, 0.25, 1)),
+                                                ('flash_core', 0.20, 0.045, 0.10, (1.0, 0.95, 0.8, 1))):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1.0)
+        o = bpy.context.active_object
+        o.name = name
+        o.parent = root
+        o.matrix_parent_inverse.identity()
+        o.location = (-ahead, 0, 0)
+        o.scale = (length / 2, radius, radius)
+        d = o.modifiers.new('ragged', 'DISPLACE')
+        d.texture = tex
+        d.strength = 0.25
+        d.texture_coords = 'OBJECT'
+        o.data.materials.append(flash_material(name + '_mat', colour))
+        o['base_scale'] = (length / 2, radius, radius)
+        o['ahead'] = ahead
+        parts.append(o)
+    return root, parts, tex
+
+
+# The T-90's flash (docs/t90-pipeline-plan.md, stage B4, the user's picture
+# 2026-12-14): not one smooth fireball but two billowing lobes of ragged puffs
+# ahead of the muzzle, the second farther and a little off the axis, yellow
+# cores, orange edges and a few dark smoke puffs at the rims. Puffs: (ahead,
+# side, up, radius, kind) in turret units at the muzzle, the T-90's 4.5 m a
+# unit; kind 0 core, 1 fire, 2 smoke. Fixed (no random) so renders repeat.
+BILLOW_PUFFS = [
+    # the first lobe, close to the muzzle
+    (0.10, 0.000, 0.000, 0.055, 0), (0.13, 0.030, 0.020, 0.060, 1), (0.12, -0.035, -0.010, 0.058, 1),
+    (0.16, 0.010, 0.045, 0.055, 1), (0.17, -0.015, -0.040, 0.052, 1), (0.08, 0.040, -0.025, 0.045, 1),
+    (0.20, 0.035, -0.015, 0.050, 1), (0.07, -0.050, 0.030, 0.040, 2), (0.06, 0.025, 0.055, 0.038, 2),
+    (0.14, 0.000, 0.010, 0.040, 0),
+    # the second lobe, farther and a little up and to one side
+    (0.36, 0.015, 0.030, 0.065, 0), (0.39, 0.050, 0.055, 0.070, 1), (0.40, -0.025, 0.010, 0.068, 1),
+    (0.44, 0.020, 0.080, 0.060, 1), (0.45, 0.030, -0.020, 0.058, 1), (0.33, -0.030, 0.065, 0.050, 1),
+    (0.49, 0.000, 0.040, 0.052, 1), (0.31, 0.060, -0.010, 0.045, 1), (0.42, 0.065, 0.095, 0.042, 2),
+    (0.38, 0.015, 0.035, 0.045, 0),
+    # the neck between the lobes and wisps
+    (0.26, 0.010, 0.015, 0.040, 1), (0.28, -0.020, 0.035, 0.035, 1), (0.03, 0.000, 0.000, 0.030, 0),
+]
+BILLOW_SMOKE = [(0.35, 0.32, 0.28), (0.30, 0.27, 0.24), (0.26, 0.23, 0.21), (0.22, 0.20, 0.18),
+                (0.20, 0.18, 0.16), (0.18, 0.16, 0.15), (0.16, 0.15, 0.14), (0.15, 0.14, 0.13)]
+BILLOW_SMOKE_FADE = [0.25, 0.45, 0.6, 0.65, 0.6, 0.45, 0.25, 0.0]
+
+
+# The improved billow (docs/tank-muzzle-flashes-plan.md, the user's picture
+# 2026-12-15, the same two lobes): many small puffs on each lobe's surface (the
+# cauliflower look) round a few big inner ones, a strong contrast inside every
+# puff (yellow-white patches next to dark red ones), small tongues out of the
+# surface (ragged edges) and dark grey smoke only trailing back at the muzzle
+# (smoke at the lobes' sides showed as grey discs over the fire from some
+# directions). A fixed seed, so renders repeat; (ahead, side, up, radius,
+# kind) as BILLOW_PUFFS.
+def billow2_puffs():
+    import random
+    rnd = random.Random(1955)
+    puffs = []
+    # the lobes: middle (ahead, side, up), size
+    for (ca, cs, cu), size, n in (((0.13, 0.0, 0.0), 0.070, 30), ((0.40, 0.020, 0.030), 0.085, 36)):
+        for _ in range(4):   # the inner fire
+            puffs.append((ca + rnd.uniform(-0.3, 0.3) * size, cs + rnd.uniform(-0.3, 0.3) * size,
+                          cu + rnd.uniform(-0.3, 0.3) * size, size * rnd.uniform(0.5, 0.65), 0))
+        for i in range(n):   # the surface puffs, a sphere's points by a golden spiral
+            zz = 1 - 2 * (i + 0.5) / n
+            r = (1 - zz * zz) ** 0.5
+            t = i * 2.39996 + rnd.uniform(-0.2, 0.2)
+            d = size * rnd.uniform(0.75, 1.0)
+            v = (zz, r * math.cos(t), r * math.sin(t))   # ahead, side, up
+            kind = 0 if rnd.random() < 0.2 else 1
+            puffs.append((ca + v[0] * d * 1.2, cs + v[1] * d, cu + v[2] * d, size * rnd.uniform(0.32, 0.5), kind))
+        for i in range(14):  # ragged edges: small tongues sticking out of the surface
+            zz = 1 - 2 * (i + 0.5) / 14
+            r = (1 - zz * zz) ** 0.5
+            t = i * 2.39996 + 1.1
+            d = size * rnd.uniform(1.15, 1.4)
+            puffs.append((ca + zz * d * 1.15, cs + r * math.cos(t) * d, cu + r * math.sin(t) * d,
+                          size * rnd.uniform(0.14, 0.22), 1))
+    for i in range(6):   # the neck between the lobes: fire
+        a = 0.22 + 0.03 * i
+        puffs.append((a, rnd.uniform(-0.02, 0.03), rnd.uniform(-0.01, 0.03), rnd.uniform(0.03, 0.042), 1))
+    for i in range(5):   # smoke trailing back past the muzzle
+        puffs.append((0.04 - 0.035 * i, rnd.uniform(-0.04, 0.02), rnd.uniform(-0.01, 0.025), 0.028 + 0.004 * i, 2))
+    return puffs
+
+
+# The big fireball (docs/tank-muzzle-flashes-plan.md stage 3, the user's photo
+# 2026-12-15 for the T-90): one huge, nearly white cloud ahead of the muzzle,
+# taller and wider than the tank's height, ragged orange-yellow billows on its
+# rim, flame licking the ground below it, no dark smoke. Made in metres at the
+# T-90's 4.5 real metres a unit (flash_scale for others), a fixed seed.
+FIREBALL_UNIT_M = 4.5
+FIREBALL_FIRE = [(1.0, 0.9, 0.66), (1.0, 0.8, 0.48), (1.0, 0.7, 0.36), (1.0, 0.6, 0.26),
+                 (0.98, 0.5, 0.18), (0.92, 0.42, 0.13), (0.82, 0.34, 0.1), (0.68, 0.27, 0.08)]
+
+
+def fireball_puffs():
+    import random
+    rnd = random.Random(1990)
+    u = 1.0 / FIREBALL_UNIT_M
+    puffs = []
+    ca, cu = 2.6, 0.5                      # the cloud's middle: metres ahead, up
+    ea, es, eu = 2.4, 1.9, 1.9             # its half sizes along, across, up
+    for _ in range(10):                    # the white-hot inside
+        puffs.append(((ca + rnd.uniform(-0.45, 0.45) * ea) * u, rnd.uniform(-0.4, 0.4) * es * u,
+                      (cu + rnd.uniform(-0.4, 0.45) * eu) * u, rnd.uniform(0.9, 1.2) * u, 0))
+    n = 70
+    for i in range(n):                     # the billows of its surface
+        zz = 1 - 2 * (i + 0.5) / n
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + rnd.uniform(-0.2, 0.2)
+        d = rnd.uniform(0.78, 0.98)
+        up = cu + r * math.sin(t) * eu * d
+        up = max(up, -1.5)                 # not under the ground
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.45, 0.75) * u, 0 if rnd.random() < 0.15 else 1))
+    for i in range(26):                    # ragged tongues out of the rim
+        zz = 1 - 2 * (i + 0.5) / 26
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + 0.7
+        d = rnd.uniform(1.08, 1.3)
+        up = max(cu + r * math.sin(t) * eu * d, -1.6)
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.22, 0.38) * u, 1))
+    for i in range(10):                    # flame along the ground below it
+        puffs.append((rnd.uniform(1.0, 4.6) * u, rnd.uniform(-1.9, 1.9) * u, rnd.uniform(-1.75, -1.5) * u,
+                      rnd.uniform(0.35, 0.55) * u, 1))
+    for i in range(4):                     # the neck at the muzzle
+        puffs.append(((0.2 + 0.25 * i) * u, 0.0, 0.05 * i * u, (0.3 + 0.06 * i) * u, 0))
+    return puffs
+
+
+BILLOW2_SMOKE = [(0.20, 0.18, 0.16), (0.17, 0.155, 0.14), (0.15, 0.135, 0.12), (0.13, 0.12, 0.11),
+                 (0.12, 0.11, 0.10), (0.11, 0.10, 0.095), (0.10, 0.095, 0.09), (0.095, 0.09, 0.085)]
+BILLOW2_SMOKE_FADE = [0.45, 0.6, 0.7, 0.72, 0.7, 0.6, 0.5, 0.3]
+
+
+def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
+    """The T-90's flash: BILLOW_PUFFS as ragged spheres (a stronger, finer
+    displacement than make_flash's), one material per puff; style 'billow2':
+    billow2_puffs() with a stronger contrast inside the puffs."""
+    fb = style == 'fireball'
+    v2 = style in ('billow2', 'fireball')
+    puffs = fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
+    root = bpy.data.objects.new('flash', None)
+    scene.collection.objects.link(root)
+    root.parent = turret
+    root.location = (tip_x, axis_y, axis_z)
+    tex = bpy.data.textures.new('billow_clouds', 'CLOUDS')
+    tex.noise_scale = 0.25 if v2 else 0.35
+    tex.noise_depth = 4 if v2 else 3
+    parts = []
+    root['style'] = style
+    for i, (ahead, side, up, radius, kind) in enumerate(puffs):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1.0)
+        o = bpy.context.active_object
+        o.name = f'billow_{i:02d}'
+        o.parent = root
+        o.matrix_parent_inverse.identity()
+        o.location = (-ahead, side, up)
+        o.scale = (radius, radius, radius)
+        o.rotation_euler = (i * 0.9, i * 1.7, i * 2.3)   # each puff its own lumps
+        d = o.modifiers.new('ragged', 'DISPLACE')
+        d.texture = tex
+        d.strength = 0.7 if v2 else 0.45
+        d.mid_level = 0.5
+        d.texture_coords = 'OBJECT'
+        mat = flash_material(o.name + '_mat', (1, 0.6, 0.2, 1))
+        # brighter and darker patches inside a puff (the photo's cauliflower
+        # look): the strength x (0.3 + 1.4 x a second, coarser noise)
+        nt = mat.node_tree
+        em = next(n for n in nt.nodes if n.type == 'EMISSION')
+        pat = nt.nodes.new('ShaderNodeTexNoise'); pat.name = 'patches'
+        pat.noise_dimensions = '4D'
+        pat.inputs['Scale'].default_value = 2.5
+        pat.inputs['Detail'].default_value = 3.0
+        pat.inputs['W'].default_value = i * 0.53
+        nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_COORD').outputs['Object'], pat.inputs['Vector'])
+        k1 = nt.nodes.new('ShaderNodeMath'); k1.operation = 'MULTIPLY_ADD'
+        k1.inputs[1].default_value = 1.0 if fb else 2.2 if v2 else 1.4
+        k1.inputs[2].default_value = 0.65 if fb else 0.1 if v2 else 0.3
+        nt.links.new(pat.outputs['Fac'], k1.inputs[0])
+        if v2:
+            # the dark patches also redder: the colour x (dark red) where the
+            # patch noise is low, a sharp edge between
+            pat.inputs['Scale'].default_value = 1.6
+            pat.inputs['Detail'].default_value = 2.0
+            mr = nt.nodes.new('ShaderNodeMapRange')
+            mr.inputs['From Min'].default_value = 0.38; mr.inputs['From Max'].default_value = 0.6
+            mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
+            nt.links.new(pat.outputs['Fac'], mr.inputs['Value'])
+            shade = nt.nodes.new('ShaderNodeMixRGB'); shade.blend_type = 'MULTIPLY'
+            # the fireball: milder, its billows orange, not dark red
+            shade.inputs['Color2'].default_value = (0.85, 0.45, 0.2, 1) if fb else (0.42, 0.14, 0.06, 1)
+            nt.links.new(mr.outputs['Result'], shade.inputs['Fac'])
+            nt.links.new(nt.nodes['colour'].outputs[0], shade.inputs['Color1'])
+            nt.links.new(shade.outputs['Color'], em.inputs['Color'])
+        k2 = nt.nodes.new('ShaderNodeMath'); k2.operation = 'MULTIPLY'
+        nt.links.new(nt.nodes['glow'].outputs[0], k2.inputs[0])
+        nt.links.new(k1.outputs[0], k2.inputs[1])
+        nt.links.new(k2.outputs[0], em.inputs['Strength'])
+        if v2 and kind != 2:
+            # a harder, more ragged edge of the fire (the opacity's slope)
+            next(m for m in nt.nodes if m.type == 'MATH' and m.operation == 'MULTIPLY'
+                 and m.use_clamp and abs(m.inputs[1].default_value - 2.5) < 1e-6).inputs[1].default_value = 4.5
+        if v2 and kind == 2:
+            # smoke: no bright patches, a flat dark grey
+            nt.links.new(nt.nodes['colour'].outputs[0], em.inputs['Color'])
+        o.data.materials.append(mat)
+        o['puff'] = (ahead, side, up, radius, kind, i)
+        parts.append(o)
+    return root, parts, tex
+
+
+def update_billow_flash(root, parts, f):
+    """Frame f of the billow flash: the first lobe at once, the second from
+    frame 1; the puffs swell and drift outwards, the fire cools from yellow to
+    dark red, the smoke darkens, all fade."""
+    g = FLASH_SCALE[f]
+    for o in parts:
+        ahead, side, up, radius, kind, i = o['puff']
+        far = ahead > (0.75 if root.get('style') == 'fireball' else 0.30)
+        grow = g if not far else (0.35 if f == 0 else g)
+        spread = 0.6 + 0.4 * grow
+        o.location = (-ahead * (0.75 + 0.25 * grow), side * spread * (1.0 + 0.15 * f / 7),
+                      up * spread + 0.004 * f)
+        r = radius * (0.55 + 0.45 * grow) * (1.0 + 0.04 * ((i * 7 + f * 3) % 5))
+        o.scale = (r, r, r)
+        nt = o.data.materials[0].node_tree
+        if kind == 2 and root.get('style') == 'billow2':
+            c, glow, fade = BILLOW2_SMOKE[f], 0.7, BILLOW2_SMOKE_FADE[f]
+        elif kind == 2:
+            c, glow, fade = BILLOW_SMOKE[f], 0.8, BILLOW_SMOKE_FADE[f]
+        elif root.get('style') == 'fireball':
+            c = FIREBALL_FIRE[min(7, f + (0 if kind == 0 else 1))]
+            if kind == 0:
+                c = (1.0, min(1.0, c[1] + 0.05), min(1.0, c[2] + 0.12))
+            glow = FLASH_GLOW[f] * (1.5 if kind == 0 else 1.0)
+            fade = FLASH_FADE[f]
+        else:
+            c = FLASH_COLOUR[min(7, f + (1 if kind == 0 else 2))]
+            if kind == 0:
+                c = (1.0, min(1.0, c[1] + 0.15), min(1.0, c[2] + 0.15))
+            glow = FLASH_GLOW[f] * (1.1 if kind == 0 else 0.85)
+            fade = FLASH_FADE[f]
+        nt.nodes['colour'].outputs[0].default_value = (*c, 1)
+        nt.nodes['glow'].outputs[0].default_value = glow
+        nt.nodes['fade'].outputs[0].default_value = fade
+        nt.nodes['noise'].inputs['W'].default_value = f * 0.37 + i * 0.11
+    root.rotation_euler = (math.radians(f * 9.0), 0, 0)   # a slow turn about the axis
+
+
+# The roof machine gun's flash (the user's picture 2026-12-14: a long flame
+# pointed at both ends, a white core and peach edges, wavy and ragged): per
+# frame (length share, width share, glow, fade, seed, ms); about 0.11 s, each
+# shot of a burst starts it again, the frames differ so a burst flickers.
+MG_FLASH_LENGTH_M = 1.0
+MG_FLASH_RADIUS_M = 0.11
+MG_FLASH = [(0.65, 0.8, 1.7, 1.0, 1, 25), (1.0, 1.0, 1.5, 1.0, 2, 30),
+            (0.9, 1.05, 1.3, 0.9, 3, 30), (0.6, 0.9, 1.0, 0.6, 4, 25)]
+MG_FLASH_OUTER = (1.0, 0.72, 0.5)
+MG_FLASH_CORE = (1.0, 0.95, 0.85)
+MG_FLASH_HALO = (1.0, 0.55, 0.3)
+
+
+def mg_flame_profile(t):
+    """The flame's radius share along it, t 0 at the muzzle, 1 at the far tip:
+    quickly wide, then a long taper to a point."""
+    if t < 0.28:
+        return math.sin(t / 0.28 * math.pi / 2) ** 0.8
+    return max(0.0, 1.0 - (t - 0.28) / 0.72) ** 0.75
+
+
+def make_mg_flame(name, root, length, radius, seed, colour):
+    """A spindle along -X from the root (the muzzle), its radius by
+    mg_flame_profile, made wavy and ragged by a fixed noise (seed)."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=32, radius=1.0)
+    o = bpy.context.active_object
+    o.name = name
+    o.parent = root
+    o.matrix_parent_inverse.identity()
+    o.location = (0, 0, 0)          # made at the 3D cursor, wherever the file left it
+    o.rotation_euler = (0, 0, 0)
+    off = mathutils.Vector((seed * 7.31, seed * 3.17, seed * 5.53))
+    for v in o.data.vertices:
+        x, y, z = v.co
+        t = (1.0 - z) / 2.0                       # z 1 -> the muzzle
+        rho = math.hypot(x, y)
+        ux, uy = (x / rho, y / rho) if rho > 1e-6 else (0.0, 0.0)
+        # bulges along the flame and small tongues round it
+        wave = 1.0 + 0.18 * mathutils.noise.noise(mathutils.Vector((t * 5.0, 0.0, 0.0)) + off)
+        rag = 1.0 + 0.28 * mathutils.noise.noise(mathutils.Vector((t * 14.0, ux * 1.6, uy * 1.6)) + off * 2.0)
+        r = radius * mg_flame_profile(t) * wave * rag
+        v.co = (-t * length, ux * r, uy * r)
+    o.data.update()
+    mat = flash_material(name + '_mat', (*colour, 1))
+    mat.node_tree.nodes['noise'].inputs['Scale'].default_value = 3.0 / max(length, 1e-6)
+    o.data.materials.append(mat)
+    return o
+
+
+def render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s):
+    """32 turret directions x the roof machine gun's flash frames
+    (mgf_KK_FF.png), the turret as holdout; mg.json the frames' times."""
+    r = scene.render
+    if not m.get('mg_tip'):
+        raise SystemExit('--mg-fire needs mg_tip in MODELS')
+    hull.hide_render = True
+    turret.hide_render = False
+    turret.is_holdout = True
+    for c in turret.children:
+        if c.type == 'MESH':
+            c.hide_render = False
+            c.is_holdout = True
+    root = bpy.data.objects.new('mg_flash', None)
+    scene.collection.objects.link(root)
+    root.parent = turret
+    root.location = m['mg_tip']
+    length, radius = MG_FLASH_LENGTH_M / s, MG_FLASH_RADIUS_M / s
+    flames = []
+    for f, (ls, ws, glow, fade, seed, _) in enumerate(MG_FLASH):
+        pair = []
+        for kind, lf, rf, colour, g in (('halo', 1.08, 1.6, MG_FLASH_HALO, glow * 0.45),
+                                        ('outer', 1.0, 1.0, MG_FLASH_OUTER, glow * 0.6),
+                                        ('core', 0.72, 0.55, MG_FLASH_CORE, glow * 1.4)):
+            o = make_mg_flame(f'mgf_{f}_{kind}', root, length * ls * lf, radius * ws * rf, seed + {'halo': 20, 'outer': 0, 'core': 10}[kind], colour)
+            nt = o.data.materials[0].node_tree
+            nt.nodes['glow'].outputs[0].default_value = g
+            # the halo thin and soft, a glow round the flame
+            nt.nodes['fade'].outputs[0].default_value = fade * (0.55 if kind == 'halo' else 1.0)
+            nt.nodes['noise'].inputs['W'].default_value = seed * 0.61
+            o.hide_render = True
+            pair.append(o)
+        flames.append(pair)
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for f, pair in enumerate(flames):
+            for g, other in enumerate(flames):
+                for o in other:
+                    o.hide_render = g != f
+            r.filepath = os.path.join(a.out, f'mgf_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('mg flash frames of direction', k, flush=True)
+    with open(os.path.join(a.out, 'mg.json'), 'w') as fj:
+        json.dump({'mg_flash_ms': [v[5] for v in MG_FLASH], 'length_m': MG_FLASH_LENGTH_M}, fj, indent=1)
+
+
+def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
+    """32 turret directions x the gun's recoil frames and the flash frames."""
+    r = scene.render
+    gun = next((c for c in turret.children if c.type == 'MESH'), None)
+    if gun is None or 'gun_axis' not in m:
+        raise SystemExit('--fire needs a Gun child of the Turret and gun_axis in MODELS')
+    hull.hide_render = True
+    turret.hide_render = False
+    gun.hide_render = False
+    base = gun.location.copy()
+    if a.flash:
+        m = dict(m, flash=None if a.flash == 'ball' else a.flash)
+    if a.flash_scale:
+        m = dict(m, flash_scale=a.flash_scale)
+    # (the hull is no holdout: in the game it may face any way under the turret)
+    billow = m.get('flash') in ('billow', 'billow2', 'fireball')
+    if billow:
+        root, parts, tex = make_billow_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'],
+                                             style=m['flash'])
+    else:
+        root, parts, tex = make_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'])
+    # the whole flash smaller or bigger for another gun (docs/tank-muzzle-flashes-plan.md, F2)
+    fs = m.get('flash_scale', 1.0)
+    root.scale = (fs, fs, fs)
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        # the gun recoiling: the turret as it is, the flash hidden
+        turret.is_holdout = gun.is_holdout = False
+        for o in parts:
+            o.hide_render = True
+        for f, share in enumerate(RECOIL_STEPS):
+            gun.location = base + mathutils.Vector((m['gun_recoil'] * share, 0, 0))
+            r.filepath = os.path.join(a.out, f'rcl_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        gun.location = base
+        # the flash: the turret and the gun hide it where they are in front
+        turret.is_holdout = gun.is_holdout = True
+        for o in parts:
+            o.hide_render = False
+        for f in range(len(FLASH_SCALE)):
+            if billow:
+                update_billow_flash(root, parts, f)
+                r.filepath = os.path.join(a.out, f'fla_{k:02d}_{f:02d}.png')
+                bpy.ops.render.render(write_still=True)
+                continue
+            for o in parts:
+                bs = o['base_scale']
+                o.scale = (bs[0] * FLASH_SCALE[f], bs[1] * (0.8 + 0.2 * FLASH_SCALE[f]), bs[2] * (0.8 + 0.2 * FLASH_SCALE[f]))
+                o.location = (-o['ahead'] * FLASH_SCALE[f], 0, 0)
+                nt = o.data.materials[0].node_tree
+                c = FLASH_COLOUR[f] if o.name == 'flash_outer' else (1.0, min(1.0, FLASH_COLOUR[f][1] + 0.2), min(1.0, FLASH_COLOUR[f][2] + 0.3))
+                nt.nodes['colour'].outputs[0].default_value = (*c, 1)
+                nt.nodes['glow'].outputs[0].default_value = FLASH_GLOW[f] * (1.0 if o.name == 'flash_outer' else 1.25)
+                nt.nodes['fade'].outputs[0].default_value = FLASH_FADE[f]
+                nt.nodes['noise'].inputs['W'].default_value = f * 0.37
+            root.rotation_euler = (math.radians(f * 23.0), 0, 0)   # the ragged shape turns about the axis
+            r.filepath = os.path.join(a.out, f'fla_{k:02d}_{f:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('fire frames of direction', k, flush=True)
+    with open(os.path.join(a.out, 'fire.json'), 'w') as fj:
+        json.dump({'recoil_steps': RECOIL_STEPS, 'recoil_ms': RECOIL_MS,
+                   'flash_ms': FLASH_MS, 'gun_recoil_units': m['gun_recoil']}, fj, indent=1)
+
+
+def setup_shadow_pass(scene, a, parts):
+    """Cycles, a shadow catcher on the ground, the parts invisible to the
+    camera but casting shadows, a hard sun (S7)."""
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = False
+    plane = bpy.data.objects.new('shadow_ground', bpy.data.meshes.new('shadow_ground'))
+    size = 40.0
+    plane.data.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)],
+                           [], [(0, 1, 2, 3)])
+    scene.collection.objects.link(plane)
+    plane.is_shadow_catcher = True
+    for o in parts:
+        o.visible_camera = False
+        o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+        o.visible_volume_scatter = False
+        o.visible_shadow = True
+    for o in list(scene.objects):
+        if o.type == 'LIGHT':
+            o.hide_render = True
+    # no light from the world: it would catch soft shadows under the parts
+    bg = scene.world.node_tree.nodes.get('Background') if scene.world else None
+    if bg:
+        bg.inputs[1].default_value = 0.0
+    sun = bpy.data.objects.new('shadow_sun', bpy.data.lights.new('shadow_sun', 'SUN'))
+    scene.collection.objects.link(sun)
+    sun.data.energy = 4.0
+    sun.data.angle = 0.0
+    sun.rotation_euler = sun_towards(a.shadow_vector).to_track_quat('Z', 'Y').to_euler()
+
+
+def main():
+    global RESOLUTION
+    a = args()
+    RESOLUTION = a.resolution
+    os.makedirs(a.out, exist_ok=True)
+    scene = bpy.context.scene
+    m = MODELS[a.model]
+    mid_x, mid_y = m['hull_middle']
+
+    # metres per unit: the muzzle at --muzzle-reach from the middle, turret forward
+    if a.muzzle_reach is None:
+        a.muzzle_reach = m.get('muzzle_reach', 4.7)
+    barrel = (m['turret_axis'][0] - m['turret_barrel_tip_x']) * m['turret_to_hull']
+    ring_back = m['hull_ring'][0] - mid_x  # the ring lies this far behind the middle (front -X)
+    metres = a.muzzle_reach / (barrel - ring_back)
+
+    # the hull: its middle on the origin, standing on z = 0, front along +Y
+    # the hull: the object named Hull if there is one (the M1A2's file also
+    # holds the lamp lenses), else the first mesh
+    hull = scene.objects.get('Hull') or mesh_objects(scene)[0]
+    # standing on its lowest point, its running gear's included (stage B3's
+    # wheels and tracks are the Hull's children)
+    hull_zmin = min(bounds_z(o)[0] for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH'
+                                                        and not c.hide_render])
+    gear = gear_objects(hull)
+    if a.gear and not gear:
+        raise SystemExit('--gear: the Hull has no running gear (wheel_*, sprocket_*, idler_*, track_*)')
+    pivot = bpy.data.objects.new('vehicle', None)
+    scene.collection.objects.link(pivot)
+    hull_root = bpy.data.objects.new('hull_root', None)
+    scene.collection.objects.link(hull_root)
+    hull_root.parent = pivot
+    hull_root.rotation_euler = (0, 0, math.radians(-m['hull_front_deg']))
+    hull_root.scale = (metres,) * 3
+    hull.parent = hull_root
+    hull.location = (-mid_x, -mid_y, -hull_zmin)
+
+    # the turret, appended from its file: axis on the origin, on the ring's top
+    with bpy.data.libraries.load(a.turret, link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    loaded = []
+    for o in dst.objects:
+        if o is not None and o.type == 'MESH':
+            scene.collection.objects.link(o)
+            loaded.append(o)
+    # the object named Turret if there is one (the M1A2's Gun is its child), else the last mesh
+    turret = next((o for o in loaded if o.name == 'Turret'), loaded[-1] if loaded else None)
+    if turret is None:
+        raise SystemExit('no mesh in ' + a.turret)
+    tz, _ = bounds_z(turret)
+    turret_pivot = bpy.data.objects.new('turret_pivot', None)
+    scene.collection.objects.link(turret_pivot)
+    turret_root = bpy.data.objects.new('turret_root', None)
+    scene.collection.objects.link(turret_root)
+    turret_root.parent = turret_pivot
+    turret_root.rotation_euler = (0, 0, math.radians(-m['turret_front_deg']))
+    s = metres * m['turret_to_hull']
+    turret_root.scale = (s,) * 3
+    turret.parent = turret_root
+    turret.location = (-m['turret_axis'][0], -m['turret_axis'][1], -tz)
+    ring_top = tz if m['hull_ring_top'] is None else m['hull_ring_top']
+    turret_height = (ring_top - hull_zmin) * metres
+    turret_pivot.location = (0, 0, turret_height)
+
+    # camera: orthographic, 30 degrees above the ground, turned 45
+    cam = bpy.data.objects.new('game_camera', bpy.data.cameras.new('game_camera'))
+    scene.collection.objects.link(cam)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = RESOLUTION / PX_PER_M
+    cam.data.clip_start, cam.data.clip_end = 0.1, 100
+    rot = [math.radians(v) for v in CAMERA_ROT]
+    cam.rotation_euler = rot
+    view = mathutils.Euler(rot).to_matrix() @ mathutils.Vector((0, 0, 1))
+    cam.location = view * CAMERA_DIST
+    scene.camera = cam
+
+    # light of the world (the game's light from the upper left: from the west)
+    for o in list(scene.objects):
+        if o.type == 'LIGHT':
+            o.hide_render = True
+    sun = bpy.data.objects.new('game_sun', bpy.data.lights.new('game_sun', 'SUN'))
+    scene.collection.objects.link(sun)
+    sun.data.energy = 4.0
+    sun.data.angle = math.radians(5)
+    sun.rotation_euler = (math.radians(40), 0, math.radians(-90))  # shines east: from the west, 50 above
+    world = scene.world or bpy.data.worlds.new('World')
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get('Background')
+    if bg:
+        bg.inputs[0].default_value = (0.35, 0.35, 0.35, 1)
+        bg.inputs[1].default_value = 1.0
+
+    # render output
+    r = scene.render
+    r.engine = 'BLENDER_EEVEE'
+    try:
+        scene.eevee.taa_render_samples = a.samples
+    except AttributeError:
+        pass
+    r.resolution_x = r.resolution_y = RESOLUTION
+    r.resolution_percentage = 100
+    r.film_transparent = True
+    r.use_motion_blur = False
+    r.image_settings.file_format = 'PNG'
+    r.image_settings.color_mode = 'RGBA'
+    r.image_settings.color_depth = '8'
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+    scene.view_settings.exposure = 0
+    scene.view_settings.gamma = 1
+
+    if a.flat_colour:
+        flat_paint(scene, [float(c) for c in a.flat_colour.split(',')])
+    if a.shadow:
+        setup_shadow_pass(scene, a, [hull, turret] + [c for c in turret.children if c.type == 'MESH'])
+    frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
+    if a.gear:
+        set_gear_phase(scene, 0.0)
+        for o in gear:   # the hull frames without the running gear
+            o.hide_render = True
+    for part in (() if a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+        if a.only and a.only != part:
+            continue
+        hull.hide_render = part != 'hull'
+        turret.hide_render = part != 'turret'
+        for child in turret.children:  # the M1A2's Gun
+            if child.type == 'MESH':
+                child.hide_render = turret.hide_render
+        for k in frames:
+            z = math.radians(45 - k * 11.25)
+            (pivot if part == 'hull' else turret_pivot).rotation_euler = (0, 0, z)
+            name = f'{part}_shd_{k:02d}.png' if a.shadow else f'{part}_{k:02d}.png'
+            r.filepath = os.path.join(a.out, name)
+            bpy.ops.render.render(write_still=True)
+            print('rendered', r.filepath, flush=True)
+
+    if a.shtora:
+        render_shtora(scene, a, m, hull, turret, turret_pivot, frames)
+    if a.mg_fire:
+        render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s)
+    if a.fire:
+        render_fire(scene, a, m, hull, turret, turret_pivot, frames)
+    if a.gear:
+        render_gear(scene, a, hull, turret, pivot, frames, gear)
+    if a.lights:
+        for o in gear:
+            o.hide_render = False
+        render_lights(scene, a, m, hull, turret, pivot, frames, gear)
+
+    # the turret's place per hull frame, in game pixels: the ring's middle
+    # (in front-+Y vehicle coordinates) turned with the hull
+    fx, fy = m['hull_ring'][0] - mid_x, m['hull_ring'][1] - mid_y
+    a0 = math.radians(-m['hull_front_deg'])
+    vx = (fx * math.cos(a0) - fy * math.sin(a0)) * metres
+    vy = (fx * math.sin(a0) + fy * math.cos(a0)) * metres
+    offsets = []
+    for k in range(32):
+        z = math.radians(45 - k * 11.25)
+        X = vx * math.cos(z) - vy * math.sin(z)
+        Y = vx * math.sin(z) + vy * math.cos(z)
+        # game x = 10 X (east), game y = -10 Y (10 units a metre, a tile):
+        # sx = 2 (x - y) = 20 (X + Y), sy = x + y = 10 (X - Y)
+        sx = (X + Y) * 20
+        sy = (X - Y) * 10
+        offsets.append([round(sx), round(sy)])
+    # the roof machine gun's muzzle per turret frame, in game pixels from the
+    # anchor (for turret_flashes.py --mg-points): as the turret is rendered
+    mg = []
+    if m.get('mg_tip'):
+        tx, ty, tz_tip = m['mg_tip']
+        a1 = math.radians(-m['turret_front_deg'])
+        px = (tx - m['turret_axis'][0]) * s
+        py = (ty - m['turret_axis'][1]) * s
+        pz = (tz_tip - tz) * s + turret_height
+        px, py = px * math.cos(a1) - py * math.sin(a1), px * math.sin(a1) + py * math.cos(a1)
+        height_px = PX_PER_M_GAME * math.cos(math.radians(90 - CAMERA_ROT[0]))  # 24.49 px a metre up
+        for k in range(32):
+            z = math.radians(45 - k * 11.25)
+            X = px * math.cos(z) - py * math.sin(z)
+            Y = px * math.sin(z) + py * math.cos(z)
+            mg.append([round((X + Y) * 20), round((X - Y) * 10 - pz * height_px)])
+    info = {
+        'metres_per_unit': metres,
+        'turret_scale': s,
+        'turret_height_m': turret_height,
+        'px_per_m_game': PX_PER_M_GAME,
+        'supersample': SUPERSAMPLE,
+        'resolution': RESOLUTION,
+        'anchor': [RESOLUTION // 2, RESOLUTION // 2],
+        'turret_offsets': offsets,
+        'mg_muzzle': mg,
+        'muzzle_reach_m': a.muzzle_reach,
+    }
+    if a.gear:
+        info['gear_phases'] = a.gear
+    if a.shadow:
+        info['shadow_vector'] = [float(v) for v in a.shadow_vector.split(',')]
+    with open(os.path.join(a.out, 'render.json'), 'w') as f:
+        json.dump(info, f, indent=1)
+    print('metres per unit', metres, 'turret height', turret_height)
+
+
+main()

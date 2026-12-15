@@ -4018,7 +4018,7 @@
         "bMetal": true,
         "bSinks": true,
         "bShowStatus": true,
-        "bTwoHanded": true,
+        "bTwoHanded": false,
         "tileGraphic": {
             "type": "NEW_GUNS",
             "subIndex": 401

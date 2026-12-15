@@ -313,7 +313,12 @@ UINT8 ShootingStanceChange( SOLDIERTYPE * pSoldier, ATTACKTYPE * pAttack, INT8 b
 
 UINT16 DetermineMovementMode( SOLDIERTYPE * pSoldier, INT8 bAction )
 {
-	if ( pSoldier->fUIMovementFast )
+	// the heavy minigunner only walks (docs/heavy-gunner-engine-plan.md, stage 3)
+	if ( pSoldier->ubBodyType == HEAVYGUNNER )
+	{
+		return( WALKING );
+	}
+	else if ( pSoldier->fUIMovementFast )
 	{
 		return( RUNNING );
 	}

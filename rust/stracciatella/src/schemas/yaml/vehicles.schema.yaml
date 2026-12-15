@@ -48,6 +48,134 @@ items:
       type: integer
       minimum: 0
       maximum: 94
+    kind:
+      title: Kind
+      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).'
+      type: string
+      enum:
+      - vehicle
+      - tank
+    tank:
+      title: Tank's body and look
+      description: 'Only and always for a "kind": "tank" (docs/four-tanks-plan.md): its body, "layers" or "classic" graphics, for layers the hull, turret and structure files, an optional brightness (default game.json tank_brightness).'
+      type: object
+      properties:
+        body:
+          type: string
+        graphics:
+          type: string
+          enum:
+          - layers
+          - classic
+        hull:
+          type: string
+        turret:
+          type: string
+        structure:
+          type: string
+        brightness:
+          type: object
+          properties:
+            day:
+              type: number
+              minimum: 0.01
+              maximum: 1.5
+            night:
+              type: number
+              minimum: 0.01
+              maximum: 1.5
+          additionalProperties: false
+      required:
+      - body
+      - graphics
+      additionalProperties: false
+    effects:
+      title: Exhaust and dust
+      description: 'Particles of the vehicle (docs/vehicle-particles-plan.md): the exhaust''s kind and the points of the exhaust and of the tracks'' ends, each [forward, right, up] in metres from the vehicle''s middle on the ground (tools/blender/vehicle_points.py), unitsPerMetre world units a metre (10 x the pictures'' scale). Purely visual.'
+      type: object
+      properties:
+        exhaust:
+          type: string
+          enum:
+          - none
+          - diesel
+          - turbine
+        unitsPerMetre:
+          type: number
+          minimum: 1
+          maximum: 100
+        exhaustPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+        trackPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+        lampPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+        sightPoint:
+          description: Where the crew looks from, [forward, right, up] metres as the other points (docs/tank-sight-plan.md, S4); the line of sight and the distances start at the tile under it, the eyes up metres above the ground (0.3-2.4, one metre = 100 height units, a standing man's eyes 1.75). None - the middle tile, crouched.
+          type: array
+          items:
+            type: number
+            minimum: -20
+            maximum: 20
+          minItems: 3
+          maxItems: 3
+        nightSight:
+          description: Tiles a tank's Commander and Gunner see further in the dark through its night sights (docs/tank-sight-plan.md, S7), at the light level where night goggles start to help; not added to their own goggles, the better of the two counts. 0 or none - no night sights.
+          type: integer
+          minimum: 0
+          maximum: 20
+        pictureShift:
+          description: Screen pixels [x, y] the picture's ground middle lies off the vehicle's place, added to every point (docs/m1025-separate-vehicle-plan.md).
+          type: array
+          items:
+            type: number
+            minimum: -100
+            maximum: 100
+          minItems: 2
+          maxItems: 2
+        trackLink:
+          type: number
+          minimum: 0.01
+          maximum: 2
+        muzzleUp:
+          type: number
+          minimum: 0
+          maximum: 10
+        trackFrontPoints:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 20
+            minItems: 3
+            maxItems: 3
+      additionalProperties: false
     gunStackSmallPocket:
       title: Guns per small cargo pocket
       description: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (default 1).

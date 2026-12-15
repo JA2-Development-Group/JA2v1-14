@@ -54,6 +54,9 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
+#include "Vehicle_Particles.h"
+#include "Vehicles.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -987,6 +990,7 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 	}
 	else if (bLightLevel > NORMAL_LIGHTLEVEL_DAY + 5)
 	{
+		int const sDistUnaided = sDistVisible;
 		if (IsWearingHeadGear(*pSoldier, NIGHTGOGGLES) || IsWearingHeadGear(*pSoldier, UVGOGGLES) ||
 			pSoldier->ubBodyType == BLOODCAT || AM_A_ROBOT(pSoldier))
 		{
@@ -1015,15 +1019,30 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 
 		}
 
+		// a tank's Commander or Gunner: the better of his goggles and the tank's
+		// night sights (docs/tank-sight-plan.md, S7)
+		sDistVisible = std::max(sDistVisible, sDistUnaided + int(CrewNightSight(*pSoldier)));
+
 		// give one step better vision for people with nightops
 		sDistVisible += 1 * NUM_SKILL_TRAITS(pSoldier, NIGHTOPS);
 	}
 
 
-	// let tanks see and be seen further (at night)
-	if ( (TANK( pSoldier ) && sDistVisible > 0) || (pSubject && TANK( pSubject ) ) )
+	// a tank's Commander: his Leadership, by day and by night
+	// (docs/tank-commander-leadership-plan.md, L5)
+	if (sDistVisible > 0) sDistVisible += TankCommanderLeadershipSight(*pSoldier);
+
+	// let tanks see and be seen further (at night); a player tank is seen by
+	// game.json "tank_sight" (docs/tank-sight-plan.md, S1)
+	bool const player_tank_seen = pSubject && IsPlayerTankBody(pSubject->ubBodyType);
+	if ( (TANK( pSoldier ) && sDistVisible > 0) || (pSubject && TANK( pSubject ) && !player_tank_seen) )
 	{
 		sDistVisible = std::max(sDistVisible + 5, int(MaxDistanceVisible()));
+	}
+	else if (player_tank_seen)
+	{
+		sDistVisible = std::max(sDistVisible + int(gamepolicy(tank_sight_seen_bonus)),
+			int(gamepolicy(tank_sight_seen_min)));
 	}
 
 	auto smokeEffectID = GetSmokeEffectOnTile(pSoldier->sGridNo, bLevel);
@@ -1462,12 +1481,27 @@ static INT16 ManLooksForMan(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, UINT8
 		// BIG NOTE: must use desdir instead of direction, since in a projected
 		// situation, the direction may still be changing if it's one of the first
 		// few animation steps when this guy's turn to do his stepped look comes up
-		sDistVisible = DistanceVisible(pSoldier,pSoldier->bDesiredDirection,bDir, pOpponent->sGridNo,
+		INT8 bFacing = pSoldier->bDesiredDirection;
+		// a tank's crew member looks by his role (docs/tank-sight-plan.md, S5)
+		INT8 const bCrewLook = CrewLookDirection(*pSoldier);
+		if (bCrewLook == DIRECTION_IRRELEVANT)
+		{
+			bFacing = DIRECTION_IRRELEVANT;
+			bDir    = 0;
+		}
+		else if (bCrewLook >= 0)
+		{
+			GridNo const sight = SightGridNo(*pSoldier);
+			bFacing = bCrewLook;
+			bDir    = atan8(CenterX(sight), CenterY(sight), pOpponent->sX, pOpponent->sY);
+		}
+		sDistVisible = DistanceVisible(pSoldier, bFacing, bDir, pOpponent->sGridNo,
 						pOpponent->bLevel);
 	}
 
 	// calculate how many spaces away soldier is (using Pythagoras' theorem)
-	sDistAway = PythSpacesAway(pSoldier->sGridNo,pOpponent->sGridNo);
+	// a crew member: from his vehicle's sight point (docs/tank-sight-plan.md, S4)
+	sDistAway = PythSpacesAway(SightGridNo(*pSoldier), pOpponent->sGridNo);
 	SLOGD("MANLOOKSFORMAN: ID {}({}) to ID {}: sDistAway {} sDistVisible {}",
 		pSoldier->ubID, pSoldier->name, pOpponent->ubID, sDistAway, sDistVisible);
 
@@ -3998,7 +4032,7 @@ static void HearNoise(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const noise_make
 		noise_maker->fMuzzleFlash = TRUE;
 	}
 
-	if (PythSpacesAway(pSoldier->sGridNo,sGridNo) <= sDistVisible )
+	if (PythSpacesAway(SightGridNo(*pSoldier), sGridNo) <= sDistVisible )
 	{
 		// just use the XXadjustedXX center of the gridno
 		sNoiseX = CenterX(sGridNo);

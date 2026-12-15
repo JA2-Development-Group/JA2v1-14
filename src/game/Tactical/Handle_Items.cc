@@ -65,6 +65,7 @@
 #include "UILayout.h"
 
 #include "ContentManager.h"
+#include "policy/GamePolicy.h"
 #include "GameInstance.h"
 #include "Soldier.h"
 #include "Logger.h"
@@ -194,17 +195,19 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	soldier.removePendingAction();
 
 	// the player's tank fires with a gunner aboard, standing (tank cannon plan,
-	// G1, G8)
-	if (IsPlayerTank(*s))
+	// G1, G8); the turret Hummer too (docs/hummer-turret-plan.md)
+	if (IsPlayerArmedVehicle(*s))
 	{
-		if (!GetTankGunner(*s))
+		if (!GetVehicleGunner(*s))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], s->name));
 			return ITEM_HANDLE_REFUSAL;
 		}
 		// the cursor's X and the click's message already say so
-		if (!PlayerTankCanFire(*s)) return ITEM_HANDLE_REFUSAL;
-		if (IsVehicleMoving(*s))
+		if (!PlayerVehicleCanFire(*s)) return ITEM_HANDLE_REFUSAL;
+		// (the tank's cannon fires on the move in real time,
+		// docs/tank-firing-while-moving-plan.md, stage 3)
+		if (IsVehicleMoving(*s) && !TankFiresOnTheMove(*s, usHandItem))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], s->name));
 			return ITEM_HANDLE_REFUSAL;
@@ -367,6 +370,17 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		// Get gridno - either soldier's position or the gridno
 		const INT16 sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
 
+		// the player's tank in real time, moving or standing: its turret turns
+		// to the target and fires without stopping the tank, no turns from the
+		// shot (docs/tank-firing-while-moving-plan.md, stages 3-4)
+		if (TankFiresOnTheMove(*s, usHandItem))
+		{
+			// (reloading: the message, and the UI shows the reloading cursor)
+			bool const reloading = TankCannonReloading(*s);
+			if (OrderTankShotOnTheMove(*s, sTargetGridNo, bLevel)) return ITEM_HANDLE_OK;
+			return reloading ? ITEM_HANDLE_RELOADING : ITEM_HANDLE_REFUSAL;
+		}
+
 		// If it's a player guy, check ChanceToGetThrough to play quote
 		if (fFromUI &&
 			gTacticalStatus.uiFlags & INCOMBAT &&
@@ -395,8 +409,12 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		// Turning and raising the weapon are both paid, in every stance
 		const INT16 sAPCost = CalcTotalAPsToAttack(s, sTargetGridNo, TRUE, s->bAimTime);
 
-		// If this is a player guy, show message about no APS
-		if (!EnoughPoints(s, sAPCost, 0, fFromUI)) return ITEM_HANDLE_NOAPS;
+		// If this is a player guy, show message about no APS (a vehicle: its
+		// Gunner's, docs/vehicle-driver-ap-plan.md, D1)
+		{
+			VehicleAttackAPScope const attack_ap;
+			if (!EnoughPoints(s, sAPCost, 0, fFromUI)) return ITEM_HANDLE_NOAPS;
+		}
 
 		s->fRaisingWeaponForAttack = IsWeaponLoweredForAttack(*s);
 
@@ -1018,6 +1036,34 @@ void SoldierHandleDropItem( SOLDIERTYPE *pSoldier )
 }
 
 
+UINT8 ThrowHeight(SOLDIERTYPE const& s)
+{
+	// docs/additional-animations-plan.md: a crouched or prone merc throws from
+	// the crouched position (D1, D4), in water as before standing (D6), and so
+	// does a body type without the crouched throw graphics
+	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND) return ANIM_STAND;
+	if (MercInWater(&s)) return ANIM_STAND;
+	if (!IsAnimationValidForBodyType(s, CROUCH_THROW_ITEM)) return ANIM_STAND;
+	// stage 5: a prone merc of a body type with the prone throw graphics
+	// throws lying down, when game.json "prone_throw" is true
+	if (gamepolicy(prone_throw) &&
+		gAnimControl[s.usAnimState].ubEndHeight == ANIM_PRONE &&
+		IsAnimationValidForBodyType(s, PRONE_THROW_ITEM)) return ANIM_PRONE;
+	return ANIM_CROUCH;
+}
+
+
+UINT8 RocketLauncherHeight(SOLDIERTYPE const& s)
+{
+	// docs/additional-animations-plan.md: a crouched or prone merc fires a
+	// rocket launcher from the crouched position (D2, D4), a body type without
+	// the graphics standing as before
+	if (gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND) return ANIM_STAND;
+	if (!IsAnimationValidForBodyType(s, CROUCH_SHOOT_ROCKET)) return ANIM_STAND;
+	return ANIM_CROUCH;
+}
+
+
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 {
 	// Determine what to do
@@ -1061,6 +1107,41 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 
 		case ANIM_CROUCH:
 		case ANIM_PRONE:
+
+			// The throw from the prone position (docs/additional-animations-plan.md,
+			// stage 5): turn lying down (the turn's AP are in the throw's cost,
+			// MinAPsToThrow()) and throw; a stationary prone merc would otherwise get
+			// up to crouch to turn (EVENT_InternalSetSoldierDesiredDirection)
+			if (sGridNo != pSoldier->sGridNo && ThrowHeight(*pSoldier) == ANIM_PRONE)
+			{
+				ubDirection = (UINT8)GetDirectionFromGridNo( sGridNo, pSoldier );
+				pSoldier->fDontChargeTurningAPs = FALSE;
+				pSoldier->bReverse              = FALSE;
+				pSoldier->bDesiredDirection     = ubDirection;
+				EVENT_SetSoldierDirection( pSoldier, ubDirection );
+				ChangeSoldierState( pSoldier, PRONE_THROW_ITEM, 0 , FALSE );
+				break;
+			}
+
+			// A throw from the crouched position (docs/additional-animations-plan.md,
+			// D1): crouched, turn and throw; prone, get up to crouch first
+			if (sGridNo != pSoldier->sGridNo && ThrowHeight(*pSoldier) == ANIM_CROUCH)
+			{
+				ubDirection = (UINT8)GetDirectionFromGridNo( sGridNo, pSoldier );
+				if (gAnimControl[pSoldier->usAnimState].ubEndHeight == ANIM_CROUCH)
+				{
+					SoldierGotoStationaryStance( pSoldier );
+					EVENT_SetSoldierDesiredDirection( pSoldier, ubDirection );
+					pSoldier->fTurningUntilDone = TRUE;
+					pSoldier->usPendingAnimation = CROUCH_THROW_ITEM;
+				}
+				else
+				{
+					EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+					ChangeSoldierState( pSoldier, CROUCH_THROW_ITEM, 0 , FALSE );
+				}
+				break;
+			}
 
 			// CHECK IF WE ARE NOT ON THE SAME GRIDNO
 			if ( sGridNo == pSoldier->sGridNo )

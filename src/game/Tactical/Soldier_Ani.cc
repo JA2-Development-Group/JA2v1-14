@@ -104,35 +104,22 @@ static UINT16 CurrentBurstLength(SOLDIERTYPE* const pSoldier)
 
 
 // Dual burst (docs/dual-burst-plan.md): the script index of the block of the
-// hand that fires next, or of the burst end. The hands take turns (D2); a hand
-// that has fired its own length, jammed or has no rounds gives its turn to the
-// other one (D3, D4).
+// hand that fires next, both hands at once, or the burst end. The hands take
+// turns (D2); a hand that has fired its own length, jammed or has no rounds
+// gives its turn to the other one (D3, D4); two guns of the same type with the
+// pair frames loaded fire in pairs (docs/dual-burst-simultaneous-plan.md).
 static UINT16 NextDualBurstBlock(SOLDIERTYPE* const pSoldier)
 {
-	UINT16 const first_block  = DUAL_BURST_FIRST_HAND_BLOCK;
-	UINT16 const second_block = DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE;
-	UINT16 const end_block    = DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE;
+	if (pSoldier->bDoBurst > CurrentBurstLength(pSoldier)) return DUAL_BURST_END_BLOCK;
 
-	if (pSoldier->bDoBurst > CurrentBurstLength(pSoldier)) return end_block;
-
-	// after the first hand's block the second hand, otherwise the first
-	UINT16 const code = pSoldier->usAniCode;
-	bool const first_next = !(code >= first_block && code < second_block);
-	UINT8 const hands[2] =
+	bool can[2];
+	for (int h = 0; h != 2; ++h)
 	{
-		static_cast<UINT8>(first_next ? HANDPOS : SECONDHANDPOS),
-		static_cast<UINT8>(first_next ? SECONDHANDPOS : HANDPOS)
-	};
-	for (UINT8 const hand : hands)
-	{
-		int const h = hand == HANDPOS ? 0 : 1;
-		if (pSoldier->ubDualBurstShots[h] < pSoldier->ubDualBurstLength[h] &&
-			EnoughAmmo(pSoldier, FALSE, hand))
-		{
-			return hand == HANDPOS ? first_block : second_block;
-		}
+		UINT8 const hand = h == 0 ? HANDPOS : SECONDHANDPOS;
+		can[h] = pSoldier->ubDualBurstShots[h] < pSoldier->ubDualBurstLength[h] &&
+			EnoughAmmo(pSoldier, FALSE, hand);
 	}
-	return end_block;
+	return DualBurstBlock(pSoldier->usAniCode, can[0], can[1], DualBurstInPairs(*pSoldier));
 }
 
 
@@ -361,8 +348,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 412:
 
 					// (TANK_SHOOT's recoil: only the cannon's, not the machine gun's of
-					// the player's tank)
-					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
+					// the player's tank; none for a tank with a turret layer, its hull
+					// doesn't face the shot, nor for the turret Hummer)
+					if ( IsPlayerArmedVehicle( *pSoldier ) && ( HasOwnTurretDirection( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE DOWN - NEED TO MOVE GUY BACKWARDS!
 					MoveMercFacingDirection( pSoldier , FALSE, (FLOAT).2 );
@@ -371,7 +359,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 413:
 
 					// (TANK_SHOOT's recoil, as above)
-					if ( IsPlayerTank( *pSoldier ) && !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) break;
+					if ( IsPlayerArmedVehicle( *pSoldier ) && ( HasOwnTurretDirection( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) ) break;
 
 					// CODE: HANDLING PRONE UP - NEED TO MOVE GUY FORWARDS!
 					MoveMercFacingDirection( pSoldier , TRUE, (FLOAT).2 );
@@ -385,6 +373,11 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// loaded animation data can loop back here for another shot
 					// (see case 448 below).
 					pSoldier->usBurstFireAniCodeAnchor = pSoldier->usAniCode;
+
+					// the turret's muzzle flash (docs/tank-hull-and-turret-layers-plan.md)
+					// (and the turret Hummer's, docs/hummer-turret-plan.md)
+					// (and the classic tank's, docs/tank-firing-while-moving-plan.md, K2)
+					if ( HasOwnTurretDirection( *pSoldier ) ) StartTankTurretFlash( *pSoldier );
 
 					// MAKE AN EVENT, BUT ONLY DO STUFF IF WE OWN THE GUY!
 					EV_S_FIREWEAPON SFireWeapon;
@@ -819,7 +812,9 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						UINT16 state;
 						// -- as the player's tank: it has no aiming animation, so its burst
 						// would run on to the end of TANK_BURST's 6 shots
-						if ( AM_A_ROBOT( pSoldier ) || IsPlayerTank( *pSoldier ) )
+						// (the heavy minigunner fires from standing, docs/heavy-gunner-engine-plan.md)
+						if ( AM_A_ROBOT( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) ||
+						     pSoldier->ubBodyType == HEAVYGUNNER )
 						{
 							state = STANDING;
 						}
@@ -1349,6 +1344,15 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						     EnoughAmmo( pSoldier, FALSE, pSoldier->ubAttackingHand ) )
 						{
 							pSoldier->usAniCode = (UINT16)( anchor - 3 );
+							// the heavy minigunner's burst loops all its table's shots, so
+							// its barrels go on turning (docs/heavy-gunner-engine-plan.md)
+							if ( pSoldier->usAnimState == HG_BURST_SHOOT )
+							{
+								for ( UINT16 i = 0; i < anchor; ++i )
+								{
+									if ( anim[ i ] == 441 ) { pSoldier->usAniCode = (UINT16)( i - 1 ); break; }
+								}
+							}
 						}
 					}
 					break;
@@ -1508,6 +1512,16 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// (docs/dual-burst-plan.md): jump to that hand's block or to the end
 					pSoldier->usAniCode = static_cast<UINT16>(NextDualBurstBlock(pSoldier) - 1);
 					break;
+
+				case ANI_CODE_GOTO_STATE:
+				{
+					// CODE: GO TO THE STATE IN THE NEXT CODE, for the states from 299
+					// on, which the jump codes 600-998 cannot reach (written by the
+					// loader of animation-scripts.json, docs/animation-scripts-json-plan.md)
+					UINT16 const state = gusAnimInst[pSoldier->usAnimState][pSoldier->usAniCode + 1];
+					EVENT_InitNewSoldierAnim(pSoldier, state, 0, FALSE);
+					return TRUE;
+				}
 
 				case 489:
 
@@ -2550,13 +2564,9 @@ no_cry:
 
 				case 768:
 
-					// OK, after ending first aid, stand up if not in combat....
-					if ( NumCapableEnemyInSector( ) == 0 )
-					{
-						// Stand up...
-						ChangeSoldierStance( pSoldier, ANIM_STAND );
-						return( FALSE );
-					}
+					// After ending first aid (END_AID, END_AID_PRONE): the medic stays
+					// in the position he gave it in, also in a cleared sector, where he
+					// used to stand up (docs/additional-animations-plan.md)
 					break;
 
 				case 769:
@@ -3236,6 +3246,10 @@ static void CheckForAndHandleSoldierIncompacitated(SOLDIERTYPE* pSoldier)
 		case QUEENMONSTER:
 		case TANK_NW:
 		case TANK_NE:
+		case TANK_PLAYER:
+		case TANK_PLAYER2:
+		case TANK_PLAYER3:
+		case TANK_PLAYER4:
 
 			pSoldier->bLife = 0;
 			break;
@@ -3361,6 +3375,13 @@ BOOLEAN CheckForAndHandleSoldierDyingNotFromHit( SOLDIERTYPE *pSoldier )
 
 	// Increment  being attacked count
 	pSoldier->bBeingAttackedCount++;
+
+	// the heavy minigunner's own death (docs/heavy-gunner-engine-plan.md, stage 5)
+	if (pSoldier->ubBodyType == HEAVYGUNNER)
+	{
+		HeavyGunnerDies(pSoldier);
+		return( TRUE );
+	}
 
 	if (gGameSettings.fOptions[TOPTION_BLOOD_N_GORE])
 	{

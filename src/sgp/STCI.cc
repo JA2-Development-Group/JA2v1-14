@@ -147,6 +147,12 @@ static SGPImage* STCILoadIndexed(UINT16 const contents, HWFILE const f, STCIHead
 	}
 	else if (contents & IMAGE_APPDATA) // then there's a point in seeking ahead
 	{
+		// past the subimage structures too (ETRLE), else the application data is
+		// read from the wrong place (docs/weapon-class-animations-plan.md, stage 1)
+		if (header->fFlags & STCI_ETRLE_COMPRESSED)
+		{
+			f->seek(sizeof(STCISubImage) * header->Indexed.usNumberOfSubImages, FILE_SEEK_FROM_CURRENT);
+		}
 		f->seek(header->uiStoredSize, FILE_SEEK_FROM_CURRENT);
 	}
 

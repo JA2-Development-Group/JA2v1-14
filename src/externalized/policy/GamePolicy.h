@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <array>
 #include <map>
 #include <vector>
 #include <string_theory/string>
@@ -46,6 +47,104 @@ public:
 	// guns of one kind in one sector inventory slot unless weapons.json gives
 	// the gun its own stackSize (docs/gun-stacking-plan.md, G3)
 	uint8_t gun_stack_size;
+
+	// bullets are drawn from the muzzle of the weapon in the animation, where the
+	// animation file has a <name>.muzzle.json; only the picture, not the flight
+	// (docs/bullet-muzzle-start-plan.md); false: as in the original game
+	bool bullet_from_muzzle;
+
+	// the weapon class animations (weapon-class-animations.json) in use
+	// (docs/weapon-class-animations-plan.md, switch): false = none, the
+	// original files; a class named in weapon_class_animations_classes with
+	// false is off, every other class on
+	bool weapon_class_animations;
+	std::map<ST::string, bool> weapon_class_animations_classes;
+	// docs/dual-burst-simultaneous-plan.md: two one-handed guns of one type fire
+	// at once where the animation file has the pair frames; false: they fire
+	// in turn as in the original game, also with the class files
+	bool dual_burst_simultaneous;
+	// docs/additional-animations-plan.md, stage 5: a prone merc with the prone
+	// throw graphics throws lying down; false: he gets up to crouch
+	bool prone_throw;
+	// docs/heavy-gunner-engine-plan.md: game.json heavy_gunner "graphics", the
+	// folder of the heavy minigunner's pictures in anims/heavy_gunner (its size)
+	ST::string heavy_gunner_graphics;
+	// docs/heavy-gunner-engine-plan.md, stage 4: game.json heavy_gunner
+	// "bullet_height", the height bullets fly at to its one "Body" zone (0 in
+	// game.json: 127 x its size, at most 175)
+	uint8_t heavy_gunner_bullet_height;
+	// docs/tank-classic-graphics-switch-plan.md: the player's Hummer with its
+	// roof turret and Gunner seat (docs/hummer-turret-plan.md); false = the
+	// original unarmed Hummer
+	bool hummer_turret;
+	// docs/vehicle-driver-ap-plan.md, D8: a driving vehicle shares its driver's AP
+	bool vehicle_ap_from_driver;
+	// docs/vehicle-code-shadow-plan.md: a vehicle with shadow pictures
+	// (<hull>_shd) gets its shadow drawn by the game; false: drawn without
+	bool vehicle_code_shadow;
+	// docs/tank-recoil-plan.md: the layered tank drawn pushed back from the
+	// barrel after a cannon shot: distance in px (0: off), then the ms to go
+	// back, to hold and to return
+	uint32_t tank_recoil_distance;
+	uint32_t tank_recoil_back;
+	uint32_t tank_recoil_hold;
+	uint32_t tank_recoil_return;
+	// docs/m1a2-abrams-pipeline-plan.md, G2: px up at the recoil's top (0:
+	// none) and the bounce past the rest place in % of the recoil (0: none)
+	uint32_t tank_recoil_lift;
+	uint32_t tank_recoil_bounce;
+	// docs/tank-sight-plan.md, S1: tiles added to a looker's sight range when
+	// the target is a player tank, and the range never below the minimum
+	uint32_t tank_sight_seen_bonus;
+	uint32_t tank_sight_seen_min;
+	// docs/vehicle-crew-experience-plan.md: the share (percent of the Gunner's)
+	// of an armed vehicle's kill and assist experience for the rest of its
+	// crew, 0 = none; and the crew's role stats on those kills
+	uint32_t vehicle_crew_kill_share;
+	// docs/tank-commander-leadership-plan.md: a tank Commander's Leadership tiers,
+	// ascending by min; empty = off
+	struct LeadershipTier { uint8_t min; uint8_t sight; uint8_t ap; uint8_t hit; };
+	std::vector<LeadershipTier> tank_commander_leadership;
+	bool     vehicle_crew_role_stats;
+	// docs/vehicle-particles-plan.md: vehicles' particles (exhaust, track
+	// dust, shot dust and smoke, the shot's light) and their caps
+	bool     vehicle_particles_exhaust;
+	bool     vehicle_particles_track_dust;
+	bool     vehicle_particles_shot_dust;
+	bool     vehicle_particles_shot_light;
+	uint32_t vehicle_particles_max_per_vehicle;
+	uint32_t vehicle_particles_max_total;
+	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
+	// switched by SHIFT+H, a cone of light this many tiles long and this many
+	// degrees to each side of the hull's axis, only in the dark
+	bool     vehicle_headlights;
+	// the T-90's Shtora jammers glow red on its turret (<turret>_stg, its
+	// own layer; docs/t90-pipeline-plan.md)
+	bool     tank_shtora_glow;
+	// a turret's step (1/32 of a turn) in ms, the vehicle's own
+	// (vehicles.json "turretStepMs") first; 0: one step a tick of the
+	// vehicle's animation, as before (docs/turret-turn-speed.md)
+	uint16_t vehicle_turret_step_ms;
+	uint8_t  vehicle_headlights_length;
+	uint8_t  vehicle_headlights_half_angle;
+	// the dust a vehicle's tracks (and a shot) raise on each terrain, in %
+	// (0 none, 100 full; indexed by the terrain id of GetTerrainType())
+	std::array<uint8_t, 16> vehicle_particles_dust;
+	// the terrains' names in game.json vehicle_particles "dust", by terrain id
+	static char const* const TERRAIN_NAMES[11];
+	// docs/tank-night-darkening.md: the layered player's tank drawn darker at
+	// night: TANK_NIGHT_CLOCK from_hour to to_hour at tank_night_brightness,
+	// TANK_NIGHT_LIGHT shaded by the ground's light under it, TANK_NIGHT_OFF
+	// as any character
+	enum { TANK_NIGHT_OFF = 0, TANK_NIGHT_CLOCK = 1, TANK_NIGHT_LIGHT = 2 };
+	uint8_t  tank_night_mode;
+	uint8_t  tank_night_from_hour;
+	uint8_t  tank_night_to_hour;
+	// game.json tank_brightness: the layered player's tank's brightness to its
+	// pictures (the original colours), by day (always, but the clock's night)
+	// and in the clock's night
+	double   tank_day_brightness;
+	double   tank_night_brightness;
 
 	/* Battle */
 	bool f_drop_everything;               /**< Enemy drop all equipment. */
@@ -197,3 +296,24 @@ public:
 	//
 	////////////////////////////////////////////////////////////
 };
+
+
+// docs/heavy-gunner-engine-plan.md, stage 4: the heavy minigunner's size from
+// its pictures' folder name ("x1_3" 1.3, "x2" 2.0; 1.3 for any other name)
+inline double HeavyGunnerSizeOf(ST::string const& folder)
+{
+	char const* p = folder.c_str();
+	if (*p != 'x' || p[1] < '1' || p[1] > '9') return 1.3;
+	double size = p[1] - '0';
+	if (p[2] == '\0') return size;
+	if (p[2] != '_' || p[3] < '0' || p[3] > '9' || p[4] != '\0') return 1.3;
+	return size + (p[3] - '0') / 10.0;
+}
+
+// ... and the height its bullets fly at: the torso's 127 x the size, at most
+// 175 (a standing soldier's structure ends at 191)
+inline uint8_t HeavyGunnerBulletHeight(double const size)
+{
+	double const h = 127.0 * size + 0.5;
+	return uint8_t(h > 175.0 ? 175.0 : h < 31.0 ? 31.0 : h);
+}

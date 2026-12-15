@@ -11,6 +11,8 @@
 #include "Campaign.h"
 #include "Cheats.h"
 #include "ContentManager.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
 #include "Cursors.h"
 #include "Debug.h"
 #include "Dialogue_Control.h"
@@ -4062,6 +4064,12 @@ add_log:
 						// try refueling this vehicle instead
 						pSoldier = pSoldier2;
 					}
+				}
+				// the M1025 too (docs/m1025-separate-vehicle-plan.md D5)
+				SOLDIERTYPE* const m1025 = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(M1025_CAR)->profile);
+				if (m1025 && (!pSoldier || (pSoldier->sBreathRed == 10000 && m1025->sBreathRed != 10000)))
+				{
+					pSoldier = m1025;
 				}
 				if ( pSoldier )
 				{

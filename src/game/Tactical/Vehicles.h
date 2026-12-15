@@ -15,8 +15,9 @@
 // TEMPORARY FOR TESTING: in a new game the tank's profile is in A9, Omerta, so
 // its placement in that sector's map file (a civilian, profile 232) gets added
 #define TANK_IN_A9_FOR_TESTING 0
-// TEMPORARY FOR TESTING: the same for the Eldorado and the Jeep (civilians, profiles
-// 161 and 231, in that map file)
+// TEMPORARY FOR TESTING: the same for the Eldorado, the Jeep and the Hummer
+// and the chopper motorbike (civilians, profiles 161, 231, 160 and 233, in that
+// map file; the Hummer may be used at once, FACT_OK_USE_HUMMER)
 #define CARS_IN_A9_FOR_TESTING 0
 
 // type of vehicles
@@ -27,6 +28,11 @@ enum{
 	JEEP_CAR,
 	TANK_CAR,
 	HELICOPTER,
+	CHOPPER_CAR, // the chopper motorbike (body CHOPPER_M)
+	TANK2_CAR,   // the player's second tank (docs/four-tanks-plan.md)
+	TANK3_CAR,   // ... third
+	TANK4_CAR,   // ... fourth
+	M1025_CAR,   // the M1025, the 3D Hummer (body M1025, docs/m1025-separate-vehicle-plan.md)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -44,6 +50,7 @@ struct VEHICLETYPE
 	BOOLEAN fDestroyed;
 	UINT32  uiMovementSoundID;
 	BOOLEAN fValid;
+	BOOLEAN fHeadlights; // switched on (SHIFT+H; docs/m1a2-abrams-pipeline-plan.md, G4.3)
 };
 
 #define CFOR_EACH_PASSENGER(v, iter)                                                   \
@@ -166,6 +173,15 @@ bool VehicleDrivesInTactical(VEHICLETYPE const&);
 // D1: the Hummer, the ice cream truck, the Eldorado, the Jeep and the player's tank
 // (not the enemy's)
 bool IsDrivingVehicleBody(SOLDIERTYPE const&);
+// docs/vehicle-driver-ap-plan.md: game.json vehicle_ap_from_driver and a
+// player's vehicle that drives in tactical
+bool VehicleAPFromDriver(SOLDIERTYPE const& vehicle);
+// its driver (the tank's Driver role, else the first seat), NULL if none
+SOLDIERTYPE* VehicleDriver(VEHICLETYPE const&);
+// the vehicle's AP = its able driver's, 0 without one
+void SyncVehicleAPFromDriver(SOLDIERTYPE& vehicle);
+// the same for the vehicle this soldier drives, if he does
+void SyncVehicleAPOfDriver(SOLDIERTYPE const& driver);
 // The tank on the player's side, not the enemy's (tank cannon plan,
 // docs/tank-cannon-firing-plan.md)
 bool IsPlayerTank(SOLDIERTYPE const&);
@@ -173,6 +189,22 @@ bool IsPlayerTank(SOLDIERTYPE const&);
 // Commander and so on, so nothing about it is saved but pPassengers
 enum TankRole { TANK_COMMANDER, TANK_DRIVER, TANK_GUNNER, TANK_LOADER, NUM_TANK_ROLES };
 bool IsTankVehicle(VEHICLETYPE const&);
+// vehicles.json "kind": "tank" (docs/four-tanks-plan.md)
+bool IsTankVehicleType(UINT8 vehicle_type);
+// vehicles.json "tank" of the tank with this body (NULL: no tank has it)
+struct TankLook;
+TankLook const* PlayerTankLook(UINT8 body);
+// that tank is drawn in layers (hull + turret), not the classic pictures
+bool PlayerTankInLayers(UINT8 body);
+// the vehicle type of the tank with this body (TANK_CAR when none has it)
+UINT8 PlayerTankVehicleType(UINT8 body);
+// A vehicle type's names: the translated pVehicleStrings, pShortVehicleStrings
+// and zVehicleName, but a tank's (each its own, docs/four-tanks-plan.md D8) and
+// those of a vehicle past the translated ones from its profile (full name,
+// nickname, nickname)
+ST::string const& VehicleLongName(UINT8 vehicle_type);
+ST::string const& VehicleShortName(UINT8 vehicle_type);
+ST::string const& VehicleSoldierName(UINT8 vehicle_type);
 // Aboard the tank
 bool IsTankCrewMember(SOLDIERTYPE const&);
 // The tank's Gunner: not selected himself, a click on him selects the tank
@@ -186,6 +218,18 @@ bool TankCanMove(VEHICLETYPE const&); // Commander and Driver
 // PlayerSoldierTooTiredToTravel() answers for one who can't be woken
 bool TankCanTravel(VEHICLETYPE const&);
 bool TankCanFire(VEHICLETYPE const&); // all four
+// The player's Hummer with its roof turret (docs/hummer-turret-plan.md, stage
+// 3): seat 0 the Driver (as in any car), seat 1 the Gunner, the others
+// passengers without a role
+enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
+// the classic Hummer or the M1025 (docs/m1025-separate-vehicle-plan.md)
+bool IsHummerVehicleType(UINT8 vehicle_type);
+bool IsTurretHummer(VEHICLETYPE const&);
+// Someone in the Gunner's seat who can do the job (awake, able, not an EPC or
+// the robot, marksmanship above 0), or NULL
+SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
+// In the turret Hummer's Driver's or Gunner's seat
+bool HasHummerRole(SOLDIERTYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives
@@ -202,9 +246,53 @@ void EquipPlayerTank(SOLDIERTYPE&);
 SOLDIERTYPE* GetTankGunner(SOLDIERTYPE const& tank);
 // The whole crew is able: the cannon and the machine gun need all four
 bool PlayerTankCanFire(SOLDIERTYPE const& tank);
-// Who gets the credit for a shot: the gunner for the player's tank (or the tank
-// if nobody is able), everyone else himself
+
+// The player's tank fires its cannon in real time without stopping
+// (docs/tank-firing-while-moving-plan.md, stages 3-4): the order waits for the
+// turret, the shot needs no animation and starts no turns by itself
+bool TankFiresOnTheMove(SOLDIERTYPE const& tank, UINT16 item);
+// false: refused (a message says why)
+bool OrderTankShotOnTheMove(SOLDIERTYPE& tank, GridNo target, INT8 level);
+// every tick, before its turret turns
+void HandleTankShotOnTheMove(SOLDIERTYPE& tank);
+void DropTankShotOnTheMove(SOLDIERTYPE& tank);
+// the cannon is reloading after a shot on the move (stage 5: the cursor)
+bool TankCannonReloading(SOLDIERTYPE const& tank);
+// an armed vehicle drives with a weapon that doesn't fire on the move (the
+// machine gun, the turret Hummer's roof gun): the X, and a click says so
+bool VehicleCantFireDriving(SOLDIERTYPE const& vs);
+// docs/hummer-turret-plan.md, stage 4: the player's Hummer with its roof
+// turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
+bool IsPlayerTurretHummer(SOLDIERTYPE const&);
+void EquipPlayerHummer(SOLDIERTYPE&);
+// The player's armed vehicles: the tank, the turret Hummer
+bool IsPlayerArmedVehicle(SOLDIERTYPE const&);
+// Their Gunner (the tank's or the Hummer's seat), NULL if he isn't able
+SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs);
+// The tank with its whole crew, the Hummer with its Gunner
+bool PlayerVehicleCanFire(SOLDIERTYPE const& vs);
+// A click on him selects the vehicle: the tank's or the Hummer's Gunner
+bool SelectsVehicleAsGunner(SOLDIERTYPE const&);
+// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS)
+bool IsVehicleGunReload(SOLDIERTYPE const&, OBJECTTYPE const& ammo, INT8 slot);
+// Who gets the credit for a shot: the gunner for the player's armed vehicles
+// (or the vehicle if nobody is able), everyone else himself
 SOLDIERTYPE* ShooterFor(SOLDIERTYPE*);
+// the rest of an armed player vehicle's crew share its kill or assist: each
+// able one aboard gets game.json vehicle_crew_experience kill_share percent of
+// gunner_exp, the Gunner's (docs/vehicle-crew-experience-plan.md); with
+// role_stats a tank's Commander also gets role_chances of Leadership and its
+// Loader of Strength (D3: kills only, 0 for an assist)
+void CreditVehicleCrew(SOLDIERTYPE* attacker, UINT16 gunner_exp, UINT16 role_chances);
+// the game.json tank_commander_leadership tier of the able Commander of the
+// player's tank whose crew member or vehicle soldier s is, zeros without one
+// (docs/tank-commander-leadership-plan.md)
+struct TankLeadershipBonus { UINT8 sight; UINT8 ap; UINT8 hit; };
+TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s);
+// the Leadership's AP for s if he drives a player tank sharing his pool (L3),
+// the Leadership's sight tiles for s if he is its Commander (L5); else 0
+UINT8 TankDriverLeadershipAP(SOLDIERTYPE const& s);
+UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s);
 // Whether a soldier sees the target now; a vehicle has no sight of its own, so
 // for it, whether anyone aboard does
 bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target);

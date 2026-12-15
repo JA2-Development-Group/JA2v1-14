@@ -1,0 +1,819 @@
+#include "Vehicle_Particles.h"
+
+#include "ContentManager.h"
+#include "Font_Control.h"
+#include "GameInstance.h"
+#include "GamePolicy.h"
+#include "Animation_Data.h"
+#include "Isometric_Utils.h"
+#include "Lighting.h"
+#include "LOS.h"
+#include "Logger.h"
+#include "Message.h"
+#include "OppList.h"
+#include "Overhead.h"
+#include "Overhead_Types.h"
+#include "Random.h"
+#include "Soldier_Control.h"
+#include "Tile_Animation.h"
+#include "TileDef.h"
+#include "Tile_Cache.h"
+#include "Timer_Control.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
+#include "VObject.h"
+#include "WorldDef.h"
+#include "WorldMan.h"
+
+#include <algorithm>
+#include <cmath>
+#include <exception>
+#include <map>
+#include <vector>
+
+
+char const* VehicleParticleName(VehicleParticle const kind)
+{
+	switch (kind)
+	{
+		case VehicleParticle::DIESEL:       return "diesel";
+		case VehicleParticle::TURBINE:      return "turbine";
+		case VehicleParticle::DUST:         return "dust";
+		case VehicleParticle::SHOT_DUST:    return "shot_dust";
+		case VehicleParticle::MUZZLE_SMOKE: return "muzzle_smoke";
+		default:                            return "";
+	}
+}
+
+
+char const* VehicleParticleFile(VehicleParticle const kind)
+{
+	switch (kind)
+	{
+		case VehicleParticle::DIESEL:       return "tilecache/vp_diesel.png";
+		case VehicleParticle::TURBINE:      return "tilecache/vp_turbine.png";
+		case VehicleParticle::DUST:         return "tilecache/vp_dust.png";
+		case VehicleParticle::SHOT_DUST:    return "tilecache/vp_shot_dust.png";
+		case VehicleParticle::MUZZLE_SMOKE: return "tilecache/vp_muzzle_smoke.png";
+		default:                            return NULL;
+	}
+}
+
+
+UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
+{
+	char const* const file = VehicleParticleFile(kind);
+	if (!file || world_x < 0 || world_y < 0) return 0;
+	UINT16 const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
+	if (grid == 0xffff || !GridNoOnVisibleWorldTile(grid)) return 0;
+
+	ANITILE_PARAMS p{};
+	p.uiFlags     = ANITILE_FORWARD | ANITILE_LIT;
+	p.ubLevelID   = ANI_STRUCT_LEVEL;
+	p.sDelay      = 80; // frames without a duration in the PNG
+	p.sGridNo     = grid;
+	p.sX          = world_x;
+	p.sY          = world_y;
+	p.sZ          = height;
+	p.zCachedFile = file;
+	ANITILE* a;
+	try
+	{
+		a = CreateAnimationTile(&p);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("vehicle particle {}: {}", file, e.what());
+		return 0;
+	}
+	// its life: the frames' durations
+	UINT32 life = 0;
+	SGPVObject const* const vo = a->sCachedTileID >= 0 ? gpTileCache[a->sCachedTileID].pImagery->vo : NULL;
+	for (UINT16 i = 0; i != a->usNumFrames; ++i)
+	{
+		life += vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay);
+	}
+	return std::max<UINT32>(life, 1);
+}
+
+
+void VehiclePointPlace(VehiclePoint const& pt, UINT8 const hires_direction, double const units_per_metre,
+	double& dx, double& dy, INT16& height)
+{
+	// forward (sin a, -cos a): north is -y; right (cos a, sin a)
+	double const a  = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	double const fx = std::sin(a);
+	double const fy = -std::cos(a);
+	dx = (pt.forward * fx - pt.right * fy) * units_per_metre;
+	dy = (pt.forward * fy + pt.right * fx) * units_per_metre;
+	// one metre up is 24.5 pixels at one tile a metre (the render camera's
+	// 60 degrees: 40 / sqrt 2 x sin 60)
+	height = INT16(std::lround(pt.up * units_per_metre / 10 * 24.4949));
+}
+
+
+bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid || v.ubVehicleType == HELICOPTER) return false;
+	VehicleEffects const& fx = GCM->getVehicle(v.ubVehicleType)->effects;
+	if (!fx.has_sight_point) return false;
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	if (vs.sGridNo == NOWHERE || vs.bLevel != 0) return false;
+	// a Hummer's point is its roof turret's: only for its Gunner
+	// (docs/tank-sight-plan.md, section 6)
+	if (IsHummerVehicleType(v.ubVehicleType) &&
+		!(HasVehicleTurret(vs) && v.pPassengers[HUMMER_GUNNER] == &s)) return false;
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(fx.sight_point, VehicleHullDirection(vs), fx.units_per_metre, dx, dy, height);
+	INT32 const x = INT32(std::lround(vs.dXPos + dx + fx.shift_x));
+	INT32 const y = INT32(std::lround(vs.dYPos + dy + fx.shift_y));
+	if (x < 0 || y < 0) return false;
+	UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+	if (grid == 0xffff) return false;
+	grid_no = GridNo(grid);
+	// one metre = 100 height units (a standing man's eyes: 175)
+	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight);
+	return true;
+}
+
+
+GridNo SightGridNo(SOLDIERTYPE const& s)
+{
+	GridNo grid_no;
+	FLOAT  z;
+	return CrewSightPoint(s, grid_no, z) ? grid_no : s.sGridNo;
+}
+
+
+INT8 CrewLookDirection(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return -1;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return -1;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid) return -1;
+	bool hull;
+	if (IsTankVehicle(v))
+	{
+		if (&s == GetTankCrewMember(v, TANK_COMMANDER)) return DIRECTION_IRRELEVANT;
+		hull = &s == GetTankCrewMember(v, TANK_DRIVER);
+	}
+	else if (IsHummerVehicleType(v.ubVehicleType))
+	{
+		// the Hummers (docs/tank-sight-plan.md, section 6): the Driver the
+		// hull's way, the Gunner the roof turret's; the others their own
+		if (v.pPassengers[HUMMER_DRIVER] == &s) hull = true;
+		else if (v.pPassengers[HUMMER_GUNNER] == &s) hull = false;
+		else return -1;
+	}
+	else
+	{
+		return -1;
+	}
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	if (!hull && !HasOwnTurretDirection(vs)) hull = true;
+	UINT8 const d32 = hull ? VehicleHullDirection(vs) : vs.ubTurretDirection % 32;
+	return INT8((d32 + 2) / 4 % 8);
+}
+
+
+UINT8 CrewNightSight(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return 0;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
+	return GCM->getVehicle(v.ubVehicleType)->effects.night_sight;
+}
+
+
+// the crew's last look directions, by the vehicle's soldier and the role
+static INT8 g_crew_look[TOTAL_SOLDIERS][NUM_TANK_ROLES];
+static bool g_crew_look_set[TOTAL_SOLDIERS][NUM_TANK_ROLES];
+
+
+void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
+{
+	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || vs.bTeam != OUR_TEAM || vs.bLife <= 0 || vs.sGridNo == NOWHERE) return;
+	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+	VEHICLETYPE const& v = GetVehicle(vs.bVehicleID);
+	INT32 roles;
+	if (IsTankVehicle(v)) roles = NUM_TANK_ROLES;
+	else if (IsHummerVehicleType(v.ubVehicleType)) roles = NUM_HUMMER_ROLES;
+	else return;
+	roles = std::min<INT32>(roles, GetVehicleSeats(v));
+	for (INT32 role = 0; role != roles; ++role)
+	{
+		SOLDIERTYPE* const c = v.pPassengers[role];
+		if (!c) continue;
+		INT8 const d = CrewLookDirection(*c);
+		if (g_crew_look_set[vs.ubID][role] && g_crew_look[vs.ubID][role] == d) continue;
+		g_crew_look[vs.ubID][role]     = d;
+		g_crew_look_set[vs.ubID][role] = true;
+		if (c->bLife >= OKLIFE && c->bInSector) HandleSight(*c, SIGHT_LOOK | SIGHT_RADIO);
+	}
+}
+
+
+UINT8 VehicleDustPercent(UINT8 const terrain)
+{
+	auto const& dust = gamepolicy(vehicle_particles_dust);
+	return terrain < dust.size() ? dust[terrain] : 0;
+}
+
+
+bool VehicleMovesBackwards(UINT8 const hires_direction, double const dx, double const dy)
+{
+	double const a = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	return dx * std::sin(a) - dy * std::cos(a) < 0;
+}
+
+
+namespace {
+
+// a cannon shot's light: on until its clock
+struct ShotLight
+{
+	LIGHT_SPRITE* light;
+	UINT32        end;
+};
+std::vector<ShotLight> g_shot_lights;
+constexpr UINT32 SHOT_LIGHT_MS = 150;
+
+struct VehicleParticleState
+{
+	float  x = 0, y = 0;
+	UINT8  direction = 0;
+	bool   seen = false;
+	UINT32 last_move = 0;    // the clock when it last drove or turned
+	UINT32 next_exhaust = 0; // the clock of the next exhaust puff
+	UINT32 next_dust = 0;    // the clock of the next track dust
+	std::vector<UINT32> ends; // the clocks its live particles end
+};
+
+std::map<UINT16, VehicleParticleState> g_vehicle_particles;
+std::vector<UINT32> g_all_particle_ends;
+
+// a vehicle standing this long starts off with a burst
+constexpr UINT32 START_OFF_MS = 1500;
+constexpr UINT8  START_OFF_PUFFS = 3;
+// the tracks' dust: a puff at each end this often while driving
+constexpr UINT32 DUST_EVERY_MS = 240;
+
+void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
+{
+	ends.erase(std::remove_if(ends.begin(), ends.end(), [now](UINT32 const e) { return INT32(e - now) <= 0; }), ends.end());
+}
+
+// one puff at a point of the vehicle, within the caps; dust only by the
+// chance its terrain gives (game.json vehicle_particles "dust")
+// (a shot's particles at the turret's direction and above the vehicle's cap)
+void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const kind, VehiclePoint const& pt,
+	double const units_per_metre, UINT32 const now, UINT8 const direction, bool const shot = false)
+{
+	if (!shot && st.ends.size() >= gamepolicy(vehicle_particles_max_per_vehicle)) return;
+	if (g_all_particle_ends.size() >= gamepolicy(vehicle_particles_max_total)) return;
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(pt, direction, units_per_metre, dx, dy, height);
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	dx += fx.shift_x;
+	dy += fx.shift_y;
+	INT16 const x = INT16(std::lround(s.dXPos + dx)) + INT16(Random(5)) - 2;
+	INT16 const y = INT16(std::lround(s.dYPos + dy)) + INT16(Random(5)) - 2;
+	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
+	{
+		if (x < 0 || y < 0) return;
+		UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+		if (grid == 0xffff) return;
+		if (Random(100) >= VehicleDustPercent(GetTerrainType(grid))) return;
+	}
+	UINT32 const life = SpawnVehicleParticle(kind, x, y, height);
+	if (life == 0) return;
+	st.ends.push_back(now + life);
+	g_all_particle_ends.push_back(now + life);
+}
+
+}
+
+
+UINT8 TwoAxisHullDirection(UINT8 const axis)
+{
+	// the hulls' fronts in the original pictures (docs/classic-tank-effects-plan.md
+	// 1.2): TNK2_ROT north, TANK_ROT west
+	return axis == TANK_HULL_EW ? 24 : 0;
+}
+
+
+UINT8 VehicleHullDirection(SOLDIERTYPE const& s)
+{
+	if (IsTwoAxisTank(s)) return TwoAxisHullDirection(s.ubHullAxis);
+	return s.ubHiResDirection % 32;
+}
+
+
+void UpdateVehicleParticles(SOLDIERTYPE& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	bool const exhaust = fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
+	bool const dust    = !fx.track_points.empty() && gamepolicy(vehicle_particles_track_dust);
+	if (!exhaust && !dust) return;
+
+	UINT32 const now = GetJA2Clock();
+	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
+	DropEnded(st.ends, now);
+	DropEnded(g_all_particle_ends, now);
+	if (!st.seen || INT32(now - st.last_move) < 0) // new, or a clock from before a load
+	{
+		st = VehicleParticleState{};
+		st.seen = true;
+		st.x = s.dXPos;
+		st.y = s.dYPos;
+		st.direction = hull;
+		st.last_move = now - START_OFF_MS;
+	}
+	double const move_x = s.dXPos - st.x;
+	double const move_y = s.dYPos - st.y;
+	bool const moved = std::fabs(move_x) > 0.01 || std::fabs(move_y) > 0.01 || hull != st.direction;
+	st.x = s.dXPos;
+	st.y = s.dYPos;
+	st.direction = hull;
+	if (!moved) return;
+	// not seen: no particles (they would show where the vehicle is)
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
+
+	bool const start_off = now - st.last_move >= START_OFF_MS;
+	if (exhaust)
+	{
+		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
+		UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
+		if (start_off)
+		{
+			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+			{
+				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
+			}
+			st.next_exhaust = now + every;
+		}
+		else if (INT32(now - st.next_exhaust) >= 0)
+		{
+			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
+			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
+		}
+	}
+	if (dust && (start_off || INT32(now - st.next_dust) >= 0))
+	{
+		// behind the tracks: their rear ends forward, their front ends backwards
+		bool const back = VehicleMovesBackwards(hull, move_x, move_y) && !fx.track_front_points.empty();
+		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+		{
+			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
+		}
+		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
+	}
+	st.last_move = now;
+}
+
+
+namespace {
+// the running gear's place along one track link (metres, 0 ... the link)
+struct VehicleTrackState
+{
+	float  x = 0, y = 0;
+	UINT8  direction = 0;
+	bool   seen = false;
+	double along = 0;
+};
+std::map<UINT16, VehicleTrackState> g_vehicle_tracks;
+}
+
+
+double VehicleTrackAdvance(double const along, double const metres, double const link)
+{
+	double const a = std::fmod(along + metres, link);
+	return a < 0 ? a + link : a;
+}
+
+
+UINT8 VehicleTrackPhaseOf(double const along, double const link, UINT16 const phases)
+{
+	if (phases == 0 || link <= 0) return 0;
+	UINT32 const p = UINT32(along / link * phases);
+	return UINT8(std::min<UINT32>(p, phases - 1u));
+}
+
+
+void UpdateVehicleTrack(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE) return;
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	VehicleTrackState& t = g_vehicle_tracks[UINT16(s.ubID)];
+	if (!t.seen)
+	{
+		t = VehicleTrackState{};
+		t.seen = true;
+		t.x = s.dXPos;
+		t.y = s.dYPos;
+		t.direction = hull;
+		return;
+	}
+	double const dx = s.dXPos - t.x;
+	double const dy = s.dYPos - t.y;
+	UINT8 const turned = UINT8(std::abs(INT32(hull % 32) - INT32(t.direction % 32)));
+	t.x = s.dXPos;
+	t.y = s.dYPos;
+	t.direction = hull;
+	double const moved = std::hypot(dx, dy);
+	if (moved > 50) return; // put elsewhere, not driven
+	// driving: the distance, backwards against; turning in place: the
+	// tracks' arc (half their distance apart x the angle)
+	double metres = moved / fx.units_per_metre;
+	if (VehicleMovesBackwards(hull, dx, dy)) metres = -metres;
+	if (turned != 0)
+	{
+		double half = 1.3;
+		for (VehiclePoint const& pt : fx.track_points) half = std::max(half, std::fabs(pt.right));
+		metres += half * std::min<UINT8>(turned, UINT8(32 - turned)) * (2 * 3.14159265358979323846 / 32);
+	}
+	t.along = VehicleTrackAdvance(t.along, metres, fx.track_link);
+}
+
+
+UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
+{
+	auto const it = g_vehicle_tracks.find(UINT16(s.ubID));
+	if (it == g_vehicle_tracks.end() || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return 0;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	return VehicleTrackPhaseOf(it->second.along, fx.track_link, phases);
+}
+
+
+namespace {
+// a vehicle's headlights' cone burning in the dark (switched on: its
+// VEHICLETYPE fHeadlights, saved)
+struct VehicleLightState
+{
+	LIGHT_SPRITE* light = nullptr;
+	UINT8         direction = 0; // the cone's, 16 steps
+};
+std::map<UINT16, VehicleLightState> g_vehicle_lights;
+
+void PutOut(VehicleLightState& l)
+{
+	if (l.light) LightSpriteDestroy(l.light);
+	l.light = nullptr;
+}
+}
+
+
+bool VehicleHasHeadlights(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || !IsOnOurTeam(s)) return false;
+	return !GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.lamp_points.empty();
+}
+
+
+bool VehicleHeadlightsOn(SOLDIERTYPE const& s)
+{
+	return VehicleHasHeadlights(s) && GetVehicle(s.bVehicleID).fHeadlights;
+}
+
+
+bool VehicleHeadlightsBurning(SOLDIERTYPE const& s)
+{
+	auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+	return it != g_vehicle_lights.end() && it->second.light != nullptr;
+}
+
+
+bool ToggleVehicleHeadlights(SOLDIERTYPE const& s)
+{
+	if (!VehicleHasHeadlights(s)) return false;
+	VEHICLETYPE& v = GetVehicle(s.bVehicleID);
+	v.fHeadlights = !v.fHeadlights;
+	if (!v.fHeadlights)
+	{
+		auto const it = g_vehicle_lights.find(UINT16(s.ubID));
+		if (it != g_vehicle_lights.end()) PutOut(it->second);
+	}
+	return v.fHeadlights;
+}
+
+
+UINT8 VehicleHeadlightDirection(UINT8 const hires_direction)
+{
+	return UINT8(((hires_direction % 32) + 1) / 2 % 16);
+}
+
+
+void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
+{
+	bool const on = VehicleHeadlightsOn(s);
+	auto it = g_vehicle_lights.find(UINT16(s.ubID));
+	if (it == g_vehicle_lights.end())
+	{
+		if (!on) return;
+		it = g_vehicle_lights.emplace(UINT16(s.ubID), VehicleLightState{}).first;
+	}
+	VehicleLightState& l = it->second;
+	bool const burning = on && gamepolicy(vehicle_headlights) &&
+		s.bLife > 0 && s.sGridNo != NOWHERE && s.bLevel == 0 &&
+		ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS;
+	if (!burning) { PutOut(l); return; }
+
+	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	// the cone's origin: the lamps' middle on the ground
+	VehiclePoint mid{ 0, 0, 0 };
+	for (VehiclePoint const& pt : fx.lamp_points)
+	{
+		mid.forward += pt.forward / fx.lamp_points.size();
+		mid.right   += pt.right   / fx.lamp_points.size();
+	}
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(mid, hull, fx.units_per_metre, dx, dy, height);
+	dx += fx.shift_x;
+	dy += fx.shift_y;
+	INT32 const x = INT32(std::lround(s.dXPos + dx));
+	INT32 const y = INT32(std::lround(s.dYPos + dy));
+	if (x < 0 || y < 0) { PutOut(l); return; }
+
+	UINT8 const direction = VehicleHeadlightDirection(hull);
+	if (l.light && l.direction != direction) PutOut(l);
+	if (!l.light)
+	{
+		l.light = LightSpriteCreateCone(direction, gamepolicy(vehicle_headlights_length),
+			gamepolicy(vehicle_headlights_half_angle));
+		if (!l.light) return;
+		l.direction = direction;
+		LightSpritePower(l.light, TRUE);
+	}
+	LightSpritePosition(l.light, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
+}
+
+
+void StartVehicleShotEffects(SOLDIERTYPE const& s)
+{
+	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
+	bool const dust  = gamepolicy(vehicle_particles_shot_dust);
+	bool const light = gamepolicy(vehicle_particles_shot_light);
+	if (!dust && !light) return;
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	double const upm = fx.units_per_metre;
+	UINT8 const dir = s.ubTurretDirection % 32;
+	// the muzzle: the turret's reach along its direction (world units)
+	double const reach = GetTankMuzzleReach(VehicleTurretSurface(s, s.usAnimSurface)) / upm;
+	UINT32 const now = GetJA2Clock();
+	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
+	DropEnded(st.ends, now);
+	DropEnded(g_all_particle_ends, now);
+	if (dust)
+	{
+		// the smoke out of the barrel, the blast's dust on the ground in front of it
+		for (UINT8 i = 0; i != 3; ++i)
+		{
+			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + 0.3 * i, 0, fx.muzzle_up }, upm, now, dir, true);
+		}
+		Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ reach + 1.0, 0, 0 }, upm, now, dir, true);
+		for (UINT8 i = 0; i != 5; ++i)
+		{
+			double const a = (Random(121) - 60.0) * 3.14159265358979323846 / 180; // +-60 degrees
+			double const d = reach + 0.5 + Random(150) / 100.0;
+			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+		}
+	}
+	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
+	{
+		double dx, dy;
+		INT16 height;
+		VehiclePointPlace(VehiclePoint{ reach, 0, 0 }, dir, upm, dx, dy, height);
+		dx += fx.shift_x;
+		dy += fx.shift_y;
+		INT32 const x = INT32(std::lround(s.dXPos + dx));
+		INT32 const y = INT32(std::lround(s.dYPos + dy));
+		if (x < 0 || y < 0) return;
+		LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
+		if (!l) return;
+		LightSpritePower(l, TRUE);
+		LightSpritePosition(l, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
+		g_shot_lights.push_back(ShotLight{ l, now + SHOT_LIGHT_MS });
+	}
+}
+
+
+void UpdateVehicleShotLights()
+{
+	if (g_shot_lights.empty()) return;
+	UINT32 const now = GetJA2Clock();
+	auto const out = std::remove_if(g_shot_lights.begin(), g_shot_lights.end(), [now](ShotLight const& l)
+	{
+		if (INT32(l.end - now) > 0) return false;
+		LightSpriteDestroy(l.light);
+		return true;
+	});
+	g_shot_lights.erase(out, g_shot_lights.end());
+}
+
+
+void ResetVehicleParticles()
+{
+	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);
+	g_shot_lights.clear();
+	g_vehicle_particles.clear();
+	g_all_particle_ends.clear();
+	g_vehicle_tracks.clear();
+	for (auto& v : g_vehicle_lights) PutOut(v.second);
+	g_vehicle_lights.clear();
+}
+
+
+void SpawnTestVehicleParticle(INT16 const grid_no)
+{
+	static UINT8 next = 0;
+	if (grid_no == NOWHERE) return;
+	VehicleParticle const kind = VehicleParticle(next);
+	next = UINT8((next + 1) % UINT8(VehicleParticle::COUNT));
+	INT16 x, y;
+	ConvertGridNoToCenterCellXY(grid_no, &x, &y);
+	bool const ok = SpawnVehicleParticle(kind, x, y, 20) != 0;
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Vehicle particle {}{}", VehicleParticleName(kind), ok ? "" : ": failed"));
+}
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+#include "DefaultGamePolicy.h"
+#include "TileDef.h"
+#include <string>
+
+TEST(VehicleParticles, files)
+{
+	for (UINT8 i = 0; i != UINT8(VehicleParticle::COUNT); ++i)
+	{
+		VehicleParticle const k = VehicleParticle(i);
+		ST::string const name = VehicleParticleName(k);
+		EXPECT_FALSE(name.empty());
+		EXPECT_EQ(ST::string(VehicleParticleFile(k)), "tilecache/vp_" + name + ".png");
+	}
+	EXPECT_EQ(VehicleParticleFile(VehicleParticle::COUNT), nullptr);
+}
+
+TEST(VehicleParticles, offTheMap)
+{
+	EXPECT_EQ(SpawnVehicleParticle(VehicleParticle::DIESEL, -5, 10, 0), 0u);
+	EXPECT_EQ(SpawnVehicleParticle(VehicleParticle::COUNT, 10, 10, 0), 0u);
+}
+
+TEST(VehicleParticles, pointPlace)
+{
+	// the M1A2's exhaust: 3.61 m behind the middle, 1.2 m up, 15 units a metre
+	VehiclePoint const exhaust{ -3.61, 0, 1.2 };
+	double dx, dy;
+	INT16 h;
+	VehiclePointPlace(exhaust, 0, 15, dx, dy, h);   // facing north (-y): behind is +y
+	EXPECT_NEAR(dx, 0, 1e-9);
+	EXPECT_NEAR(dy, 54.15, 1e-9);
+	EXPECT_EQ(h, 44);                                 // 1.2 x 1.5 x 24.49
+	VehiclePointPlace(exhaust, 8, 15, dx, dy, h);   // facing east (+x): behind is -x
+	EXPECT_NEAR(dx, -54.15, 1e-9);
+	EXPECT_NEAR(dy, 0, 1e-9);
+	// the right track's end, facing north: right is east (+x)
+	VehiclePoint const track{ -2.43, 1.29, 0 };
+	VehiclePointPlace(track, 0, 15, dx, dy, h);
+	EXPECT_NEAR(dx, 19.35, 1e-9);
+	EXPECT_NEAR(dy, 36.45, 1e-9);
+	EXPECT_EQ(h, 0);
+	VehiclePointPlace(track, 16, 15, dx, dy, h);  // facing south: right is west
+	EXPECT_NEAR(dx, -19.35, 1e-9);
+	EXPECT_NEAR(dy, -36.45, 1e-9);
+}
+
+TEST(VehicleParticles, dustByTerrain)
+{
+	// game.json vehicle_particles "dust": the defaults, a table, wrong names and values
+	auto const dust = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_dust;
+	};
+	auto const d = dust("");
+	EXPECT_EQ(d[FLAT_GROUND], 100);
+	EXPECT_EQ(d[DIRT_ROAD], 100);
+	EXPECT_EQ(d[LOW_GRASS], 35);
+	EXPECT_EQ(d[TRAIN_TRACKS], 40);
+	EXPECT_EQ(d[PAVED_ROAD], 0);
+	EXPECT_EQ(d[DEEP_WATER], 0);
+	EXPECT_EQ(d[NO_TERRAIN], 0);
+	auto const t = dust(R"(, "vehicle_particles": {"dust": {"paved_road": 20, "flat_ground": 50}})");
+	EXPECT_EQ(t[PAVED_ROAD], 20);
+	EXPECT_EQ(t[FLAT_GROUND], 50);
+	EXPECT_EQ(t[DIRT_ROAD], 100); // not named: its default
+	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"mud": 10}})"));
+	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"low_grass": 101}})"));
+	EXPECT_EQ(std::size(GamePolicy::TERRAIN_NAMES), size_t(NUM_TERRAIN_TYPES));
+}
+
+TEST(VehicleParticles, trackPhase)
+{
+	// one link of 0.15 m in 8 phases; forward on, backwards back, around
+	EXPECT_DOUBLE_EQ(VehicleTrackAdvance(0, 0.05, 0.15), 0.05);
+	EXPECT_NEAR(VehicleTrackAdvance(0.1, 0.1, 0.15), 0.05, 1e-9);
+	EXPECT_NEAR(VehicleTrackAdvance(0.02, -0.05, 0.15), 0.12, 1e-9);
+	EXPECT_EQ(VehicleTrackPhaseOf(0, 0.15, 8), 0);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.075, 0.15, 8), 4);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.1499, 0.15, 8), 7);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.15, 0.15, 8), 7);
+	EXPECT_EQ(VehicleTrackPhaseOf(0.1, 0.15, 0), 0);
+}
+
+TEST(VehicleParticles, headlightDirection)
+{
+	// 32 hull directions to the cone's 16, rounded
+	EXPECT_EQ(VehicleHeadlightDirection(0), 0);
+	EXPECT_EQ(VehicleHeadlightDirection(1), 1);
+	EXPECT_EQ(VehicleHeadlightDirection(2), 1);
+	EXPECT_EQ(VehicleHeadlightDirection(16), 8);
+	EXPECT_EQ(VehicleHeadlightDirection(31), 0);
+	EXPECT_EQ(VehicleHeadlightDirection(30), 15);
+}
+
+TEST(VehicleParticles, backwards)
+{
+	// facing north (-y): moving -y is forward, +y backwards
+	EXPECT_FALSE(VehicleMovesBackwards(0, 0, -1));
+	EXPECT_TRUE(VehicleMovesBackwards(0, 0, 1));
+	// facing east (+x)
+	EXPECT_FALSE(VehicleMovesBackwards(8, 1, 0));
+	EXPECT_TRUE(VehicleMovesBackwards(8, -1, 0));
+	// sideways (turning in place moves nothing): not backwards
+	EXPECT_FALSE(VehicleMovesBackwards(0, 1, 0));
+}
+
+TEST(VehicleParticles, twoAxisHullDirection)
+{
+	// the classic tank's hull: TNK2_ROT's front north, TANK_ROT's west
+	EXPECT_EQ(TwoAxisHullDirection(TANK_HULL_NS), 0);
+	EXPECT_EQ(TwoAxisHullDirection(TANK_HULL_EW), 24);
+	// its rear exhaust, facing west: behind is east (+x)
+	double dx, dy;
+	INT16 h;
+	VehiclePointPlace(VehiclePoint{ -2.5, 1.1, 1.0 }, TwoAxisHullDirection(TANK_HULL_EW), 10, dx, dy, h);
+	EXPECT_NEAR(dx, 25, 1e-9);
+	EXPECT_NEAR(dy, -11, 1e-9); // its right is north (-y)
+	EXPECT_EQ(h, 24);
+}
+
+TEST(VehicleParticles, effectsParsing)
+{
+	JsonObject o = JsonValue::deserialize(R"({"exhaust": "turbine", "unitsPerMetre": 15,
+		"exhaustPoints": [[-3.61, 0, 1.2]], "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]]})").toObject();
+	VehicleEffects const e = ParseVehicleEffects(o);
+	EXPECT_EQ(e.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_DOUBLE_EQ(e.units_per_metre, 15);
+	ASSERT_EQ(e.exhaust_points.size(), 1u);
+	EXPECT_DOUBLE_EQ(e.exhaust_points[0].forward, -3.61);
+	EXPECT_EQ(e.track_points.size(), 2u);
+	EXPECT_TRUE(e.track_front_points.empty());
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaust": "steam"})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaust": "diesel"})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"exhaustPoints": [[1, 2]]})").toObject()));
+	EXPECT_EQ(ParseVehicleEffects(JsonObject()).exhaust, VehicleExhaust::NONE);
+	// the muzzle's height (shot smoke)
+	EXPECT_DOUBLE_EQ(e.muzzle_up, 1.5);
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 1.83})").toObject()).muzzle_up, 1.83);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"muzzleUp": 11})").toObject()));
+	EXPECT_DOUBLE_EQ(e.track_link, 0.15);
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0.153})").toObject()).track_link, 0.153);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0})").toObject()));
+	// the picture's shift (docs/m1025-separate-vehicle-plan.md M-3): 8 px right = 2 units east
+	// and 2 north; 10 px down = 5 east and 5 south
+	EXPECT_DOUBLE_EQ(e.shift_x, 0);
+	VehicleEffects const r = ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [8, 0]})").toObject());
+	EXPECT_DOUBLE_EQ(r.shift_x, 2);
+	EXPECT_DOUBLE_EQ(r.shift_y, -2);
+	VehicleEffects const d = ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [0, 10]})").toObject());
+	EXPECT_DOUBLE_EQ(d.shift_x, 5);
+	EXPECT_DOUBLE_EQ(d.shift_y, 5);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [1]})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"pictureShift": [0, 200]})").toObject()));
+	// where the crew looks from (docs/tank-sight-plan.md, S4)
+	EXPECT_FALSE(e.has_sight_point);
+	VehicleEffects const s = ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0, 2.2]})").toObject());
+	EXPECT_TRUE(s.has_sight_point);
+	EXPECT_DOUBLE_EQ(s.sight_point.forward, 0.9);
+	EXPECT_DOUBLE_EQ(s.sight_point.up, 2.2);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0]})").toObject()));
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"sightPoint": [0.9, 0, 3]})").toObject()));
+	// night sights (S7)
+	EXPECT_EQ(e.night_sight, 0);
+	EXPECT_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"nightSight": 8})").toObject()).night_sight, 8);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"nightSight": 21})").toObject()));
+}
+#endif

@@ -3,6 +3,9 @@
 #include "DefaultContentManagerUT.h"
 #include "FileMan.h"
 #include "TestUtils.h"
+#include "Animation_Data.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
 
 #include "gtest/gtest.h"
 
@@ -111,6 +114,150 @@ TEST(ExternalizedData, readAllData)
 	DefaultContentManager* cm = DefaultContentManagerUT::createDefaultCMForTesting();
 	ASSERT_TRUE(cm->loadGameData());
 	delete cm;
+}
+
+TEST(ExternalizedData, tankVehicleKind)
+{
+	// docs/four-tanks-plan.md: only the tanks have the tank's rules
+	DefaultContentManager* cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR;
+		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
+		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
+	}
+	// stage 2: the T-55 in layers with its own files
+	TankLook const& l = *cm->getVehicle(TANK_CAR)->tank_look;
+	EXPECT_EQ(l.body, TANK_PLAYER);
+	EXPECT_TRUE(l.layers);
+	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_rot.sti");
+	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
+	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
+	EXPECT_EQ(l.day_brightness, 0);
+	// docs/vehicle-flash-and-move-speed-plan.md stage 1: every vehicle's flashSpeed 1 as shipped
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, 1.0); // stage 2
+	}
+	// stage 3: the classic tank, its own body
+	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
+	EXPECT_EQ(c.body, TANK_PLAYER2);
+	EXPECT_FALSE(c.layers);
+	EXPECT_TRUE(c.hull.empty());
+	// docs/classic-tank-effects-plan.md stage 1: its effects from the 2D pictures
+	VehicleEffects const& fx = cm->getVehicle(TANK2_CAR)->effects;
+	EXPECT_EQ(fx.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(fx.units_per_metre, 10);
+	EXPECT_EQ(fx.exhaust_points.size(), 2u);
+	EXPECT_EQ(fx.track_points.size(), 2u);
+	EXPECT_EQ(fx.track_front_points.size(), 2u);
+	ASSERT_EQ(fx.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(fx.lamp_points[0].forward, 2.45);
+	EXPECT_DOUBLE_EQ(fx.muzzle_up, 1.2);
+	// stage 4: tanks 3 and 4 in layers, each its own body and files
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->body, TANK_PLAYER3);
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_rot.sti");
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
+	// docs/t90-pipeline-plan.md stage G3: the T-90's track link
+	VehicleEffects const& t90 = cm->getVehicle(TANK4_CAR)->effects;
+	EXPECT_DOUBLE_EQ(t90.track_link, 0.138);
+	// stage G1 / G4 data: one exhaust on the left side, the lamps on the glacis
+	EXPECT_EQ(t90.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(t90.units_per_metre, 13);
+	ASSERT_EQ(t90.exhaust_points.size(), 1u);
+	EXPECT_LT(t90.exhaust_points[0].right, 0);
+	EXPECT_EQ(t90.track_points.size(), 2u);
+	EXPECT_EQ(t90.track_front_points.size(), 2u);
+	EXPECT_EQ(t90.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
+	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, a quarter turn a cycle;
+	// since docs/m1025-separate-vehicle-plan.md M-1 the M1025's (profile 237, its own type)
+	VehicleEffects const& hummer = cm->getVehicle(M1025_CAR)->effects;
+	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
+	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
+	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
+	EXPECT_EQ(hummer.exhaust, VehicleExhaust::DIESEL);
+	ASSERT_EQ(hummer.exhaust_points.size(), 1u);
+	EXPECT_GT(hummer.exhaust_points[0].right, 0);
+	EXPECT_EQ(hummer.track_points.size(), 2u);
+	EXPECT_EQ(hummer.track_front_points.size(), 2u);
+	ASSERT_EQ(hummer.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(hummer.lamp_points[0].forward, 2.02);
+	// H-G2: the M1025's own brightness (the user, 2026-12-14); none for the other cars
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->day_brightness, 1.0);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		if (v == M1025_CAR) continue;
+		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
+		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
+	}
+	// docs/m1025-separate-vehicle-plan.md M-1: the M1025 its own profile and turret speed,
+	// the classic Hummer keeps its turret's speed (D1 B)
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->profile, 237);
+	EXPECT_EQ(cm->getVehicle(HUMMER)->profile, 160);
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->turret_step_ms, 80);
+	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
+	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
+	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
+	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
+	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;
+	EXPECT_EQ(classic.exhaust, VehicleExhaust::DIESEL);
+	EXPECT_DOUBLE_EQ(classic.units_per_metre, 10);
+	EXPECT_EQ(classic.track_points.size(), 2u);
+	EXPECT_EQ(classic.lamp_points.size(), 2u);
+	EXPECT_DOUBLE_EQ(2 * (classic.shift_x - classic.shift_y), -4);
+	EXPECT_DOUBLE_EQ(classic.shift_x + classic.shift_y, 4);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->effects.shift_x, 0);
+	EXPECT_DOUBLE_EQ(cm->getVehicle(TANK2_CAR)->effects.shift_y, 0);
+	// stage G5: between the T-55 and the M1A2
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);
+	delete cm;
+}
+
+TEST(ExternalizedData, vehicleShadowFileName)
+{
+	// docs/vehicle-code-shadow-plan.md: <hull>_shd next to the hull picture
+	EXPECT_EQ(VehicleShadowFileName("anims/vehicles/tnk3_rot.sti"), "anims/vehicles/tnk3_rot_shd.sti");
+	EXPECT_EQ(VehicleShadowFileName("anims/vehicles/tnk3_rot.png"), "anims/vehicles/tnk3_rot_shd.png");
+	EXPECT_EQ(VehicleShadowFileName("tnk3_rot"), "tnk3_rot_shd.sti");
+}
+
+TEST(ExternalizedData, vehicleShadowMasks)
+{
+	// docs/vehicle-code-shadow-plan.md stage 3: a frame decoded, two joined
+	// row 0: 1 transparent, 2 pixels; row 1: 3 pixels
+	UINT8 const data[] = { 0x81, 2, 254, 254, 0, 3, 254, 254, 254, 0 };
+	std::vector<UINT8> const px = DecodeShadowFrame(data, sizeof(data), 3, 2);
+	EXPECT_EQ(px, (std::vector<UINT8>{ 0, 1, 1, 1, 1, 1 }));
+	UINT8 const wide[] = { 4, 1, 1, 1, 1, 0 };
+	EXPECT_THROW(DecodeShadowFrame(wide, sizeof(wide), 3, 1), std::runtime_error);
+	UINT8 const shortdata[] = { 2, 1 };
+	EXPECT_THROW(DecodeShadowFrame(shortdata, sizeof(shortdata), 3, 1), std::runtime_error);
+
+	VehicleShadowMask a;
+	a.x = -2; a.y = 0; a.w = 2; a.h = 1; a.px = { 1, 1 };
+	VehicleShadowMask b;
+	b.x = 0; b.y = 0; b.w = 2; b.h = 2; b.px = { 1, 0, 0, 1 };
+	// b moved by (-1, 1): covers x -1..0, y 1..2; a: x -2..-1, y 0
+	VehicleShadowMask const m = JoinShadowMasks(a, b, -1, 1);
+	EXPECT_EQ(m.x, -2);
+	EXPECT_EQ(m.y, 0);
+	EXPECT_EQ(m.w, 3);
+	EXPECT_EQ(m.h, 3);
+	EXPECT_EQ(m.px, (std::vector<UINT8>{ 1, 1, 0,  0, 1, 0,  0, 0, 1 }));
+	// overlapping pixels stay one (1, never 2)
+	VehicleShadowMask const same = JoinShadowMasks(a, a, 0, 0);
+	EXPECT_EQ(same.px, a.px);
+	// an empty one gives the other, moved
+	VehicleShadowMask const only_b = JoinShadowMasks(VehicleShadowMask{}, b, 3, 4);
+	EXPECT_EQ(only_b.x, 3);
+	EXPECT_EQ(only_b.y, 4);
+	EXPECT_EQ(JoinShadowMasks(a, VehicleShadowMask{}, 3, 4).x, -2);
 }
 
 TEST(ExternalizedData, readEveryFile)

@@ -593,6 +593,12 @@ void UILayout::recalculatePositions()
 	m_invSlotPositionTacTank[SECONDHANDPOS].set(startX + 453, tacHeliY + 99);
 	m_invSlotPositionMapTank[SECONDHANDPOS].set(m_mapScreenOffsetX + 47, mapHeliY + 338);
 
+	// the turret Hummer's roof gun in the Armament box's wide field, above its
+	// fuel slots (docs/hummer-turret-plan.md, stage 4); set after the copies
+	// above, the other cars have no gun
+	m_invSlotPositionTacHummer[HANDPOS].set(startX + 453, tacHeliY + 99);
+	m_invSlotPositionMapHummer[HANDPOS].set(m_mapScreenOffsetX + 219, mapHeliY + 101);
+
 	// the big SM panel has no place for the body figure yet: off the screen
 	if (m_bigSMPanel) m_invCamoRegion.set(60000, 60000);
 	else m_invCamoRegion.set(SM_BODYINV_X, SM_BODYINV_Y);

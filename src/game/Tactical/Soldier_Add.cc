@@ -996,6 +996,7 @@ static void PlaceSoldierNearSweetSpot(SOLDIERTYPE* const s, const UINT16 anim, c
 	EVENT_SetSoldierPosition(s, good_pos, SSP_NONE);
 	EVENT_SetSoldierDirection(s, new_direction);
 	EVENT_SetSoldierDesiredDirection(s, new_direction);
+	ResetTankTurret(*s);
 }
 
 
@@ -1083,6 +1084,9 @@ static void AddSoldierToSectorGridNo(SOLDIERTYPE* const s, INT16 const sGridNo, 
 	}
 
 	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+
+	// a tank placed in the sector: its turret faces the hull
+	ResetTankTurret(*s);
 
 	if (!(s->uiStatusFlags & SOLDIER_DEAD) && s->bTeam == OUR_TEAM)
 	{

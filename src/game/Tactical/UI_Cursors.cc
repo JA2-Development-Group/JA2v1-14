@@ -127,6 +127,10 @@ UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLE
 				activated ? HandleActivatedTargetCursor(s, tgt_grid_no, recalc) :
 				HandleNonActivatedTargetCursor(s, tgt_grid_no, show_APs, recalc, cursor_flags);
 
+			// the tank's cannon reloading after a shot on the move: the black target
+			// (docs/tank-firing-while-moving-plan.md, stage 5)
+			if (TankCannonReloading(*s)) cursor = ACTION_TARGET_RELOADING;
+
 			if (gCurrentUIMode == ACTION_MODE       &&
 				gTacticalStatus.uiFlags & INCOMBAT  &&
 				recalc                              &&
@@ -195,8 +199,11 @@ UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLE
 		case TINCANCURS:  cursor = HandleTinCanCursor(    s, tgt_grid_no,            cursor_flags); break;
 		case REFUELCURS:  cursor = HandleRefuelCursor(    s, tgt_grid_no,            cursor_flags); break;
 		case INVALIDCURS:
-			// the player's tank without its whole crew: the X, as for moving
-			cursor = IsPlayerTank(*s) && !PlayerTankCanFire(*s) ? FLOATING_X_UICURSOR : INVALID_ACTION_UICURSOR;
+			// the player's tank without its whole crew, the turret Hummer without
+			// its Gunner: the X, as for moving
+			// (or driving with a gun that doesn't fire on the move)
+			cursor = IsPlayerArmedVehicle(*s) && (!PlayerVehicleCanFire(*s) || VehicleCantFireDriving(*s)) ?
+				FLOATING_X_UICURSOR : INVALID_ACTION_UICURSOR;
 			break;
 		default:
 			break;
@@ -596,6 +603,7 @@ static void DetermineCursorBodyLocation(SOLDIERTYPE* const s, BOOLEAN const disp
 			if (flags & TILE_FLAG_FEET) s->bAimShotLocation = AIM_SHOT_LEGS;
 			if (flags & TILE_FLAG_MID)  s->bAimShotLocation = AIM_SHOT_TORSO;
 			if (flags & TILE_FLAG_HEAD) s->bAimShotLocation = AIM_SHOT_HEAD;
+			if (tgt->ubBodyType == HEAVYGUNNER) s->bAimShotLocation = AIM_SHOT_TORSO; // one "Body" zone
 		}
 	}
 
@@ -609,6 +617,12 @@ static void DetermineCursorBodyLocation(SOLDIERTYPE* const s, BOOLEAN const disp
 	{
 		s->bAimShotLocation = AIM_SHOT_LEGS;
 		hit_location = TacticalStr[CROW_HIT_LOCATION_STR];
+	}
+	else if (tgt->ubBodyType == HEAVYGUNNER)
+	{
+		// one "Body" zone (docs/heavy-gunner-engine-plan.md, stage 4)
+		s->bAimShotLocation = AIM_SHOT_TORSO;
+		hit_location = TacticalStr[BODY_HIT_LOCATION_STR];
 	}
 	else
 	{
@@ -1171,15 +1185,23 @@ ItemCursor GetActionModeCursor(SOLDIERTYPE const* const pSoldier)
 		return( INVALIDCURS );
 	}
 
-	// ATE: if a vehicle.... same thing, except the player's tank and its cannon
-	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE && !IsPlayerTank( *pSoldier ) )
+	// ATE: if a vehicle.... same thing, except the player's tank and its cannon,
+	// and the turret Hummer's roof gun (docs/hummer-turret-plan.md)
+	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE && !IsPlayerArmedVehicle( *pSoldier ) )
 	{
 		return( INVALIDCURS );
 	}
 
-	// The player's tank fires with its whole crew: else the X, and a click says
-	// why (HandleUIReloading())
-	if ( IsPlayerTank( *pSoldier ) && !PlayerTankCanFire( *pSoldier ) )
+	// The player's tank fires with its whole crew, the turret Hummer with its
+	// Gunner: else the X, and a click says why (HandleUIReloading())
+	if ( IsPlayerArmedVehicle( *pSoldier ) && !PlayerVehicleCanFire( *pSoldier ) )
+	{
+		return( INVALIDCURS );
+	}
+
+	// ... and while it drives, unless it is the tank's cannon in real time
+	// (docs/tank-firing-while-moving-plan.md, stage 5)
+	if ( VehicleCantFireDriving( *pSoldier ) )
 	{
 		return( INVALIDCURS );
 	}

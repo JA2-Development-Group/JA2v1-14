@@ -341,7 +341,7 @@ void AutoBandage( BOOLEAN fStart )
 			ActionDone(s);
 
 			// If anyone is still doing aid animation, stop!
-			if (s->usAnimState == GIVING_AID) SoldierGotoStationaryStance(s);
+			if (IsGivingAidAnimation(s->usAnimState)) SoldierGotoStationaryStance(s);
 		}
 
 		// UnLock UI!

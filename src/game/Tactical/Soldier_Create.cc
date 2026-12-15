@@ -1,5 +1,7 @@
 #include "Soldier_Create.h"
 #include "ItemModel.h"
+#include "AmmoTypeModel.h"
+#include "MagazineModel.h"
 #include "Overhead.h"
 #include "Soldier_Profile.h"
 #include "Animation_Control.h"
@@ -177,10 +179,16 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			{
 				case ELDORADO:
 				case HUMVEE:
+				case M1025:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
 				case TANK_NE:
+				case TANK_PLAYER:
+				case TANK_PLAYER2:
+				case TANK_PLAYER3:
+				case TANK_PLAYER4:
+				case CHOPPER_M:
 				case HELICOPTERBODY:
 					vehicle = true;
 					break;
@@ -416,11 +424,17 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			break;
 
 		case HUMVEE:
+		case M1025:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
 		case TANK_NW:
 		case TANK_NE:
+		case TANK_PLAYER:
+		case TANK_PLAYER2:
+		case TANK_PLAYER3:
+		case TANK_PLAYER4:
+		case CHOPPER_M:
 		case HELICOPTERBODY:
 		{
 			s->uiStatusFlags |= SOLDIER_VEHICLE;
@@ -430,6 +444,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			{
 				case HUMVEE:
 					ubVehicleID = HUMMER;
+					s->bNeutral = TRUE;
+					break;
+
+				case M1025:
+					ubVehicleID = M1025_CAR;
 					s->bNeutral = TRUE;
 					break;
 
@@ -456,6 +475,21 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 					if (team_id != ENEMY_TEAM) s->bNeutral = TRUE;
 					break;
 
+				// each player's tank its own vehicle type, by its body in
+				// vehicles.json (docs/four-tanks-plan.md)
+				case TANK_PLAYER:
+				case TANK_PLAYER2:
+				case TANK_PLAYER3:
+				case TANK_PLAYER4:
+					ubVehicleID = PlayerTankVehicleType(s->ubBodyType);
+					if (team_id != ENEMY_TEAM) s->bNeutral = TRUE;
+					break;
+
+				case CHOPPER_M:
+					ubVehicleID = CHOPPER_CAR;
+					s->bNeutral = TRUE;
+					break;
+
 				case HELICOPTERBODY:
 					ubVehicleID = HELICOPTER;
 					s->bNeutral = TRUE;
@@ -467,6 +501,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				(INT8) AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
 			SetVehicleValuesIntoSoldierType(s);
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
+			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)
+			if (IsPlayerTurretHummer(*s) && !gfEditMode) EquipPlayerHummer(*s);
 			break;
 		}
 
@@ -544,7 +580,7 @@ SOLDIERTYPE* TacticalCreateSoldierFromExisting(const SOLDIERTYPE* const existing
 		InitSoldierFace(s);
 	}
 
-	if (s.ubBodyType == HUMVEE || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
+	if (IsHummerBody(s.ubBodyType) || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
 	{
 		s.bNeutral = TRUE;
 	}
@@ -2046,6 +2082,51 @@ SOLDIERTYPE* TacticalCreateEnemySoldier(SoldierClass sc)
 	if (s)
 	{
 		// Send soldier to centre of map, roughly
+		s->sNoiseGridno  = CENTRAL_GRIDNO + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) * WORLD_COLS;
+		s->ubNoiseVolume = MAX_MISC_NOISE_DURATION;
+	}
+	return s;
+}
+
+
+// The heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 1, D2 A): an
+// enemy of the Elite Heavy class with the HEAVYGUNNER body, its kit only the
+// M134 loaded with a 1000-round belt, one spare belt, a Spectra helmet and vest
+SOLDIERTYPE* TacticalCreateHeavyGunner()
+{
+	BASIC_SOLDIERCREATE_STRUCT bp;
+	bp = BASIC_SOLDIERCREATE_STRUCT{};
+	RandomizeRelativeLevel(&bp.bRelativeAttributeLevel, SOLDIER_CLASS_ELITE_HEAVY);
+	bp.bRelativeEquipmentLevel = NO_EQUIPMENT_LEVEL;
+	bp.bTeam          = ENEMY_TEAM;
+	bp.bOrders        = SEEKENEMY;
+	bp.bAttitude      = Random(MAXATTITUDES);
+	bp.bBodyType      = BODY_RANDOM;
+	bp.ubSoldierClass = SOLDIER_CLASS_ELITE_HEAVY;
+
+	SOLDIERCREATE_STRUCT pp;
+	pp = SOLDIERCREATE_STRUCT{};
+	CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
+	pp.bBodyType = HEAVYGUNNER;
+
+	for (OBJECTTYPE& o : pp.Inv) o = OBJECTTYPE{};
+	UINT16 const gun  = GCM->getItemByName("M134")->getItemIndex();
+	UINT16 const belt = GCM->getItemByName("CLIP762N_1000_AP")->getItemIndex();
+	OBJECTTYPE& hand = pp.Inv[HANDPOS];
+	CreateItem(gun, 100, &hand);
+	hand.usGunAmmoItem  = belt;
+	hand.ubGunAmmoType  = GCM->getItem(belt)->asAmmo()->ammoType->index;
+	hand.bGunAmmoStatus = 100;
+	hand.ubGunShotsLeft = GCM->getItem(belt)->asAmmo()->capacity;
+	CreateItem(belt, 100, &pp.Inv[BIGPOCK1POS]);
+	CreateItem(SPECTRA_HELMET, 100, &pp.Inv[HELMETPOS]);
+	pp.Inv[HELMETPOS].fFlags |= OBJECT_UNDROPPABLE;
+	CreateItem(SPECTRA_VEST, 100, &pp.Inv[VESTPOS]);
+	pp.Inv[VESTPOS].fFlags |= OBJECT_UNDROPPABLE;
+
+	SOLDIERTYPE* const s = TacticalCreateSoldier(pp);
+	if (s)
+	{
 		s->sNoiseGridno  = CENTRAL_GRIDNO + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) + (Random(CENTRAL_RADIUS * 2 + 1) - CENTRAL_RADIUS) * WORLD_COLS;
 		s->ubNoiseVolume = MAX_MISC_NOISE_DURATION;
 	}

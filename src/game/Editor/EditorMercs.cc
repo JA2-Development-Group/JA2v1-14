@@ -210,7 +210,7 @@ static cache_key_t const guiExclamation{ EDITORDIR "/exclamation.sti" };
 static SoldierBodyType const bEnemyArray[]    = { BODY_RANDOM, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, TANK_NW, TANK_NE };
 static SoldierBodyType const bCreatureArray[] = { BLOODCAT, LARVAE_MONSTER, INFANT_MONSTER, YAF_MONSTER, YAM_MONSTER, ADULTFEMALEMONSTER, AM_MONSTER, QUEENMONSTER };
 static SoldierBodyType const bRebelArray[]    = { BODY_RANDOM, FATCIV, MANCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE };
-static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, ELDORADO, ICECREAMTRUCK, JEEP, CRIPPLECIV, ROBOTNOWEAPON, COW };
+static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
 static SoldierBodyType gbCurrCreature = BLOODCAT;
 
 constexpr UINT8 NO_PAL_REP = 0xff;
@@ -1431,11 +1431,17 @@ static void ChangeBodyType(CBT const direction)
 			case ROBOTNOWEAPON:      s.uiStatusFlags |= SOLDIER_ROBOT;   break;
 
 			case HUMVEE:
+			case M1025:
 			case ELDORADO:
 			case ICECREAMTRUCK:
 			case JEEP:
 			case TANK_NW:
-			case TANK_NE:            s.uiStatusFlags |= SOLDIER_VEHICLE; break;
+			case TANK_NE:
+			case TANK_PLAYER:
+			case TANK_PLAYER2:
+			case TANK_PLAYER3:
+			case TANK_PLAYER4:
+			case CHOPPER_M:          s.uiStatusFlags |= SOLDIER_VEHICLE; break;
 			default:
 				break;
 		}
@@ -1771,6 +1777,13 @@ static void DisplayBodyTypeInfo(void)
 		case REGFEMALE:           str = "Reg Female";     break;
 		case TANK_NE:             str = "NE Tank";        break;
 		case TANK_NW:             str = "NW Tank";        break;
+		case TANK_PLAYER:         str = "Player Tank";    break;
+		case TANK_PLAYER2:        str = "Player Tank 2";  break;
+		case TANK_PLAYER3:        str = "Player Tank 3";  break;
+		case TANK_PLAYER4:        str = "Player Tank 4";  break;
+		case HEAVYGUNNER:         str = "Heavy Gunner";   break;
+		case M1025:               str = "M1025";          break;
+		case CHOPPER_M:           str = "Chopper";        break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;
 		case MINICIV:             str = "Miniskirt";      break;

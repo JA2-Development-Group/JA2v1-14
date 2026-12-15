@@ -1,4 +1,6 @@
 #include "ItemModel.h"
+#include "MagazineModel.h"
+#include "WeaponModels.h"
 #include "Items.h"
 #include "LoadSaveVehicleType.h"
 #include "Map_Screen_Interface_Map.h"
@@ -31,6 +33,7 @@
 #include "Overhead_Types.h"
 #include "WorldDef.h"
 #include "StrategicMap.h"
+#include "Campaign.h"
 #include "Campaign_Types.h"
 #include "Sys_Globals.h"
 #include "Map_Screen_Interface.h"
@@ -40,11 +43,16 @@
 #include "Soldier_Macros.h"
 #include "OppList.h"
 #include "Soldier_Ani.h"
+#include "Soldier_Control.h"
+#include "Timer_Control.h"
+#include "Weapons.h"
+#include "WorldMan.h"
 #include "Debug.h"
 #include "ScreenIDs.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
 #include "ShippingDestinationModel.h"
 #include "VehicleModel.h"
 
@@ -79,7 +87,7 @@ void InitVehicles(void)
 void SetVehicleValuesIntoSoldierType(SOLDIERTYPE* const vs)
 {
 	const VEHICLETYPE* const v = &pVehicleList[vs->bVehicleID];
-	vs->name = zVehicleName[v->ubVehicleType];
+	vs->name = VehicleSoldierName(v->ubVehicleType);
 	vs->ubProfile           = GCM->getVehicle(v->ubVehicleType)->profile;
 	vs->sBreathRed          = 10000; // Init fuel
 	vs->bBreath             = 100;
@@ -174,6 +182,11 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 			// add it to mapscreen list
 			fReBuildCharacterList = TRUE;
 		}
+
+		// the turret Hummer's roof gun: given again on boarding, the change of
+		// sides above copies the old soldier's inventory over the new one
+		// (docs/hummer-turret-plan.md, H4)
+		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
 
 		// with a crew, the player's tank can fire and be fought (G5)
 		if (IsPlayerTank(*vs) && vs->bNeutral)
@@ -346,6 +359,9 @@ static void TeleportVehicleToItsClosestSector(UINT8 ubGroupID);
 
 
 // remove soldier from vehicle
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const&);
+
+
 static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 {
 	VEHICLETYPE& v = GetVehicle(s.iVehicleId);
@@ -389,6 +405,9 @@ static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 	else
 	{
 		CancelRouteWithoutDriver(v);
+		// the driver got out: the vehicle has no AP of its own
+		// (docs/vehicle-driver-ap-plan.md)
+		if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 
 		// check if anyone left in vehicle
 		CFOR_EACH_PASSENGER(v, i) return true;
@@ -1137,15 +1156,62 @@ INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const 
 
 bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
-	return v.ubVehicleType == HUMMER || v.ubVehicleType == ICE_CREAM_TRUCK || v.ubVehicleType == TANK_CAR ||
-		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR;
+	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
+		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR;
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
-	return vs.ubBodyType == HUMVEE || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || IsPlayerTank(vs);
+	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsPlayerTank(vs);
+}
+
+
+bool VehicleAPFromDriver(SOLDIERTYPE const& vs)
+{
+	return gamepolicy(vehicle_ap_from_driver) && vs.uiStatusFlags & SOLDIER_VEHICLE &&
+		vs.bTeam == OUR_TEAM && IsDrivingVehicleBody(vs);
+}
+
+
+SOLDIERTYPE* VehicleDriver(VEHICLETYPE const& v)
+{
+	if (!v.fValid || v.ubVehicleType == HELICOPTER) return NULL;
+	return IsTankVehicle(v) ? GetTankCrewMember(v, TANK_DRIVER) : v.pPassengers[0];
+}
+
+
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const& v)
+{
+	FOR_EACH_SOLDIER(s)
+	{
+		if (s->uiStatusFlags & SOLDIER_VEHICLE && s->bVehicleID == VEHICLE2ID(v)) return s;
+	}
+	return NULL;
+}
+
+
+void SyncVehicleAPFromDriver(SOLDIERTYPE& vs)
+{
+	if (!VehicleAPFromDriver(vs)) return;
+	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return;
+	SOLDIERTYPE const* const d = VehicleDriver(pVehicleList[vs.bVehicleID]);
+	bool const able = d && d->bLife >= OKLIFE && !d->fMercAsleep && !d->bCollapsed;
+	INT8 const ap = able ? d->bActionPoints : 0;
+	if (vs.bActionPoints != ap) fInterfacePanelDirty = DIRTYLEVEL2;
+	vs.bActionPoints        = ap;
+	vs.bInitialActionPoints = able ? d->bInitialActionPoints : 0;
+}
+
+
+void SyncVehicleAPOfDriver(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_DRIVER)) return;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (VehicleDriver(v) != &s) return;
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 }
 
 
@@ -1171,9 +1237,72 @@ void EquipPlayerTank(SOLDIERTYPE& s)
 }
 
 
+bool IsTankVehicleType(UINT8 const vehicle_type)
+{
+	return GCM->getVehicle(vehicle_type)->isTank();
+}
+
+
+TankLook const* PlayerTankLook(UINT8 const body)
+{
+	for (UINT8 type = 0; type != NUMBER_OF_TYPES_OF_VEHICLES; ++type)
+	{
+		VehicleModel const* const m = GCM->getVehicle(type);
+		if (m->tank_look && m->tank_look->body == body) return &*m->tank_look;
+	}
+	return NULL;
+}
+
+
+UINT8 PlayerTankVehicleType(UINT8 const body)
+{
+	for (UINT8 type = 0; type != NUMBER_OF_TYPES_OF_VEHICLES; ++type)
+	{
+		VehicleModel const* const m = GCM->getVehicle(type);
+		if (m->tank_look && m->tank_look->body == body) return type;
+	}
+	return TANK_CAR;
+}
+
+
+// a tank, or a vehicle past the translated names (their arrays hold 6)
+static bool VehicleNamedByProfile(UINT8 const vehicle_type)
+{
+	return vehicle_type >= pVehicleStrings.size() || IsTankVehicleType(vehicle_type);
+}
+
+
+ST::string const& VehicleLongName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zName;
+	return pVehicleStrings[vehicle_type];
+}
+
+
+ST::string const& VehicleShortName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zNickname;
+	return pShortVehicleStrings[vehicle_type];
+}
+
+
+ST::string const& VehicleSoldierName(UINT8 const vehicle_type)
+{
+	if (VehicleNamedByProfile(vehicle_type)) return GetProfile(GCM->getVehicle(vehicle_type)->profile).zNickname;
+	return zVehicleName[vehicle_type];
+}
+
+
+bool PlayerTankInLayers(UINT8 const body)
+{
+	TankLook const* const l = PlayerTankLook(body);
+	return l && l->layers;
+}
+
+
 bool IsTankVehicle(VEHICLETYPE const& v)
 {
-	return v.ubVehicleType == TANK_CAR;
+	return IsTankVehicleType(v.ubVehicleType);
 }
 
 
@@ -1228,6 +1357,41 @@ bool IsTankRoleManned(VEHICLETYPE const& v, TankRole const role)
 }
 
 
+bool IsHummerVehicleType(UINT8 const vehicle_type)
+{
+	return vehicle_type == HUMMER || vehicle_type == M1025_CAR;
+}
+
+
+bool IsTurretHummer(VEHICLETYPE const& v)
+{
+	if (!IsHummerVehicleType(v.ubVehicleType) || !v.fValid) return false;
+	FOR_EACH_SOLDIER(vs)
+	{
+		if (vs->uiStatusFlags & SOLDIER_VEHICLE && vs->bVehicleID == VEHICLE2ID(v)) return HasVehicleTurret(*vs);
+	}
+	return false;
+}
+
+
+bool HasHummerRole(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!IsTurretHummer(v)) return false;
+	return v.pPassengers[HUMMER_DRIVER] == &s || v.pPassengers[HUMMER_GUNNER] == &s;
+}
+
+
+SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
+{
+	if (!IsTurretHummer(v) || !IsCrewSeatAble(v, HUMMER_GUNNER, false)) return NULL;
+	SOLDIERTYPE* const s = v.pPassengers[HUMMER_GUNNER];
+	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
 bool TankCanMove(VEHICLETYPE const& v)
 {
 	return IsTankRoleManned(v, TANK_COMMANDER) && IsTankRoleManned(v, TANK_DRIVER);
@@ -1260,6 +1424,8 @@ void UpdateTankCrewFlags(VEHICLETYPE const& v)
 		s->uiStatusFlags &= ~(SOLDIER_DRIVER | SOLDIER_PASSENGER);
 		s->uiStatusFlags |= seat == TANK_DRIVER ? SOLDIER_DRIVER : SOLDIER_PASSENGER;
 	}
+	// the vehicle's AP follow its (new) driver (docs/vehicle-driver-ap-plan.md)
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 }
 
 
@@ -1283,6 +1449,8 @@ void UpdateCarDriverFlags(VEHICLETYPE const& v)
 		s->uiStatusFlags &= ~(SOLDIER_DRIVER | SOLDIER_PASSENGER);
 		s->uiStatusFlags |= seat == 0 ? SOLDIER_DRIVER : SOLDIER_PASSENGER;
 	}
+	// the vehicle's AP follow its (new) driver (docs/vehicle-driver-ap-plan.md)
+	if (SOLDIERTYPE* const vs = VehicleSoldierOrNull(v)) SyncVehicleAPFromDriver(*vs);
 }
 
 
@@ -1323,11 +1491,253 @@ bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target)
 }
 
 
+bool IsPlayerTurretHummer(SOLDIERTYPE const& s)
+{
+	return IsHummerBody(s.ubBodyType) && s.uiStatusFlags & SOLDIER_VEHICLE && HasVehicleTurret(s);
+}
+
+
+void EquipPlayerHummer(SOLDIERTYPE& s)
+{
+	if (s.inv[HANDPOS].usItem != MINIMI)
+	{
+		CreateItem(MINIMI, 100, &s.inv[HANDPOS]);
+	}
+	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+#if CARS_IN_A9_FOR_TESTING
+	if (s.inv[BIGPOCK8POS].usItem == NOTHING)
+	{
+		UINT16 const magazine = s.inv[HANDPOS].usGunAmmoItem;
+		CreateItems(magazine, 100, SoldierSlotLimit(s, magazine, BIGPOCK8POS), &s.inv[BIGPOCK8POS]);
+	}
+#endif
+}
+
+
+bool IsPlayerArmedVehicle(SOLDIERTYPE const& s)
+{
+	return IsPlayerTank(s) || IsPlayerTurretHummer(s);
+}
+
+
+SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
+{
+	if (IsPlayerTank(vs)) return GetTankGunner(vs);
+	if (!IsPlayerTurretHummer(vs)) return NULL;
+	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
+	return GetHummerGunner(pVehicleList[vs.bVehicleID]);
+}
+
+
+// the cannon's reload on the move (F5; G3: counted from the shot)
+static UINT32 const TANK_MOVE_SHOT_RELOAD_MS = 3000;
+
+
+bool TankFiresOnTheMove(SOLDIERTYPE const& s, UINT16 const item)
+{
+	return IsPlayerTank(s) && IsTankCannon(item) && s.bInSector &&
+		!(gTacticalStatus.uiFlags & INCOMBAT);
+}
+
+
+void DropTankShotOnTheMove(SOLDIERTYPE& s)
+{
+	s.fMoveShotPending = FALSE;
+	s.move_shot_target = NULL;
+}
+
+
+bool TankCannonReloading(SOLDIERTYPE const& s)
+{
+	return TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) && GetJA2Clock() < s.uiMoveShotReadyTime;
+}
+
+
+bool VehicleCantFireDriving(SOLDIERTYPE const& s)
+{
+	return IsPlayerArmedVehicle(s) && IsVehicleMoving(s) && !TankFiresOnTheMove(s, s.inv[HANDPOS].usItem);
+}
+
+
+bool OrderTankShotOnTheMove(SOLDIERTYPE& s, GridNo const target, INT8 const level)
+{
+	if (!TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) || !PlayerVehicleCanFire(s)) return false;
+	if (s.sGridNo == target) return false;
+	if (GetJA2Clock() < s.uiMoveShotReadyTime)
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[10], s.name));
+		return false;
+	}
+	// a new order replaces a pending one (G1)
+	s.fMoveShotPending   = TRUE;
+	s.sMoveShotGridNo    = target;
+	s.bMoveShotLevel     = level;
+	s.bMoveShotCubeLevel = s.bTargetCubeLevel;
+	s.move_shot_target   = WhoIsThere2(target, level);
+	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, target);
+	return true;
+}
+
+
+void HandleTankShotOnTheMove(SOLDIERTYPE& s)
+{
+	if (!s.fMoveShotPending) return;
+
+	// dropped when its reason is gone (G1)
+	SOLDIERTYPE* const tgt = s.move_shot_target;
+	if (!TankFiresOnTheMove(s, s.inv[HANDPOS].usItem) || s.bLife < OKLIFE || !PlayerVehicleCanFire(s) ||
+		!EnoughAmmo(&s, FALSE, HANDPOS) ||
+		(tgt && (!tgt->bActive || !tgt->bInSector || tgt->bLife <= 0 || tgt->bVisible == -1)))
+	{
+		DropTankShotOnTheMove(s);
+		return;
+	}
+
+	// a soldier is followed; the turret aims from where the tank is now
+	if (tgt)
+	{
+		s.sMoveShotGridNo = tgt->sGridNo;
+		s.bMoveShotLevel  = tgt->bLevel;
+	}
+	GridNo const gridno = s.sMoveShotGridNo;
+	if (gridno == s.sGridNo) { DropTankShotOnTheMove(s); return; }
+	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, gridno);
+	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return; // the turret turns (G2)
+
+	// the shot, without an animation: the drive goes on (stage 3)
+	DropTankShotOnTheMove(s);
+	s.sTargetGridNo     = gridno;
+	s.bTargetLevel      = s.bMoveShotLevel;
+	s.bTargetCubeLevel  = s.bMoveShotCubeLevel;
+	s.target            = WhoIsThere2(gridno, s.bTargetLevel);
+	s.usAttackingWeapon = s.inv[HANDPOS].usItem;
+	s.ubAttackingHand   = HANDPOS;
+	s.bDoBurst          = FALSE;
+	s.fDoSpread         = FALSE;
+	s.bAimTime          = 0;
+	s.bBulletsLeft      = 1;
+	s.fMoveShotUnderWay = TRUE;
+	s.uiMoveShotReadyTime = GetJA2Clock() + TANK_MOVE_SHOT_RELOAD_MS;
+	gTacticalStatus.ubAttackBusyCount++;
+	SLOGD("Tank shot on the move, attack count now {}", gTacticalStatus.ubAttackBusyCount);
+	StartTankTurretFlash(s);
+	FireWeapon(&s, gridno);
+}
+
+
+bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
+{
+	if (IsPlayerTank(vs)) return PlayerTankCanFire(vs);
+	return GetVehicleGunner(vs) != NULL;
+}
+
+
+bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
+{
+	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
+	if (!IsPlayerTurretHummer(s) || slot != HANDPOS) return false;
+	UINT16 const gun = s.inv[slot].usItem;
+	return GCM->getItem(gun)->getItemClass() == IC_GUN && GCM->getItem(ammo.usItem)->getItemClass() == IC_AMMO &&
+		GCM->getWeapon(gun)->matches(GCM->getItem(ammo.usItem)->asAmmo()->calibre);
+}
+
+
 SOLDIERTYPE* ShooterFor(SOLDIERTYPE* const s)
 {
-	if (!s || !IsPlayerTank(*s)) return s;
-	SOLDIERTYPE* const gunner = GetTankGunner(*s);
+	if (!s || !IsPlayerArmedVehicle(*s)) return s;
+	SOLDIERTYPE* const gunner = GetVehicleGunner(*s);
 	return gunner ? gunner : s;
+}
+
+
+void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp, UINT16 const role_chances)
+{
+	UINT32 const share = gamepolicy(vehicle_crew_kill_share);
+	if (!attacker || share == 0 || !IsPlayerArmedVehicle(*attacker)) return;
+	if (attacker->bVehicleID < 0 || attacker->bVehicleID >= static_cast<INT32>(pVehicleList.size())) return;
+	VEHICLETYPE const& v = pVehicleList[attacker->bVehicleID];
+	UINT16 const exp = static_cast<UINT16>(gunner_exp * share / 100);
+	if (exp == 0) return;
+
+	// the Gunner has his own (D1); without one the vehicle got it, lost (D6)
+	SOLDIERTYPE const* const gunner = GetVehicleGunner(*attacker);
+	if (IsTankVehicle(v))
+	{
+		// the whole crew aboard: Commander, Driver, Loader
+		CFOR_EACH_PASSENGER(v, i)
+		{
+			if (*i != gunner) StatChange(**i, EXPERAMT, exp, FROM_SUCCESS);
+		}
+
+		// the roles' own stats (D3): the Commander leads, the Loader carries
+		// the shells; the Driver has none
+		if (gamepolicy(vehicle_crew_role_stats) && role_chances > 0)
+		{
+			if (SOLDIERTYPE* const c = GetTankCrewMember(v, TANK_COMMANDER))
+			{
+				StatChange(*c, LDRAMT, role_chances, FROM_SUCCESS);
+			}
+			if (SOLDIERTYPE* const l = GetTankCrewMember(v, TANK_LOADER))
+			{
+				StatChange(*l, STRAMT, role_chances, FROM_SUCCESS);
+			}
+		}
+	}
+	else if (SOLDIERTYPE* const driver = VehicleDriver(v))
+	{
+		// a turret Hummer: its Driver, not the other passengers
+		if (driver != gunner) StatChange(*driver, EXPERAMT, exp, FROM_SUCCESS);
+	}
+}
+
+
+TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s)
+{
+	TankLeadershipBonus bonus = { 0, 0, 0 };
+	// the tank: the vehicle soldier itself or the vehicle of a crew member
+	INT32 id;
+	if (s.uiStatusFlags & SOLDIER_VEHICLE) id = s.bVehicleID;
+	else if (s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) id = s.iVehicleId;
+	else return bonus;
+	if (id < 0 || id >= static_cast<INT32>(pVehicleList.size())) return bonus;
+	VEHICLETYPE const& v = pVehicleList[id];
+	if (!v.fValid || !IsTankVehicle(v)) return bonus;
+	SOLDIERTYPE const* const vs = VehicleSoldierOrNull(v);
+	if (!vs || vs->bTeam != OUR_TEAM) return bonus;
+
+	// only an able Commander (L2), by his bare Leadership stat (L1)
+	SOLDIERTYPE const* const c = GetTankCrewMember(v, TANK_COMMANDER);
+	if (!c || c->bLife < OKLIFE || c->fMercAsleep || c->bCollapsed) return bonus;
+	for (auto const& t : GCM->getGamePolicy()->tank_commander_leadership)
+	{
+		if (c->bLeadership < t.min) break;
+		bonus = { t.sight, t.ap, t.hit };
+	}
+	return bonus;
+}
+
+
+// s's tank, if he sits in role in a player tank
+static VEHICLETYPE const* TankOfRole(SOLDIERTYPE const& s, TankRole const role)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return NULL;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return NULL;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid || !IsTankVehicle(v) || GetTankCrewMember(v, role) != &s) return NULL;
+	return &v;
+}
+
+
+UINT8 TankDriverLeadershipAP(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_ap_from_driver) || !TankOfRole(s, TANK_DRIVER)) return 0;
+	return TankCommanderLeadership(s).ap;
+}
+
+
+UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s)
+{
+	return TankOfRole(s, TANK_COMMANDER) ? TankCommanderLeadership(s).sight : 0;
 }
 
 
@@ -1438,7 +1848,7 @@ void HandleVehicleMovementSound(const SOLDIERTYPE* const s, const BOOLEAN fOn)
 		{
 			// (the tank's tracks last as long as the drive; a high count, not endless,
 			// as nothing but the drive's end stops them)
-			UINT32 const loops = v->ubVehicleType == TANK_CAR ? 100 : 1;
+			UINT32 const loops = IsTankVehicleType(v->ubVehicleType) ? 100 : 1;
 			v->uiMovementSoundID = PlayLocationJA2Sample(s->sGridNo, GCM->getVehicle(v->ubVehicleType)->move_sound, HIGHVOLUME, loops);
 		}
 	}
@@ -1526,7 +1936,7 @@ static bool RefuelVehicleFromGasCans(SOLDIERTYPE& vs)
 
 	vs.bBreath = (vs.sBreathRed + 99) / 100;
 	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pVehicleFuelStrings[0], pVehicleStrings[v.ubVehicleType]));
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pVehicleFuelStrings[0], VehicleLongName(v.ubVehicleType)));
 	fInterfacePanelDirty     = DIRTYLEVEL2;
 	fTeamPanelDirty          = TRUE;
 	fCharacterInfoPanelDirty = TRUE;
@@ -1546,7 +1956,7 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == HUMMER;
+	return VehicleTypeOfSoldier(s) == HUMMER || VehicleTypeOfSoldier(s) == M1025_CAR;
 }
 
 
@@ -1570,7 +1980,8 @@ bool IsJeepSoldier(SOLDIERTYPE const& s)
 
 bool IsTankSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == TANK_CAR;
+	INT32 const type = VehicleTypeOfSoldier(s);
+	return type >= 0 && IsTankVehicleType(UINT8(type));
 }
 
 
@@ -1627,6 +2038,8 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 	// the tank's Gunner selects the tank, as its Driver does: the tank's weapons
 	// are his
 	if (IsTankVehicle(v) && GetTankCrewMember(v, TANK_GUNNER) == &s) return false;
+	// the turret Hummer's Gunner too: he fires the turret only (H2 A)
+	if (IsTurretHummer(v) && v.pPassengers[HUMMER_GUNNER] == &s) return false;
 	return v.ubVehicleType != HELICOPTER;
 }
 
@@ -1637,9 +2050,17 @@ bool SelectsTankAsGunner(SOLDIERTYPE const& s)
 }
 
 
+bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
+{
+	if (SelectsTankAsGunner(s)) return true;
+	if (!HasHummerRole(s)) return false;
+	return pVehicleList[s.iVehicleId].pPassengers[HUMMER_GUNNER] == &s;
+}
+
+
 bool CanShootFromVehicle(SOLDIERTYPE const& s)
 {
-	return IsSelectablePassenger(s) && pVehicleList[s.iVehicleId].ubVehicleType != TANK_CAR;
+	return IsSelectablePassenger(s) && !IsTankVehicleType(pVehicleList[s.iVehicleId].ubVehicleType);
 }
 
 

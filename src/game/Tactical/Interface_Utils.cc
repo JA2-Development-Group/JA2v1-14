@@ -353,7 +353,7 @@ static void RenderTankPortrait(INT16 const x, INT16 const y, INT16 const w, INT1
 
 void RenderVehiclePortrait(SOLDIERTYPE const& s, INT16 const x, INT16 const y, INT16 const w, INT16 const h)
 {
-	if (pVehicleList[s.bVehicleID].ubVehicleType == TANK_CAR)
+	if (IsTankVehicleType(pVehicleList[s.bVehicleID].ubVehicleType))
 	{
 		RenderTankPortrait(x, y, w, h);
 		RestoreExternBackgroundRect(x, y, w, h);
@@ -372,7 +372,11 @@ void RenderSoldierFace(SOLDIERTYPE const& s, INT16 const sFaceX, INT16 const sFa
 		// just draw the vehicle (only the first ones have a car portrait -- not
 		// the tank or the helicopter, they have their own)
 		const UINT8 vehicle_type = pVehicleList[s.bVehicleID].ubVehicleType;
-		if (vehicle_type < lengthof(giCarPortraits))
+		if (IsTankVehicleType(vehicle_type))
+		{
+			RenderTankPortrait(sFaceX, sFaceY, FACE_WIDTH, FACE_HEIGHT);
+		}
+		else if (vehicle_type < lengthof(giCarPortraits))
 		{
 			BltVideoObject(guiSAVEBUFFER, giCarPortraits[vehicle_type], 0, sFaceX, sFaceY);
 		}
@@ -384,10 +388,6 @@ void RenderSoldierFace(SOLDIERTYPE const& s, INT16 const sFaceX, INT16 const sFa
 			INT16 const x = sFaceX + (FACE_WIDTH  - e.usWidth)  / 2;
 			INT16 const y = sFaceY + (FACE_HEIGHT - e.usHeight) / 2;
 			BltVideoObject(guiSAVEBUFFER, portrait, 0, x, y);
-		}
-		else if (vehicle_type == TANK_CAR)
-		{
-			RenderTankPortrait(sFaceX, sFaceY, FACE_WIDTH, FACE_HEIGHT);
 		}
 		RestoreExternBackgroundRect(sFaceX, sFaceY, FACE_WIDTH, FACE_HEIGHT);
 	}

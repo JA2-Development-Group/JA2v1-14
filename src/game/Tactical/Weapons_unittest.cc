@@ -14,11 +14,13 @@
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
 #include "ItemModel.h"
+#include "Handle_Items.h"
 #include "Items.h"
 #include "Points.h"
 #include "policy/GamePolicy.h"
 #include "Soldier_Control.h"
 #include "SmokeEffects.h"
+#include "TileDef.h"
 #include "WorldDef.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -1352,4 +1354,126 @@ TEST(WeaponsTest, TinCanOnDoor)
 	EXPECT_EQ(DoorOpeningNoiseVolume(false, true), 0);
 	EXPECT_EQ(DoorOpeningNoiseVolume(true, false), 15);
 	EXPECT_EQ(DoorOpeningNoiseVolume(true, true), 15); // stealth doesn't silence it (D1)
+}
+
+TEST(WeaponsTest, CrouchedThrow)
+{
+	// docs/additional-animations-plan.md, stage 2: a crouched or prone merc
+	// throws from the crouched position (D1), not in water (D6), not a body
+	// type without the graphics; no stand-up cost (D5)
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+	InitAnimationSurfacesPerBodytype();
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = REGMALE;
+	CreateItem(HAND_GRENADE, 100, &s.inv[HANDPOS]);
+
+	s.usAnimState = STANDING;
+	EXPECT_EQ(ThrowHeight(s), ANIM_STAND);
+	INT16 const standing_ap = MinAPsToThrow(s, NOWHERE, false);
+
+	s.usAnimState = CROUCHING;
+	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap);
+
+	// stage 5: with game.json "prone_throw" a prone regular male throws lying
+	// down, no stance change cost; without it (and always the big male and the
+	// female, no prone throw graphics) he gets up to crouch
+	s.usAnimState = PRONE;
+	UINT8 const prone_height = gamepolicy(prone_throw) ? ANIM_PRONE : ANIM_CROUCH;
+	EXPECT_EQ(ThrowHeight(s), prone_height);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap + GetAPsToChangeStance(&s, prone_height));
+	s.ubBodyType = BIGMALE;
+	EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH);
+	EXPECT_EQ(MinAPsToThrow(s, NOWHERE, false), standing_ap + GetAPsToChangeStance(&s, ANIM_CROUCH));
+	s.ubBodyType = STOCKYMALE;
+	EXPECT_EQ(ThrowHeight(s), prone_height);
+	s.ubBodyType = REGMALE;
+
+	s.usAnimState = CROUCHING;
+	s.bOverTerrainType = LOW_WATER;
+	EXPECT_EQ(ThrowHeight(s), ANIM_STAND);
+	s.bOverTerrainType = FLAT_GROUND;
+
+	for (UINT8 const body : { BIGMALE, STOCKYMALE, REGFEMALE })
+	{
+		s.ubBodyType = body;
+		EXPECT_EQ(ThrowHeight(s), ANIM_CROUCH) << int(body);
+	}
+	s.ubBodyType = FATCIV;
+	EXPECT_EQ(ThrowHeight(s), ANIM_STAND);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, CrouchedRocketLauncher)
+{
+	// docs/additional-animations-plan.md, stage 3: a crouched or prone merc
+	// fires a rocket launcher from the crouched position (D2), a body type
+	// without the graphics standing
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+	InitAnimationSurfacesPerBodytype();
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = REGMALE;
+	CreateItem(ROCKET_LAUNCHER, 100, &s.inv[HANDPOS]);
+
+	s.usAnimState = STANDING;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_STAND);
+	s.usAnimState = CROUCHING;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH);
+	s.usAnimState = PRONE;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH);
+
+	for (UINT8 const body : { BIGMALE, STOCKYMALE, REGFEMALE })
+	{
+		s.ubBodyType = body;
+		EXPECT_EQ(RocketLauncherHeight(s), ANIM_CROUCH) << int(body);
+	}
+	s.ubBodyType = FATCIV;
+	EXPECT_EQ(RocketLauncherHeight(s), ANIM_STAND);
+
+	delete cm;
+}
+
+TEST(WeaponsTest, ProneFirstAid)
+{
+	// docs/additional-animations-plan.md, stage 4: a prone medic gives first
+	// aid prone, a crouched or standing one crouched (D3), a body type without
+	// the graphics as before
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+	InitAnimationSurfacesPerBodytype();
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = REGFEMALE;
+
+	s.usAnimState = PRONE;
+	EXPECT_EQ(AidAnimation(s, START_AID), START_AID_PRONE);
+	s.usAnimState = START_AID_PRONE;
+	EXPECT_EQ(AidAnimation(s, GIVING_AID), GIVING_AID_PRONE);
+	s.usAnimState = GIVING_AID_PRONE;
+	EXPECT_EQ(AidAnimation(s, END_AID), END_AID_PRONE);
+	EXPECT_TRUE(IsGivingAidAnimation(GIVING_AID_PRONE));
+	EXPECT_TRUE(IsGivingAidAnimation(GIVING_AID));
+	EXPECT_FALSE(IsGivingAidAnimation(START_AID_PRONE));
+
+	for (UINT16 const state : { STANDING, CROUCHING, START_AID, GIVING_AID })
+	{
+		s.usAnimState = state;
+		EXPECT_EQ(AidAnimation(s, START_AID), START_AID) << state;
+		EXPECT_EQ(AidAnimation(s, GIVING_AID), GIVING_AID) << state;
+		EXPECT_EQ(AidAnimation(s, END_AID), END_AID) << state;
+	}
+
+	s.usAnimState = PRONE;
+	s.ubBodyType = FATCIV;
+	EXPECT_EQ(AidAnimation(s, START_AID), START_AID);
+
+	delete cm;
 }

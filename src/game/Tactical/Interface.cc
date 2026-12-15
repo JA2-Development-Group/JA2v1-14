@@ -966,6 +966,28 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 	*psX = sMercScreenX - 80 / 2;
 	*psY = sMercScreenY - sTextBodyTypeYOffset + sStanceOffset;
 
+	// A vehicle with a turret layer (the tank, the Hummer's roof gun): the name
+	// and the bars always above the turret's top, not over it
+	if (s->uiStatusFlags & SOLDIER_VEHICLE)
+	{
+		UINT16 const hull_surface = GetSoldierAnimationSurface(s);
+		UINT16 const turret_surface = hull_surface == INVALID_ANIMATION_SURFACE ?
+			INVALID_ANIMATION_SURFACE : VehicleTurretSurface(*s, hull_surface);
+		SGPVObject const* const turret = turret_surface == INVALID_ANIMATION_SURFACE ?
+			NULL : GetTankTurretObject(turret_surface);
+		UINT16 const frame = TankTurretFrame(VehicleTurretDirection(*s));
+		if (turret && frame < turret->SubregionCount())
+		{
+			INT16 dx = 0;
+			INT16 dy = 0;
+			GetTankTurretOffset(turret_surface, s->usAniFrame, dx, dy);
+			INT16 const top = sMercScreenY + dy + turret->SubregionProperties(frame).sOffsetY;
+			// the name, then the bars' box (11 px) below it: about 20 px
+			INT16 const ABOVE_TURRET = 22;
+			if (*psY > top - ABOVE_TURRET) *psY = top - ABOVE_TURRET;
+		}
+	}
+
 	// OK, Check if we need to go below....
 	// Can do this if 1) displaying damge or 2) above screen
 	if (s->ubProfile != NO_PROFILE &&

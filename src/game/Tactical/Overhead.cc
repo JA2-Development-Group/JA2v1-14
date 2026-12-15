@@ -1,3 +1,4 @@
+#include "Vehicle_Particles.h"
 #include "AI.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
@@ -570,6 +571,8 @@ void ExecuteOverhead(void)
 
 		// ANIMATED TILE STUFF
 		UpdateAniTiles();
+		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
+		UpdateVehicleShotLights();
 
 		// BOMBS!!!
 		HandleExplosionQueue();
@@ -747,6 +750,11 @@ void ExecuteOverhead(void)
 						HandlePlacingRoofMarker(*pSoldier, false, false);
 					}
 				}
+
+				// a turret at its own pace (docs/turret-turn-speed.md)
+				TurnTankTurretOnItsOwn(*pSoldier);
+				// the tank's crew looks the turret's / the hull's way (docs/tank-sight-plan.md, S5)
+				UpdateCrewLookDirections(*pSoldier);
 
 				// Handle animation update counters
 				// ATE: Added additional check here for special value of anispeed that pauses all updates
@@ -1113,6 +1121,16 @@ void ExecuteOverhead(void)
 						{
 							TurnSoldier(pSoldier);
 						}
+						// the player's tank's shot on the move waits for its turret
+						// (docs/tank-firing-while-moving-plan.md, stage 3)
+						HandleTankShotOnTheMove(*pSoldier);
+						// a tank's turret turns on its own (docs/tank-hull-and-turret-layers-plan.md),
+						// here only when it has no pace of its own (docs/turret-turn-speed.md)
+						if (TankTurretStepMs(*pSoldier) == 0) TurnTankTurret(*pSoldier);
+						// exhaust and dust (docs/vehicle-particles-plan.md)
+						UpdateVehicleTrack(*pSoldier);
+						UpdateVehicleHeadlights(*pSoldier);
+						UpdateVehicleParticles(*pSoldier);
 					}
 				}
 
@@ -2654,17 +2672,25 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 		{
 			// EXPERIENCE CLASS GAIN:  Earned a kill
 			StatChange(*killer, EXPERAMT, 10 * pSoldierOld->bExpLevel, FROM_SUCCESS);
+			// a vehicle's kill: its crew's share (docs/vehicle-crew-experience-plan.md)
+			CreditVehicleCrew(pSoldierOld->attacker, 10 * pSoldierOld->bExpLevel, 2 * pSoldierOld->bExpLevel);
 		}
 
 		// JA2 Gold: if previous and current attackers are the same, the next-to-previous attacker gets the assist
-		SOLDIERTYPE* assister = ShooterFor(pSoldierOld->previous_attacker);
-		if (assister == killer) assister = ShooterFor(pSoldierOld->next_to_previous_attacker);
+		SOLDIERTYPE* assist_attacker = pSoldierOld->previous_attacker;
+		SOLDIERTYPE* assister = ShooterFor(assist_attacker);
+		if (assister == killer)
+		{
+			assist_attacker = pSoldierOld->next_to_previous_attacker;
+			assister = ShooterFor(assist_attacker);
+		}
 
 		// if it was assisted by a player's merc
 		if (assister != NULL && assister->bActive && assister->bTeam == OUR_TEAM)
 		{
 			// EXPERIENCE CLASS GAIN:  Earned an assist
 			StatChange(*assister, EXPERAMT, 5 * pSoldierOld->bExpLevel, FROM_SUCCESS);
+			CreditVehicleCrew(assist_attacker, 5 * pSoldierOld->bExpLevel, 0);
 		}
 	}
 
@@ -3158,6 +3184,16 @@ INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN f
 				}
 			}
 		}
+		// the classic tank may also arrive with its hull on the other axis
+		// (docs/tank-two-axis-driving-plan.md)
+		if (IsTwoAxisTank(*pCurrSoldier))
+		{
+			STRUCTURE_FILE_REF const* const other = TankHullAxisStructure(pCurrSoldier->ubBodyType, pCurrSoldier->ubHullAxis == TANK_HULL_EW ? TANK_HULL_NS : TANK_HULL_EW);
+			if (other && InternalOkayToAddStructureToWorld(sGridNo, bLevel, &other->pDBStructureRef[0], GetStructureID(pCurrSoldier), !fPeopleToo))
+			{
+				return TRUE;
+			}
+		}
 		return FALSE;
 	}
 
@@ -3198,7 +3234,13 @@ static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, INT16
 		// Get animation surface...
 		const UINT16 usAnimSurface = DetermineSoldierAnimationSurface(pCurrSoldier, pCurrSoldier->usUIMovementMode);
 		// Get structure ref...
-		const STRUCTURE_FILE_REF* const pStructureFileRef = GetAnimationStructureRef(pCurrSoldier, usAnimSurface, pCurrSoldier->usUIMovementMode);
+		const STRUCTURE_FILE_REF* pStructureFileRef = GetAnimationStructureRef(pCurrSoldier, usAnimSurface, pCurrSoldier->usUIMovementMode);
+		// the classic tank: the footprint of the direction's hull axis
+		// (docs/tank-two-axis-driving-plan.md)
+		if (IsTwoAxisTank(*pCurrSoldier) && TankHullAxisOf(bDirection) != TANK_HULL_NONE)
+		{
+			pStructureFileRef = TankHullAxisStructure(pCurrSoldier->ubBodyType, TankHullAxisOf(bDirection));
+		}
 		if (pStructureFileRef)
 		{
 			// use the specified direction for checks
@@ -3993,7 +4035,7 @@ void HandleTeamServices( UINT8 ubTeamNum )
 void HandlePlayerServices(SOLDIERTYPE& s)
 {
 	if (s.bLife < OKLIFE)            return;
-	if (s.usAnimState != GIVING_AID) return;
+	if (!IsGivingAidAnimation(s.usAnimState)) return;
 
 	SOLDIERTYPE* const tgt = WhoIsThere2(s.sTargetGridNo, s.bLevel);
 	if (!tgt) return;
@@ -5907,6 +5949,16 @@ static SOLDIERTYPE* InternalReduceAttackBusyCount(SOLDIERTYPE* const pSoldier, c
 			SLOGD("Not to enter combat from this attack" );
 		}
 
+
+		// the player's tank's shot on the move starts no turns by itself; its
+		// target still reacts, and turns start the usual way, when an enemy
+		// sees a merc (docs/tank-firing-while-moving-plan.md, stage 4, F1)
+		if ( pSoldier->fMoveShotUnderWay )
+		{
+			pSoldier->fMoveShotUnderWay = FALSE;
+			if ( fEnterCombat ) SLOGD("No combat from a tank's shot on the move");
+			fEnterCombat = FALSE;
+		}
 
 		if ( fEnterCombat && !( gTacticalStatus.uiFlags & INCOMBAT ) )
 		{

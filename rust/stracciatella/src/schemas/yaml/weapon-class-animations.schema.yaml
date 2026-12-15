@@ -1,0 +1,79 @@
+$schema: http://json-schema.org/schema#
+type: array
+title: Weapon class animations
+description: |
+  The weapon classes of the character animations (docs/weapon-class-animations-plan.md): a
+  character holding a weapon of a class gets the class's animation file instead of the base
+  file, in every animation state using the base file. A base file without a replacement stays
+  (today's rifle files). A class file that is missing, cannot be loaded or has another number
+  of frames than its base file is logged and not used.
+
+  **Limitations**: a weapon type in one normal and one fallback class only; file paths up to
+  49 characters.
+items:
+  title: Weapon class
+  type: object
+  properties:
+    name:
+      title: Name
+      description: The name of the class (for the logs and the data).
+      type: string
+      minLength: 1
+    fallback:
+      title: Fallback
+      description: |
+        `true`: the class's file is used for a weapon type only where no normal class of that
+        type gives the same base file, and stays on with `weapon_class_animations.enabled`
+        false in game.json (`DUAL_BURST`: the dual burst files of two SMGs or machine pistols in
+        the original look).
+      type: boolean
+    weaponTypes:
+      title: Weapon types
+      description: |
+        The weapon types of the class, as `internalType` in `weapons.json`. `LAW`: every rocket
+        launcher, held in the hands with the class files of the two-handed gun files; a state
+        without one keeps the empty hands, the shots keep their own files
+        (docs/rocket-launcher-animations-plan.md).
+      type: array
+      items:
+        type: string
+        enum: [PISTOL, M_PISTOL, SMG, RIFLE, SN_RIFLE, ASRIFLE, LMG, SHOTGUN, LAW]
+    files:
+      title: Files
+      description: |
+        Base animation file -> the class's animation file, as paths in the game data
+        (`anims/s_merc/s_sr_aim.sti`). The class file has the same frames as the base file
+        (number per direction and directions); a PNG next to it replaces it as for any
+        animation (docs/png-images.md, full colour with a colour mask). A class file with extra
+        frames after the base file's ones in each direction is given as
+        `{ "file": path, "extraFrames": N }` (the pair frames of a dual burst,
+        docs/dual-burst-simultaneous-plan.md); its other frames must match the base file.
+      type: object
+      additionalProperties:
+        oneOf:
+          - title: Class file
+            type: string
+            minLength: 1
+            maxLength: 49
+          - title: Class file with extra frames
+            type: object
+            properties:
+              file:
+                title: Class file
+                type: string
+                minLength: 1
+                maxLength: 49
+              extraFrames:
+                title: Extra frames
+                description: The frames per direction the class file has after the base file's ones.
+                type: integer
+                minimum: 0
+                maximum: 10
+            required:
+              - file
+              - extraFrames
+            additionalProperties: false
+  required:
+    - name
+    - weaponTypes
+  additionalProperties: false

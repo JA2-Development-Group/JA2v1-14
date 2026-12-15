@@ -1,6 +1,6 @@
 # Shooting from inside ground vehicles: implementation plan
 
-Status: plan only, nothing implemented (2026-11-01). Branch: `Vehicle_Inventories`.
+Status: implemented, stages 1-5 (05e2b9743, 73a0375c1, 386d0f15b, 928ab851f, 47a28c08b, weapon mode button 4771b1d78), working in the game (the user, 2026-12-08). Plan written 2026-11-01 on `Vehicle_Inventories`.
 
 ## 1. Goal (user's requirements)
 

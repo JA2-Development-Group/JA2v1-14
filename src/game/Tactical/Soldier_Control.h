@@ -783,8 +783,28 @@ struct SOLDIERTYPE
 	INT16 sOffWorldGridNo;
 	ANITILE* pAniTile;
 	INT8 bCamo;
+	// the classic player's tank: its hull's axis, TANK_HULL_NS or TANK_HULL_EW
+	// (docs/tank-two-axis-driving-plan.md; saved in the spare byte after bCamo)
+	UINT8 ubHullAxis;
 	INT16 sAbsoluteFinalDestination;
 	UINT8 ubHiResDirection;
+	// a tank drawn as two layers (docs/tank-hull-and-turret-layers-plan.md):
+	// its turret's world direction in 32 steps, as ubHiResDirection (saved in
+	// the spare byte after it), and the direction it turns to (not saved)
+	UINT8 ubTurretDirection;
+	UINT8 ubTurretDesiredDirection;
+	// the player's tank firing while it drives, in real time
+	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
+	// shot is dropped on load): the shot waiting for the turret, its target,
+	// when the cannon is loaded again, and a shot of this kind under way (no
+	// turns from it)
+	BOOLEAN fMoveShotPending;
+	INT8 bMoveShotLevel;
+	INT8 bMoveShotCubeLevel;
+	GridNo sMoveShotGridNo;
+	SOLDIERTYPE* move_shot_target;
+	UINT32 uiMoveShotReadyTime;
+	BOOLEAN fMoveShotUnderWay;
 	UINT8 ubLastFootPrintSound;
 	INT8 bVehicleID;
 	INT8 fPastXDest;
@@ -989,6 +1009,9 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, INT16 sDam
 void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+// START_AID / GIVING_AID / END_AID, or its prone variant for a prone merc
+// (docs/additional-animations-plan.md, D3)
+UINT16 AidAnimation(SOLDIERTYPE const&, UINT16 crouched_state);
 void EVENT_StopMerc(SOLDIERTYPE*);
 void EVENT_StopMerc(SOLDIERTYPE*, GridNo, INT8 direction);
 void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
@@ -1009,6 +1032,42 @@ void BeginSoldierGetup( SOLDIERTYPE *pSoldier );
 // Soldier Management functions called by Overhead.c
 BOOLEAN ConvertAniCodeToAniFrame( SOLDIERTYPE *pSoldier, UINT16 usAniFrame );
 void TurnSoldier( SOLDIERTYPE *pSold);
+
+// docs/tank-hull-and-turret-layers-plan.md: a tank whose turret is a layer of
+// its own turns it apart from the hull, keeping its world direction while the
+// hull turns.
+bool HasTankTurret(SOLDIERTYPE const&);
+// A vehicle whose turret turns on its own: the player's tank, the player's
+// Hummer with its roof turret (docs/hummer-turret-plan.md, stage 2). Firing
+// rules stay HasTankTurret() until stage 4.
+bool HasVehicleTurret(SOLDIERTYPE const&);
+// a vehicle whose turret has a direction of its own (ubTurretDirection): one
+// with a turret layer, or the classic two-axis tank, whose picture's frame shows
+// the turret (docs/tank-firing-while-moving-plan.md, K1)
+bool HasOwnTurretDirection(SOLDIERTYPE const&);
+// the turret's direction in 32 steps from the tank towards a gridno
+UINT8 TankTurretDirectionTo(SOLDIERTYPE const&, GridNo);
+// the turret faces the hull, at once (a tank placed in a sector)
+void ResetTankTurret(SOLDIERTYPE&);
+// one step of the turret towards its desired direction, with the turret sounds
+void TurnTankTurret(SOLDIERTYPE&);
+// a turret's own pace, called every overhead pass (docs/turret-turn-speed.md)
+UINT32 TankTurretStepMs(SOLDIERTYPE const&);
+void TurnTankTurretOnItsOwn(SOLDIERTYPE&);
+// the turret's muzzle flash starts: a shot of the cannon or the machine gun
+// (the weapon in the tank's hand)
+void StartTankTurretFlash(SOLDIERTYPE const&);
+// the time in ms since the turret's last flash started, -1 without one; the
+// flash of the machine gun if machine_gun
+// (the cannon's at its vehicle's vehicles.json flashSpeed)
+INT32 TankTurretFlashTime(SOLDIERTYPE const&, bool& machine_gun);
+// the clock's ms times a flashSpeed, rounded
+UINT32 ScaledFlashTime(UINT32 ms, double speed);
+// a vehicle's move tick delay at its moveSpeed (at least 1, 0 stays 0)
+INT16 VehicleMoveDelay(INT16 delay, double speed);
+// docs/tank-recoil-plan.md: the screen offset of the layered tank (hull,
+// turret, flash) after a cannon shot; false when there is none.
+bool TankRecoilOffset(SOLDIERTYPE const&, INT16& dx, INT16& dy);
 void EVENT_BeginMercTurn(SOLDIERTYPE&);
 void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance );
 void ModifySoldierAniSpeed( SOLDIERTYPE *pSoldier );
@@ -1037,6 +1096,7 @@ UINT8 atan8( INT16 sXPos, INT16 sYPos, INT16 sXPos2, INT16 sYPos2 );
 INT8 CalcActionPoints(const SOLDIERTYPE*);
 INT16 GetDirectionToGridNoFromGridNo( INT16 sGridNoDest, INT16 sGridNoSrc );
 void ReleaseSoldiersAttacker( SOLDIERTYPE *pSoldier );
+void HeavyGunnerDies(SOLDIERTYPE*); // docs/heavy-gunner-engine-plan.md, stage 5
 BOOLEAN MercInWater(const SOLDIERTYPE* pSoldier);
 UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE*, UINT8 ubStanceHeight);
 void SoldierGotoStationaryStance( SOLDIERTYPE *pSoldier );

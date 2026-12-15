@@ -54,7 +54,6 @@
 #include <stdexcept>
 
 
-
 // magic number for FindAmmo's mag_size parameter, above any magazine (MAX_MAGAZINE_ROUNDS,
 // docs/large-magazines-plan.md)
 constexpr UINT16 ANY_MAGSIZE = 0xFFFF;
@@ -2450,7 +2449,7 @@ BOOLEAN CanItemFitInPosition(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj, INT8 bPos,
 	UINT8 ubSlotLimit;
 	INT8  bNewPos;
 
-	if (IsTankGunReload(*pSoldier, *pObj, bPos)) return TRUE;
+	if (IsVehicleGunReload(*pSoldier, *pObj, bPos)) return TRUE; // (the tank, the turret Hummer)
 
 	// vehicles carry cargo in their pockets only -- nothing in hands, armour or
 	// head slots

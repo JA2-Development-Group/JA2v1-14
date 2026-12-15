@@ -39,8 +39,10 @@
 #include "CalibreModel.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "WeaponModels.h"
 #include "Logger.h"
+#include "Vehicle_Particles.h"
 #include "Render_Fun.h"
 
 #define STEPS_FOR_BULLET_MOVE_TRAILS				10
@@ -1353,6 +1355,12 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 			// high up!
 			ubPosType = HEAD_TARGET_POS;
 		}
+		else if ( pSoldier->ubBodyType == HEAVYGUNNER &&
+			( ubPosType == HEAD_TARGET_POS || ubPosType == LEGS_TARGET_POS || ubPosType == TARGET_POS ) )
+		{
+			// one "Body" zone (docs/heavy-gunner-engine-plan.md, stage 4)
+			ubPosType = TORSO_TARGET_POS;
+		}
 
 		ubHeight = gAnimControl[ pSoldier->usAnimState ].ubEndHeight;
 	}
@@ -1486,6 +1494,11 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 	{
 		*pdZPos = (*pdZPos * 4) / 3;
 	}
+	else if ( pSoldier->ubBodyType == HEAVYGUNNER && ubPosType == TORSO_TARGET_POS && ubHeight == ANIM_STAND )
+	{
+		// its bullets' height, by its size (game.json heavy_gunner bullet_height)
+		*pdZPos = (FLOAT)gamepolicy(heavy_gunner_bullet_height);
+	}
 
 	if (pSoldier->bLevel > 0)
 	{
@@ -1501,6 +1514,14 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 	}
 
 	*pdZPos += CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[pSoldier->sGridNo].sHeight );
+
+	// a crew member looks from his vehicle's sight point (docs/tank-sight-plan.md, S4)
+	if (ubPosType == LOS_POS)
+	{
+		GridNo sight_grid_no;
+		FLOAT  sight_z;
+		if (CrewSightPoint(*pSoldier, sight_grid_no, sight_z)) *pdZPos = sight_z;
+	}
 	return( TRUE );
 }
 
@@ -1641,7 +1662,7 @@ INT32 SoldierToSoldierLineOfSightTest(const SOLDIERTYPE* const pStartSoldier, co
 		ubTreeReduction = gubTreeSightReduction[ gAnimControl[pEndSoldier->usAnimState].ubEndHeight ];
 	}
 
-	return LineOfSightTest(pStartSoldier->sGridNo, dStartZPos, pEndSoldier->sGridNo, dEndZPos, ubTileSightLimit, ubTreeReduction, bAware, bEffectiveCamo, fSmell, NULL);
+	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, pEndSoldier->sGridNo, dEndZPos, ubTileSightLimit, ubTreeReduction, bAware, bEffectiveCamo, fSmell, NULL);
 }
 
 INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGridNo)
@@ -1662,7 +1683,7 @@ INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGr
 	// We don't want to consider distance limits here so pass in tile sight limit of 255
 	// and consider trees as little as possible
 	INT16 sWindowGridNo = NOWHERE;
-	LineOfSightTest(pStartSoldier->sGridNo, dStartZPos, sEndGridNo, dEndZPos, 255, 0, TRUE, 0, FALSE, &sWindowGridNo);
+	LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sEndGridNo, dEndZPos, 255, 0, TRUE, 0, FALSE, &sWindowGridNo);
 	if (sWindowGridNo == pStartSoldier->sGridNo) sWindowGridNo = NOWHERE; // XXX TODO0012
 	return( sWindowGridNo );
 }
@@ -1697,7 +1718,7 @@ INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16
 		dEndZPos += CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[ sGridNo ].sHeight );
 	}
 
-	return LineOfSightTest(pStartSoldier->sGridNo, dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
+	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
 INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16 sGridNo, INT8 bLevel, UINT8 ubAimLocation, UINT8 ubTileSightLimit, INT8 bAware )
@@ -1737,7 +1758,7 @@ INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16
 		return( FALSE );
 	}
 
-	return LineOfSightTest(pStartSoldier->sGridNo, dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
+	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
 
@@ -1773,7 +1794,7 @@ INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, I
 		dEndZPos += WALL_HEIGHT_UNITS;
 	}
 
-	return LineOfSightTest(pStartSoldier->sGridNo, dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
+	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
 INT32 SoldierToLocationLineOfSightTest( SOLDIERTYPE * pStartSoldier, INT16 sGridNo, UINT8 ubTileSightLimit, INT8 bAware )
@@ -1917,7 +1938,12 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 
 		if (ubHitLocation == AIM_SHOT_RANDOM) // i.e. if not set yet
 		{
-			if (tgt.bOverTerrainType == DEEP_WATER)
+			if (tgt.ubBodyType == HEAVYGUNNER)
+			{
+				// one "Body" zone: every hit is a torso hit (docs/heavy-gunner-engine-plan.md)
+				ubHitLocation = AIM_SHOT_TORSO;
+			}
+			else if (tgt.bOverTerrainType == DEEP_WATER)
 			{
 				// automatic head hit!
 				ubHitLocation = AIM_SHOT_HEAD;
@@ -3501,6 +3527,9 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 		pBullet->qCurrX = FloatToFixed( dStartX ) + pBullet->qIncrX;
 		pBullet->qCurrY = FloatToFixed( dStartY ) + pBullet->qIncrY;
 		pBullet->qCurrZ = FloatToFixed( dStartZ ) + pBullet->qIncrZ;
+
+		// the picture from the muzzle (docs/bullet-muzzle-start-plan.md)
+		if (!fFake) SetBulletMuzzle(pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
 
 		// NB we can only apply correction for leftovers if the bullet is going to hit
 		// because otherwise the increments are not right for the calculations!

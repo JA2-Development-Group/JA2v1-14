@@ -1,0 +1,40 @@
+$schema: http://json-schema.org/schema#
+type: object
+title: Animation script codes
+description: |
+  The names of the action codes of the animation scripts (`animation-scripts.json`,
+  docs/animation-scripts-json-plan.md). The codes are run by the interpreter in
+  `src/game/Tactical/Soldier_Ani.cc`; a name added here does nothing without code there.
+properties:
+  "//":
+    title: Comment
+    type: string
+  codes:
+    title: Codes
+    type: array
+    items:
+      title: Code
+      type: object
+      properties:
+        code:
+          title: Code
+          description: 400-499 or 700-799, not 414 (the goto of the loader).
+          type: integer
+          minimum: 400
+          maximum: 799
+        name:
+          title: Name
+          description: The name used in `animation-scripts.json`; not `END`, not `CODE_<n>`.
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]*$"
+        comment:
+          title: Comment
+          description: What the code does.
+          type: string
+      required:
+        - code
+        - name
+      additionalProperties: false
+required:
+  - codes
+additionalProperties: false

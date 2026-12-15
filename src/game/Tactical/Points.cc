@@ -453,9 +453,31 @@ INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, 
 }
 
 
+static INT32 g_vehicle_attack_scope = 0;
+VehicleAttackAPScope::VehicleAttackAPScope()  { ++g_vehicle_attack_scope; }
+VehicleAttackAPScope::~VehicleAttackAPScope() { --g_vehicle_attack_scope; }
+
+
+SOLDIERTYPE* VehicleAttackAPOwner(SOLDIERTYPE const& s)
+{
+	if (!VehicleAPFromDriver(s)) return NULL;
+	SOLDIERTYPE* const g = GetVehicleGunner(s);
+	return g && g->bLife >= OKLIFE ? g : NULL;
+}
+
+
 BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, BOOLEAN fDisplayMsg)
 {
 	INT16 sNewAP = 0;
+
+	// a vehicle's attack: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	if (g_vehicle_attack_scope > 0 || (gCurrentUIMode == ACTION_MODE && pSoldier == GetSelectedMan()))
+	{
+		if (SOLDIERTYPE const* const g = VehicleAttackAPOwner(*pSoldier))
+		{
+			return EnoughPoints(g, sAPCost, sBPCost, fDisplayMsg);
+		}
+	}
 
 	// If this guy is on a special move... don't care about APS, OR BPSs!
 	if ( pSoldier->ubWaitActionToDo  )
@@ -508,6 +530,17 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 	INT8  bNewBreath;
 
 
+	// a vehicle's attack: its Gunner's AP (docs/vehicle-driver-ap-plan.md, D1)
+	if (g_vehicle_attack_scope > 0)
+	{
+		if (SOLDIERTYPE* const g = VehicleAttackAPOwner(*pSoldier))
+		{
+			DeductPoints(g, sAPCost, 0);
+			fInterfacePanelDirty = DIRTYLEVEL2;
+			return;
+		}
+	}
+
 	// in real time, there IS no AP cost, (only breath cost)
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
 	{
@@ -530,6 +563,16 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 	}
 
 	pSoldier->bActionPoints = (INT8)sNewAP;
+
+	// a vehicle's AP are its driver's (docs/vehicle-driver-ap-plan.md)
+	if (VehicleAPFromDriver(*pSoldier) && pSoldier->bVehicleID >= 0 &&
+		pSoldier->bVehicleID < static_cast<INT32>(pVehicleList.size()))
+	{
+		if (SOLDIERTYPE* const d = VehicleDriver(pVehicleList[pSoldier->bVehicleID]))
+		{
+			d->bActionPoints = pSoldier->bActionPoints; // the same taken from both
+		}
+	}
 
 	SLOGD("Deduct Points ({} at {}) {} {}",
 				pSoldier->ubID, pSoldier->sGridNo, sAPCost, sBPCost);
@@ -1047,9 +1090,17 @@ void GetAPChargeForShootOrStabWRTGunRaises(SOLDIERTYPE const* const s, GridNo gr
 			SOLDIERTYPE const* const tgt = FindSoldier(grid_no, FIND_SOLDIER_GRIDNO);
 			if (tgt) grid_no = tgt->sGridNo;
 
-			// Is it the same as he's facing?
-			UINT8 const direction = GetDirectionFromGridNo(grid_no, s);
-			adding_turning_cost = direction != s->bDirection;
+			// Is it the same as he's facing? (a tank with a turret layer: its
+			// turret, the hull doesn't turn to fire)
+			if (HasOwnTurretDirection(*s))
+			{
+				adding_turning_cost = TankTurretDirectionTo(*s, grid_no) != s->ubTurretDirection;
+			}
+			else
+			{
+				UINT8 const direction = GetDirectionFromGridNo(grid_no, s);
+				adding_turning_cost = direction != s->bDirection;
+			}
 		}
 		else
 		{
@@ -1060,10 +1111,10 @@ void GetAPChargeForShootOrStabWRTGunRaises(SOLDIERTYPE const* const s, GridNo gr
 	*charge_turning = adding_turning_cost;
 
 	// Do we need to ready weapon?
-	// (the player's tank: its weapons are mounted, always ready)
+	// (the player's tank and turret Hummer: their weapons are mounted, always ready)
 	*charge_raise = GCM->getItem(s->inv[HANDPOS].usItem)->getItemClass() != IC_THROWING_KNIFE &&
 			!(gAnimControl[s->usAnimState].uiFlags & (ANIM_FIREREADY | ANIM_FIRE)) &&
-			!IsPlayerTank(*s);
+			!IsPlayerArmedVehicle(*s);
 }
 
 
@@ -1085,7 +1136,7 @@ bool ChargesAPsForNewTarget(SOLDIERTYPE const& s, GridNo const target)
 {
 	UINT16 const item = s.bWeaponMode == WM_ATTACHED ? UINT16(UNDER_GLAUNCHER) : s.inv[HANDPOS].usItem;
 	return target != s.sLastTarget &&
-		!TANK(&s) &&
+		!TANK(&s) && !IsPlayerArmedVehicle(s) &&
 		!IsRocketLauncher(item) &&
 		!IsGrenadeLauncher(item) &&
 		!IsUnderbarrelLauncher(item) &&
@@ -1108,11 +1159,16 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 
 	int	ap_cost = AP_MIN_AIM_ATTACK;
 
-	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE ||
-		IsRocketLauncher(item))
+	if (GCM->getItem(item)->getItemClass() == IC_THROWING_KNIFE)
 	{
 		// Do we need to stand up?
 		ap_cost += GetAPsToChangeStance(&s, ANIM_STAND);
+	}
+	else if (IsRocketLauncher(item))
+	{
+		// a crouched or prone merc fires crouched: no stand-up cost
+		// (docs/additional-animations-plan.md, D5)
+		ap_cost += GetAPsToChangeStance(&s, RocketLauncherHeight(s));
 	}
 
 	// Turning and raising the weapon are both paid, in every stance
@@ -1781,7 +1837,9 @@ INT16 MinAPsToThrow(SOLDIERTYPE const& s, GridNo gridno, bool const add_turning_
 	// No AP for a new target: every throw is aimed from scratch
 	// (docs/throws-ap-plan.md, T4)
 
-	ap += GetAPsToChangeStance(&s, ANIM_STAND);
+	// a crouched or prone merc throws crouched: no stand-up cost
+	// (docs/additional-animations-plan.md, D5)
+	ap += GetAPsToChangeStance(&s, ThrowHeight(s));
 
 	// The turn, as a standing merc (T5); HandleItem() takes it at the start
 	if (add_turning_cost && ThrowNeedsTurn(s, gridno)) ap += AP_LOOK_STANDING;

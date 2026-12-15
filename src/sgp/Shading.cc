@@ -64,6 +64,30 @@ void ApplyRGBAShade(RGBAShade const& s, UINT8& r, UINT8& g, UINT8& b)
 }
 
 
+RGBAShade DarkenedRGBAShade(RGBAShade const& s, double const brightness)
+{
+	RGBAShade d = s;
+	d.scaleR = UINT16(s.scaleR * brightness + 0.5);
+	d.scaleG = UINT16(s.scaleG * brightness + 0.5);
+	d.scaleB = UINT16(s.scaleB * brightness + 0.5);
+	d.minR   = UINT8(std::min(s.minR * brightness + 0.5, 255.0));
+	d.minG   = UINT8(std::min(s.minG * brightness + 0.5, 255.0));
+	d.minB   = UINT8(std::min(s.minB * brightness + 0.5, 255.0));
+	return d;
+}
+
+
+void DarkenShadeTable(UINT16 const* const src, double const brightness, UINT16* const dst)
+{
+	for (UINT32 i = 0; i != 256; ++i)
+	{
+		UINT32 const rgb = GetRGBColor(src[i]);
+		auto const c = [brightness](UINT8 const v) { return UINT8(std::min(v * brightness + 0.5, 255.0)); };
+		dst[i] = Get16BPPColor(FROMRGB(c(SGPGetRValue(rgb)), c(SGPGetGValue(rgb)), c(SGPGetBValue(rgb))));
+	}
+}
+
+
 static UINT32 Brightness(UINT32 const r, UINT32 const g, UINT32 const b)
 {
 	// as Create16BPPPaletteShaded()

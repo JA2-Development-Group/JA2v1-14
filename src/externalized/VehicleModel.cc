@@ -3,6 +3,8 @@
 #include "ItemModel.h"
 #include "ItemSystem.h"
 #include "Vehicles.h"
+#include "Animation_Data.h"
+#include "internals/enums.h"
 #include <utility>
 
 
@@ -11,13 +13,13 @@ VehicleModel::VehicleModel(ST::string enterSound, ST::string movementSound,
                            uint16_t armourType, uint8_t seats_, uint8_t repairPointsDivisor,
                            uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles,
                            uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute,
-                           uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket)
+                           uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket, VehicleKind kind_)
     : enter_sound(std::move(enterSound)), move_sound(std::move(movementSound)), profile(profile),
       movement_type(movementType), armour_type(armourType), seats(seats_),
       repair_points_divisor(repairPointsDivisor), slot_limit_multiplier(slotLimitMultiplier),
       tactical_fuel_per_100_tiles(tacticalFuelPer100Tiles), travel_time_per_sector(travelTimePerSector),
       fuel_per_travel_minute(fuelPerTravelMinute), gun_stack_big_pocket(gunStackBigPocket),
-      gun_stack_small_pocket(gunStackSmallPocket) {}
+      gun_stack_small_pocket(gunStackSmallPocket), kind(kind_) {}
 
 static VehicleMovementType toMovementType(const ST::string& typeName)
 {
@@ -29,6 +31,111 @@ static VehicleMovementType toMovementType(const ST::string& typeName)
 
 	throw DataError(ST::format("'{}' is not a valid vehicle movement type", typeName));
 }
+
+static double JsonNumber(JsonValue const& v)
+{
+	if (v.isDouble()) return v.toDouble();
+	if (v.isInt())    return v.toInt();
+	if (v.isUInt())   return v.toUInt();
+	throw DataError("a point's value must be a number");
+}
+
+
+static std::vector<VehiclePoint> ParseVehiclePoints(JsonObject const& o, char const* const name)
+{
+	std::vector<VehiclePoint> points;
+	if (!o.has(name)) return points;
+	for (JsonValue const& p : o[name].toVec())
+	{
+		std::vector<JsonValue> const v = p.toVec();
+		if (v.size() != 3) throw DataError(ST::format("{}: each point is [forward, right, up]", name));
+		VehiclePoint const pt{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		for (double const c : { pt.forward, pt.right, pt.up })
+		{
+			if (!(c >= -20 && c <= 20)) throw DataError(ST::format("{}: {} metres is too far (-20 to 20)", name, c));
+		}
+		points.push_back(pt);
+	}
+	return points;
+}
+
+
+VehicleEffects ParseVehicleEffects(JsonObject const& o)
+{
+	VehicleEffects e;
+	ST::string const exhaust = o.getOptionalString("exhaust", "none");
+	if (exhaust == "none")         e.exhaust = VehicleExhaust::NONE;
+	else if (exhaust == "diesel")  e.exhaust = VehicleExhaust::DIESEL;
+	else if (exhaust == "turbine") e.exhaust = VehicleExhaust::TURBINE;
+	else throw DataError(ST::format("exhaust must be \"none\", \"diesel\" or \"turbine\", not \"{}\"", exhaust));
+	e.units_per_metre = o.getOptionalDouble("unitsPerMetre", 10);
+	if (!(e.units_per_metre >= 1 && e.units_per_metre <= 100))
+	{
+		throw DataError(ST::format("unitsPerMetre must be 1-100, not {}", e.units_per_metre));
+	}
+	e.exhaust_points     = ParseVehiclePoints(o, "exhaustPoints");
+	e.track_points       = ParseVehiclePoints(o, "trackPoints");
+	e.track_front_points = ParseVehiclePoints(o, "trackFrontPoints");
+	e.lamp_points        = ParseVehiclePoints(o, "lampPoints");
+	if (o.has("sightPoint"))
+	{
+		std::vector<JsonValue> const v = o["sightPoint"].toVec();
+		if (v.size() != 3) throw DataError("sightPoint is [forward, right, up]");
+		e.sight_point = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(e.sight_point.forward >= -20 && e.sight_point.forward <= 20 &&
+			e.sight_point.right >= -20 && e.sight_point.right <= 20))
+		{
+			throw DataError("sightPoint: forward and right must be -20 to 20 metres");
+		}
+		// below a wall's height: the eyes stay on the ground floor
+		if (!(e.sight_point.up >= 0.3 && e.sight_point.up <= 2.4))
+		{
+			throw DataError(ST::format("sightPoint: up must be 0.3-2.4 metres, not {}", e.sight_point.up));
+		}
+		e.has_sight_point = true;
+	}
+	{
+		unsigned const night_sight = o.getOptionalUInt("nightSight", 0);
+		if (night_sight > 20) throw DataError(ST::format("nightSight must be 0-20 tiles, not {}", night_sight));
+		e.night_sight = uint8_t(night_sight);
+	}
+	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
+	e.track_link = o.getOptionalDouble("trackLink", 0.15);
+	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));
+	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
+	if (o.has("pictureShift"))
+	{
+		std::vector<JsonValue> const v = o["pictureShift"].toVec();
+		if (v.size() != 2) throw DataError("pictureShift is [x, y] screen pixels");
+		double const px = JsonNumber(v[0]);
+		double const py = JsonNumber(v[1]);
+		if (!(px >= -100 && px <= 100 && py >= -100 && py <= 100)) throw DataError("pictureShift must be -100 to 100 pixels");
+		// screen x = 2 (dx - dy), y = dx + dy
+		e.shift_x = (px / 2 + py) / 2;
+		e.shift_y = (py - px / 2) / 2;
+	}
+	if (e.exhaust != VehicleExhaust::NONE && e.exhaust_points.empty())
+	{
+		throw DataError("an exhaust needs its exhaustPoints");
+	}
+	return e;
+}
+
+
+// "brightness": { "day": D, "night": N }, each 0 (game.json's) or 0.01-1.5
+static void ParseBrightness(JsonObject const& b, ST::string const& profile, double& day, double& night)
+{
+	day   = b.getOptionalDouble("day", 0);
+	night = b.getOptionalDouble("night", 0);
+	for (double const v : { day, night })
+	{
+		if (v != 0 && !(v >= 0.01 && v <= 1.5))
+		{
+			throw DataError(ST::format("vehicle '{}': brightness must be 0.01-1.5, not {}", profile, v));
+		}
+	}
+}
+
 
 const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemSystem* itemSystem, const MercSystem* mercSystem)
 {
@@ -98,7 +205,54 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("gunStackSmallPocket must be 1-94, not {}", gunStackSmallPocket));
 	}
 
-	return new VehicleModel(
+	// docs/four-tanks-plan.md
+	ST::string const kindName = obj.getOptionalString("kind", "vehicle");
+	VehicleKind kind;
+	if (kindName == "vehicle")   kind = VehicleKind::VEHICLE;
+	else if (kindName == "tank") kind = VehicleKind::TANK;
+	else throw DataError(ST::format("vehicle kind must be \"vehicle\" or \"tank\", not \"{}\"", kindName));
+
+	// the tank's body and look (docs/four-tanks-plan.md, stage 2)
+	std::optional<TankLook> tankLook;
+	if (kind == VehicleKind::TANK)
+	{
+		if (!obj.has("tank")) throw DataError(ST::format("vehicle '{}': a tank needs its \"tank\" block", profile));
+		JsonObject const t = obj["tank"].toObject();
+		TankLook l;
+		l.body = static_cast<uint8_t>(Internals::getBodyTypeEnumFromString(t.GetString("body")));
+		if (!IsPlayerTankBody(l.body))
+		{
+			throw DataError(ST::format("vehicle '{}': tank body {} is no player's tank body", profile, t.GetString("body")));
+		}
+		ST::string const graphics = t.GetString("graphics");
+		if (graphics == "layers")       l.layers = true;
+		else if (graphics == "classic") l.layers = false;
+		else throw DataError(ST::format("vehicle '{}': tank graphics must be \"layers\" or \"classic\", not \"{}\"", profile, graphics));
+		if (l.layers)
+		{
+			l.hull      = t.GetString("hull");
+			l.turret    = t.GetString("turret");
+			l.structure = t.GetString("structure");
+			for (ST::string const* const f : { &l.hull, &l.turret })
+			{
+				if (f->size() > 49) throw DataError(ST::format("vehicle '{}': tank file name {} longer than 49 characters", profile, *f));
+			}
+		}
+		else if (t.has("hull") || t.has("turret") || t.has("structure"))
+		{
+			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret or structure", profile));
+		}
+		l.day_brightness   = 0;
+		l.night_brightness = 0;
+		if (t.has("brightness")) ParseBrightness(t["brightness"].toObject(), profile, l.day_brightness, l.night_brightness);
+		tankLook = l;
+	}
+	else if (obj.has("tank"))
+	{
+		throw DataError(ST::format("vehicle '{}': only a \"kind\": \"tank\" has a \"tank\" block", profile));
+	}
+
+	auto* const model = new VehicleModel(
 		obj.GetString("enterSound"),
 		obj.GetString("moveSound"),
 		mercProfile->profileID,
@@ -111,8 +265,49 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		travelTimePerSector,
 		fuelPerTravelMinute,
 		gunStackBigPocket,
-		gunStackSmallPocket
+		gunStackSmallPocket,
+		kind
 		);
+	model->tank_look = tankLook;
+	unsigned int const turretStepMs = obj.getOptionalUInt("turretStepMs", 0);
+	if (turretStepMs > 2000)
+	{
+		throw DataError(ST::format("vehicle '{}': turretStepMs must be 0-2000, not {}", profile, turretStepMs));
+	}
+	model->turret_step_ms = uint16_t(turretStepMs);
+	double const flashSpeed = obj.getOptionalDouble("flashSpeed", 1.0);
+	if (!(flashSpeed >= 0.1 && flashSpeed <= 10))
+	{
+		throw DataError(ST::format("vehicle '{}': flashSpeed must be 0.1-10, not {}", profile, flashSpeed));
+	}
+	model->flash_speed = flashSpeed;
+	double const moveSpeed = obj.getOptionalDouble("moveSpeed", 1.0);
+	if (!(moveSpeed >= 0.1 && moveSpeed <= 10))
+	{
+		throw DataError(ST::format("vehicle '{}': moveSpeed must be 0.1-10, not {}", profile, moveSpeed));
+	}
+	model->move_speed = moveSpeed;
+	// a vehicle's own brightness (a tank's is in its "tank" block)
+	if (obj.has("brightness"))
+	{
+		if (kind == VehicleKind::TANK)
+		{
+			throw DataError(ST::format("vehicle '{}': a tank's brightness goes in its \"tank\" block", profile));
+		}
+		ParseBrightness(obj["brightness"].toObject(), profile, model->day_brightness, model->night_brightness);
+	}
+	if (obj.has("effects"))
+	{
+		try
+		{
+			model->effects = ParseVehicleEffects(obj["effects"].toObject());
+		}
+		catch (std::exception const& e)
+		{
+			throw DataError(ST::format("vehicle '{}' effects: {}", profile, e.what()));
+		}
+	}
+	return model;
 }
 
 void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles)
@@ -121,5 +316,26 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	{
 		// the code has a lot of references to HELICOPTER(5)
 		throw DataError(ST::format("There must be at least {} vehicle types", NUMBER_OF_TYPES_OF_VEHICLES));
+	}
+	// the code's own tank (docs/four-tanks-plan.md)
+	if (!vehicles[TANK_CAR]->isTank())
+	{
+		throw DataError("vehicles.json: the tank (the 5th vehicle) must have \"kind\": \"tank\"");
+	}
+	if (vehicles[TANK_CAR]->tank_look->body != TANK_PLAYER)
+	{
+		throw DataError("vehicles.json: the tank (the 5th vehicle) must have the body TANK_PLAYER");
+	}
+	// each tank its own body
+	for (size_t a = 0; a != vehicles.size(); ++a)
+	{
+		for (size_t b = a + 1; b != vehicles.size(); ++b)
+		{
+			if (vehicles[a]->tank_look && vehicles[b]->tank_look &&
+				vehicles[a]->tank_look->body == vehicles[b]->tank_look->body)
+			{
+				throw DataError("vehicles.json: two tanks with one body");
+			}
+		}
 	}
 }

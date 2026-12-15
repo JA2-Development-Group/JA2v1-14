@@ -5,7 +5,9 @@
 #include "JA2Types.h"
 
 
-#define MAX_ANIMATIONS			320
+// the rows of the script table: 320 in ja2bin.dat, more since the scripts are
+// read from animation-scripts.json (docs/heavy-gunner-engine-plan.md, stage 2)
+#define MAX_ANIMATIONS			400
 #define MAX_FRAMES_PER_ANIM		100
 #define MAX_RANDOM_ANIMS_PER_BODYTYPE	7
 
@@ -514,10 +516,24 @@ enum AnimationStates
 	LOCKPICK_CROUCHED,
 
 	// burst with two one-handed guns at once (docs/dual-burst-plan.md); their
-	// scripts are built in code (BuildDualBurstScripts()), not in ja2bin.dat
+	// scripts are in animation-scripts.json
 	DUAL_BURST_STAND,
 	DUAL_BURST_CROUCH,
 	DUAL_BURST_PRONE,
+
+	// throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md); their scripts are
+	// in animation-scripts.json
+	CROUCH_THROW_ITEM,
+	CROUCH_SHOOT_ROCKET,
+	START_AID_PRONE,
+	GIVING_AID_PRONE,
+	END_AID_PRONE,
+	// the throw from the prone position (stage 5)
+	PRONE_THROW_ITEM,
+	// the heavy minigunner's shots (docs/heavy-gunner-engine-plan.md, stage 2)
+	HG_SHOOT,
+	HG_BURST_SHOOT,
 
 	NUMANIMATIONSTATES
 };
@@ -543,15 +559,41 @@ extern UINT16 gubAnimSurfaceCorpseID[][NUMANIMATIONSTATES];
 void LoadAnimationStateInstructions(void);
 void InitAnimationSurfacesPerBodytype(void);
 bool IsDualBurstAnimation(UINT16 anim_state);
+// Dual burst (docs/dual-burst-plan.md, docs/dual-burst-simultaneous-plan.md): the
+// script index of the next block, after the script index code. Both hands at
+// once when both can fire and pairs is true (D1, D6); else the hands take turns
+// (after the first hand's block the second's, otherwise the first's), a hand
+// that can't fire gives its turn to the other; the burst end when neither can.
+UINT16 DualBurstBlock(UINT16 code, bool can_first, bool can_second, bool pairs);
+// Both guns of a dual burst fire in pairs: the loaded animation surface has the
+// pair frames and both guns have the same weapon type (D6).
+bool DualBurstInPairs(SOLDIERTYPE const& s);
+// Throw and rocket launcher from the crouched position, first aid in the
+// prone position (docs/additional-animations-plan.md)
+bool IsAdditionalAnimation(UINT16 anim_state);
+// GIVING_AID or GIVING_AID_PRONE (docs/additional-animations-plan.md)
+bool IsGivingAidAnimation(UINT16 anim_state);
 bool AddLastBurstShotEnd(UINT16* script);
 bool EvenLastBurstShot(UINT16* script);
 
 // Animation code of the dual burst scripts: chooses the hand of the next shot
 // (jumps to its block) or ends the burst (docs/dual-burst-plan.md)
 #define ANI_CODE_DUAL_BURST_NEXT_HAND 488
+// Animation code: go to the state in the next code, for the states from 299
+// on, which the jump codes 600-998 cannot reach (the loader writes it for a
+// {"goto": STATE} of animation-scripts.json, docs/animation-scripts-json-plan.md)
+#define ANI_CODE_GOTO_STATE 414
 // Index of the first hand's and the second hand's block in those scripts
 #define DUAL_BURST_FIRST_HAND_BLOCK   2
 #define DUAL_BURST_BLOCK_SIZE         8
+// The "both hands" block after them (docs/dual-burst-simultaneous-plan.md):
+// the first hand fires at the first pair frame, the second hand at the second
+// one; then the burst end
+#define DUAL_BURST_PAIR_BLOCK         (DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE)
+#define DUAL_BURST_PAIR_BLOCK_SIZE    11
+#define DUAL_BURST_END_BLOCK          (DUAL_BURST_PAIR_BLOCK + DUAL_BURST_PAIR_BLOCK_SIZE)
+// The pair frames per direction a dual shot class file has after its base file's ones
+#define DUAL_BURST_PAIR_FRAMES        2
 bool IsAnimationValidForBodyType(SOLDIERTYPE const&, UINT16 new_state);
 UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* s, UINT16 anim_state);
 char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const*, UINT8 ubBodyType);

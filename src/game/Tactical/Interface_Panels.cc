@@ -80,6 +80,7 @@
 #include "VObject_Blitters.h"
 #include "VSurface.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "Video.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -1130,7 +1131,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// the tank's VEHICLE DETAILS block has three boxes, and on its strategic
 	// panel it lies under the UPGRADES block
-	bool  const tank = vehicle_type == TANK_CAR;
+	bool  const tank = IsTankVehicleType(vehicle_type);
 	INT16 const dx   = tank && map ? TANK_MAP_DETAILS_SHIFT_X : 0;
 	INT16 const dy   = tank && map ? TANK_MAP_DETAILS_SHIFT_Y : 0;
 
@@ -1160,7 +1161,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 	// place of Tyres)
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(i == 2 && vehicle_type == TANK_CAR ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
+		centred(i == 2 && tank ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
 	}
 	if (tank)
 	{
@@ -1192,7 +1193,10 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		FindFontRightCoordinates(spec_x, y0 + dy + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
 		MPrint(x, y0 + dy + ly, value);
 	};
-	label_value(11, 136, pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : vehicle_type == TANK_CAR ? 22 : 12]);
+	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
+	// (the M1025 too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, tank || vehicle_type == M1025_CAR ? GetProfile(model->profile).zNickname :
+		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
 	// the sectors outside towns a full tank lasts for, the last one reached
@@ -1210,12 +1214,24 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 
 // The Hummer's panel surface: its graphic and texts
+static UINT8 gubSMPanelHummerType = HUMMER;
 static void BuildHummerSMPanelSurface()
 {
 	guiSMPanelHummer->Fill(0);
 	AutoSGPVObject const hummer_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" HUMMER_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelHummer, hummer_panel.get(), 0, 0, 0);
-	DrawHummerDetailsTexts(guiSMPanelHummer, 0, 0, false, HUMMER);
+	DrawHummerDetailsTexts(guiSMPanelHummer, 0, 0, false, gubSMPanelHummerType);
+}
+
+
+// the Hummer panel rebuilt for this Hummer when the other one was shown (the
+// classic Hummer or the M1025, docs/m1025-separate-vehicle-plan.md)
+static void UpdateHummerSMPanelSurface(SOLDIERTYPE const& s)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	if (type == gubSMPanelHummerType) return;
+	gubSMPanelHummerType = type;
+	BuildHummerSMPanelSurface();
 }
 
 
@@ -1251,12 +1267,24 @@ static void BuildJeepSMPanelSurface()
 
 // The tank's panel surface (laid out as the Hummer's, Tracks in place of
 // Tyres)
+// (built for one tank at a time: its texts, docs/four-tanks-plan.md)
+static UINT8 gubSMPanelTankType = TANK_CAR;
 static void BuildTankSMPanelSurface()
 {
 	guiSMPanelTank->Fill(0);
 	AutoSGPVObject const tank_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" TANK_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelTank, tank_panel.get(), 0, 0, 0);
-	DrawHummerDetailsTexts(guiSMPanelTank, 0, 0, false, TANK_CAR);
+	DrawHummerDetailsTexts(guiSMPanelTank, 0, 0, false, gubSMPanelTankType);
+}
+
+
+// the tank panel rebuilt for this tank when another one was shown
+static void UpdateTankSMPanelSurface(SOLDIERTYPE const& s)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	if (type == gubSMPanelTankType) return;
+	gubSMPanelTankType = type;
+	BuildTankSMPanelSurface();
 }
 
 
@@ -1602,15 +1630,18 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 	if (giSMStealthButton) DisableButton(giSMStealthButton);
 
 	// ... except the weapon mode of the player's tank (the B key follows it)
-	// and its Look button, which turns the turret (the L key follows it)
-	if (IsPlayerTank(v))
+	// and its Look button, which turns the turret (the L key follows it), also
+	// while it drives (docs/tank-firing-while-moving-plan.md: the turret turns
+	// on the move, as from the team panel); the same for the turret Hummer
+	// (docs/hummer-turret-plan.md)
+	if (IsPlayerArmedVehicle(v))
 	{
 		UpdateSMBurstButton(v);
 		if (iSMPanelButtons[LOOK_BUTTON])
 		{
 			EnableButton(iSMPanelButtons[LOOK_BUTTON],
 				&v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM &&
-				!gfSMDisableForItems && PlayerTankCanFire(v) && !IsVehicleMoving(v));
+				!gfSMDisableForItems && PlayerVehicleCanFire(v));
 			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
 		}
 	}
@@ -2944,6 +2975,8 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 
 	if (*dirty_level == DIRTYLEVEL2)
 	{
+		if (IsTankSMPanel(&s)) UpdateTankSMPanelSurface(s);
+		if (IsHummerSMPanel(&s)) UpdateHummerSMPanelSurface(s);
 		BltVideoSurface(guiSAVEBUFFER, IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
 			IsIceTruckSMPanel(&s) ? guiSMPanelIceTruck : IsEldoradoSMPanel(&s) ? guiSMPanelEldorado :
 			IsJeepSMPanel(&s) ? guiSMPanelJeep : IsTankSMPanel(&s) ? guiSMPanelTank : guiSMPanel, dx, dy, NULL);
@@ -3362,9 +3395,10 @@ static void SMInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 
 	if (fInMapMode) return; // XXX necessary?
 
-	// the tank's weapons stay where they are, its gun only takes magazines
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerTank(*gpSMCurrentMerc) &&
-		(!gpItemPointer || _KeyDown(CTRL) || !IsTankGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
+	// the tank's weapons stay where they are, its gun only takes magazines (the
+	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*gpSMCurrentMerc) &&
+		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	//if we are in the shop keeper interface
 	if (guiCurrentScreen == SHOPKEEPER_SCREEN)
@@ -4248,13 +4282,19 @@ static MOUSE_REGION gBigTeamPanelVehicleExit[BIG_TEAMPANEL_MAX_VEHICLES];
 // the player's tank: the weapon it fires in the first hand's window (the low
 // panel has no room beside the seat belt), a click changes it
 static MOUSE_REGION gBigTeamPanelVehicleWeapon[BIG_TEAMPANEL_MAX_VEHICLES];
+// its headlights: LIGHTS ON / OFF in the weapon window's top right corner, a
+// click switches them, as Shift+H (docs/m1a2-abrams-pipeline-plan.md, G4.3)
+static MOUSE_REGION gBigTeamPanelVehicleLights[BIG_TEAMPANEL_MAX_VEHICLES];
+#define BIG_TM_LIGHTS_WIDTH  64
+#define BIG_TM_LIGHTS_HEIGHT 12
 static bool         gfBigTeamPanelVehicleRegions = false;
 
 
-// This window shows the weapon: the player's tank with someone aboard
+// This window shows the weapon: the player's tank or turret Hummer with
+// someone aboard
 static bool BigTeamVehicleShowsWeapon(SOLDIERTYPE const& v)
 {
-	return !g_ui.isLowTeamPanel() && IsPlayerTank(v) && GetNumberInVehicle(GetVehicle(v.bVehicleID)) != 0;
+	return !g_ui.isLowTeamPanel() && IsPlayerArmedVehicle(v) && GetNumberInVehicle(GetVehicle(v.bVehicleID)) != 0;
 }
 
 
@@ -4306,6 +4346,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 	{
 		case HELICOPTER:      return 0;
 		case HUMMER:          return 1;
+		case M1025_CAR:       return 1;
 		case ICE_CREAM_TRUCK: return 2;
 		default:              return 3;
 	}
@@ -4443,13 +4484,17 @@ static void LayoutBigTEAMPanelRegions()
 				INT32 const x = TEAM_PANEL_X + i * BIG_TEAMPANEL_SLOT_WIDTH;
 				PlaceRegion(r, x + BIG_TM_FACE_X, dy + BIG_TM_FACE_Y, BIG_TM_FACE_WIDTH, BIG_TM_FACE_HEIGHT);
 				PlaceRegion(e, x + BIG_TM_INV_X, BigTeamVehicleExitY(), BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT);
+				MOUSE_REGION& l = gBigTeamPanelVehicleLights[i];
 				if (g_ui.isLowTeamPanel())
 				{
 					PlaceRegion(w, OFF_SCREEN, OFF_SCREEN, 0, 0);
+					PlaceRegion(l, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				}
 				else
 				{
 					PlaceRegion(w, x + BIG_TM_INV_X, dy + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT);
+					PlaceRegion(l, x + BIG_TM_INV_X + BIG_TM_INV_WIDTH - BIG_TM_LIGHTS_WIDTH, dy + BIG_TM_INV_Y,
+						BIG_TM_LIGHTS_WIDTH, BIG_TM_LIGHTS_HEIGHT);
 				}
 			}
 			else
@@ -4457,6 +4502,7 @@ static void LayoutBigTEAMPanelRegions()
 				PlaceRegion(r, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				PlaceRegion(e, OFF_SCREEN, OFF_SCREEN, 0, 0);
 				PlaceRegion(w, OFF_SCREEN, OFF_SCREEN, 0, 0);
+				PlaceRegion(gBigTeamPanelVehicleLights[i], OFF_SCREEN, OFF_SCREEN, 0, 0);
 			}
 		}
 	}
@@ -4753,7 +4799,18 @@ static void BigTeamVehicleWeaponCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
 	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v)) return;
-	SwapTankWeapons(*v);
+	if (IsPlayerTank(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
+}
+
+
+// its headlights: either button switches them, as Shift+H
+static void BigTeamVehicleLightsCallback(MOUSE_REGION* const r, UINT32)
+{
+	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
+	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v) || !VehicleHasHeadlights(*v)) return;
+	if (!gamepolicy(vehicle_headlights)) return;
+	ToggleVehicleHeadlights(*v);
+	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 
 
@@ -4763,6 +4820,7 @@ static void CreateBigTEAMPanelRegions()
 	MOUSE_CALLBACK const vehicle_face = MouseCallbackPrimarySecondary(BigTeamVehicleFaceCallbackPrimary, BigTeamVehicleFaceCallbackSecondary, BigTEAMPanelWheelCallback, true);
 	MOUSE_CALLBACK const vehicle_exit = MouseCallbackPrimarySecondary(BigTeamVehicleExitCallback, MSYS_NO_CALLBACK, BigTEAMPanelWheelCallback);
 	MOUSE_CALLBACK const vehicle_weapon = MouseCallbackPrimarySecondary(BigTeamVehicleWeaponCallback, BigTeamVehicleWeaponCallback, BigTEAMPanelWheelCallback);
+	MOUSE_CALLBACK const vehicle_lights = MouseCallbackPrimarySecondary(BigTeamVehicleLightsCallback, BigTeamVehicleLightsCallback, BigTEAMPanelWheelCallback);
 	for (INT32 i = 0; i != BIG_TEAMPANEL_MAX_VEHICLES; ++i)
 	{
 		MOUSE_REGION& r = gBigTeamPanelVehicleFace[i];
@@ -4774,6 +4832,10 @@ static void CreateBigTEAMPanelRegions()
 		MOUSE_REGION& w = gBigTeamPanelVehicleWeapon[i];
 		MSYS_DefineRegion(&w, 0, 0, 0, 0, MSYS_PRIORITY_NORMAL, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, vehicle_weapon);
 		MSYS_SetRegionUserData(&w, 0, i);
+		MOUSE_REGION& l = gBigTeamPanelVehicleLights[i];
+		// over the weapon window's corner
+		MSYS_DefineRegion(&l, 0, 0, 0, 0, MSYS_PRIORITY_NORMAL + 1, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, vehicle_lights);
+		MSYS_SetRegionUserData(&l, 0, i);
 	}
 	gfBigTeamPanelVehicleRegions = true;
 	UpdateBigTeamPanelVehicles();
@@ -4920,6 +4982,7 @@ void ShutdownTEAMPanel()
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleFace) MSYS_RemoveRegion(&r);
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleExit) MSYS_RemoveRegion(&r);
 		for (MOUSE_REGION& r : gBigTeamPanelVehicleWeapon) MSYS_RemoveRegion(&r);
+		for (MOUSE_REGION& r : gBigTeamPanelVehicleLights) MSYS_RemoveRegion(&r);
 		gfBigTeamPanelVehicleRegions = false;
 	}
 
@@ -4952,7 +5015,7 @@ static bool IsShownSelected(SOLDIERTYPE const* const s)
 	if (s == sel) return true;
 	if (gfHelicopterPassengersView && s == gpHelicopterOrderMerc) return true;
 	return sel && sel->uiStatusFlags & SOLDIER_VEHICLE &&
-		(s->uiStatusFlags & SOLDIER_DRIVER || SelectsTankAsGunner(*s)) &&
+		(s->uiStatusFlags & SOLDIER_DRIVER || SelectsVehicleAsGunner(*s)) &&
 		s->iVehicleId == sel->bVehicleID;
 }
 
@@ -4973,18 +5036,37 @@ static void RenderTeamSlotBorder(const SOLDIERTYPE* const s, const INT32 dx, con
 static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLevel);
 
 
-// The current squad is a tank's: its first slots are its crew's roles, whoever
-// sits there or nobody (crew plan, R4)
-static bool TeamPanelShowsTankRoles()
+// The current squad is a tank's or the turret Hummer's: its first slots are
+// its crew's roles, whoever sits there or nobody (crew plan, R4;
+// docs/hummer-turret-plan.md, stage 3). The roles' names per slot, none for
+// another squad.
+static std::vector<ST::string> TeamPanelRoles()
 {
-	if (gfHelicopterPassengersView) return false;
+	if (gfHelicopterPassengersView) return {};
 	INT32 const squad = CurrentSquad();
-	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return false;
+	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return {};
 	FOR_EACH_IN_SQUAD(i, squad)
 	{
-		if (IsPlayerTank(**i)) return true;
+		SOLDIERTYPE const& s = **i;
+		if (IsPlayerTank(s))
+		{
+			std::vector<ST::string> roles;
+			for (size_t r = 0; r != NUM_TANK_ROLES; ++r) roles.push_back(pTankCrewStrings[r]);
+			return roles;
+		}
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 &&
+			s.bVehicleID < static_cast<INT32>(pVehicleList.size()) && IsTurretHummer(pVehicleList[s.bVehicleID]))
+		{
+			return { pTankCrewStrings[TANK_DRIVER], pTankCrewStrings[TANK_GUNNER] };
+		}
+		// every other vehicle that drives: its Driver on the first seat
+		// (docs/vehicle-driver-ap-plan.md, D2)
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsDrivingVehicleBody(s))
+		{
+			return { pTankCrewStrings[TANK_DRIVER] };
+		}
 	}
-	return false;
+	return {};
 }
 static void UpdateTEAMPanel(void);
 
@@ -5131,9 +5213,11 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			gBigTeamPanelVehicleExit[n].SetFastHelpText(exit_help);
 			gBigTeamPanelVehicleWeapon[n].SetFastHelpText(
 				BigTeamVehicleShowsWeapon(v) ? GetHelpTextForItem(v.inv[HANDPOS]) : ST::string());
+			bool const lights = BigTeamVehicleShowsWeapon(v) && VehicleHasHeadlights(v) && gamepolicy(vehicle_headlights);
+			gBigTeamPanelVehicleLights[n].SetFastHelpText(lights ? ST::string("Headlights (Shift+H)") : ST::string());
 		}
 
-		bool const tank_roles = TeamPanelShowsTankRoles();
+		std::vector<ST::string> const roles = TeamPanelRoles();
 
 		// LOOP THROUGH ALL MERCS ON TEAM PANEL
 		INT32       dx = TEAM_PANEL_X + vehicles_w;
@@ -5142,7 +5226,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 		{
 			TeamPanelSlot& i = gTeamPanel[n];
 			SOLDIERTYPE const* const s  = i.merc;
-			bool const tank_role = tank_roles && n < NUM_TANK_ROLES;
+			bool const tank_role = n < roles.size();
 			if (big)
 			{
 				// an empty slot keeps the panel's black window
@@ -5244,15 +5328,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				i.second_hand.SetFastHelpText(ST::string());
 			}
 
-			// the tank: the role in the first hand's window, also of an empty seat
+			// the tank and the turret Hummer: the role in the first hand's window,
+			// also of an empty seat
 			if (tank_role)
 			{
-				i.first_hand.SetFastHelpText(pTankCrewStrings[n]);
+				i.first_hand.SetFastHelpText(roles[n]);
 
 				SetFontAttributes(big ? BIG_TM_FONT : TINYFONT1, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
 				SetFontDestBuffer(guiSAVEBUFFER);
 				MPrint(dx + (big ? BIG_TM_INV_X : TM_INV_HAND1STARTX), dy + (big ? BIG_TM_INV_Y : TM_INV_HAND1STARTY),
-					pTankCrewStrings[n],
+					roles[n],
 					HCenterVCenterAlign(big ? BIG_TM_INV_WIDTH : TM_INV_WIDTH, big ? BIG_TM_INV_HEIGHT : TM_INV_HEIGHT));
 				SetFontDestBuffer(FRAME_BUFFER);
 			}
@@ -5281,6 +5366,18 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 				INVRenderItem(guiSAVEBUFFER, v, v->inv[HANDPOS], vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y,
 					BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT, dirty_level, 0, SGP_TRANSPARENT, TRUE, &big_text);
+				// its headlights, in the top right corner (G4.3)
+				if (VehicleHasHeadlights(*v) && gamepolicy(vehicle_headlights))
+				{
+					bool const on = VehicleHeadlightsOn(*v);
+					ST::string const text = on ? "LIGHTS ON" : "LIGHTS OFF";
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, on ? FONT_MCOLOR_LTYELLOW : FONT_MCOLOR_DKGRAY);
+					INT32 const right = vx + BIG_TM_INV_X + BIG_TM_INV_WIDTH - 3;
+					MPrint(right - StringPixLength(text, big_text.font), TEAM_PANEL_Y + BIG_TM_INV_Y + 2, text);
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
 			}
 			if (IsDrivingVehicleBody(*v))
 			{
@@ -6108,7 +6205,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const& s, INT16 const x, INT16 y, D
 		static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 		text = &big_text;
 	}
-	if (IsTankCrewMember(s))
+	if (IsTankCrewMember(s) || HasHummerRole(s))
 	{
 		// (the window holds his role, RenderTEAMPanel())
 	}
@@ -6152,9 +6249,9 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerTank(*s))
+	if (IsPlayerArmedVehicle(*s))
 	{
-		SwapTankWeapons(*s);
+		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s)) // (crew plan, R7: the window holds his role)
 	{
@@ -6191,9 +6288,9 @@ static void TMClickSecondHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerTank(*s))
+	if (IsPlayerArmedVehicle(*s))
 	{
-		SwapTankWeapons(*s);
+		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!(s->uiStatusFlags & (SOLDIER_PASSENGER | SOLDIER_DRIVER)) && !AM_A_ROBOT(s))
 	{

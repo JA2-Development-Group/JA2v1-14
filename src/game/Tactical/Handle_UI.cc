@@ -1003,6 +1003,7 @@ static ScreenID UIHandleNewMerc(UI_EVENT* pUIEvent)
 
 
 UINT8 gNewBadMercClass = SOLDIER_CLASS_ARMY;
+bool  gfNewBadMercHeavyGunner = false; // ALT+0: the heavy minigunner (docs/heavy-gunner-engine-plan.md)
 
 
 static ScreenID UIHandleNewBadMerc(UI_EVENT*)
@@ -1014,9 +1015,10 @@ static ScreenID UIHandleNewBadMerc(UI_EVENT*)
 	// Are we an OK dest?
 	if (!IsLocationSittable(map_pos, 0)) return GAME_SCREEN;
 
-	// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy (cheat keys)
+	// ALT+A admin, ALT+B army, ALT+Q elite, ALT+P Elite Heavy, ALT+0 the heavy
+	// minigunner (cheat keys)
 	SoldierClass const sc = static_cast<SoldierClass>(gNewBadMercClass);
-	SOLDIERTYPE* const s = TacticalCreateEnemySoldier(sc);
+	SOLDIERTYPE* const s = gfNewBadMercHeavyGunner ? TacticalCreateHeavyGunner() : TacticalCreateEnemySoldier(sc);
 	if (!s) return GAME_SCREEN;
 
 	// Add soldier strategic info, so it doesn't break the counters
@@ -3828,8 +3830,11 @@ static ScreenID UIHandleLCOnTerrain(UI_EVENT* pUIEvent)
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, sel);
 
-	// Set # of APs
-	gsCurrentActionPoints = (sFacingDir == sel->bDirection ? 0 : GetAPsToLook(sel));
+	// Set # of APs (a tank with a turret layer turns only its turret)
+	bool const facing = HasOwnTurretDirection(*sel) ?
+		TankTurretDirectionTo(*sel, pos) == sel->ubTurretDirection :
+		sFacingDir == sel->bDirection;
+	gsCurrentActionPoints = (facing ? 0 : GetAPsToLook(sel));
 
 	// Determine if we can afford!
 	if (!EnoughPoints(sel, gsCurrentActionPoints, 0, FALSE))
@@ -3852,6 +3857,23 @@ static ScreenID UIHandleLCChangeToLook(UI_EVENT* pUIEvent)
 
 static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 {
+	// A tank with a turret layer turns only its turret (the L key), paying the
+	// turn at once; the turret turns on while the UI stays free
+	// (docs/tank-hull-and-turret-layers-plan.md; the classic tank too,
+	// docs/tank-firing-while-moving-plan.md, K3)
+	if (HasOwnTurretDirection(*pSoldier))
+	{
+		UINT8 const turret_dir = TankTurretDirectionTo(*pSoldier, pos);
+		if (turret_dir == pSoldier->ubTurretDesiredDirection) return FALSE;
+		INT16 const ap_cost = GetAPsToLook(pSoldier);
+		// the Gunner turns it (docs/vehicle-driver-ap-plan.md, D1)
+		VehicleAttackAPScope const attack_ap;
+		if (!EnoughPoints(pSoldier, ap_cost, 0, TRUE)) return FALSE;
+		DeductPoints(pSoldier, ap_cost, 0);
+		pSoldier->ubTurretDesiredDirection = turret_dir;
+		return FALSE;
+	}
+
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, pSoldier);
 
@@ -5160,6 +5182,8 @@ BOOLEAN SelectedGuyInBusyAnimation( )
 
 	return sel->usAnimState == LOB_ITEM                       ||
 		sel->usAnimState == THROW_ITEM                     ||
+		sel->usAnimState == CROUCH_THROW_ITEM              ||
+		sel->usAnimState == PRONE_THROW_ITEM               ||
 		sel->usAnimState == PICKUP_ITEM                    ||
 		sel->usAnimState == DROP_ITEM                      ||
 		sel->usAnimState == OPEN_DOOR                      ||

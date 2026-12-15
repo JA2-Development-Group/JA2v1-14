@@ -1597,8 +1597,43 @@
   },
   {
     "profileID": 232,
+    "fullName": "T-55",
+    "nickname": "T-55",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 233,
+    "fullName": "Chopper",
+    "nickname": "Chopper",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 234,
     "fullName": "Tank",
     "nickname": "Tank",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 235,
+    "fullName": "M1A2 Abrams",
+    "nickname": "M1A2",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 236,
+    "fullName": "T-90",
+    "nickname": "T-90",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 237,
+    "fullName": "M1025",
+    "nickname": "M1025",
     "biography": "",
     "additionalInfo": ""
   }

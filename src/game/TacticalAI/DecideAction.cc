@@ -3724,10 +3724,90 @@ INT8 DecideAction(SOLDIERTYPE *pSoldier)
 				break;
 		}
 	}
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 3): it
+	// only stands, walks and fires its minigun
+	if (!HeavyGunnerMayDo(*pSoldier, bAction, pSoldier->usActionData))
+	{
+		SLOGD("DecideAction: the heavy gunner can't do action {}", bAction);
+		bAction = AI_ACTION_NONE;
+		pSoldier->usActionData = NOWHERE;
+	}
 	SLOGD("DecideAction: selected action {}, actionData {}\n\n",
 		bAction, pSoldier->usActionData);
 	return(bAction);
 }
+
+
+// What the heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 3) never
+// does: change stance (but to standing), climb, throw, knife, cower, give aid,
+// pick up or drop items, set off bombs or panic triggers, go down a level.
+// Everybody else may do everything.
+bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 const action, UINT16 const data)
+{
+	if (s.ubBodyType != HEAVYGUNNER) return true;
+	switch (action)
+	{
+		case AI_ACTION_CHANGE_STANCE: return data == ANIM_STAND;
+		case AI_ACTION_MOVE_TO_CLIMB:
+		case AI_ACTION_CLIMB_ROOF:
+		case AI_ACTION_TRAVERSE_DOWN:
+		case AI_ACTION_TOSS_PROJECTILE:
+		case AI_ACTION_KNIFE_MOVE:
+		case AI_ACTION_KNIFE_STAB:
+		case AI_ACTION_THROW_KNIFE:
+		case AI_ACTION_LOWER_GUN:
+		case AI_ACTION_COWER:
+		case AI_ACTION_GIVE_AID:
+		case AI_ACTION_PICKUP_ITEM:
+		case AI_ACTION_DROP_ITEM:
+		case AI_ACTION_USE_DETONATOR:
+		case AI_ACTION_PULL_TRIGGER:
+			return false;
+		default:
+			return true;
+	}
+}
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+TEST(DecideAction, heavyGunnerMayDo)
+{
+	SOLDIERTYPE s{};
+	s.ubBodyType = BIGMALE;
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_TOSS_PROJECTILE, 0));
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_CHANGE_STANCE, ANIM_PRONE));
+	s.ubBodyType = HEAVYGUNNER;
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_FIRE_GUN, 0));
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_SEEK_OPPONENT, 0));
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_TAKE_COVER, 0));
+	EXPECT_TRUE(HeavyGunnerMayDo(s, AI_ACTION_CHANGE_STANCE, ANIM_STAND));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_CHANGE_STANCE, ANIM_CROUCH));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_CHANGE_STANCE, ANIM_PRONE));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_CLIMB_ROOF, 0));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_MOVE_TO_CLIMB, 0));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_TOSS_PROJECTILE, 0));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_KNIFE_MOVE, 0));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_COWER, 0));
+	EXPECT_FALSE(HeavyGunnerMayDo(s, AI_ACTION_PICKUP_ITEM, 0));
+}
+
+// its size and bullet height (docs/heavy-gunner-engine-plan.md, stage 4)
+TEST(DecideAction, heavyGunnerBulletHeight)
+{
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_3"), 1.3);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_7"), 1.7);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x2"), 2.0);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("big"), 1.3);
+	EXPECT_DOUBLE_EQ(HeavyGunnerSizeOf("x1_35"), 1.3);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.0), 127);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.3), 165);
+	EXPECT_EQ(HeavyGunnerBulletHeight(1.5), 175);
+	EXPECT_EQ(HeavyGunnerBulletHeight(2.0), 175);
+}
+
+#endif
 
 
 void DecideAlertStatus( SOLDIERTYPE *pSoldier )

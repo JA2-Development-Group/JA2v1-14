@@ -54,6 +54,9 @@ Passengers are ordinary mercs with `bAssignment == VEHICLE` and
 ELDORADO_CAR = 0, HUMMER, ICE_CREAM_TRUCK, JEEP_CAR, TANK_CAR, HELICOPTER
 ```
 
+(Since then: `CHOPPER_CAR` 6 and the tanks `TANK2_CAR` 7, `TANK3_CAR` 8,
+`TANK4_CAR` 9, see section 14.)
+
 The order is hard-coded: `vehicles.json` must have at least these 6 entries in
 this order (`VehicleModel::validateData`); HELICOPTER must be index 5.
 
@@ -325,3 +328,196 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
    the old driving code behind it is untested.
 9. The helicopter has no `SOLDIERTYPE`; every generic vehicle function needs its
    `IsHelicopter` branch.
+
+## 13. Later changes: the Hummer with a roof turret
+
+The sections above describe the original code. Since 2026-12-08 the player's
+Hummer (profile `PROF_HUMMER`) is an armed vehicle like the player's tank
+(docs/hummer-turret-plan.md, stages 1-4):
+
+- **Turret layer:** a roof turret (`hummer2_tur.sti`, surface
+  `HUMVEE_TURRET`) is drawn over the hull in 32 directions, at the roof's
+  place per hull frame (`hummer2_tur.offsets.json`), with the hull's
+  z-strips. The table `gTurretLayers` (`Animation_Data.cc`) names hull,
+  turret and body type; `VehicleTurretSurface`, `HasVehicleTurret`. Without
+  the turret file the Hummer stays the original unarmed car.
+- **Turret control:** the turret turns on its own towards the target
+  (1 AP), with the L key and the look cursor, as the tank's; the hull keeps
+  its direction.
+- **Roles:** seat 0 is the Driver, seat 1 the Gunner (`HummerRole`,
+  `GetHummerGunner`); the team panel shows the role names. Seats 2-5 are
+  passengers who fire their own weapons as before. The Gunner fires the
+  turret only: clicking him selects the Hummer.
+- **Weapon:** a `MINIMI` in `HANDPOS` (`EquipPlayerHummer`, at creation and
+  on boarding), shown in the Armament box, undroppable, reloaded from the
+  cargo with the reload cursor or by dropping a magazine on it; no jams, no
+  wear; the wreck keeps it.
+- **Firing:** `TANK_SHOOT` / `TANK_BURST` on the Hummer's standing surface,
+  the flash `hummer2_tur_mgf.sti`, bullets from `hummer2_tur.muzzle.json`;
+  the Gunner's marksmanship aims and he gets the experience. Without a
+  Gunner the red X and a message; no firing while driving.
+- Common checks: `IsPlayerArmedVehicle`, `GetVehicleGunner`,
+  `PlayerVehicleCanFire` (`Vehicles.cc`) cover the tank and the Hummer.
+
+## 14. Later changes: four player's tanks
+
+Since 2026-12-11 the player has four tanks, each a vehicle of its own
+(docs/four-tanks-plan.md, stages 1-4):
+
+| Tank | Vehicle type | Profile | Body | Look (vehicles.json) |
+|---|---|---|---|---|
+| 1 | `TANK_CAR` (4) | 232 `PROF_TANK` "T-55" | `TANK_PLAYER` | layers: tnk3_rot / tnk3_tur / TNK3_ROT.JSD |
+| 2 | `TANK2_CAR` (7) | 234 `PROF_TANK2` "Tank" | `TANK_PLAYER2` | classic (TANK_NE / TANK_NW pictures, two-axis driving) |
+| 3 | `TANK3_CAR` (8) | 235 `PROF_TANK3` "M1A2 Abrams" | `TANK_PLAYER3` | layers: tnk4_* / TNK4_ROT.JSD, the M1A2's own art (docs/m1a2-abrams-pipeline-plan.md) |
+| 4 | `TANK4_CAR` (9) | 236 `PROF_TANK4` "Tank 4" | `TANK_PLAYER4` | layers: tnk5_* / TNK5_ROT.JSD (copies of the T-55 for now) |
+
+- **Why a type per tank:** a vehicle type has exactly one profile (its
+  identity: sector, permission, inventory), so two tanks of one type would
+  share it.
+- **vehicles.json:** `"kind": "tank"` gives a vehicle the tank's rules (crew
+  of 4 with roles, Armament box, cannon; `VehicleModel::isTank`,
+  `IsTankVehicleType`, `IsTankVehicle`, `IsTankSoldier`). Its `"tank"` block
+  names its body and look: `"graphics": "layers"` with `hull`, `turret`,
+  `structure`, or `"classic"`; an optional `brightness` { day, night }
+  (default game.json `tank_brightness`). game.json `tank_layers` is gone.
+- **Bodies:** `IsPlayerTankBody` (TANK_PLAYER .. TANK_PLAYER4); each body
+  has its own surfaces (`gPlayerTankSurfaces`: ready, shoot, die, turret and
+  the classic east-west ones), turret layer row and footprint.
+  `Soldier_Create` finds a player's tank's vehicle type by its body
+  (`PlayerTankVehicleType`); enemy tanks (TANK_NE / TANK_NW) stay as they
+  were.
+- **Names:** `VehicleLongName` / `VehicleShortName` / `VehicleSoldierName`
+  replace `pVehicleStrings` / `pShortVehicleStrings` / `zVehicleName[type]`:
+  a tank, and any vehicle past the 6 translated names, is named by its
+  profile. The tank panel shows its profile's nickname as the model and is
+  rebuilt for the tank shown.
+- **Testing:** `TANK_IN_A9_FOR_TESTING` puts all four tanks in A9 (TEMP,
+  off before a merge).
+- **Shadow** (2026-12-12, docs/vehicle-code-shadow-plan.md): a layered
+  tank's shadow is drawn by the game from `<hull>_shd` and `<turret>_shd`
+  next to its pictures (`GetVehicleShadowMask`, `RenderVehicleShadow`),
+  game.json `vehicle_code_shadow`; the T-55 and the M1A2 (tank 3) have
+  them; tank 4 will be a T-90 (art not ready yet), its shadows made with
+  its art; the classic tank keeps its painted shadow.
+- **Adding a tank:** a profile (`mercs-profile-info.json`, names), a body
+  appended (enums.cc, enums.lua, body schema, walk speed, AP table, surface
+  indices and corpse, switch cases, editor), its surfaces appended with a
+  `gPlayerTankSurfaces` and `gTurretLayers` row, a vehicle type appended
+  with its vehicles.json entry. A new game is needed (no save
+  compatibility).
+
+## 15. Later changes: the M1025 beside the classic Hummer
+
+Since 2026-12-14 the Hummer from the 3D model is a vehicle of its own,
+the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
+
+- **Two Hummers:** the classic one (profile 160 `PROF_HUMMER`, body
+  `HUMVEE`, type `HUMMER`, `hummer2.sti` with its 2D roof turret
+  `hummer2_tur.*`, footprint `HMMV.JSD`, wreck `hm_wrek`) and the M1025
+  (profile 237 `PROF_M1025`, body `M1025`, type `M1025_CAR`, surfaces
+  `M1025_BASIC` / `M1025_TURRET` / `M1025_DIE` from `m1025*` pictures,
+  footprint `M1025.JSD`, wreck corpse `M1025_DEAD` in 8 directions).
+- **Common rules:** `IsHummerBody` (`HUMVEE` or `M1025`) and
+  `IsHummerVehicleType` (`HUMMER` or `M1025_CAR`) give both the turret,
+  the Driver/Gunner roles, tactical driving and the Hummer panels. The
+  classic turret still follows game.json `hummer_turret`; the M1025's is
+  there whenever its turret pictures load.
+- **Look:** brightness, the map-light rule and the wreck's shade by
+  `IsModelHummer` (body `M1025`), as the 3D tanks'.
+- **Effects:** both by vehicles.json "effects"; the classic Hummer's
+  points sit on its 2D pictures through `pictureShift` (screen pixels the
+  picture's ground middle lies off the vehicle's place).
+- **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
+  M1025 too.
+
+## 16. Later changes: the tanks' sight
+
+Since 2026-12-14 (docs/tank-sight-plan.md) a player tank sees and is seen
+on equal terms with a man:
+
+- **Being seen:** the original rule "a tank is seen 5 tiles further and
+  from at least 26 tiles, in any light" (`DistanceVisible`, `OppList.cc`)
+  stays only for the enemy tanks (`TANK_NE`/`TANK_NW`). For a player tank
+  game.json `tank_sight` { `seen_bonus`, `seen_min` } counts, set to 0/0.
+  The target is still only the tank's middle tile at a man's head height,
+  with no tree cover; its footprint is transparent for sight.
+- **Where the crew looks from:** vehicles.json "effects" `sightPoint`
+  [forward, right, up] metres: distances and the line of sight start at
+  the tile under it, the eyes `up` metres high (1 m = 100 height units,
+  0.3-2.4), by `CrewSightPoint` / `SightGridNo` (`Vehicle_Particles.cc`)
+  in `ManLooksForMan`, `HearNoise`, `CalculateSoldierZPos` (LOS_POS) and
+  every soldier LOS test in `LOS.cc`. Without it: the middle tile, crouched.
+- **Which way:** `CrewLookDirection` by the tank role: Commander all
+  around with full range, Gunner and Loader the turret's direction,
+  Driver the hull's. `UpdateCrewLookDirections` (every update, `Overhead.cc`)
+  makes the crew look again when one of these changes among the 8.
+- **At night:** vehicles.json `nightSight` tiles for the Commander and the
+  Gunner (`CrewNightSight`), the better of it and their own goggles:
+  T-55 3, M1A2 and T-90 8, the classic tank none.
+- **Unchanged:** the engine's noise (25 a step) and other vehicles' crews.
+
+## 17. Later changes: the vehicles' action points
+
+Since 2026-12-14 (docs/vehicle-driver-ap-plan.md), with game.json `vehicle_ap_from_driver`
+true, a player's vehicle that drives in tactical (`IsDrivingVehicleBody`: both Hummers, the
+ice cream truck, the Eldorado, the jeep, the chopper, the four tanks) has no AP of its own in
+turn-based combat:
+
+- **Driving: the driver's AP.** `VehicleDriver` (the tank's Driver role, else the first seat).
+  `SyncVehicleAPFromDriver` sets the vehicle's AP to its able driver's (0 without one: none,
+  below OKLIFE, asleep, collapsed) at the turn start (`CalcNewActionPoints`, whichever of
+  the two is refreshed last), on every change of seats (`UpdateTankCrewFlags`,
+  `UpdateCarDriverFlags`) and on getting out. `DeductPoints` on the vehicle gives the driver
+  the same AP. So AP spent before getting in are missing in the vehicle, the driver keeps
+  only what is left after getting out, a new driver brings his own pool, and the driver's
+  agility, wounds, breath and weight decide how far the vehicle drives (1 AP a road tile,
+  2 off road, unchanged).
+- **Firing: the Gunner's AP.** `VehicleAttackAPScope` (`Points.cc`) makes `EnoughPoints` and
+  `DeductPoints` use the vehicle's Gunner (`GetVehicleGunner`: the tank's Gunner, the turret
+  Hummer's) in `UseGun` (shots, bursts, shots on the move), in the gun branch of `HandleItem`
+  and in the turret turn (L key); in the target (action) mode the checks of the selected
+  vehicle are the Gunner's too. Without an able Gunner the vehicle's own pool pays.
+- **The Driver role** shows on the first seat of every vehicle in the team panel
+  (`TeamPanelRoles`), as the tanks' and the turret Hummer's roles.
+- The helicopter and the enemy's tanks keep their own AP. `false`: the old fixed 25 AP a turn.
+
+## 18. Later changes: the tank crew's experience and the Commander's leadership
+
+Since 2026-12-15 (docs/vehicle-crew-experience-plan.md, docs/tank-commander-leadership-plan.md):
+
+- **The crew share the kills.** game.json `vehicle_crew_experience` `{ "kill_share": 50,
+  "role_stats": true }`. The vehicle's Gunner gets the shooter's experience as before (10 x
+  the victim's level for a kill, 5 x for an assist); `CreditVehicleCrew` (`Vehicles.cc`, from
+  `HandleNPCTeamMemberDeath`, `Overhead.cc`) gives each other crew member its own pool,
+  `kill_share` % of it: on a tank every passenger but the Gunner, on the turret Hummer its
+  Driver (`VehicleDriver`). `kill_share` 0 = only the Gunner, as before.
+- **Role stats** (`role_stats` true, on kills only): the tank's Commander gets 2 x the
+  victim's level chances of Leadership, the Loader of Strength.
+- **The Commander's leadership.** game.json `tank_commander_leadership`, tiers by the able
+  Commander's bare Leadership stat (`bLeadership`; not asleep, collapsed or below OKLIFE):
+  26+ / 51+ / 76+ give sight +1 / +2 / +3 tiles to the Commander (`DistanceVisible`,
+  `OppList.cc`), +1 / +2 / +3 AP to the Driver at the turn start (`CalcNewActionPoints`,
+  never above 25, with `vehicle_ap_from_driver`) and +3 / +6 / +10 % hit chance to the
+  Gunner's shots (`CalcChanceToHitGun`, `Weapons.cc`); `TankCommanderLeadership`
+  (`Vehicles.cc`). Player's tanks only.
+- **The cannon as a heavy weapon.** The Gunner aims the tank's cannon by the heavy weapons
+  formula, (dexterity + marksmanship + wisdom + 10 x level) / 4 plus the Heavy Weapons trait's
+  bonus; the vehicle's shots take the target's sight range from the Gunner.
+
+## 19. Later changes: the flash and move speed per vehicle
+
+Since 2026-12-15 (docs/vehicle-flash-and-move-speed-plan.md), two optional vehicles.json
+fields, 0.1-10, default 1, bigger = faster, read at the game's start (nothing saved):
+
+- **`flashSpeed`** (the four tanks): the clock of a cannon shot's picture
+  (`TankTurretFlashTime`, `TankRecoilOffset` in `Soldier_Control.cc`) times it, so the
+  flash frames, the gun's recoil frames and the recoil push play together faster or
+  slower. The roof machine gun's flash keeps its tempo. With game.json `target_fps` 40 a
+  frame shorter than 25 ms may be skipped.
+- **`moveSpeed`** (every vehicle): a vehicle's WALKING animation delay
+  (`CalculateSoldierAniSpeed`) divided by it in `SetSoldierAniSpeed` (`VehicleMoveDelay`, at
+  least 1 ms), so its move ticks come that many times as often; the step per tick
+  (`gubAnimWalkSpeeds`), AP, fuel, noise and the strategic map are unchanged. Above about
+  2-3 the vehicle moves in bigger jumps.
+- The tanks' cannon flashes are separate layers (`<turret>_fla`, `<turret>_rcl`), the T-55's
+  and the T-90's from Blender since 2026-12-15 (docs/tank-muzzle-flashes-plan.md).

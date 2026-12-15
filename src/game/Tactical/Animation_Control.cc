@@ -11,9 +11,9 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
-
-// Defines for Anim inst reading, taken from orig Jagged
-#define ANIMFILENAME						BINARYDATADIR "/ja2bin.dat"
+#include "WeaponModels.h"
+#include <algorithm>
+#include <initializer_list>
 
 #define EMPTY_INDEX						999
 
@@ -348,7 +348,17 @@ const ANIMCONTROLTYPE gAnimControl[NUMANIMATIONSTATES] =
 	{"CROUCH PICK LOCK",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                                    70, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH PICK LOCK
 	{"DUAL BURST STAND",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_STAND,  ANIM_STAND}, //DUAL_BURST_STAND
 	{"DUAL BURST CROUCH",              0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_CROUCH, ANIM_CROUCH}, //DUAL_BURST_CROUCH
-	{"DUAL BURST PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_PRONE,  ANIM_PRONE} //DUAL_BURST_PRONE
+	{"DUAL BURST PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                                            100, ANIM_PRONE,  ANIM_PRONE}, //DUAL_BURST_PRONE
+	{"CROUCH THROW ITEM",              0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH_THROW_ITEM
+	{"CROUCH LAUNCH ROCKET",           0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       110, ANIM_CROUCH, ANIM_CROUCH}, //CROUCH_SHOOT_ROCKET
+	{"START AID PRONE",                0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_NONINTERRUPT | ANIM_LOWER_WEAPON | ANIM_LIGHT_EFFORT,                                                90, ANIM_PRONE,  ANIM_PRONE}, //START_AID_PRONE
+	{"GIVING AID PRONE",               0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_LIGHT_EFFORT,                                                                                       120, ANIM_PRONE,  ANIM_PRONE}, //GIVING_AID_PRONE
+	{"END AID PRONE",                  0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_FASTTURN | ANIM_NORESTART | ANIM_RAISE_WEAPON | ANIM_NO_EFFORT | ANIM_NOCHANGE_PENDINGCOUNT,                                          90, ANIM_PRONE,  ANIM_PRONE}, //END_AID_PRONE
+	{"PRONE THROW ITEM",               0.0f, ANIM_STATIONARY | ANIM_NOMOVE_MARKER | ANIM_NONINTERRUPT | ANIM_MIN_EFFORT,                                                                                                 80, ANIM_PRONE,  ANIM_PRONE}, //PRONE_THROW_ITEM
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 2): as the
+	// robot's shots; the burst fast, two frames a round (its barrels turning)
+	{"HG SHOOT",                       0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_RAISE_WEAPON | ANIM_LIGHT_EFFORT | ANIM_FIRE,                                                                                        100, ANIM_STAND,  ANIM_STAND}, //HG_SHOOT
+	{"HG BURST SHOOT",                 0.0f, ANIM_STATIONARY | ANIM_TURNING | ANIM_RAISE_WEAPON | ANIM_LIGHT_EFFORT | ANIM_NOCHANGE_WEAPON | ANIM_FIRE,                                                                  40, ANIM_STAND,  ANIM_STAND} //HG_BURST_SHOOT
 };
 
 
@@ -384,6 +394,13 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 4.0f },// ICECREAMTRUCK
 	{ -10, 2.0f },// JEEP
 	{ -10, 4.0f },// HELICOPTERBODY
+	{ -10, 1.0f },// TANK_PLAYER
+	{ -10, 2.0f },// CHOPPER_M
+	{ -10, 1.0f },// TANK_PLAYER2
+	{ -10, 1.0f },// TANK_PLAYER3
+	{ -10, 1.0f },// TANK_PLAYER4
+	{ -10, 1.6f },// HEAVYGUNNER (a big male's for now, docs/heavy-gunner-engine-plan.md)
+	{ -10, 3.0f },// M1025 (as HUMVEE)
 };
 
 
@@ -2367,6 +2384,10 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[HUMVEE][STANDING] = HUMVEE_BASIC;
 	gubAnimSurfaceIndex[HUMVEE][WALKING] = HUMVEE_BASIC;
 	gubAnimSurfaceIndex[HUMVEE][VEHICLE_DIE] = HUMVEE_DIE;
+	// the player's turret Hummer fires its roof gun (docs/hummer-turret-plan.md,
+	// stage 4): the animations only time the shots, the Hummer stays as it stands
+	gubAnimSurfaceIndex[HUMVEE][TANK_SHOOT] = HUMVEE_BASIC;
+	gubAnimSurfaceIndex[HUMVEE][TANK_BURST] = HUMVEE_BASIC;
 	gubAnimSurfaceCorpseID[HUMVEE][STANDING] = HUMMER_DEAD;
 
 	// TANK
@@ -2385,6 +2406,38 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[TANK_NE][VEHICLE_DIE] = TANKNE_DIE;
 	gubAnimSurfaceCorpseID[TANK_NE][STANDING] = TANK2_DEAD;
 
+	// TANK_PLAYER (docs/tank-rotating-hull-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER][STANDING] = TANKPL_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER][WALKING] = TANKPL_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER][TANK_SHOOT] = TANKPL_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER][TANK_BURST] = TANKPL_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER][VEHICLE_DIE] = TANKPL_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER][STANDING] = TANK2_DEAD;
+
+	// TANK_PLAYER2 (docs/four-tanks-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER2][STANDING] = TANKPL2_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER2][WALKING] = TANKPL2_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER2][TANK_SHOOT] = TANKPL2_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER2][TANK_BURST] = TANKPL2_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER2][VEHICLE_DIE] = TANKPL2_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER2][STANDING] = TANK2_DEAD;
+
+	// TANK_PLAYER3 (docs/four-tanks-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER3][STANDING] = TANKPL3_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER3][WALKING] = TANKPL3_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER3][TANK_SHOOT] = TANKPL3_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER3][TANK_BURST] = TANKPL3_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER3][VEHICLE_DIE] = TANKPL3_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER3][STANDING] = TANK2_DEAD;
+
+	// TANK_PLAYER4 (docs/four-tanks-plan.md)
+	gubAnimSurfaceIndex[TANK_PLAYER4][STANDING] = TANKPL4_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER4][WALKING] = TANKPL4_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER4][TANK_SHOOT] = TANKPL4_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER4][TANK_BURST] = TANKPL4_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER4][VEHICLE_DIE] = TANKPL4_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER4][STANDING] = TANK2_DEAD;
+
 	// ELDORADO
 	gubAnimSurfaceIndex[ELDORADO][STANDING] = ELDORADO_BASIC;
 	gubAnimSurfaceIndex[ELDORADO][WALKING] = ELDORADO_BASIC;
@@ -2400,6 +2453,11 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[JEEP][STANDING] = JEEP_BASIC;
 	gubAnimSurfaceIndex[JEEP][WALKING] = JEEP_BASIC;
 	gubAnimSurfaceIndex[JEEP][VEHICLE_DIE] = HUMVEE_DIE;
+
+	// CHOPPER_M (the wreck: the Hummer's for now)
+	gubAnimSurfaceIndex[CHOPPER_M][STANDING] = CHOPPER_M_BASIC;
+	gubAnimSurfaceIndex[CHOPPER_M][WALKING] = CHOPPER_M_BASIC;
+	gubAnimSurfaceIndex[CHOPPER_M][VEHICLE_DIE] = HUMVEE_DIE;
 
 	// HELICOPTERBODY (no VEHICLE_DIE: destroyed, it turns into its wreck at once)
 	gubAnimSurfaceIndex[HELICOPTERBODY][STANDING] = HELICOPTER_BASIC;
@@ -2427,6 +2485,77 @@ void InitAnimationSurfacesPerBodytype( )
 			gubAnimSurfaceCorpseID[body][to]            = gubAnimSurfaceCorpseID[body][from];
 		}
 	}
+
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md): s_merc graphics for
+	// the regular and the stocky male, m_merc for the big male, f_merc for the
+	// female
+	struct AdditionalSurfaces
+	{
+		SoldierBodyType body;
+		UINT16          throw_crouch, rocket_crouch, medic_prone;
+	};
+	static AdditionalSurfaces const additional[] =
+	{
+		{ REGMALE,    RGMCROUCHTHROW, RGMCROUCHROCKET, RGMPRONEMEDIC },
+		{ BIGMALE,    BGMCROUCHTHROW, BGMCROUCHROCKET, BGMPRONEMEDIC },
+		{ STOCKYMALE, RGMCROUCHTHROW, RGMCROUCHROCKET, RGMPRONEMEDIC },
+		{ REGFEMALE,  RGFCROUCHTHROW, RGFCROUCHROCKET, RGFPRONEMEDIC }
+	};
+	for (AdditionalSurfaces const& a : additional)
+	{
+		gubAnimSurfaceIndex[a.body][CROUCH_THROW_ITEM]   = a.throw_crouch;
+		gubAnimSurfaceIndex[a.body][CROUCH_SHOOT_ROCKET] = a.rocket_crouch;
+		gubAnimSurfaceIndex[a.body][START_AID_PRONE]     = a.medic_prone;
+		gubAnimSurfaceIndex[a.body][GIVING_AID_PRONE]    = a.medic_prone;
+		gubAnimSurfaceIndex[a.body][END_AID_PRONE]       = a.medic_prone;
+	}
+
+	// the throw from the prone position (stage 5): only the s_merc graphics
+	// so far; the big male and the female throw from the crouched position
+	gubAnimSurfaceIndex[REGMALE][PRONE_THROW_ITEM]    = RGMPRONETHROW;
+	gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM] = RGMPRONETHROW;
+
+	// HEAVYGUNNER (docs/heavy-gunner-engine-plan.md, stage 1): a big male's
+	// graphics for every state it has no pictures of (until the later stages
+	// keep it out of them), its own for standing and walking; it never runs
+	// (SubstituteBodyTypeAnimation)
+	for (UINT16 state = 0; state < NUMANIMATIONSTATES; ++state)
+	{
+		gubAnimSurfaceIndex[HEAVYGUNNER][state]               = gubAnimSurfaceIndex[BIGMALE][state];
+		gubAnimSurfaceItemSubIndex[HEAVYGUNNER][state]        = gubAnimSurfaceItemSubIndex[BIGMALE][state];
+		gubAnimSurfaceMidWaterSubIndex[HEAVYGUNNER][state][0] = gubAnimSurfaceMidWaterSubIndex[BIGMALE][state][0];
+		gubAnimSurfaceMidWaterSubIndex[HEAVYGUNNER][state][1] = gubAnimSurfaceMidWaterSubIndex[BIGMALE][state][1];
+		gubAnimSurfaceCorpseID[HEAVYGUNNER][state]            = gubAnimSurfaceCorpseID[BIGMALE][state];
+	}
+	gubAnimSurfaceIndex[HEAVYGUNNER][STANDING] = HG_IDLE;
+	gubAnimSurfaceIndex[HEAVYGUNNER][WALKING]  = HG_WALK;
+	gubAnimSurfaceIndex[HEAVYGUNNER][RUNNING]  = HG_WALK;
+	gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT]       = HG_FIRE; // stage 2
+	gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT] = HG_FIRE;
+
+	// M1025 (docs/m1025-separate-vehicle-plan.md, M-2): as the Hummer, its own
+	// files; it dies as its burnt wreck (docs/hummer-wreck-plan.md)
+	gubAnimSurfaceIndex[M1025][STANDING]    = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][WALKING]     = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][VEHICLE_DIE] = M1025_DIE;
+	gubAnimSurfaceIndex[M1025][TANK_SHOOT]  = M1025_BASIC;
+	gubAnimSurfaceIndex[M1025][TANK_BURST]  = M1025_BASIC;
+	gubAnimSurfaceCorpseID[M1025][STANDING] = M1025_DEAD;
+}
+
+
+bool IsAdditionalAnimation(UINT16 const anim_state)
+{
+	return anim_state == CROUCH_THROW_ITEM || anim_state == CROUCH_SHOOT_ROCKET ||
+		anim_state == START_AID_PRONE || anim_state == GIVING_AID_PRONE ||
+		anim_state == END_AID_PRONE || anim_state == PRONE_THROW_ITEM;
+}
+
+
+bool IsGivingAidAnimation(UINT16 const anim_state)
+{
+	return anim_state == GIVING_AID || anim_state == GIVING_AID_PRONE;
 }
 
 
@@ -2437,56 +2566,28 @@ bool IsDualBurstAnimation(UINT16 const anim_state)
 }
 
 
-// The scripts of the dual burst states (docs/dual-burst-plan.md, stage 2): a
-// block per hand with that hand's firing frames of the dual shot graphics,
-// the hand-choice code after each block, which jumps to the next hand's block
-// or to the end. Built here: ja2bin.dat has no free states of its own for them.
-static void BuildDualBurstScripts()
+UINT16 DualBurstBlock(UINT16 const code, bool const can_first, bool const can_second, bool const pairs)
 {
-	struct DualBurstScript
-	{
-		UINT16 state;
-		UINT16 first_frames[2];  // right hand's shot
-		UINT16 second_frames[2]; // left hand's shot
-		UINT16 aim_goto;         // script code going to AIM_DUAL_*
-	};
-	// AIM_DUAL_STAND is state 99 (code 600 + 99), AIM_DUAL_CROUCH 196 and
-	// AIM_DUAL_PRONE 281 (code 700 + state), as in the dual shot's own scripts
-	static DualBurstScript const scripts[] =
-	{
-		{ DUAL_BURST_STAND,  { 17, 18 }, { 21, 22 }, 600 + AIM_DUAL_STAND  },
-		{ DUAL_BURST_CROUCH, { 17, 18 }, { 21, 22 }, 700 + AIM_DUAL_CROUCH },
-		{ DUAL_BURST_PRONE,  {  6,  7 }, { 10, 11 }, 700 + AIM_DUAL_PRONE  }
-	};
-	static_assert(AIM_DUAL_STAND < 100 && AIM_DUAL_CROUCH >= 100 && AIM_DUAL_PRONE < 300);
-	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
+	UINT16 const first_block  = DUAL_BURST_FIRST_HAND_BLOCK;
+	UINT16 const second_block = DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE;
+	if (can_first && can_second && pairs) return DUAL_BURST_PAIR_BLOCK;
+	bool const second_next = code >= first_block && code < second_block;
+	if (second_next ? can_second : can_first) return second_next ? second_block : first_block;
+	if (second_next ? can_first : can_second) return second_next ? first_block : second_block;
+	return DUAL_BURST_END_BLOCK;
+}
 
-	for (DualBurstScript const& s : scripts)
-	{
-		UINT16* const out = gusAnimInst[s.state];
-		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
-		size_t i = 0;
-		out[i++] = 757; // attacker busy
-		out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
-		for (int hand = 0; hand < 2; ++hand)
-		{
-			Assert(i == static_cast<size_t>(DUAL_BURST_FIRST_HAND_BLOCK + hand * DUAL_BURST_BLOCK_SIZE));
-			UINT16 const* const frames = hand == 0 ? s.first_frames : s.second_frames;
-			out[i++] = hand == 0 ? 459 : 458; // attack with the first / second hand
-			out[i++] = 441;                   // muzzle flash
-			out[i++] = 448;                   // burst check: length, ammo, jam
-			out[i++] = 430;                   // fire
-			out[i++] = frames[0];
-			out[i++] = frames[1];
-			out[i++] = 477;                   // shot end
-			out[i++] = ANI_CODE_DUAL_BURST_NEXT_HAND;
-		}
-		out[i++] = 449;        // burst end
-		out[i++] = 753;        // attacker free
-		out[i++] = 473;        // jammed / out of ammo: lower the guns
-		out[i++] = s.aim_goto; // back to aiming with two guns
-		out[i++] = 999;
-	}
+
+bool DualBurstInPairs(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(dual_burst_simultaneous)) return false;
+	if (AnimationSurfaceExtraFrames(s.usAnimSurface) < DUAL_BURST_PAIR_FRAMES) return false;
+	ItemModel const* const a = GCM->getItem(s.inv[HANDPOS].usItem);
+	ItemModel const* const b = GCM->getItem(s.inv[SECONDHANDPOS].usItem);
+	if (a->getItemClass() != IC_GUN || b->getItemClass() != IC_GUN) return false;
+	WeaponModel const* const wa = a->asWeapon();
+	WeaponModel const* const wb = b->asWeapon();
+	return wa && wb && wa->ubWeaponType == wb->ubWeaponType;
 }
 
 
@@ -2553,16 +2654,28 @@ bool EvenLastBurstShot(UINT16* const script)
 }
 
 
+// The scripts of animation-scripts.json, as the content manager read them
+// (docs/animation-scripts-json-plan.md, stage 2; BinaryData/ja2bin.dat is no
+// longer read). The extended burst patches stay here, they depend on a game
+// option (S4).
 void LoadAnimationStateInstructions()
 {
-	AutoSGPFile hFile(GCM->openGameResForReading(ANIMFILENAME));
-	hFile->read(gusAnimInst, sizeof(gusAnimInst));
+	static_assert(NUMANIMATIONSTATES <= MAX_ANIMATIONS);
+	auto const& scripts = GCM->getAnimationScripts();
+	for (size_t state = 0; state != MAX_ANIMATIONS; ++state)
+	{
+		UINT16* const out = gusAnimInst[state];
+		std::fill(out, out + MAX_FRAMES_PER_ANIM, 0);
+		if (state >= scripts.size()) continue;
+		auto const& codes = scripts[state];
+		Assert(codes.size() <= MAX_FRAMES_PER_ANIM);
+		std::copy(codes.begin(), codes.end(), out);
+	}
 	if (ENABLE_EXTENDED_BURST_FIRE)
 	{
 		AddLastBurstShotEnd(gusAnimInst[STANDING_BURST]);
 		EvenLastBurstShot(gusAnimInst[FIRE_BURST_LOW_STAND]);
 	}
-	BuildDualBurstScripts();
 }
 
 
@@ -2606,6 +2719,14 @@ UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* const s, const UINT16 anim
 			switch (anim_state)
 			{
 				case RUNNING: return BLOODCAT_RUN;
+			}
+			break;
+
+		case HEAVYGUNNER: // it never runs or sneaks (docs/heavy-gunner-engine-plan.md)
+			switch (anim_state)
+			{
+				case RUNNING:
+				case SWATTING: return WALKING;
 			}
 			break;
 
@@ -2682,13 +2803,20 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case CROW:
 		case BLOODCAT:
 		case HUMVEE:
+		case M1025:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
+		case CHOPPER_M:
 		case HELICOPTERBODY:
 		case ROBOTNOWEAPON:
 		case TANK_NW:
 		case TANK_NE:
+		case TANK_PLAYER:
+		case TANK_PLAYER2:
+		case TANK_PLAYER3:
+		case TANK_PLAYER4:
+		case HEAVYGUNNER: // full colour pictures
 			return "";
 
 		default: return 0;
@@ -2757,6 +2885,25 @@ UINT16	gusQueenMonsterSpitAnimPerDir[] =
 };
 
 
+// The weapon type (GUN_*) of a gun or grenade launcher in the hand, GUN_LAW for
+// a rocket launcher (docs/rocket-launcher-animations-plan.md), else NOT_GUN
+// (docs/weapon-class-animations-plan.md).
+// A two-handed SMG is NOT_GUN too: it always has the long gun animations as
+// before, the SMG class files are for the one-handed ones (A10).
+static UINT8 HandWeaponType(SOLDIERTYPE const& s)
+{
+	UINT16 const item = s.inv[HANDPOS].usItem;
+	if (item == NOTHING) return NOT_GUN;
+	ItemModel const* const model = GCM->getItem(item);
+	if (IsRocketLauncher(item)) return GUN_LAW;
+	if (model->getItemClass() != IC_GUN && model->getItemClass() != IC_LAUNCHER) return NOT_GUN;
+	WeaponModel const* const weapon = GCM->getWeapon(item);
+	if (!weapon) return NOT_GUN;
+	if (weapon->ubWeaponType == GUN_SMG && model->isTwoHanded()) return NOT_GUN;
+	return weapon->ubWeaponType;
+}
+
+
 UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAnimState)
 {
 	UINT16 usAnimSurface;
@@ -2767,7 +2914,9 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 	usAnimState = SubstituteBodyTypeAnimation(pSoldier, usAnimState);
 
-	usAnimSurface = gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState];
+	// (the classic tank's east-west hull: TANK_NW's files,
+	// docs/tank-two-axis-driving-plan.md)
+	usAnimSurface = TankHullAxisSurface(*pSoldier, gubAnimSurfaceIndex[pSoldier->ubBodyType][usAnimState]);
 
 	// CHECK IF WE CAN DO THIS ANIMATION, IE WE HAVE IT AVAILIBLE
 	if ( usAnimSurface == INVALID_ANIMATION	)
@@ -2784,11 +2933,16 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 
 	// The shot frames show the cannon firing: for the machine gun of the player's
-	// tank the tank stays as it stands, the animation only times the shots
-	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerTank( *pSoldier ) &&
-		!IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) )
+	// tank the tank stays as it stands, the animation only times the shots; a tank
+	// with a turret layer stays for the cannon too, its turret fires with a flash
+	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5); the same for
+	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4); and the
+	// classic tank's cannon, its picture's turret aimed, with a flash over it
+	// (docs/tank-firing-while-moving-plan.md, K3)
+	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerArmedVehicle( *pSoldier ) &&
+		( HasOwnTurretDirection( *pSoldier ) || !IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ) )
 	{
-		return( gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] );
+		return( TankHullAxisSurface( *pSoldier, gubAnimSurfaceIndex[ pSoldier->ubBodyType ][ STANDING ] ) );
 	}
 
 
@@ -2857,11 +3011,19 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 
 
+	// docs/rocket-launcher-animations-plan.md: the file of the state as for a
+	// two-handed gun; a rocket launcher gets the LAW class file of it, if any
+	UINT16 usRifleSurface = usAnimSurface;
+
 	// ADJUST ANIMATION SURFACE BASED ON TERRAIN
 
 	// CHECK FOR WATER
 	if ( MercInWater( pSoldier ) )
 	{
+		if (gubAnimSurfaceMidWaterSubIndex[pSoldier->ubBodyType][usAnimState][0] != INVALID_ANIMATION)
+		{
+			usRifleSurface = gubAnimSurfaceMidWaterSubIndex[pSoldier->ubBodyType][usAnimState][0];
+		}
 
 		// ADJUST BASED ON ITEM IN HAND....
 		usItem = pSoldier->inv[HANDPOS].usItem;
@@ -2891,6 +3053,11 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	}
 	else
 	{
+		if (pSoldier->bLife < INJURED_CHANGE_THREASHOLD && gRifleInjuredSub.usAnimState == usAnimState)
+		{
+			usRifleSurface = gRifleInjuredSub.usAnimationSurfaces[pSoldier->ubBodyType];
+		}
+
 		// ADJUST BASED ON ITEM IN HAND....
 		usItem = pSoldier->inv[HANDPOS].usItem;
 
@@ -2987,7 +3154,20 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 
 	}
-	return( usAnimSurface );
+
+	UINT8 const weapon_type = HandWeaponType(*pSoldier);
+	if (weapon_type == GUN_LAW)
+	{
+		// docs/rocket-launcher-animations-plan.md: the launcher in the hands where
+		// the LAW class has a file for the state's two-handed gun file (D1); else
+		// the empty hands as before (D3). The shots keep their own files.
+		UINT16 const law = WeaponClassAnimationSurface(usRifleSurface, GUN_LAW);
+		return law != usRifleSurface ? law : usAnimSurface;
+	}
+
+	// docs/weapon-class-animations-plan.md: a gun in hand of a weapon class with
+	// its own file for this one gets it (A4, A5); in water too
+	return WeaponClassAnimationSurface(usAnimSurface, weapon_type);
 }
 
 
@@ -3029,6 +3209,8 @@ UINT16 GetSoldierAnimationSurface(SOLDIERTYPE const* const pSoldier)
 
 
 #ifdef WITH_UNITTESTS
+#include "DefaultContentManagerUT.h"
+#include "internals/enums.h"
 #include "gtest/gtest.h"
 
 TEST(AnimationControl, asserts)
@@ -3068,21 +3250,100 @@ TEST(AnimationControl, lowStandBurstEvenLastShot)
 	EXPECT_EQ(s[17], 6);
 }
 
-TEST(AnimationControl, dualBurstScripts)
+// the scripts of animation-scripts.json (docs/animation-scripts-json-plan.md)
+using AnimationScripts = DefaultContentManagerUT::BaseTest;
+
+TEST_F(AnimationScripts, wholeTable)
 {
-	BuildDualBurstScripts();
+	// docs/animation-scripts-json-plan.md, stage 3: animation-scripts.json gives
+	// the codes of BinaryData/ja2bin.dat and of the scripts built in code before
+	// (dual burst, additional animations), only START_AID_PRONE's goto is
+	// ANI_CODE_GOTO_STATE + the state. Checksum (FNV-1a 32 over every state's
+	// 100 codes, UINT16 little endian) of that table; after a wanted change of
+	// the JSON: python -I tools/animation_scripts/export_ja2bin.py --checksum
+	auto const& scripts = GCM->getAnimationScripts();
+	ASSERT_EQ(scripts.size(), size_t(NUMANIMATIONSTATES));
+	UINT32 hash = 0x811C9DC5;
+	size_t withScript = 0;
+	for (auto const& codes : scripts)
+	{
+		if (!codes.empty()) ++withScript;
+		for (size_t i = 0; i != MAX_FRAMES_PER_ANIM; ++i)
+		{
+			UINT16 const code = i < codes.size() ? codes[i] : 0;
+			for (UINT8 const byte : { UINT8(code & 0xFF), UINT8(code >> 8) })
+			{
+				hash = (hash ^ byte) * 16777619u;
+			}
+		}
+	}
+	EXPECT_EQ(withScript, 319u); // + PRONE_THROW_ITEM (docs/additional-animations-plan.md, stage 5), + HG_SHOOT, HG_BURST_SHOOT (docs/heavy-gunner-engine-plan.md)
+	EXPECT_EQ(hash, 0xF0BDD6F1u);
+
+	// every script: no code 0 inside, ends with an action, a jump or the end
+	// (never with a frame, the interpreter would run into the empty codes),
+	// every jump to an existing state with a script or a position inside
+	for (size_t state = 0; state != scripts.size(); ++state)
+	{
+		auto const& codes = scripts[state];
+		if (codes.empty()) continue;
+		EXPECT_GE(codes.back(), 399) << Internals::getAnimationName(UINT16(state));
+		for (size_t i = 0; i != codes.size(); ++i)
+		{
+			UINT16 const c = codes[i];
+			EXPECT_NE(c, 0) << state << " " << i;
+			UINT32 target = NUMANIMATIONSTATES;
+			if (c == ANI_CODE_GOTO_STATE)
+			{
+				ASSERT_LT(i + 1, codes.size()) << state;
+				target = codes[++i];
+				EXPECT_GE(target, 299u) << state; // lower states use 600-998
+			}
+			else if (600 <= c && c <= 699) target = c - 600;
+			else if (800 <= c && c <= 998) target = c - 700;
+			else if (501 <= c && c <= 598)
+			{
+				EXPECT_LT(size_t(c - 501), codes.size()) << state << " " << i;
+				continue;
+			}
+			else continue;
+			ASSERT_LT(target, UINT32(NUMANIMATIONSTATES)) << state << " " << i;
+			EXPECT_FALSE(scripts[target].empty()) << state << " goes to " << target;
+		}
+	}
+	EXPECT_EQ(scripts[START_AID_PRONE][5], ANI_CODE_GOTO_STATE);
+	EXPECT_EQ(scripts[START_AID_PRONE][6], GIVING_AID_PRONE);
+}
+
+TEST_F(AnimationScripts, dualBurstScripts)
+{
+	LoadAnimationStateInstructions();
 	for (UINT16 const state : { DUAL_BURST_STAND, DUAL_BURST_CROUCH, DUAL_BURST_PRONE })
 	{
 		UINT16 const* const s = gusAnimInst[state];
 		EXPECT_EQ(s[1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		UINT16 const first  = DUAL_BURST_FIRST_HAND_BLOCK;
 		UINT16 const second = first + DUAL_BURST_BLOCK_SIZE;
-		UINT16 const end    = second + DUAL_BURST_BLOCK_SIZE;
+		UINT16 const pair   = DUAL_BURST_PAIR_BLOCK;
+		UINT16 const end    = DUAL_BURST_END_BLOCK;
+		EXPECT_EQ(pair, second + DUAL_BURST_BLOCK_SIZE);
 		EXPECT_EQ(s[first], 459);
 		EXPECT_EQ(s[first + 3], 430);
 		EXPECT_EQ(s[second - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		EXPECT_EQ(s[second], 458);
 		EXPECT_EQ(s[second + 3], 430);
+		EXPECT_EQ(s[pair - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
+		// both hands (docs/dual-burst-simultaneous-plan.md): the first hand at
+		// the first pair frame, the second hand at the second one
+		EXPECT_EQ(s[pair], 459);
+		EXPECT_EQ(s[pair + 1], 441);
+		EXPECT_EQ(s[pair + 2], 448);
+		EXPECT_EQ(s[pair + 3], 430);
+		EXPECT_EQ(s[pair + 5], 458);
+		EXPECT_EQ(s[pair + 6], 448);
+		EXPECT_EQ(s[pair + 7], 430);
+		EXPECT_EQ(s[pair + 8], s[pair + 4] + 1);
+		EXPECT_EQ(s[pair + 9], 477);
 		EXPECT_EQ(s[end - 1], ANI_CODE_DUAL_BURST_NEXT_HAND);
 		EXPECT_EQ(s[end], 449);
 		EXPECT_EQ(s[end + 4], 999);
@@ -3090,10 +3351,152 @@ TEST(AnimationControl, dualBurstScripts)
 	}
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 4], 17);
 	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + DUAL_BURST_BLOCK_SIZE + 4], 10);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 699);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 896);
-	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_FIRST_HAND_BLOCK + 2 * DUAL_BURST_BLOCK_SIZE + 3], 981);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_END_BLOCK + 3], 699);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_END_BLOCK + 3], 896);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_END_BLOCK + 3], 981);
+	// the pair frames after the base file's 25 (prone 12) per direction
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_STAND][DUAL_BURST_PAIR_BLOCK + 4], 26);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_CROUCH][DUAL_BURST_PAIR_BLOCK + 4], 26);
+	EXPECT_EQ(gusAnimInst[DUAL_BURST_PRONE][DUAL_BURST_PAIR_BLOCK + 4], 13);
 	EXPECT_FALSE(IsDualBurstAnimation(SHOOT_DUAL_STAND));
+}
+
+TEST(AnimationControl, dualBurstBlock)
+{
+	UINT16 const first  = DUAL_BURST_FIRST_HAND_BLOCK;
+	UINT16 const second = first + DUAL_BURST_BLOCK_SIZE;
+	UINT16 const pair   = DUAL_BURST_PAIR_BLOCK;
+	UINT16 const end    = DUAL_BURST_END_BLOCK;
+	// taking turns, as before the pairs
+	EXPECT_EQ(DualBurstBlock(1, true, true, false), first);
+	EXPECT_EQ(DualBurstBlock(second - 1, true, true, false), second);
+	EXPECT_EQ(DualBurstBlock(pair - 1, true, true, false), first);
+	EXPECT_EQ(DualBurstBlock(second - 1, true, false, false), first);
+	EXPECT_EQ(DualBurstBlock(1, false, true, false), second);
+	EXPECT_EQ(DualBurstBlock(1, false, false, true), end);
+	// in pairs while both hands can fire
+	EXPECT_EQ(DualBurstBlock(1, true, true, true), pair);
+	EXPECT_EQ(DualBurstBlock(end - 1, true, true, true), pair);
+	// a hand drops out: the other one fires on alone
+	EXPECT_EQ(DualBurstBlock(end - 1, true, false, true), first);
+	EXPECT_EQ(DualBurstBlock(end - 1, false, true, true), second);
+	EXPECT_EQ(DualBurstBlock(pair + 2, false, true, true), second);
+	EXPECT_EQ(DualBurstBlock(end - 1, false, false, true), end);
+}
+
+TEST_F(AnimationScripts, additionalScripts)
+{
+	// docs/additional-animations-plan.md, stage 1: every frame within the new
+	// graphics (14 / 20 / 7 frames per direction), every script ends
+	LoadAnimationStateInstructions();
+	struct { UINT16 state, frames; } const scripts[] =
+	{
+		{ CROUCH_THROW_ITEM, 14 }, { CROUCH_SHOOT_ROCKET, 20 },
+		{ START_AID_PRONE, 7 }, { GIVING_AID_PRONE, 7 }, { END_AID_PRONE, 7 },
+		{ PRONE_THROW_ITEM, 14 }
+	};
+	for (auto const& sc : scripts)
+	{
+		UINT16 const* const s = gusAnimInst[sc.state];
+		size_t i = 0;
+		while (i < MAX_FRAMES_PER_ANIM && s[i] != 999) ++i;
+		EXPECT_LT(i, size_t(MAX_FRAMES_PER_ANIM)) << sc.state;
+		UINT16 max_frame = 0;
+		for (size_t j = 0; j < i; ++j)
+		{
+			if (s[j] == ANI_CODE_GOTO_STATE) { ++j; continue; } // its target state is no frame
+			if (s[j] < 399) max_frame = std::max(max_frame, s[j]);
+		}
+		EXPECT_LE(max_frame, sc.frames) << sc.state;
+		if (sc.state != START_AID_PRONE && sc.state != END_AID_PRONE)
+		{
+			EXPECT_EQ(max_frame, sc.frames) << sc.state; // the loop / action uses them all
+		}
+		EXPECT_TRUE(IsAdditionalAnimation(sc.state));
+	}
+	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][9], 460);   // the item leaves after frame 9
+	EXPECT_EQ(gusAnimInst[CROUCH_THROW_ITEM][16], 499);  // back to crouching, not to STANDING
+	EXPECT_EQ(gusAnimInst[PRONE_THROW_ITEM][9], 460);    // stage 5: the same throw, lying down
+	EXPECT_EQ(gusAnimInst[PRONE_THROW_ITEM][16], 499);   // back to prone
+	EXPECT_EQ(gusAnimInst[CROUCH_SHOOT_ROCKET][13], 470); // the rocket leaves after frame 12
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][5], ANI_CODE_GOTO_STATE); // a state above 298
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][6], GIVING_AID_PRONE);
+	EXPECT_EQ(gusAnimInst[START_AID_PRONE][7], 999);
+	EXPECT_EQ(gusAnimInst[GIVING_AID_PRONE][37], 501);   // the loop
+	EXPECT_EQ(gusAnimInst[END_AID_PRONE][4], 768);
+	EXPECT_FALSE(IsAdditionalAnimation(THROW_ITEM));
+
+	// the heights of the new states
+	EXPECT_EQ(gAnimControl[CROUCH_THROW_ITEM].ubHeight, ANIM_CROUCH);
+	EXPECT_EQ(gAnimControl[CROUCH_SHOOT_ROCKET].ubEndHeight, ANIM_CROUCH);
+	EXPECT_EQ(gAnimControl[START_AID_PRONE].ubHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[GIVING_AID_PRONE].ubEndHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[END_AID_PRONE].ubHeight, ANIM_PRONE);
+	EXPECT_EQ(gAnimControl[PRONE_THROW_ITEM].ubEndHeight, ANIM_PRONE);
+
+	// the graphics per body type
+	InitAnimationSurfacesPerBodytype();
+	EXPECT_EQ(gubAnimSurfaceIndex[REGMALE][CROUCH_THROW_ITEM], RGMCROUCHTHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[STOCKYMALE][CROUCH_SHOOT_ROCKET], RGMCROUCHROCKET);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][GIVING_AID_PRONE], BGMPRONEMEDIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][END_AID_PRONE], RGFPRONEMEDIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[FATCIV][CROUCH_THROW_ITEM], INVALID_ANIMATION);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGMALE][PRONE_THROW_ITEM], RGMPRONETHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[STOCKYMALE][PRONE_THROW_ITEM], RGMPRONETHROW);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
+	EXPECT_EQ(gubAnimSurfaceIndex[REGFEMALE][PRONE_THROW_ITEM], INVALID_ANIMATION);
+}
+
+
+// the heavy minigunner's shots (docs/heavy-gunner-engine-plan.md, stage 2)
+TEST_F(AnimationScripts, heavyGunnerScripts)
+{
+	// a single shot: the shot on frame 1 (the art's flash), then back to standing
+	UINT16 const* const one = gusAnimInst[HG_SHOOT];
+	EXPECT_EQ(one[2], 441);
+	EXPECT_EQ(one[3], 430);
+	EXPECT_EQ(one[4], 1);
+	// the burst: four shots on the flash frames 1, 3, 5, 7, each with the
+	// burst check and its shot end (the loop of SHOT_END on the last one)
+	UINT16 const* const b = gusAnimInst[HG_BURST_SHOOT];
+	int shots = 0;
+	for (int i = 0; i < MAX_FRAMES_PER_ANIM && b[i] != 999; ++i)
+	{
+		if (b[i] != 430) continue;
+		EXPECT_EQ(b[i - 2], 441);
+		EXPECT_EQ(b[i - 1], 448);
+		EXPECT_EQ(b[i + 1], 1 + 2 * shots);
+		EXPECT_EQ(b[i + 3], 477);
+		++shots;
+	}
+	EXPECT_EQ(shots, 4);
+	EXPECT_EQ(gAnimControl[HG_BURST_SHOOT].ubEndHeight, ANIM_STAND);
+
+	// its pictures; no other body has them
+	InitAnimationSurfacesPerBodytype();
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][STANDING], HG_IDLE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][WALKING], HG_WALK);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][HG_SHOOT], HG_FIRE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][HG_BURST_SHOOT], HG_FIRE);
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][SHOOT_RIFLE_STAND], gubAnimSurfaceIndex[BIGMALE][SHOOT_RIFLE_STAND]);
+	EXPECT_EQ(gubAnimSurfaceIndex[BIGMALE][HG_BURST_SHOOT], INVALID_ANIMATION);
+	// stage 5: its death, the body bursting
+	EXPECT_EQ(gubAnimSurfaceIndex[HEAVYGUNNER][BODYEXPLODING], BODYEXPLODE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[HEAVYGUNNER][BODYEXPLODING], EXPLODE_DEAD);
+}
+
+// docs/m1025-separate-vehicle-plan.md M-2: the classic Hummer's pictures and
+// wreck, the M1025's own (docs/hummer-wreck-plan.md)
+TEST_F(AnimationScripts, hummerSurfaces)
+{
+	EXPECT_EQ(gubAnimSurfaceIndex[HUMVEE][STANDING], HUMVEE_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[HUMVEE][VEHICLE_DIE], HUMVEE_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[HUMVEE][STANDING], HUMMER_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][STANDING], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][WALKING], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][TANK_BURST], M1025_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M1025][VEHICLE_DIE], M1025_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[M1025][STANDING], M1025_DEAD);
 }
 
 #endif

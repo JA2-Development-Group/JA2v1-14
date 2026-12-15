@@ -1213,7 +1213,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 	for (EquipSlot const& slot : slots)
 	{
-		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && IsPlayerTank(s)) continue; // its weapons are not shown
+		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && IsPlayerArmedVehicle(s)) continue; // its weapons are not shown
 		INVRenderItem(guiSAVEBUFFER, &s, s.inv[slot.pocket], slot.x, slot.y, slot.w, CHARINFO_EQUIP_HEIGHT, DIRTYLEVEL2, 0, SGP_TRANSPARENT, TRUE, &big_text);
 	}
 
@@ -1221,7 +1221,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	// cover the second hand's slot (its whole 124x52 frame) like the merc
 	// inventory does -- charinfo_second_hand_hide_1366x768.png is optional.
 	static cache_key_t const second_hand_hide = INTERFACEDIR "/charinfo_second_hand_hide_1366x768.png";
-	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerTank(s) && IsInterfaceAssetUsable(second_hand_hide))
+	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerArmedVehicle(s) && IsInterfaceAssetUsable(second_hand_hide))
 	{
 		INT16 const x = CHARINFO_SECOND_HAND_HIDE_X;
 		INT16 const y = CHARINFO_SECOND_HAND_HIDE_Y;
@@ -1281,7 +1281,7 @@ static void RenderHandPosItem()
 		return;
 	}
 
-	if (IsPlayerTank(*s)) return; // its cannon is not shown
+	if (IsPlayerArmedVehicle(*s)) return; // its cannon (the Hummer's roof gun) is not shown
 	INVRenderItem(guiSAVEBUFFER, s, s->inv[HANDPOS], SOLDIER_HAND_X, SOLDIER_HAND_Y, 58, 23, DIRTYLEVEL2, 0, SGP_TRANSPARENT);
 }
 
@@ -1466,8 +1466,8 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 	if (s.uiStatusFlags & SOLDIER_VEHICLE)
 	{
 		VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
-		nickname = pShortVehicleStrings[v.ubVehicleType];
-		name     = pVehicleStrings[     v.ubVehicleType];
+		nickname = VehicleShortName(v.ubVehicleType);
+		name     = VehicleLongName(v.ubVehicleType);
 	}
 	else
 	{
@@ -1502,7 +1502,7 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 		case REPAIR:
 			assignment2 =
 				s.fFixingRobot                ? pRepairStrings[3] : // Robot
-				s.bVehicleUnderRepairID != -1 ? pShortVehicleStrings[GetVehicle(s.bVehicleUnderRepairID).ubVehicleType] : // Vehicle
+				s.bVehicleUnderRepairID != -1 ? VehicleShortName(GetVehicle(s.bVehicleUnderRepairID).ubVehicleType) : // Vehicle
 				pRepairStrings[0]; // Items
 			break;
 
@@ -2067,7 +2067,7 @@ static void DisplayCharacterList(void)
 		{
 			repairing = ST::format(" ({})",
 				s.fFixingRobot                ? pRepairStrings[3] : // Robot
-				s.bVehicleUnderRepairID != -1 ? pShortVehicleStrings[GetVehicle(s.bVehicleUnderRepairID).ubVehicleType] :
+				s.bVehicleUnderRepairID != -1 ? VehicleShortName(GetVehicle(s.bVehicleUnderRepairID).ubVehicleType) :
 				pRepairStrings[0]); // Items
 		}
 		UINT16 const assignment_w = StringPixLength(assignment, MAP_SCREEN_FONT);
@@ -4472,6 +4472,16 @@ static bool WantMapInvJeepPanel()
 
 
 // ... and the tank its own
+// the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own),
+// also of the selected Hummer (the classic one or the M1025)
+static UINT8 SelectedTankVehicleType()
+{
+	SOLDIERTYPE const* const s = GetSelectedInfoChar();
+	return s && s->bVehicleID >= 0 && s->bVehicleID < static_cast<INT32>(pVehicleList.size()) ?
+		pVehicleList[s->bVehicleID].ubVehicleType : TANK_CAR;
+}
+
+
 static bool WantMapInvTankPanel()
 {
 	if (!g_ui.isExtraWideStrategicScreen() || !IsMapInvBigImages()) return false;
@@ -4580,7 +4590,7 @@ static void BltCharInvPanel(void)
 	{
 		DrawHummerDetailsTexts(guiSAVEBUFFER, PLAYER_INFO_X, PLAYER_INFO_Y, true,
 			gfMapInvIceTruckPanel ? ICE_CREAM_TRUCK : gfMapInvJeepPanel ? JEEP_CAR : gfMapInvEldoradoPanel ? ELDORADO_CAR :
-			gfMapInvTankPanel ? TANK_CAR : HUMMER);
+			gfMapInvTankPanel || gfMapInvHummerPanel ? SelectedTankVehicleType() : HUMMER);
 		SetFontDestBuffer(guiSAVEBUFFER);
 	}
 	else
@@ -4740,9 +4750,10 @@ static void MAPInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 	SOLDIERTYPE* const pSoldier = GetSelectedInfoChar();
 	Assert(MapCharacterHasAccessibleInventory(*pSoldier));
 
-	// the tank's weapons stay where they are, its gun only takes magazines
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerTank(*pSoldier) &&
-		(!gpItemPointer || _KeyDown(CTRL) || !IsTankGunReload(*pSoldier, *gpItemPointer, (INT8)uiHandPos))) return;
+	// the tank's weapons stay where they are, its gun only takes magazines (the
+	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*pSoldier) &&
+		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*pSoldier, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	// If we do not have an item in hand, start moving it
 	if ( gpItemPointer == NULL )
@@ -9445,7 +9456,7 @@ static void HandlePostAutoresolveMessages(void)
 ST::string GetMapscreenMercAssignmentString(SOLDIERTYPE const& s)
 {
 	return
-		s.bAssignment == VEHICLE ? pShortVehicleStrings[GetVehicle(s.iVehicleId).ubVehicleType] :
+		s.bAssignment == VEHICLE ? VehicleShortName(GetVehicle(s.iVehicleId).ubVehicleType) :
 		pAssignmentStrings[s.bAssignment];
 }
 

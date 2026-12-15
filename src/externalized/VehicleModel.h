@@ -5,14 +5,73 @@
 #include "Json.h"
 #include "MercSystem.h"
 
+#include <optional>
 #include <vector>
 
 class ItemSystem;
 
+// vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
+// rules (crew of 4 with roles, Armament box, cannon), any other vehicle not
+enum class VehicleKind : uint8_t { VEHICLE, TANK };
+
+// vehicles.json "tank" (docs/four-tanks-plan.md, stage 2): a tank's body and
+// look
+struct TankLook
+{
+	uint8_t    body;      // its body type (a player's tank body)
+	bool       layers;    // true: hull + turret; false: the classic pictures
+	ST::string hull;      // layers: the hull's pictures (32 directions)
+	ST::string turret;    // layers: the turret's pictures
+	ST::string structure; // layers: its footprint (.JSD)
+	// brightness to the pictures' colours by day / in the clock's night;
+	// 0: game.json tank_brightness
+	double     day_brightness;
+	double     night_brightness;
+};
+
+// vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's
+// kind and the points of the particles, each [forward, right, up] in metres
+// from the vehicle's middle on the ground, unitsPerMetre world units a metre
+// (10 x the pictures' scale)
+enum class VehicleExhaust : uint8_t { NONE, DIESEL, TURBINE };
+
+struct VehiclePoint
+{
+	double forward, right, up;
+};
+
+struct VehicleEffects
+{
+	VehicleExhaust            exhaust = VehicleExhaust::NONE;
+	double                    units_per_metre = 10;
+	std::vector<VehiclePoint> exhaust_points;
+	std::vector<VehiclePoint> track_points;       // the rear ends of the tracks (dust)
+	std::vector<VehiclePoint> track_front_points; // their front ends (dust when reversing)
+	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
+	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
+	std::vector<VehiclePoint> lamp_points;        // the headlights (their middle: the light's origin)
+	// where the crew looks from (docs/tank-sight-plan.md, S4): the tile under
+	// the point and the eyes "up" metres above the ground; none: the vehicle's
+	// middle tile, crouched
+	bool                      has_sight_point = false;
+	VehiclePoint              sight_point{ 0, 0, 0 };
+	// tiles the Commander and the Gunner see further in the dark through the
+	// vehicle's night sights (docs/tank-sight-plan.md, S7), 0-20
+	uint8_t                   night_sight = 0;
+	// the picture's ground middle off the vehicle's place, in world units (from
+	// "pictureShift" in screen pixels; the classic Hummer's art, docs/m1025-separate-vehicle-plan.md):
+	// added to every point, whatever the direction
+	double                    shift_x = 0;
+	double                    shift_y = 0;
+};
+
+// "effects" of vehicles.json; std::runtime_error (DataError) when wrong
+VehicleEffects ParseVehicleEffects(JsonObject const&);
+
 class VehicleModel
 {
 public:
-	VehicleModel(ST::string enterSound, ST::string movementSound, ProfileID profileID, VehicleMovementType movementType, uint16_t armourType, uint8_t seats, uint8_t repairPointsDivisor, uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles, uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute, uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket);
+	VehicleModel(ST::string enterSound, ST::string movementSound, ProfileID profileID, VehicleMovementType movementType, uint16_t armourType, uint8_t seats, uint8_t repairPointsDivisor, uint8_t slotLimitMultiplier, uint16_t tacticalFuelPer100Tiles, uint8_t travelTimePerSector, uint8_t fuelPerTravelMinute, uint8_t gunStackBigPocket, uint8_t gunStackSmallPocket, VehicleKind kind = VehicleKind::VEHICLE);
 	static const VehicleModel* deserialize(const JsonValue& obj, const ItemSystem* itemSystem, const MercSystem* mercSystem);
 	static void validateData(const std::vector<const VehicleModel*>& vehicles);
 
@@ -38,4 +97,28 @@ public:
 	// (docs/gun-stacking-plan.md, G9)
 	const uint8_t   gun_stack_big_pocket;
 	const uint8_t   gun_stack_small_pocket;
+	const VehicleKind kind;
+
+	bool isTank() const { return kind == VehicleKind::TANK; }
+
+	// a tank's look (only for "kind": "tank")
+	std::optional<TankLook> tank_look;
+	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
+	VehicleEffects effects;
+	// its turret's step (1/32 of a turn) in ms; 0: game.json
+	// vehicle_turret_step_ms (docs/turret-turn-speed.md)
+	uint16_t turret_step_ms = 0;
+	// how fast its cannon shot's picture plays (the flash, the gun's recoil
+	// frames and push): 2 twice as fast, 0.5 twice as slow; vehicles.json
+	// "flashSpeed" 0.1-10, default 1 (docs/vehicle-flash-and-move-speed-plan.md)
+	double flash_speed = 1.0;
+	// how fast it drives across the tactical screen (its move ticks come this
+	// many times as often; AP and fuel as they are): vehicles.json "moveSpeed"
+	// 0.1-10, default 1 (docs/vehicle-flash-and-move-speed-plan.md)
+	double move_speed = 1.0;
+	// a vehicle's (not a tank's: its "tank" block) brightness to its pictures'
+	// colours by day / in the clock's night, "brightness": { "day", "night" };
+	// 0: game.json tank_brightness (docs/hummer-3d-pipeline-plan.md, H-G2)
+	double day_brightness = 0;
+	double night_brightness = 0;
 };

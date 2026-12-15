@@ -18,6 +18,7 @@
 #include "Faces.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
+#include "policy/GamePolicy.h"
 #include "GameSettings.h"
 #include "Game_Clock.h"
 #include "HImage.h"
@@ -74,10 +75,13 @@
 #include "Text.h"
 #include "TileDef.h"
 #include "Tile_Animation.h"
+#include "ExplosionAnimationModel.h"
 #include "Timer_Control.h"
 #include "Utilities.h"
 #include "VObject.h"
+#include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Vehicle_Particles.h"
 #include "WCheck.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -319,7 +323,14 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // ELDORADO (drives in tactical, as a merc)
 	AP_MAXIMUM,         // ICECREAMTRUCK (drives in tactical, as a merc)
 	AP_MAXIMUM,         // JEEP (drives in tactical, as a merc)
-	AP_VEHICLE_MAXIMUM  // HELICOPTERBODY
+	AP_VEHICLE_MAXIMUM, // HELICOPTERBODY
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER
+	AP_MAXIMUM,         // CHOPPER_M (drives in tactical, as a merc)
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER2
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER3
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER4
+	AP_MAXIMUM,         // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
+	AP_MAXIMUM          // M1025 (drives in tactical, as a merc, as HUMVEE)
 };
 
 
@@ -456,7 +467,19 @@ void CalcNewActionPoints( SOLDIERTYPE *pSoldier )
 		pSoldier->bActionPoints = std::min(int(pSoldier->bActionPoints), IsDrivingVehicleBody(*pSoldier) ? int(AP_MAXIMUM) : int(gubMaxActionPoints[pSoldier->ubBodyType]));
 	}
 
+	// a tank's Driver: his Commander's Leadership, at most 25 AP
+	// (docs/tank-commander-leadership-plan.md, L3)
+	if (UINT8 const bonus = TankDriverLeadershipAP(*pSoldier))
+	{
+		pSoldier->bActionPoints = std::min(int(pSoldier->bActionPoints) + bonus, int(AP_MAXIMUM));
+	}
+
 	pSoldier->bInitialActionPoints	= pSoldier->bActionPoints;
+
+	// a vehicle and its driver share one pool, whichever is refreshed last
+	// (docs/vehicle-driver-ap-plan.md)
+	SyncVehicleAPFromDriver(*pSoldier);
+	SyncVehicleAPOfDriver(*pSoldier);
 }
 
 
@@ -1129,7 +1152,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 		}
 
 		// Alrighty, check if we should free buddy up!
-		if ( usNewState == GIVING_AID )
+		if (IsGivingAidAnimation(usNewState))
 		{
 			UnSetUIBusy(pSoldier);
 		}
@@ -1381,7 +1404,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 		// ATE: Also check for the transition anims to not reset this
 		// this should have used a flag but we're out of them....
 		if ( usNewState != READY_RIFLE_STAND && usNewState != READY_RIFLE_PRONE &&
-			usNewState != READY_RIFLE_CROUCH && usNewState != ROBOT_SHOOT )
+			usNewState != READY_RIFLE_CROUCH && usNewState != ROBOT_SHOOT && usNewState != HG_SHOOT )
 		{
 			pSoldier->sLastTarget = NOWHERE;
 			pSoldier->fRaisedWithoutTarget = false;
@@ -1514,6 +1537,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			//break;
 
 		case START_AID:
+		case START_AID_PRONE:
 
 			DeductPoints( pSoldier, AP_START_FIRST_AID, BP_START_FIRST_AID );
 			break;
@@ -2154,6 +2178,10 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 		return;
 	}
 
+	// (an attack with its animation: not a tank's shot on the move,
+	// docs/tank-firing-while-moving-plan.md)
+	pSoldier->fMoveShotUnderWay = FALSE;
+
 	// Increment the number of people busy doing stuff because of an attack
 	//if (gTacticalStatus.uiFlags & INCOMBAT)
 	//{
@@ -2241,6 +2269,10 @@ void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
 					fDoFireRightAway = TRUE;
 				}
 
+				// a vehicle with a turret of its own fires once its turret faces the target
+				// (the classic tank too, docs/tank-firing-while-moving-plan.md, K3)
+				if (HasOwnTurretDirection(*pSoldier)) fDoFireRightAway = FALSE;
+
 				if ( fDoFireRightAway )
 				{
 					// Set to true so we don't get toasted twice for APs..
@@ -2302,6 +2334,12 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 		return( TRUE );
 	}
 
+	// the heavy minigunner fires from standing (docs/heavy-gunner-engine-plan.md, stage 2)
+	if ( pSoldier->ubBodyType == HEAVYGUNNER )
+	{
+		return( pSoldier->bDoBurst > 0 ? HG_BURST_SHOOT : HG_SHOOT );
+	}
+
 	if ( pSoldier->ubBodyType == ROBOTNOWEAPON )
 	{
 		if ( pSoldier->bDoBurst > 0 )
@@ -2317,7 +2355,9 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	// Check for rocket laucncher....
 	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
 	{
-		return( SHOOT_ROCKET );
+		// crouched or prone: from the crouched position, prone gets up to it
+		// first (docs/additional-animations-plan.md, D2)
+		return RocketLauncherHeight(*pSoldier) == ANIM_CROUCH ? CROUCH_SHOOT_ROCKET : SHOOT_ROCKET;
 	}
 
 	// Check for rocket laucncher....
@@ -2327,14 +2367,15 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 	}
 
 	// Check for tank cannon -- also one shot of the player's tank's machine gun:
-	// TANK_BURST repeats until the burst is over (enemy tanks always burst)
+	// TANK_BURST repeats until the burst is over (enemy tanks always burst); the
+	// same for the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4)
 	if ( IsTankCannon( pSoldier->inv[ HANDPOS ].usItem ) ||
-		( IsPlayerTank( *pSoldier ) && !pSoldier->bDoBurst ) )
+		( IsPlayerArmedVehicle( *pSoldier ) && !pSoldier->bDoBurst ) )
 	{
 		return( TANK_SHOOT );
 	}
 
-	if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+	if ( TANK( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ) )
 	{
 		return( TANK_BURST );
 	}
@@ -2490,6 +2531,14 @@ UINT16 GetMoveStateBasedOnStance(const SOLDIERTYPE* const s, const UINT8 ubStanc
 
 BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, const BOOLEAN fEndReady)
 {
+	// a vehicle with a turret layer aims its turret, the hull stays
+	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md;
+	// the classic tank, docs/tank-firing-while-moving-plan.md, K3)
+	if (HasOwnTurretDirection(*pSoldier))
+	{
+		if (!fEndReady) pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
+		return FALSE;
+	}
 	const INT16 sFacingDir = GetDirectionFromGridNo(tgt_pos, pSoldier);
 	return InternalSoldierReadyWeapon(pSoldier, sFacingDir, fEndReady);
 }
@@ -2557,7 +2606,8 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->ubBodyType == ROBOTNOWEAPON )
+	// (no ready animation: the robot and the heavy minigunner fire from standing)
+	if ( pSoldier->ubBodyType == ROBOTNOWEAPON || pSoldier->ubBodyType == HEAVYGUNNER )
 	{
 		return( INVALID_ANIMATION );
 	}
@@ -2574,7 +2624,7 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 		return( INVALID_ANIMATION );
 	}
 
-	if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+	if ( TANK( pSoldier ) )
 	{
 		return( INVALID_ANIMATION );
 	}
@@ -2678,6 +2728,40 @@ UINT16 PickSoldierReadyAnimation(SOLDIERTYPE* pSoldier, BOOLEAN fEndReady)
 }
 
 
+// The heavy minigunner's death (docs/heavy-gunner-engine-plan.md, stage 5, D6
+// A): whatever kills it, a blast of BLAST_2's pictures and sound on its tile
+// that hurts nobody (no explosion, only its animation), and the body bursting
+// (BODYEXPLODING, corpse EXPLODE_DEAD). Once only.
+void HeavyGunnerDies(SOLDIERTYPE* const s)
+{
+	if (s->usAnimState == BODYEXPLODING || (s->uiStatusFlags & SOLDIER_DEAD)) return;
+
+	ExplosionAnimationModel const* const blast = GCM->getExplosionAnimation(2); // BLAST_2, tilecache/zgrav_c.sti
+	if (blast)
+	{
+		ANITILE_PARAMS a{};
+		a.sGridNo     = s->sGridNo;
+		a.ubLevelID   = ANI_TOPMOST_LEVEL;
+		a.sDelay      = blast->getBlastSpeed();
+		a.sStartFrame = 0;
+		a.uiFlags     = ANITILE_FORWARD | ANITILE_NOZBLITTER;
+		a.sX          = CenterX(s->sGridNo);
+		a.sY          = CenterY(s->sGridNo);
+		a.sZ          = s->bLevel > 0 ? ROOF_LEVEL_HEIGHT : 0;
+		a.zCachedFile = blast->getGraphics().c_str();
+		CreateAnimationTile(&a);
+
+		auto const& sounds = blast->getSounds();
+		if (!sounds.empty())
+		{
+			PlayLocationJA2Sample(s->sGridNo, sounds.at(Random(static_cast<UINT32>(sounds.size()))), HIGHVOLUME, 1);
+		}
+	}
+
+	EVENT_InitNewSoldierAnim(s, BODYEXPLODING, 0, FALSE);
+}
+
+
 static UINT8 CalcScreamVolume(SOLDIERTYPE* pSoldier, UINT8 ubCombinedLoss);
 static UINT32 SleepDartSuccumbChance(const SOLDIERTYPE* pSoldier);
 static void SoldierGotHitBlade(SOLDIERTYPE* pSoldier);
@@ -2698,9 +2782,12 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 	switch ( pSoldier->usAnimState )
 	{
 		case SHOOT_ROCKET:
+		case CROUCH_SHOOT_ROCKET:
 		case SHOOT_MORTAR:
 		case THROW_ITEM:
 		case LOB_ITEM:
+		case CROUCH_THROW_ITEM:
+		case PRONE_THROW_ITEM:
 			SLOGD("Freeing up attacker - ATTACK ANIMATION {} ENDED BY HIT ANIMATION, Now {}",
 				gAnimControl[pSoldier->usAnimState].zAnimStr, gTacticalStatus.ubAttackBusyCount);
 			ReduceAttackBusyCount(pSoldier, FALSE);
@@ -2935,6 +3022,23 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 				DoMercBattleSound(pSoldier, BATTLE_SOUND_HIT1);
 			}
 		}
+	}
+
+	// The heavy minigunner (docs/heavy-gunner-engine-plan.md, stage 5, D8 A):
+	// no hit animation, it goes on with what it did; below OKLIFE it dies
+	if ( pSoldier->ubBodyType == HEAVYGUNNER )
+	{
+		if ( pSoldier->bLife < OKLIFE && pSoldier->usAnimState != BODYEXPLODING &&
+			!( pSoldier->uiStatusFlags & SOLDIER_DEAD ) )
+		{
+			// its attacker is freed once it is dead (CheckForAndHandleSoldierDeath)
+			HeavyGunnerDies( pSoldier );
+			return;
+		}
+		// as a hit animation's end would
+		ReleaseSoldiersAttacker( pSoldier );
+		pSoldier->fGettingHit = FALSE;
+		return;
 	}
 
 	// CHECK FOR DOING HIT WHILE DOWN
@@ -3689,7 +3793,7 @@ void SoldierGotoStationaryStance( SOLDIERTYPE *pSoldier )
 	}
 	else if (pSoldier->service_partner != NULL && pSoldier->bLife >= OKLIFE && pSoldier->bBreath > 0)
 	{
-		EVENT_InitNewSoldierAnim( pSoldier, GIVING_AID, 0 , FALSE );
+		EVENT_InitNewSoldierAnim( pSoldier, AidAnimation(*pSoldier, GIVING_AID), 0 , FALSE );
 	}
 	else
 	{
@@ -3741,8 +3845,10 @@ void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance )
 
 	// Check if they are the same! -- a passenger inside stays crouched (stage
 	// 2), whatever asks him to stand
+	// ... and the heavy minigunner only stands (docs/heavy-gunner-engine-plan.md, stage 3)
 	if ( ubDesiredStance == gAnimControl[ pSoldier->usAnimState ].ubEndHeight ||
-		(IsSelectablePassenger(*pSoldier) && ubDesiredStance != ANIM_CROUCH) )
+		(IsSelectablePassenger(*pSoldier) && ubDesiredStance != ANIM_CROUCH) ||
+		(pSoldier->ubBodyType == HEAVYGUNNER && ubDesiredStance != ANIM_STAND) )
 	{
 		// Free up from stance change
 		FreeUpNPCFromStanceChange( pSoldier );
@@ -3792,6 +3898,21 @@ void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDir
 	pSoldier->sDestYPos = sYPos;
 
 	pSoldier->bMovementDirection = (INT8)usNewDirection;
+
+	// the classic tank turns its hull to the axis of the step at once, its turret
+	// then turns as the whole picture did (docs/tank-two-axis-driving-plan.md, D3)
+	if (IsTwoAxisTank(*pSoldier))
+	{
+		UINT8 const axis = TankHullAxisOf((UINT8)usNewDirection);
+		if (axis != TANK_HULL_NONE && axis != pSoldier->ubHullAxis)
+		{
+			pSoldier->ubHullAxis = axis;
+			SetSoldierAnimationSurface(pSoldier, pSoldier->usAnimState);
+			// the TANK_NW files have a palette of their own (the TNK2 palette
+			// draws their shot flash black)
+			CreateSoldierPalettes(*pSoldier);
+		}
+	}
 
 
 	// OK, ATE: If we are side_stepping, calculate a NEW desired direction....
@@ -4225,7 +4346,9 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 	{
 		case  1: temp_dir  = 0;                                     break;
 		case  4: temp_dir /= 2;                                     break;
-		case 32: temp_dir  = ExtOneCDirection(s->ubHiResDirection); break;
+		// (the classic two-axis tank: the frame shows its turret, the file its
+		// hull's axis, docs/tank-firing-while-moving-plan.md, K1)
+		case 32: temp_dir  = ExtOneCDirection(IsTwoAxisTank(*s) ? s->ubTurretDirection : s->ubHiResDirection); break;
 
 		case  2:
 			temp_dir = gDirectionFrom8to2[s->bDirection];
@@ -4275,6 +4398,201 @@ BOOLEAN ConvertAniCodeToAniFrame(SOLDIERTYPE* const s, UINT16 ani_frame)
 }
 
 
+bool HasTankTurret(SOLDIERTYPE const& s)
+{
+	// vehicles.json tank graphics "classic": the one-piece tank
+	// (docs/tank-classic-graphics-switch-plan.md, docs/four-tanks-plan.md)
+	return IsPlayerTankBody(s.ubBodyType) && PlayerTankInLayers(s.ubBodyType);
+}
+
+
+bool HasVehicleTurret(SOLDIERTYPE const& s)
+{
+	if (HasTankTurret(s)) return true;
+	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
+	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md);
+	// the M1025 always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
+	if (s.ubBodyType == HUMVEE)
+	{
+		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
+			GetTankTurretObject(HUMVEE_TURRET) != NULL;
+	}
+	return s.ubBodyType == M1025 && GetTankTurretObject(M1025_TURRET) != NULL;
+}
+
+
+bool HasOwnTurretDirection(SOLDIERTYPE const& s)
+{
+	return HasVehicleTurret(s) || IsTwoAxisTank(s);
+}
+
+
+UINT8 TankTurretDirectionTo(SOLDIERTYPE const& s, GridNo const gridno)
+{
+	INT16 x;
+	INT16 y;
+	ConvertGridNoToCenterCellXY(gridno, &x, &y);
+	double const dx = x - s.dXPos;
+	double const dy = y - s.dYPos;
+	if (dx == 0 && dy == 0) return s.ubTurretDirection;
+	// clockwise from north (y - 1), 32 steps of 11.25 degrees
+	double const angle = atan2(dx, -dy) * 32 / (2 * PI);
+	return UINT8((INT32(floor(angle + 0.5)) + 32) % 32);
+}
+
+
+// The turret flashes (not saved): start time and kind (0 none, 1 cannon,
+// 2 machine gun) per soldier
+static UINT32 gTurretFlashStart[TOTAL_SOLDIERS];
+static UINT8  gTurretFlashKind[TOTAL_SOLDIERS];
+// the classic tank: the hull's desired direction its turret last followed
+static INT8   gTurretFollowedHull[TOTAL_SOLDIERS];
+
+
+void ResetTankTurret(SOLDIERTYPE& s)
+{
+	s.ubTurretDirection        = s.ubHiResDirection % 32;
+	s.ubTurretDesiredDirection = s.ubTurretDirection;
+	gTurretFlashKind[s.ubID]   = 0;
+	gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
+	s.fMoveShotPending          = FALSE; // (docs/tank-firing-while-moving-plan.md)
+	s.fMoveShotUnderWay         = FALSE;
+}
+
+
+void StartTankTurretFlash(SOLDIERTYPE const& s)
+{
+	gTurretFlashStart[s.ubID] = GetJA2Clock();
+	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
+	// the cannon's dust, smoke and light (docs/vehicle-particles-plan.md, stage 4)
+	if (gTurretFlashKind[s.ubID] == 1) StartVehicleShotEffects(s);
+}
+
+
+// the shot picture's time: the clock's ms times the speed
+UINT32 ScaledFlashTime(UINT32 const ms, double const speed)
+{
+	return UINT32(ms * speed + 0.5);
+}
+
+
+// a vehicle's move tick delay at a moveSpeed: divided, at least 1 ms (0 stays
+// 0, no ticks)
+INT16 VehicleMoveDelay(INT16 const delay, double const speed)
+{
+	if (delay <= 0) return delay;
+	INT32 const d = INT32(delay / speed + 0.5);
+	return INT16(std::clamp(d, 1, 32767));
+}
+
+
+// docs/vehicle-flash-and-move-speed-plan.md: its vehicle's vehicles.json
+// "flashSpeed" (1 without one)
+static double TankFlashSpeed(SOLDIERTYPE const& s)
+{
+	if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 && s.bVehicleID < INT8(pVehicleList.size()))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.bVehicleID];
+		if (v.fValid) return GCM->getVehicle(v.ubVehicleType)->flash_speed;
+	}
+	return 1.0;
+}
+
+
+INT32 TankTurretFlashTime(SOLDIERTYPE const& s, bool& machine_gun)
+{
+	UINT8 const kind = gTurretFlashKind[s.ubID];
+	if (kind == 0) return -1;
+	UINT32 ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
+	if (ms > 10000) return -1; // long over (or a clock from before a load)
+	machine_gun = kind == 2;
+	// the cannon's shot at its vehicle's flashSpeed, the machine gun's as it is (D3)
+	if (!machine_gun) ms = ScaledFlashTime(ms, TankFlashSpeed(s));
+	return INT32(ms);
+}
+
+
+bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
+{
+	dx = dy = 0;
+	if (gTurretFlashKind[s.ubID] != 1) return false; // the cannon only
+	UINT32 const ms = ScaledFlashTime(GetJA2Clock() - gTurretFlashStart[s.ubID], TankFlashSpeed(s));
+	// one curve for both parts: away from the barrel (distance) and up (lift,
+	// the far side rising reads as a rock), past the rest place at the bounce
+	double const share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
+		gamepolicy(tank_recoil_return), gamepolicy(tank_recoil_bounce));
+	if (share == 0) return false;
+	TankRecoilScreenOffset(s.ubTurretDirection, gamepolicy(tank_recoil_distance) * share, dx, dy);
+	dy -= INT16(std::lround(gamepolicy(tank_recoil_lift) * share));
+	return dx != 0 || dy != 0;
+}
+
+
+// The time of a turret's step: its vehicle's own (vehicles.json
+// "turretStepMs"), else game.json vehicle_turret_step_ms; 0: a step each tick
+// of the vehicle's animation (docs/turret-turn-speed.md)
+UINT32 TankTurretStepMs(SOLDIERTYPE const& s)
+{
+	if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 && s.bVehicleID < INT8(pVehicleList.size()))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.bVehicleID];
+		if (v.fValid)
+		{
+			UINT32 const own = GCM->getVehicle(v.ubVehicleType)->turret_step_ms;
+			if (own) return own;
+		}
+	}
+	return gamepolicy(vehicle_turret_step_ms);
+}
+
+
+// the time of each soldier's turret's last step
+static UINT32 gTurretStepTime[TOTAL_SOLDIERS];
+
+
+void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
+{
+	if (!HasOwnTurretDirection(s)) return;
+	UINT32 const ms = TankTurretStepMs(s);
+	if (ms == 0) return; // with the animation (Overhead)
+	UINT32 const now = GetJA2Clock();
+	UINT32& last = gTurretStepTime[s.ubID];
+	if (now - last < ms) return;
+	last = now;
+	TurnTankTurret(s);
+}
+
+
+void TurnTankTurret(SOLDIERTYPE& s)
+{
+	if (!HasOwnTurretDirection(s)) return;
+	// the classic tank's turret follows each new direction the hull turns to
+	// (driving); aiming sets it alone (docs/tank-firing-while-moving-plan.md, K1, K3)
+	// (a shot on the move waiting for the turret aims it alone)
+	if (!HasVehicleTurret(s) && gTurretFollowedHull[s.ubID] != s.bDesiredDirection)
+	{
+		gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
+		if (!s.fMoveShotPending) s.ubTurretDesiredDirection = UINT8(s.bDesiredDirection * 4 % 32);
+	}
+	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
+	{
+		if (s.uiTuringSoundID != NO_SAMPLE)
+		{
+			SoundStop(s.uiTuringSoundID);
+			s.uiTuringSoundID = NO_SAMPLE;
+			PlaySoldierJA2Sample(&s, TURRET_STOP, HIGHVOLUME, 1, TRUE);
+		}
+		return;
+	}
+	INT8 const step = QuickestDirection(s.ubTurretDirection, s.ubTurretDesiredDirection, 16);
+	s.ubTurretDirection = UINT8((s.ubTurretDirection + step + 32) % 32);
+	if (s.uiTuringSoundID == NO_SAMPLE)
+	{
+		s.uiTuringSoundID = PlaySoldierJA2Sample(&s, TURRET_MOVE, HIGHVOLUME, 100, TRUE);
+	}
+}
+
+
 void TurnSoldier( SOLDIERTYPE *pSoldier)
 {
 	INT16 sDirection;
@@ -4283,8 +4601,8 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// tactical -- driving plan, stage 1 -- do)
 	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE )
 	{
-		if ( pSoldier->ubBodyType != TANK_NW && pSoldier->ubBodyType != TANK_NE &&
-			pSoldier->ubBodyType != HUMVEE && pSoldier->ubBodyType != ICECREAMTRUCK &&
+		if ( !TANK( pSoldier ) &&
+			!IsHummerBody(pSoldier->ubBodyType) && pSoldier->ubBodyType != ICECREAMTRUCK &&
 			!IsDrivingVehicleBody( *pSoldier ) )
 		{
 			return;
@@ -4309,11 +4627,15 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 
 	if ( pSoldier->fTurningToShoot )
 	{
-		if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
+		// (a tank with a turret of its own waits for its turret, the hull doesn't turn)
+		if ( HasOwnTurretDirection( *pSoldier ) ?
+			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
+			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&
 				!pSoldier->fTurningFromPronePosition ) || pSoldier->ubBodyType == ROBOTNOWEAPON ||
-				pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE)
+				pSoldier->ubBodyType == HEAVYGUNNER ||
+				TANK( pSoldier ) || IsPlayerArmedVehicle( *pSoldier ))
 			{
 				EVENT_InitNewSoldierAnim( pSoldier, SelectFireAnimation( pSoldier, gAnimControl[ pSoldier->usAnimState ].ubEndHeight ), 0, FALSE );
 				pSoldier->fTurningToShoot = FALSE;
@@ -4368,7 +4690,8 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	// Don't do anything if we are at dest direction!
 	if ( pSoldier->bDirection == pSoldier->bDesiredDirection )
 	{
-		if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+		// (the turret sounds of a tank with a turret of its own are its turret's)
+		if ( TANK( pSoldier ) && !HasOwnTurretDirection( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID != NO_SAMPLE )
 			{
@@ -4483,7 +4806,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 		}
 		pSoldier->ubHiResDirection = (UINT8)sDirection;
 
-		if ( pSoldier->ubBodyType == TANK_NW || pSoldier->ubBodyType == TANK_NE )
+		if ( TANK( pSoldier ) && !HasOwnTurretDirection( *pSoldier ) )
 		{
 			if ( pSoldier->uiTuringSoundID == NO_SAMPLE )
 			{
@@ -5056,6 +5379,17 @@ void SetSoldierAniSpeed(SOLDIERTYPE* pSoldier)
 	if ( ( pSoldier->sAniDelay = gAnimControl[ pSoldier->usAnimState ].sSpeed ) == 0 )
 	{
 		CalculateSoldierAniSpeed( pSoldier, pStatsSoldier );
+		// a vehicle drives at its vehicles.json moveSpeed: its move ticks come
+		// that many times as often (docs/vehicle-flash-and-move-speed-plan.md, D5 A)
+		if (pSoldier->usAnimState == WALKING && pSoldier->uiStatusFlags & SOLDIER_VEHICLE &&
+			pSoldier->bVehicleID >= 0 && pSoldier->bVehicleID < INT8(pVehicleList.size()))
+		{
+			VEHICLETYPE const& v = pVehicleList[pSoldier->bVehicleID];
+			if (v.fValid)
+			{
+				pSoldier->sAniDelay = VehicleMoveDelay(pSoldier->sAniDelay, GCM->getVehicle(v.ubVehicleType)->move_speed);
+			}
+		}
 	}
 
 	AdjustAniSpeed( pSoldier );
@@ -7055,6 +7389,23 @@ void EVENT_SoldierBeginUseDetonator( SOLDIERTYPE *pSoldier )
 	}
 }
 
+UINT16 AidAnimation(SOLDIERTYPE const& s, UINT16 const crouched_state)
+{
+	// docs/additional-animations-plan.md, D3: a prone medic gives first aid
+	// prone (a standing one still crouches); a body type without the
+	// graphics as before
+	if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_PRONE) return crouched_state;
+	if (!IsAnimationValidForBodyType(s, START_AID_PRONE)) return crouched_state;
+	switch (crouched_state)
+	{
+		case START_AID:  return START_AID_PRONE;
+		case GIVING_AID: return GIVING_AID_PRONE;
+		case END_AID:    return END_AID_PRONE;
+		default:         return crouched_state;
+	}
+}
+
+
 void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
@@ -7098,8 +7449,30 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 		// any now...
 		InternalGivingSoldierCancelServices( pSoldier, FALSE );
 
+		// The first aid's animation is chosen before the turn: a stationary prone
+		// merc gets up to crouch to turn (EVENT_InternalSetSoldierDesiredDirection),
+		// so the prone first aid would turn into the crouched one whenever the
+		// medic doesn't face the patient yet (docs/additional-animations-plan.md, D3)
+		UINT16 const usAidAnim = AidAnimation(*pSoldier, START_AID);
+
 		// CHANGE DIRECTION AND GOTO ANIMATION NOW
-		EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+		if (usAidAnim == START_AID_PRONE)
+		{
+			// turn lying down, paying the prone turn as any stationary prone turn
+			if (pSoldier->bDirection != ubDirection &&
+				(gAnimControl[pSoldier->usAnimState].uiFlags & (ANIM_BREATH | ANIM_OK_CHARGE_AP_FOR_TURN | ANIM_FIREREADY)) &&
+				!pSoldier->fDontChargeTurningAPs)
+			{
+				DeductPoints(pSoldier, AP_LOOK_PRONE, 0);
+			}
+			pSoldier->fDontChargeTurningAPs = FALSE;
+			pSoldier->bReverse              = FALSE;
+			pSoldier->bDesiredDirection     = ubDirection;
+		}
+		else
+		{
+			EVENT_SetSoldierDesiredDirectionForward(pSoldier, ubDirection);
+		}
 		EVENT_SetSoldierDirection( pSoldier, ubDirection );
 
 		// CHECK OUR STANCE AND GOTO CROUCH IF NEEDED
@@ -7112,7 +7485,8 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 		//else
 		{
 			// CHANGE TO ANIMATION
-			EVENT_InitNewSoldierAnim( pSoldier, START_AID, 0 , FALSE );
+			// prone: the prone first aid (docs/additional-animations-plan.md, D3)
+			EVENT_InitNewSoldierAnim( pSoldier, usAidAnim, 0 , FALSE );
 		}
 
 		// SET TARGET GRIDNO
@@ -7376,7 +7750,7 @@ static void InternalReceivingSoldierCancelServices(SOLDIERTYPE* pSoldier, BOOLEA
 				// don't use end aid animation in autobandage
 				if (pTSoldier->bLife >= OKLIFE && pTSoldier->bBreath > 0 && fPlayEndAnim)
 				{
-					EVENT_InitNewSoldierAnim(pTSoldier, END_AID, 0, FALSE);
+					EVENT_InitNewSoldierAnim(pTSoldier, AidAnimation(*pTSoldier, END_AID), 0, FALSE);
 				}
 			}
 		}
@@ -7412,7 +7786,7 @@ void InternalGivingSoldierCancelServices( SOLDIERTYPE *pSoldier, BOOLEAN fPlayEn
 			if ( pSoldier->bLife >= OKLIFE && pSoldier->bBreath > 0 && fPlayEndAnim )
 			{
 				// don't use end aid animation in autobandage
-				EVENT_InitNewSoldierAnim( pSoldier, END_AID, 0 , FALSE );
+				EVENT_InitNewSoldierAnim( pSoldier, AidAnimation(*pSoldier, END_AID), 0 , FALSE );
 			}
 		}
 	}
@@ -7811,7 +8185,8 @@ BOOLEAN InternalIsValidStance(const SOLDIERTYPE* pSoldier, INT8 bDirection, INT8
 		}
 	}
 
-	if ( pSoldier->ubBodyType == ROBOTNOWEAPON && bNewStance != ANIM_STAND )
+	// (the heavy minigunner only stands, docs/heavy-gunner-engine-plan.md, stage 3)
+	if ( ( pSoldier->ubBodyType == ROBOTNOWEAPON || pSoldier->ubBodyType == HEAVYGUNNER ) && bNewStance != ANIM_STAND )
 	{
 		return( FALSE );
 	}
@@ -8137,6 +8512,19 @@ void SoldierCollapse( SOLDIERTYPE *pSoldier )
 
 			// Give breath back....
 			DeductPoints( pSoldier,0, (INT16)-5000 );
+			return;
+
+		case HEAVYGUNNER:
+			// it never falls (docs/heavy-gunner-engine-plan.md, stage 5): out of
+			// breath it gets it back, below OKLIFE (bleeding, gas) it dies
+			if ( pSoldier->bLife < OKLIFE )
+			{
+				HeavyGunnerDies( pSoldier );
+			}
+			else
+			{
+				DeductPoints( pSoldier,0, (INT16)-5000 );
+			}
 			return;
 	}
 
@@ -9303,6 +9691,27 @@ UINT8 oldatan8( INT16 sXPos, INT16 sYPos, INT16 sXPos2, INT16 sYPos2 )
 	} while( FALSE );
 
 	return( mFacing );
+}
+
+TEST(SoldierControl, scaledFlashTime)
+{
+	// docs/vehicle-flash-and-move-speed-plan.md: flashSpeed 2 = the picture twice as fast
+	EXPECT_EQ(ScaledFlashTime(100, 1.0), 100u);
+	EXPECT_EQ(ScaledFlashTime(100, 2.0), 200u);
+	EXPECT_EQ(ScaledFlashTime(100, 0.5), 50u);
+	EXPECT_EQ(ScaledFlashTime(3, 0.1), 0u);
+	EXPECT_EQ(ScaledFlashTime(0, 10.0), 0u);
+}
+
+TEST(SoldierControl, vehicleMoveDelay)
+{
+	// docs/vehicle-flash-and-move-speed-plan.md stage 2: moveSpeed 2 = ticks twice as often
+	EXPECT_EQ(VehicleMoveDelay(80, 1.0), 80);
+	EXPECT_EQ(VehicleMoveDelay(80, 2.0), 40);
+	EXPECT_EQ(VehicleMoveDelay(80, 0.5), 160);
+	EXPECT_EQ(VehicleMoveDelay(5, 10.0), 1);
+	EXPECT_EQ(VehicleMoveDelay(0, 2.0), 0);
+	EXPECT_EQ(VehicleMoveDelay(30000, 0.1), 32767);
 }
 
 TEST(SoldierControl, atan8)

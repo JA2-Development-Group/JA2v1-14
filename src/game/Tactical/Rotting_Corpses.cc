@@ -1,3 +1,4 @@
+#include "Animation_Data.h"
 #include "Directories.h"
 #include "ItemModel.h"
 #include "Lighting.h"
@@ -123,6 +124,7 @@ static const char* const zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/s_expld.sti",
 
 	ANIMSDIR "/vehicles/heli_wreck.sti", // (its structure: tilecache/heli_wreck.jsd)
+	ANIMSDIR "/corpses/m1025_wreck.sti", // a PNG (its structure: tilecache/m1025_wreck.jsd)
 };
 
 
@@ -192,6 +194,7 @@ static const char* const zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/s_expld.sti",
 
 	ANIMSDIR "/vehicles/heli_wreck.sti",
+	ANIMSDIR "/corpses/m1025_wreck.sti",
 };
 
 UINT8 const gb4DirectionsFrom8[8]
@@ -712,7 +715,10 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	}
 
 	// Determine corpse type!
-	UINT8 const ubType = gubAnimSurfaceCorpseID[s.ubBodyType][s.usAnimState];
+	UINT8 ubType = gubAnimSurfaceCorpseID[s.ubBodyType][s.usAnimState];
+	// the classic tank's east-west hull leaves TANK_NW's wreck
+	// (docs/tank-two-axis-driving-plan.md)
+	if (ubType == TANK2_DEAD && IsTwoAxisTank(s) && s.ubHullAxis == TANK_HULL_EW) ubType = TANK1_DEAD;
 
 	Corpse.bDirection	= s.bDirection;
 
@@ -721,11 +727,11 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	{
 		Corpse.usFlags |= ROTTING_CORPSE_VEHICLE;
 
-		if (s.ubBodyType == HELICOPTERBODY)
+		if (s.ubBodyType == HELICOPTERBODY || ubType == M1025_DEAD)
 		{
-			// the helicopter's wreck has its 8 directions, as its body
+			// the helicopter's and the M1025's wrecks have their 8 directions
 		}
-		else if (s.ubBodyType != ICECREAMTRUCK && s.ubBodyType != HUMVEE)
+		else if (s.ubBodyType != ICECREAMTRUCK && !IsHummerBody(s.ubBodyType))
 		{
 			Corpse.bDirection = 7;
 		}
@@ -780,8 +786,8 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 		// OK, Place what objects this guy was carrying on the ground!
 		FOR_EACH_SOLDIER_INV_SLOT(pObj, s)
 		{
-			// the weapons of the player's tank stay in the wreck
-			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && IsPlayerTank(s)) )
+			// the weapons of the player's tank (the turret Hummer's roof gun) stay in the wreck
+			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && IsPlayerArmedVehicle(s)) )
 			{
 				// Check if it's supposed to be dropped
 				if (!(pObj->fFlags & OBJECT_UNDROPPABLE)

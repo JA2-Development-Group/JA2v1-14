@@ -9,9 +9,26 @@
 #include "Animation_Data.h"
 #include "Animation_Control.h"
 #include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include "WeaponClassAnimationModel.h"
+#include "WeaponModels.h"
+#include "Json.h"
+#include "SGPFile.h"
+#include "policy/GamePolicy.h"
+#include "Rotting_Corpses.h"
+#include "VehicleModel.h"
+#include "Vehicles.h"
+#include "Game_Clock.h"
+#include "Shading.h"
+#include "WorldDef.h"
+
+#include <string_theory/string>
+#include <cmath>
+#include <cstring>
+#include <map>
 
 #include <algorithm>
 #include <iterator>
@@ -30,12 +47,12 @@
 ANIM_PROF *gpAnimProfiles = NULL;
 static UINT8 gubNumAnimProfiles = 0;
 
-INT8 gbAnimUsageHistory[ NUMANIMATIONSURFACETYPES ][ MAX_NUM_SOLDIERS ];
+INT8 gbAnimUsageHistory[ NUM_ANIMATION_SURFACES ][ MAX_NUM_SOLDIERS ];
 
 
 #define M(name, file, type, flags, dir, profile)	{ name, file, type, flags, dir, TO_INIT, NULL, 0, profile }
 
-AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES] =
+AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 {
 	M(RGMBASICWALKING,      ANIMSDIR "/s_merc/s_r_walk.sti",    S_STRUCT,  0,                        8, -1),
 	M(RGMSTANDING,          ANIMSDIR "/s_merc/s_r_std.sti",     S_STRUCT,  0,                        8, -1),
@@ -470,9 +487,102 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES] =
 	// OneCDirection(), as its structures in HELI.JSD and the z-strips of a
 	// multi-tile sprite), 2 pictures -- one for N/NE/S/NW, one for E/SE/SW/W
 	M(HELICOPTER_BASIC,     ANIMSDIR "/vehicles/heli.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+
+	// Throw and rocket launcher from the crouched position, first aid in the
+	// prone position (docs/additional-animations-plan.md)
+	M(RGMCROUCHTHROW,       ANIMSDIR "/s_merc/s_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGMCROUCHROCKET,      ANIMSDIR "/s_merc/s_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGMPRONEMEDIC,        ANIMSDIR "/s_merc/s_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+	M(BGMCROUCHTHROW,       ANIMSDIR "/m_merc/m_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(BGMCROUCHROCKET,      ANIMSDIR "/m_merc/m_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(BGMPRONEMEDIC,        ANIMSDIR "/m_merc/m_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+	M(RGFCROUCHTHROW,       ANIMSDIR "/f_merc/f_cr_thr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGFCROUCHROCKET,      ANIMSDIR "/f_merc/f_law_cr.sti",    C_STRUCT,  0,                        8, -1),
+	M(RGFPRONEMEDIC,        ANIMSDIR "/f_merc/f_prn_med.sti",   P_STRUCT,  0,                        8, -1),
+
+	// The player's tank: the hull turns while driving
+	// (docs/tank-rotating-hull-plan.md) and the turret is a layer of its own
+	// over it (docs/tank-hull-and-turret-layers-plan.md); the shot and the wreck
+	// are still the files of TANK_NE
+	M(TANKPL_READY,         ANIMSDIR "/vehicles/tnk3_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL_SHOOT,         ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL_DIE,           ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL_TURRET,        ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(HUMVEE_TURRET,        ANIMSDIR "/vehicles/hummer2_tur.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	// the classic player's tank, hull on the east-west axis
+	// (docs/tank-two-axis-driving-plan.md); TANK_NW's files and structure
+	M(TANKPL_READY_NW,      ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL_SHOOT_NW,      ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL_DIE_NW,        ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the chopper motorbike (rendered from chopper_male.blend,
+	// tools/blender/render_vehicle_32.py; the PNG replaces the missing STI)
+	M(CHOPPER_M_BASIC,      ANIMSDIR "/vehicles/chopper_m_rot.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(RGMPRONETHROW,        ANIMSDIR "/s_merc/s_pr_thr.sti",    P_STRUCT,  0,                        8, -1),
+	// the player's second tank (docs/four-tanks-plan.md): its hull and turret
+	// names replaced from vehicles.json at the start, as TANKPL_*
+	M(TANKPL2_READY,        ANIMSDIR "/vehicles/tnk2_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL2_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL2_TURRET,       ANIMSDIR "/vehicles/tnk3_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL2_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL2_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the player's third and fourth tanks (docs/four-tanks-plan.md), the same
+	M(TANKPL3_READY,        ANIMSDIR "/vehicles/tnk4_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL3_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL3_TURRET,       ANIMSDIR "/vehicles/tnk4_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL3_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL3_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	M(TANKPL4_READY,        ANIMSDIR "/vehicles/tnk5_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL4_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL4_TURRET,       ANIMSDIR "/vehicles/tnk5_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL4_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL4_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the heavy minigunner (docs/heavy-gunner-engine-plan.md); the folder (its
+	// size) from game.json heavy_gunner "graphics" in InitAnimationSystem
+	M(HG_IDLE,              ANIMSDIR "/heavy_gunner/x1_3/hg_idle.sti", S_STRUCT, 0,                     8, -1),
+	M(HG_WALK,              ANIMSDIR "/heavy_gunner/x1_3/hg_walk.sti", S_STRUCT, 0,                     8, -1),
+	M(HG_FIRE,              ANIMSDIR "/heavy_gunner/x1_3/hg_fire.sti", S_STRUCT, 0,                     8, -1),
+	M(M1025_BASIC,          ANIMSDIR "/vehicles/m1025.sti",     S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M1025_TURRET,         ANIMSDIR "/vehicles/m1025_tur.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M1025_DIE,            ANIMSDIR "/corpses/m1025_wreck.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
+
+
+// each player's tank's surfaces (docs/four-tanks-plan.md)
+struct PlayerTankSurfaces
+{
+	UINT8  body;
+	UINT16 ready, shoot, die, turret, ready_nw, shoot_nw, die_nw;
+};
+static PlayerTankSurfaces const gPlayerTankSurfaces[] =
+{
+	{ TANK_PLAYER,  TANKPL_READY,  TANKPL_SHOOT,  TANKPL_DIE,  TANKPL_TURRET,  TANKPL_READY_NW,  TANKPL_SHOOT_NW,  TANKPL_DIE_NW  },
+	{ TANK_PLAYER2, TANKPL2_READY, TANKPL2_SHOOT, TANKPL2_DIE, TANKPL2_TURRET, TANKPL2_READY_NW, TANKPL2_SHOOT_NW, TANKPL2_DIE_NW },
+	{ TANK_PLAYER3, TANKPL3_READY, TANKPL3_SHOOT, TANKPL3_DIE, TANKPL3_TURRET, TANKPL3_READY_NW, TANKPL3_SHOOT_NW, TANKPL3_DIE_NW },
+	{ TANK_PLAYER4, TANKPL4_READY, TANKPL4_SHOOT, TANKPL4_DIE, TANKPL4_TURRET, TANKPL4_READY_NW, TANKPL4_SHOOT_NW, TANKPL4_DIE_NW },
+};
+
+
+// the player's tank whose surface this is (NULL: none)
+static PlayerTankSurfaces const* PlayerTankSurfacesOf(UINT16 const surface)
+{
+	for (PlayerTankSurfaces const& t : gPlayerTankSurfaces)
+	{
+		if (surface == t.ready || surface == t.shoot || surface == t.die || surface == t.turret ||
+			surface == t.ready_nw || surface == t.shoot_nw || surface == t.die_nw)
+		{
+			return &t;
+		}
+	}
+	return NULL;
+}
 
 
 struct AnimationStructureType
@@ -521,13 +631,20 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	ABCCCD("CR_STAND",  "CR_CROUCH", "CR_PRONE", "M_CROUCH"),                       // crow
 	AAAAAB("CT_BREATH", "M_CROUCH"),                                                // CAT
 	AAAAAA("J_R_BRET"),                                                             // ROBOT1
-	AAAAAB("HMMV",      "M_CROUCH"),                                                // vech 1
+	AAAAAB("HMMV",      "M_CROUCH"),                                                // vech 1 (HUMVEE: the classic Hummer, docs/m1025-separate-vehicle-plan.md)
 	AAAAAB("TNK_SHT",   "M_CROUCH"),                                                // tank 1
 	AAAAAB("TNK2_ROT",  "M_CROUCH"),                                                // tank 2
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ELDORADO
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // ICECREAMTRUCK
 	AAAAAB("HMMV",      "M_CROUCH"),                                                // JEEP
-	AAAAAB("HELI",      "M_CROUCH")                                                 // HELICOPTERBODY
+	AAAAAB("HELI",      "M_CROUCH"),                                                // HELICOPTERBODY
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER (turns with the hull)
+	AAAAAB("CHOP_ROT",  "M_CROUCH"),                                                // CHOPPER_M (turns with the bike, 3 tiles along)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER2 (from vehicles.json; classic: TANK_NE's)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
+	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
+	AAAAAB("M1025",     "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
 };
 
 #undef ABCCCD
@@ -540,7 +657,12 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 #undef PATH_STRUCT
 
 
+// docs/tank-two-axis-driving-plan.md: TNK2_ROT.JSD moved one tile west, so the
+// north-south hull's footprint is centred on the base tile like TNK_SHT.JSD's
+#define TANK_CLASSIC_NS_STRUCTURE ANIMSDIR "/STRUCTDATA/TNKPL_NS.JSD"
+
 static void LoadAnimationProfiles(void);
+static bool WeaponClassFileUsable(UINT16 base_surface, char const* file, UINT8 extra_frames);
 
 
 void InitAnimationSystem()
@@ -549,14 +671,68 @@ void InitAnimationSystem()
 
 	LoadAnimationStateInstructions();
 	InitAnimationSurfacesPerBodytype();
+	// game.json weapon_class_animations: the classes switched on
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(GCM->getWeaponClassAnimations(),
+		gamepolicy(weapon_class_animations), gamepolicy(weapon_class_animations_classes)), WeaponClassFileUsable);
 	LoadAnimationProfiles();
+
+	// vehicles.json tank "graphics" of each player's tank (docs/four-tanks-plan.md):
+	// "classic": the classic one-piece pictures and the fixed footprint of
+	// TANK_NE (docs/tank-classic-graphics-switch-plan.md); "layers": its own hull
+	// and turret pictures and footprint
+	for (PlayerTankSurfaces const& t : gPlayerTankSurfaces)
+	{
+		TankLook const* const look = PlayerTankLook(t.body);
+		if (!look || !look->layers)
+		{
+			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename, gAnimSurfaceDatabase[TANKNE_READY].Filename);
+		}
+		else
+		{
+			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename,  look->hull.c_str());
+			std::strcpy(gAnimSurfaceDatabase[t.turret].Filename, look->turret.c_str());
+		}
+	}
+
+	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
+	for (UINT16 const hg : { HG_IDLE, HG_WALK, HG_FIRE })
+	{
+		ST::string const file = ST::format(ANIMSDIR "/heavy_gunner/{}/{}", gamepolicy(heavy_gunner_graphics),
+			hg == HG_IDLE ? "hg_idle.sti" : hg == HG_WALK ? "hg_walk.sti" : "hg_fire.sti");
+		if (file.size() >= sizeof(gAnimSurfaceDatabase[hg].Filename))
+		{
+			throw std::runtime_error(ST::format("heavy gunner file name too long: {}", file).to_std_string());
+		}
+		std::strcpy(gAnimSurfaceDatabase[hg].Filename, file.c_str());
+	}
 
 	// OK, Load all animation structures.....
 	for ( cnt1 = 0; cnt1 < TOTALBODYTYPES; cnt1++ )
 	{
 		for ( cnt2 = 0; cnt2 < NUM_STRUCT_IDS; cnt2++ )
 		{
-			ST::string const Filename{gAnimStructureDatabase[cnt1][cnt2].Filename};
+			bool const player_tank = IsPlayerTankBody(UINT8(cnt1));
+			bool const layers      = player_tank && PlayerTankInLayers(UINT8(cnt1));
+			INT32 const body = player_tank && !layers ? TANK_NE : cnt1;
+			ST::string Filename{gAnimStructureDatabase[body][cnt2].Filename};
+			// the layered tank's own footprint in place of the table's
+			if (layers && Filename == gAnimStructureDatabase[cnt1][S_STRUCT].Filename)
+			{
+				Filename = PlayerTankLook(UINT8(cnt1))->structure;
+			}
+			// the classic tank's north-south hull: its footprint centred on the base
+			// tile (docs/tank-two-axis-driving-plan.md), when the file exists
+			if (body != cnt1 && Filename == gAnimStructureDatabase[TANK_NE][S_STRUCT].Filename &&
+				GCM->doesGameResExists(TANK_CLASSIC_NS_STRUCTURE))
+			{
+				Filename = TANK_CLASSIC_NS_STRUCTURE;
+			}
+			// the M1025's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
+			// without the file the classic Hummer's HMMV.JSD
+			if (cnt1 == M1025 && !GCM->doesGameResExists(Filename))
+			{
+				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
+			}
 
 			if (GCM->doesGameResExists(Filename))
 			{
@@ -592,6 +768,1094 @@ void InitAnimationSystem()
 static void DeleteAnimationProfiles(void);
 
 
+// docs/weapon-class-animations-plan.md: the weapon class surfaces
+static UINT16 gusNumWeaponClassSurfaces = 0;
+static UINT16 gusWeaponClassBaseSurface[MAX_WEAPON_CLASS_ANIMATION_SURFACES];
+static UINT8  gubWeaponClassExtraFrames[MAX_WEAPON_CLASS_ANIMATION_SURFACES];
+// (weapon type, built-in surface) -> weapon class surface
+static std::map<std::pair<UINT8, UINT16>, UINT16> gWeaponClassSurfaces;
+
+
+UINT16 NumWeaponClassAnimationSurfaces()
+{
+	return gusNumWeaponClassSurfaces;
+}
+
+
+UINT8 AnimationSurfaceExtraFrames(UINT16 const surface)
+{
+	if (surface < NUMANIMATIONSURFACETYPES) return 0;
+	UINT16 const i = surface - NUMANIMATIONSURFACETYPES;
+	return i < gusNumWeaponClassSurfaces ? gubWeaponClassExtraFrames[i] : 0;
+}
+
+
+// docs/bullet-muzzle-start-plan.md: the muzzle points of the loaded surfaces
+// with a muzzle file (only when game.json bullet_from_muzzle is 1)
+static std::vector<MuzzlePoint> gMuzzlePoints[NUM_ANIMATION_SURFACES];
+
+
+ST::string MuzzleFileName(char const* const animation_file)
+{
+	ST::string name = animation_file;
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + ".muzzle.json";
+}
+
+
+std::vector<MuzzlePoint> ParseMuzzlePoints(char const* const json, UINT32 const frames_per_dir, UINT32 const frames)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	int const per_dir = root.GetInt("framesPerDirection");
+	if (per_dir < 0 || UINT32(per_dir) != frames_per_dir)
+	{
+		throw std::runtime_error(ST::format("framesPerDirection {}, the animation has {}", per_dir, frames_per_dir).to_std_string());
+	}
+	std::vector<JsonValue> const list = root["muzzle"].toVec();
+	if (list.size() != frames)
+	{
+		throw std::runtime_error(ST::format("{} muzzle points, the animation has {} frames", list.size(), frames).to_std_string());
+	}
+	std::vector<MuzzlePoint> points;
+	points.reserve(frames);
+	for (JsonValue const& v : list)
+	{
+		if (!v.isVec())
+		{
+			points.push_back({ 0, 0, false });
+			continue;
+		}
+		std::vector<JsonValue> const xy = v.toVec();
+		if (xy.size() != 2 || !xy[0].isInt() || !xy[1].isInt())
+		{
+			throw std::runtime_error(ST::format("muzzle point {} is not [x, y]", points.size()).to_std_string());
+		}
+		int const x = xy[0].toInt();
+		int const y = xy[1].toInt();
+		if (x < -1000 || x > 1000 || y < -1000 || y > 1000)
+		{
+			throw std::runtime_error(ST::format("muzzle point {} [{}, {}] is out of range", points.size(), x, y).to_std_string());
+		}
+		points.push_back({ INT16(x), INT16(y), true });
+	}
+	return points;
+}
+
+
+static void LoadMuzzlePoints(UINT16 const surface)
+{
+	std::vector<MuzzlePoint>& points = gMuzzlePoints[surface];
+	points.clear();
+	if (!gamepolicy(bullet_from_muzzle)) return;
+
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+	ST::string const file = MuzzleFileName(a.Filename);
+	if (!GCM->doesGameResExists(file)) return;
+	try
+	{
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		points = ParseMuzzlePoints(f->readStringToEnd().c_str(), a.uiNumFramesPerDir, a.hVideoObject->SubregionCount());
+		SLOGI("Muzzle points: {} for {}", file, a.Filename);
+	}
+	catch (std::exception const& e)
+	{
+		points.clear();
+		SLOGW("Muzzle points: {} not used: {}", file, e.what());
+	}
+}
+
+
+bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT16& y)
+{
+	if (surface >= NUM_ANIMATION_SURFACES) return false;
+	std::vector<MuzzlePoint> const& points = gMuzzlePoints[surface];
+	if (frame >= points.size() || !points[frame].valid) return false;
+	x = points[frame].x;
+	y = points[frame].y;
+	return true;
+}
+
+
+// The hull surfaces with a turret layer, and the body type whose structure
+// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1)
+struct TurretLayer
+{
+	UINT16 hull;
+	UINT16 turret;
+	UINT8  body;
+};
+static TurretLayer const gTurretLayers[] =
+{
+	{ TANKPL_READY,  TANKPL_TURRET,  TANK_PLAYER  },
+	{ TANKPL2_READY, TANKPL2_TURRET, TANK_PLAYER2 },
+	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
+	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
+	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
+	{ M1025_BASIC,   M1025_TURRET,   M1025        },
+};
+
+// the structure of each loaded turret layer object (turret, flash, recoil)
+static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStructure;
+
+
+static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.turret == turret_surface) return gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
+	}
+	return NULL;
+}
+
+
+UINT16 TankTurretSurface(UINT16 const hull_surface)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.hull == hull_surface) return l.turret;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
+// vehicles.json tank graphics / game.json hummer_turret: the turret layer over
+// this hull is switched on (docs/tank-classic-graphics-switch-plan.md,
+// docs/four-tanks-plan.md)
+static bool TurretLayerOn(UINT16 const hull_surface)
+{
+	if (PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(hull_surface))
+	{
+		return PlayerTankInLayers(t->body);
+	}
+	return hull_surface == HUMVEE_BASIC ? gamepolicy(hummer_turret) : true;
+}
+
+
+UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	if (!TurretLayerOn(hull_surface)) return INVALID_ANIMATION_SURFACE;
+	if (IsPlayerTankBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
+	if (IsHummerBody(s.ubBodyType) && HasVehicleTurret(s)) return TankTurretSurface(hull_surface);
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
+{
+	return HasVehicleTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
+}
+
+
+bool IsTwoAxisTank(SOLDIERTYPE const& s)
+{
+	return IsPlayerTankBody(s.ubBodyType) && !PlayerTankInLayers(s.ubBodyType);
+}
+
+
+UINT8 TankHullAxisOf(UINT8 const direction)
+{
+	switch (direction)
+	{
+		case NORTH: case SOUTH: return TANK_HULL_NS;
+		case EAST:  case WEST:  return TANK_HULL_EW;
+		default:                return TANK_HULL_NONE;
+	}
+}
+
+
+UINT16 TankHullAxisSurface(SOLDIERTYPE const& s, UINT16 const surface)
+{
+	if (!IsTwoAxisTank(s) || s.ubHullAxis != TANK_HULL_EW) return surface;
+	PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(surface);
+	if (!t) return surface;
+	if (surface == t->ready) return t->ready_nw;
+	if (surface == t->shoot) return t->shoot_nw;
+	if (surface == t->die)   return t->die_nw;
+	return surface;
+}
+
+
+STRUCTURE_FILE_REF const* TankHullAxisStructure(UINT8 const body, UINT8 const axis)
+{
+	return axis == TANK_HULL_EW ?
+		gAnimStructureDatabase[TANK_NW][S_STRUCT].pStructureFileRef :
+		gAnimStructureDatabase[body][S_STRUCT].pStructureFileRef;
+}
+
+
+UINT16 TankTurretFrame(UINT8 const hires_direction)
+{
+	return (hires_direction + 4) % 32;
+}
+
+
+ST::string TurretOffsetsFileName(char const* const turret_file)
+{
+	ST::string name = turret_file;
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + ".offsets.json";
+}
+
+
+std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 const hull_frames)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<JsonValue> const list = root["offsets"].toVec();
+	if (list.size() != hull_frames)
+	{
+		throw std::runtime_error(ST::format("{} offsets, the hull has {} frames", list.size(), hull_frames).to_std_string());
+	}
+	std::vector<TurretOffset> offsets;
+	offsets.reserve(hull_frames);
+	for (JsonValue const& v : list)
+	{
+		std::vector<JsonValue> const xy = v.isVec() ? v.toVec() : std::vector<JsonValue>{};
+		if (xy.size() != 2 || !xy[0].isInt() || !xy[1].isInt())
+		{
+			throw std::runtime_error(ST::format("offset {} is not [x, y]", offsets.size()).to_std_string());
+		}
+		int const x = xy[0].toInt();
+		int const y = xy[1].toInt();
+		if (x < -200 || x > 200 || y < -200 || y > 200)
+		{
+			throw std::runtime_error(ST::format("offset {} [{}, {}] is out of range", offsets.size(), x, y).to_std_string());
+		}
+		offsets.push_back({ INT16(x), INT16(y) });
+	}
+	return offsets;
+}
+
+
+INT16 ParseTurretMuzzleReach(char const* const json)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	if (!root.has("muzzle_reach")) return TANK_MUZZLE_REACH;
+	JsonValue const v = root["muzzle_reach"];
+	if (!v.isInt() || v.toInt() < 10 || v.toInt() > 200)
+	{
+		throw std::runtime_error("muzzle_reach is not a number of 10 to 200");
+	}
+	return INT16(v.toInt());
+}
+
+
+// The turret surfaces tried so far (loaded or not), their offsets, flashes
+// (cannon, machine gun) and machine gun muzzle points
+static bool                      gTurretTried[NUM_ANIMATION_SURFACES];
+static std::vector<TurretOffset> gTurretOffsets[NUM_ANIMATION_SURFACES];
+static INT16                     gTurretMuzzleReach[NUM_ANIMATION_SURFACES];  // 0: TANK_MUZZLE_REACH
+static SGPVObject*               gTurretFlash[NUM_ANIMATION_SURFACES][2];
+static SGPVObject*               gTurretRecoil[NUM_ANIMATION_SURFACES];  // <turret>_rcl, the barrel recoiling
+static SGPVObject*               gTurretShtora[NUM_ANIMATION_SURFACES];  // <turret>_stg, the T-90's Shtora glow
+// <hull>_trk, the running gear over the hull (docs/m1a2-abrams-pipeline-plan.md, G3)
+static SGPVObject*               gHullTracks[NUM_ANIMATION_SURFACES];
+static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
+// <hull>_lgt, the lamps' glow over the hull (G4.2)
+static SGPVObject*               gHullLights[NUM_ANIMATION_SURFACES];
+static bool                      gHullLightsTried[NUM_ANIMATION_SURFACES];
+static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
+
+
+static ST::string TurretLayerFileName(char const* const turret_file, char const* const suffix)
+{
+	ST::string name = turret_file;
+	ST::string ext  = ".sti";
+	if (name.size() > 4 && (name.ends_with(".sti", ST::case_insensitive) || name.ends_with(".png", ST::case_insensitive)))
+	{
+		ext  = name.substr(name.size() - 4);
+		name = name.substr(0, name.size() - 4);
+	}
+	return name + suffix + ext;
+}
+
+
+ST::string TurretFlashFileName(char const* const turret_file, bool const machine_gun)
+{
+	return TurretLayerFileName(turret_file, machine_gun ? "_mgf" : "_fla");
+}
+
+
+ST::string TurretRecoilFileName(char const* const turret_file)
+{
+	return TurretLayerFileName(turret_file, "_rcl");
+}
+
+
+ST::string TurretShtoraFileName(char const* const turret_file)
+{
+	return TurretLayerFileName(turret_file, "_stg");
+}
+
+
+ST::string HullTracksFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_trk");
+}
+
+
+ST::string HullLightsFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_lgt");
+}
+
+
+ST::string VehicleShadowFileName(char const* const picture_file)
+{
+	return TurretLayerFileName(picture_file, "_shd");
+}
+
+
+// docs/vehicle-code-shadow-plan.md: the hull surfaces' shadow pictures, loaded
+// when first wanted
+static bool        gVehicleShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gVehicleShadow[NUM_ANIMATION_SURFACES];
+
+
+static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames)
+{
+	{ // a vehicle without its shadow has none (no error); the PNG wins over the STI
+		ST::string const png = file.substr(0, file.size() - 4) + ".png";
+		if (!GCM->doesGameResExists(file) && !GCM->doesGameResExists(png)) return NULL;
+	}
+	try
+	{
+		AutoSGPImage hImage(CreateImage(file, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		if (hVObject->IsRGBA())
+		{
+			throw std::runtime_error("a shadow picture must be a palette picture (tools/blender/pack_shadows.py)");
+		}
+		if (hVObject->SubregionCount() != frames)
+		{
+			throw std::runtime_error(ST::format("{} frames, expected {}",
+				hVObject->SubregionCount(), frames).to_std_string());
+		}
+		SLOGI("Vehicle shadow: {} loaded", file);
+		return hVObject.release();
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Vehicle shadow: {} not loaded: {}", file, e.what());
+		return NULL;
+	}
+}
+
+
+static bool        gTurretShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gTurretShadow[NUM_ANIMATION_SURFACES];
+// the joined shadows per hull surface, by hull frame << 16 | turret frame
+static std::map<UINT32, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
+// at most this many kept per hull surface (32 x 32 could be tens of MB)
+static size_t const MAX_VEHICLE_SHADOW_MASKS = 256;
+
+
+SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
+{
+	if (turret_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gamepolicy(vehicle_code_shadow)) return NULL;
+	if (gTurretShadowTried[turret_surface]) return gTurretShadow[turret_surface];
+	if (!GetTankTurretObject(turret_surface)) return NULL;
+	gTurretShadowTried[turret_surface] = true;
+	gTurretShadow[turret_surface] = LoadVehicleShadow(
+		VehicleShadowFileName(gAnimSurfaceDatabase[turret_surface].Filename), 32);
+	return gTurretShadow[turret_surface];
+}
+
+
+std::vector<UINT8> DecodeShadowFrame(UINT8 const* const data, UINT32 const size, UINT16 const w, UINT16 const h)
+{
+	std::vector<UINT8> px(size_t(w) * h, 0);
+	UINT32 i = 0;
+	for (UINT16 y = 0; y != h; ++y)
+	{
+		UINT32 x = 0;
+		for (;;)
+		{
+			if (i >= size) throw std::runtime_error("the frame's data ends early");
+			UINT8 const n = data[i++];
+			if (n == 0) break;
+			UINT32 const count = n & 0x7F;
+			if (x + count > w) throw std::runtime_error("a row is wider than the frame");
+			if (!(n & 0x80))
+			{
+				if (i + count > size) throw std::runtime_error("the frame's data ends early");
+				for (UINT32 k = 0; k != count; ++k) px[size_t(y) * w + x + k] = data[i + k] ? 1 : 0;
+				i += count;
+			}
+			x += count;
+		}
+	}
+	return px;
+}
+
+
+VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask const& b, INT16 const bdx, INT16 const bdy)
+{
+	if (b.w == 0 || b.h == 0)
+	{
+		return a;
+	}
+	VehicleShadowMask bm = b;
+	bm.x += bdx;
+	bm.y += bdy;
+	if (a.w == 0 || a.h == 0) return bm;
+	INT32 const left   = std::min<INT32>(a.x, bm.x);
+	INT32 const top    = std::min<INT32>(a.y, bm.y);
+	INT32 const right  = std::max<INT32>(a.x + a.w, bm.x + bm.w);
+	INT32 const bottom = std::max<INT32>(a.y + a.h, bm.y + bm.h);
+	VehicleShadowMask m;
+	m.x = INT16(left);
+	m.y = INT16(top);
+	m.w = UINT16(right - left);
+	m.h = UINT16(bottom - top);
+	m.px.assign(size_t(m.w) * m.h, 0);
+	VehicleShadowMask const* const both[] = { &a, &bm };
+	for (VehicleShadowMask const* s : both)
+	{
+		for (UINT16 y = 0; y != s->h; ++y)
+		{
+			UINT8* const row = &m.px[size_t(s->y - top + y) * m.w + (s->x - left)];
+			for (UINT16 x = 0; x != s->w; ++x)
+			{
+				if (s->px[size_t(y) * s->w + x]) row[x] = 1;
+			}
+		}
+	}
+	return m;
+}
+
+
+static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 const frame)
+{
+	VehicleShadowMask m;
+	if (!vo || frame >= vo->SubregionCount()) return m;
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	m.x  = e.sOffsetX;
+	m.y  = e.sOffsetY;
+	m.w  = e.usWidth;
+	m.h  = e.usHeight;
+	m.px = DecodeShadowFrame(vo->PixData(e), e.uiDataLength, e.usWidth, e.usHeight);
+	return m;
+}
+
+
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy)
+{
+	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
+	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
+	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
+	UINT32 const key = UINT32(hull_frame) << 16 | (turret ? turret_frame : 0xFFFF);
+	std::map<UINT32, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
+	auto const it = cache.find(key);
+	if (it != cache.end()) return &it->second;
+	if (cache.size() >= MAX_VEHICLE_SHADOW_MASKS) cache.clear();
+	try
+	{
+		VehicleShadowMask m = JoinShadowMasks(FrameShadowMask(hull, hull_frame),
+			FrameShadowMask(turret, turret_frame), turret_dx, turret_dy);
+		return &(cache[key] = std::move(m));
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Vehicle shadow: frame {} not drawn: {}", hull_frame, e.what());
+		return NULL;
+	}
+}
+
+
+SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
+{
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!gamepolicy(vehicle_code_shadow)) return NULL;
+	// stage 2: the hulls with a turret layer switched on (the layered tanks
+	// and the 3D Hummer, docs/hummer-3d-pipeline-plan.md H-B2: its shadow file;
+	// without one, as the classic painted Hummer, none)
+	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
+	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
+	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
+	if (!hull) return NULL; // tried again when the hull is loaded
+	gVehicleShadowTried[hull_surface] = true;
+	gVehicleShadow[hull_surface] = LoadVehicleShadow(
+		VehicleShadowFileName(gAnimSurfaceDatabase[hull_surface].Filename), hull->SubregionCount());
+	return gVehicleShadow[hull_surface];
+}
+
+
+// A layer of 32 directions x N frames over the turret: a flash or the recoil
+static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
+	char const* const what = "flash")
+{
+	{ // the STI or a PNG of its name (a PNG alone is enough)
+		ST::string const png = file.ends_with(".sti", ST::case_insensitive) ? file.substr(0, file.size() - 4) + ".png" : file;
+		if (!GCM->doesGameResExists(file) && !GCM->doesGameResExists(png)) return NULL;
+	}
+	try
+	{
+		AutoSGPImage hImage(CreateImage(file, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		UINT32 const n = hVObject->SubregionCount();
+		if (n == 0 || n % 32 != 0)
+		{
+			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
+		}
+		// the z-strips of a frame cover at most 32 strips of 20 pixels
+		// (VObject.h pbZChange; a wider frame fails an assertion in
+		// Structure.cc): a layer's frames are cropped to their pixels
+		for (UINT32 i = 0; i != n; ++i)
+		{
+			UINT16 const w = hVObject->SubregionProperties(i).usWidth;
+			if (w > MAX_TANK_LAYER_FRAME_WIDTH)
+			{
+				throw std::runtime_error(ST::format("frame {} is {} pixels wide, at most {}",
+					i, w, MAX_TANK_LAYER_FRAME_WIDTH).to_std_string());
+			}
+		}
+		// the turret's z-strips: the same canvas
+		if (sfr)
+		{
+			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+			gTurretLayerStructure[hVObject.get()] = sfr;
+		}
+		SLOGI("Tank turret: {} {} loaded, {} frames per direction", what, file, n / 32);
+		return hVObject.release();
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank turret: {} {} not loaded: {}", what, file, e.what());
+		return NULL;
+	}
+}
+
+
+// The classic tank's flashes, over the whole tank picture: <hull file>_fla /
+// _mgf, loaded when first wanted, with the hull axis' z-strips
+// (docs/tank-firing-while-moving-plan.md, K2); also its lamps' glow
+// <hull file>_lgt (docs/classic-tank-effects-plan.md, stage 2)
+static bool gClassicFlashTried[NUM_ANIMATION_SURFACES];
+
+
+static void LoadClassicTankFlashes(UINT16 const surface)
+{
+	if (gClassicFlashTried[surface]) return;
+	gClassicFlashTried[surface] = true;
+	PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(surface);
+	if (!t) return;
+	UINT8 axis;
+	if (surface == t->ready)         axis = TANK_HULL_NS;
+	else if (surface == t->ready_nw) axis = TANK_HULL_EW;
+	else return;
+	if (PlayerTankInLayers(t->body)) return; // that hull has a turret layer
+	char const* const file = gAnimSurfaceDatabase[surface].Filename;
+	STRUCTURE_FILE_REF const* const sfr = TankHullAxisStructure(t->body, axis);
+	for (int mg = 0; mg != 2; ++mg)
+	{
+		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(file, mg != 0), sfr);
+	}
+	// its lamps' glow, one frame a picture frame (docs/classic-tank-effects-plan.md, stage 2)
+	gHullLights[surface] = LoadTankTurretFlash(HullLightsFileName(file), sfr, "lamps");
+}
+
+
+SGPVObject* GetTankTurretFlash(UINT16 const surface, bool const machine_gun, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	LoadClassicTankFlashes(surface);
+	SGPVObject* const vo = gTurretFlash[surface][machine_gun ? 1 : 0];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
+INT32 TankTurretFlashFrame(UINT32 const first, UINT16 const per_dir, UINT32 const ms,
+	std::function<UINT32(UINT32)> const& duration)
+{
+	UINT32 end = 0;
+	for (UINT32 i = 0; i != per_dir; ++i)
+	{
+		end += duration(first + i);
+		if (ms < end) return INT32(first + i);
+	}
+	return -1;
+}
+
+
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx)
+{
+	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
+	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
+	if (!zi) return;
+	auto const it = gTurretLayerStructure.find(vo);
+	if (it == gTurretLayerStructure.end()) return;
+	STRUCTURE_FILE_REF const* const sfr = it->second;
+	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
+	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
+	if (!db) return;
+	// the frame's rectangle from the hull's anchor
+	ETRLEObject e = vo->SubregionProperties(frame);
+	e.sOffsetX += dx;
+	FillZStripInfo(*db, e, *zi);
+}
+
+
+double TankRecoilShare(UINT32 const ms, UINT32 const back, UINT32 const hold, UINT32 const ret, UINT32 const bounce)
+{
+	if (ms < back)
+	{
+		double const p = 1.0 - double(ms) / back;
+		return 1.0 - p * p;
+	}
+	if (ms < back + hold) return 1.0;
+	UINT32 const t = ms - back - hold;
+	if (t < ret)
+	{
+		double const p = double(t) / ret;
+		double const out = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+		return 1.0 - out;
+	}
+	// the bounce: past the rest place by bounce % and back, in ret / 2 ms
+	UINT32 const b_ms = ret / 2;
+	UINT32 const t2 = t - ret;
+	if (bounce == 0 || t2 >= b_ms) return 0;
+	return -(bounce / 100.0) * std::sin(3.14159265358979323846 * t2 / b_ms);
+}
+
+
+double TankRecoilDistance(UINT32 const ms, UINT32 const distance, UINT32 const back, UINT32 const hold, UINT32 const ret,
+	UINT32 const bounce)
+{
+	if (distance == 0) return 0;
+	return distance * TankRecoilShare(ms, back, hold, ret, bounce);
+}
+
+
+void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, INT16& dx, INT16& dy)
+{
+	// the barrel's way on the screen (tools/tank_placeholders turret_flashes.py screen_dir)
+	double const a  = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	double const fx = std::sin(a);
+	double const fy = -std::cos(a);
+	double const sx = 20 * (fx - fy);
+	double const sy = 10 * (fx + fy);
+	double const n  = std::hypot(sx, sy);
+	dx = INT16(std::lround(-distance * sx / n));
+	dy = INT16(std::lround(-distance * sy / n));
+}
+
+
+// A layer over a layered tank's hull (<hull><suffix>), loaded when first
+// wanted with the hull's footprint z-strips, as the turret's
+static SGPVObject* GetHullLayer(UINT16 const hull_surface, SGPVObject* (&layers)[NUM_ANIMATION_SURFACES],
+	bool (&tried)[NUM_ANIMATION_SURFACES], ST::string (*file_name)(char const*), char const* const what,
+	UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!tried[hull_surface])
+	{
+		tried[hull_surface] = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.hull != hull_surface) continue;
+			STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
+			layers[hull_surface] = LoadTankTurretFlash(file_name(gAnimSurfaceDatabase[hull_surface].Filename), sfr, what);
+			break;
+		}
+	}
+	SGPVObject* const vo = layers[hull_surface];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
+SGPVObject* GetTankHullTracks(UINT16 const hull_surface, UINT16& frames_per_dir)
+{
+	return GetHullLayer(hull_surface, gHullTracks, gHullTracksTried, HullTracksFileName, "running gear", frames_per_dir);
+}
+
+
+SGPVObject* GetTankHullLights(UINT16 const hull_surface)
+{
+	// the classic tank's: loaded with its flashes
+	if (hull_surface < NUMANIMATIONSURFACETYPES) LoadClassicTankFlashes(hull_surface);
+	UINT16 per_dir;
+	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLights, gHullLightsTried, HullLightsFileName, "lamps", per_dir);
+	return per_dir == 1 ? vo : NULL;
+}
+
+
+SGPVObject* GetTankTurretShtora(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES || !gamepolicy(tank_shtora_glow)) return NULL;
+	SGPVObject* const vo = gTurretShtora[surface];
+	return vo && vo->SubregionCount() == 32 ? vo : NULL;
+}
+
+
+SGPVObject* GetTankTurretRecoil(UINT16 const surface, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	SGPVObject* const vo = gTurretRecoil[surface];
+	if (vo) frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
+bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16& x, INT16& y)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES) return false;
+	std::vector<MuzzlePoint> const& points = gTurretMuzzle[surface];
+	if (turret_frame >= points.size() || !points[turret_frame].valid) return false;
+	x = points[turret_frame].x;
+	y = points[turret_frame].y;
+	return true;
+}
+
+
+SGPVObject* GetTankTurretObject(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
+	if (a.hVideoObject || gTurretTried[surface]) return a.hVideoObject;
+	gTurretTried[surface] = true;
+	STRUCTURE_FILE_REF const* const sfr = TurretStructure(surface);
+	{ // a vehicle without its turret file has no turret (no error)
+		ST::string const png = ST::string(a.Filename).substr(0, std::strlen(a.Filename) - 4) + ".png";
+		if (!GCM->doesGameResExists(a.Filename) && !GCM->doesGameResExists(png)) return NULL;
+	}
+	try
+	{
+		AutoSGPImage hImage(CreateImage(a.Filename, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
+		hImage->fFlags |= IMAGE_NO_OUTLINE;
+		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
+		if (hVObject->SubregionCount() != 32)
+		{
+			throw std::runtime_error(ST::format("{} frames, a turret has 32", hVObject->SubregionCount()).to_std_string());
+		}
+		a.uiNumFramesPerDir = 1;
+		a.uiNumDirections   = 32;
+
+		// the z-strips of the hull's footprint: the turret lies on the hull
+		if (sfr)
+		{
+			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
+			gTurretLayerStructure[hVObject.get()] = sfr;
+		}
+		a.hVideoObject = hVObject.release();
+		SLOGI("Tank turret: {} loaded", a.Filename);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank turret: {} not loaded: {}", a.Filename, e.what());
+		return NULL;
+	}
+
+	std::vector<TurretOffset>& offsets = gTurretOffsets[surface];
+	offsets.clear();
+	gTurretMuzzleReach[surface] = 0;
+	ST::string const file = TurretOffsetsFileName(a.Filename);
+	if (GCM->doesGameResExists(file))
+	{
+		try
+		{
+			AutoSGPFile f(GCM->openGameResForReading(file));
+			ST::string const json = f->readStringToEnd();
+			offsets = ParseTurretOffsets(json.c_str(), 32);
+			gTurretMuzzleReach[surface] = ParseTurretMuzzleReach(json.c_str());
+			SLOGI("Tank turret: offsets {}, muzzle reach {}", file, gTurretMuzzleReach[surface]);
+		}
+		catch (std::exception const& e)
+		{
+			offsets.clear();
+			gTurretMuzzleReach[surface] = 0;
+			SLOGW("Tank turret: offsets {} not used: {}", file, e.what());
+		}
+	}
+
+	for (int mg = 0; mg != 2; ++mg)
+	{
+		gTurretFlash[surface][mg] = LoadTankTurretFlash(TurretFlashFileName(a.Filename, mg != 0), sfr);
+	}
+	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), sfr, "recoil");
+	gTurretShtora[surface] = LoadTankTurretFlash(TurretShtoraFileName(a.Filename), sfr, "Shtora glow");
+
+	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
+	muzzle.clear();
+	ST::string const muzzle_file = MuzzleFileName(a.Filename);
+	if (GCM->doesGameResExists(muzzle_file))
+	{
+		try
+		{
+			AutoSGPFile f(GCM->openGameResForReading(muzzle_file));
+			muzzle = ParseMuzzlePoints(f->readStringToEnd().c_str(), 1, 32);
+			SLOGI("Tank turret: muzzle points {}", muzzle_file);
+		}
+		catch (std::exception const& e)
+		{
+			muzzle.clear();
+			SLOGW("Tank turret: muzzle points {} not used: {}", muzzle_file, e.what());
+		}
+	}
+	return a.hVideoObject;
+}
+
+
+void GetTankTurretOffset(UINT16 const surface, UINT16 const hull_frame, INT16& x, INT16& y)
+{
+	x = y = 0;
+	if (surface >= NUMANIMATIONSURFACETYPES) return;
+	std::vector<TurretOffset> const& offsets = gTurretOffsets[surface];
+	if (hull_frame >= offsets.size()) return;
+	x = offsets[hull_frame].x;
+	y = offsets[hull_frame].y;
+}
+
+
+bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
+{
+	if (from_hour == to_hour) return false;
+	if (from_hour < to_hour) return from_hour <= hour && hour < to_hour;
+	return hour >= from_hour || hour < to_hour;
+}
+
+
+// docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model,
+// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body
+bool IsModelHummer(SOLDIERTYPE const& s)
+{
+	return s.ubBodyType == M1025;
+}
+
+
+double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	// its own brightness in vehicles.json (0: game.json's)
+	double day, night;
+	if (IsPlayerTankBody(s.ubBodyType))
+	{
+		// only the layered tank (its own art), not the classic pictures
+		if (VehicleTurretSurface(s, hull_surface) == INVALID_ANIMATION_SURFACE) return 1;
+		TankLook const* const l = PlayerTankLook(s.ubBodyType);
+		day   = l ? l->day_brightness : 0;
+		night = l ? l->night_brightness : 0;
+	}
+	else if (IsModelHummer(s))
+	{
+		VehicleModel const* const v = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType);
+		day   = v->day_brightness;
+		night = v->night_brightness;
+	}
+	else
+	{
+		return 1;
+	}
+	return VehicleBrightnessAt(GetWorldHour(), day, night);
+}
+
+
+double VehicleBrightnessAt(UINT32 const hour, double const day, double const night)
+{
+	if (gamepolicy(tank_night_mode) == GamePolicy::TANK_NIGHT_CLOCK &&
+		IsNightHour(hour, gamepolicy(tank_night_from_hour), gamepolicy(tank_night_to_hour)))
+	{
+		return night ? night : gamepolicy(tank_night_brightness);
+	}
+	return day ? day : gamepolicy(tank_day_brightness);
+}
+
+
+double CorpseBrightness(UINT8 const corpse_type)
+{
+	if (corpse_type != M1025_DEAD) return 1;
+	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
+	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
+}
+
+
+bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
+{
+	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT) return false;
+	if (IsModelHummer(s)) return true;
+	return IsPlayerTankBody(s.ubBodyType) && VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT8 CharacterShadeLevel(UINT8 const tile_shade_level, bool const map_light)
+{
+	UINT8 const light = tile_shade_level & 0x0f;
+	UINT8 const level = map_light ? light : UINT8(std::max(light - 2, DEFAULT_SHADE_LEVEL));
+	return level | (tile_shade_level & 0x30);
+}
+
+
+INT16 GetTankMuzzleReach(UINT16 const surface)
+{
+	if (surface >= NUMANIMATIONSURFACETYPES || !gTurretMuzzleReach[surface]) return TANK_MUZZLE_REACH;
+	return gTurretMuzzleReach[surface];
+}
+
+
+UINT16 BaseAnimationSurface(UINT16 const surface)
+{
+	if (surface < NUMANIMATIONSURFACETYPES) return surface;
+	UINT16 const i = surface - NUMANIMATIONSURFACETYPES;
+	return i < gusNumWeaponClassSurfaces ? gusWeaponClassBaseSurface[i] : surface;
+}
+
+
+UINT16 WeaponClassAnimationSurface(UINT16 const surface, UINT8 const weapon_type)
+{
+	if (weapon_type == NOT_GUN || gWeaponClassSurfaces.empty()) return surface;
+	auto const it = gWeaponClassSurfaces.find({ weapon_type, surface });
+	return it == gWeaponClassSurfaces.end() ? surface : it->second;
+}
+
+
+// Same path, with / or \ and any case
+static bool SameAnimationFile(char const* const a, ST::string const& b)
+{
+	return ST::string(a).replace("\\", "/").compare_i(b.replace("\\", "/")) == 0;
+}
+
+
+void InitWeaponClassAnimationSurfaces(std::vector<WeaponClassAnimationModel> const& classes,
+	std::function<bool(UINT16 base_surface, char const* file, UINT8 extra_frames)> const& isUsable)
+{
+	// forget the ones of an earlier start
+	for (UINT16 i = 0; i != gusNumWeaponClassSurfaces; ++i)
+	{
+		AnimationSurfaceType& a = gAnimSurfaceDatabase[NUMANIMATIONSURFACETYPES + i];
+		if (a.hVideoObject) DeleteVideoObject(a.hVideoObject);
+		a = AnimationSurfaceType{};
+		std::fill(std::begin(gbAnimUsageHistory[NUMANIMATIONSURFACETYPES + i]),
+			std::end(gbAnimUsageHistory[NUMANIMATIONSURFACETYPES + i]), 0);
+	}
+	gusNumWeaponClassSurfaces = 0;
+	gWeaponClassSurfaces.clear();
+
+	for (WeaponClassAnimationModel const& c : classes)
+	{
+		for (size_t f = 0; f != c.files.size(); ++f)
+		{
+			auto const& [base_file, class_file] = c.files[f];
+			UINT8 const extra = f < c.extraFrames.size() ? c.extraFrames[f] : 0;
+			bool found = false;
+			for (UINT16 base = 0; base != NUMANIMATIONSURFACETYPES; ++base)
+			{
+				if (!SameAnimationFile(gAnimSurfaceDatabase[base].Filename, base_file)) continue;
+				found = true;
+				// a fallback class only for the weapon types no normal class gave this file
+				// (the normal classes come first, WeaponClassAnimationModel::enabledClasses())
+				if (c.fallback && std::all_of(c.weaponTypes.begin(), c.weaponTypes.end(),
+					[&](UINT8 const type) { return gWeaponClassSurfaces.count({ type, base }) != 0; }))
+				{
+					continue;
+				}
+				if (!isUsable(base, class_file.c_str(), extra))
+				{
+					SLOGW("Weapon class {}: {} is not used instead of {} (missing, cannot be loaded or other frames)",
+						c.name, class_file, base_file);
+					continue;
+				}
+				if (gusNumWeaponClassSurfaces == MAX_WEAPON_CLASS_ANIMATION_SURFACES)
+				{
+					SLOGE("Weapon class {}: more than {} class animation files, {} is not used",
+						c.name, MAX_WEAPON_CLASS_ANIMATION_SURFACES, class_file);
+					continue;
+				}
+
+				UINT16 const surface = NUMANIMATIONSURFACETYPES + gusNumWeaponClassSurfaces;
+				AnimationSurfaceType& a = gAnimSurfaceDatabase[surface];
+				a = gAnimSurfaceDatabase[base];
+				a.ubName       = surface;
+				std::fill(std::begin(a.Filename), std::end(a.Filename), '\0');
+				std::strncpy(a.Filename, class_file.c_str(), sizeof(a.Filename) - 1);
+				a.hVideoObject = NULL;
+				a.bUsageCount  = 0;
+				gubWeaponClassExtraFrames[gusNumWeaponClassSurfaces] = extra;
+				gusWeaponClassBaseSurface[gusNumWeaponClassSurfaces++] = base;
+				for (UINT8 const type : c.weaponTypes)
+				{
+					if (c.fallback)
+					{
+						gWeaponClassSurfaces.emplace(std::make_pair(type, base), surface);  // keeps a normal class's file
+					}
+					else
+					{
+						gWeaponClassSurfaces[{ type, base }] = surface;
+					}
+				}
+				SLOGI("Weapon class {}: {} instead of {} (surface {})", c.name, class_file, base_file, surface);
+			}
+			if (!found)
+			{
+				SLOGE("Weapon class {}: {} is no animation file of the game", c.name, base_file);
+			}
+		}
+	}
+}
+
+
+// The number of frames: the entries of the auxiliary data and the frames per
+// direction of the first one
+static std::pair<UINT32, UINT32> AnimationFileFrames(char const* const file, UINT16 const flags)
+{
+	AutoSGPImage const img(CreateImage(file, IMAGE_APPDATA | IMAGE_ANIMATION_METADATA | flags));
+	if (!img->pAppData || img->uiAppDataSize < sizeof(AuxObjectData))
+	{
+		throw std::runtime_error(ST::format("{} has no animation data", file).to_std_string());
+	}
+	AuxObjectData const* const aux = reinterpret_cast<AuxObjectData const*>(static_cast<UINT8 const*>(img->pAppData));
+	return { img->uiAppDataSize / UINT32(sizeof(AuxObjectData)), aux->ubNumberOfFrames };
+}
+
+
+// The game's check of a class file (A5, A8): it loads, and has the frames of the
+// base file, plus extra_frames per direction after them
+// (docs/dual-burst-simultaneous-plan.md, D2). Loads the animation data of both
+// files once at start.
+static bool WeaponClassFileUsable(UINT16 const base_surface, char const* const file, UINT8 const extra_frames)
+{
+	UINT16 flags = 0;
+	switch (GetAnimationSurfaceColours(base_surface))
+	{
+		case AnimationColours::Palette:    flags = IMAGE_NEEDS_PALETTE; break;
+		case AnimationColours::FullColour: flags = 0;                   break;
+		case AnimationColours::ColourMask: flags = IMAGE_COLOUR_MASK;   break;
+	}
+	try
+	{
+		auto const base  = AnimationFileFrames(gAnimSurfaceDatabase[base_surface].Filename, flags);
+		auto const other = AnimationFileFrames(file, flags);
+		UINT32 const directions = base.second ? base.first / base.second : 0;
+		std::pair<UINT32, UINT32> const expected{ base.first + directions * extra_frames, base.second + extra_frames };
+		if (other != expected)
+		{
+			SLOGW("{}: {} frames, {} per direction; its base file {}: {}, {}, with {} extra frames per direction",
+				file, other.first, other.second, gAnimSurfaceDatabase[base_surface].Filename, base.first, base.second,
+				extra_frames);
+			return false;
+		}
+		return true;
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("{}: {}", file, e.what());
+		return false;
+	}
+}
+
+
 void DeInitAnimationSystem()
 {
 	FOR_EACH(AnimationSurfaceType, i, gAnimSurfaceDatabase)
@@ -601,6 +1865,52 @@ void DeInitAnimationSystem()
 		DeleteVideoObject(vo);
 		vo = 0;
 	}
+	std::fill(std::begin(gTurretTried), std::end(gTurretTried), false);
+	std::fill(std::begin(gClassicFlashTried), std::end(gClassicFlashTried), false);
+	for (auto& flashes : gTurretFlash)
+	{
+		for (SGPVObject*& vo : flashes)
+		{
+			if (vo) DeleteVideoObject(vo);
+			vo = NULL;
+		}
+	}
+	for (SGPVObject*& vo : gTurretRecoil)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	for (SGPVObject*& vo : gTurretShtora)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	for (SGPVObject*& vo : gHullTracks)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullTracksTried), std::end(gHullTracksTried), false);
+	for (SGPVObject*& vo : gHullLights)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullLightsTried), std::end(gHullLightsTried), false);
+	for (SGPVObject*& vo : gVehicleShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gVehicleShadowTried), std::end(gVehicleShadowTried), false);
+	for (SGPVObject*& vo : gTurretShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
+	for (auto& masks : gVehicleShadowMasks) masks.clear();
+	gTurretLayerStructure.clear();
 
 	// Delete all animation structures
 	// ATE: Don't delete here, will be deleted when the structure database is destoryed
@@ -652,6 +1962,16 @@ static STRUCTURE_FILE_REF* InternalGetAnimationStructureRef(const SOLDIERTYPE* c
 		}
 	}
 
+	// the classic tank's east-west hull has TANK_NW's footprint
+	// (docs/tank-two-axis-driving-plan.md)
+	if (PlayerTankSurfaces const* const t = PlayerTankSurfacesOf(usSurfaceIndex))
+	{
+		if (usSurfaceIndex == t->ready_nw || usSurfaceIndex == t->shoot_nw || usSurfaceIndex == t->die_nw)
+		{
+			return gAnimStructureDatabase[TANK_NW][bStructDataType].pStructureFileRef;
+		}
+	}
+
 	return gAnimStructureDatabase[s->ubBodyType][bStructDataType].pStructureFileRef;
 }
 
@@ -664,7 +1984,7 @@ STRUCTURE_FILE_REF* GetAnimationStructureRef(const SOLDIERTYPE* const s, const U
 
 AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 {
-	switch (usSurfaceIndex)
+	switch (BaseAnimationSurface(usSurfaceIndex))
 	{
 		// the adult creatures (GetBodyTypePaletteSubstitution(): .COL palettes)
 		case AFMONSTERSTANDING:
@@ -730,13 +2050,46 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKNE_READY:
 		case TANKNE_SHOOT:
 		case TANKNE_DIE:
+		case TANKPL_READY:
+		case TANKPL_SHOOT:
+		case TANKPL_DIE:
+		case TANKPL_TURRET:
+		case HUMVEE_TURRET:
+		case TANKPL_READY_NW:
+		case TANKPL_SHOOT_NW:
+		case TANKPL_DIE_NW:
+		case TANKPL2_READY:
+		case TANKPL2_SHOOT:
+		case TANKPL2_DIE:
+		case TANKPL2_TURRET:
+		case TANKPL2_READY_NW:
+		case TANKPL2_SHOOT_NW:
+		case TANKPL2_DIE_NW:
+		case TANKPL3_READY:
+		case TANKPL3_SHOOT:
+		case TANKPL3_DIE:
+		case TANKPL3_TURRET:
+		case TANKPL3_READY_NW:
+		case TANKPL3_SHOOT_NW:
+		case TANKPL3_DIE_NW:
+		case TANKPL4_READY:
+		case TANKPL4_SHOOT:
+		case TANKPL4_DIE:
+		case TANKPL4_TURRET:
+		case TANKPL4_READY_NW:
+		case TANKPL4_SHOOT_NW:
+		case TANKPL4_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
 		case ICECREAMTRUCK_DIE:
 		case JEEP_BASIC:
 		case JEEP_DIE:
+		case M1025_BASIC:
+		case M1025_TURRET:
+		case M1025_DIE:
 		case HELICOPTER_BASIC:
+		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
 
 		default:
@@ -763,8 +2116,21 @@ void GetAnimationSurfacePalette(UINT16 const usSurfaceIndex, SGPPaletteEntry pal
 	}
 	else
 	{
-		// the STI itself: CreateImage() would try the PNG again
-		original.reset(LoadSTCIFileToImage(a.Filename, IMAGE_PALETTE));
+		// the STI itself: CreateImage() would try the PNG again; a weapon class
+		// file has the palette of its base file
+		char const* const sti = gAnimSurfaceDatabase[BaseAnimationSurface(usSurfaceIndex)].Filename;
+		if (!GCM->doesGameResExists(sti))
+		{
+			// a full colour PNG with no STI under it (e.g. the chopper): a grey
+			// ramp, the palette only gives the shade tables something to work on
+			for (int i = 0; i < 256; ++i)
+			{
+				UINT8 const v = static_cast<UINT8>(i);
+				pal[i] = SGPPaletteEntry{ v, v, v, 0 };
+			}
+			return;
+		}
+		original.reset(LoadSTCIFileToImage(sti, IMAGE_PALETTE));
 		src = original->pPalette;
 	}
 	std::copy_n(src, 256, pal);
@@ -774,7 +2140,7 @@ void GetAnimationSurfacePalette(UINT16 const usSurfaceIndex, SGPPaletteEntry pal
 // Surface mamagement functions
 void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex, UINT16 const usAnimState)
 {
-	if (usSurfaceIndex >= NUMANIMATIONSURFACETYPES)
+	if (usSurfaceIndex >= NUMANIMATIONSURFACETYPES + NumWeaponClassAnimationSurfaces())
 	{
 		throw std::logic_error("Invalid surface index");
 	}
@@ -833,11 +2199,12 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 			if (pStructureFileRef != NULL)
 			{
 				INT16 sStartFrame = 0;
-				if (usSurfaceIndex == RGMPRONE)
+				UINT16 const base = BaseAnimationSurface(usSurfaceIndex);
+				if (base == RGMPRONE)
 				{
 					sStartFrame = 5;
 				}
-				else if (usSurfaceIndex >= QUEENMONSTERSTANDING && usSurfaceIndex <= QUEENMONSTERSWIPE)
+				else if (base >= QUEENMONSTERSTANDING && base <= QUEENMONSTERSWIPE)
 				{
 					sStartFrame = -1;
 				}
@@ -847,6 +2214,15 @@ void LoadAnimationSurface(UINT16 const usSoldierID, UINT16 const usSurfaceIndex,
 
 			// Set video object index
 			a->hVideoObject = hVObject.release();
+
+			LoadMuzzlePoints(usSurfaceIndex);
+
+			// the turret drawn over this hull is loaded with it
+			// (docs/tank-hull-and-turret-layers-plan.md)
+			{
+				UINT16 const turret = TankTurretSurface(usSurfaceIndex);
+				if (turret != INVALID_ANIMATION_SURFACE && TurretLayerOn(usSurfaceIndex)) GetTankTurretObject(turret);
+			}
 
 			// Determine if we have a problem with #frames + directions ( ie mismatch )
 			if (a->uiNumDirections * a->uiNumFramesPerDir != a->hVideoObject->SubregionCount())
@@ -942,7 +2318,7 @@ void ClearAnimationSurfacesUsageHistory( UINT16 usSoldierID )
 {
 	UINT32 cnt;
 
-	for( cnt = 0; cnt < NUMANIMATIONSURFACETYPES; cnt++ )
+	for( cnt = 0; cnt < NUM_ANIMATION_SURFACES; cnt++ )
 	{
 		gbAnimUsageHistory[ cnt ][ usSoldierID ] = 0;
 	}
@@ -1017,9 +2393,13 @@ void ZeroAnimSurfaceCounts( )
 {
 	INT32 cnt;
 
-	for ( cnt = 0; cnt < NUMANIMATIONSURFACETYPES; cnt++ )
+	for ( cnt = 0; cnt < NUM_ANIMATION_SURFACES; cnt++ )
 	{
 		gAnimSurfaceDatabase[ cnt ].bUsageCount   = 0;
+		// a turret layer is loaded once, outside the usage counts, with its
+		// flashes, offsets and muzzle points: it stays (forgetting it here, with
+		// gTurretTried still set, left a loaded game's vehicles without turrets)
+		if (gTurretTried[cnt]) continue;
 		gAnimSurfaceDatabase[ cnt ].hVideoObject  = NULL;
 	}
 
@@ -1031,7 +2411,315 @@ void ZeroAnimSurfaceCounts( )
 
 
 #ifdef WITH_UNITTESTS
+#include "DefaultContentManagerUT.h"
+#include "Items.h"
 #include "gtest/gtest.h"
+
+// docs/weapon-class-animations-plan.md, stage 1
+using WeaponClassAnimations = DefaultContentManagerUT::BaseTest;
+
+TEST_F(WeaponClassAnimations, choiceByWeaponClass)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
+
+	SOLDIERTYPE s{};
+	s.ubBodyType  = REGMALE;
+	s.usAnimState = AIM_RIFLE_STAND;
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	UINT16 const smgBase = DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND);
+	ASSERT_NE(smgBase, INVALID_ANIMATION_SURFACE);
+	ASSERT_LT(smgBase, NUMANIMATIONSURFACETYPES);
+	// a two-handed SMG: the long gun file
+	SOLDIERTYPE t = s;
+	CreateItem(cm->getWeaponByName("THOMPSON")->getItemIndex(), 100, &t.inv[HANDPOS]);
+	ASSERT_TRUE(GCM->getItem(t.inv[HANDPOS].usItem)->isTwoHanded());
+	UINT16 const longBase = DetermineSoldierAnimationSurface(&t, AIM_RIFLE_STAND);
+	ASSERT_NE(longBase, smgBase);
+
+	WeaponClassAnimationModel smg;
+	smg.name        = "SMG";
+	smg.weaponTypes = { GUN_SMG };
+	smg.files       = {
+		{ ST::string(gAnimSurfaceDatabase[smgBase].Filename).to_upper(), "anims/s_merc/test_smg.sti" },
+		{ gAnimSurfaceDatabase[longBase].Filename, "anims/s_merc/test_long_smg.sti" },
+		{ "anims/s_merc/s_cr_aim.sti", "anims/s_merc/test_unusable.sti" },
+		{ "anims/no_such_file.sti", "anims/s_merc/test_other.sti" }
+	};
+	InitWeaponClassAnimationSurfaces({ smg }, [](UINT16, char const* const file, UINT8)
+	{
+		return ST::string(file) != "anims/s_merc/test_unusable.sti";
+	});
+	// two class surfaces: the base files are those of one built-in surface each,
+	// the unusable file and the unknown base file give none (A5)
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 2);
+	UINT16 const smgSurface = NUMANIMATIONSURFACETYPES;
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[smgSurface];
+	EXPECT_STREQ(a.Filename, "anims/s_merc/test_smg.sti");
+	EXPECT_EQ(a.bStructDataType, gAnimSurfaceDatabase[smgBase].bStructDataType);
+	EXPECT_EQ(a.uiNumDirections, gAnimSurfaceDatabase[smgBase].uiNumDirections);
+	EXPECT_EQ(a.bProfile, gAnimSurfaceDatabase[smgBase].bProfile);
+	EXPECT_EQ(a.hVideoObject, nullptr);
+	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgBase);
+	EXPECT_EQ(BaseAnimationSurface(smgBase), smgBase);
+	EXPECT_EQ(GetAnimationSurfaceColours(smgSurface), GetAnimationSurfaceColours(smgBase));
+
+	// the SMG gets the class file, in every state of the base file
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND), smgSurface);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_SMG), smgSurface);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_RIFLE), smgBase);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, NOT_GUN), smgBase);
+
+	// a two-handed SMG keeps the long gun file, even with an SMG class file for
+	// it (A10)
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&t, AIM_RIFLE_STAND), longBase);
+	EXPECT_EQ(WeaponClassAnimationSurface(longBase, GUN_SMG), NUMANIMATIONSURFACETYPES + 1);
+
+	// another weapon class (a rifle) keeps its file
+	CreateItem(cm->getWeaponByName("SKS")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	EXPECT_LT(DetermineSoldierAnimationSurface(&s, AIM_RIFLE_STAND), NUMANIMATIONSURFACETYPES);
+
+	// a new start forgets them
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+	EXPECT_EQ(NumWeaponClassAnimationSurfaces(), 0);
+	EXPECT_EQ(WeaponClassAnimationSurface(smgBase, GUN_SMG), smgBase);
+	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
+}
+
+// docs/rocket-launcher-animations-plan.md, stage 2
+TEST_F(WeaponClassAnimations, rocketLauncher)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+
+	SOLDIERTYPE rifle{};
+	rifle.ubBodyType = REGMALE;
+	rifle.bLife      = 100;
+	CreateItem(cm->getWeaponByName("SKS")->getItemIndex(), 100, &rifle.inv[HANDPOS]);
+	SOLDIERTYPE empty = rifle;
+	DeleteObj(&empty.inv[HANDPOS]);
+	SOLDIERTYPE law = rifle;
+	CreateItem(cm->getWeaponByName("ROCKET_LAUNCHER")->getItemIndex(), 100, &law.inv[HANDPOS]);
+
+	UINT16 const rifleWalk = DetermineSoldierAnimationSurface(&rifle, WALKING);
+	UINT16 const emptyWalk = DetermineSoldierAnimationSurface(&empty, WALKING);
+	UINT16 const emptySwat = DetermineSoldierAnimationSurface(&empty, SWATTING);
+	UINT16 const shot      = DetermineSoldierAnimationSurface(&law, SHOOT_ROCKET);
+	ASSERT_NE(rifleWalk, emptyWalk);
+	// no class file: the empty hands as before (D3)
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, WALKING), emptyWalk);
+
+	WeaponClassAnimationModel c;
+	c.name        = "LAW";
+	c.weaponTypes = { GUN_LAW };
+	c.files       = { { gAnimSurfaceDatabase[rifleWalk].Filename, "anims/s_merc/test_walk_law.sti" } };
+	InitWeaponClassAnimationSurfaces({ c }, [](UINT16, char const*, UINT8) { return true; });
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 1);
+	// the launcher in the hands where the class has the rifle file's replacement
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, WALKING), NUMANIMATIONSURFACETYPES);
+	// a state without one: the empty hands; the shot keeps its file
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, SWATTING), emptySwat);
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&law, SHOOT_ROCKET), shot);
+	// the rifle and the empty hands are not of the class
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&rifle, WALKING), rifleWalk);
+	EXPECT_EQ(DetermineSoldierAnimationSurface(&empty, WALKING), emptyWalk);
+
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+}
+
+// docs/dual-burst-simultaneous-plan.md: a class file with the pair frames
+TEST_F(WeaponClassAnimations, dualBurstPairs)
+{
+	InitAnimationSurfacesPerBodytype();
+	WeaponClassAnimationModel c;
+	c.name        = "SMG";
+	c.weaponTypes = { GUN_SMG, GUN_M_PISTOL };
+	c.files       = { { "anims/s_merc/s_dblsht.sti", "anims/s_merc/test_dblsht_smg.sti" },
+	                  { "anims/s_merc/s_n_shot.sti", "anims/s_merc/test_n_shot_smg.sti" } };
+	c.extraFrames = { DUAL_BURST_PAIR_FRAMES, 0 };
+	std::vector<UINT8> asked;
+	InitWeaponClassAnimationSurfaces({ c }, [&](UINT16, char const*, UINT8 const extra)
+	{
+		asked.push_back(extra);
+		return true;
+	});
+	EXPECT_EQ(asked, (std::vector<UINT8>{ DUAL_BURST_PAIR_FRAMES, 0 }));
+	ASSERT_EQ(NumWeaponClassAnimationSurfaces(), 2);
+	UINT16 const pairs = NUMANIMATIONSURFACETYPES;
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs), DUAL_BURST_PAIR_FRAMES);
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs + 1), 0);
+	EXPECT_EQ(AnimationSurfaceExtraFrames(BaseAnimationSurface(pairs)), 0);
+
+	SOLDIERTYPE s{};
+	s.ubBodyType     = REGMALE;
+	s.usAnimSurface  = pairs;
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	CreateItem(cm->getWeaponByName("MP5K")->getItemIndex(), 100, &s.inv[SECONDHANDPOS]);
+	// two SMGs with the pair frames loaded fire in pairs
+	EXPECT_TRUE(DualBurstInPairs(s));
+	// not without the pair frames
+	SOLDIERTYPE t = s;
+	t.usAnimSurface = BaseAnimationSurface(pairs);
+	EXPECT_FALSE(DualBurstInPairs(t));
+	// two machine pistols too, an SMG with a machine pistol not (D6)
+	t = s;
+	CreateItem(cm->getWeaponByName("GLOCK_18")->getItemIndex(), 100, &t.inv[SECONDHANDPOS]);
+	EXPECT_FALSE(DualBurstInPairs(t));
+	CreateItem(cm->getWeaponByName("GLOCK_18")->getItemIndex(), 100, &t.inv[HANDPOS]);
+	EXPECT_TRUE(DualBurstInPairs(t));
+	// no gun in the second hand
+	DeleteObj(&t.inv[SECONDHANDPOS]);
+	EXPECT_FALSE(DualBurstInPairs(t));
+
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+	EXPECT_EQ(AnimationSurfaceExtraFrames(pairs), 0);
+}
+
+TEST_F(WeaponClassAnimations, gameData)
+{
+	// weapon-class-animations.json (A7): the classes and their weapon types
+	auto const& classes = GCM->getWeaponClassAnimations();
+	ASSERT_EQ(classes.size(), 8u);
+	EXPECT_EQ(classes[0].name, "SMG");
+	EXPECT_EQ(classes[0].weaponTypes, std::vector<uint8_t>{ GUN_SMG });
+	EXPECT_EQ(classes[1].name, "M_PISTOL");
+	EXPECT_EQ(classes[1].weaponTypes, std::vector<uint8_t>{ GUN_M_PISTOL });
+	EXPECT_EQ(classes[2].weaponTypes, std::vector<uint8_t>{ GUN_SHOTGUN });
+	EXPECT_EQ(classes[3].name, "RIFLE");
+	EXPECT_EQ(classes[3].weaponTypes, std::vector<uint8_t>{ GUN_RIFLE });
+	EXPECT_EQ(classes[4].weaponTypes, std::vector<uint8_t>{ GUN_SN_RIFLE });
+	EXPECT_EQ(classes[5].weaponTypes, std::vector<uint8_t>{ GUN_LMG });
+	EXPECT_EQ(classes[6].weaponTypes, std::vector<uint8_t>{ GUN_LAW });
+	EXPECT_EQ(classes[7].name, "DUAL_BURST");
+	EXPECT_TRUE(classes[7].fallback);
+	EXPECT_EQ(classes[7].weaponTypes, (std::vector<uint8_t>{ GUN_SMG, GUN_M_PISTOL }));
+	for (size_t i = 0; i != 7; ++i) EXPECT_FALSE(classes[i].fallback) << classes[i].name.c_str();
+	// the dual shot files with the pair frames (docs/dual-burst-simultaneous-plan.md)
+	for (auto const& c : { classes[0], classes[1], classes[7] })
+	{
+		size_t pairs = 0;
+		for (size_t f = 0; f != c.files.size(); ++f)
+		{
+			if (c.extraFrames[f] == DUAL_BURST_PAIR_FRAMES) ++pairs;
+		}
+		EXPECT_EQ(pairs, 12u) << c.name.c_str();     // regular male, big male, female: 4 each
+	}
+	// every base file is a file of the game
+	for (auto const& c : classes)
+	{
+		for (auto const& f : c.files)
+		{
+			bool found = false;
+			for (UINT16 i = 0; i != NUMANIMATIONSURFACETYPES; ++i)
+			{
+				if (f.first.compare_i(gAnimSurfaceDatabase[i].Filename) == 0) found = true;
+			}
+			EXPECT_TRUE(found) << c.name.c_str() << " " << f.first.c_str();
+		}
+	}
+
+	// the fallback class only where no normal class gives the file
+	// (docs/dual-burst-simultaneous-plan.md D9, D10)
+	UINT16 dual = NUMANIMATIONSURFACETYPES;
+	for (UINT16 i = 0; i != NUMANIMATIONSURFACETYPES; ++i)
+	{
+		if (ST::string("anims/s_merc/s_dblsht.sti").compare_i(gAnimSurfaceDatabase[i].Filename) == 0) dual = i;
+	}
+	ASSERT_NE(dual, NUMANIMATIONSURFACETYPES);
+	auto const usable = [](UINT16, char const*, UINT8) { return true; };
+	auto const fileOf = [&](UINT8 const type) {
+		return ST::string(gAnimSurfaceDatabase[WeaponClassAnimationSurface(dual, type)].Filename).to_lower().replace("\\", "/");
+	};
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, true, {}), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_smg.sti");
+	EXPECT_EQ(fileOf(GUN_M_PISTOL), "anims/s_merc/s_dblsht_mpistol.sti");
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, true, { { "SMG", false } }), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(AnimationSurfaceExtraFrames(WeaponClassAnimationSurface(dual, GUN_SMG)), DUAL_BURST_PAIR_FRAMES);
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, false, {}), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(fileOf(GUN_M_PISTOL), "anims/s_merc/s_dblsht_mpistol.sti");
+	EXPECT_EQ(fileOf(GUN_RIFLE), "anims/s_merc/s_dblsht.sti");
+	InitWeaponClassAnimationSurfaces(WeaponClassAnimationModel::enabledClasses(classes, false, { { "DUAL_BURST", false } }), usable);
+	EXPECT_EQ(fileOf(GUN_SMG), "anims/s_merc/s_dblsht.sti");
+	InitWeaponClassAnimationSurfaces({}, usable);
+}
+
+TEST(AnimationData, TankTurretFlashFrame)
+{
+	// docs/tank-flash-frame-durations-plan.md: no durations = the fixed 60 ms steps
+	auto const fixed = [](UINT32) { return 60u; };
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 0, fixed), 40);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 59, fixed), 40);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 60, fixed), 41);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 239, fixed), 43);
+	EXPECT_EQ(TankTurretFlashFrame(40, 4, 240, fixed), -1);
+	// one duration for all frames (frameDuration): 20 frames of 15 ms
+	auto const even = [](UINT32) { return 15u; };
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 14, even), 20);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 15, even), 21);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 299, even), 39);
+	EXPECT_EQ(TankTurretFlashFrame(20, 20, 300, even), -1);
+	// per frame (durations): 10, 30, 20 ms
+	auto const own = [](UINT32 const i) { return i == 3 ? 10u : i == 4 ? 30u : 20u; };
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 9, own), 3);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 10, own), 4);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 39, own), 4);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 40, own), 5);
+	EXPECT_EQ(TankTurretFlashFrame(3, 3, 60, own), -1);
+	// no frames
+	EXPECT_EQ(TankTurretFlashFrame(0, 0, 0, fixed), -1);
+}
+
+TEST(AnimationData, TankRecoil)
+{
+	// docs/tank-recoil-plan.md: 3 px, 60 ms back, 40 ms held, 300 ms return
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 60, 40, 300), 0.0);
+	EXPECT_NEAR(TankRecoilDistance(30, 3, 60, 40, 300), 2.25, 1e-9);   // eased out
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(60, 3, 60, 40, 300), 3.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(99, 3, 60, 40, 300), 3.0);
+	EXPECT_NEAR(TankRecoilDistance(250, 3, 60, 40, 300), 1.5, 1e-9);   // half way back
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(400, 3, 60, 40, 300), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(5000, 3, 60, 40, 300), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(60, 0, 60, 40, 300), 0.0);     // off
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 0, 0, 0), 0.0);          // no times: none
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(0, 3, 0, 40, 0), 3.0);         // at once, held ...
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(40, 3, 0, 40, 0), 0.0);        // ... then gone
+
+	// away from the barrel: north (up right on the screen) -> down left
+	INT16 dx, dy;
+	TankRecoilScreenOffset(0, 3, dx, dy);
+	EXPECT_LT(dx, 0); EXPECT_GT(dy, 0);
+	TankRecoilScreenOffset(4, 3, dx, dy);   // north-east: right -> left
+	EXPECT_EQ(dx, -3); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(12, 3, dx, dy);  // south-east: down -> up
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, -3);
+	TankRecoilScreenOffset(20, 10, dx, dy); // south-west: left -> right
+	EXPECT_EQ(dx, 10); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(28, 3, dx, dy);  // north-west: up -> down
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 3);
+	TankRecoilScreenOffset(4, 0, dx, dy);
+	EXPECT_EQ(dx, 0); EXPECT_EQ(dy, 0);
+	TankRecoilScreenOffset(4, -1, dx, dy);  // the bounce: toward the barrel
+	EXPECT_EQ(dx, 1); EXPECT_EQ(dy, 0);
+}
+
+TEST(AnimationData, TankRecoilBounce)
+{
+	// docs/m1a2-abrams-pipeline-plan.md, stage G2: 60 back, 40 held, 300
+	// return, then 150 ms past the rest place by bounce %
+	EXPECT_DOUBLE_EQ(TankRecoilShare(80, 60, 40, 300, 30), 1.0);
+	EXPECT_NEAR(TankRecoilShare(250, 60, 40, 300, 30), 0.5, 1e-9);
+	EXPECT_DOUBLE_EQ(TankRecoilShare(400, 60, 40, 300, 0), 0.0);       // no bounce: as before
+	EXPECT_NEAR(TankRecoilShare(400, 60, 40, 300, 30), 0.0, 1e-9);     // the bounce starts
+	EXPECT_NEAR(TankRecoilShare(475, 60, 40, 300, 30), -0.3, 1e-9);    // its middle
+	EXPECT_LT(TankRecoilShare(450, 60, 40, 300, 30), 0.0);
+	EXPECT_DOUBLE_EQ(TankRecoilShare(550, 60, 40, 300, 30), 0.0);      // over
+	EXPECT_DOUBLE_EQ(TankRecoilShare(5000, 60, 40, 300, 30), 0.0);
+	EXPECT_NEAR(TankRecoilDistance(475, 2, 60, 40, 300, 30), -0.6, 1e-9);
+	EXPECT_DOUBLE_EQ(TankRecoilDistance(475, 0, 60, 40, 300, 30), 0.0); // off
+}
 
 TEST(AnimationData, VehicleSurfaceDirections)
 {
@@ -1041,4 +2729,167 @@ TEST(AnimationData, VehicleSurfaceDirections)
 	EXPECT_EQ(VehicleSurfaceDirections(1, 8), 8u);
 }
 
+// docs/m1025-separate-vehicle-plan.md M-2: the classic Hummer's footprint HMMV,
+// the M1025's own 7 x 3 (docs/hummer-3d-pipeline-plan.md H-B2)
+TEST(AnimationData, HummerStructure)
+{
+	EXPECT_STREQ(gAnimStructureDatabase[HUMVEE][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
+	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
+	EXPECT_STREQ(gAnimStructureDatabase[M1025][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/M1025.JSD");
+	EXPECT_TRUE(IsHummerBody(HUMVEE));
+	EXPECT_TRUE(IsHummerBody(M1025));
+	EXPECT_FALSE(IsHummerBody(ELDORADO));
+}
+
+// docs/m1025-separate-vehicle-plan.md M-2: the M1025's own files, its turret
+// layer; its wreck's 8 direction picture (docs/hummer-wreck-plan.md)
+TEST(AnimationData, M1025Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[HUMVEE_BASIC].Filename, ANIMSDIR "/vehicles/hummer2.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_BASIC].Filename, ANIMSDIR "/vehicles/m1025.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_TURRET].Filename, ANIMSDIR "/vehicles/m1025_tur.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1025_DIE].Filename, ANIMSDIR "/corpses/m1025_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M1025_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(gAnimSurfaceDatabase[M1025_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(TankTurretSurface(M1025_BASIC), M1025_TURRET);
+	EXPECT_EQ(TankTurretSurface(HUMVEE_BASIC), HUMVEE_TURRET);
+	for (UINT16 const surface : { M1025_BASIC, M1025_TURRET, M1025_DIE })
+	{
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	SOLDIERTYPE s{};
+	s.ubBodyType = HUMVEE;
+	EXPECT_FALSE(IsModelHummer(s));
+	s.ubBodyType = M1025;
+	EXPECT_TRUE(IsModelHummer(s));
+	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
+	EXPECT_EQ(CorpseBrightness(TANK2_DEAD), 1.0);
+	// M-3: both Hummers' rules (turret, roles, panel) by their type
+	EXPECT_TRUE(IsHummerVehicleType(HUMMER));
+	EXPECT_TRUE(IsHummerVehicleType(M1025_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(JEEP_CAR));
+}
+
+#endif
+
+
+#ifdef WITH_UNITTESTS
+// docs/bullet-muzzle-start-plan.md
+TEST(BulletMuzzle, muzzleFile)
+{
+	EXPECT_EQ(MuzzleFileName("anims/s_merc/s_n_shot_smg.sti"), "anims/s_merc/s_n_shot_smg.muzzle.json");
+	EXPECT_EQ(MuzzleFileName("ANIMS/S_MERC/S_N_SHOT.STI"), "ANIMS/S_MERC/S_N_SHOT.muzzle.json");
+
+	auto const points = ParseMuzzlePoints(R"({ "framesPerDirection": 2,
+		"muzzle": [ [1, -2], null, [-30, 40], [0, 0] ] })", 2, 4);
+	ASSERT_EQ(points.size(), 4u);
+	EXPECT_TRUE(points[0].valid);
+	EXPECT_EQ(points[0].x, 1);
+	EXPECT_EQ(points[0].y, -2);
+	EXPECT_FALSE(points[1].valid);
+	EXPECT_EQ(points[2].x, -30);
+
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 3, "muzzle": [ [1, 2], [1, 2] ] })", 2, 2), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 2, "muzzle": [ [1, 2] ] })", 2, 2), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 1, "muzzle": [ [1] ] })", 1, 1), std::runtime_error);
+	EXPECT_THROW(ParseMuzzlePoints(R"({ "framesPerDirection": 1, "muzzle": [ [5000, 1] ] })", 1, 1), std::runtime_error);
+
+	INT16 x, y;
+	EXPECT_FALSE(GetAnimationMuzzle(0, 0, x, y));
+	EXPECT_FALSE(GetAnimationMuzzle(NUM_ANIMATION_SURFACES, 0, x, y));
+}
+
+TEST(TankHullAxis, directions)
+{
+	// docs/tank-two-axis-driving-plan.md: world north-south = the screen's NE-SW
+	EXPECT_EQ(TankHullAxisOf(NORTH), TANK_HULL_NS);
+	EXPECT_EQ(TankHullAxisOf(SOUTH), TANK_HULL_NS);
+	EXPECT_EQ(TankHullAxisOf(EAST),  TANK_HULL_EW);
+	EXPECT_EQ(TankHullAxisOf(WEST),  TANK_HULL_EW);
+	EXPECT_EQ(TankHullAxisOf(NORTHEAST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(NORTHWEST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(SOUTHEAST), TANK_HULL_NONE);
+	EXPECT_EQ(TankHullAxisOf(SOUTHWEST), TANK_HULL_NONE);
+}
+
+
+TEST(TankTurret, offsets)
+{
+	EXPECT_EQ(TankTurretSurface(TANKPL_READY), TANKPL_TURRET);
+	EXPECT_EQ(TankTurretSurface(TANKPL_SHOOT), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(TANKNE_READY), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(HUMVEE_BASIC), HUMVEE_TURRET);   // docs/hummer-turret-plan.md
+	EXPECT_EQ(TankTurretSurface(HUMVEE_DIE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretFrame(0), 4);   // north
+	EXPECT_EQ(TankTurretFrame(28), 0);  // north-west, the first frame
+	EXPECT_EQ(TankTurretFrame(31), 3);
+	EXPECT_EQ(TurretOffsetsFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur.offsets.json");
+	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", false), "anims/vehicles/tnk3_tur_fla.sti");
+	EXPECT_EQ(TurretFlashFileName("anims/vehicles/tnk3_tur.sti", true), "anims/vehicles/tnk3_tur_mgf.sti");
+	EXPECT_EQ(TurretFlashFileName("ANIMS/VEHICLES/TNK3_TUR.PNG", true), "ANIMS/VEHICLES/TNK3_TUR_mgf.PNG");
+	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
+	EXPECT_EQ(TurretShtoraFileName("anims/vehicles/tnk5_tur.sti"), "anims/vehicles/tnk5_tur_stg.sti");  // docs/t90-pipeline-plan.md
+	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
+	EXPECT_EQ(HullLightsFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_lgt.sti");
+	// the classic tank's pictures (docs/classic-tank-effects-plan.md, stage 2)
+	EXPECT_EQ(HullLightsFileName("ANIMS/VEHICLES/TNK2_ROT.STI"), "ANIMS/VEHICLES/TNK2_ROT_lgt.STI");
+
+	auto const offsets = ParseTurretOffsets(R"({ "offsets": [ [1, -2], [0, 0], [-30, 40] ] })", 3);
+	ASSERT_EQ(offsets.size(), 3u);
+	EXPECT_EQ(offsets[0].x, 1);
+	EXPECT_EQ(offsets[0].y, -2);
+	EXPECT_EQ(offsets[2].x, -30);
+	EXPECT_EQ(offsets[2].y, 40);
+
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2] ] })", 2), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2], null ] })", 2), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1] ] })", 1), std::runtime_error);
+	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [500, 1] ] })", 1), std::runtime_error);
+
+	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [] })"), TANK_MUZZLE_REACH);
+	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [], "muzzle_reach": 70 })"), 70);
+	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": 5 })"), std::runtime_error);
+	EXPECT_THROW(ParseTurretMuzzleReach(R"({ "muzzle_reach": "far" })"), std::runtime_error);
+	EXPECT_EQ(GetTankMuzzleReach(INVALID_ANIMATION_SURFACE), TANK_MUZZLE_REACH);
+}
+
+TEST(TankNight, hours)
+{
+	// 21:00-07:00, across midnight
+	EXPECT_FALSE(IsNightHour(20, 21, 7));
+	EXPECT_TRUE(IsNightHour(21, 21, 7));
+	EXPECT_TRUE(IsNightHour(0, 21, 7));
+	EXPECT_TRUE(IsNightHour(6, 21, 7));
+	EXPECT_FALSE(IsNightHour(7, 21, 7));
+	EXPECT_FALSE(IsNightHour(12, 21, 7));
+	// within one day
+	EXPECT_TRUE(IsNightHour(1, 0, 5));
+	EXPECT_FALSE(IsNightHour(5, 0, 5));
+	EXPECT_FALSE(IsNightHour(23, 0, 5));
+	// equal: never
+	EXPECT_FALSE(IsNightHour(21, 21, 21));
+
+	// the characters' rule: 2 lighter, not darker than the default; the map's light: as the tile
+	EXPECT_EQ(CharacterShadeLevel(12, false), 10);
+	EXPECT_EQ(CharacterShadeLevel(5, false), DEFAULT_SHADE_LEVEL);
+	EXPECT_EQ(CharacterShadeLevel(1, false), DEFAULT_SHADE_LEVEL);
+	EXPECT_EQ(CharacterShadeLevel(12, true), 12);
+	EXPECT_EQ(CharacterShadeLevel(1, true), 1);
+	EXPECT_EQ(CharacterShadeLevel(0x20 | 12, false), 0x20 | 10);
+	EXPECT_EQ(CharacterShadeLevel(0x20 | 12, true), 0x20 | 12);
+
+	RGBAShade const d = DarkenedRGBAShade(RGBA_SHADE_WHITE, 0.25);
+	EXPECT_EQ(d.scaleR, 64);
+	EXPECT_EQ(d.scaleB, 64);
+	EXPECT_EQ(d.minG, 64);
+	// brighter than the original: clamped
+	RGBAShade const b = DarkenedRGBAShade(RGBA_SHADE_WHITE, 1.5);
+	EXPECT_EQ(b.scaleR, 384);
+	EXPECT_EQ(b.minR, 255);
+
+	INT16 x = 5, y = 5;
+	GetTankTurretOffset(NUM_ANIMATION_SURFACES, 0, x, y);
+	EXPECT_EQ(x, 0);
+	EXPECT_EQ(y, 0);
+}
 #endif

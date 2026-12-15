@@ -194,6 +194,12 @@ void ReadShopOrders(GamePolicy& p, JsonObject const& gp)
 
 }
 
+// TileDef.h TerrainTypeDefines, NO_TERRAIN first (docs/vehicle-particles-plan.md)
+char const* const GamePolicy::TERRAIN_NAMES[11] = {
+	"", "flat_ground", "flat_floor", "paved_road", "dirt_road", "low_grass", "high_grass",
+	"train_tracks", "low_water", "med_water", "deep_water"
+};
+
 DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 {
 	auto gp = json.toObject();
@@ -236,6 +242,268 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 			throw DataError(ST::format("gun_stack_size must be 1-94, not {}", n));
 		}
 		gun_stack_size = static_cast<uint8_t>(n);
+	}
+
+	{
+		unsigned int const n = gp.getOptionalUInt("bullet_from_muzzle", 0);
+		if (n > 1)
+		{
+			throw DataError(ST::format("bullet_from_muzzle must be 0 or 1, not {}", n));
+		}
+		bullet_from_muzzle = n == 1;
+	}
+
+	// docs/weapon-class-animations-plan.md, switch: true / false, or
+	// { "enabled": true / false, "classes": { "<class>": true / false, ... } }
+	weapon_class_animations = true;
+	if (gp.has("weapon_class_animations"))
+	{
+		JsonValue const v = gp["weapon_class_animations"];
+		if (v.isBool())
+		{
+			weapon_class_animations = v.toBool();
+		}
+		else if (v.isObject())
+		{
+			JsonObject const o = v.toObject();
+			weapon_class_animations = o.getOptionalBool("enabled", true);
+			if (o.has("classes"))
+			{
+				JsonObject const classes = o["classes"].toObject();
+				for (ST::string const& name : classes.keys())
+				{
+					JsonValue const on = classes[name.c_str()];
+					if (!on.isBool())
+					{
+						throw DataError(ST::format("game.json: weapon_class_animations class {} must be true or false", name));
+					}
+					weapon_class_animations_classes[name] = on.toBool();
+				}
+			}
+		}
+		else
+		{
+			throw DataError("game.json: weapon_class_animations must be true, false or { \"enabled\": ..., \"classes\": { ... } }");
+		}
+	}
+
+	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
+	prone_throw             = gp.getOptionalBool("prone_throw", false);
+
+	// docs/heavy-gunner-engine-plan.md: the heavy minigunner's size (its folder)
+	heavy_gunner_graphics = "x1_3";
+	int bullet_height = 0;
+	if (gp.has("heavy_gunner"))
+	{
+		bullet_height = gp["heavy_gunner"].toObject().getOptionalInt("bullet_height", 0);
+		if (bullet_height != 0 && (bullet_height < 31 || bullet_height > 191))
+		{
+			throw DataError(ST::format("game.json: heavy_gunner bullet_height must be 0 or 31-191, not {}", bullet_height));
+		}
+		heavy_gunner_graphics = gp["heavy_gunner"].toObject().getOptionalString("graphics", "x1_3");
+		if (heavy_gunner_graphics.empty() || heavy_gunner_graphics.size() > 8 ||
+			heavy_gunner_graphics.find('/') >= 0 || heavy_gunner_graphics.find('\\') >= 0 || heavy_gunner_graphics.find('.') >= 0)
+		{
+			throw DataError(ST::format("game.json: heavy_gunner graphics must be a folder name of 1-8 characters, not '{}'", heavy_gunner_graphics));
+		}
+	}
+	heavy_gunner_bullet_height = uint8_t(bullet_height != 0 ? bullet_height :
+		HeavyGunnerBulletHeight(HeavyGunnerSizeOf(heavy_gunner_graphics)));
+
+	// docs/four-tanks-plan.md: each tank's look moved to vehicles.json
+	if (gp.has("tank_layers"))
+	{
+		throw DataError("game.json: tank_layers moved to vehicles.json, each tank's \"tank\" \"graphics\": \"layers\" or \"classic\"");
+	}
+	hummer_turret = gp.getOptionalBool("hummer_turret", true);
+	vehicle_ap_from_driver = gp.getOptionalBool("vehicle_ap_from_driver", false);
+	vehicle_code_shadow = gp.getOptionalBool("vehicle_code_shadow", true);
+
+	// docs/tank-sight-plan.md, S1: without the entry the original rule
+	// (+5 tiles, never below 26)
+	tank_sight_seen_bonus = 5;
+	tank_sight_seen_min   = 26;
+	if (gp.has("tank_sight"))
+	{
+		JsonObject const t = gp["tank_sight"].toObject();
+		tank_sight_seen_bonus = t.getOptionalUInt("seen_bonus", 5);
+		tank_sight_seen_min   = t.getOptionalUInt("seen_min", 26);
+		if (tank_sight_seen_bonus > 20 || tank_sight_seen_min > 50)
+		{
+			throw DataError(ST::format("game.json: tank_sight seen_bonus must be 0-20 and seen_min 0-50, not {} and {}", tank_sight_seen_bonus, tank_sight_seen_min));
+		}
+	}
+
+	// docs/tank-commander-leadership-plan.md (L7)
+	tank_commander_leadership.clear();
+	if (gp.has("tank_commander_leadership"))
+	{
+		int last_min = -1;
+		for (auto const& value : gp["tank_commander_leadership"].toVec())
+		{
+			JsonObject const t = value.toObject();
+			uint32_t const min   = t.getOptionalUInt("min", 0);
+			uint32_t const sight = t.getOptionalUInt("sight", 0);
+			uint32_t const ap    = t.getOptionalUInt("ap", 0);
+			uint32_t const hit   = t.getOptionalUInt("hit", 0);
+			if (min < 1 || min > 100 || static_cast<int>(min) <= last_min || sight > 10 || ap > 10 || hit > 50)
+			{
+				throw DataError(ST::format("game.json: tank_commander_leadership tiers need min 1-100 ascending, sight 0-10, ap 0-10, hit 0-50, not min {} sight {} ap {} hit {}", min, sight, ap, hit));
+			}
+			last_min = static_cast<int>(min);
+			tank_commander_leadership.push_back({ static_cast<uint8_t>(min), static_cast<uint8_t>(sight), static_cast<uint8_t>(ap), static_cast<uint8_t>(hit) });
+		}
+	}
+
+	// docs/vehicle-crew-experience-plan.md (D8)
+	vehicle_crew_kill_share = 0;
+	vehicle_crew_role_stats = false;
+	if (gp.has("vehicle_crew_experience"))
+	{
+		JsonObject const c = gp["vehicle_crew_experience"].toObject();
+		vehicle_crew_kill_share = c.getOptionalUInt("kill_share", 0);
+		vehicle_crew_role_stats = c.getOptionalBool("role_stats", false);
+		if (vehicle_crew_kill_share > 100)
+		{
+			throw DataError(ST::format("game.json: vehicle_crew_experience kill_share must be 0-100, not {}", vehicle_crew_kill_share));
+		}
+	}
+
+	// docs/tank-recoil-plan.md
+	tank_recoil_distance = 0;
+	tank_recoil_back     = 60;
+	tank_recoil_hold     = 40;
+	tank_recoil_return   = 300;
+	tank_recoil_lift     = 0;
+	tank_recoil_bounce   = 0;
+	if (gp.has("tank_recoil"))
+	{
+		JsonObject const r = gp["tank_recoil"].toObject();
+		tank_recoil_distance = r.getOptionalUInt("distance", 3);
+		tank_recoil_back     = r.getOptionalUInt("back", 60);
+		tank_recoil_hold     = r.getOptionalUInt("hold", 40);
+		tank_recoil_return   = r.getOptionalUInt("return", 300);
+		tank_recoil_lift     = r.getOptionalUInt("lift", 0);
+		tank_recoil_bounce   = r.getOptionalUInt("bounce", 0);
+		if (tank_recoil_lift > 20)
+		{
+			throw DataError(ST::format("game.json: tank_recoil lift must be 0-20, not {}", tank_recoil_lift));
+		}
+		if (tank_recoil_bounce > 100)
+		{
+			throw DataError(ST::format("game.json: tank_recoil bounce must be 0-100, not {}", tank_recoil_bounce));
+		}
+		if (tank_recoil_distance > 20)
+		{
+			throw DataError(ST::format("game.json: tank_recoil distance must be 0-20, not {}", tank_recoil_distance));
+		}
+	}
+
+	// docs/vehicle-particles-plan.md
+	{
+		JsonObject const vp = gp.has("vehicle_particles") ? gp["vehicle_particles"].toObject() : JsonObject();
+		bool const on = vp.getOptionalBool("enabled", true);
+		vehicle_particles_exhaust         = on && vp.getOptionalBool("exhaust", true);
+		vehicle_particles_track_dust      = on && vp.getOptionalBool("track_dust", true);
+		vehicle_particles_shot_dust       = on && vp.getOptionalBool("shot_dust", true);
+		vehicle_particles_shot_light      = on && vp.getOptionalBool("shot_light", true);
+		vehicle_particles_max_per_vehicle = vp.getOptionalUInt("max_per_vehicle", 16);
+		vehicle_particles_max_total       = vp.getOptionalUInt("max_total", 64);
+		if (vehicle_particles_max_per_vehicle < 1 || vehicle_particles_max_per_vehicle > 100 ||
+			vehicle_particles_max_total < 1 || vehicle_particles_max_total > 500)
+		{
+			throw DataError("game.json: vehicle_particles max_per_vehicle must be 1-100, max_total 1-500");
+		}
+		// the dust by terrain: soft ground full, grass a little, hard and wet none
+		vehicle_particles_dust = {};
+		vehicle_particles_dust[1] = 100; // flat_ground
+		vehicle_particles_dust[4] = 100; // dirt_road
+		vehicle_particles_dust[5] = 35;  // low_grass
+		vehicle_particles_dust[7] = 40;  // train_tracks
+		if (vp.has("dust"))
+		{
+			JsonObject const d = vp["dust"].toObject();
+			for (ST::string const& key : d.keys())
+			{
+				size_t id = 0;
+				while (id != std::size(TERRAIN_NAMES) && key != TERRAIN_NAMES[id]) ++id;
+				if (id == 0 || id == std::size(TERRAIN_NAMES))
+				{
+					throw DataError(ST::format("game.json: vehicle_particles dust: no terrain \"{}\"", key));
+				}
+				unsigned int const v = d.GetUInt(key.c_str());
+				if (v > 100) throw DataError(ST::format("game.json: vehicle_particles dust {} must be 0-100, not {}", key, v));
+				vehicle_particles_dust[id] = uint8_t(v);
+			}
+		}
+	}
+
+	// docs/turret-turn-speed.md
+	{
+		unsigned int const ms = gp.getOptionalUInt("vehicle_turret_step_ms", 200);
+		if (ms > 2000) throw DataError("game.json: vehicle_turret_step_ms must be 0-2000");
+		vehicle_turret_step_ms = uint16_t(ms);
+	}
+
+	// docs/m1a2-abrams-pipeline-plan.md, G4
+	{
+		JsonObject const hl = gp.has("vehicle_headlights") ? gp["vehicle_headlights"].toObject() : JsonObject();
+		vehicle_headlights            = hl.getOptionalBool("enabled", true);
+		unsigned int const length     = hl.getOptionalUInt("length", 10);
+		unsigned int const half_angle = hl.getOptionalUInt("half_angle", 20);
+		if (length < 2 || length > 20 || half_angle < 5 || half_angle > 60)
+		{
+			throw DataError("game.json: vehicle_headlights length must be 2-20, half_angle 5-60");
+		}
+		vehicle_headlights_length     = uint8_t(length);
+		vehicle_headlights_half_angle = uint8_t(half_angle);
+	}
+	tank_shtora_glow = gp.getOptionalBool("tank_shtora_glow", true);
+
+	// docs/tank-night-darkening.md
+	tank_night_mode       = TANK_NIGHT_CLOCK;
+	tank_night_from_hour  = 21;
+	tank_night_to_hour    = 7;
+	if (gp.has("tank_night_darkening"))
+	{
+		JsonObject const n = gp["tank_night_darkening"].toObject();
+		ST::string const mode = n.getOptionalString("mode", "clock");
+		if (mode == "clock")      tank_night_mode = TANK_NIGHT_CLOCK;
+		else if (mode == "light") tank_night_mode = TANK_NIGHT_LIGHT;
+		else if (mode == "off")   tank_night_mode = TANK_NIGHT_OFF;
+		else
+		{
+			throw DataError(ST::format("game.json: tank_night_darkening mode must be \"clock\", \"light\" or \"off\", not \"{}\"", mode));
+		}
+		UINT32 const from = n.getOptionalUInt("from_hour", 21);
+		UINT32 const to   = n.getOptionalUInt("to_hour", 7);
+		if (from > 23 || to > 23)
+		{
+			throw DataError("game.json: tank_night_darkening hours must be 0-23");
+		}
+		if (n.has("brightness"))
+		{
+			throw DataError("game.json: tank_night_darkening brightness moved to tank_brightness night (to the original colours)");
+		}
+		tank_night_from_hour  = uint8_t(from);
+		tank_night_to_hour    = uint8_t(to);
+	}
+
+	// the tank's brightness to its pictures' original colours
+	tank_day_brightness   = 0.75;
+	tank_night_brightness = 0.25;
+	if (gp.has("tank_brightness"))
+	{
+		JsonObject const b = gp["tank_brightness"].toObject();
+		tank_day_brightness   = b.getOptionalDouble("day", 0.75);
+		tank_night_brightness = b.getOptionalDouble("night", 0.25);
+		for (double const v : { tank_day_brightness, tank_night_brightness })
+		{
+			if (!(v >= 0.01 && v <= 1.5))
+			{
+				throw DataError(ST::format("game.json: tank_brightness day and night must be 0.01-1.5, not {}", v));
+			}
+		}
 	}
 
 	auto ai = gp["ai"].toObject();
@@ -386,6 +654,7 @@ bool DefaultGamePolicy::isHotkeyEnabled(UIMode mode, HotkeyModifier modifier, ui
 			switch(key)
 			{
 				case 'j':         return extra_hotkeys;
+				case 'h':         return true; // a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4)
 			}
 		}
 		else if(modifier == HKMOD_ALT)
