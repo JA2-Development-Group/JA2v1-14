@@ -1,6 +1,6 @@
 # Tank Commander's leadership plan
 
-Status: **decided 2026-12-15**: L1 B, L2-L8 A. Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-15**: L1 B, L2-L8 A; stages 1-2 checked in the game by the user. Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -78,6 +78,7 @@ The AP stay at most 25 (`AP_MAXIMUM`).
 3. Docs: `docs/vehicles-current-implementation.md`, plan complete.
 
 Progress: stage 1 (game.json tank_commander_leadership, TankCommanderLeadershipTier, the
-Gunner's hit chance bonus) 61f0e398a pushed, to be checked in the game. Stage 2 (the Driver's AP
+Gunner's hit chance bonus) 61f0e398a pushed, checked in the game. Stage 2 (the Driver's AP
 at the turn start in CalcNewActionPoints, at most 25; the Commander's sight in DistanceVisible)
-coded (build + tests), to be checked in the game.
+107302c61 pushed, checked in the game (2026-12-15). Stage 3 (docs: `docs/vehicles-current-implementation.md`
+section 18) done 2026-12-15 - plan COMPLETE.

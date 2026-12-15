@@ -1,6 +1,6 @@
 # Vehicle crew experience plan
 
-Status: **decided 2026-12-15**: D1-D8 all A. Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-15**: D1-D8 all A; stages 1-2 checked in the game by the user. Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -95,6 +95,7 @@ The Driver's own skill from driving (Agility or Dexterity for tiles driven in co
 be a separate small plan if wanted.
 
 Progress: stage 1 (game.json vehicle_crew_experience, CreditVehicleCrew on the vehicle's kills and
-assists) c7f9776a6 pushed, to be checked in the game. Stage 2 (role_stats: on a tank's kill the
+assists) c7f9776a6 pushed, checked in the game. Stage 2 (role_stats: on a tank's kill the
 Commander gets 2 x the victim's level chances of Leadership, the Loader of Strength; none on an
-assist) coded (build + tests), to be checked in the game.
+assist) 302bb133c pushed, checked in the game (2026-12-15). Stage 3 (docs:
+`docs/vehicles-current-implementation.md` section 18) done 2026-12-15 - plan COMPLETE.

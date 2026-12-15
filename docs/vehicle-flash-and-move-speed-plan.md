@@ -1,6 +1,6 @@
 # Vehicle flash and move speed plan
 
-Status: **decided 2026-12-15**: D1-D8 all A (the user). Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-15**: D1-D8 all A (the user); stages 1-2 checked in the game by the user. Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -110,11 +110,15 @@ Progress: stage 1 done 2026-12-15: `VehicleModel::flash_speed` (vehicles.json `f
 read the clock times the vehicle's flashSpeed; `"flashSpeed": 1.0` for the four tanks; tests
 `SoldierControl.scaledFlashTime` and the shipped values in `ExternalizedData.tankVehicleKind`
 (389 pass); `E:/Release1/externalized/vehicles.json` copied (backup
-`vehicles.json.bak_before_flash_move_speed_2026-12-15`). Not checked in the game yet.
+`vehicles.json.bak_before_flash_move_speed_2026-12-15`); 4efe5de00 pushed, checked in the game
+2026-12-15.
 
 Stage 2 done 2026-12-15: `VehicleModel::move_speed` (vehicles.json `moveSpeed`, 0.1-10, default
 1, a DataError outside); `VehicleMoveDelay()` in `Soldier_Control.cc`: `SetSoldierAniSpeed()`
 divides a vehicle's WALKING `sAniDelay` from `CalculateSoldierAniSpeed` by it (at least 1 ms, 0
 stays 0); `"moveSpeed": 1.0` for all 11 vehicles; tests `SoldierControl.vehicleMoveDelay` and the
 shipped values (390 pass); `E:/Release1/externalized/vehicles.json` copied (the backup of stage
-1 kept). Not checked in the game yet.
+1 kept); b99d945c2 pushed, checked in the game 2026-12-15.
+
+Stage 3 done 2026-12-15: `docs/vehicles-current-implementation.md` section 19, the vehicles.json
+header - plan COMPLETE.

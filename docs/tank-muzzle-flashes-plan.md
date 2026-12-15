@@ -1,6 +1,8 @@
 # Tank muzzle flashes plan
 
-Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions). Branch `Additional_Animations`.
+Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions), F9 A (the M1A2's 12
+frames). Stages 1-3 done and checked in the game by the user 2026-12-15; stage 4 (M1A2) waits for the
+user's picture. Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -87,6 +89,7 @@ Each of the four player tanks gets its own cannon flash:
 3. **T-90 new flash**: a new shape function from F4 (`flash: '<name>'`), render, install
    as `tnk5_tur_fla` / `_rcl`; game check.
 4. **M1A2 new flash**: the same from F5, install as `tnk4_tur_fla` / `_rcl`; game check.
+   **12 flash frames** (the user, 2026-12-15, F9 A below), not 8.
 5. **Docs**: the pipeline plans and `docs/vehicles-current-implementation.md`.
 
 Progress: stage 1 done 2026-12-15: `tank_realistic_turret_gun.blend` (gun_split.py in
@@ -110,8 +113,7 @@ colour_reference.webp --frames-from tank_realistic/render --saturation 1.6 --sca
 `tank_realistic/flash/game`: `tnk3_tur_rcl.png` (192 frames; its rest frame equals the installed
 turret, mean difference 1.3 of 255), `tnk3_tur_fla.png` (256 frames, widest 85 px). Installed
 (cmp ok; the PNGs win over the STIs of the same names); the old `tnk3_tur_fla.sti` and
-`tnk3_tur_rcl.sti` backed up in `E:/JA2_Release1/backup_tank_flashes_2026-12-15/t55`. Not checked
-in the game yet.
+`tnk3_tur_rcl.sti` backed up in `E:/JA2_Release1/backup_tank_flashes_2026-12-15/t55`. Checked in the game by the user 2026-12-15 (912524647).
 
 Stage 3 done 2026-12-15 (the user's photo: an M1A2 firing, one huge nearly white fireball, its
 rim ragged yellow-orange billows, flame along the ground, no dark smoke): `flash: 'fireball'`
@@ -128,4 +130,24 @@ Sizes 0.4 / 0.55 / 0.7 / 1.0 of the photo compared at game size (the installed h
 (the T90-Best colours) -> `t90/flash/game`: `tnk5_tur_rcl.png` (192 frames; its rest frame
 equals the installed turret, mean difference 0.7-1.0), `tnk5_tur_fla.png` (256 frames, widest
 120 px). Installed (cmp ok); the old `tnk5_tur_fla.*` and `tnk5_tur_rcl.*` backed up in
-`E:/JA2_Release1/backup_tank_flashes_2026-12-15/t90`. Not checked in the game yet.
+`E:/JA2_Release1/backup_tank_flashes_2026-12-15/t90`. Checked in the game by the user 2026-12-15
+(25a70f177).
+
+**F9. The M1A2's flash frames (added 2026-12-15, the user: A)**
+
+The screen is drawn at game.json `target_fps` 40, a frame every 25 ms; a flash frame shorter
+than that may never be seen (today's 8 frames: 20, 25, 30 ... 55 ms, 300 ms, the first one
+often skipped; 300 ms shows at most 12 different pictures).
+
+- **A (chosen)**: 12 frames: 25 ms x 8, then 30, 35, 45, 50 ms = 360 ms; every frame seen at
+  40 fps, a quick burst and a slower fade, about the length of today's flash; render time
+  about 1.5 x.
+- B: 16 frames, 30 ms x 10, then 30, 35, 40, 45, 50, 60 = 560 ms (a longer, slower blast).
+- C: 16 frames x 25 ms = 400 ms (frames lost when the game drops below 40 fps).
+
+How: `render_tank_32.py --flash-frames N` (new): the flash's per-frame curves (`FLASH_SCALE`,
+`FLASH_GLOW`, `FLASH_FADE`, `FLASH_COLOUR`, the style's colours) stretched smoothly over N
+frames, the durations from a list (`--flash-ms 25,25,...`, for A the list above) written to
+`fire.json` `flash_ms`; `pack_fire.py` and the game take any number of frames as they are
+(docs/tank-flash-frame-durations-plan.md). The recoil keeps its 6 frames. vehicles.json
+`flashSpeed` above 1.0 makes A's 25 ms frames shorter than a screen frame: keep the M1A2 at 1.0.

@@ -480,3 +480,44 @@ turn-based combat:
 - **The Driver role** shows on the first seat of every vehicle in the team panel
   (`TeamPanelRoles`), as the tanks' and the turret Hummer's roles.
 - The helicopter and the enemy's tanks keep their own AP. `false`: the old fixed 25 AP a turn.
+
+## 18. Later changes: the tank crew's experience and the Commander's leadership
+
+Since 2026-12-15 (docs/vehicle-crew-experience-plan.md, docs/tank-commander-leadership-plan.md):
+
+- **The crew share the kills.** game.json `vehicle_crew_experience` `{ "kill_share": 50,
+  "role_stats": true }`. The vehicle's Gunner gets the shooter's experience as before (10 x
+  the victim's level for a kill, 5 x for an assist); `CreditVehicleCrew` (`Vehicles.cc`, from
+  `HandleNPCTeamMemberDeath`, `Overhead.cc`) gives each other crew member its own pool,
+  `kill_share` % of it: on a tank every passenger but the Gunner, on the turret Hummer its
+  Driver (`VehicleDriver`). `kill_share` 0 = only the Gunner, as before.
+- **Role stats** (`role_stats` true, on kills only): the tank's Commander gets 2 x the
+  victim's level chances of Leadership, the Loader of Strength.
+- **The Commander's leadership.** game.json `tank_commander_leadership`, tiers by the able
+  Commander's bare Leadership stat (`bLeadership`; not asleep, collapsed or below OKLIFE):
+  26+ / 51+ / 76+ give sight +1 / +2 / +3 tiles to the Commander (`DistanceVisible`,
+  `OppList.cc`), +1 / +2 / +3 AP to the Driver at the turn start (`CalcNewActionPoints`,
+  never above 25, with `vehicle_ap_from_driver`) and +3 / +6 / +10 % hit chance to the
+  Gunner's shots (`CalcChanceToHitGun`, `Weapons.cc`); `TankCommanderLeadership`
+  (`Vehicles.cc`). Player's tanks only.
+- **The cannon as a heavy weapon.** The Gunner aims the tank's cannon by the heavy weapons
+  formula, (dexterity + marksmanship + wisdom + 10 x level) / 4 plus the Heavy Weapons trait's
+  bonus; the vehicle's shots take the target's sight range from the Gunner.
+
+## 19. Later changes: the flash and move speed per vehicle
+
+Since 2026-12-15 (docs/vehicle-flash-and-move-speed-plan.md), two optional vehicles.json
+fields, 0.1-10, default 1, bigger = faster, read at the game's start (nothing saved):
+
+- **`flashSpeed`** (the four tanks): the clock of a cannon shot's picture
+  (`TankTurretFlashTime`, `TankRecoilOffset` in `Soldier_Control.cc`) times it, so the
+  flash frames, the gun's recoil frames and the recoil push play together faster or
+  slower. The roof machine gun's flash keeps its tempo. With game.json `target_fps` 40 a
+  frame shorter than 25 ms may be skipped.
+- **`moveSpeed`** (every vehicle): a vehicle's WALKING animation delay
+  (`CalculateSoldierAniSpeed`) divided by it in `SetSoldierAniSpeed` (`VehicleMoveDelay`, at
+  least 1 ms), so its move ticks come that many times as often; the step per tick
+  (`gubAnimWalkSpeeds`), AP, fuel, noise and the strategic map are unchanged. Above about
+  2-3 the vehicle moves in bigger jumps.
+- The tanks' cannon flashes are separate layers (`<turret>_fla`, `<turret>_rcl`), the T-55's
+  and the T-90's from Blender since 2026-12-15 (docs/tank-muzzle-flashes-plan.md).
