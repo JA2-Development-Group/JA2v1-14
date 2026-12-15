@@ -289,6 +289,10 @@ void CreditVehicleCrew(SOLDIERTYPE* attacker, UINT16 gunner_exp, UINT16 role_cha
 // (docs/tank-commander-leadership-plan.md)
 struct TankLeadershipBonus { UINT8 sight; UINT8 ap; UINT8 hit; };
 TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s);
+// the Leadership's AP for s if he drives a player tank sharing his pool (L3),
+// the Leadership's sight tiles for s if he is its Commander (L5); else 0
+UINT8 TankDriverLeadershipAP(SOLDIERTYPE const& s);
+UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s);
 // Whether a soldier sees the target now; a vehicle has no sight of its own, so
 // for it, whether anyone aboard does
 bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target);

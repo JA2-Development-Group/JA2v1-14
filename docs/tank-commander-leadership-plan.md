@@ -78,4 +78,6 @@ The AP stay at most 25 (`AP_MAXIMUM`).
 3. Docs: `docs/vehicles-current-implementation.md`, plan complete.
 
 Progress: stage 1 (game.json tank_commander_leadership, TankCommanderLeadershipTier, the
-Gunner's hit chance bonus) coded (build + tests), to be checked in the game.
+Gunner's hit chance bonus) 61f0e398a pushed, to be checked in the game. Stage 2 (the Driver's AP
+at the turn start in CalcNewActionPoints, at most 25; the Commander's sight in DistanceVisible)
+coded (build + tests), to be checked in the game.

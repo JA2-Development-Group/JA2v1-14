@@ -56,6 +56,7 @@
 #include "GameInstance.h"
 #include "policy/GamePolicy.h"
 #include "Vehicle_Particles.h"
+#include "Vehicles.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1026,6 +1027,10 @@ INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjec
 		sDistVisible += 1 * NUM_SKILL_TRAITS(pSoldier, NIGHTOPS);
 	}
 
+
+	// a tank's Commander: his Leadership, by day and by night
+	// (docs/tank-commander-leadership-plan.md, L5)
+	if (sDistVisible > 0) sDistVisible += TankCommanderLeadershipSight(*pSoldier);
 
 	// let tanks see and be seen further (at night); a player tank is seen by
 	// game.json "tank_sight" (docs/tank-sight-plan.md, S1)

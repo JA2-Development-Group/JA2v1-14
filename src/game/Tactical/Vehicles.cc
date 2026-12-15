@@ -1717,6 +1717,30 @@ TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s)
 }
 
 
+// s's tank, if he sits in role in a player tank
+static VEHICLETYPE const* TankOfRole(SOLDIERTYPE const& s, TankRole const role)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return NULL;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return NULL;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid || !IsTankVehicle(v) || GetTankCrewMember(v, role) != &s) return NULL;
+	return &v;
+}
+
+
+UINT8 TankDriverLeadershipAP(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_ap_from_driver) || !TankOfRole(s, TANK_DRIVER)) return 0;
+	return TankCommanderLeadership(s).ap;
+}
+
+
+UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s)
+{
+	return TankOfRole(s, TANK_COMMANDER) ? TankCommanderLeadership(s).sight : 0;
+}
+
+
 bool IsVehicleMoving(SOLDIERTYPE const& vs)
 {
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || !vs.bInSector) return false;

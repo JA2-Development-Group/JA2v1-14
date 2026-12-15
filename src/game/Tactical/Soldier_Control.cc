@@ -467,6 +467,13 @@ void CalcNewActionPoints( SOLDIERTYPE *pSoldier )
 		pSoldier->bActionPoints = std::min(int(pSoldier->bActionPoints), IsDrivingVehicleBody(*pSoldier) ? int(AP_MAXIMUM) : int(gubMaxActionPoints[pSoldier->ubBodyType]));
 	}
 
+	// a tank's Driver: his Commander's Leadership, at most 25 AP
+	// (docs/tank-commander-leadership-plan.md, L3)
+	if (UINT8 const bonus = TankDriverLeadershipAP(*pSoldier))
+	{
+		pSoldier->bActionPoints = std::min(int(pSoldier->bActionPoints) + bonus, int(AP_MAXIMUM));
+	}
+
 	pSoldier->bInitialActionPoints	= pSoldier->bActionPoints;
 
 	// a vehicle and its driver share one pool, whichever is refreshed last
