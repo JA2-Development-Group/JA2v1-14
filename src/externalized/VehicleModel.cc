@@ -275,6 +275,12 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("vehicle '{}': turretStepMs must be 0-2000, not {}", profile, turretStepMs));
 	}
 	model->turret_step_ms = uint16_t(turretStepMs);
+	double const flashSpeed = obj.getOptionalDouble("flashSpeed", 1.0);
+	if (!(flashSpeed >= 0.1 && flashSpeed <= 10))
+	{
+		throw DataError(ST::format("vehicle '{}': flashSpeed must be 0.1-10, not {}", profile, flashSpeed));
+	}
+	model->flash_speed = flashSpeed;
 	// a vehicle's own brightness (a tank's is in its "tank" block)
 	if (obj.has("brightness"))
 	{

@@ -108,6 +108,10 @@ public:
 	// its turret's step (1/32 of a turn) in ms; 0: game.json
 	// vehicle_turret_step_ms (docs/turret-turn-speed.md)
 	uint16_t turret_step_ms = 0;
+	// how fast its cannon shot's picture plays (the flash, the gun's recoil
+	// frames and push): 2 twice as fast, 0.5 twice as slow; vehicles.json
+	// "flashSpeed" 0.1-10, default 1 (docs/vehicle-flash-and-move-speed-plan.md)
+	double flash_speed = 1.0;
 	// a vehicle's (not a tank's: its "tank" block) brightness to its pictures'
 	// colours by day / in the clock's night, "brightness": { "day", "night" };
 	// 0: game.json tank_brightness (docs/hummer-3d-pipeline-plan.md, H-G2)

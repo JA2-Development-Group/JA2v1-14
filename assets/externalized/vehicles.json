@@ -41,6 +41,9 @@
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
+ * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
+ *   and the picture's recoil push together (0.1-10, default 1; 2 = twice as fast, 0.5 = twice as slow; the roof
+ *   machine gun's flash not; docs/vehicle-flash-and-move-speed-plan.md).
  */
 [
     // Eldorado (unused)
@@ -154,6 +157,7 @@
         },
         "turretStepMs": 240, // half a turn in 3.8 s, slower than the M1A2
         "movementType": "TRACKED",
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST",
         "seats": 4,
         "repairPointsDivisor": 12,
@@ -214,6 +218,7 @@
             "sightPoint": [0.5, 0, 2.0] // docs/tank-sight-plan.md, S4
         },
         "movementType": "TRACKED",
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST",
         "seats": 4,
         "repairPointsDivisor": 12,
@@ -252,6 +257,7 @@
         },
         "turretStepMs": 75, // half a turn in 1.2 s (the T-55 240, tank 4: game.json, 200)
         "movementType": "TRACKED",
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_Y",
         "seats": 4,
         "repairPointsDivisor": 12,
@@ -290,6 +296,7 @@
         },
         "turretStepMs": 100, // half a turn in 1.6 s: slower than the M1A2 (75), faster than the T-55 (240)
         "movementType": "TRACKED",
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_18", // between the T-55's SPECTRA_VEST and the M1A2's SPECTRA_VEST_Y
         "seats": 4,
         "repairPointsDivisor": 12,

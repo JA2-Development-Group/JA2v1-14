@@ -135,6 +135,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
 	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
 	EXPECT_EQ(l.day_brightness, 0);
+	// docs/vehicle-flash-and-move-speed-plan.md stage 1: every vehicle's flashSpeed 1 as shipped
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
+	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
 	EXPECT_EQ(c.body, TANK_PLAYER2);

@@ -4469,13 +4469,35 @@ void StartTankTurretFlash(SOLDIERTYPE const& s)
 }
 
 
+// the shot picture's time: the clock's ms times the speed
+UINT32 ScaledFlashTime(UINT32 const ms, double const speed)
+{
+	return UINT32(ms * speed + 0.5);
+}
+
+
+// docs/vehicle-flash-and-move-speed-plan.md: its vehicle's vehicles.json
+// "flashSpeed" (1 without one)
+static double TankFlashSpeed(SOLDIERTYPE const& s)
+{
+	if (s.uiStatusFlags & SOLDIER_VEHICLE && s.bVehicleID >= 0 && s.bVehicleID < INT8(pVehicleList.size()))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.bVehicleID];
+		if (v.fValid) return GCM->getVehicle(v.ubVehicleType)->flash_speed;
+	}
+	return 1.0;
+}
+
+
 INT32 TankTurretFlashTime(SOLDIERTYPE const& s, bool& machine_gun)
 {
 	UINT8 const kind = gTurretFlashKind[s.ubID];
 	if (kind == 0) return -1;
-	UINT32 const ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
+	UINT32 ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
 	if (ms > 10000) return -1; // long over (or a clock from before a load)
 	machine_gun = kind == 2;
+	// the cannon's shot at its vehicle's flashSpeed, the machine gun's as it is (D3)
+	if (!machine_gun) ms = ScaledFlashTime(ms, TankFlashSpeed(s));
 	return INT32(ms);
 }
 
@@ -4484,7 +4506,7 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 {
 	dx = dy = 0;
 	if (gTurretFlashKind[s.ubID] != 1) return false; // the cannon only
-	UINT32 const ms = GetJA2Clock() - gTurretFlashStart[s.ubID];
+	UINT32 const ms = ScaledFlashTime(GetJA2Clock() - gTurretFlashStart[s.ubID], TankFlashSpeed(s));
 	// one curve for both parts: away from the barrel (distance) and up (lift,
 	// the far side rising reads as a rock), past the rest place at the bounce
 	double const share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
@@ -9648,6 +9670,16 @@ UINT8 oldatan8( INT16 sXPos, INT16 sYPos, INT16 sXPos2, INT16 sYPos2 )
 	} while( FALSE );
 
 	return( mFacing );
+}
+
+TEST(SoldierControl, scaledFlashTime)
+{
+	// docs/vehicle-flash-and-move-speed-plan.md: flashSpeed 2 = the picture twice as fast
+	EXPECT_EQ(ScaledFlashTime(100, 1.0), 100u);
+	EXPECT_EQ(ScaledFlashTime(100, 2.0), 200u);
+	EXPECT_EQ(ScaledFlashTime(100, 0.5), 50u);
+	EXPECT_EQ(ScaledFlashTime(3, 0.1), 0u);
+	EXPECT_EQ(ScaledFlashTime(0, 10.0), 0u);
 }
 
 TEST(SoldierControl, atan8)
