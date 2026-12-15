@@ -11,6 +11,7 @@
 #include "SoundMan.h"
 #include "VObject.h"
 #include "Video.h"
+#include "Viewport_Layers.h"
 #include "Viewport_Zoom.h"
 #include <SDL.h>
 #include "UILayout.h"
@@ -496,6 +497,7 @@ int main(int argc, char* argv[])
 		InitializeVideoManager(scalingQuality, stretchToFill, GCM->getGamePolicy()->target_fps);
 		InitStretchRegion(stretchLaptop);
 		InitViewportZoom();
+		InitViewportLayers();
 		VideoSetBrightness(brightness);
 
 		SLOGD("Initializing Video Object Manager");

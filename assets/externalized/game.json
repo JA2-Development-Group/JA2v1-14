@@ -272,6 +272,12 @@
   // type without the prone throw graphics.
   "prone_throw": false,
 
+  // The tactical world and the interface as two separate layers, composed on
+  // the GPU (docs/viewport-upgrade-plan.md); false: one picture as in the
+  // original game. Work in progress: until stage 10 it should look the same
+  // either way.
+  "viewport_layers": false,
+
   // The heavy minigunner (docs/heavy-gunner-engine-plan.md): "graphics" is the
   // folder of its pictures in anims/heavy_gunner, i.e. its size: "x1_3", "x1_5",
   // "x1_7" or "x2" (1.3-2.0 times a big male's height). Changed by restarting

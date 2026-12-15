@@ -289,6 +289,7 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 
 	dual_burst_simultaneous = gp.getOptionalBool("dual_burst_simultaneous", true);
 	prone_throw             = gp.getOptionalBool("prone_throw", false);
+	viewport_layers         = gp.getOptionalBool("viewport_layers", false);
 
 	// docs/heavy-gunner-engine-plan.md: the heavy minigunner's size (its folder)
 	heavy_gunner_graphics = "x1_3";
