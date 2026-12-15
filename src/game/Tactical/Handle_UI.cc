@@ -1,4 +1,5 @@
 #include "Font_Control.h"
+#include "Viewport_Layers.h"
 #include "Handle_Doors.h"
 #include "ItemModel.h"
 #include "Items.h"
@@ -795,8 +796,8 @@ static void SetUIMouseCursor(void)
 				// Define region for viewport
 				MSYS_RemoveRegion( &gViewportRegion );
 
-				MSYS_DefineRegion(&gViewportRegion, 0, 0 ,gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y,
-							MSYS_PRIORITY_NORMAL,
+				MSYS_DefineRegion(&gViewportRegion, 0, 0 ,gsVIEWPORT_END_X, ViewportRegionBottom(gsVIEWPORT_WINDOW_END_Y),
+							ViewportRegionPriority(),
 							VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
 
 
@@ -824,8 +825,8 @@ static void SetUIMouseCursor(void)
 				// Define region for viewport
 				MSYS_RemoveRegion( &gViewportRegion );
 
-				MSYS_DefineRegion(&gViewportRegion, 0, 0 ,gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y,
-							MSYS_PRIORITY_NORMAL,
+				MSYS_DefineRegion(&gViewportRegion, 0, 0 ,gsVIEWPORT_END_X, ViewportRegionBottom(gsVIEWPORT_WINDOW_END_Y),
+							ViewportRegionPriority(),
 							VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
 
 

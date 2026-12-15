@@ -256,6 +256,21 @@ static bool OverUnzoomedUi(int const x, int const y)
 }
 
 
+bool VideoUiOneToOne()
+{
+	return g_world_used_last;
+}
+
+
+bool VideoUiSeeThroughAt(int const x, int const y)
+{
+	if (!g_world_used_last || !FrameBuffer) return false;
+	if (x < 0 || y < 0 || x >= FrameBuffer->w || y >= FrameBuffer->h) return false;
+	UINT16 const px = static_cast<UINT16 const*>(FrameBuffer->pixels)[y * (FrameBuffer->pitch / 2) + x];
+	return IsUiKey(px);
+}
+
+
 SGPPoint VideoZoomScreenToFrame(int const x, int const y)
 {
 	VideoZoom const& z = g_zoom;

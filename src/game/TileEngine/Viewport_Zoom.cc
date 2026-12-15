@@ -1,4 +1,5 @@
 #include "Viewport_Zoom.h"
+#include "Viewport_Layers.h"
 
 #include "Dialogue_Control.h"
 #include "Game_Clock.h"
@@ -128,6 +129,8 @@ static void GetZoomZone(UINT16& top, UINT16& bottom)
 	top    = gsVIEWPORT_WINDOW_START_Y;
 	bottom = gsVIEWPORT_WINDOW_END_Y;
 	if (gsCurInterfacePanel == SM_PANEL) bottom = std::min(bottom, INV_INTERFACE_START_Y);
+	// the world's layer behind the panels (docs/viewport-upgrade-plan.md, stage 6)
+	if (WorldKeyMode()) bottom = SCREEN_HEIGHT;
 	if (gfTacticalPlacementGUIActive && TacticalPlacementFullView())
 	{
 		// beside the placement panel

@@ -311,7 +311,7 @@ void InvalidateBackgroundRects(void)
 void UpdateSaveBuffer(void)
 {
 	// Update saved buffer - do for the viewport size ony!
-	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y);
+	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom() - gsVIEWPORT_WINDOW_START_Y);
 	WorldLayerUpdateUiSave();
 }
 

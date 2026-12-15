@@ -394,7 +394,7 @@ static void RenderRubberBanding(void)
 	// Draw rectangle.....
 	SGPVSurface::Lock lock(FRAME_BUFFER);
 	UINT16* const pDestBuf = lock.Buffer<UINT16>();
-	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y);
+	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, gsVIEWPORT_END_X, WorldLayerBottom());
 
 	if (l != r)
 	{
@@ -662,16 +662,16 @@ static void StartViewportOverlays(void)
 	ClippingRect.iLeft   = gsVIEWPORT_START_X;
 	ClippingRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
 	ClippingRect.iRight  = SCREEN_WIDTH;
-	ClippingRect.iBottom = gsVIEWPORT_WINDOW_END_Y;
+	ClippingRect.iBottom = WorldLayerBottom();
 
 	// Set values for dirty rect clipping rect
 	gDirtyClipRect.iLeft   = gsVIEWPORT_START_X;
 	gDirtyClipRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
 	gDirtyClipRect.iRight  = SCREEN_WIDTH;
-	gDirtyClipRect.iBottom = gsVIEWPORT_WINDOW_END_Y;
+	gDirtyClipRect.iBottom = WorldLayerBottom();
 
 	SaveFontSettings( );
-	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom());
 }
 
 

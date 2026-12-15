@@ -306,7 +306,7 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 		ETRLEObject const& e = vo->SubregionProperties(frame);
 		INT16 const left = x + e.sOffsetX;
 		INT16 const top  = y + e.sOffsetY;
-		INT16 const h    = std::min((int)e.usHeight, std::max(0, gsVIEWPORT_WINDOW_END_Y - top));
+		INT16 const h    = std::min((int)e.usHeight, std::max(0, WorldLayerBottom() - top));
 		RegisterBackgroundRect(uiDirtyFlags, left, top, e.usWidth, h);
 		if (fSaveZ) RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, left, top, e.usWidth, h);
 		return;
@@ -346,7 +346,7 @@ static void RenderVehicleShadow(VehicleShadowMask const& m, INT16 const x, INT16
 	if (uiFlags & TILES_DIRTY)
 	{
 		if (uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC) return;
-		INT16 const h = std::min((int)m.h, std::max(0, gsVIEWPORT_WINDOW_END_Y - top));
+		INT16 const h = std::min((int)m.h, std::max(0, WorldLayerBottom() - top));
 		RegisterBackgroundRect(uiDirtyFlags, left, top, m.w, h);
 		if (fSaveZ) RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, left, top, m.w, h);
 		return;
@@ -1483,7 +1483,7 @@ zlevel_topmost:
 								sXPos += pTrav.sOffsetX;
 								sYPos += pTrav.sOffsetY;
 
-								INT16 const h = std::min((int) uiBrushHeight, std::max(0, gsVIEWPORT_WINDOW_END_Y - sYPos));
+								INT16 const h = std::min((int) uiBrushHeight, std::max(0, WorldLayerBottom() - sYPos));
 								RegisterBackgroundRect(uiDirtyFlags, sXPos, sYPos, uiBrushWidth, h);
 								if (fSaveZ)
 								{
@@ -1499,7 +1499,7 @@ zlevel_topmost:
 
 							UINT8 const foreground = gfUIDisplayActionPointsBlack ? FONT_MCOLOR_BLACK : FONT_MCOLOR_WHITE;
 							SetFontAttributes(TINYFONT1, foreground);
-							SetFontDestBuffer(WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+							SetFontDestBuffer(WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom());
 							ST::string buf = ST::format("{}", pNode->uiAPCost);
 							INT16 sX;
 							INT16 sY;
@@ -2047,7 +2047,7 @@ static void RenderWorldStrip(INT32 const left, INT32 const top, INT32 const righ
 static void ShiftWorldLayer(INT16 const dx, INT16 const dy)
 {
 	INT32 const top    = gsVIEWPORT_WINDOW_START_Y;
-	INT32 const bottom = gsVIEWPORT_WINDOW_END_Y;
+	INT32 const bottom = WorldLayerBottom();
 	INT32 const width  = SCREEN_WIDTH;
 	INT32 const height = bottom - top;
 	INT32 const adx    = std::abs(dx);
@@ -2055,8 +2055,8 @@ static void ShiftWorldLayer(INT16 const dx, INT16 const dy)
 
 	if (adx >= width || ady >= height)
 	{
-		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
-		RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, FALSE);
+		std::fill_n(gpZBuffer, WorldRenderBottom() * SCREEN_WIDTH, LAND_Z_LEVEL);
+		RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom(), FALSE);
 		return;
 	}
 
@@ -2109,9 +2109,9 @@ static void ScrollBackground(INT16 sScrollXIncrement, INT16 sScrollYIncrement)
 	else if (!gfDoVideoScroll)
 	{
 		// Clear z-buffer
-		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
+		std::fill_n(gpZBuffer, WorldRenderBottom() * SCREEN_WIDTH, LAND_Z_LEVEL);
 
-		RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, FALSE);
+		RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom(), FALSE);
 
 		FreeBackgroundRectType(BGND_FLAG_ANIMATED);
 	}
@@ -2152,7 +2152,7 @@ void RenderWorld(void)
 	// If we are testing renderer, set background to pink!
 	if (gTacticalStatus.uiFlags & DEBUGCLIFFS)
 	{
-		ColorFillVideoSurfaceArea(WorldTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y, Get16BPPColor(FROMRGB(0, 255, 0)));
+		ColorFillVideoSurfaceArea(WorldTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom(), Get16BPPColor(FROMRGB(0, 255, 0)));
 		SetRenderFlags(RENDER_FLAG_FULL);
 	}
 
@@ -2195,7 +2195,7 @@ void RenderWorld(void)
 
 		if (gRenderFlags & RENDER_FLAG_NOZ)
 		{
-			RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, FALSE);
+			RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom(), FALSE);
 		}
 		else
 		{
@@ -2246,7 +2246,7 @@ void RenderWorld(void)
 
 	if (gRenderFlags & RENDER_FLAG_CHECKZ && !(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY))
 	{
-		ExamineZBufferRect(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y);
+		ExamineZBufferRect(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, WorldLayerBottom());
 	}
 
 	gRenderFlags &= ~(RENDER_FLAG_FULL | RENDER_FLAG_MARKED | RENDER_FLAG_ROOMIDS | RENDER_FLAG_CHECKZ);
@@ -2331,10 +2331,10 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 static void RenderStaticWorld(void)
 {
 	// Calculate render starting parameters
-	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y);
+	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom());
 
 	// Clear z-buffer
-	std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
+	std::fill_n(gpZBuffer, WorldRenderBottom() * SCREEN_WIDTH, LAND_Z_LEVEL);
 
 	FreeBackgroundRectType(BGND_FLAG_ANIMATED);
 	InvalidateBackgroundRects();
@@ -2358,14 +2358,14 @@ static void RenderStaticWorld(void)
 	//ATE: Do obsucred layer!
 	RenderTiles(TILES_OBSCURED, RENDER_STATIC_STRUCTS, RENDER_STATIC_ONROOF);
 
-	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y);
+	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, WorldLayerBottom());
 	ResetRenderParameters();
 }
 
 
 static void RenderMarkedWorld(void)
 {
-	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y);
+	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom());
 
 	RestoreBackgroundRects();
 	FreeBackgroundRectType(BGND_FLAG_ANIMATED);
@@ -2387,7 +2387,7 @@ static void RenderMarkedWorld(void)
 	RenderTiles(TILES_MARKED, RENDER_STATIC_ONROOF);
 	RenderTiles(TILES_MARKED, RENDER_STATIC_TOPMOST);
 
-	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y);
+	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, WorldLayerBottom());
 
 	ResetRenderParameters();
 }
@@ -2395,7 +2395,7 @@ static void RenderMarkedWorld(void)
 
 static void RenderDynamicWorld(void)
 {
-	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y);
+	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom());
 
 	RestoreBackgroundRects();
 
@@ -4323,7 +4323,7 @@ static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sSt
 				if (gubWorldRoomInfo[usTileIndex] != NO_ROOM)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, WorldRenderBottom());
 					switch (gubWorldRoomInfo[usTileIndex] % 5)
 					{
 						case 0: SetFontForeground(FONT_GRAY3);   break;
@@ -4397,7 +4397,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 				if (gubFOVDebugInfoInfo[usTileIndex] != 0)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, WorldRenderBottom());
 					SetFontForeground(FONT_GRAY3);
 					MPrintBuffer(pDestBuf, uiDestPitchBYTES, sX, sY, ST::format("{}", gubFOVDebugInfoInfo[usTileIndex]));
 					SetFontDestBuffer(FRAME_BUFFER);
@@ -4408,7 +4408,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 				if (gubGridNoMarkers[usTileIndex] == gubGridNoValue)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, WorldRenderBottom());
 					SetFontForeground(FONT_FCOLOR_YELLOW);
 					MPrintBuffer(pDestBuf, uiDestPitchBYTES, sX, sY + 4, "x");
 					SetFontDestBuffer(FRAME_BUFFER);
@@ -4473,7 +4473,7 @@ static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT
 				if (gsCoverValue[usTileIndex] != 0x7F7F)
 				{
 					SetFont(SMALLCOMPFONT);
-					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+					SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, WorldRenderBottom());
 					if (usTileIndex == gsBestCover)
 					{
 						SetFontForeground(FONT_MCOLOR_RED);
@@ -4547,7 +4547,7 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 				sY += gsRenderHeight;
 
 				SetFont(SMALLCOMPFONT);
-				SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, gsVIEWPORT_END_Y);
+				SetFontDestBuffer(WorldTarget(), 0, 0, SCREEN_WIDTH, WorldRenderBottom());
 
 				if (!GridNoOnVisibleWorldTile(usTileIndex))
 				{
@@ -4700,7 +4700,7 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	gClippingRect.iLeft   = std::max((int) gsVIEWPORT_START_X, (int) sLeft);
 	gClippingRect.iRight  = std::min((int) gsVIEWPORT_END_X, (int) sRight);
 	gClippingRect.iTop    = std::max((int) gsVIEWPORT_WINDOW_START_Y, (int) sTop);
-	gClippingRect.iBottom = std::min((int) gsVIEWPORT_WINDOW_END_Y, (int) sBottom);
+	gClippingRect.iBottom = std::min((int) WorldLayerBottom(), (int) sBottom);
 
 	gsEndXS = sRight  + VIEWPORT_XOFFSET_S;
 	gsEndYS = sBottom + VIEWPORT_YOFFSET_S;
@@ -4835,8 +4835,8 @@ static BOOLEAN IsTileRedundant(UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcV
 void RenderWorldForSnapshot(INT16 const sCellX, INT16 const sCellY)
 {
 	ApplyScrolling(sCellX, sCellY, TRUE, FALSE);
-	std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
-	RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, TRUE);
+	std::fill_n(gpZBuffer, WorldRenderBottom() * SCREEN_WIDTH, LAND_Z_LEVEL);
+	RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, WorldRenderBottom(), TRUE);
 }
 
 

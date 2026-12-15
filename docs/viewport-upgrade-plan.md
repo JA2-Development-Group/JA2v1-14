@@ -423,6 +423,29 @@ A simpler way to the same result than the list above:
   to the world, clicks on the panel to the panel, scrolling at the screen
   bottom under the panel.
 
+#### As built (2026-12-15)
+
+- In key mode the world's layer reaches the screen's bottom:
+  `WorldLayerBottom()` / `WorldRenderBottom()` (Viewport_Layers) give
+  `SCREEN_HEIGHT` instead of `gsVIEWPORT_WINDOW_END_Y` / `gsVIEWPORT_END_Y`
+  in the world's own drawing (RenderWorld.cc, the world save, the overlay
+  clipping, the changed rects, the zoom zone). The UI clamps (menus kept
+  above the panel) still use the old values; the camera's middle and the
+  map edge clamp (P3 A) are unchanged.
+- The panels' empty parts are `UI_KEY_CLEAR` (`UiEmptyColour()`): the panel
+  surfaces' fills (SM, team, vehicle panels) and the space beside a narrower
+  bottom panel (`FillEmptySpaceAtBottom()`). Leaving key mode flattens the
+  whole screen height.
+- Mouse: no per-region masks. `gViewportRegion` covers the whole screen with
+  layers, one priority below the panels' regions. The panel background
+  regions (`gSMPanelRegion`, `gTEAM_PanelRegion`) get `MSYS_SEE_THROUGH`:
+  over a key pixel of the UI layer the mouse goes on to the world. With the
+  UI never zoomed the mouse system hits the regions at the screen position
+  (`VideoUiOneToOne()`), the region callbacks still get the mapped one.
+- Edge scrolling was already at the screen's bottom (over the panel).
+- Not done: a panel with parts sticking up above its top (needs the user's
+  art; the panel's surface and region would start higher).
+
 ### Stage 7 - names, bars and damage numbers on the UI layer (V5 A, part 2)
 
 - `DrawSelectedUIAboveGuy()`, damage numbers, item locators: positions

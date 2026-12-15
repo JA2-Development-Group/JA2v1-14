@@ -76,6 +76,18 @@ private:
 // The mouse for UI drawn at it (menus, lists at the cursor): the UI is never
 // zoomed in key mode, so its screen position.
 SGPPoint UiMousePos();
+
+// docs/viewport-upgrade-plan.md, stage 6: the world's layer reaches the
+// screen's bottom, behind the panels (the camera's middle stays the middle
+// of the part above the panel). Without key mode as before.
+INT16 WorldLayerBottom();  // key mode: SCREEN_HEIGHT, else gsVIEWPORT_WINDOW_END_Y
+INT16 WorldRenderBottom(); // key mode: SCREEN_HEIGHT, else gsVIEWPORT_END_Y
+// The viewport's mouse region: with the layers under the whole screen and
+// below the panels' regions (their empty pixels let the mouse through).
+INT16 ViewportRegionBottom(INT16 bottom);
+INT8  ViewportRegionPriority();
+// The fill of a panel's empty parts: the world shows through with layers.
+UINT16 UiEmptyColour();
 // A world (frame) position where the UI layer shows it: through the zoom in
 // key mode.
 SGPPoint WorldToUiPos(INT16 x, INT16 y);

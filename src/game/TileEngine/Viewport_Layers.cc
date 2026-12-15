@@ -1,4 +1,5 @@
 #include "Viewport_Layers.h"
+#include "MouseSystem.h"
 #include "Input.h"
 
 #include "ContentManager.h"
@@ -49,7 +50,7 @@ static void Flatten(SGPVSurface* const ui, SGPVSurface* const world)
 	SGPVSurface::Lock lworld(world);
 	UINT32 const uiPitch    = lui.Pitch() / 2;
 	UINT32 const worldPitch = lworld.Pitch() / 2;
-	for (INT32 y = gsVIEWPORT_WINDOW_START_Y; y < gsVIEWPORT_WINDOW_END_Y; ++y)
+	for (INT32 y = gsVIEWPORT_WINDOW_START_Y; y < SCREEN_HEIGHT; ++y)
 	{
 		UINT16*       u = lui.Buffer<UINT16>() + y * uiPitch;
 		UINT16 const* w = lworld.Buffer<UINT16>() + y * worldPitch;
@@ -159,7 +160,7 @@ void WorldDrawAddRect(INT32 left, INT32 top, INT32 right, INT32 bottom)
 	left   = std::max(left,   INT32(0));
 	top    = std::max(top,    INT32(gsVIEWPORT_WINDOW_START_Y));
 	right  = std::min(right,  INT32(SCREEN_WIDTH));
-	bottom = std::min(bottom, INT32(gsVIEWPORT_WINDOW_END_Y));
+	bottom = std::min(bottom, INT32(WorldLayerBottom()));
 	if (left >= right || top >= bottom) return;
 
 	if (g_changed.size() >= 256)
@@ -184,7 +185,7 @@ void WorldDrawFlush()
 		// The world shows through the UI: the world texture is told
 		if (g_changed_all)
 		{
-			VideoWorldChanged(0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+			VideoWorldChanged(0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom());
 		}
 		else
 		{
@@ -249,6 +250,36 @@ WorldOverlayScope::~WorldOverlayScope()
 	if (!on_) return;
 	FRAME_BUFFER = frame_;
 	WorldDrawEnd();
+}
+
+
+INT16 WorldLayerBottom()
+{
+	return g_key_mode ? INT16(SCREEN_HEIGHT) : gsVIEWPORT_WINDOW_END_Y;
+}
+
+
+INT16 WorldRenderBottom()
+{
+	return g_key_mode ? INT16(SCREEN_HEIGHT) : gsVIEWPORT_END_Y;
+}
+
+
+INT16 ViewportRegionBottom(INT16 const bottom)
+{
+	return WorldLayerOn() ? INT16(SCREEN_HEIGHT) : bottom;
+}
+
+
+INT8 ViewportRegionPriority()
+{
+	return WorldLayerOn() ? MSYS_PRIORITY_NORMAL - 1 : MSYS_PRIORITY_NORMAL;
+}
+
+
+UINT16 UiEmptyColour()
+{
+	return WorldLayerOn() ? UI_KEY_CLEAR : 0;
 }
 
 

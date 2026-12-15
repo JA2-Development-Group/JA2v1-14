@@ -51,6 +51,11 @@ VideoZoom const& VideoGetZoom();
 // (identity while not zoomed and outside the zoomed part).
 SGPPoint         VideoZoomScreenToFrame(int x, int y);
 SGPPoint         VideoZoomFrameToScreen(int x, int y);
+// docs/viewport-upgrade-plan.md, stage 6: the UI is its own layer, never
+// zoomed (the mouse regions are hit at the screen position), and the world
+// shows through its key pixels.
+bool             VideoUiOneToOne();
+bool             VideoUiSeeThroughAt(int x, int y);
 
 // The screen as two layers composed on the GPU (docs/viewport-upgrade-plan.md):
 // while `active`, the picture goes to the GPU as the UI layer (32-bit, with
