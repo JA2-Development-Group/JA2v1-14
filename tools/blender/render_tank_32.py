@@ -155,7 +155,11 @@ MODELS = {
         'turret_barrel_tip_x': -1.2434,
         'gun_axis': (0.0, 0.0035),     # y, z of the bore (the muzzle flash, --fire)
         'gun_recoil': 0.067,           # 0.3 m at 4.50 real metres a unit
-        'flash': 'billow',             # its own irregular flash (make_billow_flash), stage B4
+        # its own big fireball from the user's photo (docs/tank-muzzle-flashes-plan.md,
+        # stage 3; was 'billow', now the T-55's improved 'billow2'), 0.55 of the
+        # photo's size, chosen on game-size previews of 0.4 / 0.55 / 0.7 / 1.0
+        'flash': 'fireball',
+        'flash_scale': 0.55,
         # the round head lamps on the upper glacis (X, |Y|, Z; --lights)
         'lamp_place': (-0.488, 0.17, -0.115),
         # the Shtora's two round lenses in the boxes beside the gun, the boxes'
@@ -240,7 +244,8 @@ def args():
                    help='the square frame in px (default %(default)s); the scale and the anchor in the '
                         'middle stay, a bigger frame only has more room (--fire: 1920, a flash ahead of a '
                         'long barrel leaves 1280 at the sides)')
-    p.add_argument('--flash', choices=('billow', 'billow2', 'ball'),
+    p.add_argument('--flash-scale', type=float, help="with --fire: this flash size instead of the model's flash_scale")
+    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'ball'),
                    help="with --fire: this flash instead of the model's (ball = make_flash)")
     p.add_argument('--fire', action='store_true',
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
@@ -670,6 +675,52 @@ def billow2_puffs():
     return puffs
 
 
+# The big fireball (docs/tank-muzzle-flashes-plan.md stage 3, the user's photo
+# 2026-12-15 for the T-90): one huge, nearly white cloud ahead of the muzzle,
+# taller and wider than the tank's height, ragged orange-yellow billows on its
+# rim, flame licking the ground below it, no dark smoke. Made in metres at the
+# T-90's 4.5 real metres a unit (flash_scale for others), a fixed seed.
+FIREBALL_UNIT_M = 4.5
+FIREBALL_FIRE = [(1.0, 0.9, 0.66), (1.0, 0.8, 0.48), (1.0, 0.7, 0.36), (1.0, 0.6, 0.26),
+                 (0.98, 0.5, 0.18), (0.92, 0.42, 0.13), (0.82, 0.34, 0.1), (0.68, 0.27, 0.08)]
+
+
+def fireball_puffs():
+    import random
+    rnd = random.Random(1990)
+    u = 1.0 / FIREBALL_UNIT_M
+    puffs = []
+    ca, cu = 2.6, 0.5                      # the cloud's middle: metres ahead, up
+    ea, es, eu = 2.4, 1.9, 1.9             # its half sizes along, across, up
+    for _ in range(10):                    # the white-hot inside
+        puffs.append(((ca + rnd.uniform(-0.45, 0.45) * ea) * u, rnd.uniform(-0.4, 0.4) * es * u,
+                      (cu + rnd.uniform(-0.4, 0.45) * eu) * u, rnd.uniform(0.9, 1.2) * u, 0))
+    n = 70
+    for i in range(n):                     # the billows of its surface
+        zz = 1 - 2 * (i + 0.5) / n
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + rnd.uniform(-0.2, 0.2)
+        d = rnd.uniform(0.78, 0.98)
+        up = cu + r * math.sin(t) * eu * d
+        up = max(up, -1.5)                 # not under the ground
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.45, 0.75) * u, 0 if rnd.random() < 0.15 else 1))
+    for i in range(26):                    # ragged tongues out of the rim
+        zz = 1 - 2 * (i + 0.5) / 26
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + 0.7
+        d = rnd.uniform(1.08, 1.3)
+        up = max(cu + r * math.sin(t) * eu * d, -1.6)
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.22, 0.38) * u, 1))
+    for i in range(10):                    # flame along the ground below it
+        puffs.append((rnd.uniform(1.0, 4.6) * u, rnd.uniform(-1.9, 1.9) * u, rnd.uniform(-1.75, -1.5) * u,
+                      rnd.uniform(0.35, 0.55) * u, 1))
+    for i in range(4):                     # the neck at the muzzle
+        puffs.append(((0.2 + 0.25 * i) * u, 0.0, 0.05 * i * u, (0.3 + 0.06 * i) * u, 0))
+    return puffs
+
+
 BILLOW2_SMOKE = [(0.20, 0.18, 0.16), (0.17, 0.155, 0.14), (0.15, 0.135, 0.12), (0.13, 0.12, 0.11),
                  (0.12, 0.11, 0.10), (0.11, 0.10, 0.095), (0.10, 0.095, 0.09), (0.095, 0.09, 0.085)]
 BILLOW2_SMOKE_FADE = [0.45, 0.6, 0.7, 0.72, 0.7, 0.6, 0.5, 0.3]
@@ -679,8 +730,9 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     """The T-90's flash: BILLOW_PUFFS as ragged spheres (a stronger, finer
     displacement than make_flash's), one material per puff; style 'billow2':
     billow2_puffs() with a stronger contrast inside the puffs."""
-    v2 = style == 'billow2'
-    puffs = billow2_puffs() if v2 else BILLOW_PUFFS
+    fb = style == 'fireball'
+    v2 = style in ('billow2', 'fireball')
+    puffs = fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
     root = bpy.data.objects.new('flash', None)
     scene.collection.objects.link(root)
     root.parent = turret
@@ -716,7 +768,8 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
         pat.inputs['W'].default_value = i * 0.53
         nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_COORD').outputs['Object'], pat.inputs['Vector'])
         k1 = nt.nodes.new('ShaderNodeMath'); k1.operation = 'MULTIPLY_ADD'
-        k1.inputs[1].default_value = 2.2 if v2 else 1.4; k1.inputs[2].default_value = 0.1 if v2 else 0.3
+        k1.inputs[1].default_value = 1.0 if fb else 2.2 if v2 else 1.4
+        k1.inputs[2].default_value = 0.65 if fb else 0.1 if v2 else 0.3
         nt.links.new(pat.outputs['Fac'], k1.inputs[0])
         if v2:
             # the dark patches also redder: the colour x (dark red) where the
@@ -728,7 +781,8 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
             mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
             nt.links.new(pat.outputs['Fac'], mr.inputs['Value'])
             shade = nt.nodes.new('ShaderNodeMixRGB'); shade.blend_type = 'MULTIPLY'
-            shade.inputs['Color2'].default_value = (0.42, 0.14, 0.06, 1)
+            # the fireball: milder, its billows orange, not dark red
+            shade.inputs['Color2'].default_value = (0.85, 0.45, 0.2, 1) if fb else (0.42, 0.14, 0.06, 1)
             nt.links.new(mr.outputs['Result'], shade.inputs['Fac'])
             nt.links.new(nt.nodes['colour'].outputs[0], shade.inputs['Color1'])
             nt.links.new(shade.outputs['Color'], em.inputs['Color'])
@@ -756,7 +810,7 @@ def update_billow_flash(root, parts, f):
     g = FLASH_SCALE[f]
     for o in parts:
         ahead, side, up, radius, kind, i = o['puff']
-        far = ahead > 0.30
+        far = ahead > (0.75 if root.get('style') == 'fireball' else 0.30)
         grow = g if not far else (0.35 if f == 0 else g)
         spread = 0.6 + 0.4 * grow
         o.location = (-ahead * (0.75 + 0.25 * grow), side * spread * (1.0 + 0.15 * f / 7),
@@ -768,6 +822,12 @@ def update_billow_flash(root, parts, f):
             c, glow, fade = BILLOW2_SMOKE[f], 0.7, BILLOW2_SMOKE_FADE[f]
         elif kind == 2:
             c, glow, fade = BILLOW_SMOKE[f], 0.8, BILLOW_SMOKE_FADE[f]
+        elif root.get('style') == 'fireball':
+            c = FIREBALL_FIRE[min(7, f + (0 if kind == 0 else 1))]
+            if kind == 0:
+                c = (1.0, min(1.0, c[1] + 0.05), min(1.0, c[2] + 0.12))
+            glow = FLASH_GLOW[f] * (1.5 if kind == 0 else 1.0)
+            fade = FLASH_FADE[f]
         else:
             c = FLASH_COLOUR[min(7, f + (1 if kind == 0 else 2))]
             if kind == 0:
@@ -888,7 +948,10 @@ def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
     base = gun.location.copy()
     if a.flash:
         m = dict(m, flash=None if a.flash == 'ball' else a.flash)
-    billow = m.get('flash') in ('billow', 'billow2')
+    if a.flash_scale:
+        m = dict(m, flash_scale=a.flash_scale)
+    # (the hull is no holdout: in the game it may face any way under the turret)
+    billow = m.get('flash') in ('billow', 'billow2', 'fireball')
     if billow:
         root, parts, tex = make_billow_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'],
                                              style=m['flash'])

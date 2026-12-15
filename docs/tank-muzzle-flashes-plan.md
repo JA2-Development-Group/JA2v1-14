@@ -112,3 +112,20 @@ turret, mean difference 1.3 of 255), `tnk3_tur_fla.png` (256 frames, widest 85 p
 (cmp ok; the PNGs win over the STIs of the same names); the old `tnk3_tur_fla.sti` and
 `tnk3_tur_rcl.sti` backed up in `E:/JA2_Release1/backup_tank_flashes_2026-12-15/t55`. Not checked
 in the game yet.
+
+Stage 3 done 2026-12-15 (the user's photo: an M1A2 firing, one huge nearly white fireball, its
+rim ragged yellow-orange billows, flame along the ground, no dark smoke): `flash: 'fireball'`
+(`fireball_puffs`, seed 1990, made in metres at 4.5 m a unit: ten white-hot inner puffs, 70
+billows on an ellipsoid 4.8 x 3.8 x 3.8 m centred 2.6 m ahead, 26 ragged tongues out of its rim,
+ten ground flames, a neck of four puffs at the muzzle; colours `FIREBALL_FIRE`, white to orange
+over the eight frames); new `--flash-scale S` overrides a model's flash_scale for a test render.
+Sizes 0.4 / 0.55 / 0.7 / 1.0 of the photo compared at game size (the installed hull and turret,
+`t90/flash/size_*`); **chosen 0.55 (user)**: `MODELS['t90']` flash 'fireball', flash_scale 0.55.
+`render_tank_32.py --model t90 --fire --resolution 2560` on `b2/t90_hull.blend` +
+`b2/t90_turret.blend` -> `t90/flash/fire_2560`; `pack_fire.py ... --turret tnk5_tur
+--palette-from <installed tnk5_tur.png> --match-colours colour_photo3/t90_photo3_tank.png
+--frames-from b2/render --saturation 1.0 --match-contrast 0.75 --highlights 175 --scale 13/10`
+(the T90-Best colours) -> `t90/flash/game`: `tnk5_tur_rcl.png` (192 frames; its rest frame
+equals the installed turret, mean difference 0.7-1.0), `tnk5_tur_fla.png` (256 frames, widest
+120 px). Installed (cmp ok); the old `tnk5_tur_fla.*` and `tnk5_tur_rcl.*` backed up in
+`E:/JA2_Release1/backup_tank_flashes_2026-12-15/t90`. Not checked in the game yet.
