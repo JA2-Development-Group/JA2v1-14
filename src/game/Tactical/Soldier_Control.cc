@@ -4476,6 +4476,16 @@ UINT32 ScaledFlashTime(UINT32 const ms, double const speed)
 }
 
 
+// a vehicle's move tick delay at a moveSpeed: divided, at least 1 ms (0 stays
+// 0, no ticks)
+INT16 VehicleMoveDelay(INT16 const delay, double const speed)
+{
+	if (delay <= 0) return delay;
+	INT32 const d = INT32(delay / speed + 0.5);
+	return INT16(std::clamp(d, 1, 32767));
+}
+
+
 // docs/vehicle-flash-and-move-speed-plan.md: its vehicle's vehicles.json
 // "flashSpeed" (1 without one)
 static double TankFlashSpeed(SOLDIERTYPE const& s)
@@ -5369,6 +5379,17 @@ void SetSoldierAniSpeed(SOLDIERTYPE* pSoldier)
 	if ( ( pSoldier->sAniDelay = gAnimControl[ pSoldier->usAnimState ].sSpeed ) == 0 )
 	{
 		CalculateSoldierAniSpeed( pSoldier, pStatsSoldier );
+		// a vehicle drives at its vehicles.json moveSpeed: its move ticks come
+		// that many times as often (docs/vehicle-flash-and-move-speed-plan.md, D5 A)
+		if (pSoldier->usAnimState == WALKING && pSoldier->uiStatusFlags & SOLDIER_VEHICLE &&
+			pSoldier->bVehicleID >= 0 && pSoldier->bVehicleID < INT8(pVehicleList.size()))
+		{
+			VEHICLETYPE const& v = pVehicleList[pSoldier->bVehicleID];
+			if (v.fValid)
+			{
+				pSoldier->sAniDelay = VehicleMoveDelay(pSoldier->sAniDelay, GCM->getVehicle(v.ubVehicleType)->move_speed);
+			}
+		}
 	}
 
 	AdjustAniSpeed( pSoldier );
@@ -9680,6 +9701,17 @@ TEST(SoldierControl, scaledFlashTime)
 	EXPECT_EQ(ScaledFlashTime(100, 0.5), 50u);
 	EXPECT_EQ(ScaledFlashTime(3, 0.1), 0u);
 	EXPECT_EQ(ScaledFlashTime(0, 10.0), 0u);
+}
+
+TEST(SoldierControl, vehicleMoveDelay)
+{
+	// docs/vehicle-flash-and-move-speed-plan.md stage 2: moveSpeed 2 = ticks twice as often
+	EXPECT_EQ(VehicleMoveDelay(80, 1.0), 80);
+	EXPECT_EQ(VehicleMoveDelay(80, 2.0), 40);
+	EXPECT_EQ(VehicleMoveDelay(80, 0.5), 160);
+	EXPECT_EQ(VehicleMoveDelay(5, 10.0), 1);
+	EXPECT_EQ(VehicleMoveDelay(0, 2.0), 0);
+	EXPECT_EQ(VehicleMoveDelay(30000, 0.1), 32767);
 }
 
 TEST(SoldierControl, atan8)

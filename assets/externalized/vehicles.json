@@ -44,6 +44,9 @@
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
  *   and the picture's recoil push together (0.1-10, default 1; 2 = twice as fast, 0.5 = twice as slow; the roof
  *   machine gun's flash not; docs/vehicle-flash-and-move-speed-plan.md).
+ * - moveSpeed: optional, how fast the vehicle drives across the tactical screen: its move ticks come this many times
+ *   as often (0.1-10, default 1; 2 = twice as fast; above about 2-3 it moves in bigger jumps); AP, fuel, noise and
+ *   the strategic map as they are (docs/vehicle-flash-and-move-speed-plan.md).
  */
 [
     // Eldorado (unused)
@@ -52,6 +55,7 @@
         "moveSound": "sounds/driving 01.wav", // S_VECH1_MOVE
         "profile": "PROF_ELDERODO",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR2_VEST_Y",
         "seats": 6,
         "repairPointsDivisor": 8,
@@ -86,6 +90,7 @@
             "sightPoint": [-0.2, 0, 2.3]
         },
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_Y",
         "seats": 6,
         "repairPointsDivisor": 10,
@@ -100,6 +105,7 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_ICECREAM",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET_Y",
         "seats": 6,
         "repairPointsDivisor": 4,
@@ -116,6 +122,7 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_JEEP",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR_VEST_Y",
         "seats":  6,
         "repairPointsDivisor": 6,
@@ -157,6 +164,7 @@
         },
         "turretStepMs": 240, // half a turn in 3.8 s, slower than the M1A2
         "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST",
         "seats": 4,
@@ -172,6 +180,7 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_HELICOPTER",
         "movementType": "AIR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "KEVLAR_VEST",
         "seats":6,
         "repairPointsDivisor": 12,
@@ -184,6 +193,7 @@
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_CHOPPER",
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET",
         "seats": 2,
         "repairPointsDivisor": 6,
@@ -218,6 +228,7 @@
             "sightPoint": [0.5, 0, 2.0] // docs/tank-sight-plan.md, S4
         },
         "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST",
         "seats": 4,
@@ -257,6 +268,7 @@
         },
         "turretStepMs": 75, // half a turn in 1.2 s (the T-55 240, tank 4: game.json, 200)
         "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_Y",
         "seats": 4,
@@ -296,6 +308,7 @@
         },
         "turretStepMs": 100, // half a turn in 1.6 s: slower than the M1A2 (75), faster than the T-55 (240)
         "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_18", // between the T-55's SPECTRA_VEST and the M1A2's SPECTRA_VEST_Y
         "seats": 4,
@@ -332,6 +345,7 @@
             "sightPoint": [-0.2, 0, 2.3] // the roof turret's gunner (docs/tank-sight-plan.md, section 6)
         },
         "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "SPECTRA_VEST_Y",
         "seats": 6,
         "repairPointsDivisor": 10,

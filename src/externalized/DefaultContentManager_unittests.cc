@@ -139,6 +139,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, 1.0); // stage 2
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;

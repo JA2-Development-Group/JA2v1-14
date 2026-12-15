@@ -112,6 +112,10 @@ public:
 	// frames and push): 2 twice as fast, 0.5 twice as slow; vehicles.json
 	// "flashSpeed" 0.1-10, default 1 (docs/vehicle-flash-and-move-speed-plan.md)
 	double flash_speed = 1.0;
+	// how fast it drives across the tactical screen (its move ticks come this
+	// many times as often; AP and fuel as they are): vehicles.json "moveSpeed"
+	// 0.1-10, default 1 (docs/vehicle-flash-and-move-speed-plan.md)
+	double move_speed = 1.0;
 	// a vehicle's (not a tank's: its "tank" block) brightness to its pictures'
 	// colours by day / in the clock's night, "brightness": { "day", "night" };
 	// 0: game.json tank_brightness (docs/hummer-3d-pipeline-plan.md, H-G2)

@@ -111,3 +111,10 @@ read the clock times the vehicle's flashSpeed; `"flashSpeed": 1.0` for the four 
 `SoldierControl.scaledFlashTime` and the shipped values in `ExternalizedData.tankVehicleKind`
 (389 pass); `E:/Release1/externalized/vehicles.json` copied (backup
 `vehicles.json.bak_before_flash_move_speed_2026-12-15`). Not checked in the game yet.
+
+Stage 2 done 2026-12-15: `VehicleModel::move_speed` (vehicles.json `moveSpeed`, 0.1-10, default
+1, a DataError outside); `VehicleMoveDelay()` in `Soldier_Control.cc`: `SetSoldierAniSpeed()`
+divides a vehicle's WALKING `sAniDelay` from `CalculateSoldierAniSpeed` by it (at least 1 ms, 0
+stays 0); `"moveSpeed": 1.0` for all 11 vehicles; tests `SoldierControl.vehicleMoveDelay` and the
+shipped values (390 pass); `E:/Release1/externalized/vehicles.json` copied (the backup of stage
+1 kept). Not checked in the game yet.

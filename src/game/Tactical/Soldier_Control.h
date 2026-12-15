@@ -1063,6 +1063,8 @@ void StartTankTurretFlash(SOLDIERTYPE const&);
 INT32 TankTurretFlashTime(SOLDIERTYPE const&, bool& machine_gun);
 // the clock's ms times a flashSpeed, rounded
 UINT32 ScaledFlashTime(UINT32 ms, double speed);
+// a vehicle's move tick delay at its moveSpeed (at least 1, 0 stays 0)
+INT16 VehicleMoveDelay(INT16 delay, double speed);
 // docs/tank-recoil-plan.md: the screen offset of the layered tank (hull,
 // turret, flash) after a cannon shot; false when there is none.
 bool TankRecoilOffset(SOLDIERTYPE const&, INT16& dx, INT16& dy);
