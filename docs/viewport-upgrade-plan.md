@@ -321,6 +321,26 @@ Goal: the UI layer is transparent where there is no UI.
   at 1366x768 with both side strips shown / hidden, during combat with the
   message log full; no copies, no stale overlays.
 
+#### As built (2026-12-15)
+
+- The shift is done by the game, right when a scroll step happens
+  (`ShiftWorldLayer()` in `ScrollBackground()`, RenderWorld.cc), not by the
+  video manager at refresh time: the world's own buffer is moved in place
+  (`memmove` per row, overlapping safely), the uncovered edges are rendered
+  (`RenderWorldStrip()`: z-buffer cleared, `RenderStaticWorldRect()` with the
+  dynamic tiles), and the whole world zone is reported to the world texture.
+  `gsScrollX/YIncrement` stay 0 in key mode, so `ScrollJA2Background()` and
+  the `scrolling` special case of `RefreshScreen()` run only on the old path.
+- Scroll steps happen only during scroll inertia, when the world's dynamic
+  part is not drawn and the background rects are dropped; the full render
+  when the scrolling stops (`RENDER_FLAG_FULL | RENDER_FLAG_CHECKZ`) puts
+  the save buffer and the z-buffer right again -- as with the old shift.
+- The UI layer is not shifted: each step clears its world zone (stage 3),
+  the video overlays keep their frame-side handling (drawn by
+  `ExecuteVideoOverlays()`); their shift/save/restore in
+  `ScrollJA2Background()` is not reached in key mode.
+- Replaces the temporary full render per scroll step of stage 3.
+
 ### Stage 5 - zoom by the world buffer (picture 2)
 
 - The visible world size follows the zoom level; the world is rendered

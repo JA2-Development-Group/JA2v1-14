@@ -53,6 +53,8 @@
 #include <string_theory/string>
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <cmath>
 #include <initializer_list>
 #include <stdint.h>
@@ -2024,18 +2026,88 @@ next_tile:
 // memcpy's the background to the new scroll position, and renders the missing strip
 // via the RenderStaticWorldRect. Dynamic stuff will be updated on the next frame
 // by the normal render cycle
+// Renders a part of the world anew after a shift (its z-buffer cleared as
+// the video manager's scroll strips do).
+static void RenderWorldStrip(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
+{
+	if (left >= right || top >= bottom) return;
+	for (INT32 y = top; y != bottom; ++y)
+	{
+		std::fill_n(gpZBuffer + y * SCREEN_WIDTH + left, right - left, 0);
+	}
+	RenderStaticWorldRect(left, top, right, bottom, TRUE);
+}
+
+
+// docs/viewport-upgrade-plan.md, stage 4: with the world as its own layer
+// the world's buffer is shifted (instead of the back buffer, which holds the
+// UI) and the uncovered edges are rendered. The steps happen while the
+// world's dynamic part is not drawn (scroll inertia) and a full render
+// follows when the scrolling stops, as with the video manager's shift.
+static void ShiftWorldLayer(INT16 const dx, INT16 const dy)
+{
+	INT32 const top    = gsVIEWPORT_WINDOW_START_Y;
+	INT32 const bottom = gsVIEWPORT_WINDOW_END_Y;
+	INT32 const width  = SCREEN_WIDTH;
+	INT32 const height = bottom - top;
+	INT32 const adx    = std::abs(dx);
+	INT32 const ady    = std::abs(dy);
+
+	if (adx >= width || ady >= height)
+	{
+		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
+		RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, FALSE);
+		return;
+	}
+
+	{ SGPVSurface::Lock l(WorldTarget());
+		UINT16* const buf   = l.Buffer<UINT16>();
+		UINT32  const pitch = l.Pitch() / 2;
+		INT32   const n     = width - adx;
+		INT32   const srcX  = dx > 0 ? dx : 0;
+		INT32   const dstX  = dx > 0 ? 0  : adx;
+		if (dy >= 0)
+		{
+			for (INT32 y = top; y < bottom - dy; ++y)
+			{
+				std::memmove(buf + y * pitch + dstX, buf + (y + dy) * pitch + srcX, n * sizeof(UINT16));
+			}
+		}
+		else
+		{
+			for (INT32 y = bottom - 1; y >= top + ady; --y)
+			{
+				std::memmove(buf + y * pitch + dstX, buf + (y + dy) * pitch + srcX, n * sizeof(UINT16));
+			}
+		}
+	}
+
+	if (dx > 0) RenderWorldStrip(gsVIEWPORT_END_X - dx, top, gsVIEWPORT_END_X, bottom);
+	if (dx < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, gsVIEWPORT_START_X + adx, bottom);
+	if (dy > 0) RenderWorldStrip(gsVIEWPORT_START_X, bottom - dy, gsVIEWPORT_END_X, bottom);
+	if (dy < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, gsVIEWPORT_END_X, top + ady);
+
+	// all of the world's zone moved
+	WorldDrawScope const world;
+	WorldDrawAddRect(0, top, width, bottom);
+}
+
+
 static void ScrollBackground(INT16 sScrollXIncrement, INT16 sScrollYIncrement)
 {
-	// With the world as its own layer the back buffer (the UI) must not be
-	// shifted: the world is rendered whole until stage 4 shifts the world's
-	// own buffer (docs/viewport-upgrade-plan.md).
-	if (!gfDoVideoScroll || WorldKeyMode())
+	if (WorldKeyMode())
 	{
 		// The UI drawn over the world (names and bars above the mercs) was
-		// covered by this render in the frame; in the UI layer it is cleared
-		// (its background rects are dropped while scrolling).
+		// covered by the shifted picture before; in the UI layer it is
+		// cleared (its background rects are dropped while scrolling).
 		WorldLayerClearFrame();
 
+		ShiftWorldLayer(sScrollXIncrement, sScrollYIncrement);
+
+		FreeBackgroundRectType(BGND_FLAG_ANIMATED);
+	}
+	else if (!gfDoVideoScroll)
+	{
 		// Clear z-buffer
 		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
 
