@@ -283,6 +283,19 @@ UINT16 UiEmptyColour()
 }
 
 
+static int g_ui_overlays = 0;
+
+UiOverlayScope::UiOverlayScope()  { ++g_ui_overlays; }
+UiOverlayScope::~UiOverlayScope() { --g_ui_overlays; }
+
+
+SGPPoint OverlayToUi(INT16 const x, INT16 const y)
+{
+	if (g_ui_overlays > 0 && g_key_mode) return VideoZoomFrameToScreen(x, y);
+	return SGPPoint{ UINT16(x), UINT16(y) };
+}
+
+
 SGPPoint UiMousePos()
 {
 	if (g_key_mode) return GetPhysicalMousePos();

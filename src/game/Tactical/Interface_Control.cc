@@ -417,7 +417,89 @@ static void RenderRubberBanding(void)
 
 
 static void EndViewportOverlays(void);
-static void StartViewportOverlays(void);
+static void StartViewportOverlays(INT16 bottom);
+
+
+// Where each merc's picture was drawn last: while scrolling the world's
+// moving parts are not redrawn (the shifted picture stays where it was), so
+// the overlays in the UI layer follow the picture, not the walking merc.
+struct MercPicturePos
+{
+	FLOAT  x;
+	FLOAT  y;
+	UINT32 stamp;
+};
+static MercPicturePos g_merc_picture_pos[TOTAL_SOLDIERS];
+static UINT32         g_merc_picture_stamp = 0;
+
+
+// The names, bars and damage numbers above the mercs
+static void RenderMercOverlay(SOLDIERTYPE& s);
+
+static void RenderMercOverlays()
+{
+	bool const frozen = WorldKeyMode() && g_scroll_inertia;
+	if (!frozen) ++g_merc_picture_stamp;
+
+	FOR_EACH_MERC(i)
+	{
+		SOLDIERTYPE& s = **i;
+
+		// docs/viewport-upgrade-plan.md, stage 7
+		MercPicturePos& pic = g_merc_picture_pos[s.ubID];
+		FLOAT const realX = s.dXPos;
+		FLOAT const realY = s.dYPos;
+		if (!frozen)
+		{
+			pic = MercPicturePos{ realX, realY, g_merc_picture_stamp };
+		}
+		else if (pic.stamp == g_merc_picture_stamp)
+		{
+			s.dXPos = pic.x;
+			s.dYPos = pic.y;
+		}
+		RenderMercOverlay(s);
+		s.dXPos = realX;
+		s.dYPos = realY;
+	}
+}
+
+
+// One merc's name, bars and damage number
+static void RenderMercOverlay(SOLDIERTYPE& s)
+{
+	DrawSelectedUIAboveGuy(s);
+
+	if (!s.fDisplayDamage)    return;
+	if (s.sGridNo == NOWHERE) return;
+	if (s.bVisible == -1)     return;
+
+	INT16 sMercScreenX;
+	INT16 sMercScreenY;
+	GetSoldierTRUEScreenPos(&s, &sMercScreenX, &sMercScreenY);
+
+	INT16 x = sMercScreenX + s.sDamageX;
+	INT16 y = sMercScreenY + s.sDamageY;
+	if (s.ubBodyType == QUEENMONSTER)
+	{
+		x += 25;
+		y += 10;
+	}
+	else
+	{
+		x += 2 * 30 / 3;
+		y += -5;
+
+		if (y < gsVIEWPORT_WINDOW_START_Y)
+		{
+			y = sMercScreenY - s.sBoundingBoxOffsetY;
+		}
+	}
+
+	SetFontAttributes(TINYFONT1, FONT_MCOLOR_WHITE);
+	SGPPoint const at = OverlayToUi(x, y);
+	GDirtyPrint(at.iX, at.iY, ST::format("-{}", s.sDamage));
+}
 
 
 void RenderTopmostTacticalInterface()
@@ -464,46 +546,14 @@ void RenderTopmostTacticalInterface()
 	worldOverlays.emplace();
 
 	// Setup system for video overlay (text and blitting) Sets clipping rects, etc
-	StartViewportOverlays();
+	StartViewportOverlays(WorldLayerBottom());
 
 	RenderTopmostFlashingItems();
 	RenderTopmostMultiPurposeLocator();
 	RenderAccumulatedBurstLocations();
 
-	FOR_EACH_MERC(i)
-	{
-		SOLDIERTYPE& s = **i;
-		DrawSelectedUIAboveGuy(s);
-
-		if (!s.fDisplayDamage)    continue;
-		if (s.sGridNo == NOWHERE) continue;
-		if (s.bVisible == -1)     continue;
-
-		INT16 sMercScreenX;
-		INT16 sMercScreenY;
-		GetSoldierTRUEScreenPos(&s, &sMercScreenX, &sMercScreenY);
-
-		INT16 x = sMercScreenX + s.sDamageX;
-		INT16 y = sMercScreenY + s.sDamageY;
-		if (s.ubBodyType == QUEENMONSTER)
-		{
-			x += 25;
-			y += 10;
-		}
-		else
-		{
-			x += 2 * 30 / 3;
-			y += -5;
-
-			if (y < gsVIEWPORT_WINDOW_START_Y)
-			{
-				y = sMercScreenY - s.sBoundingBoxOffsetY;
-			}
-		}
-
-		SetFontAttributes(TINYFONT1, FONT_MCOLOR_WHITE);
-		GDirtyPrint(x, y, ST::format("-{}", s.sDamage));
-	}
+	// in the UI layer with layers (docs/viewport-upgrade-plan.md, stage 7)
+	if (!WorldKeyMode()) RenderMercOverlays();
 
 	// FOR THE MOST PART, DISABLE INTERFACE STUFF WHEN IT'S ENEMY'S TURN
 	if (gTacticalStatus.ubCurrentTeam == OUR_TEAM)
@@ -514,6 +564,17 @@ void RenderTopmostTacticalInterface()
 	EndViewportOverlays();
 	RenderRubberBanding();
 	worldOverlays.reset();
+	}
+
+	// docs/viewport-upgrade-plan.md, stage 7: the names, bars and damage
+	// numbers above the mercs in the UI layer, at fixed size, where the
+	// (zoomed) world shows the merc; above the panel.
+	if (WorldKeyMode())
+	{
+		UiOverlayScope const ui;
+		StartViewportOverlays(gsVIEWPORT_WINDOW_END_Y);
+		RenderMercOverlays();
+		EndViewportOverlays();
 	}
 
 	// The stats / skills popups after the world's overlays: their 1366x768
@@ -649,7 +710,7 @@ void RenderTopmostTacticalInterface()
 }
 
 
-static void StartViewportOverlays(void)
+static void StartViewportOverlays(INT16 const bottom)
 {
 	// Set Clipping Rect to be the viewscreen
 	// Save old one
@@ -662,16 +723,16 @@ static void StartViewportOverlays(void)
 	ClippingRect.iLeft   = gsVIEWPORT_START_X;
 	ClippingRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
 	ClippingRect.iRight  = SCREEN_WIDTH;
-	ClippingRect.iBottom = WorldLayerBottom();
+	ClippingRect.iBottom = bottom;
 
 	// Set values for dirty rect clipping rect
 	gDirtyClipRect.iLeft   = gsVIEWPORT_START_X;
 	gDirtyClipRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
 	gDirtyClipRect.iRight  = SCREEN_WIDTH;
-	gDirtyClipRect.iBottom = WorldLayerBottom();
+	gDirtyClipRect.iBottom = bottom;
 
 	SaveFontSettings( );
-	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom());
+	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, bottom);
 }
 
 

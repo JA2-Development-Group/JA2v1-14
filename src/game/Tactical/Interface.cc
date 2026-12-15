@@ -991,13 +991,21 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 		}
 	}
 
+	// The UI layer (docs/viewport-upgrade-plan.md, stage 7): the box's bottom
+	// (name and bars, about 20 px) sticks to where the zoomed world shows it.
+	INT16 const BOX_H = 20;
+	SGPPoint const ui = OverlayToUi(sMercScreenX, *psY + BOX_H);
+	INT16 const mercUiY = OverlayToUi(sMercScreenX, sMercScreenY).iY;
+	*psX = ui.iX - 80 / 2;
+	*psY = ui.iY - BOX_H;
+
 	// OK, Check if we need to go below....
 	// Can do this if 1) displaying damge or 2) above screen
 	if (s->ubProfile != NO_PROFILE &&
 		!fRadio &&
 		(s->fDisplayDamage || *psY < gsVIEWPORT_WINDOW_START_Y))
 	{
-		*psY = sMercScreenY;
+		*psY = mercUiY;
 	}
 }
 

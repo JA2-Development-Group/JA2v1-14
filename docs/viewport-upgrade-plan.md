@@ -454,6 +454,26 @@ A simpler way to the same result than the list above:
 - Game check: readable at every zoom, no lag behind moving mercs, correct
   clipping at the panels.
 
+#### As built (2026-12-15)
+
+- In key mode the merc overlays (`RenderMercOverlays()` in
+  Interface_Control.cc: `DrawSelectedUIAboveGuy()` - names, assignment
+  texts, health/energy bars, the radio locator, the cheat equipment list -
+  and the damage numbers) are drawn after the world's overlays, into the UI
+  layer, clipped above the panel, inside a `UiOverlayScope`.
+- `OverlayToUi()` maps a world position through the zoom only inside that
+  scope. `GetSoldierAboveGuyPositions()` maps the bottom of the name+bars
+  box (20 px under its anchor), so the fixed-size box sits just above the
+  zoomed merc; the damage number maps its own point.
+- They are drawn while scrolling too (UI background rects, the UI's world
+  zone cleared each scroll step), so no trail. While scrolling the mercs'
+  pictures are not redrawn (they move with the shifted world), so the
+  overlays use each merc's position from the last frame before the
+  scrolling (`g_merc_picture_pos`), not the walking merc's real one.
+- The item locators, burst locations, level arrows and the rubber band stay
+  in the world layer (world markers, zoomed with it).
+- Not drawn in the panel gaps of stage 6 (clipped at the panel's top).
+
 ### Stage 8 - 1920x1080 UI canvas scaled to the monitor (V6 A)
 
 - Canvas size from the monitor: scale `s = min(W/1920, H/1080)`, canvas

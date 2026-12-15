@@ -77,6 +77,19 @@ private:
 // zoomed in key mode, so its screen position.
 SGPPoint UiMousePos();
 
+// docs/viewport-upgrade-plan.md, stage 7: the overlays above the mercs are
+// drawn into the UI layer meanwhile; OverlayToUi() maps a world (frame)
+// position to where the UI shows it then, else returns it unchanged.
+class UiOverlayScope
+{
+public:
+	UiOverlayScope();
+	~UiOverlayScope();
+	UiOverlayScope(UiOverlayScope const&) = delete;
+	UiOverlayScope& operator=(UiOverlayScope const&) = delete;
+};
+SGPPoint OverlayToUi(INT16 x, INT16 y);
+
 // docs/viewport-upgrade-plan.md, stage 6: the world's layer reaches the
 // screen's bottom, behind the panels (the camera's middle stays the middle
 // of the part above the panel). Without key mode as before.
