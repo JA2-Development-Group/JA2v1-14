@@ -273,10 +273,10 @@
   "prone_throw": false,
 
   // The tactical world and the interface as two separate layers, composed on
-  // the GPU (docs/viewport-upgrade-plan.md); false: one picture as in the
-  // original game. Work in progress: until stage 10 it should look the same
-  // either way.
-  "viewport_layers": false,
+  // the GPU (docs/viewport-upgrade-plan.md): the world stays live under and
+  // around the interface, scrolling moves only the world, the zoom enlarges
+  // only the world. false: one picture as in the original game.
+  "viewport_layers": true,
 
   // The heavy minigunner (docs/heavy-gunner-engine-plan.md): "graphics" is the
   // folder of its pictures in anims/heavy_gunner, i.e. its size: "x1_3", "x1_5",
