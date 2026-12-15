@@ -1691,6 +1691,32 @@ void CreditVehicleCrew(SOLDIERTYPE* const attacker, UINT16 const gunner_exp, UIN
 }
 
 
+TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s)
+{
+	TankLeadershipBonus bonus = { 0, 0, 0 };
+	// the tank: the vehicle soldier itself or the vehicle of a crew member
+	INT32 id;
+	if (s.uiStatusFlags & SOLDIER_VEHICLE) id = s.bVehicleID;
+	else if (s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) id = s.iVehicleId;
+	else return bonus;
+	if (id < 0 || id >= static_cast<INT32>(pVehicleList.size())) return bonus;
+	VEHICLETYPE const& v = pVehicleList[id];
+	if (!v.fValid || !IsTankVehicle(v)) return bonus;
+	SOLDIERTYPE const* const vs = VehicleSoldierOrNull(v);
+	if (!vs || vs->bTeam != OUR_TEAM) return bonus;
+
+	// only an able Commander (L2), by his bare Leadership stat (L1)
+	SOLDIERTYPE const* const c = GetTankCrewMember(v, TANK_COMMANDER);
+	if (!c || c->bLife < OKLIFE || c->fMercAsleep || c->bCollapsed) return bonus;
+	for (auto const& t : GCM->getGamePolicy()->tank_commander_leadership)
+	{
+		if (c->bLeadership < t.min) break;
+		bonus = { t.sight, t.ap, t.hit };
+	}
+	return bonus;
+}
+
+
 bool IsVehicleMoving(SOLDIERTYPE const& vs)
 {
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || !vs.bInSector) return false;

@@ -366,6 +366,37 @@ properties:
         minimum: 0
         maximum: 50
     additionalProperties: false
+  tank_commander_leadership:
+    title: Tank Commander's leadership
+    description: |
+      Bonuses from a player tank's Commander's Leadership stat (docs/tank-commander-leadership-plan.md):
+      the highest tier whose `min` the able Commander's Leadership reaches gives the Commander
+      `sight` tiles more sight, the Driver `ap` more AP at the turn start (at most 25) and the
+      Gunner `hit` percent more hit chance. Tiers ascending by `min`; an empty table: no bonuses.
+
+      Vanilla setting: `[]`
+    type: array
+    items:
+      type: object
+      properties:
+        min:
+          type: integer
+          minimum: 1
+          maximum: 100
+        sight:
+          type: integer
+          minimum: 0
+          maximum: 10
+        ap:
+          type: integer
+          minimum: 0
+          maximum: 10
+        hit:
+          type: integer
+          minimum: 0
+          maximum: 50
+      required: [min]
+      additionalProperties: false
   vehicle_crew_experience:
     title: Vehicle crew experience
     description: |

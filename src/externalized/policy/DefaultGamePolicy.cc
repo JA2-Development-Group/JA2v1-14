@@ -334,6 +334,27 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/tank-commander-leadership-plan.md (L7)
+	tank_commander_leadership.clear();
+	if (gp.has("tank_commander_leadership"))
+	{
+		int last_min = -1;
+		for (auto const& value : gp["tank_commander_leadership"].toVec())
+		{
+			JsonObject const t = value.toObject();
+			uint32_t const min   = t.getOptionalUInt("min", 0);
+			uint32_t const sight = t.getOptionalUInt("sight", 0);
+			uint32_t const ap    = t.getOptionalUInt("ap", 0);
+			uint32_t const hit   = t.getOptionalUInt("hit", 0);
+			if (min < 1 || min > 100 || static_cast<int>(min) <= last_min || sight > 10 || ap > 10 || hit > 50)
+			{
+				throw DataError(ST::format("game.json: tank_commander_leadership tiers need min 1-100 ascending, sight 0-10, ap 0-10, hit 0-50, not min {} sight {} ap {} hit {}", min, sight, ap, hit));
+			}
+			last_min = static_cast<int>(min);
+			tank_commander_leadership.push_back({ static_cast<uint8_t>(min), static_cast<uint8_t>(sight), static_cast<uint8_t>(ap), static_cast<uint8_t>(hit) });
+		}
+	}
+
 	// docs/vehicle-crew-experience-plan.md (D8)
 	vehicle_crew_kill_share = 0;
 	vehicle_crew_role_stats = false;

@@ -317,6 +317,16 @@
   // the Loader Strength. Original: 0 and false.
   "vehicle_crew_experience": { "kill_share": 50, "role_stats": true },
 
+  // A player tank's Commander's Leadership stat (docs/tank-commander-leadership-plan.md):
+  // the highest tier whose "min" an able Commander reaches gives him "sight"
+  // tiles more sight, the Driver "ap" more AP at the turn start (at most 25)
+  // and the Gunner "hit" percent more hit chance. Original: [] (none).
+  "tank_commander_leadership": [
+    { "min": 26, "sight": 1, "ap": 1, "hit": 3 },
+    { "min": 51, "sight": 2, "ap": 2, "hit": 6 },
+    { "min": 76, "sight": 3, "ap": 3, "hit": 10 }
+  ],
+
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
   // The player's tank with a turret layer (and the 3D Hummer, hummer2.png) drawn darker at night

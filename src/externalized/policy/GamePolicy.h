@@ -101,6 +101,10 @@ public:
 	// of an armed vehicle's kill and assist experience for the rest of its
 	// crew, 0 = none; and the crew's role stats on those kills
 	uint32_t vehicle_crew_kill_share;
+	// docs/tank-commander-leadership-plan.md: a tank Commander's Leadership tiers,
+	// ascending by min; empty = off
+	struct LeadershipTier { uint8_t min; uint8_t sight; uint8_t ap; uint8_t hit; };
+	std::vector<LeadershipTier> tank_commander_leadership;
 	bool     vehicle_crew_role_stats;
 	// docs/vehicle-particles-plan.md: vehicles' particles (exhaust, track
 	// dust, shot dust and smoke, the shot's light) and their caps

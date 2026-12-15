@@ -2943,6 +2943,9 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	// taken last, so nothing above scales it and it stays what the "Base:" field shows
 	iChance += GunVehiclePassengerPenalty(pSoldier);
 
+	// a player tank's shot: its Commander's Leadership (docs/tank-commander-leadership-plan.md, L4)
+	if (aimer != pSoldier) iChance += TankCommanderLeadership(*pSoldier).hit;
+
 	// MAKE SURE CHANCE TO HIT IS WITHIN DEFINED LIMITS
 	if (iChance < MINCHANCETOHIT)
 	{

@@ -284,6 +284,11 @@ SOLDIERTYPE* ShooterFor(SOLDIERTYPE*);
 // role_stats a tank's Commander also gets role_chances of Leadership and its
 // Loader of Strength (D3: kills only, 0 for an assist)
 void CreditVehicleCrew(SOLDIERTYPE* attacker, UINT16 gunner_exp, UINT16 role_chances);
+// the game.json tank_commander_leadership tier of the able Commander of the
+// player's tank whose crew member or vehicle soldier s is, zeros without one
+// (docs/tank-commander-leadership-plan.md)
+struct TankLeadershipBonus { UINT8 sight; UINT8 ap; UINT8 hit; };
+TankLeadershipBonus TankCommanderLeadership(SOLDIERTYPE const& s);
 // Whether a soldier sees the target now; a vehicle has no sight of its own, so
 // for it, whether anyone aboard does
 bool SeesCurrently(SOLDIERTYPE const& s, SOLDIERTYPE const& target);
