@@ -554,6 +554,19 @@ A simpler way to the same result than the list above:
 - `docs/` description of the layers for later UI work (how to make panels
   with transparency, masks, anchors).
 
+#### As built (2026-12-16)
+
+- `"viewport_layers": true` by default since 6313c0a1d (`game.json` and
+  `DefaultGamePolicy`); the editor keeps the old path.
+- `docs/viewport-layers.md`: the layers, key colours, how to make panels
+  with transparent parts (`UiEmptyColour()`, `MSYS_SEE_THROUGH`), anchors
+  (`UiAnchor*()`), where world-anchored things are drawn, coordinates and
+  the mouse, the world's buffers and z-buffers, open items.
+- No temporary code to remove: the stage 0 measuring patch was never
+  committed.
+
+**All stages 0-10 done.**
+
 ---
 
 ## 4. Risks and how each stage limits them
