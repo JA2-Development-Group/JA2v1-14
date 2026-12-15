@@ -79,6 +79,65 @@ colours.
   key values (P1).
 - Result: a "Measurements" section added to this plan.
 
+#### Measurements (stage 0 done, 2026-12-15)
+
+One game session at 1920x1080 (fullscreen, desktop 1920x1080), tactical,
+about 4.5 minutes: standing, edge and key scrolling, zoom changes, day and
+night. 54 five-second samples, ~10 000 screen refreshes. Temporary patch
+`Render_Timing.{h,cc}` (P4), not committed.
+
+| Part | Average | Worst | Per megapixel |
+|---|---|---|---|
+| Full static world render (`RenderStaticWorld()`, ~1.8-2.07 MP) | 8.9 ms | 22.6 ms | 4.0-8.0 ms (typ. 4.3-5.3) |
+| Dynamic world, every frame (`RenderDynamicWorld()`) | 0.59 ms | 6.9 ms | 0.25-0.65 ms |
+| Scroll strip (`RenderStaticWorldRect()`, ~38 000 px) | 1.0 ms | 8.8 ms | 22-37 ms |
+| Scroll shift of the back buffer (~1.7 MP) | 0.76 ms | 19 ms | 0.2 ms |
+| UI over the world (`RenderTopmostTacticalInterface()`) | 0.18 ms | 1.9 ms | - |
+| `SDL_UpdateTexture()` (average 1.77 MP per refresh) | **4.9 ms** | 41 ms | 2.6-3.3 ms |
+| Whole `RefreshScreen()` | 5.6 ms | 42 ms | - |
+| Screen refreshes | median 36 per s (11-50) | | |
+
+Start-up benchmark (1920x1080):
+
+| Test | Result |
+|---|---|
+| Key colour conversion of a full UI layer, direct arithmetic | 3.68 ms |
+| Same through a 65536-entry table | **1.35 ms** |
+| GPU composition world + UI with a full ARGB UI upload | 4.17 ms |
+| GPU composition without the upload | 0.53 ms |
+| Blending check | correct: the key half shows the world colour (`00fe00`, RGB565 green as the GPU expands it), the UI half the exact UI colour (`ffb6e7`). The log says FAIL only because the test expected `00ff00`; the blending itself works. |
+
+Conclusions:
+
+1. **Today's biggest cost per frame is the upload, not the rendering:**
+   almost the whole screen is uploaded on most refreshes (5 ms). The
+   compositor (stage 1) must upload only dirty rectangles of each layer;
+   the world layer's upload is then the world's dirty area, the UI
+   layer's upload only where the UI changed. Try `SDL_LockTexture()`
+   instead of `SDL_UpdateTexture()` in stage 1 (measure both).
+2. **The UI conversion uses the table** (1.35 ms for a full layer; a normal
+   frame converts only small rectangles).
+3. **The two-layer composition on the GPU costs ~0.5 ms** - negligible.
+4. **Zoom in makes rendering cheaper:** a full render at 300% covers 1/9 of
+   the pixels (~1 ms instead of ~9 ms).
+5. **Zoom out (stage 9)**: a full render grows with the pixels: 75% ->
+   ~1.8x (~16 ms), 67% -> ~2.2x (~20 ms), 50% -> 4x (~35-40 ms). Full renders
+   happen when scrolling stops, on many game events, and **every frame
+   while scrolling at night** (merc lights force `RENDER_FLAG_FULL`; the
+   samples with 170-250 full renders per 5 s). So: 85/75/67% are fine, 50%
+   only if the night scrolling is changed to the strip path or the level
+   is limited by day/night - to be decided in stage 9.
+6. Scroll strips (1 ms) and the shift (0.8 ms) are cheap; moving them to
+   the world buffer does not change their cost.
+7. P1 confirmed by the code: intentional black areas (panel backgrounds,
+   `guiSAVEBUFFER` margins, the squad list background) are filled with 0,
+   so 0 cannot be the transparent key. The candidate key `0x0821`
+   (r=g=b=1 in RGB565) is used by no fill; the shade keys are its
+   neighbours, chosen in stage 3.
+
+Not measured: a 1366x768 session (the log is rewritten on every start;
+1920x1080 is the target resolution, so it is not needed for the plan).
+
 ### Stage 1 - compositor with two textures (picture identical to today)
 
 Goal: `RefreshScreen()` can compose a world texture and a UI texture; with
