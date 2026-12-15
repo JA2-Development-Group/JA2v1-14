@@ -402,12 +402,19 @@ static void MSYS_DeleteRegionFromList(MOUSE_REGION* const r)
  * also dispatches the callback functions */
 static void MSYS_UpdateMouseRegion(void)
 {
+	// With the UI as its own layer (never zoomed) the regions are hit at the
+	// screen position; the world's region covers the whole screen below them.
+	bool  const ui1to1     = VideoUiOneToOne();
+	INT32 const hx         = ui1to1 ? gusPhysMouseXPos : MSYS_CurrentMX;
+	INT32 const hy         = ui1to1 ? gusPhysMouseYPos : MSYS_CurrentMY;
+	bool  const seeThrough = ui1to1 && VideoUiSeeThroughAt(hx, hy);
 	MOUSE_REGION* cur;
 	for (cur = MSYS_RegList; cur != NULL; cur = cur->next)
 	{
 		if (cur->uiFlags & (MSYS_REGION_ENABLED | MSYS_ALLOW_DISABLED_FASTHELP) &&
-			cur->RegionTopLeftX <= MSYS_CurrentMX && MSYS_CurrentMX <= cur->RegionBottomRightX &&
-			cur->RegionTopLeftY <= MSYS_CurrentMY && MSYS_CurrentMY <= cur->RegionBottomRightY)
+			!(seeThrough && cur->uiFlags & MSYS_SEE_THROUGH) &&
+			cur->RegionTopLeftX <= hx && hx <= cur->RegionBottomRightX &&
+			cur->RegionTopLeftY <= hy && hy <= cur->RegionBottomRightY)
 		{
 			/* We got the right region. We don't need to check for priorities because
 			 * the whole list is sorted the right way! */

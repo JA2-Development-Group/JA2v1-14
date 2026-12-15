@@ -19,6 +19,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #define MAX_CURSOR_WIDTH  128 // the widest cursor (64) + 2 x gsCurMouseLeftMargin
 #define MAX_CURSOR_HEIGHT 96 // the highest cursor (57) + gsCurMouseTopMargin + text below it
@@ -54,6 +55,8 @@ static UINT32   guiDirtyRegionExCount;
 
 static SDL_Surface* MouseCursor;
 static SDL_Surface* FrameBuffer;
+// The world texture was drawn under the UI at the last refresh.
+static bool g_world_used_last = false;
 static SDL_Renderer*  GameRenderer;
 SDL_Window* g_game_window;
 
@@ -61,6 +64,12 @@ static SDL_Surface* ScreenBuffer;
 static SDL_Texture* ScreenTexture;
 static SDL_Texture* ScaledScreenTexture;
 static SDL_Texture* ZoomTexture;
+// The UI layer (ARGB8888) used instead of ScreenTexture while the layers are
+// active, see VideoSetLayerProvider().
+static SDL_Texture* UiTexture;
+// The world layer (RGB565, frame coordinates) drawn under UiTexture while the
+// UI is transparent (docs/viewport-upgrade-plan.md, stage 3).
+static SDL_Texture* WorldTexture;
 static int          ZoomTextureWidth;
 static int          ZoomTextureHeight;
 static Uint32       g_window_flags = 0;
@@ -235,10 +244,38 @@ static bool ZoomKeepsPoint(int const x, int const y)
 }
 
 
+// With the UI over the world layer the UI is never zoomed: over a UI pixel
+// (no UI_KEY_* there) the mouse is at its screen position, over the world it
+// is mapped into the zoomed world.
+static bool OverUnzoomedUi(int const x, int const y)
+{
+	if (!g_world_used_last || !FrameBuffer) return false;
+	if (x < 0 || y < 0 || x >= FrameBuffer->w || y >= FrameBuffer->h) return true;
+	UINT16 const px = static_cast<UINT16 const*>(FrameBuffer->pixels)[y * (FrameBuffer->pitch / 2) + x];
+	return !IsUiKey(px);
+}
+
+
+bool VideoUiOneToOne()
+{
+	return g_world_used_last;
+}
+
+
+bool VideoUiSeeThroughAt(int const x, int const y)
+{
+	if (!g_world_used_last || !FrameBuffer) return false;
+	if (x < 0 || y < 0 || x >= FrameBuffer->w || y >= FrameBuffer->h) return false;
+	UINT16 const px = static_cast<UINT16 const*>(FrameBuffer->pixels)[y * (FrameBuffer->pitch / 2) + x];
+	return IsUiKey(px);
+}
+
+
 SGPPoint VideoZoomScreenToFrame(int const x, int const y)
 {
 	VideoZoom const& z = g_zoom;
-	if (!z.active || !ZoomBoxContains(z.dst, x, y) || ZoomKeepsPoint(x, y))
+	if (!z.active || !ZoomBoxContains(z.dst, x, y) ||
+		(g_world_used_last ? OverUnzoomedUi(x, y) : ZoomKeepsPoint(x, y)))
 	{
 		return { (UINT16)x, (UINT16)y };
 	}
@@ -261,6 +298,151 @@ SGPPoint VideoZoomFrameToScreen(int const x, int const y)
 		(UINT16)(z.dst.x + (2 * (x - z.src.x) + 1) * z.dst.w / (2 * z.src.w)),
 		(UINT16)(z.dst.y + (2 * (y - z.src.y) + 1) * z.dst.h / (2 * z.src.h))
 	};
+}
+
+
+static void (*g_layer_provider)(VideoLayers&) = nullptr;
+static VideoLayers g_layers{};
+// The path the previous refresh used: the other texture is not up to date.
+static bool g_layers_used_last = false;
+// The same for the UI's transparency and the world texture.
+static bool g_transparent_used_last = false;
+
+// The opacity of UI_KEY_SHADE / UI_KEY_SHADE_LOW over the world.
+static UINT8 g_ui_shade_alpha     = 133; // ShadeTable, 48%
+static UINT8 const UI_SHADE_LOW_ALPHA = 51; // IntensityTable, 80%
+static bool  g_ui_table_stale     = true;
+
+// The parts of the world layer changed since the last upload.
+static std::vector<SDL_Rect> g_world_dirty;
+static bool                  g_world_dirty_all = true;
+
+void VideoWorldChanged(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
+{
+	if (left >= right || top >= bottom) return;
+	if (g_world_dirty.size() >= 64)
+	{
+		g_world_dirty_all = true;
+		return;
+	}
+	g_world_dirty.push_back(SDL_Rect{ left, top, right - left, bottom - top });
+}
+
+
+void VideoSetUiShadeAlpha(UINT8 const alpha)
+{
+	if (alpha == g_ui_shade_alpha) return;
+	g_ui_shade_alpha = alpha;
+	g_ui_table_stale = true;
+}
+
+void VideoSetLayerProvider(void (*const provider)(VideoLayers&))
+{
+	g_layer_provider = provider;
+}
+
+
+UINT32 VideoUiPixel(UINT16 const px, bool const keyed)
+{
+	if (keyed && IsUiKey(px))
+	{
+		switch (px)
+		{
+			case UI_KEY_SHADE:     return UINT32(g_ui_shade_alpha) << 24;
+			case UI_KEY_SHADE_LOW: return UINT32(UI_SHADE_LOW_ALPHA) << 24;
+			default:               return 0;
+		}
+	}
+	UINT32 const r = (px >> 11) & 31;
+	UINT32 const g = (px >>  5) & 63;
+	UINT32 const b =  px        & 31;
+	return 0xFF000000u | (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
+}
+
+
+void VideoConvertUiRect(UINT16 const* src, int const srcPitch, UINT32* dst, int const dstPitch, int const w, int const h, UINT32 const* const table)
+{
+	for (int y = 0; y != h; ++y)
+	{
+		for (int x = 0; x != w; ++x) dst[x] = table[src[x]];
+		src = reinterpret_cast<UINT16 const*>(reinterpret_cast<UINT8 const*>(src) + srcPitch);
+		dst = reinterpret_cast<UINT32*>(reinterpret_cast<UINT8*>(dst) + dstPitch);
+	}
+}
+
+
+// RGB565 -> ARGB8888 tables (measured in stage 0: 1.35 ms for a full
+// 1920x1080 layer, against 3.7 ms computing each pixel).
+static UINT32 const* UiTable(bool const keyed)
+{
+	static UINT32 opaque[65536];
+	static UINT32 transparent[65536];
+	if (g_ui_table_stale)
+	{
+		for (UINT32 i = 0; i != 65536; ++i)
+		{
+			opaque[i]      = VideoUiPixel(UINT16(i), false);
+			transparent[i] = VideoUiPixel(UINT16(i), true);
+		}
+		g_ui_table_stale = false;
+	}
+	return keyed ? transparent : opaque;
+}
+
+
+// Copies the rectangles of the back buffer into the UI layer texture. Each
+// one is locked and converted on its own -- uploading only what changed,
+// not their union (stage 0: the upload was the biggest cost per frame).
+static void UploadUiRects(SDL_Rect const* const rects, size_t const n, bool const keyed)
+{
+	UINT32 const* const table = UiTable(keyed);
+	SDL_Rect const screen = { 0, 0, ScreenBuffer->w, ScreenBuffer->h };
+	for (size_t i = 0; i != n; ++i)
+	{
+		SDL_Rect r;
+		if (!SDL_IntersectRect(&rects[i], &screen, &r)) continue;
+
+		void* pixels;
+		int   pitch;
+		if (SDL_LockTexture(UiTexture, &r, &pixels, &pitch) != 0) continue;
+		UINT16 const* const src = reinterpret_cast<UINT16 const*>(static_cast<UINT8 const*>(ScreenBuffer->pixels) + r.y * ScreenBuffer->pitch) + r.x;
+		VideoConvertUiRect(src, ScreenBuffer->pitch, static_cast<UINT32*>(pixels), pitch, r.w, r.h, table);
+		SDL_UnlockTexture(UiTexture);
+	}
+}
+
+
+// Uploads the changed parts of the world layer (no conversion: RGB565).
+static void UploadWorld(SDL_Surface const& world)
+{
+	SDL_Rect const all = { 0, 0, world.w, world.h };
+	if (g_world_dirty_all)
+	{
+		g_world_dirty.assign(1, all);
+		g_world_dirty_all = false;
+	}
+	for (SDL_Rect const& d : g_world_dirty)
+	{
+		SDL_Rect r;
+		if (!SDL_IntersectRect(&d, &all, &r)) continue;
+		UINT8 const* const px = static_cast<UINT8 const*>(world.pixels) + r.y * world.pitch + r.x * 2;
+		SDL_UpdateTexture(WorldTexture, &r, px, world.pitch);
+	}
+	g_world_dirty.clear();
+}
+
+
+// The picture's `src` part onto `dst` (whole picture/target for nullptr):
+// the world layer first if it is shown, then the picture itself.
+static void CopyPicture(SDL_Texture* const picture, SDL_Rect const* const src, SDL_Rect const* const dst)
+{
+	if (picture == UiTexture && g_world_used_last && WorldTexture)
+	{
+		// the world texture is larger than the screen (stage 9): its screen part
+		SDL_Rect const screen = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+		SDL_RenderCopy(GameRenderer, WorldTexture, src ? src : &screen, dst);
+	}
+	SDL_RenderCopy(GameRenderer, picture, src, dst);
 }
 
 
@@ -377,7 +559,30 @@ static int ZoomOversampling(SDL_Rect const& src, SDL_Rect const& dst)
 // pixel would be doubled: the zoomed part is first enlarged with no
 // filtering by OVERSAMPLING_SCALE, then scaled smoothly onto the screen --
 // the same as VideoScaleQuality::NEAR_PERFECT does for the whole frame.
-static void RenderZoom(int const scale, SDL_Rect const& cursorSrc, SGPPoint const cursorDst)
+// The UI layer over the world layer (docs/viewport-upgrade-plan.md, stage 5):
+// only the world is zoomed, the UI is drawn 1:1 over it.
+static bool ZoomOnlyWorld(SDL_Texture* const picture)
+{
+	return picture == UiTexture && g_world_used_last && WorldTexture;
+}
+
+
+// The zoomed part: the world alone (ZoomOnlyWorld()) or the whole picture.
+static void CopyZoomed(SDL_Texture* const picture, SDL_Rect const* const src, SDL_Rect const* const dst)
+{
+	if (ZoomOnlyWorld(picture))
+	{
+		SDL_Rect const screen = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+		SDL_RenderCopy(GameRenderer, WorldTexture, src ? src : &screen, dst);
+	}
+	else
+	{
+		CopyPicture(picture, src, dst);
+	}
+}
+
+
+static void RenderZoom(SDL_Texture* const picture, int const scale, SDL_Rect const& cursorSrc, SGPPoint const cursorDst)
 {
 	SDL_Rect const src = ZoomBoxToRect(g_zoom.src);
 	SDL_Rect const dst = ZoomBoxToRect(g_zoom.dst, scale);
@@ -385,26 +590,31 @@ static void RenderZoom(int const scale, SDL_Rect const& cursorSrc, SGPPoint cons
 	if (scale != 1)
 	{
 		// The target is oversampled already, and is scaled smoothly itself.
-		SDL_RenderCopy(GameRenderer, ScreenTexture, &src, &dst);
+		CopyZoomed(picture, &src, &dst);
 	}
 	else if (int const n = ZoomOversampling(src, dst); EnsureZoomTexture(src.w * n, src.h * n))
 	{
 		SDL_Rect const big = { 0, 0, src.w * n, src.h * n };
 		SDL_SetRenderTarget(GameRenderer, ZoomTexture);
-		SDL_RenderCopy(GameRenderer, ScreenTexture, &src, &big);
+		CopyZoomed(picture, &src, &big);
 		SDL_SetRenderTarget(GameRenderer, nullptr);
 		SDL_RenderCopy(GameRenderer, ZoomTexture, &big, &dst);
 	}
 	else
 	{
-		SDL_RenderCopy(GameRenderer, ScreenTexture, &src, &dst);
+		CopyZoomed(picture, &src, &dst);
 	}
 
-	for (UINT8 i = 0; i != g_zoom.numKeep; ++i)
+	if (ZoomOnlyWorld(picture))
+	{
+		// the whole UI, never zoomed
+		SDL_RenderCopy(GameRenderer, picture, nullptr, nullptr);
+	}
+	else for (UINT8 i = 0; i != g_zoom.numKeep; ++i)
 	{
 		SDL_Rect const keepSrc = ZoomBoxToRect(g_zoom.keep[i]);
 		SDL_Rect const keepDst = ZoomBoxToRect(g_zoom.keep[i], scale);
-		SDL_RenderCopy(GameRenderer, ScreenTexture, &keepSrc, &keepDst);
+		CopyPicture(picture, &keepSrc, &keepDst);
 	}
 
 	if (cursorSrc.w > 0 && cursorSrc.h > 0)
@@ -524,6 +734,29 @@ void InitializeVideoManager(const VideoScaleQuality quality,
 		SLOGE("SDL_CreateTexture for ScreenTexture failed: {}\n", SDL_GetError());
 	}
 
+	// Created right after ScreenTexture: the same scale quality hint.
+	UiTexture = SDL_CreateTexture(GameRenderer,
+					SDL_PIXELFORMAT_ARGB8888,
+					SDL_TEXTUREACCESS_STREAMING,
+					SCREEN_WIDTH, SCREEN_HEIGHT);
+	if (UiTexture == NULL)
+	{
+		SLOGE("SDL_CreateTexture for UiTexture failed: {}\n", SDL_GetError());
+	}
+	else
+	{
+		SDL_SetTextureBlendMode(UiTexture, SDL_BLENDMODE_BLEND);
+	}
+
+	WorldTexture = SDL_CreateTexture(GameRenderer,
+					SDL_PIXELFORMAT_RGB565,
+					SDL_TEXTUREACCESS_STREAMING,
+					SCREEN_WIDTH * WORLD_LAYER_MAX_SCALE, SCREEN_HEIGHT * WORLD_LAYER_MAX_SCALE);
+	if (WorldTexture == NULL)
+	{
+		SLOGE("SDL_CreateTexture for WorldTexture failed: {}\n", SDL_GetError());
+	}
+
 	FrameBuffer = SDL_CreateRGBSurface(
 		SDL_SWSURFACE, SCREEN_WIDTH, SCREEN_HEIGHT, PIXEL_DEPTH,
 		RED_MASK, GREEN_MASK, BLUE_MASK, ALPHA_MASK
@@ -567,6 +800,16 @@ void ShutdownVideoManager(void)
 	if (ScreenTexture != NULL) {
 		SDL_DestroyTexture(ScreenTexture);
 		ScreenTexture = NULL;
+	}
+
+	if (UiTexture != NULL) {
+		SDL_DestroyTexture(UiTexture);
+		UiTexture = NULL;
+	}
+
+	if (WorldTexture != NULL) {
+		SDL_DestroyTexture(WorldTexture);
+		WorldTexture = NULL;
 	}
 
 	if (ScaledScreenTexture != NULL) {
@@ -640,8 +883,17 @@ void AddRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 }
 }
 
+static void (*g_invalidate_listener)(INT32, INT32, INT32, INT32) = nullptr;
+
+void VideoSetInvalidateListener(void (*const listener)(INT32, INT32, INT32, INT32))
+{
+	g_invalidate_listener = listener;
+}
+
+
 void InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 {
+	if (g_invalidate_listener) g_invalidate_listener(iLeft, iTop, iRight, iBottom);
 	AddToGivenRegionsList(iLeft, iTop, iRight, iBottom, DirtyRegions, guiDirtyRegionCount);
 }
 
@@ -649,6 +901,7 @@ void InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 
 void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 {
+	if (g_invalidate_listener) g_invalidate_listener(iLeft, iTop, iRight, iBottom);
 	if (gfForceFullScreenRefresh)
 	{
 		// There's no point in going on since we are forcing a full screen refresh
@@ -673,6 +926,7 @@ void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 
 void InvalidateScreen(void)
 {
+	if (g_invalidate_listener) g_invalidate_listener(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	guiDirtyRegionCount = 0;
 	guiDirtyRegionExCount = 0;
 	gfForceFullScreenRefresh = TRUE;
@@ -795,6 +1049,19 @@ void RefreshScreen(void)
 		void operator+=(SDL_Rect const& r) { SDL_UnionRect(this, &r, this); }
 	} ScreenTextureUpdateRect{ MouseBackground };
 
+	// The same rectangles one by one, for the UI layer (UploadUiRects()).
+	static SDL_Rect uploadRects[64];
+	size_t uploadCount = 0;
+	bool   uploadUnion = false; // too many, or the whole screen: their union
+	auto const addRect = [&](SDL_Rect const& r)
+	{
+		ScreenTextureUpdateRect += r;
+		if (SDL_RectEmpty(&r)) return;
+		if (uploadCount < std::size(uploadRects)) uploadRects[uploadCount++] = r;
+		else uploadUnion = true;
+	};
+	addRect(MouseBackground);
+
 	if (gfForceFullScreenRefresh || guiDirtyRegionCount > 0 || guiDirtyRegionExCount > 0)
 	{
 		if (gfFadeInitialized && gfFadeInVideo)
@@ -807,12 +1074,13 @@ void RefreshScreen(void)
 			{
 				SDL_BlitSurface(FrameBuffer, NULL, ScreenBuffer, NULL);
 				ScreenTextureUpdateRect = { 0, 0, ScreenBuffer->w, ScreenBuffer->h };
+				uploadUnion = true;
 			}
 			else
 			{
 				for (UINT32 i = 0; i < guiDirtyRegionCount; i++)
 				{
-					ScreenTextureUpdateRect += DirtyRegions[i];
+					addRect(DirtyRegions[i]);
 					SDL_BlitSurface(FrameBuffer, &DirtyRegions[i], ScreenBuffer, &DirtyRegions[i]);
 				}
 
@@ -827,7 +1095,7 @@ void RefreshScreen(void)
 							continue;
 						}
 					}
-					ScreenTextureUpdateRect += *r;
+					addRect(*r);
 					SDL_BlitSurface(FrameBuffer, r, ScreenBuffer, r);
 				}
 			}
@@ -837,10 +1105,10 @@ void RefreshScreen(void)
 			ScrollJA2Background(gsScrollXIncrement, gsScrollYIncrement);
 			gsScrollXIncrement = 0;
 			gsScrollYIncrement = 0;
-			ScreenTextureUpdateRect += SDL_Rect{
+			addRect(SDL_Rect{
 				gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y,
 				gsVIEWPORT_END_X - gsVIEWPORT_START_X,
-				gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y };
+				gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y });
 		}
 		gfIgnoreScrollDueToCenterAdjust = FALSE;
 	}
@@ -861,7 +1129,7 @@ void RefreshScreen(void)
 		dst.x = cursorPos.iX - gsMouseCursorXOffset;
 		dst.y = cursorPos.iY - gsMouseCursorYOffset;
 		SDL_BlitSurface(MouseCursor, &src, ScreenBuffer, &dst);
-		ScreenTextureUpdateRect += dst;
+		addRect(dst);
 		MouseBackground = dst;
 	}
 	else
@@ -874,7 +1142,53 @@ void RefreshScreen(void)
 		MouseBackground = { 0, 0, 0, 0 };
 	}
 
-	if (!SDL_RectEmpty(&ScreenTextureUpdateRect))
+	// Which texture shows the picture: the UI layer while the layers are active
+	// (only if it exists), ScreenTexture otherwise. The one not used last time
+	// is not up to date: all of it then.
+	g_layers = VideoLayers{};
+	if (g_layer_provider) g_layer_provider(g_layers);
+	bool const layers = g_layers.active && UiTexture;
+	if (layers != g_layers_used_last)
+	{
+		g_layers_used_last      = layers;
+		ScreenTextureUpdateRect = { 0, 0, ScreenBuffer->w, ScreenBuffer->h };
+		uploadUnion             = true;
+	}
+	SDL_Texture* const picture = layers ? UiTexture : ScreenTexture;
+
+	// The UI's transparency changed: all of it again; the world texture shown
+	// again after a pause: all of it again.
+	bool const transparent = layers && g_layers.transparentUi;
+	if (transparent != g_transparent_used_last || (layers && g_ui_table_stale))
+	{
+		g_transparent_used_last = transparent;
+		ScreenTextureUpdateRect = { 0, 0, ScreenBuffer->w, ScreenBuffer->h };
+		uploadUnion             = true;
+	}
+	bool const world = transparent && g_layers.world && WorldTexture;
+	if (world)
+	{
+		if (!g_world_used_last) g_world_dirty_all = true;
+		UploadWorld(*g_layers.world);
+	}
+	else
+	{
+		g_world_dirty.clear();
+	}
+	g_world_used_last = world;
+
+	if (layers)
+	{
+		if (uploadUnion)
+		{
+			if (!SDL_RectEmpty(&ScreenTextureUpdateRect)) UploadUiRects(&ScreenTextureUpdateRect, 1, g_layers.transparentUi);
+		}
+		else
+		{
+			UploadUiRects(uploadRects, uploadCount, g_layers.transparentUi);
+		}
+	}
+	else if (!SDL_RectEmpty(&ScreenTextureUpdateRect))
 	{
 		uint8_t const * SrcPixels = static_cast<uint8_t *>(ScreenBuffer->pixels)
 			+ ScreenTextureUpdateRect.y * ScreenBuffer->pitch
@@ -891,15 +1205,17 @@ void RefreshScreen(void)
 
 	if (ScaleQuality == VideoScaleQuality::NEAR_PERFECT) {
 		SDL_SetRenderTarget(GameRenderer, ScaledScreenTexture);
-		SDL_RenderCopy(GameRenderer, ScreenTexture, nullptr, nullptr);
-		if (g_zoom.active) RenderZoom(OVERSAMPLING_SCALE, src, cursorScreenPos);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) CopyZoomed(picture, nullptr, nullptr);
+		else CopyPicture(picture, nullptr, nullptr);
+		if (g_zoom.active) RenderZoom(picture, OVERSAMPLING_SCALE, src, cursorScreenPos);
 
 		SDL_SetRenderTarget(GameRenderer, nullptr);
 		SDL_RenderCopy(GameRenderer, ScaledScreenTexture, nullptr, nullptr);
 	}
 	else {
-		SDL_RenderCopy(GameRenderer, ScreenTexture, NULL, NULL);
-		if (g_zoom.active) RenderZoom(1, src, cursorScreenPos);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) CopyZoomed(picture, nullptr, nullptr);
+		else CopyPicture(picture, nullptr, nullptr);
+		if (g_zoom.active) RenderZoom(picture, 1, src, cursorScreenPos);
 	}
 
 	FPS::RenderPresentPtr(GameRenderer);

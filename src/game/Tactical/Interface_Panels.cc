@@ -1,4 +1,5 @@
 #include "Interface_Panels.h"
+#include "Viewport_Layers.h"
 #include "SaveLoadGameStates.h"
 #include "AIMSort.h"
 #include "Animation_Control.h"
@@ -1217,7 +1218,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 static UINT8 gubSMPanelHummerType = HUMMER;
 static void BuildHummerSMPanelSurface()
 {
-	guiSMPanelHummer->Fill(0);
+	guiSMPanelHummer->Fill(UiEmptyColour());
 	AutoSGPVObject const hummer_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" HUMMER_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelHummer, hummer_panel.get(), 0, 0, 0);
 	DrawHummerDetailsTexts(guiSMPanelHummer, 0, 0, false, gubSMPanelHummerType);
@@ -1238,7 +1239,7 @@ static void UpdateHummerSMPanelSurface(SOLDIERTYPE const& s)
 // The ice cream truck's panel surface
 static void BuildIceTruckSMPanelSurface()
 {
-	guiSMPanelIceTruck->Fill(0);
+	guiSMPanelIceTruck->Fill(UiEmptyColour());
 	AutoSGPVObject const truck_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" ICETRUCK_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelIceTruck, truck_panel.get(), 0, 0, 0);
 	DrawHummerDetailsTexts(guiSMPanelIceTruck, 0, 0, false, ICE_CREAM_TRUCK);
@@ -1248,7 +1249,7 @@ static void BuildIceTruckSMPanelSurface()
 // The Eldorado's panel surface (laid out as the Hummer's)
 static void BuildEldoradoSMPanelSurface()
 {
-	guiSMPanelEldorado->Fill(0);
+	guiSMPanelEldorado->Fill(UiEmptyColour());
 	AutoSGPVObject const car_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" ELDORADO_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelEldorado, car_panel.get(), 0, 0, 0);
 	DrawHummerDetailsTexts(guiSMPanelEldorado, 0, 0, false, ELDORADO_CAR);
@@ -1258,7 +1259,7 @@ static void BuildEldoradoSMPanelSurface()
 // The Jeep's panel surface (laid out as the Hummer's)
 static void BuildJeepSMPanelSurface()
 {
-	guiSMPanelJeep->Fill(0);
+	guiSMPanelJeep->Fill(UiEmptyColour());
 	AutoSGPVObject const jeep_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" JEEP_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelJeep, jeep_panel.get(), 0, 0, 0);
 	DrawHummerDetailsTexts(guiSMPanelJeep, 0, 0, false, JEEP_CAR);
@@ -1271,7 +1272,7 @@ static void BuildJeepSMPanelSurface()
 static UINT8 gubSMPanelTankType = TANK_CAR;
 static void BuildTankSMPanelSurface()
 {
-	guiSMPanelTank->Fill(0);
+	guiSMPanelTank->Fill(UiEmptyColour());
 	AutoSGPVObject const tank_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" TANK_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelTank, tank_panel.get(), 0, 0, 0);
 	DrawHummerDetailsTexts(guiSMPanelTank, 0, 0, false, gubSMPanelTankType);
@@ -1292,7 +1293,7 @@ static void UpdateTankSMPanelSurface(SOLDIERTYPE const& s)
 // check box changes what is shown
 static void BuildHeliSMPanelSurface()
 {
-	guiSMPanelHeli->Fill(0);
+	guiSMPanelHeli->Fill(UiEmptyColour());
 	AutoSGPVObject const heli_panel{ AddVideoObjectFromFile(INTERFACEDIR "/" HELI_SMPANEL_FILE) };
 	BltVideoObject(guiSMPanelHeli, heli_panel.get(), 0, 0, 0);
 	DrawHeliInventoryTexts(guiSMPanelHeli, 0, 0, false);
@@ -2069,9 +2070,9 @@ static void FillEmptySpaceAtBottom()
 	if (g_ui.isBigScreen() || g_ui.m_screenWidth > WIDE_STRATEGIC_SCREEN_WIDTH)
 	{
 		ColorFillVideoSurfaceArea(guiSAVEBUFFER, 0, g_ui.get_INV_INTERFACE_START_Y(),
-						INTERFACE_START_X, g_ui.m_screenHeight, 0);
+						INTERFACE_START_X, g_ui.m_screenHeight, UiEmptyColour());
 		ColorFillVideoSurfaceArea(guiSAVEBUFFER, INTERFACE_START_X + g_ui.m_teamPanelWidth, g_ui.get_INV_INTERFACE_START_Y(),
-						g_ui.m_screenWidth, g_ui.m_screenHeight, 0);
+						g_ui.m_screenWidth, g_ui.m_screenHeight, UiEmptyColour());
 	}
 }
 
@@ -2095,7 +2096,7 @@ void InitializeSMPanel()
 	guiSMPanel = new SGPVSurface(g_ui.m_smPanelWidth, INV_INTERFACE_HEIGHT, PIXEL_DEPTH);
 	// black under anything the graphic doesn't cover (the 196 px tall
 	// inventory_bottom_panel.png in the 197 px panel)
-	guiSMPanel->Fill(0);
+	guiSMPanel->Fill(UiEmptyColour());
 	if (SM_BIG)
 	{
 		// the 1366x768 one, one piece
@@ -2172,7 +2173,7 @@ void InitializeSMPanel()
 	// INit viewport region
 	// Set global mouse regions
 	// Define region for viewport
-	MSYS_DefineRegion(&gViewportRegion, 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y, MSYS_PRIORITY_NORMAL, VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
+	MSYS_DefineRegion(&gViewportRegion, 0, 0, gsVIEWPORT_END_X, ViewportRegionBottom(gsVIEWPORT_WINDOW_END_Y), ViewportRegionPriority(), VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
 
 	// Create buttons
 	CreateSMPanelButtons();
@@ -2183,6 +2184,7 @@ void InitializeSMPanel()
 	// Set viewports
 	// Define region for panel
 	MSYS_DefineRegion(&gSMPanelRegion, dx, dy, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
+	gSMPanelRegion.uiFlags |= MSYS_SEE_THROUGH; // its empty parts show the world
 
 	INT32 x;
 	INT32 y;
@@ -4872,7 +4874,7 @@ void InitializeTEAMPanel()
 	// INit viewport region
 	// Set global mouse regions
 	// Define region for viewport
-	MSYS_DefineRegion(&gViewportRegion, 0, 0, gsVIEWPORT_END_X, TEAM_PANEL_Y, MSYS_PRIORITY_NORMAL, VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
+	MSYS_DefineRegion(&gViewportRegion, 0, 0, gsVIEWPORT_END_X, ViewportRegionBottom(TEAM_PANEL_Y), ViewportRegionPriority(), VIDEO_NO_CURSOR, TacticalViewPortMovementCallback, TacticalViewPortTouchCallback);
 
 	// Create the TEAMpanel from graphic objects.
 	guiTEAMPanel = new SGPVSurface(TEAM_PANEL_WIDTH, TEAM_PANEL_HEIGHT, PIXEL_DEPTH);
@@ -4881,7 +4883,7 @@ void InitializeTEAMPanel()
 	{
 		// the 1366x768 interface's own panel, one piece (RGBA: its transparent
 		// windows -- the minimap block's empty squares -- end up black)
-		guiTEAMPanel->Fill(0);
+		guiTEAMPanel->Fill(UiEmptyColour());
 		AutoSGPVObject const big_panel{ AddVideoObjectFromFile(
 			g_ui.isWatchBar()     ? INTERFACEDIR "/" WATCH_BAR_FILE :
 			g_ui.isLowTeamPanel() ? INTERFACEDIR "/" BIG_TEAMPANEL_LOW_FILE : INTERFACEDIR "/" BIG_TEAMPANEL_FILE) };
@@ -4919,6 +4921,7 @@ void InitializeTEAMPanel()
 	// Set viewports
 	// Define region for panel
 	MSYS_DefineRegion(&gTEAM_PanelRegion, 0, TEAM_PANEL_Y, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
+	gTEAM_PanelRegion.uiFlags |= MSYS_SEE_THROUGH; // its empty parts show the world
 
 	if (g_ui.isBigTeamPanel())
 	{

@@ -1,4 +1,6 @@
 #include "Font.h"
+#include "Viewport_Layers.h"
+#include <optional>
 #include "Handle_Items.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
@@ -392,7 +394,7 @@ static void RenderRubberBanding(void)
 	// Draw rectangle.....
 	SGPVSurface::Lock lock(FRAME_BUFFER);
 	UINT16* const pDestBuf = lock.Buffer<UINT16>();
-	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y);
+	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, WorldLayerRight(), WorldLayerBottom());
 
 	if (l != r)
 	{
@@ -415,7 +417,89 @@ static void RenderRubberBanding(void)
 
 
 static void EndViewportOverlays(void);
-static void StartViewportOverlays(void);
+static void StartViewportOverlays(INT16 right, INT16 bottom);
+
+
+// Where each merc's picture was drawn last: while scrolling the world's
+// moving parts are not redrawn (the shifted picture stays where it was), so
+// the overlays in the UI layer follow the picture, not the walking merc.
+struct MercPicturePos
+{
+	FLOAT  x;
+	FLOAT  y;
+	UINT32 stamp;
+};
+static MercPicturePos g_merc_picture_pos[TOTAL_SOLDIERS];
+static UINT32         g_merc_picture_stamp = 0;
+
+
+// The names, bars and damage numbers above the mercs
+static void RenderMercOverlay(SOLDIERTYPE& s);
+
+static void RenderMercOverlays()
+{
+	bool const frozen = WorldKeyMode() && g_scroll_inertia;
+	if (!frozen) ++g_merc_picture_stamp;
+
+	FOR_EACH_MERC(i)
+	{
+		SOLDIERTYPE& s = **i;
+
+		// docs/viewport-upgrade-plan.md, stage 7
+		MercPicturePos& pic = g_merc_picture_pos[s.ubID];
+		FLOAT const realX = s.dXPos;
+		FLOAT const realY = s.dYPos;
+		if (!frozen)
+		{
+			pic = MercPicturePos{ realX, realY, g_merc_picture_stamp };
+		}
+		else if (pic.stamp == g_merc_picture_stamp)
+		{
+			s.dXPos = pic.x;
+			s.dYPos = pic.y;
+		}
+		RenderMercOverlay(s);
+		s.dXPos = realX;
+		s.dYPos = realY;
+	}
+}
+
+
+// One merc's name, bars and damage number
+static void RenderMercOverlay(SOLDIERTYPE& s)
+{
+	DrawSelectedUIAboveGuy(s);
+
+	if (!s.fDisplayDamage)    return;
+	if (s.sGridNo == NOWHERE) return;
+	if (s.bVisible == -1)     return;
+
+	INT16 sMercScreenX;
+	INT16 sMercScreenY;
+	GetSoldierTRUEScreenPos(&s, &sMercScreenX, &sMercScreenY);
+
+	INT16 x = sMercScreenX + s.sDamageX;
+	INT16 y = sMercScreenY + s.sDamageY;
+	if (s.ubBodyType == QUEENMONSTER)
+	{
+		x += 25;
+		y += 10;
+	}
+	else
+	{
+		x += 2 * 30 / 3;
+		y += -5;
+
+		if (y < gsVIEWPORT_WINDOW_START_Y)
+		{
+			y = sMercScreenY - s.sBoundingBoxOffsetY;
+		}
+	}
+
+	SetFontAttributes(TINYFONT1, FONT_MCOLOR_WHITE);
+	SGPPoint const at = OverlayToUi(x, y);
+	GDirtyPrint(at.iX, at.iY, ST::format("-{}", s.sDamage));
+}
 
 
 void RenderTopmostTacticalInterface()
@@ -450,47 +534,26 @@ void RenderTopmostTacticalInterface()
 		RenderMovementMenu();
 	}
 
+	// docs/viewport-upgrade-plan.md, stage 5: these belong to the world (they
+	// are zoomed with it), up to the rubber band
+	// While scrolling they are moved with the world's buffer, as the merc
+	// below them is (its picture is not redrawn until the scrolling stops):
+	// drawn again at a running merc they would leave a trail.
+	bool const drawWorldOverlays = !(WorldKeyMode() && g_scroll_inertia);
+	std::optional<WorldOverlayScope> worldOverlays;
+	if (drawWorldOverlays)
+	{
+	worldOverlays.emplace();
+
 	// Setup system for video overlay (text and blitting) Sets clipping rects, etc
-	StartViewportOverlays();
+	StartViewportOverlays(WorldLayerRight(), WorldLayerBottom());
 
 	RenderTopmostFlashingItems();
 	RenderTopmostMultiPurposeLocator();
 	RenderAccumulatedBurstLocations();
 
-	FOR_EACH_MERC(i)
-	{
-		SOLDIERTYPE& s = **i;
-		DrawSelectedUIAboveGuy(s);
-
-		if (!s.fDisplayDamage)    continue;
-		if (s.sGridNo == NOWHERE) continue;
-		if (s.bVisible == -1)     continue;
-
-		INT16 sMercScreenX;
-		INT16 sMercScreenY;
-		GetSoldierTRUEScreenPos(&s, &sMercScreenX, &sMercScreenY);
-
-		INT16 x = sMercScreenX + s.sDamageX;
-		INT16 y = sMercScreenY + s.sDamageY;
-		if (s.ubBodyType == QUEENMONSTER)
-		{
-			x += 25;
-			y += 10;
-		}
-		else
-		{
-			x += 2 * 30 / 3;
-			y += -5;
-
-			if (y < gsVIEWPORT_WINDOW_START_Y)
-			{
-				y = sMercScreenY - s.sBoundingBoxOffsetY;
-			}
-		}
-
-		SetFontAttributes(TINYFONT1, FONT_MCOLOR_WHITE);
-		GDirtyPrint(x, y, ST::format("-{}", s.sDamage));
-	}
+	// in the UI layer with layers (docs/viewport-upgrade-plan.md, stage 7)
+	if (!WorldKeyMode()) RenderMercOverlays();
 
 	// FOR THE MOST PART, DISABLE INTERFACE STUFF WHEN IT'S ENEMY'S TURN
 	if (gTacticalStatus.ubCurrentTeam == OUR_TEAM)
@@ -500,6 +563,19 @@ void RenderTopmostTacticalInterface()
 
 	EndViewportOverlays();
 	RenderRubberBanding();
+	worldOverlays.reset();
+	}
+
+	// docs/viewport-upgrade-plan.md, stage 7: the names, bars and damage
+	// numbers above the mercs in the UI layer, at fixed size, where the
+	// (zoomed) world shows the merc; above the panel.
+	if (WorldKeyMode())
+	{
+		UiOverlayScope const ui;
+		StartViewportOverlays(SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+		RenderMercOverlays();
+		EndViewportOverlays();
+	}
 
 	// The stats / skills popups after the world's overlays: their 1366x768
 	// boxes lie over the world (the stats one at the screen's top).
@@ -582,7 +658,8 @@ void RenderTopmostTacticalInterface()
 			INT8 const bZLevel = GetZLevelOfItemPoolGivenStructure(sActionGridNo, level, pStructure);
 			if (AnyItemsVisibleOnLevel(item_pool, bZLevel))
 			{
-				DrawItemPoolList(item_pool, bZLevel, gusMouseXPos, gusMouseYPos);
+				SGPPoint const mouse = UiMousePos();
+				DrawItemPoolList(item_pool, bZLevel, mouse.iX, mouse.iY);
 				// ATE: If over items, remove locator....
 				RemoveFlashItemSlot(item_pool);
 			}
@@ -633,7 +710,7 @@ void RenderTopmostTacticalInterface()
 }
 
 
-static void StartViewportOverlays(void)
+static void StartViewportOverlays(INT16 const right, INT16 const bottom)
 {
 	// Set Clipping Rect to be the viewscreen
 	// Save old one
@@ -645,17 +722,17 @@ static void StartViewportOverlays(void)
 	// Set bottom clipping value for blitter clipping rect
 	ClippingRect.iLeft   = gsVIEWPORT_START_X;
 	ClippingRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
-	ClippingRect.iRight  = SCREEN_WIDTH;
-	ClippingRect.iBottom = gsVIEWPORT_WINDOW_END_Y;
+	ClippingRect.iRight  = right;
+	ClippingRect.iBottom = bottom;
 
 	// Set values for dirty rect clipping rect
 	gDirtyClipRect.iLeft   = gsVIEWPORT_START_X;
 	gDirtyClipRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
-	gDirtyClipRect.iRight  = SCREEN_WIDTH;
-	gDirtyClipRect.iBottom = gsVIEWPORT_WINDOW_END_Y;
+	gDirtyClipRect.iRight  = right;
+	gDirtyClipRect.iBottom = bottom;
 
 	SaveFontSettings( );
-	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
+	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, right, bottom);
 }
 
 

@@ -1,4 +1,5 @@
 #include "Directories.h"
+#include "Viewport_Layers.h"
 #include "Font.h"
 #include "Isometric_Utils.h"
 #include "ItemModel.h"
@@ -431,8 +432,9 @@ void PopupMovementMenu(UI_EVENT* const ev)
 	// Create mouse region over all area to facilitate clicking to end
 	MSYS_DefineRegion(&gMenuOverlayRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST - 1, CURSOR_NORMAL, MSYS_NO_CALLBACK, MovementMenuBackregionCallback);
 
-	giMenuAnchorX = gusMouseXPos - 18;
-	giMenuAnchorY = gusMouseYPos - 18;
+	SGPPoint const mouse = UiMousePos();
+	giMenuAnchorX = mouse.iX - 18;
+	giMenuAnchorY = mouse.iY - 18;
 
 	// ATE: Check if we're going off the screen
 	if (giMenuAnchorX < 0) giMenuAnchorX = 0;
@@ -914,7 +916,8 @@ static void GetArrowsBackground(void)
 	//Erase prevois ones...
 	EraseRenderArrows();
 
-	// Register dirty rects
+	// Register dirty rects (in the world layer: the arrows are drawn there)
+	WorldOverlayScope const world;
 	giDownArrowRect = RegisterBackgroundRect(BGND_FLAG_PERMANENT, gsDownArrowX, gsDownArrowY,
 							sArrowWidth, sArrowHeight);
 	giUpArrowRect   = RegisterBackgroundRect(BGND_FLAG_PERMANENT, gsUpArrowX,gsUpArrowY,
@@ -988,13 +991,21 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 		}
 	}
 
+	// The UI layer (docs/viewport-upgrade-plan.md, stage 7): the box's bottom
+	// (name and bars, about 20 px) sticks to where the zoomed world shows it.
+	INT16 const BOX_H = 20;
+	SGPPoint const ui = OverlayToUi(sMercScreenX, *psY + BOX_H);
+	INT16 const mercUiY = OverlayToUi(sMercScreenX, sMercScreenY).iY;
+	*psX = ui.iX - 80 / 2;
+	*psY = ui.iY - BOX_H;
+
 	// OK, Check if we need to go below....
 	// Can do this if 1) displaying damge or 2) above screen
 	if (s->ubProfile != NO_PROFILE &&
 		!fRadio &&
 		(s->fDisplayDamage || *psY < gsVIEWPORT_WINDOW_START_Y))
 	{
-		*psY = sMercScreenY;
+		*psY = mercUiY;
 	}
 }
 
@@ -1431,6 +1442,11 @@ void InitDoorOpenMenu(SOLDIERTYPE* const pSoldier, BOOLEAN const fClosingDoor)
 	// Locate to guy first.....
 	LocateSoldier(pSoldier, FALSE);
 	GetSoldierScreenPos( pSoldier, &sScreenX, &sScreenY );
+	{ // where the (zoomed) world shows the merc's middle
+		SGPPoint const mid = WorldToUiPos(sScreenX + pSoldier->sBoundingBoxWidth / 2, sScreenY + pSoldier->sBoundingBoxHeight / 2);
+		sScreenX = mid.iX - pSoldier->sBoundingBoxWidth  / 2;
+		sScreenY = mid.iY - pSoldier->sBoundingBoxHeight / 2;
+	}
 	gOpenDoorMenu.sX = sScreenX - (BUTTON_PANEL_WIDTH  - pSoldier->sBoundingBoxWidth)  / 2;
 	gOpenDoorMenu.sY = sScreenY - (BUTTON_PANEL_HEIGHT - pSoldier->sBoundingBoxHeight) / 2;
 

@@ -5,9 +5,9 @@
 use std::ptr;
 
 use stracciatella::config::{
-    auto_base_resolution_index, base_resolution_fits_desktop, find_stracciatella_home, Cli,
-    EngineOptions, EngineOptionsError, Ja2Json, Resolution, ResolutionMode, ScalingQuality,
-    VanillaVersion, BASE_RESOLUTIONS,
+    auto_base_resolution_index, base_resolution_fits_desktop, find_stracciatella_home,
+    scaled_canvas, Cli, EngineOptions, EngineOptionsError, Ja2Json, Resolution, ResolutionMode,
+    ScalingQuality, VanillaVersion, BASE_RESOLUTIONS,
 };
 
 use crate::c::common::*;
@@ -254,6 +254,18 @@ pub extern "C" fn BaseResolution_fitsDesktop(
 #[no_mangle]
 pub extern "C" fn BaseResolution_getAutoIndex(desktop_width: u16, desktop_height: u16) -> size_t {
     auto_base_resolution_index(Resolution(desktop_width, desktop_height))
+}
+
+/// Width of the game's canvas in the SCALED resolution mode on a desktop of the given size.
+#[no_mangle]
+pub extern "C" fn ScaledCanvas_getWidth(desktop_width: u16, desktop_height: u16) -> u16 {
+    scaled_canvas(Resolution(desktop_width, desktop_height)).0
+}
+
+/// Height of the game's canvas in the SCALED resolution mode on a desktop of the given size.
+#[no_mangle]
+pub extern "C" fn ScaledCanvas_getHeight(desktop_width: u16, desktop_height: u16) -> u16 {
+    scaled_canvas(Resolution(desktop_width, desktop_height)).1
 }
 
 /// Gets `EngineOptions.brightness`.

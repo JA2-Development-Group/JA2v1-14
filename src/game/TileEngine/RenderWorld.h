@@ -136,6 +136,11 @@ void RenderSetShadows(BOOLEAN fShadows);
 
 extern UINT16* gpZBuffer;
 extern UINT16  gZBufferPitch;
+// docs/viewport-upgrade-plan.md, stage 9: a z-buffer for the frame and one
+// for the world's layer; SelectZBuffer() picks the world target's one
+void InitZBuffers();
+void ShutdownZBuffers();
+void SelectZBuffer();
 extern BOOLEAN gfIgnoreScrolling;
 
 extern bool    g_scroll_inertia;

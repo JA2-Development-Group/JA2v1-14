@@ -14,6 +14,10 @@ void InitViewportZoom();
 // Back to 100%, with the crop centered (new sector, loaded game).
 void ViewportZoomReset();
 
+// docs/viewport-upgrade-plan.md, stage 9: applies the zoom out to the world's
+// size and the tactical map center (once per world render, before it)
+void ViewportZoomUpdateWorldExtent();
+
 // The zoom level, in percent: 100 is no zoom.
 double ViewportZoomPercent();
 

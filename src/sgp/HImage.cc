@@ -166,7 +166,7 @@ UINT16 Get16BPPColor( UINT32 RGBValue )
 	// problems
 	if (usColor == 0 && RGBValue != 0) usColor = BLACK_SUBSTITUTE;
 
-	return usColor;
+	return AvoidUiKeys(usColor);
 }
 
 

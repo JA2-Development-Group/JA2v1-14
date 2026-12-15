@@ -396,6 +396,16 @@ public:
 
 extern UILayout g_ui;
 
+// docs/viewport-upgrade-plan.md, stage 8: anchors for UI laid out for a
+// 1920x1080 canvas that may be wider or taller (the SCALED resolution mode):
+// a box of the given size, `margin` px from that edge / centred.
+inline INT16 UiAnchorLeft(INT16 const margin)                    { return margin; }
+inline INT16 UiAnchorRight(UINT16 const w, INT16 const margin)   { return INT16(g_ui.m_screenWidth  - w - margin); }
+inline INT16 UiAnchorCentreX(UINT16 const w)                     { return INT16((g_ui.m_screenWidth  - w) / 2); }
+inline INT16 UiAnchorTop(INT16 const margin)                     { return margin; }
+inline INT16 UiAnchorBottom(UINT16 const h, INT16 const margin)  { return INT16(g_ui.m_screenHeight - h - margin); }
+inline INT16 UiAnchorCentreY(UINT16 const h)                     { return INT16((g_ui.m_screenHeight - h) / 2); }
+
 /////////////////////////////////////////////////////////////
 //
 /////////////////////////////////////////////////////////////

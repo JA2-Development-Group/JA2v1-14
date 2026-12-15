@@ -1,8 +1,10 @@
 #include "HImage.h"
 #include "Shading.h"
 #include "VObject.h"
+#include "Video.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iterator>
 #include <vector>
@@ -34,6 +36,13 @@ void BuildShadeTable(void)
 			}
 		}
 	}
+
+	// A shadow over the world in the UI layer (docs/viewport-upgrade-plan.md):
+	// a translucent black of the same strength; a shadow over a shadow stays one.
+	ShadeTable[UI_KEY_CLEAR]     = UI_KEY_SHADE;
+	ShadeTable[UI_KEY_SHADE]     = UI_KEY_SHADE;
+	ShadeTable[UI_KEY_SHADE_LOW] = UI_KEY_SHADE;
+	VideoSetUiShadeAlpha(static_cast<UINT8>(std::lround(255 * (1 - std::clamp(guiShadePercent, 0.f, 1.f)))));
 
 	std::fill(std::begin(White16BPPPalette), std::end(White16BPPPalette), UINT16_MAX);
 }
@@ -199,6 +208,11 @@ void BuildIntensityTable(void)
 			}
 		}
 	}
+
+	// Over the world in the UI layer, see BuildShadeTable()
+	IntensityTable[UI_KEY_CLEAR]     = UI_KEY_SHADE_LOW;
+	IntensityTable[UI_KEY_SHADE_LOW] = UI_KEY_SHADE_LOW;
+	IntensityTable[UI_KEY_SHADE]     = UI_KEY_SHADE;
 }
 
 

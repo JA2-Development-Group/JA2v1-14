@@ -51,8 +51,47 @@ VideoZoom const& VideoGetZoom();
 // (identity while not zoomed and outside the zoomed part).
 SGPPoint         VideoZoomScreenToFrame(int x, int y);
 SGPPoint         VideoZoomFrameToScreen(int x, int y);
+// docs/viewport-upgrade-plan.md, stage 6: the UI is its own layer, never
+// zoomed (the mouse regions are hit at the screen position), and the world
+// shows through its key pixels.
+bool             VideoUiOneToOne();
+// docs/viewport-upgrade-plan.md, stage 9: the world's layer can be this many
+// times larger than the screen in each direction (zoom out to 50%)
+#define WORLD_LAYER_MAX_SCALE 2
+bool             VideoUiSeeThroughAt(int x, int y);
+
+// The screen as two layers composed on the GPU (docs/viewport-upgrade-plan.md):
+// while `active`, the picture goes to the GPU as the UI layer (32-bit, with
+// alpha) instead of the plain 16-bit screen texture, only the changed
+// rectangles of it. With `transparentUi` the reserved colours (UI_KEY_*,
+// HImage.h) are transparent or shadows, and `world` is drawn under it
+// (stage 3): only the parts reported by VideoWorldChanged() are uploaded.
+struct VideoLayers
+{
+	bool               active;
+	bool               transparentUi;
+	SDL_Surface const* world;
+};
+// `provider` is asked on every screen refresh.
+void VideoSetLayerProvider(void (*provider)(VideoLayers&));
+
+// A part of the world layer changed (frame coordinates).
+void VideoWorldChanged(INT32 left, INT32 top, INT32 right, INT32 bottom);
+// The opacity of UI_KEY_SHADE (from ShadeTable's percent); UI_KEY_SHADE_LOW
+// is 51 (IntensityTable, 80%).
+void VideoSetUiShadeAlpha(UINT8 alpha);
+// One RGB565 pixel as the UI layer's ARGB8888 pixel; `keyed`: the reserved
+// colours are transparent / translucent black.
+UINT32 VideoUiPixel(UINT16 px, bool keyed);
+// Converts a w x h rectangle (pitches in bytes) through a 65536 entry table
+// made of VideoUiPixel().
+void VideoConvertUiRect(UINT16 const* src, int srcPitch, UINT32* dst, int dstPitch, int w, int h, UINT32 const* table);
 void         ShutdownVideoManager(void);
 void         InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom);
+// Told of every invalidated region (a whole-screen one too), before the
+// video manager files it: the world layer (docs/viewport-upgrade-plan.md)
+// learns which parts of the world changed while the world is drawn.
+void         VideoSetInvalidateListener(void (*listener)(INT32 left, INT32 top, INT32 right, INT32 bottom));
 void         InvalidateScreen(void);
 
 void VideoSetBrightness(float brightness);

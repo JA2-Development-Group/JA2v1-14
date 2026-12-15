@@ -28,6 +28,9 @@
 // 0x100 and 0x200 removed, were used to check if this region has a background save.
 #define MSYS_FASTHELP_RESET          0x00000400
 #define MSYS_ALLOW_DISABLED_FASTHELP 0x00000800
+// A panel's background: where the UI layer shows the world (its empty
+// pixels), the mouse goes on to the regions below (docs/viewport-upgrade-plan.md)
+#define MSYS_SEE_THROUGH             0x00001000
 
 struct MOUSE_REGION;
 

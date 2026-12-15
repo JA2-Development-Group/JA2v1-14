@@ -11,6 +11,7 @@
 #include "SoundMan.h"
 #include "VObject.h"
 #include "Video.h"
+#include "Viewport_Layers.h"
 #include "Viewport_Zoom.h"
 #include <SDL.h>
 #include "UILayout.h"
@@ -310,7 +311,9 @@ static void DeclareDpiAwareness()
 // resolution mode the base resolution for the desktop (the smallest one if
 // the desktop is below it), in the MANUAL mode the player's own resolution
 // (already set), only warning when it is larger than the desktop.
-static void ApplyResolutionMode(ResolutionMode const mode, uint16_t const manualWidth, uint16_t const manualHeight)
+// Returns whether the game's canvas is larger than the desktop (the SCALED
+// mode on a desktop below 1920x1080: the picture is scaled down).
+static bool ApplyResolutionMode(ResolutionMode const mode, uint16_t const manualWidth, uint16_t const manualHeight)
 {
 	SDL_DisplayMode desktop;
 	bool const desktopKnown = SDL_GetDesktopDisplayMode(0, &desktop) == 0;
@@ -340,6 +343,14 @@ static void ApplyResolutionMode(ResolutionMode const mode, uint16_t const manual
 		}
 		g_ui.setScreenSize(width, height);
 	}
+	else if (mode == ResolutionMode::SCALED)
+	{
+		// docs/viewport-upgrade-plan.md, stage 8: the interface laid out for
+		// 1920x1080, the canvas scaled to the window by the GPU
+		width  = ScaledCanvas_getWidth(desktopKnown ? desktopWidth : 0, desktopKnown ? desktopHeight : 0);
+		height = ScaledCanvas_getHeight(desktopKnown ? desktopWidth : 0, desktopKnown ? desktopHeight : 0);
+		g_ui.setScreenSize(width, height);
+	}
 	else if (desktopKnown && (width > desktopWidth || height > desktopHeight))
 	{
 		SLOGW("Resolution {}x{} is larger than the desktop resolution {}x{}, using it anyway",
@@ -347,8 +358,9 @@ static void ApplyResolutionMode(ResolutionMode const mode, uint16_t const manual
 	}
 
 	SLOGI("Resolution: {} mode, game {}x{}, desktop {}",
-		mode == ResolutionMode::AUTO ? "auto" : "manual", width, height,
+		mode == ResolutionMode::AUTO ? "auto" : mode == ResolutionMode::SCALED ? "scaled" : "manual", width, height,
 		desktopKnown ? ST::format("{}x{}", desktopWidth, desktopHeight) : ST::string("unknown"));
+	return desktopKnown && (width > desktopWidth || height > desktopHeight);
 }
 
 int main(int argc, char* argv[])
@@ -432,8 +444,11 @@ int main(int argc, char* argv[])
 	#else
 		ResolutionMode const resolutionMode = EngineOptions_getResolutionMode(params.get());
 	#endif
-		uint16_t const width  = resolutionMode == ResolutionMode::AUTO ? BaseResolution_getWidth(0)  : EngineOptions_getResolutionX(params.get());
-		uint16_t const height = resolutionMode == ResolutionMode::AUTO ? BaseResolution_getHeight(0) : EngineOptions_getResolutionY(params.get());
+		// (the SCALED mode likewise: 1920x1080 until then)
+		uint16_t const width  = resolutionMode == ResolutionMode::AUTO ? BaseResolution_getWidth(0)  :
+			resolutionMode == ResolutionMode::SCALED ? 1920 : EngineOptions_getResolutionX(params.get());
+		uint16_t const height = resolutionMode == ResolutionMode::AUTO ? BaseResolution_getHeight(0) :
+			resolutionMode == ResolutionMode::SCALED ? 1080 : EngineOptions_getResolutionY(params.get());
 		g_ui.setScreenSize(width, height);
 
 		if (EngineOptions_shouldRunUnittests(params.get())) {
@@ -459,7 +474,14 @@ int main(int argc, char* argv[])
 
 		DeclareDpiAwareness();
 		SDL_Init(SDL_INIT_VIDEO);
-		ApplyResolutionMode(resolutionMode, width, height);
+		bool const canvasAboveDesktop = ApplyResolutionMode(resolutionMode, width, height);
+		if (resolutionMode == ResolutionMode::SCALED && canvasAboveDesktop &&
+			scalingQuality == VideoScaleQuality::PERFECT)
+		{
+			// pixel-perfect scaling cannot scale down
+			SLOGW("Scaled resolution mode on a desktop below the canvas: linear scaling instead of pixel perfect");
+			scalingQuality = VideoScaleQuality::LINEAR;
+		}
 
 		// restore output to the console (on windows when built with MINGW)
 	#ifdef __MINGW32__
@@ -496,6 +518,7 @@ int main(int argc, char* argv[])
 		InitializeVideoManager(scalingQuality, stretchToFill, GCM->getGamePolicy()->target_fps);
 		InitStretchRegion(stretchLaptop);
 		InitViewportZoom();
+		InitViewportLayers();
 		VideoSetBrightness(brightness);
 
 		SLOGD("Initializing Video Object Manager");
