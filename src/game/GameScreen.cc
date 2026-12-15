@@ -78,11 +78,9 @@ static BOOLEAN  guiTacticalLeaveScreen   = FALSE;
 
 void MainGameScreenInit(void)
 {
-	// all blit functions expect z-buffer pitch to match framebuffer pitch
-	SDL_Surface const& surface = FRAME_BUFFER->GetSDLSurface();
-	gZBufferPitch = surface.pitch / surface.format->BytesPerPixel;
-	gpZBuffer = InitZBuffer(gZBufferPitch, SCREEN_HEIGHT);
-	gZBufferPitch *= sizeof(*gpZBuffer);
+	// all blit functions expect z-buffer pitch to match framebuffer pitch:
+	// one z-buffer for the frame, one for the (larger) world layer
+	InitZBuffers();
 	InitializeBackgroundRects();
 
 	//EnvSetTimeInHours(ENV_TIME_12);
@@ -95,7 +93,7 @@ void MainGameScreenInit(void)
 // It will also be responsible to making sure that all Gaming Engine tasks exit properly
 void MainGameScreenShutdown(void)
 {
-	ShutdownZBuffer(gpZBuffer);
+	ShutdownZBuffers();
 }
 
 

@@ -159,7 +159,7 @@ void WorldDrawAddRect(INT32 left, INT32 top, INT32 right, INT32 bottom)
 	// The world's zone of the frame, as the world's own drawing is clipped
 	left   = std::max(left,   INT32(0));
 	top    = std::max(top,    INT32(gsVIEWPORT_WINDOW_START_Y));
-	right  = std::min(right,  INT32(SCREEN_WIDTH));
+	right  = std::min(right,  INT32(WorldLayerRight()));
 	bottom = std::min(bottom, INT32(WorldLayerBottom()));
 	if (left >= right || top >= bottom) return;
 
@@ -185,7 +185,7 @@ void WorldDrawFlush()
 		// The world shows through the UI: the world texture is told
 		if (g_changed_all)
 		{
-			VideoWorldChanged(0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom());
+			VideoWorldChanged(0, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom());
 		}
 		else
 		{
@@ -253,15 +253,33 @@ WorldOverlayScope::~WorldOverlayScope()
 }
 
 
+static UINT16 g_world_w = 0; // 0: the screen's
+static UINT16 g_world_h = 0;
+
+void SetWorldLayerExtent(UINT16 const w, UINT16 const h)
+{
+	g_world_w = w;
+	g_world_h = h;
+}
+
+
+INT16 WorldLayerRight()
+{
+	return g_key_mode && g_world_w ? INT16(g_world_w) : INT16(SCREEN_WIDTH);
+}
+
+
 INT16 WorldLayerBottom()
 {
-	return g_key_mode ? INT16(SCREEN_HEIGHT) : gsVIEWPORT_WINDOW_END_Y;
+	if (!g_key_mode) return gsVIEWPORT_WINDOW_END_Y;
+	return g_world_h ? INT16(g_world_h) : INT16(SCREEN_HEIGHT);
 }
 
 
 INT16 WorldRenderBottom()
 {
-	return g_key_mode ? INT16(SCREEN_HEIGHT) : gsVIEWPORT_END_Y;
+	if (!g_key_mode) return gsVIEWPORT_END_Y;
+	return g_world_h ? INT16(g_world_h) : INT16(SCREEN_HEIGHT);
 }
 
 

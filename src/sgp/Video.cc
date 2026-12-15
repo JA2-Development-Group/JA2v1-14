@@ -438,7 +438,9 @@ static void CopyPicture(SDL_Texture* const picture, SDL_Rect const* const src, S
 {
 	if (picture == UiTexture && g_world_used_last && WorldTexture)
 	{
-		SDL_RenderCopy(GameRenderer, WorldTexture, src, dst);
+		// the world texture is larger than the screen (stage 9): its screen part
+		SDL_Rect const screen = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+		SDL_RenderCopy(GameRenderer, WorldTexture, src ? src : &screen, dst);
 	}
 	SDL_RenderCopy(GameRenderer, picture, src, dst);
 }
@@ -570,7 +572,8 @@ static void CopyZoomed(SDL_Texture* const picture, SDL_Rect const* const src, SD
 {
 	if (ZoomOnlyWorld(picture))
 	{
-		SDL_RenderCopy(GameRenderer, WorldTexture, src, dst);
+		SDL_Rect const screen = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+		SDL_RenderCopy(GameRenderer, WorldTexture, src ? src : &screen, dst);
 	}
 	else
 	{
@@ -748,7 +751,7 @@ void InitializeVideoManager(const VideoScaleQuality quality,
 	WorldTexture = SDL_CreateTexture(GameRenderer,
 					SDL_PIXELFORMAT_RGB565,
 					SDL_TEXTUREACCESS_STREAMING,
-					SCREEN_WIDTH, SCREEN_HEIGHT);
+					SCREEN_WIDTH * WORLD_LAYER_MAX_SCALE, SCREEN_HEIGHT * WORLD_LAYER_MAX_SCALE);
 	if (WorldTexture == NULL)
 	{
 		SLOGE("SDL_CreateTexture for WorldTexture failed: {}\n", SDL_GetError());
@@ -1202,7 +1205,7 @@ void RefreshScreen(void)
 
 	if (ScaleQuality == VideoScaleQuality::NEAR_PERFECT) {
 		SDL_SetRenderTarget(GameRenderer, ScaledScreenTexture);
-		if (g_zoom.active && ZoomOnlyWorld(picture)) SDL_RenderCopy(GameRenderer, WorldTexture, nullptr, nullptr);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) CopyZoomed(picture, nullptr, nullptr);
 		else CopyPicture(picture, nullptr, nullptr);
 		if (g_zoom.active) RenderZoom(picture, OVERSAMPLING_SCALE, src, cursorScreenPos);
 
@@ -1210,7 +1213,7 @@ void RefreshScreen(void)
 		SDL_RenderCopy(GameRenderer, ScaledScreenTexture, nullptr, nullptr);
 	}
 	else {
-		if (g_zoom.active && ZoomOnlyWorld(picture)) SDL_RenderCopy(GameRenderer, WorldTexture, nullptr, nullptr);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) CopyZoomed(picture, nullptr, nullptr);
 		else CopyPicture(picture, nullptr, nullptr);
 		if (g_zoom.active) RenderZoom(picture, 1, src, cursorScreenPos);
 	}

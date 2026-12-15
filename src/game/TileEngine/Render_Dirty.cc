@@ -65,10 +65,13 @@ static BACKGROUND_SAVE* GetFreeBackgroundBuffer(void)
 
 BACKGROUND_SAVE* RegisterBackgroundRect(BackgroundFlags const uiFlags, INT16 sLeft, INT16 sTop, INT16 const usWidth, INT16 const usHeight)
 {
+	// the world's own rects reach the whole world layer (zoomed out it is
+	// larger than the screen, docs/viewport-upgrade-plan.md, stage 9)
+	bool const world = WorldDrawing() && WorldKeyMode();
 	const INT32 ClipX1 = gDirtyClipRect.iLeft;
 	const INT32 ClipY1 = gDirtyClipRect.iTop;
-	const INT32 ClipX2 = gDirtyClipRect.iRight;
-	const INT32 ClipY2 = gDirtyClipRect.iBottom;
+	const INT32 ClipX2 = world ? std::max<INT32>(gDirtyClipRect.iRight,  WorldLayerRight())  : gDirtyClipRect.iRight;
+	const INT32 ClipY2 = world ? std::max<INT32>(gDirtyClipRect.iBottom, WorldLayerBottom()) : gDirtyClipRect.iBottom;
 
 	INT16 sRight  = sLeft + usWidth;
 	INT16 sBottom = sTop  + usHeight;
@@ -311,7 +314,7 @@ void InvalidateBackgroundRects(void)
 void UpdateSaveBuffer(void)
 {
 	// Update saved buffer - do for the viewport size ony!
-	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, WorldLayerBottom() - gsVIEWPORT_WINDOW_START_Y);
+	BlitBufferToBuffer(WorldTarget(), WorldSaveTarget(), 0, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom() - gsVIEWPORT_WINDOW_START_Y);
 	WorldLayerUpdateUiSave();
 }
 

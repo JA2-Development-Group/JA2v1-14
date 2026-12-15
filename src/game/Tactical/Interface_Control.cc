@@ -394,7 +394,7 @@ static void RenderRubberBanding(void)
 	// Draw rectangle.....
 	SGPVSurface::Lock lock(FRAME_BUFFER);
 	UINT16* const pDestBuf = lock.Buffer<UINT16>();
-	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, gsVIEWPORT_END_X, WorldLayerBottom());
+	SetClippingRegionAndImageWidth(lock.Pitch(), 0, 0, WorldLayerRight(), WorldLayerBottom());
 
 	if (l != r)
 	{
@@ -417,7 +417,7 @@ static void RenderRubberBanding(void)
 
 
 static void EndViewportOverlays(void);
-static void StartViewportOverlays(INT16 bottom);
+static void StartViewportOverlays(INT16 right, INT16 bottom);
 
 
 // Where each merc's picture was drawn last: while scrolling the world's
@@ -546,7 +546,7 @@ void RenderTopmostTacticalInterface()
 	worldOverlays.emplace();
 
 	// Setup system for video overlay (text and blitting) Sets clipping rects, etc
-	StartViewportOverlays(WorldLayerBottom());
+	StartViewportOverlays(WorldLayerRight(), WorldLayerBottom());
 
 	RenderTopmostFlashingItems();
 	RenderTopmostMultiPurposeLocator();
@@ -572,7 +572,7 @@ void RenderTopmostTacticalInterface()
 	if (WorldKeyMode())
 	{
 		UiOverlayScope const ui;
-		StartViewportOverlays(gsVIEWPORT_WINDOW_END_Y);
+		StartViewportOverlays(SCREEN_WIDTH, gsVIEWPORT_WINDOW_END_Y);
 		RenderMercOverlays();
 		EndViewportOverlays();
 	}
@@ -710,7 +710,7 @@ void RenderTopmostTacticalInterface()
 }
 
 
-static void StartViewportOverlays(INT16 const bottom)
+static void StartViewportOverlays(INT16 const right, INT16 const bottom)
 {
 	// Set Clipping Rect to be the viewscreen
 	// Save old one
@@ -722,17 +722,17 @@ static void StartViewportOverlays(INT16 const bottom)
 	// Set bottom clipping value for blitter clipping rect
 	ClippingRect.iLeft   = gsVIEWPORT_START_X;
 	ClippingRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
-	ClippingRect.iRight  = SCREEN_WIDTH;
+	ClippingRect.iRight  = right;
 	ClippingRect.iBottom = bottom;
 
 	// Set values for dirty rect clipping rect
 	gDirtyClipRect.iLeft   = gsVIEWPORT_START_X;
 	gDirtyClipRect.iTop    = gsVIEWPORT_WINDOW_START_Y;
-	gDirtyClipRect.iRight  = SCREEN_WIDTH;
+	gDirtyClipRect.iRight  = right;
 	gDirtyClipRect.iBottom = bottom;
 
 	SaveFontSettings( );
-	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, SCREEN_WIDTH, bottom);
+	SetFontDestBuffer(FRAME_BUFFER, 0, gsVIEWPORT_WINDOW_START_Y, right, bottom);
 }
 
 

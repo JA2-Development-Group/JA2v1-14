@@ -518,6 +518,36 @@ A simpler way to the same result than the list above:
   big maps are not offered.
 - Game check: big and small maps, basements, combat at 50%.
 
+#### As built (2026-12-16)
+
+- Zoom levels 50 / 66.67 / 75 / 85% below 100% (`ZOOM_100` is the index of
+  100% in `g_zoom_levels`), only in key mode (layers on), not in the
+  tactical placement, and only while the map is not smaller than the world
+  shown (`ZoomOutPossible()`: the screen width and the height above the
+  panel times the factor fit in the map's bounds).
+- The world's buffers (`guiWORLDBUFFER`, `guiWORLDSAVEBUFFER`) and the world
+  texture are `WORLD_LAYER_MAX_SCALE` (2) times the screen in each
+  direction. `ViewportZoomUpdateWorldExtent()` (at the start of every world
+  render) sets the world's size (`SetWorldLayerExtent()`, read by
+  `WorldLayerRight()` / `WorldLayerBottom()` / `WorldRenderBottom()`) and
+  scales `g_ui.m_tacticalMapCenterX/Y` (the base center is kept and put back
+  at 100% and by `ViewportZoomReset()`), then a full render follows. The
+  zoom provider maps the whole world onto the screen; the UI stays 1:1.
+- The blitters take the z-buffer's pitch from the target's, so there are two
+  z-buffers: the frame's and the world layer's (`InitZBuffers()`,
+  `SelectZBuffer()` by the world's target; the world's z-buffer is made
+  when first needed, as the world's buffers come after the game screen's
+  init - selecting the frame's z-buffer for the larger world crashed). The world code uses
+  `ZBufferWidth()` instead of `SCREEN_WIDTH` for the z-buffer and
+  `WorldLayerRight()` instead of `gsVIEWPORT_END_X` / `SCREEN_WIDTH` for the
+  world's width; the camera clamp uses `2 * m_tacticalMapCenterX/Y`.
+- The world's own background rects are clipped to the world's size, not the
+  screen (`RegisterBackgroundRect()` while the world is drawn in key mode).
+- Zooming out keeps the map center (no anchoring at the mouse); a scroll
+  step is the same number of world pixels, so it looks smaller on screen.
+- Performance: not measured yet in the game; a full render at 50% covers
+  4x the pixels (stage 0: ~9 ms per full render at 1920x1080 -> ~36 ms).
+
 ### Stage 10 - switch on, documentation
 
 - `"viewport_layers": true` by default; the old path stays for the editor.

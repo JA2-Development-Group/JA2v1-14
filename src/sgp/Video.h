@@ -55,6 +55,9 @@ SGPPoint         VideoZoomFrameToScreen(int x, int y);
 // zoomed (the mouse regions are hit at the screen position), and the world
 // shows through its key pixels.
 bool             VideoUiOneToOne();
+// docs/viewport-upgrade-plan.md, stage 9: the world's layer can be this many
+// times larger than the screen in each direction (zoom out to 50%)
+#define WORLD_LAYER_MAX_SCALE 2
 bool             VideoUiSeeThroughAt(int x, int y);
 
 // The screen as two layers composed on the GPU (docs/viewport-upgrade-plan.md):
