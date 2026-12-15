@@ -1,0 +1,114 @@
+# Tank muzzle flashes plan
+
+Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions). Branch `Additional_Animations`.
+
+## 1. The request
+
+Each of the four player tanks gets its own cannon flash:
+
+| Tank | Profile, files | Now | Wanted |
+|---|---|---|---|
+| tank 2, classic | PROF_TANK2, TNK2_ROT / TNK2_SHT | the original flash of TNK2_SHT | unchanged |
+| T-55 | PROF_TANK, `tnk3_tur*` | the classic flash cut from TNK2_SHT, scaled (`turret_flashes.py --flash-from`, `tnk3_tur_fla.sti`) | the T-90's present flash |
+| M1A2 | PROF_TANK3, `tnk4_tur*` | Blender: one ragged fireball, core + outer (`make_flash`, `tnk4_tur_fla.png`) | a new flash of its own |
+| T-90 | PROF_TANK4, `tnk5_tur*` | Blender: two billowing lobes of puffs (`make_billow_flash`, `tnk5_tur_fla.png`) | a new flash of its own |
+
+## 2. How a tank's flash is made now
+
+- `tools/blender/render_tank_32.py --fire` renders, for each of the 32 turret directions, the
+  gun's recoil frames (`RECOIL_STEPS`, 6) and the flash frames (`FLASH_SCALE`, 8, about
+  0.3 s by `FLASH_MS`). The flash sits at the muzzle in the turret's own coordinates
+  (`turret_barrel_tip_x`, `gun_axis`); the turret and its child `Gun` are holdouts, so they
+  hide the flash where they stand in front of it.
+- `pack_fire.py` packs them as `<turret>_fla.png` and `<turret>_rcl.png` (+ `.png.json` with
+  the frame times). The game draws the flash by the turret's direction; no game code knows
+  the flash's look, so new flashes are data only.
+- A model needs in `MODELS`: a `Gun` child of the turret, `gun_axis`, `gun_recoil`, and
+  `flash` to pick the shape (`'billow'` = the T-90's; else `make_flash`, the M1A2's).
+- The T-55 (`'realistic'`, `tank_realistic_turret.blend`) has none of these yet: its gun is
+  part of the turret's mesh, its flash comes from the classic STI and its recoil frames from
+  `turret_recoil.py` (a picture shift, docs/tank-recoil-plan.md).
+
+## 3. Decisions
+
+**F1. How the T-55 gets the T-90's flash**
+- **A (recommended)**: rendered again in Blender on the T-55: the gun cut from its turret as a
+  `Gun` child, `gun_axis`, `gun_recoil` and `flash: 'billow'` in its `MODELS` entry, then
+  `--fire`. The turret and gun hide it correctly in all 32 directions and it starts at the
+  T-55's own muzzle.
+- B: the T-90's `tnk5_tur_fla.png` copied as `tnk3_tur_fla.png`. Quick, but the T-90's turret
+  and longer gun are cut out of the flash: holes and a wrong start in many directions.
+
+**F2. The T-55's flash size**
+- **A (recommended)**: scaled to the T-55's 100 mm gun, about 0.8 of the T-90's 125 mm
+  (a `flash_scale` in `MODELS`, the puffs are in the T-90's turret units now).
+- B: the same size as the T-90's.
+
+**F3. The T-55's gun recoil frames**
+- **A (recommended)**: from the same Blender render (the real gun sliding back, as the M1A2's
+  and the T-90's), replacing the `turret_recoil.py` frames.
+- B: keep the `turret_recoil.py` frames; only the flash new.
+
+**F4. The T-90's new flash look**
+- **A (recommended)**: from your picture or description, as its present flash was made (the
+  photo of 2026-12-14).
+- B: my proposal: a long narrow jet of flame straight ahead (about 3 m) out of a smaller
+  fireball at the muzzle, bright yellow-white, quickly cooling to orange, a dark smoke cloud
+  left behind.
+
+**F5. The M1A2's new flash look**
+- **A (recommended)**: from your picture or description.
+- B: my proposal: a large round fireball well ahead of the muzzle (the M256's flash about
+  2-3 m wide), a white-hot core, a short ring of side flame at the muzzle, a grey smoke ball
+  as it fades.
+
+**F6. Frames and duration**
+- **A (recommended)**: as now, 8 frames, about 0.3 s, for all three (the shot's smoke and
+  dust are the game's particles, docs/vehicle-particles-plan.md).
+- B: longer, 12-16 frames, about 0.5 s, the fire turning into smoke in the picture itself
+  (the game reads any count and times from `.png.json`).
+
+**F7. The present files**
+- **A (recommended)**: backed up before each install in
+  `E:/JA2_Release1/backup_tank_flashes_2026-12-15`; the T-90's present flash stays in the
+  code as `'billow'` (now the T-55's), the M1A2's as the default `make_flash`.
+
+**F8. Order**
+- **A (recommended)**: the T-55 first (a known look on a new model), then the T-90, then the
+  M1A2, each checked in the game before the next.
+
+## 4. Stages (if all A)
+
+1. **T-55 model**: the gun cut from `tank_realistic_turret.blend` as `Gun` (a small split
+   script, as `b2_split.py`), measured `gun_axis`, `gun_recoil`, `muzzle_reach`;
+   `MODELS['realistic']` with `flash: 'billow'`, `flash_scale` 0.8.
+2. **T-55 render and install**: `--fire` at its 1.3x pack scale, `pack_fire.py` as
+   `tnk3_tur_fla` / `tnk3_tur_rcl`; game check.
+3. **T-90 new flash**: a new shape function from F4 (`flash: '<name>'`), render, install
+   as `tnk5_tur_fla` / `_rcl`; game check.
+4. **M1A2 new flash**: the same from F5, install as `tnk4_tur_fla` / `_rcl`; game check.
+5. **Docs**: the pipeline plans and `docs/vehicles-current-implementation.md`.
+
+Progress: stage 1 done 2026-12-15: `tank_realistic_turret_gun.blend` (gun_split.py in
+`E:/ToBeMerged/Anims/VEHICLES/tank_realistic/flash`: Gun x -0.952..-0.198, origin at the
+mantlet (-0.200, 0, 0.0655), the muzzle empty at -0.952); `MODELS['realistic']` gun_axis
+(0, 0.0655), gun_recoil 0.068, flash 'billow', flash_scale 0.8, muzzle_reach 4.70;
+render_fire scales the flash by flash_scale.
+
+F1 changed on the user's picture (2026-12-15, the same two billowing lobes as the T-90's photo):
+not the T-90's flash as it is but an improved one, `flash: 'billow2'` (`billow2_puffs`: a fixed
+seed, many small puffs on each lobe's surface round a few big inner ones, small tongues out of
+the surface for ragged edges, a strong yellow-white / dark red contrast inside every puff, smoke
+only trailing back at the muzzle; `--flash billow|billow2|ball` picks a flash for a test render),
+chosen by the user on previews (two rounds: grey smoke discs over the fire removed, edges made
+ragged).
+
+Stage 2 done 2026-12-15: `render_tank_32.py --model realistic --fire --resolution 1920` on
+`tank_realistic_hull.blend` + `tank_realistic_turret_gun.blend` -> `tank_realistic/flash/fire_1920`;
+`pack_fire.py ... --turret tnk3_tur --palette-from <installed tnk3_tur.png> --match-colours
+colour_reference.webp --frames-from tank_realistic/render --saturation 1.6 --scale 13/10` ->
+`tank_realistic/flash/game`: `tnk3_tur_rcl.png` (192 frames; its rest frame equals the installed
+turret, mean difference 1.3 of 255), `tnk3_tur_fla.png` (256 frames, widest 85 px). Installed
+(cmp ok; the PNGs win over the STIs of the same names); the old `tnk3_tur_fla.sti` and
+`tnk3_tur_rcl.sti` backed up in `E:/JA2_Release1/backup_tank_flashes_2026-12-15/t55`. Not checked
+in the game yet.

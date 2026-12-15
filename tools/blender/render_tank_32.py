@@ -205,6 +205,15 @@ MODELS = {
         'turret_to_hull': 1.0,
         # the roof (anti-aircraft) machine gun's muzzle
         'mg_tip': (-0.0740, 0.1064, 0.2537),
+        # --fire (docs/tank-muzzle-flashes-plan.md, stage 1): with
+        # tank_realistic_turret_gun.blend, the gun cut out as a Gun child by
+        # E:/ToBeMerged/Anims/VEHICLES/tank_realistic/flash/gun_split.py
+        'gun_axis': (0.0, 0.0655),     # y, z of the bore
+        'gun_recoil': 0.068,           # 0.3 m at 4.43 real metres a unit (6.45 m / 1.457)
+        'flash': 'billow2',            # the T-90's former flash improved by the user's picture (F1) ...
+        'flash_scale': 0.8,            # ... for the 100 mm D-10T, not the 125 mm (F2 A)
+        # metres from the middle to the muzzle at 4.00 game metres a unit
+        'muzzle_reach': 4.70,
     },
 }
 
@@ -231,6 +240,8 @@ def args():
                    help='the square frame in px (default %(default)s); the scale and the anchor in the '
                         'middle stay, a bigger frame only has more room (--fire: 1920, a flash ahead of a '
                         'long barrel leaves 1280 at the sides)')
+    p.add_argument('--flash', choices=('billow', 'billow2', 'ball'),
+                   help="with --fire: this flash instead of the model's (ball = make_flash)")
     p.add_argument('--fire', action='store_true',
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
                         'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
@@ -619,18 +630,67 @@ BILLOW_SMOKE = [(0.35, 0.32, 0.28), (0.30, 0.27, 0.24), (0.26, 0.23, 0.21), (0.2
 BILLOW_SMOKE_FADE = [0.25, 0.45, 0.6, 0.65, 0.6, 0.45, 0.25, 0.0]
 
 
-def make_billow_flash(scene, turret, tip_x, axis_y, axis_z):
+# The improved billow (docs/tank-muzzle-flashes-plan.md, the user's picture
+# 2026-12-15, the same two lobes): many small puffs on each lobe's surface (the
+# cauliflower look) round a few big inner ones, a strong contrast inside every
+# puff (yellow-white patches next to dark red ones), small tongues out of the
+# surface (ragged edges) and dark grey smoke only trailing back at the muzzle
+# (smoke at the lobes' sides showed as grey discs over the fire from some
+# directions). A fixed seed, so renders repeat; (ahead, side, up, radius,
+# kind) as BILLOW_PUFFS.
+def billow2_puffs():
+    import random
+    rnd = random.Random(1955)
+    puffs = []
+    # the lobes: middle (ahead, side, up), size
+    for (ca, cs, cu), size, n in (((0.13, 0.0, 0.0), 0.070, 30), ((0.40, 0.020, 0.030), 0.085, 36)):
+        for _ in range(4):   # the inner fire
+            puffs.append((ca + rnd.uniform(-0.3, 0.3) * size, cs + rnd.uniform(-0.3, 0.3) * size,
+                          cu + rnd.uniform(-0.3, 0.3) * size, size * rnd.uniform(0.5, 0.65), 0))
+        for i in range(n):   # the surface puffs, a sphere's points by a golden spiral
+            zz = 1 - 2 * (i + 0.5) / n
+            r = (1 - zz * zz) ** 0.5
+            t = i * 2.39996 + rnd.uniform(-0.2, 0.2)
+            d = size * rnd.uniform(0.75, 1.0)
+            v = (zz, r * math.cos(t), r * math.sin(t))   # ahead, side, up
+            kind = 0 if rnd.random() < 0.2 else 1
+            puffs.append((ca + v[0] * d * 1.2, cs + v[1] * d, cu + v[2] * d, size * rnd.uniform(0.32, 0.5), kind))
+        for i in range(14):  # ragged edges: small tongues sticking out of the surface
+            zz = 1 - 2 * (i + 0.5) / 14
+            r = (1 - zz * zz) ** 0.5
+            t = i * 2.39996 + 1.1
+            d = size * rnd.uniform(1.15, 1.4)
+            puffs.append((ca + zz * d * 1.15, cs + r * math.cos(t) * d, cu + r * math.sin(t) * d,
+                          size * rnd.uniform(0.14, 0.22), 1))
+    for i in range(6):   # the neck between the lobes: fire
+        a = 0.22 + 0.03 * i
+        puffs.append((a, rnd.uniform(-0.02, 0.03), rnd.uniform(-0.01, 0.03), rnd.uniform(0.03, 0.042), 1))
+    for i in range(5):   # smoke trailing back past the muzzle
+        puffs.append((0.04 - 0.035 * i, rnd.uniform(-0.04, 0.02), rnd.uniform(-0.01, 0.025), 0.028 + 0.004 * i, 2))
+    return puffs
+
+
+BILLOW2_SMOKE = [(0.20, 0.18, 0.16), (0.17, 0.155, 0.14), (0.15, 0.135, 0.12), (0.13, 0.12, 0.11),
+                 (0.12, 0.11, 0.10), (0.11, 0.10, 0.095), (0.10, 0.095, 0.09), (0.095, 0.09, 0.085)]
+BILLOW2_SMOKE_FADE = [0.45, 0.6, 0.7, 0.72, 0.7, 0.6, 0.5, 0.3]
+
+
+def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     """The T-90's flash: BILLOW_PUFFS as ragged spheres (a stronger, finer
-    displacement than make_flash's), one material per puff."""
+    displacement than make_flash's), one material per puff; style 'billow2':
+    billow2_puffs() with a stronger contrast inside the puffs."""
+    v2 = style == 'billow2'
+    puffs = billow2_puffs() if v2 else BILLOW_PUFFS
     root = bpy.data.objects.new('flash', None)
     scene.collection.objects.link(root)
     root.parent = turret
     root.location = (tip_x, axis_y, axis_z)
     tex = bpy.data.textures.new('billow_clouds', 'CLOUDS')
-    tex.noise_scale = 0.35
-    tex.noise_depth = 3
+    tex.noise_scale = 0.25 if v2 else 0.35
+    tex.noise_depth = 4 if v2 else 3
     parts = []
-    for i, (ahead, side, up, radius, kind) in enumerate(BILLOW_PUFFS):
+    root['style'] = style
+    for i, (ahead, side, up, radius, kind) in enumerate(puffs):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1.0)
         o = bpy.context.active_object
         o.name = f'billow_{i:02d}'
@@ -641,7 +701,7 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z):
         o.rotation_euler = (i * 0.9, i * 1.7, i * 2.3)   # each puff its own lumps
         d = o.modifiers.new('ragged', 'DISPLACE')
         d.texture = tex
-        d.strength = 0.45
+        d.strength = 0.7 if v2 else 0.45
         d.mid_level = 0.5
         d.texture_coords = 'OBJECT'
         mat = flash_material(o.name + '_mat', (1, 0.6, 0.2, 1))
@@ -656,12 +716,33 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z):
         pat.inputs['W'].default_value = i * 0.53
         nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_COORD').outputs['Object'], pat.inputs['Vector'])
         k1 = nt.nodes.new('ShaderNodeMath'); k1.operation = 'MULTIPLY_ADD'
-        k1.inputs[1].default_value = 1.4; k1.inputs[2].default_value = 0.3
+        k1.inputs[1].default_value = 2.2 if v2 else 1.4; k1.inputs[2].default_value = 0.1 if v2 else 0.3
         nt.links.new(pat.outputs['Fac'], k1.inputs[0])
+        if v2:
+            # the dark patches also redder: the colour x (dark red) where the
+            # patch noise is low, a sharp edge between
+            pat.inputs['Scale'].default_value = 1.6
+            pat.inputs['Detail'].default_value = 2.0
+            mr = nt.nodes.new('ShaderNodeMapRange')
+            mr.inputs['From Min'].default_value = 0.38; mr.inputs['From Max'].default_value = 0.6
+            mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
+            nt.links.new(pat.outputs['Fac'], mr.inputs['Value'])
+            shade = nt.nodes.new('ShaderNodeMixRGB'); shade.blend_type = 'MULTIPLY'
+            shade.inputs['Color2'].default_value = (0.42, 0.14, 0.06, 1)
+            nt.links.new(mr.outputs['Result'], shade.inputs['Fac'])
+            nt.links.new(nt.nodes['colour'].outputs[0], shade.inputs['Color1'])
+            nt.links.new(shade.outputs['Color'], em.inputs['Color'])
         k2 = nt.nodes.new('ShaderNodeMath'); k2.operation = 'MULTIPLY'
         nt.links.new(nt.nodes['glow'].outputs[0], k2.inputs[0])
         nt.links.new(k1.outputs[0], k2.inputs[1])
         nt.links.new(k2.outputs[0], em.inputs['Strength'])
+        if v2 and kind != 2:
+            # a harder, more ragged edge of the fire (the opacity's slope)
+            next(m for m in nt.nodes if m.type == 'MATH' and m.operation == 'MULTIPLY'
+                 and m.use_clamp and abs(m.inputs[1].default_value - 2.5) < 1e-6).inputs[1].default_value = 4.5
+        if v2 and kind == 2:
+            # smoke: no bright patches, a flat dark grey
+            nt.links.new(nt.nodes['colour'].outputs[0], em.inputs['Color'])
         o.data.materials.append(mat)
         o['puff'] = (ahead, side, up, radius, kind, i)
         parts.append(o)
@@ -683,7 +764,9 @@ def update_billow_flash(root, parts, f):
         r = radius * (0.55 + 0.45 * grow) * (1.0 + 0.04 * ((i * 7 + f * 3) % 5))
         o.scale = (r, r, r)
         nt = o.data.materials[0].node_tree
-        if kind == 2:
+        if kind == 2 and root.get('style') == 'billow2':
+            c, glow, fade = BILLOW2_SMOKE[f], 0.7, BILLOW2_SMOKE_FADE[f]
+        elif kind == 2:
             c, glow, fade = BILLOW_SMOKE[f], 0.8, BILLOW_SMOKE_FADE[f]
         else:
             c = FLASH_COLOUR[min(7, f + (1 if kind == 0 else 2))]
@@ -803,9 +886,17 @@ def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
     turret.hide_render = False
     gun.hide_render = False
     base = gun.location.copy()
-    billow = m.get('flash') == 'billow'
-    root, parts, tex = (make_billow_flash if billow else make_flash)(scene, turret, m['turret_barrel_tip_x'],
-                                                                     *m['gun_axis'])
+    if a.flash:
+        m = dict(m, flash=None if a.flash == 'ball' else a.flash)
+    billow = m.get('flash') in ('billow', 'billow2')
+    if billow:
+        root, parts, tex = make_billow_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'],
+                                             style=m['flash'])
+    else:
+        root, parts, tex = make_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'])
+    # the whole flash smaller or bigger for another gun (docs/tank-muzzle-flashes-plan.md, F2)
+    fs = m.get('flash_scale', 1.0)
+    root.scale = (fs, fs, fs)
     for k in frames:
         turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         # the gun recoiling: the turret as it is, the flash hidden
