@@ -2,7 +2,7 @@
 
 Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions), F9 A (the M1A2's 12
 frames). Stages 1-3 done and checked in the game by the user 2026-12-15; stage 4 (M1A2) waits for the
-user's picture. Branch `Additional_Animations`.
+user's picture; stage 3a (the flashes turn, section 5 below) planned, to be rendered later. Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -151,3 +151,46 @@ frames, the durations from a list (`--flash-ms 25,25,...`, for A the list above)
 `fire.json` `flash_ms`; `pack_fire.py` and the game take any number of frames as they are
 (docs/tank-flash-frame-durations-plan.md). The recoil keeps its 6 frames. vehicles.json
 `flashSpeed` above 1.0 makes A's 25 ms frames shorter than a screen frame: keep the M1A2 at 1.0.
+
+## 5. Stage 3a: the T-55's and T-90's flashes seem to turn (planned 2026-12-15)
+
+The user saw in the game that the new flashes seem to turn by 180-360 degrees while they play.
+Checked on the installed files (`tnk3_tur_fla.png`, `tnk5_tur_fla.png`, slow zoomed GIFs and
+frame strips of directions 4, 8, 16, 28): the growth and fade are right (bigger to frame 3-4,
+yellow-white to orange, frames 5-6 a fading haze, frame 7 empty), the sheet's order is right
+(direction-major, 8 frames each) and so is the game's frame choice (direction x 8 + step, the
+`.png.json` durations). The turning is in the render, `update_billow_flash` in
+`render_tank_32.py`:
+
+- `root.rotation_euler = (f * 9 deg, 0, 0)`: the whole flash rolls about the gun's axis, 63
+  degrees over 8 frames, seen as a circling in the directions towards / away from the viewer;
+- `noise` `W = f * 0.37 + i * 0.11`: every puff's lumps and the light / dark patches jump to new
+  places each frame, read as swirling;
+- the puffs' radius `(1 + 0.04 * ((i * 7 + f * 3) % 5))`: each puff pulses at random, the
+  surface boils.
+
+(The M1A2's present `make_flash` rolls 23 degrees a frame, about 160 over the flash; its new
+flash of stage 4 is made without it.)
+
+Fix (the tool only, a few lines; shape, colours, size and timing unchanged):
+
+1. no roll: `root.rotation_euler` stays (0, 0, 0) for the billow styles;
+2. the texture evolves slowly in place: `W = f * 0.06 + i * 0.11` (about a sixth of the change);
+3. no random pulse: the radius `radius * (0.55 + 0.45 * grow)` only.
+
+Then, as stages 2 and 3 (render in the background, about the same time as before each):
+
+- T-55: `render_tank_32.py --model realistic --fire --resolution 1920` on
+  `tank_realistic_hull.blend` + `tank_realistic_turret_gun.blend` (absolute paths) ->
+  `tank_realistic/flash/fire_1920_v2`; `pack_fire.py ... --turret tnk3_tur --palette-from
+  <installed tnk3_tur.png> --match-colours colour_reference.webp --frames-from
+  tank_realistic/render --saturation 1.6 --scale 13/10`;
+- T-90: `--model t90 --fire --resolution 2560` on `b2/t90_hull.blend` + `b2/t90_turret.blend`
+  -> `t90/flash/fire_2560_v2`; `pack_fire.py ... --turret tnk5_tur --palette-from <installed
+  tnk5_tur.png> --match-colours colour_photo3/t90_photo3_tank.png --frames-from b2/render
+  --saturation 1.0 --match-contrast 0.75 --highlights 175 --scale 13/10`;
+- a slow zoomed GIF of both before installing (no turning, same growth and fade); the present
+  `tnk3_tur_fla.*`/`_rcl.*` and `tnk5_tur_fla.*`/`_rcl.*` backed up in
+  `E:/JA2_Release1/backup_tank_flashes_2026-12-15/<tank>_v1`; install (cmp); game check.
+
+May be done together with stage 4 (the M1A2's 12 frames, F9) to render once.
