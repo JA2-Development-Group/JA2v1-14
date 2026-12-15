@@ -57,6 +57,29 @@ void WorldDrawAddRect(INT32 left, INT32 top, INT32 right, INT32 bottom);
 // The world is being drawn (and not paused for UI drawn in between).
 bool WorldDrawing();
 
+// Stage 5: the world-anchored overlays (names and bars above the mercs,
+// locators, arrows, damage numbers, the rubber band) are drawn into the world
+// layer in key mode, so they are zoomed with it: FRAME_BUFFER is the world's
+// buffer while this lives.
+class WorldOverlayScope
+{
+public:
+	WorldOverlayScope();
+	~WorldOverlayScope();
+	WorldOverlayScope(WorldOverlayScope const&) = delete;
+	WorldOverlayScope& operator=(WorldOverlayScope const&) = delete;
+private:
+	SGPVSurface* frame_;
+	bool         on_;
+};
+
+// The mouse for UI drawn at it (menus, lists at the cursor): the UI is never
+// zoomed in key mode, so its screen position.
+SGPPoint UiMousePos();
+// A world (frame) position where the UI layer shows it: through the zoom in
+// key mode.
+SGPPoint WorldToUiPos(INT16 x, INT16 y);
+
 struct WorldDrawScope
 {
 	WorldDrawScope()  { WorldDrawBegin(); }

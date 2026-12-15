@@ -367,6 +367,41 @@ Goal: the UI layer is transparent where there is no UI.
   strips and popups stay 1:1 and usable, clicking mercs / tiles / items at
   300%, smooth panning, the radar rectangle, burst / throw / aim cursors.
 
+#### As built (2026-12-15)
+
+A simpler way to the same result than the list above:
+
+- **The world buffer keeps the frame's size**; the zoom stays a GPU crop,
+  but in key mode only the world texture is cropped and scaled onto the
+  zone (`ZoomOnlyWorld()` / `CopyZoomed()` in Video.cc), and the whole UI
+  texture is drawn over it 1:1. No "keep" boxes are needed then (they still
+  serve the old path). Rendering only the visible part + margin (P2) is a
+  speed-up left for later: zooming in never costs more than 100%.
+- **No separate world mouse.** `VideoZoomScreenToFrame()` decides per pixel:
+  over a UI pixel of the frame (no `UI_KEY_*` there) the mouse keeps its
+  screen position, over the world it is mapped into the zoomed world. So
+  `gusMouseXPos/YPos` mean UI positions over UI and world positions over
+  the world, and the world code (cursor, selection, interactive tiles,
+  soldier finding) works unchanged. With it the **geometry split and the
+  world z-buffer are not needed** (the world buffer still matches the frame).
+- **World-anchored overlays into the world layer** (`WorldOverlayScope`:
+  `FRAME_BUFFER` is the world's buffer meanwhile, inside a world drawing):
+  the block between `StartViewportOverlays()` and `EndViewportOverlays()`,
+  the rubber band, and the registration of the up/down arrows' background
+  rects; they are zoomed with the world.
+- UI drawn at the cursor or at a merc uses UI positions: `UiMousePos()` for
+  the item pool list, the movement menu and the item pickup menu,
+  `WorldToUiPos()` for the door menu.
+- While scrolling (key mode, scroll inertia) the world overlays are not
+  drawn: they move with the shifted world buffer like the merc pictures
+  under them (not redrawn until the scrolling stops); drawn at a running
+  merc each frame they left a trail.
+- The 1366x768 / 1920x1080 big weapon description box no longer cuts the
+  world's window at its top in key mode (`Interface_Items.cc`): the box is
+  UI over the world, which stays live beside it.
+- `ZoomSuppressed()` stays as it is (e.g. the talk panel and the item
+  description box still zoom out to 100%); relaxing it is a later step.
+
 ### Stage 6 - world behind the whole window, irregular panels (pictures 4-5)
 
 - With layers active the world zone is the whole screen; the camera

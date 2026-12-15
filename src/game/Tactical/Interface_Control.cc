@@ -1,4 +1,6 @@
 #include "Font.h"
+#include "Viewport_Layers.h"
+#include <optional>
 #include "Handle_Items.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
@@ -450,6 +452,17 @@ void RenderTopmostTacticalInterface()
 		RenderMovementMenu();
 	}
 
+	// docs/viewport-upgrade-plan.md, stage 5: these belong to the world (they
+	// are zoomed with it), up to the rubber band
+	// While scrolling they are moved with the world's buffer, as the merc
+	// below them is (its picture is not redrawn until the scrolling stops):
+	// drawn again at a running merc they would leave a trail.
+	bool const drawWorldOverlays = !(WorldKeyMode() && g_scroll_inertia);
+	std::optional<WorldOverlayScope> worldOverlays;
+	if (drawWorldOverlays)
+	{
+	worldOverlays.emplace();
+
 	// Setup system for video overlay (text and blitting) Sets clipping rects, etc
 	StartViewportOverlays();
 
@@ -500,6 +513,8 @@ void RenderTopmostTacticalInterface()
 
 	EndViewportOverlays();
 	RenderRubberBanding();
+	worldOverlays.reset();
+	}
 
 	// The stats / skills popups after the world's overlays: their 1366x768
 	// boxes lie over the world (the stats one at the screen's top).
@@ -582,7 +597,8 @@ void RenderTopmostTacticalInterface()
 			INT8 const bZLevel = GetZLevelOfItemPoolGivenStructure(sActionGridNo, level, pStructure);
 			if (AnyItemsVisibleOnLevel(item_pool, bZLevel))
 			{
-				DrawItemPoolList(item_pool, bZLevel, gusMouseXPos, gusMouseYPos);
+				SGPPoint const mouse = UiMousePos();
+				DrawItemPoolList(item_pool, bZLevel, mouse.iX, mouse.iY);
 				// ATE: If over items, remove locator....
 				RemoveFlashItemSlot(item_pool);
 			}

@@ -1,4 +1,5 @@
 #include "Viewport_Layers.h"
+#include "Input.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -231,6 +232,37 @@ WorldDrawPause::WorldDrawPause()
 WorldDrawPause::~WorldDrawPause()
 {
 	--g_pause_depth;
+}
+
+
+WorldOverlayScope::WorldOverlayScope() : frame_(nullptr), on_(g_key_mode)
+{
+	if (!on_) return;
+	WorldDrawBegin();
+	frame_       = FRAME_BUFFER;
+	FRAME_BUFFER = guiWORLDBUFFER;
+}
+
+
+WorldOverlayScope::~WorldOverlayScope()
+{
+	if (!on_) return;
+	FRAME_BUFFER = frame_;
+	WorldDrawEnd();
+}
+
+
+SGPPoint UiMousePos()
+{
+	if (g_key_mode) return GetPhysicalMousePos();
+	return SGPPoint{ gusMouseXPos, gusMouseYPos };
+}
+
+
+SGPPoint WorldToUiPos(INT16 const x, INT16 const y)
+{
+	if (g_key_mode) return VideoZoomFrameToScreen(x, y);
+	return SGPPoint{ UINT16(x), UINT16(y) };
 }
 
 

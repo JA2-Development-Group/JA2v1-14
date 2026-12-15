@@ -1,4 +1,5 @@
 #include "Assignments.h"
+#include "Viewport_Layers.h"
 #include "Directories.h"
 #include "Font.h"
 #include "Handle_Items.h"
@@ -3377,7 +3378,9 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 			// The box reaches higher than the panel: the world's viewport ends
 			// at its top meanwhile, so scrolling the map (its shift-blit stops
 			// there) leaves the box whole. Back in DeleteItemDescriptionBox().
-			gsVIEWPORT_WINDOW_END_Y = gsInvDescY;
+			// Not with the world as its own layer (docs/viewport-upgrade-plan.md):
+			// the box is UI over the world, which stays live beside it.
+			if (!WorldKeyMode()) gsVIEWPORT_WINDOW_END_Y = gsInvDescY;
 			SetRenderFlags(RENDER_FLAG_FULL);
 		}
 		else if (gfTacBigMoneyBox || gfTacBigItemsBox)
@@ -7422,8 +7425,9 @@ void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, 
 	CalculateItemPickupMenuDimensions();
 
 	// First get mouse xy screen location
-	INT16 sX = gusMouseXPos;
-	INT16 sY = gusMouseYPos;
+	SGPPoint const mouse = UiMousePos();
+	INT16 sX = mouse.iX;
+	INT16 sY = mouse.iY;
 
 	// CHECK FOR LEFT/RIGHT
 	if (sX + menu.sWidth > SCREEN_WIDTH)

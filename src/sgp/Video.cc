@@ -55,6 +55,8 @@ static UINT32   guiDirtyRegionExCount;
 
 static SDL_Surface* MouseCursor;
 static SDL_Surface* FrameBuffer;
+// The world texture was drawn under the UI at the last refresh.
+static bool g_world_used_last = false;
 static SDL_Renderer*  GameRenderer;
 SDL_Window* g_game_window;
 
@@ -242,10 +244,23 @@ static bool ZoomKeepsPoint(int const x, int const y)
 }
 
 
+// With the UI over the world layer the UI is never zoomed: over a UI pixel
+// (no UI_KEY_* there) the mouse is at its screen position, over the world it
+// is mapped into the zoomed world.
+static bool OverUnzoomedUi(int const x, int const y)
+{
+	if (!g_world_used_last || !FrameBuffer) return false;
+	if (x < 0 || y < 0 || x >= FrameBuffer->w || y >= FrameBuffer->h) return true;
+	UINT16 const px = static_cast<UINT16 const*>(FrameBuffer->pixels)[y * (FrameBuffer->pitch / 2) + x];
+	return !IsUiKey(px);
+}
+
+
 SGPPoint VideoZoomScreenToFrame(int const x, int const y)
 {
 	VideoZoom const& z = g_zoom;
-	if (!z.active || !ZoomBoxContains(z.dst, x, y) || ZoomKeepsPoint(x, y))
+	if (!z.active || !ZoomBoxContains(z.dst, x, y) ||
+		(g_world_used_last ? OverUnzoomedUi(x, y) : ZoomKeepsPoint(x, y)))
 	{
 		return { (UINT16)x, (UINT16)y };
 	}
@@ -277,7 +292,6 @@ static VideoLayers g_layers{};
 static bool g_layers_used_last = false;
 // The same for the UI's transparency and the world texture.
 static bool g_transparent_used_last = false;
-static bool g_world_used_last       = false;
 
 // The opacity of UI_KEY_SHADE / UI_KEY_SHADE_LOW over the world.
 static UINT8 g_ui_shade_alpha     = 133; // ShadeTable, 48%
@@ -528,6 +542,28 @@ static int ZoomOversampling(SDL_Rect const& src, SDL_Rect const& dst)
 // pixel would be doubled: the zoomed part is first enlarged with no
 // filtering by OVERSAMPLING_SCALE, then scaled smoothly onto the screen --
 // the same as VideoScaleQuality::NEAR_PERFECT does for the whole frame.
+// The UI layer over the world layer (docs/viewport-upgrade-plan.md, stage 5):
+// only the world is zoomed, the UI is drawn 1:1 over it.
+static bool ZoomOnlyWorld(SDL_Texture* const picture)
+{
+	return picture == UiTexture && g_world_used_last && WorldTexture;
+}
+
+
+// The zoomed part: the world alone (ZoomOnlyWorld()) or the whole picture.
+static void CopyZoomed(SDL_Texture* const picture, SDL_Rect const* const src, SDL_Rect const* const dst)
+{
+	if (ZoomOnlyWorld(picture))
+	{
+		SDL_RenderCopy(GameRenderer, WorldTexture, src, dst);
+	}
+	else
+	{
+		CopyPicture(picture, src, dst);
+	}
+}
+
+
 static void RenderZoom(SDL_Texture* const picture, int const scale, SDL_Rect const& cursorSrc, SGPPoint const cursorDst)
 {
 	SDL_Rect const src = ZoomBoxToRect(g_zoom.src);
@@ -536,22 +572,27 @@ static void RenderZoom(SDL_Texture* const picture, int const scale, SDL_Rect con
 	if (scale != 1)
 	{
 		// The target is oversampled already, and is scaled smoothly itself.
-		CopyPicture(picture, &src, &dst);
+		CopyZoomed(picture, &src, &dst);
 	}
 	else if (int const n = ZoomOversampling(src, dst); EnsureZoomTexture(src.w * n, src.h * n))
 	{
 		SDL_Rect const big = { 0, 0, src.w * n, src.h * n };
 		SDL_SetRenderTarget(GameRenderer, ZoomTexture);
-		CopyPicture(picture, &src, &big);
+		CopyZoomed(picture, &src, &big);
 		SDL_SetRenderTarget(GameRenderer, nullptr);
 		SDL_RenderCopy(GameRenderer, ZoomTexture, &big, &dst);
 	}
 	else
 	{
-		CopyPicture(picture, &src, &dst);
+		CopyZoomed(picture, &src, &dst);
 	}
 
-	for (UINT8 i = 0; i != g_zoom.numKeep; ++i)
+	if (ZoomOnlyWorld(picture))
+	{
+		// the whole UI, never zoomed
+		SDL_RenderCopy(GameRenderer, picture, nullptr, nullptr);
+	}
+	else for (UINT8 i = 0; i != g_zoom.numKeep; ++i)
 	{
 		SDL_Rect const keepSrc = ZoomBoxToRect(g_zoom.keep[i]);
 		SDL_Rect const keepDst = ZoomBoxToRect(g_zoom.keep[i], scale);
@@ -1146,14 +1187,16 @@ void RefreshScreen(void)
 
 	if (ScaleQuality == VideoScaleQuality::NEAR_PERFECT) {
 		SDL_SetRenderTarget(GameRenderer, ScaledScreenTexture);
-		CopyPicture(picture, nullptr, nullptr);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) SDL_RenderCopy(GameRenderer, WorldTexture, nullptr, nullptr);
+		else CopyPicture(picture, nullptr, nullptr);
 		if (g_zoom.active) RenderZoom(picture, OVERSAMPLING_SCALE, src, cursorScreenPos);
 
 		SDL_SetRenderTarget(GameRenderer, nullptr);
 		SDL_RenderCopy(GameRenderer, ScaledScreenTexture, nullptr, nullptr);
 	}
 	else {
-		CopyPicture(picture, nullptr, nullptr);
+		if (g_zoom.active && ZoomOnlyWorld(picture)) SDL_RenderCopy(GameRenderer, WorldTexture, nullptr, nullptr);
+		else CopyPicture(picture, nullptr, nullptr);
 		if (g_zoom.active) RenderZoom(picture, 1, src, cursorScreenPos);
 	}
 
