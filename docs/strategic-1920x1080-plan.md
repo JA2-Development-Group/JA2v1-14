@@ -312,6 +312,21 @@ Code review, no code change needed: on the 1920 canvas
 - Item description boxes over the map screen (both sizes): stage 6.
 - No new layout for the small icons (section 3.4).
 
+### Stage 6 - as built
+
+Boxes over the map screen, where each is placed on the 1920 canvas:
+
+| Box | Placement | Change |
+|---|---|---|
+| Item description (items / money / weapons, small and big) | `MAP_ITEMDESC_START_X/Y` = `PLAYER_INFO_X/Y` (0, 133); the biggest, the big weapons box 773x635, ends at y 768 | none |
+| Statistics / skills (strip shortcuts) | from (0, 133), the box's own size | none |
+| Key ring / stack popup | over the merc inventory, shade down to the canvas bottom (stage 3) | none |
+| Map popups (move box, militia, help, sector messages) | `GetMapScreenPopupCenteringRect()`: centred on the map (stage 1) | none |
+| Message boxes | map screen: the same centring rectangle; else centred on the screen | none |
+| Update box (big portraits) | centred over the map view, clamped to the screen | none |
+| Auto-resolve | centred on the screen; big cells (`>= 1366x768`) used | none |
+| Pre-battle (big panel 604x647) | over the left column; the longer team list (stage 3) showed under it | black under the panel down to the strip (`RenderPreBattleInterface()`) |
+
 ---
 
 ## 5. Decisions
