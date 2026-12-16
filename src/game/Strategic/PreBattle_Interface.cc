@@ -749,7 +749,8 @@ void KillPreBattleInterface()
 	//Enable the options button when the auto resolve  screen comes up
 	EnableDisAbleMapScreenOptionsButton( TRUE );
 
-	ColorFillVideoSurfaceArea( guiSAVEBUFFER, 0, 0, g_pb->w, g_pb->h, 0 );
+	// the panel's place on the canvas (centred on a bigger screen)
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X, MAP_SCREEN_Y, MAP_SCREEN_X + g_pb->w, MAP_SCREEN_Y + g_pb->h, 0);
 
 	EnableTeamInfoPanels();
 	if (giMapContractButton) giMapContractButton->Show();

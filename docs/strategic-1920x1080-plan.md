@@ -327,6 +327,41 @@ Boxes over the map screen, where each is placed on the 1920 canvas:
 | Auto-resolve | centred on the screen; big cells (`>= 1366x768`) used | none |
 | Pre-battle (big panel 604x647) | over the left column; the longer team list (stage 3) showed under it | black under the panel down to the strip (`RenderPreBattleInterface()`) |
 
+### Stage 7 - as built
+
+- Bigger screens (1920x1200, 2580x1080 ...): `recalculatePositions()` gives
+  them the 1920x1080 canvas, centred (`MAP_SCREEN_X/Y`), black around it.
+  Everything of stages 1-6 is measured from the canvas (`MAP_SCREEN_X/Y`,
+  `MAP_SCREEN_RIGHT/BOTTOM`, `MAP_SCREEN_RIGHT_BLOCK_X`, `MAP_BLOCK_BOTTOM`).
+  Found and fixed: two places measured from the screen's corner - the
+  pre-battle panel's erase on closing (`ColorFillVideoSurfaceArea(..., 0,
+  0, ...)`, old) and the big minimap's lower x limit (0, stage 4); both now
+  `MAP_SCREEN_X/Y`.
+- `SCALED` mode: the canvas is 1920x1080 whatever the monitor (`SGP.cc`),
+  scaled by the GPU - on a 1366x768 monitor the same strategic screen,
+  scaled down; nothing to change.
+- Remaining exact size tests: `Auto_Resolve.cc` big cells (`>= 1366x768`,
+  true on every canvas from 1366, checked in stage 6) and
+  `UILayout::setWatchBar()` (`== 1366x768`, tactical: the tactical plan).
+- To test a bigger canvas: `ja2.exe -res 1920x1200` (Manual mode).
+
+Full play-through check list (1920x1080, then 1920x1200 or 2580x1080):
+
+1. New game, arrival: strategic screen fills the canvas (centred with a
+   black frame on a bigger screen), map at the right, strip at the bottom.
+2. Team list: hire over 20 mercs, rows, scrolling, sorting, highlighting,
+   popups from the lower rows (assignment, contract, squad, train, repair).
+3. Merc inventory (large and small icons), vehicle panels, key ring, stack
+   popup, item description boxes, statistics / skills shortcuts.
+4. Map: Show-* buttons, levels, route plotting with ETA, helicopter,
+   militia panel, sector inventory (both sizes) with the big minimap and
+   stack view.
+5. Bottom strip: message log and scrolling, laptop shortcuts, clock, time
+   compression, balance, exit buttons, new mail icon.
+6. Battle: pre-battle panel, auto-resolve, update box, message boxes;
+   going to tactical and back to the map screen.
+7. Laptop and back; save and load on the map screen.
+
 ---
 
 ## 5. Decisions
