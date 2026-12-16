@@ -1,8 +1,9 @@
 # Strategic screen 1920x1080: layout and drawing guide
 
 Where every part of the strategic screen sits on the 1920x1080 canvas
-today (all with the 1366x768 graphics, `docs/strategic-1920x1080-plan.md`
-stages 1-7), how big it is, what free space is around it, and what a new
+today (the 1366x768 graphics, `docs/strategic-1920x1080-plan.md` stages
+1-7, and the m = 9 map, `docs/strategic-map-enlarge-analysis.md` stages
+1-5), how big it is, what free space is around it, and what a new
 `_1920x1080` graphic for it needs. Coordinates are canvas pixels; on a
 bigger screen the canvas is centred, so add `MAP_SCREEN_X/Y`.
 
@@ -21,43 +22,61 @@ marked).
 - **Another size or place** (uses the free space): the picture as above,
   plus a small code step with its new coordinates (windows, slots, texts,
   buttons drawn on it). Say which part comes next and I make that step.
-- **Files without `_1366x768` in the name** (the map border `mbs_1024.sti`,
-  see 3.1): the redirect does not see them, the code step adds the name.
+- **Files without `_1366x768` in the name** (the map border, see 3.1): the
+  redirect does not see them, the code step adds the name.
+- **The map and its underground levels** are made by a tool from the
+  original pictures, not drawn (3.1).
 - Small-icon versions get no new graphics (plan section 3.4).
 
 ## 2. The canvas
 
 ```
-x:  0            604        1157                      1919
-y:0 +------------+----------+--------------------------+
-    | char info  |          | map border (MBS)         |
-133 | team list  |  MIDDLE  |   map view 1166,10       |
-    | / merc inv |  free    |   688x560                |
-    |            |  553x959 | sector inventory over it |
-647 +------------+          +--------------------------+ 648
-    | free       |          | free 763x311             |
-    | 604x312    |          |                          |
-959 +------------+----------+--------------------------+
-    | bottom strip 1920x121 (1366 graphic, split)      |
-1080+--------------------------------------------------+
+x:  0            604   816                              1919
+y:0 +------------+------+--------------------------------+
+    | char info  |      | map frame (code, plain)        |
+133 | team list  |MIDDLE|   map picture 826,10 1072x919  |
+    | / merc inv | free |   sectors 63x54                |
+    |            |212x  |   sector inventory over it     |
+647 +------------+ 959  |   (1157,0 762x768)             |
+    | free       |      |                                |
+    | 604x312    |      |                           938  |
+959 +------------+------+--------------------------------+
+    | bottom strip 1920x121 (1366 graphic, split)        |
+1080+----------------------------------------------------+
 ```
 
 | Free space | Rectangle (x, y, w, h) | Today |
 |---|---|---|
-| Middle | 604, 0, 553, 959 | black; the big minimap at 554, 452 while the sector inventory is hovered |
+| Middle | 604, 0, 212, 959 | black; the big minimap at 554, 452 (over the map's left part) while the sector inventory is hovered |
 | Under the left column | 0, 647, 604, 312 | the team list's extra rows (3.2), else black |
-| Under the map block | 1157, 648, 763, 311 | black |
+| Under the map block | 816, 939, 1104, 20 | black |
 
 ## 3. Parts
 
-### 3.1 Map block (right, from x 1157)
+### 3.1 Map block (right, x 816..1919, y 0..938)
 
 | Part | File | Size | Position | Notes |
 |---|---|---|---|---|
-| Map border | `mbs_1024.sti` | 764x648 | 1157, 0 | not a `_1366x768` name: a new one needs a code step (name + any taller border); Show-* button row at y 612 (`MAP_BLOCK_BOTTOM - 156`), ETA box at 1508, 579 |
-| Map picture | `b_map_1024.pcx` | 1460x1190, drawn half size | 1167, 10 | map view 688x560, sectors 43x35 (D7: a bigger map is its own plan) |
+| Map frame | none: drawn by the code (`RenderFullHDMapFrame()`) | 1104x939 | 816, 0 | dark brown bands 10 px left, top and bottom, 22 px right, a lighter line on their edges. New art: a 1104x939 picture with a transparent 1072x919 hole at 10, 10 (e.g. `map_border_1920x1080.png`) - a code step draws it instead |
+| Map picture | `b_map_1920x1080.png` (8 bit, made by the tool below) | 1072x919, drawn 1:1 | 826, 10 | the coordinate band (1-16 / A-P) is the picture's first column and row of sectors; sector (x, y) starts at 826 + 63x, 11 + 54y, its grid lines on its left column and the row above |
+| Underground levels 2-4 | `mine_2/3/4_1920x1080.png` (made by the tool) | 1009x865 | 889, 64 | from sector A1's grid lines; the original `mine_1/2/3.sti` scaled 3x |
 | Sector inventory / stack view | `SECTOR_INVENTORY_FIRST[_BIG]_1366x768.sti`, `SECTOR_INVENTORY_STACK[_BIG]_1366x768.sti` | box 762x768 | 1157, 0 | over the map; redirect works (big icons) |
 | Big minimap | `sector_inventory_radarmap_1366x768.png` | 604x316 | 554, 452 | right edge at the inventory's left edge, bottom at y 768; window at +11, +17 |
+| Ground ETA box | `eta_pop_up.sti` | 100x19 | 1327, 903 | in the map's bottom row (26 px over the picture's bottom); the level string 12 px over it |
+| Helicopter ETA boxes | `heli`... boxes | 129x103 | 1770, 281 / 1770, 549 | at the picture's right edge |
+
+The map and the underground levels are made from the originals by
+`tools/interface_preview/strategic_map_upscale.py` (grid lines removed,
+Lanczos, lines redrawn, the source's own 256 colours, no dithering):
+
+```
+python strategic_map_upscale.py --src "GAME/Data/Interface/B_MAP_1024 original.PCX" --m 9 --game GAME/Data/Interface/b_map_1920x1080.png
+python strategic_map_upscale.py --src MINE_1.STI --m 9 --mine --game GAME/Data/Interface/mine_2_1920x1080.png
+```
+
+(`MINE_1/2/3.STI` from `Interface.slf`; level 2 is `MINE_1`.) A redrawn map
+keeps the size and the grid (lines at 63k / 54k) and stays 8 bit
+palettised: the airspace view shades it through its palette.
 
 ### 3.2 Left column (x 0..603)
 
@@ -85,10 +104,12 @@ y:0 +------------+----------+--------------------------+
 
 | Part | Position | Notes |
 |---|---|---|
-| `map_screen_bottom_1366x768.png` 1366x121 | left part (graphic columns 0..699) at x 0; right part (700..1365) at x 1254..1919; the gap 700..1253 filled with copies of columns 600..699 | a 1920x121 `_1920x1080` picture replaces all three without code (the split stops when the picture is canvas wide) |
+| `map_screen_bottom_1366x768.png` 1366x121 | left part (graphic columns 0..699) at x 0; right part (700..1365) at x 1254..1919; the gap 700..1253 filled with copies of columns 600..699 | a 1920x121 `_1920x1080` picture replaces all three without code (the split stops when the picture is canvas wide); the right-part shift is then 0, so the Show-* buttons go to x 736 + 43i and the level marker to 994: draw their slots and level picture there, or a code step moves them back to 1290.. / 1548 |
 | Message log, its scroll bar and arrows | left part, as on 1366 | |
 | Team list scroll arrows | x 380 | |
-| Laptop shortcuts (9 buttons 32 px, step 35) | 1207..1519, y 976 | moved with the right part (+554); with a canvas-wide strip picture the shift is 0, so they go back to x 653 (their 1366 place) unless a code step moves them |
+| Laptop shortcuts (9 buttons 32 px, step 35) | 440..751, y 976 | the middle box's left end; fixed, also with a canvas-wide strip picture |
+| Map Show-* buttons (towns, mines, teams, militia, airspace, items) | 1290 + 43i, y 979 | in the 1366 graphic's six button slots (its columns 735..), moved with the right part (+554) |
+| Map level marker and its four level regions | 1548, 979 (55 px wide, 8 px per level) | on the graphic's level picture (its column 994), moved with the right part |
 | Balance, clock, time compression, sector name, exit buttons, new mail icon | right part, from the right edge as on 1366 | |
 
 A new strip with another layout (e.g. the log longer, the shortcuts
@@ -99,7 +120,6 @@ elsewhere) needs a code step for the moved parts.
 1. Bottom strip 1920x121 (no code, the biggest visible stretch).
 2. Team list 604x822 (code step: rows, no split).
 3. Middle space: a background or a new panel (code step).
-4. Under the map block: a panel (code step), and the map border if it
-   grows.
+4. The map frame 1104x939 with a transparent hole (code step: its name).
 
 The order is the user's choice.

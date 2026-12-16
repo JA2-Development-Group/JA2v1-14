@@ -246,6 +246,25 @@ after the check. Only the 1920 canvas changes; the old tiers keep 43x35.
 6. **Docs**: `docs/strategic-1920x1080-layout.md` updated (map block,
    strip), the drawing guide for the new map border.
 
+### 4.1 Status: COMPLETE (2026-12-17)
+
+All stages done, each checked in the game at 1920x1080 by the user, on
+branch `1920x1080_Adjustment`:
+
+| Stage | Commit | What was done |
+|---|---|---|
+| 1 | 359a5b896 | `UILayout` grid and view offsets (`m_mapGridX/Y`, `m_mapViewOffsetX/Y`), `MapScaleX/Y`, unit tests |
+| 2 | a8d24a3ce | Show-* buttons and level marker into the 1366 strip graphic's own button slots and level picture (x 1290 + 43i, 1548, y 979); laptop shortcuts to x 440 |
+| 3 | 18c88eeda | `b_map_1920x1080.png` (the source's palette, no dithering) 1:1 at 826, 10, shading 1:1, plain frame by the code, middle space to x 816 |
+| 4 | e8499802f | `MAP_PICTURE_BOTTOM`; ETA box and text, level string, helicopter ETA boxes; merc icons 9x8 per sector |
+| 5 | a052d7fa9 | `mine_2/3/4_1920x1080.png` from the original `mine_1/2/3.sti` (Interface.slf), exactly 3x |
+| 6 | this commit | `docs/strategic-1920x1080-layout.md` (map block, strip, new frame art, tool commands) |
+
+Differences from the plan: stage 1 kept the layout in `UILayout` (no
+separate `MapLayout`); the Show-* buttons stay hidden while the sector
+inventory is open, as before; the sector inventory and big minimap kept
+their places. Open: the map frame art (user), then its code step.
+
 ## 5. Decisions
 
 Decided by the user on 2026-12-16: **M1 D, M2 A, M3 A, M4 A, M5 A, M6 A** -
