@@ -1,10 +1,11 @@
 # The new tanks' wrecks (T-55, T-90, M1A2)
 
-Status: PLAN, written 2026-12-16 (Remote Control mode), branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-16**; written 2026-12-16 (Remote Control mode), branch `Additional_Animations`.
 **Decided by the user 2026-12-16: K1-K8 all A** (K1: Claude's recommended look, the
 turrets moved or blown off, the tracks kept; K2-K8 as recommended). K-B1 and K-B2 done and
 approved by the user 2026-12-16; K-B3, K-B4 and K-G1 done 2026-12-16 (not checked in the
-game); next: K-G2, the game check (the grey M1A2 wreck first, the brown one beside it).
+game); K-G2: all checked in the game by the user 2026-12-16 (git notes), the M1A2's wreck
+stays brown; K-D done 2026-12-16.
 
 ## 1. Today
 
@@ -211,6 +212,14 @@ Unit tests `AnimationData.TankWrecks` and the `wreck` values in
 A tank of each kind destroyed in the game (the dying picture, the corpse in its
 direction, its footprint, by day and night, a save and a load).
 
+**Done 2026-12-16**: the user checked all three wrecks in the game and found them right. The
+M1A2's wreck stays **brown**: the `--grade ja2` pack is now `Data/anims/corpses/m1a2_wreck.png`
+(+ `.json`), so vehicles.json keeps `m1a2_wreck.sti`; the grey pack, `M1A2_WRECK_BROWN.jsd` and
+Release1's switched vehicles.json are kept in `E:/JA2_Release1/backup_tank_wrecks_2026-12-16`.
+
 ### K-D: docs
 
 `docs/vehicles-current-implementation.md`, this plan's status.
+
+**Done 2026-12-16**: `docs/vehicles-current-implementation.md` section 20; this plan's status;
+short notes in `docs/m1a2-abrams-pipeline-plan.md` and `docs/t90-pipeline-plan.md`.

@@ -598,3 +598,9 @@ no ground) and every colour layer packed again with `--match-colours` on it,
   `tnk5_*` from `E:/JA2_Release1/T90-Best_2026-12-14`, cmp-checked); the
   other variants stay in `t90/colour_photo*` and `t90/flat` for later.
 
+## Later: cannon flash and wreck (2026-12-16)
+
+The T-90's billowing cannon flash was rendered again without its turning
+(docs/tank-muzzle-flashes-plan.md, stage 3a), and it leaves its own burnt
+wreck, the turret blown off (docs/tank-wrecks-plan.md); both checked in the
+game by the user 2026-12-16.

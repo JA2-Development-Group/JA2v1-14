@@ -519,5 +519,37 @@ fields, 0.1-10, default 1, bigger = faster, read at the game's start (nothing sa
   least 1 ms), so its move ticks come that many times as often; the step per tick
   (`gubAnimWalkSpeeds`), AP, fuel, noise and the strategic map are unchanged. Above about
   2-3 the vehicle moves in bigger jumps.
-- The tanks' cannon flashes are separate layers (`<turret>_fla`, `<turret>_rcl`), the T-55's
-  and the T-90's from Blender since 2026-12-15 (docs/tank-muzzle-flashes-plan.md).
+- The tanks' cannon flashes are separate layers (`<turret>_fla`, `<turret>_rcl`), all three
+  new tanks' from Blender (docs/tank-muzzle-flashes-plan.md): the T-55 (since 2026-12-15) and
+  the T-90 billowing flashes of 8 frames that grow without turning (2026-12-16), the M1A2 its
+  own white-yellow fireball of 12 frames (25 ms x 8, then 30-50 ms, size 0.7) with a ground
+  line of dust (2026-12-16). The classic tank keeps the original flash of TNK2_SHT.
+
+## 20. Later changes: the new tanks' wrecks
+
+Since 2026-12-16 (docs/tank-wrecks-plan.md) the T-55, the M1A2 and the T-90 leave burnt
+wrecks of their own, made from their 3D models as the M1025's:
+
+- **Look:** the T-55's turret turned and its gun drooping, one track broken off on the ground;
+  the T-90's turret blown off onto the rear deck, a black ring hole; the M1A2's turret turned a
+  little on its ring, the gun drooping, the bustle burnt black, one side skirt panel missing.
+  The tracks stay on; soot, ash and black road wheel rubber. The M1A2's wreck brown (the
+  `--grade ja2` pack), the T-55's and the T-90's grey.
+- **Data:** vehicles.json tank `"wreck"` (layers only, not `TANK_PLAYER2`): its picture,
+  `anims/corpses/t55_wreck.sti`, `m1a2_wreck.sti`, `t90_wreck.sti` (a PNG of 8 directions
+  replaces each), its footprint `tilecache/<the file's name>.jsd` (copies of the live tanks'
+  `TNK3_ROT.JSD`, `TNK4_ROT.JSD`, `TNK5_ROT.JSD`). Missing: the classic wreck `TANK2_DEAD`.
+- **Code:** corpse types `T55_DEAD`, `M1A2_DEAD`, `T90_DEAD` by the body (`TankWreckCorpse`:
+  `TANK_PLAYER`, `TANK_PLAYER3`, `TANK_PLAYER4`), dying surfaces `T55_DIE`, `M1A2_DIE`,
+  `T90_DIE` (`TankWreckDieSurface`, 8 directions, full colour). `SetTankWreck` in
+  `InitAnimationSystem` gives the body its dying surface (`SetBodyAnimSurface`) and corpse,
+  and the corpse type its file (`SetCorpseFileName`). `IsModelWreck` (the M1025's and these)
+  keeps the corpse's 8 directions; `CorpseBrightness` follows the live tank's look by day and
+  night.
+- **Unchanged:** the classic tank (`TANK_PLAYER2`, both hull axes) and the enemy tanks keep
+  `TANK1_DEAD` / `TANK2_DEAD`.
+- **Tools:** the wreck models are scripts beside the art (`k_b1_t55_wreck.py`,
+  `k_b2_t90_wreck.py`, `k_b3_m1a2_wreck.py` in `E:/ToBeMerged/Anims/VEHICLES/<tank>/wreck`);
+  `render_tank_32.py --only hull --frames 0,4,...,28` and `--shadow`, then `pack_wreck.py`
+  (`--brightness` since 2026-12-16).
+- **Saves:** a save holding such a wreck needs this build (no save compatibility).

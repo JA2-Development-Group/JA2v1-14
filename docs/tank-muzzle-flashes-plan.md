@@ -1,9 +1,10 @@
 # Tank muzzle flashes plan
 
-Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions), F9 A (the M1A2's 12
-frames). Stages 1-3 done and checked in the game by the user 2026-12-15; stage 3a (the flashes
-turn, section 5 below) done for the T-55 and the T-90 2026-12-16; stage 4 (M1A2, section 6 below)
-rendered and installed 2026-12-16, not checked in the game yet. Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-16**. Decided 2026-12-15: F1-F8 all A (F4, F5: from the user's
+pictures or descriptions), F9 A (the M1A2's 12 frames). Stages 1-3 done and checked in the game
+by the user 2026-12-15; stage 3a (the flashes turn, section 5 below, a1d7bc01d, d6910e758) and
+stage 4 (M1A2, section 6 below, 3809f5b76) checked in the game by the user 2026-12-16 (git
+notes); stage 5 (docs) done 2026-12-16 (section 7). Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -239,4 +240,19 @@ tnk4_tur --palette-from <installed tnk4_tur.png> --grade ja2 --scale 13/10` ->
 size and offset), `tnk4_tur_fla.png` 384 frames (12 a direction, widest 179 px; the sheet 55115 x
 171, under the PNG loader's 65535 width limit). The old files backed up in
 `E:/JA2_Release1/backup_tank_flashes_2026-12-15/m1a2_v1`, installed (cmp ok). vehicles.json
-`flashSpeed` of the M1A2 stays 1.0. Next: the game check, then stage 5 (docs).
+`flashSpeed` of the M1A2 stays 1.0. Checked in the game by the user 2026-12-16.
+
+## 7. Stage 5: docs (done 2026-12-16)
+
+`docs/vehicles-current-implementation.md` section 19 (the three tanks' flashes from Blender,
+the M1A2's 12 frames); the pipeline plans `docs/m1a2-abrams-pipeline-plan.md` and
+`docs/t90-pipeline-plan.md` point here for their present cannon flash.
+
+How to make a tank's flash again (the T-55's `realistic`, the M1A2's `m1a2`, the T-90's `t90`):
+`render_tank_32.py --fire --model <model>` on the turret with its `Gun` (`--flash` and
+`--flash-scale` from `MODELS`; `--flash-frames`, `--flash-ms` for another frame count and
+tempo; `--resolution` big enough for the long barrel's flash), then `pack_fire.py` with the
+installed turret's palette and the tank's pack scale 13/10 -> `<turret>_fla.png` and
+`<turret>_rcl.png` (+ `.png.json` with `framesPerDirection` and `durations`); the PNG
+replaces the STI of the same name. The game plays any frame count; one screen frame is 25 ms
+at game.json `target_fps` 40.
