@@ -297,6 +297,21 @@ to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
   the 1366 canvas (0, 452); on the 1920 canvas (554, 452), in the middle
   space, over the left column's last 50 px, clear of the bottom strip.
 
+### Stage 5 - as built
+
+Code review, no code change needed: on the 1920 canvas
+`isExtraWideStrategicScreen()` stays true, so both icon sizes take their
+1366 branches, and every one of them is anchored to the top:
+
+- Merc inventory: big `mapinv_1366x768.png` (518x613) and small
+  `mapinv_small_1366x768.png` (262x497), both at `PLAYER_INFO_Y` (y 133);
+  their slots, body, labels and buttons are offsets from there. Black
+  around and under them (stage 1 fills).
+- Sector inventory and stack view: the big and small `*_1366x768.sti`
+  grids share the box `{261, 0, 762, 768}` on the right block.
+- Item description boxes over the map screen (both sizes): stage 6.
+- No new layout for the small icons (section 3.4).
+
 ---
 
 ## 5. Decisions
