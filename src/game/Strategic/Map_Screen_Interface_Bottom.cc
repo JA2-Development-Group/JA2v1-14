@@ -535,16 +535,6 @@ void RenderMapScreenInterfaceBottom( void )
 	ShowTeamListScrollButtons(true);
 	for (GUIButtonRef& btn : guiMapBottomLaptopShortcutButtons) ShowButton(btn);
 
-	// The 1920x1080 canvas with the sector inventory open: its big minimap
-	// (bottom left) covers the strip's left part -- the scroll arrows, being
-	// buttons, would draw over it (the log under it is drawn before it)
-	if (g_ui.isFullHDStrategicScreen() && IsBigRadarScreenVisible())
-	{
-		HideButton(guiMapMessageScrollButtons[MAP_SCROLL_MESSAGE_UP]);
-		HideButton(guiMapMessageScrollButtons[MAP_SCROLL_MESSAGE_DOWN]);
-		ShowTeamListScrollButtons(false);
-	}
-
 	// The "Show Large Icons" merc inventory panel (mapinv_big_1280_720/768.sti,
 	// MapScreen.cc) reaches down over this strip's left part: hide the
 	// buttons under it, and skip the message list and its scroll bar below

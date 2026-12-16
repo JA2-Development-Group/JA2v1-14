@@ -492,10 +492,14 @@ void RenderBigRadarScreenIfVisible(void)
 
 	INT16 const shift   = g_ui.isWideStrategicScreen() ? RADAR_WINDOW_BIG_WIDE_SHIFT : 0;
 	ETRLEObject const& frame = gusBigRadarFrameImage->SubregionProperties(0);
-	// The 1366x768 panel: at the screen's left and bottom edges, its window at (11, 17).
-	INT16 const frame_x = panel_1366 ? 0 :
+	// The 1366x768 panel: right beside the sector inventory's left edge (1 px
+	// under it), its bottom at the map block's bottom -- on the 1366x768
+	// canvas the screen's left and bottom edges; on the 1920x1080 one in the
+	// middle space, clear of the bottom strip (docs/strategic-1920x1080-plan.md,
+	// stage 4). Its window at (11, 17).
+	INT16 const frame_x = panel_1366 ? std::max<INT16>(0, MAP_SCREEN_RIGHT_BLOCK_X + 261 + 1 - frame.usWidth) :
 		MAP_SCREEN_X + RADAR_WINDOW_BIG_FRAME_X + shift - (frame_is_wide ? RADAR_WINDOW_BIG_WIDE_FRAME_EXTRA_LEFT : 0);
-	INT16 const frame_y = panel_1366 ? SCREEN_HEIGHT - frame.usHeight : MAP_SCREEN_Y + RADAR_WINDOW_BIG_FRAME_Y;
+	INT16 const frame_y = panel_1366 ? MAP_BLOCK_BOTTOM - frame.usHeight : MAP_SCREEN_Y + RADAR_WINDOW_BIG_FRAME_Y;
 	INT16 const map_x   = panel_1366 ? frame_x + 11 : MAP_SCREEN_X + RADAR_WINDOW_BIG_X + shift;
 	INT16 const map_y   = panel_1366 ? frame_y + 17 : MAP_SCREEN_Y + RADAR_WINDOW_BIG_Y;
 	// The frame graphic starts RADAR_WINDOW_BIG_X/Y - RADAR_WINDOW_BIG_FRAME_X/Y

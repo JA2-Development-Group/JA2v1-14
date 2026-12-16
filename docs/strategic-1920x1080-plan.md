@@ -257,8 +257,8 @@ to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
 - Sector inventory open: it ends at y 768 on the 1920 canvas, so the strip
   stays whole and live under it (the 1366 code hid its buttons because the
   768 px panel covered the strip). Only the message scroll arrows and the
-  team list arrows hide while the big minimap (bottom left, over the
-  strip's left part) shows.
+  team list arrows hid while the big minimap (then bottom left, over the
+  strip's left part) showed - removed in stage 4, the minimap moved.
 - The big merc inventory panel (y 133 + 613) ends above the strip at 1080:
   `MapInvBigPanelCoversBottomStrip()` is false there by its own test.
 
@@ -281,6 +281,21 @@ to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
 - Popups from the list (assignment, contract, squad, train, repair): placed
   at the row's y and kept inside the canvas by the existing clamp; the lower
   rows are a check in the game.
+
+### Stage 4 - as built
+
+- Search: the map block's code (`Map_Screen_Interface_Map*.cc`,
+  `Map_Screen_Helicopter.cc`, `Map_Screen_Interface_Border.cc`, the sector
+  inventory) measures from `MAP_VIEW_START_X/Y`, `MAP_SCREEN_RIGHT_BLOCK_X`
+  and the top; what measured from the canvas bottom was moved to
+  `MAP_BLOCK_BOTTOM` in stage 1. `SCREEN_HEIGHT` there is only in full
+  screen clipping and asserts.
+- Big minimap (`RenderBigRadarScreenIfVisible()`, `Radar_Screen.cc`): the
+  1366 panel (604x316) was at the screen's left and bottom edges, i.e. right
+  beside the sector inventory; now anchored to it: right edge 1 px under
+  the inventory's left edge, bottom at `MAP_BLOCK_BOTTOM`. The same place on
+  the 1366 canvas (0, 452); on the 1920 canvas (554, 452), in the middle
+  space, over the left column's last 50 px, clear of the bottom strip.
 
 ---
 
