@@ -2,7 +2,8 @@
 
 Status: PLAN, written 2026-12-16 (Remote Control mode), branch `Additional_Animations`.
 **Decided by the user 2026-12-16: K1-K8 all A** (K1: Claude's recommended look, the
-turrets moved or blown off, the tracks kept; K2-K8 as recommended). Next: stage K-B1.
+turrets moved or blown off, the tracks kept; K2-K8 as recommended). K-B1 and K-B2 done and
+approved by the user 2026-12-16 (not installed yet); next: K-B3 (M1A2).
 
 ## 1. Today
 
@@ -127,11 +128,38 @@ a flat strip of them laid on the ground beside; the burnt material (section 2), 
 hull sunk and tilted. Close previews and the game's size; **the user approves the
 look**.
 
+**Done 2026-12-16, approved by the user**
+(`tank_realistic/wreck/k_b1_t55_wreck.py` -> `wreck/t55_wreck.blend`, 5.14 M faces): the road
+wheels' faces (|y| > 0.205, z -0.298..-0.155) given a black burnt copy of the material; the +Y
+track's top run (z -0.155..-0.075) deleted and its bottom run (z < -0.298) cut off, moved 0.20
+out and 0.03 back, turned 5 degrees, lying on the ground; the turret turned 35 degrees and tilted
+3, the gun drooping 10; the radio antenna removed (its long thin shadow fell apart from the
+wreck); tilted 1.5 degrees to the broken side and 1 to the rear. The soot as the M1025's, but the
+T-55's dark olive texture needed an ash grey under it (saturation 0.15, value 1.2, mixed 0.55
+with (0.20, 0.19, 0.18)) and less rust (ramp 0.62-0.70): the first two tries read black-brown
+with orange rust. Rendered as the M1025's wreck (`--model realistic --only hull --frames
+0,4,...,28`, and `--shadow`) -> `wreck/render`; `pack_wreck.py ... --name t55_wreck --scale 13/10
+--match-colours colour_reference.webp --frames-from tank_realistic/render --saturation 1.0
+--brightness 0.8` -> `wreck/game` (the new `--brightness`: 0.8 chosen beside the M1025's wreck,
+1.0 / 0.85 / 0.8 compared).
+
 ### K-B2: the T-90's wreck model (half a day - 1 day)
 
 From `b2/t90_hull.blend` (with its running gear) + `b2/t90_turret.blend`: the turret
 lifted off, tilted and laid at the rear corner (K8), the ring hole blackened; the burnt
 material; previews; **the user approves**.
+
+**Done 2026-12-16, approved by the user**
+(`t90/wreck/k_b2_t90_wreck.py` -> `wreck/t90_wreck.blend`, 476 k faces): the running gear's
+drivers cleared, the empties and lenses removed; the road wheels' rubber (beyond r 0.072 of the
+axle) black; the tracks' own material dark (0.045, 0.040, 0.036); two small loose bits hovering
+over the hull's sides at x -0.06..0.01 (hidden by the live turret) removed; a black disc r 0.232
+0.07 under the ring hole; the turret blown off: its ring centre at (0.45, 0.09), turned 8 degrees,
+pitched 5 (front up), rolled 9 (right side down), its lowest point over the hull at deck height,
+the gun drooping 4 (the first try at (0.50, 0.20), rolled 16, hovered over the rear); the soot
+and ash as the T-55's; tilted 1 and 1 degrees. Rendered at `--resolution 1600`; packed with the
+live T-90's grade but `--saturation 0.6 --brightness 0.85` (at 1.0 / 0.8 brown-pink beside the
+T-55's wreck).
 
 ### K-B3: the M1A2's wreck model (half a day)
 
