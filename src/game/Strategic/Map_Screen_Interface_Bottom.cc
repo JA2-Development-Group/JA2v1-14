@@ -108,6 +108,7 @@
 // (map_screen_bottom_wide_1024.sti), per user request.
 #define MAP_LAPTOP_SHORTCUT_X_1024 (MAP_SCREEN_X + 386 + (g_ui.isWideStrategicScreen() ? 267 : 0)) // height 768+
 #define MAP_LAPTOP_SHORTCUT_Y_1024 (MAP_SCREEN_Y + 664)
+#define MAP_LAPTOP_SHORTCUT_X_FULL_HD 440 // the 1920x1080 canvas, from MAP_BOTTOM_X
 #define MAP_LAPTOP_SHORTCUT_WIDTH  32
 #define MAP_LAPTOP_SHORTCUT_GAP     3
 #define MAP_LAPTOP_SHORTCUT_STEP   (MAP_LAPTOP_SHORTCUT_WIDTH + MAP_LAPTOP_SHORTCUT_GAP)
@@ -291,7 +292,7 @@ static void BltMapScreenBottomGraphic(void)
 // strip's right part (from MAP_BOTTOM_STRETCH_SPLIT_X on) to the right --
 // what sits on that part of the 1366 graphic moves with it. 0 elsewhere, and
 // for a graphic as wide as the canvas.
-static INT16 MapBottomRightPartShift(void)
+INT16 MapBottomRightPartShift(void)
 {
 	if (!g_ui.isFullHDStrategicScreen()) return 0;
 	INT16 const w = GetVObject(GetMapScreenBottomGraphicsFilename())->SubregionProperties(0).usWidth;
@@ -720,12 +721,13 @@ static void CreateButtonsForMapScreenInterfaceBottom(void)
 		INT16 x0 = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_X_1280 : MAP_LAPTOP_SHORTCUT_X_1024;
 		INT16 y  = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_Y_1280 : MAP_LAPTOP_SHORTCUT_Y_1024;
 		// The 1920x1080 canvas: on the strip (17 px under its top, as at
-		// 768), and moved with its right part, so the row lies on the same
-		// columns of the 1366 graphic as there (docs/strategic-1920x1080-plan.md,
+		// 768), at the left end of its middle box -- the graphic's button
+		// slots and level picture right of it hold the map's Show-* buttons
+		// and level marker there (docs/strategic-map-enlarge-analysis.md,
 		// stage 2)
 		if (g_ui.isFullHDStrategicScreen())
 		{
-			x0 += MapBottomRightPartShift();
+			x0  = MAP_BOTTOM_X + MAP_LAPTOP_SHORTCUT_X_FULL_HD;
 			y   = MAP_BOTTOM_Y + (MAP_LAPTOP_SHORTCUT_Y_1024 - MAP_SCREEN_Y) - (768 - 121);
 		}
 

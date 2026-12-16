@@ -45,6 +45,10 @@ void RenderMapScreenInterfaceBottom( void );
 // delete map bottom graphics
 void DeleteMapBottomGraphics( void );
 
+// The 1920x1080 canvas: how far the bottom strip's right part (from column
+// 700 of its graphic on) is drawn right of where the graphic has it; 0 elsewhere
+INT16 MapBottomRightPartShift(void);
+
 // allowed to time compress?
 BOOLEAN AllowedToTimeCompress( void );
 

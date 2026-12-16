@@ -9,6 +9,7 @@
 #include "Interface.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "Map_Screen_Interface_Map_Inventory.h"
 #include "MapScreen.h"
@@ -62,24 +63,34 @@ struct BUTTON_PICS;
 // 257 px right, together with the button row (BTN_ROW_WIDE_SHIFT_COMPACT).
 #define MAP_LEVEL_MARKER_X_COMPACT (MAP_SCREEN_X + 660 - 9 + BTN_ROW_WIDE_SHIFT_COMPACT)
 
+// The 1920x1080 canvas (docs/strategic-map-enlarge-analysis.md, stage 2):
+// the row and the level marker leave the map border for the bottom strip,
+// into the six button slots and the level picture its graphic
+// (map_screen_bottom_1366x768.png) has in its right part: first slot's inside
+// at x 735, 43 px apart, level picture at x 994, the row 20 px under the
+// strip's top -- the same places the compact tier's row has on its own strip.
+#define BTN_STRIP_X_FULL_HD(i)       (MAP_SCREEN_X + 736 + 43 * (i) + MapBottomRightPartShift())
+#define BTN_ROW_Y_FULL_HD            (MAP_SCREEN_BOTTOM - 121 + 20)
+#define MAP_LEVEL_MARKER_X_FULL_HD   (MAP_SCREEN_X + 994 + MapBottomRightPartShift())
+
 // Resolved at runtime (not static-init time) via
 // UILayout::isCompactStrategicScreen(), same reasoning as
 // GetMapBorderGraphicsFilename() below: which set applies depends on the
 // active resolution.
-#define BTN_TOWN_X      (g_ui.isCompactStrategicScreen() ? BTN_TOWN_X_COMPACT    : BTN_TOWN_X_LARGE)
-#define BTN_MINE_X      (g_ui.isCompactStrategicScreen() ? BTN_MINE_X_COMPACT    : BTN_MINE_X_LARGE)
-#define BTN_TEAMS_X     (g_ui.isCompactStrategicScreen() ? BTN_TEAMS_X_COMPACT   : BTN_TEAMS_X_LARGE)
-#define BTN_MILITIA_X   (g_ui.isCompactStrategicScreen() ? BTN_MILITIA_X_COMPACT : BTN_MILITIA_X_LARGE)
-#define BTN_AIR_X       (g_ui.isCompactStrategicScreen() ? BTN_AIR_X_COMPACT     : BTN_AIR_X_LARGE)
-#define BTN_ITEM_X      (g_ui.isCompactStrategicScreen() ? BTN_ITEM_X_COMPACT    : BTN_ITEM_X_LARGE)
+#define BTN_TOWN_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(0) : g_ui.isCompactStrategicScreen() ? BTN_TOWN_X_COMPACT    : BTN_TOWN_X_LARGE)
+#define BTN_MINE_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(1) : g_ui.isCompactStrategicScreen() ? BTN_MINE_X_COMPACT    : BTN_MINE_X_LARGE)
+#define BTN_TEAMS_X     (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(2) : g_ui.isCompactStrategicScreen() ? BTN_TEAMS_X_COMPACT   : BTN_TEAMS_X_LARGE)
+#define BTN_MILITIA_X   (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(3) : g_ui.isCompactStrategicScreen() ? BTN_MILITIA_X_COMPACT : BTN_MILITIA_X_LARGE)
+#define BTN_AIR_X       (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(4) : g_ui.isCompactStrategicScreen() ? BTN_AIR_X_COMPACT     : BTN_AIR_X_LARGE)
+#define BTN_ITEM_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(5) : g_ui.isCompactStrategicScreen() ? BTN_ITEM_X_COMPACT    : BTN_ITEM_X_LARGE)
 
 // Shared by the six Show-* buttons above and MAP_LEVEL_MARKER_Y below (the
 // current-level highlight rides on the same row) -- bottom-anchored so both
 // stay flush with the bottom edge of the map canvas instead of a fixed
 // offset tuned for the old 640x480 canvas.
-#define BTN_ROW_Y             (g_ui.isCompactStrategicScreen() ? BTN_ROW_Y_COMPACT : BTN_ROW_Y_LARGE)
+#define BTN_ROW_Y             (g_ui.isFullHDStrategicScreen() ? BTN_ROW_Y_FULL_HD : g_ui.isCompactStrategicScreen() ? BTN_ROW_Y_COMPACT : BTN_ROW_Y_LARGE)
 
-#define MAP_LEVEL_MARKER_X    (g_ui.isCompactStrategicScreen() ? MAP_LEVEL_MARKER_X_COMPACT : MAP_LEVEL_MARKER_X_LARGE)
+#define MAP_LEVEL_MARKER_X    (g_ui.isFullHDStrategicScreen() ? MAP_LEVEL_MARKER_X_FULL_HD : g_ui.isCompactStrategicScreen() ? MAP_LEVEL_MARKER_X_COMPACT : MAP_LEVEL_MARKER_X_LARGE)
 #define MAP_LEVEL_MARKER_Y     BTN_ROW_Y
 #define MAP_LEVEL_MARKER_DELTA   8
 #define MAP_LEVEL_MARKER_WIDTH  55
