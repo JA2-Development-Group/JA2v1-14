@@ -393,6 +393,20 @@ cache_key_t const guiBULLSEYE{ INTERFACEDIR "/bullseye.sti" };
 // mine_1.sti -> mine_2_*.sti-looking offset below.
 cache_key_t GetMineLevelGraphicsFilename(int const sectorZ)
 {
+	// The 1920x1080 canvas (docs/strategic-map-enlarge-analysis.md, stage 5):
+	// the original mine_1/2/3.sti scaled 3x to the 63x54 sector by
+	// tools/interface_preview/strategic_map_upscale.py --mine --game.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		switch (sectorZ)
+		{
+			case 1: return INTERFACEDIR "/mine_2_1920x1080.png";
+			case 2: return INTERFACEDIR "/mine_3_1920x1080.png";
+			case 3: return INTERFACEDIR "/mine_4_1920x1080.png";
+			default: abort();
+		}
+	}
+
 	bool const compact = g_ui.isCompactStrategicScreen();
 	switch (sectorZ)
 	{
@@ -4488,8 +4502,10 @@ static void HandleLowerLevelMapBlit(void)
 	// MAP_VIEW_START_X/Y, per user request. MAP_VIEW_START_X/Y themselves must
 	// stay untouched -- they also anchor the terrain (B_MAP.PCX) blit and the
 	// sector grid math above.
-	INT16 const sBltX = MAP_VIEW_START_X + 21 + 22 - 1;
-	INT16 const sBltY = MAP_VIEW_START_Y + 17 + 16 + 1;
+	// The 1920x1080 canvas: the picture starts on sector (1,1)'s top left
+	// grid line, where the surface map has it (DrawMap()).
+	INT16 const sBltX = g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_X + MAP_GRID_X     : MAP_VIEW_START_X + 21 + 22 - 1;
+	INT16 const sBltY = g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MAP_GRID_Y - 1 : MAP_VIEW_START_Y + 17 + 16 + 1;
 
 	// handle the blt of the sublevel
 	BltVideoObject(guiSAVEBUFFER, vo, 0, sBltX, sBltY);

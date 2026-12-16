@@ -13,6 +13,7 @@ With --ai-exe the grid area is first upscaled 4x by Real-ESRGAN
 (ncnn-vulkan, each model of --ai-models), then Lanczos down to the target.
 """
 import argparse
+import sys
 import os
 import subprocess
 import tempfile
@@ -23,12 +24,16 @@ SRC_X0, SRC_Y0, SRC_PX, SRC_PY = 40, 34, 42, 36  # first grid line, pitch
 FRAME_W, FRAME_H, FRAME_LEFT, FRAME_TOP = 32, 53, 10, 10  # map border around the picture (mbs today)
 
 
-def remove_lines(im):
+def remove_lines(im, x0=None, y0=None, pitch_x=None, pitch_y=None):
+    x0 = SRC_X0 if x0 is None else x0
+    y0 = SRC_Y0 if y0 is None else y0
+    pitch_x = SRC_PX if pitch_x is None else pitch_x
+    pitch_y = SRC_PY if pitch_y is None else pitch_y
     im = im.copy()
     px = im.load()
     W, H = im.size
-    xs = [SRC_X0 + i * SRC_PX for i in range(17)]
-    ys = [SRC_Y0 + i * SRC_PY for i in range(17)]
+    xs = [x0 + i * pitch_x for i in range(17)]
+    ys = [y0 + i * pitch_y for i in range(17)]
     for x in xs:
         if x >= W:
             continue
@@ -86,16 +91,51 @@ def save_game_picture(src, m, dst):
     print(dst, out.size, out.mode)
 
 
+# The original underground pictures (mine_1/2/3.sti in Interface.slf):
+# 338x290, grid lines at 21k / 18k (k 0..16) - half the map art's pitch.
+MINE_PX, MINE_PY = 21, 18
+
+
+def save_game_mine(src, m, dst):
+    """An underground level for the game, drawn 1:1 from sector (1,1)'s top
+    left grid line: the original mine picture's 16x16 sectors scaled to
+    7m x 6m (exactly 3x for m = 9) by Lanczos, lines removed first and
+    redrawn in the picture's own line colour; 16 sectors + 1 px."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sti_editor'))
+    import sti
+    f = sti.STIFile.load(src)
+    rgb = f.frames[0].to_rgba(f.palette).convert('RGB')
+    line = rgb.getpixel((MINE_PX, MINE_PY // 2))
+    grid = remove_lines(rgb, 0, 0, MINE_PX, MINE_PY).crop((0, 0, 16 * MINE_PX, 16 * MINE_PY))
+    px_, py_ = 7 * m, 6 * m
+    big = grid.resize((16 * px_, 16 * py_), Image.LANCZOS)
+    out = Image.new('RGB', (16 * px_ + 1, 16 * py_ + 1), (0, 0, 0))
+    out.paste(big, (0, 0))
+    d = ImageDraw.Draw(out)
+    for i in range(17):
+        d.line([(i * px_, 0), (i * px_, 16 * py_)], fill=line)
+        d.line([(0, i * py_), (16 * px_, i * py_)], fill=line)
+    pal = Image.new('P', (1, 1))
+    pal.putpalette([c for rgbc in f.palette for c in rgbc][:768])
+    out = out.quantize(palette=pal, dither=Image.Dither.NONE).convert('RGBA')
+    out.save(dst, optimize=True)
+    print(dst, out.size, 'line', line)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', required=True)
     ap.add_argument('--m', type=int, default=8)
-    ap.add_argument('--out', required=True)
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'map'))
     ap.add_argument('--screen')
     ap.add_argument('--game', help='write only the game picture (8 bit, the source palette) to this file')
+    ap.add_argument('--mine', action='store_true', help='with --game: SRC is an original mine_N.sti, write its m-scaled level')
     ap.add_argument('--ai-exe')
     ap.add_argument('--ai-models', default='realesrgan-x4plus,realesrgan-x4plus-anime,realesr-animevideov3-x4')
     a = ap.parse_args()
+    if a.game and a.mine:
+        save_game_mine(a.src, a.m, a.game)
+        return
     if a.game:
         save_game_picture(a.src, a.m, a.game)
         return
