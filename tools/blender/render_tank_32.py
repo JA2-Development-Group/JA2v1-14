@@ -129,6 +129,11 @@ MODELS = {
         'turret_barrel_tip_x': -1.0175,
         'gun_axis': (0.0, 0.021),      # y, z of the bore (the muzzle flash, --fire)
         'gun_recoil': 0.060,           # 0.3 m at 4.97 m a unit (the M256's stroke)
+        # its own white fireball from the user's photo (docs/tank-muzzle-flashes-plan.md,
+        # stage 4): 12 frames, 0.7 of the photo's size, chosen on game-size
+        # previews of 0.4 / 0.55 / 0.7 / 1.0
+        'flash': 'abrams',
+        'flash_scale': 0.7,
         # the head lamps' lenses (X, |Y|, Z; --lights): in the dark recesses of the
         # fenders' front faces (stage G4.2, checked in the game: the B2 estimate
         # -0.639, 0.33, -0.075 sat on the fenders' outer top corners)
@@ -245,8 +250,14 @@ def args():
                         'middle stay, a bigger frame only has more room (--fire: 1920, a flash ahead of a '
                         'long barrel leaves 1280 at the sides)')
     p.add_argument('--flash-scale', type=float, help="with --fire: this flash size instead of the model's flash_scale")
-    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'ball'),
+    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'abrams', 'ball'),
                    help="with --fire: this flash instead of the model's (ball = make_flash)")
+    p.add_argument('--flash-frames', type=int,
+                   help="with --fire: this many flash frames instead of the style's (8; 'abrams' 12), "
+                        "its tables resampled (docs/tank-muzzle-flashes-plan.md, F9)")
+    p.add_argument('--flash-ms', metavar='MS,MS,...',
+                   help='with --fire: the flash frames\' times (ms), as many as the frames '
+                        '(sets --flash-frames); default the style\'s')
     p.add_argument('--fire', action='store_true',
                    help='render the cannon shot instead (docs/m1a2-abrams-pipeline-plan.md, stage B4): '
                         'rcl_KK_FF.png (the turret, the gun recoiling) and fla_KK_FF.png (the muzzle flash, '
@@ -721,6 +732,98 @@ def fireball_puffs():
     return puffs
 
 
+# The M1A2's white fireball (docs/tank-muzzle-flashes-plan.md stage 4, the
+# user's photo 2026-12-16): one round, nearly white ball, its middle about 2 m
+# ahead of the muzzle and 0.6 m above it, 5.3 m wide and 4.7 m high (it
+# reaches back past the muzzle and down to the ground), a cauliflower surface
+# with yellow-orange only at the rim, a thin bright flame line along the
+# ground; no smoke. 12 frames (F9 A): the bright ball 8 x 25 ms, the fade
+# 30 / 35 / 45 / 50 ms (360 ms). Made in metres at the M1A2's 4.97 real
+# metres a unit, a fixed seed.
+ABRAMS_UNIT_M = 4.97
+ABRAMS_MS = [25, 25, 25, 25, 25, 25, 25, 25, 30, 35, 45, 50]
+ABRAMS_SCALE = [0.5, 0.82, 0.97, 1.05, 1.1, 1.13, 1.15, 1.16, 1.17, 1.17, 1.16, 1.14]
+ABRAMS_GLOW = [1.5, 1.5, 1.45, 1.4, 1.35, 1.28, 1.2, 1.1, 1.0, 0.9, 0.78, 0.65]
+ABRAMS_FADE = [1.0, 1.0, 1.0, 1.0, 0.98, 0.95, 0.9, 0.82, 0.7, 0.55, 0.38, 0.2]
+ABRAMS_FIRE = [(1.0, 0.92, 0.62), (1.0, 0.88, 0.52), (1.0, 0.83, 0.44), (1.0, 0.77, 0.36),
+               (1.0, 0.7, 0.29), (1.0, 0.63, 0.23), (1.0, 0.56, 0.18), (0.98, 0.5, 0.14),
+               (0.95, 0.44, 0.11), (0.9, 0.38, 0.09), (0.82, 0.32, 0.07), (0.7, 0.26, 0.06)]
+
+
+def abrams_puffs():
+    import random
+    rnd = random.Random(2003)
+    u = 1.0 / ABRAMS_UNIT_M
+    puffs = []
+    ca, cu = 1.7, 0.6                      # the ball's middle: metres ahead, up
+    ea, es, eu = 2.65, 2.65, 2.35          # its half sizes along, across, up
+    ground = -1.8                          # the ground below the muzzle
+    for _ in range(12):                    # the white-hot inside
+        puffs.append(((ca + rnd.uniform(-0.45, 0.45) * ea) * u, rnd.uniform(-0.45, 0.45) * es * u,
+                      (cu + rnd.uniform(-0.4, 0.45) * eu) * u, rnd.uniform(1.1, 1.4) * u, 0))
+    n = 48
+    for i in range(n):                     # the cauliflower billows of its surface
+        zz = 1 - 2 * (i + 0.5) / n
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + rnd.uniform(-0.2, 0.2)
+        d = rnd.uniform(0.74, 0.88)
+        up = max(cu + r * math.sin(t) * eu * d, ground + 0.5)
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.7, 1.0) * u, 0 if rnd.random() < 0.3 else 1))
+    for i in range(14):                    # a few small tongues out of the round rim
+        zz = 1 - 2 * (i + 0.5) / 14
+        r = (1 - zz * zz) ** 0.5
+        t = i * 2.39996 + 0.4
+        d = rnd.uniform(0.98, 1.08)
+        up = max(cu + r * math.sin(t) * eu * d, ground + 0.3)
+        puffs.append(((ca + zz * ea * d) * u, r * math.cos(t) * es * d * u, up * u,
+                      rnd.uniform(0.3, 0.45) * u, 1))
+    for i in range(40):                    # the thin orange flame line along the ground
+        a = -1.8 + 7.0 * i / 39
+        puffs.append((a * u, rnd.uniform(-0.15, 0.15) * u, (ground + 0.08) * u, rnd.uniform(0.13, 0.18) * u, 3))
+    for i in range(3):                     # the neck at the muzzle
+        puffs.append(((0.15 + 0.3 * i) * u, 0.0, 0.08 * i * u, (0.35 + 0.1 * i) * u, 0))
+    return puffs
+
+
+def resample(table, n):
+    """A per-frame table stretched or shrunk to n frames (linear; the same
+    table for its own length)."""
+    if n == len(table):
+        return list(table)
+    out = []
+    for f in range(n):
+        x = f * (len(table) - 1) / max(1, n - 1)
+        i = min(int(x), len(table) - 2)
+        t = x - i
+        a, b = table[i], table[i + 1]
+        if isinstance(a, tuple):
+            out.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+        else:
+            out.append(a + (b - a) * t)
+    return out
+
+
+def flash_profile(style, frames=None, ms=None):
+    """The flash's per-frame tables for a style: ms, scale, glow, fade and
+    fire colours, n frames (the style's own count unless --flash-frames /
+    --flash-ms ask for another)."""
+    if style == 'abrams':
+        base = dict(ms=ABRAMS_MS, scale=ABRAMS_SCALE, glow=ABRAMS_GLOW, fade=ABRAMS_FADE, fire=ABRAMS_FIRE)
+    else:
+        base = dict(ms=FLASH_MS, scale=FLASH_SCALE, glow=FLASH_GLOW, fade=FLASH_FADE,
+                    fire=FIREBALL_FIRE if style == 'fireball' else FLASH_COLOUR)
+    if ms:
+        frames = len(ms)
+    n = frames or len(base['ms'])
+    prof = {k: resample(v, n) for k, v in base.items()}
+    prof['ms'] = list(ms) if ms else [int(round(v)) for v in prof['ms']]
+    prof['smoke'] = resample(BILLOW2_SMOKE if style == 'billow2' else BILLOW_SMOKE, n)
+    prof['smoke_fade'] = resample(BILLOW2_SMOKE_FADE if style == 'billow2' else BILLOW_SMOKE_FADE, n)
+    prof['n'] = n
+    return prof
+
+
 BILLOW2_SMOKE = [(0.20, 0.18, 0.16), (0.17, 0.155, 0.14), (0.15, 0.135, 0.12), (0.13, 0.12, 0.11),
                  (0.12, 0.11, 0.10), (0.11, 0.10, 0.095), (0.10, 0.095, 0.09), (0.095, 0.09, 0.085)]
 BILLOW2_SMOKE_FADE = [0.45, 0.6, 0.7, 0.72, 0.7, 0.6, 0.5, 0.3]
@@ -730,9 +833,10 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     """The T-90's flash: BILLOW_PUFFS as ragged spheres (a stronger, finer
     displacement than make_flash's), one material per puff; style 'billow2':
     billow2_puffs() with a stronger contrast inside the puffs."""
-    fb = style == 'fireball'
-    v2 = style in ('billow2', 'fireball')
-    puffs = fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
+    ab = style == 'abrams'
+    fb = style in ('fireball', 'abrams')
+    v2 = style in ('billow2', 'fireball', 'abrams')
+    puffs = abrams_puffs() if ab else fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
     root = bpy.data.objects.new('flash', None)
     scene.collection.objects.link(root)
     root.parent = turret
@@ -782,7 +886,9 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
             nt.links.new(pat.outputs['Fac'], mr.inputs['Value'])
             shade = nt.nodes.new('ShaderNodeMixRGB'); shade.blend_type = 'MULTIPLY'
             # the fireball: milder, its billows orange, not dark red
-            shade.inputs['Color2'].default_value = (0.85, 0.45, 0.2, 1) if fb else (0.42, 0.14, 0.06, 1)
+            # (the M1A2's white ball milder still: a soft cauliflower shading)
+            shade.inputs['Color2'].default_value = ((0.92, 0.68, 0.42, 1) if ab else (0.85, 0.45, 0.2, 1) if fb
+                                                    else (0.42, 0.14, 0.06, 1))
             nt.links.new(mr.outputs['Result'], shade.inputs['Fac'])
             nt.links.new(nt.nodes['colour'].outputs[0], shade.inputs['Color1'])
             nt.links.new(shade.outputs['Color'], em.inputs['Color'])
@@ -803,42 +909,49 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     return root, parts, tex
 
 
-def update_billow_flash(root, parts, f):
-    """Frame f of the billow flash: the first lobe at once, the second from
-    frame 1; the puffs swell and drift outwards, the fire cools from yellow to
-    dark red, the smoke darkens, all fade."""
-    g = FLASH_SCALE[f]
+def update_billow_flash(root, parts, f, prof):
+    """Frame f of the billow flash (prof: flash_profile's tables): the first
+    lobe at once, the second from frame 1; the puffs swell and drift outwards,
+    the fire cools from yellow to dark red, the smoke darkens, all fade."""
+    n = prof['n']
+    step = round(n / 8)                # one frame of the 8-frame tables
+    t7 = f * 7 / max(1, n - 1)         # the frame on the 8-frame time line
+    style = root.get('style')
+    g = prof['scale'][f]
     for o in parts:
         ahead, side, up, radius, kind, i = o['puff']
-        far = ahead > (0.75 if root.get('style') == 'fireball' else 0.30)
+        far = ahead > {'fireball': 0.75, 'abrams': 0.6}.get(style, 0.30)
         grow = g if not far else (0.35 if f == 0 else g)
         spread = 0.6 + 0.4 * grow
-        o.location = (-ahead * (0.75 + 0.25 * grow), side * spread * (1.0 + 0.15 * f / 7),
-                      up * spread + 0.004 * f)
-        r = radius * (0.55 + 0.45 * grow) * (1.0 + 0.04 * ((i * 7 + f * 3) % 5))
+        o.location = (-ahead * (0.75 + 0.25 * grow), side * spread * (1.0 + 0.15 * t7 / 7),
+                      up * spread + 0.004 * t7)
+        r = radius * (0.55 + 0.45 * grow)   # no random pulse (stage 3a)
         o.scale = (r, r, r)
         nt = o.data.materials[0].node_tree
-        if kind == 2 and root.get('style') == 'billow2':
-            c, glow, fade = BILLOW2_SMOKE[f], 0.7, BILLOW2_SMOKE_FADE[f]
-        elif kind == 2:
-            c, glow, fade = BILLOW_SMOKE[f], 0.8, BILLOW_SMOKE_FADE[f]
-        elif root.get('style') == 'fireball':
-            c = FIREBALL_FIRE[min(7, f + (0 if kind == 0 else 1))]
+        if kind == 2:
+            c, glow, fade = prof['smoke'][f], 0.7 if style == 'billow2' else 0.8, prof['smoke_fade'][f]
+        elif kind == 3:                # the ground's flame line: orange, dimmer
+            c = prof['fire'][min(n - 1, f + 4 * step)]
+            glow, fade = prof['glow'][f] * 0.8, prof['fade'][f] * 0.85
+        elif style in ('fireball', 'abrams'):
+            # (the M1A2's rim two steps more orange than its core)
+            c = prof['fire'][min(n - 1, f + (0 if kind == 0 else (2 if style == 'abrams' else 1) * step))]
             if kind == 0:
                 c = (1.0, min(1.0, c[1] + 0.05), min(1.0, c[2] + 0.12))
-            glow = FLASH_GLOW[f] * (1.5 if kind == 0 else 1.0)
-            fade = FLASH_FADE[f]
+            glow = prof['glow'][f] * ((1.25 if style == 'abrams' else 1.5) if kind == 0 else 1.0)
+            fade = prof['fade'][f]
         else:
-            c = FLASH_COLOUR[min(7, f + (1 if kind == 0 else 2))]
+            c = prof['fire'][min(n - 1, f + (1 if kind == 0 else 2) * step)]
             if kind == 0:
                 c = (1.0, min(1.0, c[1] + 0.15), min(1.0, c[2] + 0.15))
-            glow = FLASH_GLOW[f] * (1.1 if kind == 0 else 0.85)
-            fade = FLASH_FADE[f]
+            glow = prof['glow'][f] * (1.1 if kind == 0 else 0.85)
+            fade = prof['fade'][f]
         nt.nodes['colour'].outputs[0].default_value = (*c, 1)
         nt.nodes['glow'].outputs[0].default_value = glow
         nt.nodes['fade'].outputs[0].default_value = fade
-        nt.nodes['noise'].inputs['W'].default_value = f * 0.37 + i * 0.11
-    root.rotation_euler = (math.radians(f * 9.0), 0, 0)   # a slow turn about the axis
+        # the texture evolves slowly in place (stage 3a: was f * 0.37, read as swirling)
+        nt.nodes['noise'].inputs['W'].default_value = t7 * 0.06 + i * 0.11
+    root.rotation_euler = (0, 0, 0)   # no roll about the gun's axis (stage 3a)
 
 
 # The roof machine gun's flash (the user's picture 2026-12-14: a long flame
@@ -951,7 +1064,11 @@ def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
     if a.flash_scale:
         m = dict(m, flash_scale=a.flash_scale)
     # (the hull is no holdout: in the game it may face any way under the turret)
-    billow = m.get('flash') in ('billow', 'billow2', 'fireball')
+    billow = m.get('flash') in ('billow', 'billow2', 'fireball', 'abrams')
+    prof = flash_profile(m.get('flash'), a.flash_frames,
+                         [int(v) for v in a.flash_ms.split(',')] if a.flash_ms else None)
+    if not billow and prof['n'] != len(FLASH_SCALE):
+        raise SystemExit('--flash-frames / --flash-ms need a billow style flash')
     if billow:
         root, parts, tex = make_billow_flash(scene, turret, m['turret_barrel_tip_x'], *m['gun_axis'],
                                              style=m['flash'])
@@ -975,9 +1092,9 @@ def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
         turret.is_holdout = gun.is_holdout = True
         for o in parts:
             o.hide_render = False
-        for f in range(len(FLASH_SCALE)):
+        for f in range(prof['n']):
             if billow:
-                update_billow_flash(root, parts, f)
+                update_billow_flash(root, parts, f, prof)
                 r.filepath = os.path.join(a.out, f'fla_{k:02d}_{f:02d}.png')
                 bpy.ops.render.render(write_still=True)
                 continue
@@ -997,7 +1114,7 @@ def render_fire(scene, a, m, hull, turret, turret_pivot, frames):
         print('fire frames of direction', k, flush=True)
     with open(os.path.join(a.out, 'fire.json'), 'w') as fj:
         json.dump({'recoil_steps': RECOIL_STEPS, 'recoil_ms': RECOIL_MS,
-                   'flash_ms': FLASH_MS, 'gun_recoil_units': m['gun_recoil']}, fj, indent=1)
+                   'flash_ms': prof['ms'], 'gun_recoil_units': m['gun_recoil']}, fj, indent=1)
 
 
 def setup_shadow_pass(scene, a, parts):

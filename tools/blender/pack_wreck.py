@@ -5,7 +5,7 @@ corpse picture (docs/hummer-wreck-plan.md, stage W-B2).
 
 Usage: pack_wreck.py RENDER_DIR OUT_DIR --name m1025_wreck --scale 13/10
                      [--match-colours PICTURE --frames-from LIVE_RENDER_DIR
-                      [--saturation 1.0] | --grade ja2] [--preview PNG]
+                      [--saturation 1.0] | --grade ja2] [--brightness F] [--preview PNG]
 
 From RENDER_DIR (hull_KK.png, hull_shd_KK.png, render.json) writes to OUT_DIR
 <name>.png + <name>.png.json: 8 frames, one a direction in the order of a
@@ -65,6 +65,9 @@ def main():
     p.add_argument('--frames-from', metavar='LIVE_RENDER_DIR', help="with --match-colours: the live vehicle's render")
     p.add_argument('--saturation', type=float, default=1.6)
     p.add_argument('--grade', default='ja2')
+    p.add_argument('--brightness', type=float, default=1.0,
+                   help='the palette this many times as bright, e.g. 0.8 a fifth darker (the wrecks of one '
+                        'family alike, docs/tank-wrecks-plan.md)')
     p.add_argument('--preview')
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
@@ -85,6 +88,7 @@ def main():
         fn = pack_frames.matching_grade(live, a.match_colours, a.saturation)
     pictures = [(im, ox, oy) for im, _, ox, oy in frames]
     pal, done = pack_frames.own_palette([pictures], None if fn else a.grade, grade_fn=fn)
+    pal = pack_frames.brightened(pal, a.brightness)
     out = []
     for (idx, ox, oy), (_, shadow, _, _) in zip(done[0], frames):
         idx = idx.copy()

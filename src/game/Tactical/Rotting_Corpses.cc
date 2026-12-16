@@ -61,7 +61,7 @@ static_assert(MAX_ROTTING_CORPSES + TOTAL_SOLDIERS == INVALID_STRUCTURE_ID);
 #define DELAY_UNTIL_DONE_ROTTING		( 3 * NUM_SEC_IN_DAY / 60 )
 
 // When adding a corpse, add struct data...
-static const char* const zCorpseFilenames[NUM_CORPSES] =
+static const char* zCorpseFilenames[NUM_CORPSES] =
 {
 	"",
 	ANIMSDIR "/corpses/s_d_jfk.sti",
@@ -125,11 +125,16 @@ static const char* const zCorpseFilenames[NUM_CORPSES] =
 
 	ANIMSDIR "/vehicles/heli_wreck.sti", // (its structure: tilecache/heli_wreck.jsd)
 	ANIMSDIR "/corpses/m1025_wreck.sti", // a PNG (its structure: tilecache/m1025_wreck.jsd)
+	// a PNG each (structures tilecache/t55_wreck.jsd ...); vehicles.json tank "wreck"
+	// sets them (docs/tank-wrecks-plan.md)
+	ANIMSDIR "/corpses/t55_wreck.sti",
+	ANIMSDIR "/corpses/m1a2_wreck.sti",
+	ANIMSDIR "/corpses/t90_wreck.sti",
 };
 
 
 // When adding a corpse, add struct data...
-static const char* const zNoBloodCorpseFilenames[NUM_CORPSES] =
+static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 {
 	"",
 	ANIMSDIR "/corpses/m_d_jfk_nb.sti",
@@ -195,7 +200,46 @@ static const char* const zNoBloodCorpseFilenames[NUM_CORPSES] =
 
 	ANIMSDIR "/vehicles/heli_wreck.sti",
 	ANIMSDIR "/corpses/m1025_wreck.sti",
+	ANIMSDIR "/corpses/t55_wreck.sti",
+	ANIMSDIR "/corpses/m1a2_wreck.sti",
+	ANIMSDIR "/corpses/t90_wreck.sti",
 };
+
+
+static ST::string gCorpseFileFromData[NUM_CORPSES];
+
+
+char const* CorpseFileName(UINT8 const corpse_type)
+{
+	return zCorpseFilenames[corpse_type];
+}
+
+
+void SetCorpseFileName(UINT8 const corpse_type, ST::string const& file)
+{
+	gCorpseFileFromData[corpse_type] = file;
+	zCorpseFilenames[corpse_type]        = gCorpseFileFromData[corpse_type].c_str();
+	zNoBloodCorpseFilenames[corpse_type] = gCorpseFileFromData[corpse_type].c_str();
+}
+
+
+bool IsModelWreck(UINT8 const corpse_type)
+{
+	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
+		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD;
+}
+
+
+UINT8 TankWreckCorpse(UINT8 const body)
+{
+	switch (body)
+	{
+		case TANK_PLAYER:  return T55_DEAD;
+		case TANK_PLAYER3: return M1A2_DEAD;
+		case TANK_PLAYER4: return T90_DEAD;
+		default:           return NO_CORPSE;
+	}
+}
 
 UINT8 const gb4DirectionsFrom8[8]
 {
@@ -727,9 +771,9 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	{
 		Corpse.usFlags |= ROTTING_CORPSE_VEHICLE;
 
-		if (s.ubBodyType == HELICOPTERBODY || ubType == M1025_DEAD)
+		if (s.ubBodyType == HELICOPTERBODY || IsModelWreck(ubType))
 		{
-			// the helicopter's and the M1025's wrecks have their 8 directions
+			// the helicopter's, the M1025's and the new tanks' wrecks have their 8 directions
 		}
 		else if (s.ubBodyType != ICECREAMTRUCK && !IsHummerBody(s.ubBodyType))
 		{

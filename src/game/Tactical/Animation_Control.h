@@ -554,6 +554,9 @@ extern RANDOM_ANI_DEF gRandomAnimDefs[][MAX_RANDOM_ANIMS_PER_BODYTYPE];
 
 // Corpse Defines
 extern UINT16 gubAnimSurfaceCorpseID[][NUMANIMATIONSTATES];
+// a body's surface for an animation (set from data: docs/tank-wrecks-plan.md)
+UINT16 BodyAnimSurface(UINT8 body, UINT16 anim_state);
+void SetBodyAnimSurface(UINT8 body, UINT16 anim_state, UINT16 surface);
 
 
 void LoadAnimationStateInstructions(void);

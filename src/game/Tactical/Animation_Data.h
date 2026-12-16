@@ -602,6 +602,11 @@ enum AnimationSurfaceTypes
 	M1025_BASIC,
 	M1025_TURRET,
 	M1025_DIE,
+	// the new tanks' burnt wrecks while they die (8 directions, their corpses'
+	// pictures from vehicles.json tank "wreck", docs/tank-wrecks-plan.md)
+	T55_DIE,
+	M1A2_DIE,
+	T90_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -751,6 +756,12 @@ double VehicleBrightnessAt(UINT32 hour, double day, double night);
 // other corpse, docs/hummer-wreck-plan.md).
 bool IsModelHummer(SOLDIERTYPE const&);
 double CorpseBrightness(UINT8 corpse_type);
+
+// docs/tank-wrecks-plan.md: the new tank's wreck while it dies (INVALID_ANIMATION_SURFACE:
+// none), and its vehicles.json "wreck" set for that body (the classic wreck without one)
+UINT16 TankWreckDieSurface(UINT8 body);
+struct TankLook;
+void SetTankWreck(UINT8 body, TankLook const* look);
 // Whether the player's layered tank takes its tile's light as the ground does
 // (game.json tank_night_darkening mode "light"), not the characters' rule
 // (always lighter than the scene).

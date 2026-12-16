@@ -1,8 +1,10 @@
 # Tank muzzle flashes plan
 
-Status: **decided 2026-12-15**: F1-F8 all A (F4, F5: from the user's pictures or descriptions), F9 A (the M1A2's 12
-frames). Stages 1-3 done and checked in the game by the user 2026-12-15; stage 4 (M1A2) waits for the
-user's picture; stage 3a (the flashes turn, section 5 below) planned, to be rendered later. Branch `Additional_Animations`.
+Status: **COMPLETE 2026-12-16**. Decided 2026-12-15: F1-F8 all A (F4, F5: from the user's
+pictures or descriptions), F9 A (the M1A2's 12 frames). Stages 1-3 done and checked in the game
+by the user 2026-12-15; stage 3a (the flashes turn, section 5 below, a1d7bc01d, d6910e758) and
+stage 4 (M1A2, section 6 below, 3809f5b76) checked in the game by the user 2026-12-16 (git
+notes); stage 5 (docs) done 2026-12-16 (section 7). Branch `Additional_Animations`.
 
 ## 1. The request
 
@@ -194,3 +196,63 @@ Then, as stages 2 and 3 (render in the background, about the same time as before
   `E:/JA2_Release1/backup_tank_flashes_2026-12-15/<tank>_v1`; install (cmp); game check.
 
 May be done together with stage 4 (the M1A2's 12 frames, F9) to render once.
+
+T-55 done 2026-12-16: the fix 1-3 in `update_billow_flash`, rendered to
+`tank_realistic/flash/fire_1920_v2`, packed to `tank_realistic/flash/game_v2`
+(`tnk3_tur_fla.png` 256 frames, widest 84 px; `tnk3_tur_rcl.png` 192 frames), the old files
+backed up in `backup_tank_flashes_2026-12-15/t55_v1`, installed (cmp ok).
+
+T-90 done 2026-12-16: rendered to `t90/flash/fire_2560_v2`, packed with the T90-Best colours
+to `t90/flash/game_v2` (`tnk5_tur_fla.png` 256 frames, widest 119 px; `tnk5_tur_rcl.png` 192
+frames), the old files backed up in `backup_tank_flashes_2026-12-15/t90_v1`, installed (cmp ok).
+
+## 6. Stage 4: the M1A2's own white fireball, 12 frames (2026-12-16)
+
+The user's photo: an M1A2 firing in the desert, one round, nearly white fireball right ahead of
+the muzzle (it reaches a little back past it and down to the ground), a cauliflower surface with
+yellow-orange only at its rim, a thin orange flame line along the ground under it, no smoke.
+Measured on the photo by the hull (7.93 m): the ball 5.3 m wide, 4.7 m high, its middle about
+2 m ahead of the muzzle and 0.6 m above it, the muzzle 1.8 m above the ground.
+
+`render_tank_32.py`:
+
+- `flash: 'abrams'`: `abrams_puffs()` (seed 2003, metres at the M1A2's 4.97 m a unit): 12
+  white-hot inner puffs, 48 big billows on a ball 5.3 x 5.3 x 4.7 m centred 1.7 m ahead and
+  0.6 m up (30 % white-hot), 14 small tongues on its rim, 40 small puffs of kind 3 as the ground's
+  orange flame line from 1.8 m behind the muzzle to 5.2 m ahead, a neck of three puffs; a milder
+  cauliflower shading than the T-90's fireball; the rim two colour steps more orange than the
+  core;
+- its own 12-frame tables (F9 A): `ABRAMS_MS` 8 x 25, 30, 35, 45, 50 ms (360 ms),
+  `ABRAMS_SCALE`, `ABRAMS_GLOW`, `ABRAMS_FADE`, `ABRAMS_FIRE` (white-yellow to dark orange);
+- `flash_profile(style, frames, ms)`: a style's per-frame tables, resampled to another count by
+  `--flash-frames N` or `--flash-ms 25,25,...` (any billow style); the 8-frame styles give the
+  same tables as before; `fire.json` `flash_ms` from the profile;
+- no roll, the slow texture of stage 3a.
+
+Sizes 0.4 / 0.55 / 0.7 / 1.0 of the photo compared at game size (installed hull and turret,
+`m1a2_abrams/flash/size_*`, the first look too pale and beaded was redone); **chosen 0.7
+(user)**: `MODELS['m1a2']` `flash: 'abrams'`, `flash_scale: 0.7`.
+
+Render: `render_tank_32.py --model m1a2 --fire --resolution 2560` on `b2/m1a2_hull.blend` +
+`b2/m1a2_turret.blend` -> `m1a2_abrams/flash/fire_2560`; pack: `pack_fire.py ... --turret
+tnk4_tur --palette-from <installed tnk4_tur.png> --grade ja2 --scale 13/10` ->
+`m1a2_abrams/flash/game`: `tnk4_tur_rcl.png` 192 frames (its rest frame the installed turret's
+size and offset), `tnk4_tur_fla.png` 384 frames (12 a direction, widest 179 px; the sheet 55115 x
+171, under the PNG loader's 65535 width limit). The old files backed up in
+`E:/JA2_Release1/backup_tank_flashes_2026-12-15/m1a2_v1`, installed (cmp ok). vehicles.json
+`flashSpeed` of the M1A2 stays 1.0. Checked in the game by the user 2026-12-16.
+
+## 7. Stage 5: docs (done 2026-12-16)
+
+`docs/vehicles-current-implementation.md` section 19 (the three tanks' flashes from Blender,
+the M1A2's 12 frames); the pipeline plans `docs/m1a2-abrams-pipeline-plan.md` and
+`docs/t90-pipeline-plan.md` point here for their present cannon flash.
+
+How to make a tank's flash again (the T-55's `realistic`, the M1A2's `m1a2`, the T-90's `t90`):
+`render_tank_32.py --fire --model <model>` on the turret with its `Gun` (`--flash` and
+`--flash-scale` from `MODELS`; `--flash-frames`, `--flash-ms` for another frame count and
+tempo; `--resolution` big enough for the long barrel's flash), then `pack_fire.py` with the
+installed turret's palette and the tank's pack scale 13/10 -> `<turret>_fla.png` and
+`<turret>_rcl.png` (+ `.png.json` with `framesPerDirection` and `durations`); the PNG
+replaces the STI of the same name. The game plays any frame count; one screen frame is 25 ms
+at game.json `target_fps` 40.

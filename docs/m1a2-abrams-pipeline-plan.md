@@ -612,3 +612,10 @@ running gear needs its wheels separated first).
 The M1A2 shares the T-90's new machine gun flash: see
 docs/t90-pipeline-plan.md, "Roof machine gun flash from Blender"
 (`tnk4_tur_mgf.png`, not checked in the game yet).
+
+## Later: cannon flash and wreck (2026-12-16)
+
+The M1A2's cannon flash is now its own white fireball of 12 frames
+(docs/tank-muzzle-flashes-plan.md, stage 4), and it leaves its own burnt
+wreck, brown (docs/tank-wrecks-plan.md); both checked in the game by the
+user 2026-12-16.

@@ -233,14 +233,19 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			l.hull      = t.GetString("hull");
 			l.turret    = t.GetString("turret");
 			l.structure = t.GetString("structure");
-			for (ST::string const* const f : { &l.hull, &l.turret })
+			l.wreck     = t.getOptionalString("wreck", "");
+			if (!l.wreck.empty() && l.body == TANK_PLAYER2)
+			{
+				throw DataError(ST::format("vehicle '{}': the tank with body TANK_PLAYER2 has no wreck of its own", profile));
+			}
+			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck })
 			{
 				if (f->size() > 49) throw DataError(ST::format("vehicle '{}': tank file name {} longer than 49 characters", profile, *f));
 			}
 		}
-		else if (t.has("hull") || t.has("turret") || t.has("structure"))
+		else if (t.has("hull") || t.has("turret") || t.has("structure") || t.has("wreck"))
 		{
-			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret or structure", profile));
+			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret, structure or wreck", profile));
 		}
 		l.day_brightness   = 0;
 		l.night_brightness = 0;

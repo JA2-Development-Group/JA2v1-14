@@ -134,6 +134,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_rot.sti");
 	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
 	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
+	// docs/tank-wrecks-plan.md: the new tanks' wrecks, the classic tank none
+	EXPECT_EQ(l.wreck, "anims/corpses/t55_wreck.sti");
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->wreck, "anims/corpses/m1a2_wreck.sti");
+	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->wreck, "anims/corpses/t90_wreck.sti");
+	EXPECT_TRUE(cm->getVehicle(TANK2_CAR)->tank_look->wreck.empty());
 	EXPECT_EQ(l.day_brightness, 0);
 	// docs/vehicle-flash-and-move-speed-plan.md stage 1: every vehicle's flashSpeed 1 as shipped
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)

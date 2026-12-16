@@ -457,6 +457,18 @@ UINT16 gusNothingBreath[] =
 
 
 static UINT16 gubAnimSurfaceIndex[TOTALBODYTYPES][NUMANIMATIONSTATES];
+
+
+UINT16 BodyAnimSurface(UINT8 const body, UINT16 const anim_state)
+{
+	return gubAnimSurfaceIndex[body][anim_state];
+}
+
+
+void SetBodyAnimSurface(UINT8 const body, UINT16 const anim_state, UINT16 const surface)
+{
+	gubAnimSurfaceIndex[body][anim_state] = surface;
+}
 UINT16 gubAnimSurfaceMidWaterSubIndex[TOTALBODYTYPES][NUMANIMATIONSTATES][2];
 UINT16 gubAnimSurfaceItemSubIndex[TOTALBODYTYPES][NUMANIMATIONSTATES];
 UINT16 gubAnimSurfaceCorpseID[TOTALBODYTYPES][NUMANIMATIONSTATES];

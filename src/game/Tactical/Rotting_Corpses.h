@@ -74,6 +74,11 @@ enum RottingCorpseDefines
 
 	HELI_DEAD, // Skyrider's helicopter destroyed in tactical
 	M1025_DEAD, // the M1025's (3D Hummer's) burnt wreck, 8 directions (docs/hummer-wreck-plan.md)
+	// the new tanks' burnt wrecks, 8 directions, their pictures from vehicles.json
+	// tank "wreck" (docs/tank-wrecks-plan.md)
+	T55_DEAD,   // TANK_PLAYER's
+	M1A2_DEAD,  // TANK_PLAYER3's
+	T90_DEAD,   // TANK_PLAYER4's
 
 	NUM_CORPSES
 };
@@ -190,5 +195,15 @@ void DecayRottingCorpseAIWarnings( void );
 UINT8 GetNearestRottingCorpseAIWarning( INT16 sGridNo );
 
 void ReduceAmmoDroppedByNonPlayerSoldiers(SOLDIERTYPE const&, OBJECTTYPE& ammo);
+
+// A corpse type's picture (its footprint: tilecache/<the file's name>.jsd)
+char const* CorpseFileName(UINT8 corpse_type);
+// a tank's wreck picture from vehicles.json (docs/tank-wrecks-plan.md)
+void SetCorpseFileName(UINT8 corpse_type, ST::string const& file);
+// a wreck drawn from a 3D model: 8 directions of its own (the M1025's and the
+// new tanks', docs/hummer-wreck-plan.md, docs/tank-wrecks-plan.md)
+bool IsModelWreck(UINT8 corpse_type);
+// the new tanks' wreck corpse type by the tank's body (NO_CORPSE: none)
+UINT8 TankWreckCorpse(UINT8 body);
 
 #endif
