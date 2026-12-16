@@ -102,10 +102,12 @@
 // doesn't run off the bottom of the screen), each with its own graphic
 // (pos2_first.sti / pos2_second.sti, see guiMapBorderHeliSectorsFirst/
 // Second below) and fully independent X/Y.
-#define MAP_HELICOPTER_ETA_POPUP_X (MAP_SCREEN_RIGHT_BLOCK_X + 873)
-#define MAP_HELICOPTER_ETA_POPUP_Y (MAP_SCREEN_Y + 185)
-#define MAP_HELICOPTER_UPPER_ETA_POPUP_X (MAP_SCREEN_RIGHT_BLOCK_X + 873)
-#define MAP_HELICOPTER_UPPER_ETA_POPUP_Y (MAP_SCREEN_Y + 359)
+// On the 1920x1080 canvas at the map picture's right edge as on the old
+// ones (2 px over it), heights scaled with the sector.
+#define MAP_HELICOPTER_ETA_POPUP_X (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_X + 17 * MAP_GRID_X + 2 - MAP_HELICOPTER_ETA_POPUP_WIDTH : MAP_SCREEN_RIGHT_BLOCK_X + 873)
+#define MAP_HELICOPTER_ETA_POPUP_Y (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MapScaleY(175) : MAP_SCREEN_Y + 185)
+#define MAP_HELICOPTER_UPPER_ETA_POPUP_X MAP_HELICOPTER_ETA_POPUP_X
+#define MAP_HELICOPTER_UPPER_ETA_POPUP_Y (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MapScaleY(349) : MAP_SCREEN_Y + 359)
 #define MAP_HELICOPTER_ETA_POPUP_WIDTH 129
 #define MAP_HELICOPTER_ETA_POPUP_HEIGHT 103
 
@@ -124,12 +126,15 @@
 #define MAP_HELICOPTER_UPPER_ETA_VALUE_MARGIN MAP_HELICOPTER_ETA_POPUP_WIDTH -27
 
 // X shifted +190 per user request.
-#define MAP_LEVEL_STRING_X (MAP_SCREEN_RIGHT_BLOCK_X + 432 + 190)
+#define MAP_LEVEL_STRING_X (g_ui.isFullHDStrategicScreen() ? MAP_ETA_POPUP_X + 10 : MAP_SCREEN_RIGHT_BLOCK_X + 432 + 190)
 // Bottom-anchored to the (now recalibrated) map viewport instead of a fixed
 // MAP_SCREEN_Y offset, per user request. Was 3px above the old viewport's
 // bottom edge (old MAP_VIEW_START_Y + MAP_VIEW_HEIGHT = 10+298 = 308;
 // 308-305=3); preserved here as the same 3px margin above the new bottom.
-#define MAP_LEVEL_STRING_Y (MAP_VIEW_START_Y + MAP_VIEW_HEIGHT - 3)
+#define MAP_LEVEL_STRING_Y_OLD (MAP_VIEW_START_Y + MAP_VIEW_HEIGHT - 3)
+// The 1920x1080 canvas: over the ETA box, as on the old canvases (567 over
+// 579 there, the box's left + 10)
+#define MAP_LEVEL_STRING_Y (g_ui.isFullHDStrategicScreen() ? MAP_ETA_POPUP_Y - 12 : MAP_LEVEL_STRING_Y_OLD)
 
 // font
 // Dedicated, user-authored font for the strategic map screen (town/mine/SAM
@@ -180,8 +185,10 @@
 #define BIG_QUESTION_MARK     9
 
 
-#define MERC_ICONS_PER_LINE 6
-#define ROWS_PER_SECTOR     5
+// Merc icons (6 px apart, M5: they keep their size) fill a sector: 6x5 in a
+// 43x35 one, 9x8 in the 1920x1080 canvas's 63x54 one.
+#define MERC_ICONS_PER_LINE ((MAP_GRID_X - 7) / 6)
+#define ROWS_PER_SECTOR     ((MAP_GRID_Y - 5) / 6)
 
 // Fixed pixel offsets on the map below go through MapScaleX/Y(): tuned for
 // the 43x35 sector, they follow the sector size (docs/strategic-map-enlarge-

@@ -244,9 +244,9 @@ void RenderMapBorderEtaPopUp( void )
 	// Bottom-anchored per user request: 480-291=189, same distance from the
 	// old 640x480 canvas' bottom edge as before. X shifted +136 per user
 	// request.
-	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_BORDER_X + 215 + 136, MAP_BLOCK_BOTTOM - 189);
+	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_ETA_POPUP_X, MAP_ETA_POPUP_Y);
 
-	InvalidateRegion( MAP_BORDER_X + 215 + 136, (MAP_BLOCK_BOTTOM - 189), MAP_BORDER_X + 215 + 136 + 100 , (MAP_BLOCK_BOTTOM - 189 + 19));
+	InvalidateRegion(MAP_ETA_POPUP_X, MAP_ETA_POPUP_Y, MAP_ETA_POPUP_X + 100, MAP_ETA_POPUP_Y + 19);
 }
 
 

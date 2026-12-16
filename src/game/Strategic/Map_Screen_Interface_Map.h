@@ -135,6 +135,18 @@ static inline INT16 MapScaleY(INT32 const v) { return (INT16)((v * MAP_GRID_Y * 
 #define MAP_VIEW_START_Y	(MAP_SCREEN_Y + g_ui.m_mapViewOffsetY)
 // 16x16 visible sector grid (MAP_WORLD_X/Y is 18, with a 1-sector border on
 // each side excluded from view) x MAP_GRID_X/Y, per user request.
+// First row under the map picture (its coordinate band is "sector 0", 17
+// sectors in all): y 605 on the old canvases, 929 on the 1920x1080 one.
+#define MAP_PICTURE_BOTTOM	(MAP_VIEW_START_Y + 17 * MAP_GRID_Y)
+
+// The ground ETA box (eta_pop_up.sti, 100x19) and its text: in the map's
+// bottom row. The 1920x1080 canvas keeps its place on the map
+// (docs/strategic-map-enlarge-analysis.md, stage 4): 26 px over the picture's
+// bottom, 342 px (scaled) right of its corner; the old canvases keep the
+// positions tuned there.
+#define MAP_ETA_POPUP_X		(g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_X + MapScaleX(342) : MAP_SCREEN_RIGHT_BLOCK_X + 261 + 215 + 136)
+#define MAP_ETA_POPUP_Y		(g_ui.isFullHDStrategicScreen() ? MAP_PICTURE_BOTTOM - 26 : MAP_BLOCK_BOTTOM - 189)
+
 #define MAP_VIEW_WIDTH		(16 * MAP_GRID_X)
 #define MAP_VIEW_HEIGHT		(16 * MAP_GRID_Y)
 
