@@ -262,6 +262,26 @@ to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
 - The big merc inventory panel (y 133 + 613) ends above the strip at 1080:
   `MapInvBigPanelCoversBottomStrip()` is false there by its own test.
 
+### Stage 3 - as built
+
+- Team list (D5 A): `TeamListExtraRows()` (`MapScreen.cc`) - on the 1920
+  canvas as many extra people rows as fit between the 1366 graphic's
+  bottom (y 647) and 4 px above the strip (y 955), at the row pitch (about
+  17 rows); `TEAM_LIST_PEOPLE_ROWS` = 20 + those, the vehicle rows and
+  `TEAM_LIST_ROWS_HEIGHT` moved down by `TEAM_LIST_EXTRA_HEIGHT`.
+- `BltTeamListGraphic()`: the 1366 graphic split at its row 424 (below the
+  20th people row, above the vehicle line at 430); the plain people part
+  (rows 100..423) repeated over the extra height, the vehicle part and
+  bottom frame drawn that much lower. A `_1920x1080` team list graphic will
+  need its own code step (its own split or none).
+- Merc inventory and vehicle panels: unchanged at y 133; the team list is
+  not drawn while they are open, black under them (stage 1).
+- Key ring / stack popup shade: down to the canvas bottom, over the strip's
+  left part, as on 1366 - kept.
+- Popups from the list (assignment, contract, squad, train, repair): placed
+  at the row's y and kept inside the canvas by the existing clamp; the lower
+  rows are a check in the game.
+
 ---
 
 ## 5. Decisions
