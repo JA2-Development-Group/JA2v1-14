@@ -74,15 +74,31 @@ def build(src, m, method, exe=None, model=None):
     return out
 
 
+def save_game_picture(src, m, dst):
+    """The picture the game draws 1:1: Lanczos, reduced to the source map's
+    own 256 colours without dithering (the map is shaded through its
+    palette, so it must be 8 bit). Grid lines at 7m*k / 6m*k."""
+    rgb = build(src, m, Image.LANCZOS)
+    pal = Image.new('P', (1, 1))
+    pal.putpalette(Image.open(src).getpalette())
+    out = rgb.quantize(palette=pal, dither=Image.Dither.NONE)
+    out.save(dst, optimize=True)
+    print(dst, out.size, out.mode)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', required=True)
     ap.add_argument('--m', type=int, default=8)
     ap.add_argument('--out', required=True)
     ap.add_argument('--screen')
+    ap.add_argument('--game', help='write only the game picture (8 bit, the source palette) to this file')
     ap.add_argument('--ai-exe')
     ap.add_argument('--ai-models', default='realesrgan-x4plus,realesrgan-x4plus-anime,realesr-animevideov3-x4')
     a = ap.parse_args()
+    if a.game:
+        save_game_picture(a.src, a.m, a.game)
+        return
     os.makedirs(a.out, exist_ok=True)
     if a.ai_exe:
         for model in a.ai_models.split(','):

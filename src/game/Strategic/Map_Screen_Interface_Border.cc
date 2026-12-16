@@ -159,6 +159,40 @@ void DeleteMapBorderGraphics( void )
 static void DisplayCurrentLevelMarker(void);
 
 
+// The 1920x1080 canvas's map frame until its own art (docs/strategic-map-
+// enlarge-analysis.md, M6 A): plain dark brown bands around the m = 9 map
+// picture, a lighter line on their outer and inner edges.
+static void RenderFullHDMapFrame(void)
+{
+	INT32 const px = MAP_SCREEN_X + FULL_HD_MAP_PICTURE_X;
+	INT32 const py = MAP_SCREEN_Y + FULL_HD_MAP_PICTURE_Y;
+	INT32 const pr = px + FULL_HD_MAP_PICTURE_W;  // first column right of the picture
+	INT32 const pb = py + FULL_HD_MAP_PICTURE_H;  // first row under it
+	INT32 const x1 = px - FULL_HD_MAP_FRAME_LEFT;
+	INT32 const y1 = py - FULL_HD_MAP_FRAME_TOP;
+	INT32 const x2 = pr + FULL_HD_MAP_FRAME_RIGHT;
+	INT32 const y2 = pb + FULL_HD_MAP_FRAME_BOTTOM;
+
+	UINT16 const band  = Get16BPPColor(FROMRGB(40, 30, 18));
+	UINT16 const light = Get16BPPColor(FROMRGB(84, 64, 38));
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, y1, x2, py, band);  // top
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, pb, x2, y2, band);  // bottom
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, py, px, pb, band);  // left
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, pr, py, x2, pb, band);  // right
+
+	// outer edge
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y1,     x2,     y1 + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y2 - 1, x2,     y2,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y1,     x1 + 1, y2,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x2 - 1, y1,     x2,     y2,     light);
+	// inner edge, around the picture
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, py - 1, pr + 1, py,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, pb,     pr + 1, pb + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, py - 1, px,     pb + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, pr,     py - 1, pr + 1, pb + 1, light);
+}
+
+
 void RenderMapBorder( void )
 {
 	// The 1920x1080 canvas: black under the border, down to the bottom strip
@@ -166,11 +200,11 @@ void RenderMapBorder( void )
 	// erases what a taller panel over the map (the sector inventory) left there.
 	if (g_ui.isFullHDStrategicScreen())
 	{
-		INT16 const border_bottom = MAP_BORDER_Y + GetVObject(GetMapBorderGraphicsFilename())->SubregionProperties(0).usHeight;
+		INT16 const border_bottom = MAP_SCREEN_Y + FULL_HD_MAP_PICTURE_Y + FULL_HD_MAP_PICTURE_H + FULL_HD_MAP_FRAME_BOTTOM;
 		INT16 const strip_top     = MAP_SCREEN_BOTTOM - 121;
 		if (border_bottom < strip_top)
 		{
-			ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_BORDER_X, border_bottom, MAP_SCREEN_RIGHT, strip_top, 0);
+			ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X + FULL_HD_MAP_PICTURE_X - FULL_HD_MAP_FRAME_LEFT, border_bottom, MAP_SCREEN_RIGHT, strip_top, 0);
 		}
 	}
 
@@ -178,6 +212,13 @@ void RenderMapBorder( void )
 	{
 		// render background, then leave
 		BlitInventoryPoolGraphic( );
+		return;
+	}
+
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		RenderFullHDMapFrame();
+		DisplayCurrentLevelMarker();
 		return;
 	}
 

@@ -150,19 +150,19 @@
 
 // x start of hort index (numbers 1-16). Shifted +23 X / +7 Y per user
 // request.
-#define MAP_HORT_INDEX_X (MAP_VIEW_START_X + MAP_GRID_X + 2)   // = right block + 315 at 43x35
+#define MAP_HORT_INDEX_X (MAP_VIEW_START_X + MAP_GRID_X + MapScaleX(2))   // = right block + 315 at 43x35
 
 // y position of hort index
-#define MAP_HORT_INDEX_Y  (MAP_VIEW_START_Y + 7)   // = MAP_SCREEN_Y + 17
+#define MAP_HORT_INDEX_Y  (MAP_VIEW_START_Y + MapScaleY(7))   // = MAP_SCREEN_Y + 17 at 43x35
 
 // height of hort index
 #define MAP_HORT_HEIGHT  GetFontHeight(MAP_FONT)
 
 // vert index start x (letters A-P). Shifted +10 X / +15 Y per user request.
-#define MAP_VERT_INDEX_X (MAP_VIEW_START_X + 13)   // = right block + 283
+#define MAP_VERT_INDEX_X (MAP_VIEW_START_X + MapScaleX(13))   // = right block + 283 at 43x35
 
 // vert index start y
-#define MAP_VERT_INDEX_Y  (MAP_VIEW_START_Y + MAP_GRID_Y + 1)   // = MAP_SCREEN_Y + 46 at 43x35
+#define MAP_VERT_INDEX_Y  (MAP_VIEW_START_Y + MAP_GRID_Y + MapScaleY(1))   // = MAP_SCREEN_Y + 46 at 43x35
 
 // vert width
 #define MAP_VERT_WIDTH   GetFontHeight(MAP_FONT)
@@ -750,7 +750,17 @@ void DrawMap(void)
 {
 	if (!iCurrentMapSectorZ)
 	{
-		BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X + 1, MAP_VIEW_START_Y, NULL);
+		if (g_ui.isFullHDStrategicScreen())
+		{
+			// b_map_1920x1080.png 1:1 (docs/strategic-map-enlarge-analysis.md,
+			// stage 3): its grid lines at 63k/54k fall on each sector's left
+			// column and the row above it, as the halved old map's did
+			BltVideoSurface(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X, MAP_VIEW_START_Y - 1, NULL);
+		}
+		else
+		{
+			BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X + 1, MAP_VIEW_START_Y, NULL);
+		}
 
 		// shade map sectors (must be done after Tixa/Orta/Mine icons have been blitted, but before icons!)
 		SGPSector sSector(1, 1, iCurrentMapSectorZ);
@@ -1154,7 +1164,23 @@ static void ShadeMapElem(const SGPSector& sMap, const INT32 iColor)
 
 	UINT16* const org_pal = map->p16BPPPalette;
 	map->p16BPPPalette = pal;
-	BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip);
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		// the 1:1 picture (DrawMap()): the same screen area, its source
+		// where DrawMap() put it
+		SGPBox const clip_1to1 =
+		{
+			(UINT16)(sScreenX - MAP_VIEW_START_X),
+			(UINT16)(sScreenY - (MAP_VIEW_START_Y - 1)),
+			(UINT16)MAP_GRID_X,
+			(UINT16)MAP_GRID_Y
+		};
+		BltVideoSurface(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip_1to1);
+	}
+	else
+	{
+		BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip);
+	}
 	map->p16BPPPalette = org_pal;
 }
 
@@ -2982,7 +3008,8 @@ static void BlitTownGridMarkers(void)
 		x += 2;
 
 		TownModel const* const town = GCM->getTown(i->town);
-		if (town)
+		// the m = 9 map's grid is regular: no per-town nudges there
+		if (town && !g_ui.isFullHDStrategicScreen())
 		{
 			TownBorderOffset const& offset = g_ui.isCompactStrategicScreen() ? town->borderOffset1280 : town->borderOffset1024;
 			x += offset.x;
@@ -3342,9 +3369,12 @@ void LoadMapScreenInterfaceMapGraphics()
 	// Suffix convention: _1280 for the compact strategic-screen tier (height
 	// 720-767), _1024 for the large tier (height 768+) -- see
 	// GetCharListGraphicsFilename() in MapScreen.cc for the same pattern.
-	char const* const bigMapFile = g_ui.isCompactStrategicScreen()
-	                                      ? INTERFACEDIR "/b_map_1280.pcx"
-	                                      : INTERFACEDIR "/b_map_1024.pcx";
+	// The 1920x1080 canvas: the m = 9 map, drawn 1:1
+	// (docs/strategic-map-enlarge-analysis.md, made by
+	// tools/interface_preview/strategic_map_upscale.py --game).
+	char const* const bigMapFile = g_ui.isFullHDStrategicScreen()   ? INTERFACEDIR "/b_map_1920x1080.png"
+	                             : g_ui.isCompactStrategicScreen() ? INTERFACEDIR "/b_map_1280.pcx"
+	                                                               : INTERFACEDIR "/b_map_1024.pcx";
 	guiBIGMAP                      = AddVideoSurfaceFromFile(bigMapFile);
 	// The map is drawn shaded and halved through its palette (BltVideoSurfaceHalf(),
 	// InitializePalettesForMap()), so a replacement PNG must be palettised too.
