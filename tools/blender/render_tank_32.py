@@ -815,7 +815,7 @@ def update_billow_flash(root, parts, f):
         spread = 0.6 + 0.4 * grow
         o.location = (-ahead * (0.75 + 0.25 * grow), side * spread * (1.0 + 0.15 * f / 7),
                       up * spread + 0.004 * f)
-        r = radius * (0.55 + 0.45 * grow) * (1.0 + 0.04 * ((i * 7 + f * 3) % 5))
+        r = radius * (0.55 + 0.45 * grow)   # no random pulse (stage 3a)
         o.scale = (r, r, r)
         nt = o.data.materials[0].node_tree
         if kind == 2 and root.get('style') == 'billow2':
@@ -837,8 +837,9 @@ def update_billow_flash(root, parts, f):
         nt.nodes['colour'].outputs[0].default_value = (*c, 1)
         nt.nodes['glow'].outputs[0].default_value = glow
         nt.nodes['fade'].outputs[0].default_value = fade
-        nt.nodes['noise'].inputs['W'].default_value = f * 0.37 + i * 0.11
-    root.rotation_euler = (math.radians(f * 9.0), 0, 0)   # a slow turn about the axis
+        # the texture evolves slowly in place (stage 3a: was f * 0.37, read as swirling)
+        nt.nodes['noise'].inputs['W'].default_value = f * 0.06 + i * 0.11
+    root.rotation_euler = (0, 0, 0)   # no roll about the gun's axis (stage 3a)
 
 
 # The roof machine gun's flash (the user's picture 2026-12-14: a long flame
