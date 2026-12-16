@@ -189,6 +189,57 @@ After stage 8: the new graphics one by one (`*_1920x1080.png`); each comes
 with its own small code step (new coordinates), in the order the user
 chooses.
 
+### Stage 0 - as built
+
+`tools/interface_preview/strategic_layout_mock.py --data-dir GAME/Data
+--out DIR`: the picture of section 2 (plain and with the parts and free
+spaces marked). Agreed by the user on 2026-12-16.
+
+### Stage 1 - as built
+
+- `UILayout`: `FULL_HD_STRATEGIC_SCREEN_WIDTH/HEIGHT`,
+  `isFullHDStrategicScreen()`; a screen of at least 1920x1080 gets the
+  1920x1080 strategic canvas (right block shift 896 by the existing rule).
+- Graphics (instead of a `StrategicAsset()` helper at ~137 call sites): one
+  redirect at image loading. `SetImageFileRedirect()` (`sgp/HImage.h`) lets
+  the game replace the file `CreateImage()` loads; on the 1920x1080 canvas
+  `FullHDInterfaceFile()` (`UILayout.cc`) turns `<name>_1366x768.<ext>` into
+  `<name>_1920x1080.png` when that file exists (checked once per file). So a
+  new graphic only has to be put next to the 1366x768 one; the 1366x768
+  file must stay (the code still tests it exists). A broken new file is
+  logged and the 1366x768 one is loaded.
+- `MAP_BLOCK_BOTTOM` (`UILayout.h`): the bottom of the 1366x768 blocks
+  (`MAP_SCREEN_Y + 768` on the 1920 canvas, else the canvas bottom), used by
+  what is on the map block but was measured from the bottom: the Show-*
+  button row (`BTN_ROW_Y_LARGE`), the ETA box and the ground ETA text
+  (`CLOCK_Y_START`), the sector inventory's minimap checkbox, the map
+  popups' centring rectangle.
+- New space kept black: under the map border (`RenderMapBorder()`, also
+  erases the 768 px sector inventory's bottom), under the left column
+  (`RenderTeamRegionBackground()`; the merc inventory reaches lower than the
+  team list), the middle by the existing `RenderMapMiddleBackground()`.
+- Bottom strip on the 1920 canvas (`BltMapScreenBottomGraphic()`): left part
+  up to column 700 at x 0, the rest ending at x 1920, the gap filled with
+  copies of columns 600..699 (the middle box's plain inside).
+
+Search results (fixed values on the strategic screen), what still has to
+be done and in which stage:
+
+| Place | Value | What | Stage |
+|---|---|---|---|
+| `Map_Screen_Interface_Bottom.cc` `MAP_LAPTOP_SHORTCUT_X/Y_1024` | `MAP_SCREEN_Y + 664`, x 653 | laptop shortcut row: top-anchored, lands above the strip; its x crosses the split | 2 |
+| `Map_Screen_Interface_Bottom.cc` `TEAM_LIST_SCROLL_ARROWS_X` | `MAP_SCREEN_X + 380` | left part, stays | 2 (check) |
+| `MapScreen.cc` `ShadowRect(... MAP_SCREEN_HEIGHT - 107)` (key ring / stack popup) | down to the canvas bottom | shades the strip's left part too (already on 1366) | 3 |
+| `Map_Screen_Interface.h` `TEAM_LIST_PEOPLE_ROWS` 20, `TEAM_LIST_VEHICLE_ROWS` 3 | fixed rows | longer list (D5) | 3 |
+| `Map_Screen_Interface_Map_Inventory.cc` `g_sector_inv_box`, `g_stack_split_box` `{261, 0, 762, 768}`, footer y 737-746 | top-anchored 768 | right block 0..768: correct on the 1920 canvas as it is | 4 (check) |
+| `Auto_Resolve.cc` `SCREEN_WIDTH >= 1366 && SCREEN_HEIGHT >= 768` | big cells | true on 1920: check placement | 6 |
+| `UILayout::setWatchBar()` `== 1366 && == 768` | watched battle bar | tactical | tactical plan |
+
+Bottom-anchored parts of the strip (`MAP_SCREEN_BOTTOM - n`: message log,
+its scroll bar and arrows, exit buttons, time compression, balance, clock,
+new mail icon) follow the strip by themselves; the right ones are anchored
+to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
+
 ---
 
 ## 5. Decisions
