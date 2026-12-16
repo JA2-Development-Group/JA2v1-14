@@ -219,6 +219,10 @@ cache_key_t GetMapScreenBottomGraphicsFilename()
 // (x 370..975), whose frame is plain horizontal there, so the join is
 // invisible.
 #define MAP_BOTTOM_STRETCH_SPLIT_X 700
+// The 1920x1080 canvas: width of the piece left of the split that is repeated
+// across the gap (map_screen_bottom_1366x768.png: its middle box's plain
+// inside, x 600..699; the same columns of the 1280 graphic)
+#define MAP_BOTTOM_STRETCH_FILL_W  100
 
 // Draws map_screen_bottom into guiSAVEBUFFER, within the current clipping
 // rect. On the 1366 canvas a graphic narrower than the canvas (the 1280
@@ -237,6 +241,37 @@ static void BltMapScreenBottomGraphic(void)
 	}
 
 	SGPRect const cur   = GetClippingRect();
+
+	// The 1920x1080 canvas (docs/strategic-1920x1080-plan.md): the strip's
+	// left part (up to the split column) at MAP_SCREEN_X, its right part
+	// ending at MAP_SCREEN_RIGHT, the gap between them filled with copies of
+	// the columns MAP_BOTTOM_STRETCH_FILL_W px left of the split (the plain
+	// inside of the middle box), so that box grows across the gap.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		INT16 const split_x   = MAP_BOTTOM_STRETCH_SPLIT_X;
+		INT16 const left_end  = MAP_BOTTOM_X + split_x;               // gap start
+		INT16 const right_beg = MAP_SCREEN_RIGHT - (w - split_x);     // gap end
+		auto const clipped = [&](INT16 const x1, INT16 const x2, INT16 const at)
+		{
+			SGPRect part = cur;
+			part.iLeft  = (UINT16)std::clamp<INT32>(x1, cur.iLeft, cur.iRight);
+			part.iRight = (UINT16)std::clamp<INT32>(x2, cur.iLeft, cur.iRight);
+			if (part.iLeft >= part.iRight) return;
+			SetClippingRect(part);
+			BltVideoObject(guiSAVEBUFFER, file, 0, at, MAP_BOTTOM_Y);
+		};
+		clipped(MAP_BOTTOM_X, left_end, MAP_BOTTOM_X);
+		for (INT16 x = left_end; x < right_beg; x += MAP_BOTTOM_STRETCH_FILL_W)
+		{
+			// source columns split - FILL_W .. split land on x .. x + FILL_W
+			clipped(x, std::min<INT16>(x + MAP_BOTTOM_STRETCH_FILL_W, right_beg), x - (split_x - MAP_BOTTOM_STRETCH_FILL_W));
+		}
+		clipped(right_beg, MAP_SCREEN_RIGHT, right_beg - split_x);
+		SetClippingRect(cur);
+		return;
+	}
+
 	UINT16  const split = std::clamp<UINT16>(MAP_BOTTOM_X + MAP_BOTTOM_STRETCH_SPLIT_X, cur.iLeft, cur.iRight);
 
 	SGPRect left = cur;

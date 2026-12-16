@@ -8,8 +8,11 @@
 #include "JAScreens.h"
 #include "MapScreen.h"
 #include "ScreenIDs.h"
+#include "HImage.h"
 #include "Soldier_Control.h"
 #include <algorithm>
+#include <map>
+#include <mutex>
 #include <stdexcept>
 #include <string_theory/string>
 
@@ -71,6 +74,13 @@ bool UILayout::isWideStrategicScreen() const
 bool UILayout::isExtraWideStrategicScreen() const
 {
 	return m_mapScreenWidth >= EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH;
+}
+
+
+/** True when the active resolution uses the 1920x1080 strategic screen canvas. */
+bool UILayout::isFullHDStrategicScreen() const
+{
+	return m_mapScreenWidth >= FULL_HD_STRATEGIC_SCREEN_WIDTH && m_mapScreenHeight >= FULL_HD_STRATEGIC_SCREEN_HEIGHT;
 }
 
 
@@ -221,7 +231,14 @@ void UILayout::recalculatePositions()
 	m_mapScreenHeight            = (m_screenHeight >= LARGE_STRATEGIC_SCREEN_HEIGHT)
 	                                     ? LARGE_STRATEGIC_SCREEN_HEIGHT
 	                                     : MIN_INTERFACE_HEIGHT;
-	if (m_screenWidth >= EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH && !isCompactStrategicScreen())
+	// The 1920x1080 canvas (docs/strategic-1920x1080-plan.md) on screens at
+	// least that big; centred on bigger ones like the others.
+	if (m_screenWidth >= FULL_HD_STRATEGIC_SCREEN_WIDTH && m_screenHeight >= FULL_HD_STRATEGIC_SCREEN_HEIGHT)
+	{
+		m_mapScreenWidth  = FULL_HD_STRATEGIC_SCREEN_WIDTH;
+		m_mapScreenHeight = FULL_HD_STRATEGIC_SCREEN_HEIGHT;
+	}
+	else if (m_screenWidth >= EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH && !isCompactStrategicScreen())
 	{
 		m_mapScreenWidth = EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH;
 	}
@@ -242,9 +259,13 @@ void UILayout::recalculatePositions()
 	// MAP_SCREEN_RIGHT_BLOCK_X: the map/MBS/sector-inventory block. Same as
 	// MAP_SCREEN_X on the legacy 1024 canvas; shifted right on the wide one,
 	// opening the free space between the left column and MBS: 256 px on the
-	// 1280 canvas, 340 px (1366 - 262 - 764) on the 1366 one.
+	// 1280 canvas, 340 px (1366 - 262 - 764) on the 1366 one, 896 on the 1920
+	// one (the map block at its right edge, 553 px free beside the 604 px
+	// left column).
 	m_mapRightBlockShift          = isWideStrategicScreen() ? m_mapScreenWidth - MAP_LEGACY_CANVAS_WIDTH : 0;
 	m_mapRightBlockOffsetX        = m_mapScreenOffsetX + m_mapRightBlockShift;
+
+	SetImageFileRedirect(isFullHDStrategicScreen() ? FullHDInterfaceFile : nullptr);
 
 	// tactical screen inventory position
 	m_invSlotPositionTac[HELMETPOS           ].set(startX + 431, startInvY +   8);
@@ -683,4 +704,32 @@ UINT16 UILayout::getOldTeamPanelNumSlots() const
 	int numSlots = std::min({(int)gamepolicy(squad_size), (m_screenWidth - TEAMPANEL_BUTTONSBOX_WIDTH) / TEAMPANEL_SLOT_WIDTH, 12});
 	numSlots = std::max((int)numSlots, 6);
 	return numSlots;
+}
+
+
+// docs/strategic-1920x1080-plan.md, stage 1: "<name>_1366x768.<ext>" ->
+// "<name>_1920x1080.png" when that file exists, on the 1920x1080 canvas
+// only. Checked once per file.
+ST::string FullHDInterfaceFile(ST::string const& file)
+{
+	if (!g_ui.isFullHDStrategicScreen() || !GCM) return file;
+
+	static char const old_tag[] = "_1366x768";
+	ST::string const lower = file.to_lower();
+	ST_ssize_t const at = lower.find_last(old_tag);
+	if (at < 0) return file;
+
+	static std::mutex lock;
+	static std::map<ST::string, ST::string> cache;
+	std::lock_guard<std::mutex> const guard(lock);
+	auto const it = cache.find(lower);
+	if (it != cache.end()) return it->second;
+
+	// the rest of the name up to the extension stays as it is
+	ST::string const tail = file.substr(at + sizeof(old_tag) - 1);
+	ST::string const rest = tail.find('.') < 0 ? tail : tail.before_last(".");
+	ST::string const other = file.substr(0, at) + "_1920x1080" + rest + ".png";
+	ST::string const result = GCM->doesGameResExists(other) ? other : file;
+	cache.emplace(lower, result);
+	return result;
 }

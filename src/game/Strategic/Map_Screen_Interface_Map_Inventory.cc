@@ -3294,7 +3294,7 @@ static void CreateMapInventoryMinimapCheckbox(void)
 		: MINIMAP_CHECKBOX_X;
 	guiMapInvenButton[15] = QuickCreateButtonToggle(img,
 		MAP_SCREEN_RIGHT_BLOCK_X + g_sector_inv_box.x + x,
-		MAP_SCREEN_BOTTOM - MINIMAP_CHECKBOX_FROM_BOTTOM,
+		MAP_BLOCK_BOTTOM - MINIMAP_CHECKBOX_FROM_BOTTOM,
 		MSYS_PRIORITY_HIGHEST, ToggleSectorInventoryMinimapCallback);
 	guiMapInvenButton[15]->uiFlags |= BUTTON_SELFDELETE_IMAGE;
 	// 1366x768 interface: the other way round -- "Show Large Minimap",

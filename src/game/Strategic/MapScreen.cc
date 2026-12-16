@@ -6313,6 +6313,14 @@ static void RenderTeamRegionBackground()
 
 	RenderMapMiddleBackground(MAP_MIDDLE_BACKGROUND_TOP, MAP_SCREEN_HEIGHT);
 
+	// The 1920x1080 canvas: black under the left column's own part too, down
+	// to the bottom strip (the new space under it, docs/strategic-1920x1080-plan.md)
+	// -- the merc inventory reaches lower than the team list and leaves it there
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X, TEAM_LIST_Y, MAP_MIDDLE_BACKGROUND_X + 1, MAP_SCREEN_Y + MAP_MIDDLE_BACKGROUND_HEIGHT, 0);
+	}
+
 	// 1366x768: the character info panel's slot column reaches down beside
 	// the team list -- redraw the panel after it, so it stays on top
 	if (g_ui.isExtraWideStrategicScreen()) fCharacterInfoPanelDirty = TRUE;

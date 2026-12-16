@@ -5,6 +5,7 @@
 #include "Campaign_Types.h"
 #include "Debug.h"
 #include "Directories.h"
+#include "HImage.h"
 #include "Interface.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
@@ -34,7 +35,7 @@ struct BUTTON_PICS;
 #define BTN_MILITIA_X_LARGE        (MAP_SCREEN_RIGHT_BLOCK_X + 619)
 #define BTN_AIR_X_LARGE            (MAP_SCREEN_RIGHT_BLOCK_X + 662)
 #define BTN_ITEM_X_LARGE           (MAP_SCREEN_RIGHT_BLOCK_X + 705)
-#define BTN_ROW_Y_LARGE            (MAP_SCREEN_BOTTOM - 156)
+#define BTN_ROW_Y_LARGE            (MAP_BLOCK_BOTTOM - 156)
 #define MAP_LEVEL_MARKER_X_LARGE   (MAP_SCREEN_RIGHT_BLOCK_X + 757)
 
 // Compact-tier (map canvas height 720-767) coordinates -- a second,
@@ -149,6 +150,19 @@ static void DisplayCurrentLevelMarker(void);
 
 void RenderMapBorder( void )
 {
+	// The 1920x1080 canvas: black under the border, down to the bottom strip
+	// (the new space under the map, docs/strategic-1920x1080-plan.md) -- also
+	// erases what a taller panel over the map (the sector inventory) left there.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		INT16 const border_bottom = MAP_BORDER_Y + GetVObject(GetMapBorderGraphicsFilename())->SubregionProperties(0).usHeight;
+		INT16 const strip_top     = MAP_SCREEN_BOTTOM - 121;
+		if (border_bottom < strip_top)
+		{
+			ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_BORDER_X, border_bottom, MAP_SCREEN_RIGHT, strip_top, 0);
+		}
+	}
+
 	if( fShowMapInventoryPool )
 	{
 		// render background, then leave
@@ -178,9 +192,9 @@ void RenderMapBorderEtaPopUp( void )
 	// Bottom-anchored per user request: 480-291=189, same distance from the
 	// old 640x480 canvas' bottom edge as before. X shifted +136 per user
 	// request.
-	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_BORDER_X + 215 + 136, MAP_SCREEN_BOTTOM - 189);
+	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_BORDER_X + 215 + 136, MAP_BLOCK_BOTTOM - 189);
 
-	InvalidateRegion( MAP_BORDER_X + 215 + 136, (MAP_SCREEN_BOTTOM - 189), MAP_BORDER_X + 215 + 136 + 100 , (MAP_SCREEN_BOTTOM - 189 + 19));
+	InvalidateRegion( MAP_BORDER_X + 215 + 136, (MAP_BLOCK_BOTTOM - 189), MAP_BORDER_X + 215 + 136 + 100 , (MAP_BLOCK_BOTTOM - 189 + 19));
 }
 
 
