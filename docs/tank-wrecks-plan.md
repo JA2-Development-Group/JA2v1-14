@@ -3,7 +3,8 @@
 Status: PLAN, written 2026-12-16 (Remote Control mode), branch `Additional_Animations`.
 **Decided by the user 2026-12-16: K1-K8 all A** (K1: Claude's recommended look, the
 turrets moved or blown off, the tracks kept; K2-K8 as recommended). K-B1 and K-B2 done and
-approved by the user 2026-12-16 (not installed yet); next: K-B3 (M1A2).
+approved by the user 2026-12-16; K-B3, K-B4 and K-G1 done 2026-12-16 (not checked in the
+game); next: K-G2, the game check (the grey M1A2 wreck first, the brown one beside it).
 
 ## 1. Today
 
@@ -167,6 +168,16 @@ From `b3/m1a2_hull_gear.blend` + `b2/m1a2_turret.blend`: the turret turned a lit
 the gun drooping, the bustle burnt out, one side skirt panel removed; the burnt
 material; previews; **the user approves**.
 
+**Done 2026-12-16** (`m1a2_abrams/wreck/k_b3_m1a2_wreck.py`, made from the T-90's script ->
+`wreck/m1a2_wreck.blend`, 280 k faces): the turret on its ring turned 15 degrees about
+the ring axis (0.08, 0) and rolled 1.5, the gun drooping 7; the bustle's top (the turret's
+faces behind x 0.38 over z 0.15) a black burnt copy of the material; the +Y side skirt panel
+over the 2nd-3rd road wheels (hull faces y > 0.30, x 0.02..0.27, z < -0.02) removed; the
+road wheels' rubber (beyond r 0.055) black; the soot and ash as the others'; tilted 1 and 1
+degrees about the ground at z -0.388. Two colours packed, both `--brightness 0.85`: grey
+(the live M1A2's grade, `--match-colours b2/base_colour.png --saturation 0.6`) and brown
+(`--grade ja2`); the user wants to see both in the game, the grey one first.
+
 ### K-B4: render and pack (half a day)
 
 Each as the M1025's: `render_tank_32.py --model <tank> --only hull --frames
@@ -174,9 +185,26 @@ Each as the M1025's: `render_tank_32.py --model <tank> --only hull --frames
 `pack_wreck.py` with the live tank's grade -> `t55_wreck.png`, `t90_wreck.png`,
 `m1a2_wreck.png` (+ `.json`); the footprints (K3).
 
+**Done 2026-12-16**: rendered at `--resolution 1600`; installed in `Data/anims/corpses`
+(`t55_wreck.png`, `t90_wreck.png`, `m1a2_wreck.png` grey, `m1a2_wreck_brown.png`, each with
+its `.json`) and `Data/tilecache` (`T55_WRECK.jsd` = TNK3_ROT.JSD, `T90_WRECK.jsd` =
+TNK5_ROT.JSD, `M1A2_WRECK.jsd` and `M1A2_WRECK_BROWN.jsd` = TNK4_ROT.JSD).
+
 ### K-G1: game code (half a day)
 
 Section 3; unit tests; build and tests.
+
+**Done 2026-12-16** (29301869d, not checked in the game): the wreck's picture is
+vehicles.json tank `"wreck"` (layers only, not TANK_PLAYER2; missing: the classic wreck), so
+a colour is switched in the data (`m1a2_wreck_brown.sti`) without a build. Corpse types
+`T55_DEAD`, `M1A2_DEAD`, `T90_DEAD` (by body: TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4,
+`TankWreckCorpse`), their files settable (`SetCorpseFileName`, `CorpseFileName`); dying
+surfaces `T55_DIE`, `M1A2_DIE`, `T90_DIE` (8 directions, full colour,
+`TankWreckDieSurface`); `SetTankWreck` in InitAnimationSystem sets the body's VEHICLE_DIE
+surface (`SetBodyAnimSurface`) and corpse; `IsModelWreck` keeps the 8 directions;
+`CorpseBrightness` as the live tank's look. Schema `vehicles.schema.yaml` takes `wreck`.
+Unit tests `AnimationData.TankWrecks` and the `wreck` values in
+`ExternalizedData.tankVehicleKind`; 395 tests pass.
 
 ### K-G2: game check
 
