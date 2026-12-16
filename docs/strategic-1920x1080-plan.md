@@ -362,6 +362,14 @@ Full play-through check list (1920x1080, then 1920x1200 or 2580x1080):
    going to tactical and back to the map screen.
 7. Laptop and back; save and load on the map screen.
 
+### Stage 8 - as built
+
+`docs/strategic-1920x1080-layout.md`: the canvas, the free spaces, every
+part's file, size and position, how a new `_1920x1080` graphic gets in
+(same size: no code; other size or place: a code step; `mbs_1024.sti` has
+no `_1366x768` name) and an order suggestion. All stages of this plan are
+done; next the new graphics one by one, in the user's order.
+
 ---
 
 ## 5. Decisions
