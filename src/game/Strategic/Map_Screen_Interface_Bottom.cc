@@ -287,6 +287,17 @@ static void BltMapScreenBottomGraphic(void)
 	SetClippingRect(cur);
 }
 
+// The 1920x1080 canvas: how far BltMapScreenBottomGraphic() moves the
+// strip's right part (from MAP_BOTTOM_STRETCH_SPLIT_X on) to the right --
+// what sits on that part of the 1366 graphic moves with it. 0 elsewhere, and
+// for a graphic as wide as the canvas.
+static INT16 MapBottomRightPartShift(void)
+{
+	if (!g_ui.isFullHDStrategicScreen()) return 0;
+	INT16 const w = GetVObject(GetMapScreenBottomGraphicsFilename())->SubregionProperties(0).usWidth;
+	return std::max<INT16>(0, MAP_SCREEN_RIGHT - MAP_BOTTOM_X - w);
+}
+
 // buttons
 GUIButtonRef        guiMapBottomExitButtons[3];
 static GUIButtonRef guiMapBottomTimeButtons[2];
@@ -424,7 +435,10 @@ void RenderMapScreenInterfaceBottom( void )
 	// convention as RenderMapRegionBackground() already uses to skip
 	// DrawMap() under the same condition -- otherwise this always redraws on
 	// top of it, last, every frame, regardless of fShowMapInventoryPool.
-	if (fShowMapInventoryPool)
+	// The 1920x1080 canvas: the sector inventory (768 px from the top) leaves
+	// the strip free -- the strip stays as it is, like the original game's
+	// (docs/strategic-1920x1080-plan.md, stage 2)
+	if (fShowMapInventoryPool && !g_ui.isFullHDStrategicScreen())
 	{
 		// Exit/Options/Laptop/Tactical, time-compress, and message-scroll
 		// are persistent GUI_BUTTON objects that draw themselves every
@@ -520,6 +534,16 @@ void RenderMapScreenInterfaceBottom( void )
 	ShowButton(guiMapMessageScrollButtons[MAP_SCROLL_MESSAGE_DOWN]);
 	ShowTeamListScrollButtons(true);
 	for (GUIButtonRef& btn : guiMapBottomLaptopShortcutButtons) ShowButton(btn);
+
+	// The 1920x1080 canvas with the sector inventory open: its big minimap
+	// (bottom left) covers the strip's left part -- the scroll arrows, being
+	// buttons, would draw over it (the log under it is drawn before it)
+	if (g_ui.isFullHDStrategicScreen() && IsBigRadarScreenVisible())
+	{
+		HideButton(guiMapMessageScrollButtons[MAP_SCROLL_MESSAGE_UP]);
+		HideButton(guiMapMessageScrollButtons[MAP_SCROLL_MESSAGE_DOWN]);
+		ShowTeamListScrollButtons(false);
+	}
 
 	// The "Show Large Icons" merc inventory panel (mapinv_big_1280_720/768.sti,
 	// MapScreen.cc) reaches down over this strip's left part: hide the
@@ -703,8 +727,17 @@ static void CreateButtonsForMapScreenInterfaceBottom(void)
 	// MAP_LAPTOP_SHORTCUT_X_1280/_1024 above for why the two tiers are resolved
 	// separately even though they currently share the same numbers.
 	{
-		INT16 const x0 = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_X_1280 : MAP_LAPTOP_SHORTCUT_X_1024;
-		INT16 const y  = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_Y_1280 : MAP_LAPTOP_SHORTCUT_Y_1024;
+		INT16 x0 = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_X_1280 : MAP_LAPTOP_SHORTCUT_X_1024;
+		INT16 y  = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_Y_1280 : MAP_LAPTOP_SHORTCUT_Y_1024;
+		// The 1920x1080 canvas: on the strip (17 px under its top, as at
+		// 768), and moved with its right part, so the row lies on the same
+		// columns of the 1366 graphic as there (docs/strategic-1920x1080-plan.md,
+		// stage 2)
+		if (g_ui.isFullHDStrategicScreen())
+		{
+			x0 += MapBottomRightPartShift();
+			y   = MAP_BOTTOM_Y + (MAP_LAPTOP_SHORTCUT_Y_1024 - MAP_SCREEN_Y) - (768 - 121);
+		}
 
 		guiMapBottomLaptopShortcutButtons[MAP_LAPTOP_SHORTCUT_EMAIL] = MakeLaptopShortcutButton(0, 1,
 			x0 + MAP_LAPTOP_SHORTCUT_EMAIL * MAP_LAPTOP_SHORTCUT_STEP, y, BtnLaptopEmailFromMapScreenCallback, "E-mail");

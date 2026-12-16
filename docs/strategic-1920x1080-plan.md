@@ -240,6 +240,28 @@ its scroll bar and arrows, exit buttons, time compression, balance, clock,
 new mail icon) follow the strip by themselves; the right ones are anchored
 to `MAP_SCREEN_RIGHT`, the left ones to `MAP_SCREEN_X`.
 
+### Stage 2 - as built
+
+- Checked: every element of the strip except the laptop shortcut row is
+  anchored to the strip's own edges (`MAP_SCREEN_BOTTOM - n` with
+  `MAP_SCREEN_X + n` on the left part, `MAP_SCREEN_RIGHT - n` on the right
+  part) and lies wholly on one side of the split column 700: message log,
+  its scroll bar and arrows, team list scroll arrows (x 380) on the left;
+  balance, clock, time compression, sector name, exit buttons, new mail
+  icon on the right. They follow the strip without changes.
+- Laptop shortcut row (`CreateButtonsForMapScreenInterfaceBottom()`): on
+  the 1920 canvas 17 px under the strip's top (y 976, as y 664 at 768) and
+  moved by `MapBottomRightPartShift()` (554: how far the strip's right part
+  moves), so the row stays on the same columns of the 1366 graphic (x 1207
+  to 1519).
+- Sector inventory open: it ends at y 768 on the 1920 canvas, so the strip
+  stays whole and live under it (the 1366 code hid its buttons because the
+  768 px panel covered the strip). Only the message scroll arrows and the
+  team list arrows hide while the big minimap (bottom left, over the
+  strip's left part) shows.
+- The big merc inventory panel (y 133 + 613) ends above the strip at 1080:
+  `MapInvBigPanelCoversBottomStrip()` is false there by its own test.
+
 ---
 
 ## 5. Decisions
