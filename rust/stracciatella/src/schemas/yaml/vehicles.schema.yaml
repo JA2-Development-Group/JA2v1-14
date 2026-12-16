@@ -73,6 +73,8 @@ items:
           type: string
         structure:
           type: string
+        wreck:
+          type: string
         brightness:
           type: object
           properties:

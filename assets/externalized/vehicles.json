@@ -28,6 +28,9 @@
  *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
  *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
  *     muzzle and offsets files next to the turret by name) and the footprint (.JSD);
+ *   - wreck: optional, "layers" only, not TANK_PLAYER2: its burnt wreck's picture (8 directions, a PNG in place of
+ *     the .sti; its footprint tilecache/<the file's name>.jsd), its dying picture and the corpse it leaves
+ *     (docs/tank-wrecks-plan.md); missing: the classic wreck;
  *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
  *     missing: game.json tank_brightness.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
@@ -144,7 +147,8 @@
             "graphics": "layers",
             "hull": "anims/vehicles/tnk3_rot.sti",
             "turret": "anims/vehicles/tnk3_tur.sti",
-            "structure": "anims/STRUCTDATA/TNK3_ROT.JSD"
+            "structure": "anims/STRUCTDATA/TNK3_ROT.JSD",
+            "wreck": "anims/corpses/t55_wreck.sti"
         },
         // its diesel's exhaust on the left rear fender, the tracks' ends, the
         // muzzle's height and the head lamps on the front fenders, measured on
@@ -252,6 +256,7 @@
             "hull": "anims/vehicles/tnk4_rot.sti",
             "turret": "anims/vehicles/tnk4_tur.sti",
             "structure": "anims/STRUCTDATA/TNK4_ROT.JSD",
+            "wreck": "anims/corpses/m1a2_wreck.sti",
             "brightness": { "day": 0.85, "night": 0.3 }
         },
         "effects": {
@@ -290,6 +295,7 @@
             "hull": "anims/vehicles/tnk5_rot.sti",
             "turret": "anims/vehicles/tnk5_tur.sti",
             "structure": "anims/STRUCTDATA/TNK5_ROT.JSD",
+            "wreck": "anims/corpses/t90_wreck.sti",
             "brightness": { "day": 1.0, "night": 0.3 }
         },
         "effects": {

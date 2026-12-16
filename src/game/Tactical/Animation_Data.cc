@@ -550,6 +550,9 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(M1025_BASIC,          ANIMSDIR "/vehicles/m1025.sti",     S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(M1025_TURRET,         ANIMSDIR "/vehicles/m1025_tur.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(M1025_DIE,            ANIMSDIR "/corpses/m1025_wreck.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(T55_DIE,              ANIMSDIR "/corpses/t55_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(M1A2_DIE,             ANIMSDIR "/corpses/m1a2_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(T90_DIE,              ANIMSDIR "/corpses/t90_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -665,6 +668,33 @@ static void LoadAnimationProfiles(void);
 static bool WeaponClassFileUsable(UINT16 base_surface, char const* file, UINT8 extra_frames);
 
 
+// docs/tank-wrecks-plan.md: a layered tank with a vehicles.json "wreck" dies as
+// that picture and leaves it as its own corpse type (8 directions); the others
+// the classic wreck
+UINT16 TankWreckDieSurface(UINT8 const body)
+{
+	switch (TankWreckCorpse(body))
+	{
+		case T55_DEAD:  return T55_DIE;
+		case M1A2_DEAD: return M1A2_DIE;
+		case T90_DEAD:  return T90_DIE;
+		default:        return INVALID_ANIMATION_SURFACE;
+	}
+}
+
+
+void SetTankWreck(UINT8 const body, TankLook const* const look)
+{
+	UINT8  const corpse = TankWreckCorpse(body);
+	UINT16 const die    = TankWreckDieSurface(body);
+	if (corpse == NO_CORPSE || !look || !look->layers || look->wreck.empty()) return;
+	std::strcpy(gAnimSurfaceDatabase[die].Filename, look->wreck.c_str());
+	SetCorpseFileName(corpse, look->wreck);
+	SetBodyAnimSurface(body, VEHICLE_DIE, die);
+	gubAnimSurfaceCorpseID[body][STANDING] = corpse;
+}
+
+
 void InitAnimationSystem()
 {
 	INT32 cnt1, cnt2;
@@ -692,6 +722,7 @@ void InitAnimationSystem()
 			std::strcpy(gAnimSurfaceDatabase[t.ready].Filename,  look->hull.c_str());
 			std::strcpy(gAnimSurfaceDatabase[t.turret].Filename, look->turret.c_str());
 		}
+		SetTankWreck(t.body, look);
 	}
 
 	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
@@ -1676,6 +1707,13 @@ double VehicleBrightnessAt(UINT32 const hour, double const day, double const nig
 
 double CorpseBrightness(UINT8 const corpse_type)
 {
+	// a new tank's wreck as the live tank's own brightness (docs/tank-wrecks-plan.md)
+	for (UINT8 const body : { TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4 })
+	{
+		if (TankWreckCorpse(body) != corpse_type) continue;
+		TankLook const* const l = PlayerTankLook(body);
+		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
+	}
 	if (corpse_type != M1025_DEAD) return 1;
 	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
@@ -2088,6 +2126,9 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case M1025_BASIC:
 		case M1025_TURRET:
 		case M1025_DIE:
+		case T55_DIE:
+		case M1A2_DIE:
+		case T90_DIE:
 		case HELICOPTER_BASIC:
 		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
@@ -2763,6 +2804,50 @@ TEST(AnimationData, M1025Files)
 	s.ubBodyType = M1025;
 	EXPECT_TRUE(IsModelHummer(s));
 	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
+}
+
+// docs/tank-wrecks-plan.md: the new tanks' wrecks, their dying pictures and corpses
+TEST(AnimationData, TankWrecks)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[T55_DIE].Filename, ANIMSDIR "/corpses/t55_wreck.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1A2_DIE].Filename, ANIMSDIR "/corpses/m1a2_wreck.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[T90_DIE].Filename, ANIMSDIR "/corpses/t90_wreck.sti");
+	for (UINT16 const surface : { T55_DIE, M1A2_DIE, T90_DIE })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 8u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER), T55_DEAD);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER2), NO_CORPSE);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER3), M1A2_DEAD);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER4), T90_DEAD);
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER), T55_DIE);
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER2), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER3), M1A2_DIE);
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER4), T90_DIE);
+	for (UINT8 const c : { M1025_DEAD, T55_DEAD, M1A2_DEAD, T90_DEAD }) EXPECT_TRUE(IsModelWreck(c));
+	for (UINT8 const c : { TANK1_DEAD, TANK2_DEAD, HUMMER_DEAD, HELI_DEAD }) EXPECT_FALSE(IsModelWreck(c));
+	EXPECT_STREQ(CorpseFileName(T55_DEAD), ANIMSDIR "/corpses/t55_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(M1A2_DEAD), ANIMSDIR "/corpses/m1a2_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(T90_DEAD), ANIMSDIR "/corpses/t90_wreck.sti");
+
+	// a look with a wreck: the body dies as it and leaves its corpse; without one, the classic wreck
+	TankLook look{};
+	look.body   = TANK_PLAYER3;
+	look.layers = true;
+	SetTankWreck(TANK_PLAYER3, &look);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[TANK_PLAYER3][STANDING], TANK2_DEAD);
+	look.wreck = ANIMSDIR "/corpses/m1a2_wreck_brown.sti";
+	SetTankWreck(TANK_PLAYER3, &look);
+	EXPECT_EQ(BodyAnimSurface(TANK_PLAYER3, VEHICLE_DIE), M1A2_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[TANK_PLAYER3][STANDING], M1A2_DEAD);
+	EXPECT_STREQ(gAnimSurfaceDatabase[M1A2_DIE].Filename, ANIMSDIR "/corpses/m1a2_wreck_brown.sti");
+	EXPECT_STREQ(CorpseFileName(M1A2_DEAD), ANIMSDIR "/corpses/m1a2_wreck_brown.sti");
+	// back as shipped
+	look.wreck = ANIMSDIR "/corpses/m1a2_wreck.sti";
+	SetTankWreck(TANK_PLAYER3, &look);
+	InitAnimationSurfacesPerBodytype();
+	EXPECT_EQ(gubAnimSurfaceCorpseID[TANK_PLAYER3][STANDING], TANK2_DEAD);
 	EXPECT_EQ(CorpseBrightness(TANK2_DEAD), 1.0);
 	// M-3: both Hummers' rules (turret, roles, panel) by their type
 	EXPECT_TRUE(IsHummerVehicleType(HUMMER));

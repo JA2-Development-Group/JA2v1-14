@@ -23,6 +23,10 @@ struct TankLook
 	ST::string hull;      // layers: the hull's pictures (32 directions)
 	ST::string turret;    // layers: the turret's pictures
 	ST::string structure; // layers: its footprint (.JSD)
+	// layers, optional: its burnt wreck's picture (8 directions; its footprint
+	// tilecache/<the file's name>.jsd), the corpse it leaves and its dying picture
+	// (docs/tank-wrecks-plan.md); empty: the classic wreck TANK2_DEAD
+	ST::string wreck;
 	// brightness to the pictures' colours by day / in the clock's night;
 	// 0: game.json tank_brightness
 	double     day_brightness;
