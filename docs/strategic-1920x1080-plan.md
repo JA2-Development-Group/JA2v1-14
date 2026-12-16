@@ -1,0 +1,247 @@
+# Strategic screen at 1920x1080 (plan)
+
+Branch `1920x1080_Adjustment` (from `ja2master` a717ef6da), 2026-12-16.
+
+The goal: the strategic (map) screen uses the whole 1920x1080 canvas, as
+the one target resolution of the interface. Until the new graphics exist,
+the 1366x768 graphics are the base: they are placed on the 1920x1080
+canvas at fixed anchors, and the new space between and below them stays
+empty (black) for the new and widened graphics that come later. New work
+is done for the big item pictures (`bigitems/`) only; the small/large icon
+switches stay as they are (section 3.4).
+
+---
+
+## 1. Starting points
+
+### 1.1 What the earlier work gives
+
+| Work | Branch | What we have now |
+|---|---|---|
+| Wide strategic canvas | `Strategic_Map_Resize`, `UI_Str_Left_Side`, `New_Attach_Sys_Str` | Strategic canvas tiers 1024 / 1280 / 1366; the left column on `MAP_SCREEN_X`, the map block on `MAP_SCREEN_RIGHT_BLOCK_X` = left + `MAP_RIGHT_BLOCK_SHIFT` (canvas - 1024); bottom strip on `MAP_SCREEN_BOTTOM - 121`; asset fallback chains (`FirstUsableInterfaceAsset()`, `GetWideStrategicAsset()`). |
+| 1366x768 interface | the same + `New_Inv_Sys_Tactical_1366x768`, `Vehicle_Inventories`, `Militia` | 1366x768 panels for the strategic and tactical screens (`*_1366x768.png`), gated by `isExtraWideStrategicScreen()` (157 uses), `isBigTeamPanel()`, `isBigSMPanel()`. |
+| Viewport layers | `ViewPort_Upgrade` | World and UI as two GPU layers; resolution mode `SCALED`: a 1920x1080 canvas (wider/taller on other aspect ratios) scaled to the monitor; `UiAnchor*()` helpers. |
+
+### 1.2 What a 1920x1080 canvas shows today
+
+`UILayout::recalculatePositions()` picks the strategic canvas from the
+screen size: at 1920x1080 it is the **1366x768** one, centred
+(`MAP_SCREEN_X/Y` = 277, 156). The strategic screen is the 1366x768 screen
+in a black frame. All `isExtraWideStrategicScreen()` code is active (the
+test is `>= 1366`), so everything made for 1366x768 already works there.
+
+The tactical screen at 1920x1080 uses the 1366 px panels at the left edge;
+the world shows to the right of them (viewport layers).
+
+### 1.3 The 1366x768 strategic layout (the base)
+
+| Part | Graphic(s) | Position on the 1366 canvas |
+|---|---|---|
+| Left column, top: character info + equipment column | `CHARINFO_1366x768.png` 604x647 | x 0, y 0 |
+| Left column: team list | `NEWGOLDPIECE3_1366x768.png` 604x514, `GOLDPIECEBUTTONS_1366x768.png` | x 0, y 133 (`TEAM_LIST_Y`) |
+| Left column: merc inventory (open) | `MAPINV_1366x768.png` 518x613, vehicle panels 604/638x514 | x 0, y 133 (`PLAYER_INFO_Y`) |
+| Map block: border + map | `mbs_1024.sti` (763 wide), `b_map_1024.pcx`; map view 688x560 (16x16 sectors of 43x35) | x 342+261 = 603; map view x 612, y 10 |
+| Map block: sector inventory, stack view | `SECTOR_INVENTORY_*_1366x768.sti`, box `{261, 0, 762, 768}` right-block coordinates | over the map block |
+| Map block: militia panels | `MILITIA_*_PANEL_1366x768.png` 761x647 | over the map block |
+| Bottom strip | `map_screen_bottom_1366x768.png` 1366x121 | x 0, y 647 |
+| Middle background | `background_middle_1366x768.png` | not drawn on 1366 (the 604 px left column meets the map block) |
+
+---
+
+## 2. Target layout at 1920x1080 (with the 1366x768 graphics)
+
+```
+x 0          604                      1157                          1920
+y 0 +-----------+------------------------+------------------------------+
+    | CHARINFO  |                        | MBS + map (763 wide)         |
+    | 604 wide  |                        | map view 1166..1854, y 10..570|
+    | team list |   NEW SPACE            |                              |
+    | / mapinv  |   553 x 959            |                              |
+y647+-----------+   (middle)             +------------------------------+
+    | NEW SPACE |                        | NEW SPACE 763 x 312          |
+    | 604 x 312 |                        | (for a bigger map later)     |
+y959+-----------+------------------------+------------------------------+
+    | bottom strip 1920x121 (1366 graphic split: left part + right part) |
+y1080+-------------------------------------------------------------------+
+```
+
+- Strategic canvas 1920x1080 (`m_mapScreenWidth/Height`), `MAP_SCREEN_X/Y`
+  = 0 at 1920x1080; on wider or taller canvases (2580x1080, 1920x1200) it
+  is centred, as the smaller canvases are today.
+- Left column: anchored to the top left, unchanged coordinates.
+- Map block: `MAP_RIGHT_BLOCK_SHIFT` = 1920 - 1024 = 896, so it stays at
+  the right edge with all its right-block coordinates unchanged (this is
+  the existing mechanism, it only needs the new canvas width).
+- Bottom strip: at `MAP_SCREEN_BOTTOM - 121` = 959 (already relative to the
+  bottom). The 1366 graphic is drawn in two parts, the left one at x 0, the
+  right one ending at x 1920 (the existing `BltMapScreenBottomGraphic()`
+  split-and-stretch for a too narrow strip, with a split column measured on
+  the 1366 graphic).
+- New space: the middle 553x959, under the left column 604x312, under the
+  map block 763x312. Filled with black (or a placeholder graphic, D6).
+
+---
+
+## 3. Design
+
+### 3.1 A new strategic canvas tier
+
+`UILayout`:
+
+- `FULL_HD_STRATEGIC_SCREEN_WIDTH` 1920, `FULL_HD_STRATEGIC_SCREEN_HEIGHT`
+  1080; `isFullHDStrategicScreen()` = canvas 1920x1080.
+- `recalculatePositions()`: a screen of at least 1920x1080 gets the
+  1920x1080 strategic canvas; the 1366 / 1280 / 1024 tiers stay for smaller
+  screens.
+- `isExtraWideStrategicScreen()` stays true on the new tier (it means "the
+  1366x768 interface or larger"), so every 1366x768 path keeps working at
+  1920x1080 without a change. Only places that really need a different
+  value on the new tier test `isFullHDStrategicScreen()`.
+
+### 3.2 Assets: 1920x1080 first, then 1366x768
+
+One helper, e.g. `StrategicAsset("charinfo")`, builds the chain
+`<name>_1920x1080.png` -> `<name>_1366x768.png` (and further the existing
+fallbacks down to the original file). Every place that names a
+`*_1366x768` file today goes through it. A new 1920x1080 graphic placed in
+`Data/Interface` is then picked up with no code change; its new coordinates
+(slots, text boxes) are added when the graphic arrives.
+
+### 3.3 Fixed 768/1366 values to remove
+
+The code that uses the canvas only through `MAP_SCREEN_*` follows the new
+canvas by itself. A first search found these fixed values that do not:
+
+- `g_sector_inv_box` / `g_stack_split_box` `{261, 0, 762, 768}`
+  (`Map_Screen_Interface_Map_Inventory.cc`).
+- `MAP_INV_BIG_PANEL_HEIGHT` tiers, `MapInvBigPanelCoversBottomStrip()`
+  (`MapScreen.h/.cc`).
+- `TEAM_LIST_PEOPLE_ROWS` 20 / `TEAM_LIST_VEHICLE_ROWS` 3 and the list
+  graphic's height (`Map_Screen_Interface.h`).
+- The bottom strip's elements in its middle part (laptop shortcuts, the
+  team list scroll arrows at `MAP_SCREEN_X + 380`, the six slot boxes): each
+  must be put on the left or the right part of the split strip.
+- `Auto_Resolve.cc` `SCREEN_WIDTH >= 1366 && SCREEN_HEIGHT >= 768`,
+  `UILayout::setWatchBar()` `== 1366 && == 768` (tactical, section 3.6).
+- Map popups, ETA box, help texts, message boxes: placement and clamping
+  checked against the new canvas.
+
+Stage 1 begins with a complete search (`768`, `1366`, `MAP_SCREEN_HEIGHT`,
+`isCompactStrategicScreen`, literal y values below 768) and lists the
+results in this document.
+
+### 3.4 New work for big item pictures only
+
+User's rule (2026-12-16): the small/large icon switches are **not**
+removed, but nothing new is made for the small-icon versions any more.
+
+- The "Show Large Icons" buttons of the merc inventory and the sector
+  inventory, and the tactical SM panel's switch (`m_smLargeIcons`), stay
+  and keep working on the 1920x1080 tier too; their saved states
+  (`MapInventory::bigImages`, `SectorInventory::bigImages`) as today.
+- Every new panel, tab, layout or function is made only for the big-icon
+  version (`IsMapInvBigImages()`, `IsSectorInventoryBigImages()`, the big
+  SM panel). The small-icon versions keep what they have; on the 1920x1080
+  tier they are placed by the same anchors as the big ones (they move with
+  their column) but get no new layout, graphics or features.
+- A new feature that cannot work in the small-icon version is simply not
+  there (hidden or inactive) while small icons are chosen.
+- The small layouts (`m_invSlotPositionMap`, `mapinv_small_1366x768.png`,
+  `SECTOR_INVENTORY_*` without `_BIG`) are not converted to 1920x1080
+  (no `_1920x1080` versions of them are expected).
+
+### 3.5 Monitors other than 1920x1080
+
+With the `SCALED` mode the canvas is 1920x1080 on every 16:9 monitor and
+the GPU scales it (1366x768 monitor: x0.71, 2560x1440: x1.33, 4K: x2). The
+strategic screen is laid out once, for 1920x1080. On 16:10 / 21:9 monitors
+the canvas is taller / wider and the 1920x1080 strategic screen is centred
+in it. Small bitmap fonts get hard to read below 1920x1080 (V6 of the
+viewport analysis): the new graphics should come with bigger fonts.
+
+### 3.6 Tactical screen
+
+Not part of this plan's stages (D8). The tactical screen already works at
+1920x1080 with the 1366 px panels at the left edge. Two fixed tests found
+on the way (`setWatchBar()` exact 1366x768, `Auto_Resolve.cc`) are noted
+for the tactical plan.
+
+---
+
+## 4. Stages
+
+Each stage: build + unit tests, then a check in the game at 1920x1080
+(`SCALED` mode, or the Manual 1920x1080 radio), commit after the check.
+
+| Stage | Content | Check in the game |
+|---|---|---|
+| 0 | Layout picture: a 1920x1080 PNG composed from the 1366x768 graphics at the section 2 positions (tool in `tools/interface_preview`), for the user's look before any code | positions agreed |
+| 1 | Canvas tier 1920x1080 in `UILayout`, `isFullHDStrategicScreen()`, right block shift 896, asset helper `StrategicAsset()` with the 1920 -> 1366 chain; complete search of fixed values (section 3.3), listed here | strategic screen fills the canvas, left column / map block / strip at their anchors, black new space |
+| 2 | Bottom strip at 1920: split column on the 1366 graphic, each element (message log, scroll arrows, laptop shortcuts, slot boxes, clock, balance, time compression, exit) on the left or right part | strip whole, every button and text works |
+| 3 | Left column: character info, team list (more rows down to the strip, D5), merc inventory and vehicle panels, popups from the list (assignment, contract, squad, train, repair) | list longer, inventories, popups at the right place |
+| 4 | Map block: border buttons, map, ETA, helicopter, militia panels, sector inventory and stack view (boxes from the tier), big minimap, map popups and help | all map functions as on 1366 |
+| 5 | Small/large icons (section 3.4): the switches stay; check that both versions open and work at their new places, the small ones without any new layout | both versions work after switching |
+| 6 | Boxes over the map screen: item description boxes, stats / skills, money, key ring, pre-battle, auto-resolve, update box, message boxes - centring and clamping to the new canvas | every box opens fully on the screen |
+| 7 | Remaining fixed values, the strategic screen on 1920x1200 and 2580x1080 canvases (centred), 1366x768 monitor in `SCALED` mode (scaled down) | full play-through check list |
+| 8 | Docs: `docs/strategic-1920x1080-layout.md` - for every part of the screen its graphic name, position, size and the free space around it: the drawing guide for the new graphics | - |
+
+After stage 8: the new graphics one by one (`*_1920x1080.png`); each comes
+with its own small code step (new coordinates), in the order the user
+chooses.
+
+---
+
+## 5. Decisions
+
+**Decided by the user on 2026-12-16: all A (D1-D9 as recommended).**
+Added to it: the small/large icon switches are not removed; no new
+panels, tabs, layouts or functions are made for the small-icon versions
+(section 3.4).
+
+The options as they were proposed (recommended option first in each):
+
+- **D1 Old interface tiers (1024 / 1280x720 / 1366x768).**
+  A: kept as they are, frozen: no new work or tests on them, they keep
+  working; removal is a separate decision later - *recommended* (no risk
+  now, nothing to rework in old code).
+  B: removed now (the minimum becomes the `SCALED` 1920x1080 canvas
+  scaled down): a big cut through ~250 places at the start of this work.
+- **D2 Where the new width goes.**
+  A: in the middle, between the left column and the map block (the map
+  stays at the right edge; uses the existing right-block shift) -
+  *recommended*.
+  B: at the right edge (the 1366 layout unchanged at the left, a 554 px
+  column at the right).
+  C: the map block centred in the free width.
+- **D3 Where the new height goes.**
+  A: bottom strip at the screen's bottom; a 312 px band above it under both
+  columns (longer team list, room for a bigger map) - *recommended*.
+  B: bottom strip right under the 1366 blocks (y 647); a free 1920x312 band
+  at the screen's bottom.
+- **D4 Name of the new graphics.**
+  A: suffix `_1920x1080` (e.g. `charinfo_1920x1080.png`), chain 1920 ->
+  1366 -> older - *recommended*.
+  B: a folder `Data/Interface/1920x1080/` with the same names.
+- **D5 Team list in the new height.**
+  A: more rows: the list reaches the bottom strip (about 20 more rows at the 14 px row pitch) with
+  the 1366 graphic repeated / stretched until its new graphic exists -
+  *recommended*.
+  B: the list stays 20 + 3 rows until the new graphic.
+- **D6 The empty new space until the new graphics.**
+  A: black - *recommended* (clearly shows what is still to be drawn).
+  B: a neutral placeholder (stretched `background_middle_1366x768.png`).
+- **D7 Size of the strategic map (688x560, sectors 43x35).**
+  A: unchanged in this plan; a bigger map is its own plan later (runtime
+  sector size, a new `b_map` picture, sector icons, fonts) -
+  *recommended*.
+  B: bigger now, e.g. sectors 60x49 (960x784 map): every map drawing
+  (icons, paths, militia, helicopter, borders, ETA, mouse) at once,
+  before any new graphics exist.
+- **D8 Tactical screen at 1920x1080.**
+  A: its own plan after this one, on the same branch - *recommended*.
+  B: in this plan, after stage 7.
+- **D9 Launcher.**
+  A: "Scaled 1920x1080" becomes the default mode of a new configuration;
+  Auto / Manual stay for the old tiers (D1 A); the TEMP-1920 Manual radio
+  stays until the user removes it - *recommended*.
+  B: the launcher shows only the scaled mode.
