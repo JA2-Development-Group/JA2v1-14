@@ -315,6 +315,10 @@ public:
 	UINT16                m_mapScreenOffsetY;             /** Offset of the strategic map's own canvas (m_mapScreenWidth x m_mapScreenHeight) -- see MAP_SCREEN_X/Y */
 	UINT16                m_mapRightBlockOffsetX;         /** Offset of the strategic map's right block (MBS, map, sector inventory) -- see MAP_SCREEN_RIGHT_BLOCK_X */
 	UINT16                m_mapRightBlockShift;           /** How far the right block sits right of where the legacy 1024 canvas had it (m_mapScreenWidth - 1024 on the wide strategic screen, else 0) -- see MAP_RIGHT_BLOCK_SHIFT */
+	UINT16                m_mapGridX;                     /** Strategic map: one sector's width on screen (43 today) -- see MAP_GRID_X, docs/strategic-map-enlarge-analysis.md */
+	UINT16                m_mapGridY;                     /** Strategic map: one sector's height on screen (35 today) -- see MAP_GRID_Y */
+	UINT16                m_mapViewOffsetX;               /** Strategic map: the map view's x from MAP_SCREEN_RIGHT_BLOCK_X (270 today) -- see MAP_VIEW_START_X */
+	UINT16                m_mapViewOffsetY;               /** Strategic map: the map view's y from MAP_SCREEN_Y (10 today) -- see MAP_VIEW_START_Y */
 	bool                  m_bigTeamPanel;                 /** The tactical team panel is bottom_bar_big_1366x768.png -- see isBigTeamPanel() */
 	bool                  m_lowTeamPanel;                 /** The big team panel is in its low form -- see isLowTeamPanel() */
 	bool                  m_watchBar;                     /** The big team panel is the watched battle's bar -- see isWatchBar() */

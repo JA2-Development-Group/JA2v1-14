@@ -267,6 +267,14 @@ void UILayout::recalculatePositions()
 
 	SetImageFileRedirect(isFullHDStrategicScreen() ? FullHDInterfaceFile : nullptr);
 
+	// The strategic map's layout (docs/strategic-map-enlarge-analysis.md,
+	// stage 1): the sector size and the map view's place, read through
+	// MAP_GRID_X/Y and MAP_VIEW_START_X/Y. The same on every canvas for now.
+	m_mapGridX       = 43;
+	m_mapGridY       = 35;
+	m_mapViewOffsetX = 270;
+	m_mapViewOffsetY = 10;
+
 	// tactical screen inventory position
 	m_invSlotPositionTac[HELMETPOS           ].set(startX + 431, startInvY +   8);
 	m_invSlotPositionTac[VESTPOS             ].set(startX + 431, startInvY +  47);

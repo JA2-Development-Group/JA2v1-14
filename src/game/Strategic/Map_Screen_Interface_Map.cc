@@ -150,19 +150,19 @@
 
 // x start of hort index (numbers 1-16). Shifted +23 X / +7 Y per user
 // request.
-#define MAP_HORT_INDEX_X (MAP_SCREEN_RIGHT_BLOCK_X + 292 + 23)
+#define MAP_HORT_INDEX_X (MAP_VIEW_START_X + MAP_GRID_X + 2)   // = right block + 315 at 43x35
 
 // y position of hort index
-#define MAP_HORT_INDEX_Y  (MAP_SCREEN_Y + 10 + 7)
+#define MAP_HORT_INDEX_Y  (MAP_VIEW_START_Y + 7)   // = MAP_SCREEN_Y + 17
 
 // height of hort index
 #define MAP_HORT_HEIGHT  GetFontHeight(MAP_FONT)
 
 // vert index start x (letters A-P). Shifted +10 X / +15 Y per user request.
-#define MAP_VERT_INDEX_X (MAP_SCREEN_RIGHT_BLOCK_X + 273 + +10)
+#define MAP_VERT_INDEX_X (MAP_VIEW_START_X + 13)   // = right block + 283
 
 // vert index start y
-#define MAP_VERT_INDEX_Y  (MAP_SCREEN_Y + 31 + 15)
+#define MAP_VERT_INDEX_Y  (MAP_VIEW_START_Y + MAP_GRID_Y + 1)   // = MAP_SCREEN_Y + 46 at 43x35
 
 // vert width
 #define MAP_VERT_WIDTH   GetFontHeight(MAP_FONT)
@@ -183,8 +183,11 @@
 #define MERC_ICONS_PER_LINE 6
 #define ROWS_PER_SECTOR     5
 
-#define MAP_X_ICON_OFFSET   2
-#define MAP_Y_ICON_OFFSET   1
+// Fixed pixel offsets on the map below go through MapScaleX/Y(): tuned for
+// the 43x35 sector, they follow the sector size (docs/strategic-map-enlarge-
+// analysis.md). Icon sizes and spacing do not (M5: icons keep their size).
+#define MAP_X_ICON_OFFSET   MapScaleX(2)
+#define MAP_Y_ICON_OFFSET   MapScaleY(1)
 
 // Arrow Offsets
 #define UP_X                13
@@ -252,20 +255,20 @@
 #define CHAR_FONT_COLOR 32*4-9
 
 // Arrow Offsets
-#define EAST_OFFSET_X  11
+#define EAST_OFFSET_X MapScaleX(11)
 #define EAST_OFFSET_Y  0
-#define NORTH_OFFSET_X 9
-#define NORTH_OFFSET_Y -9
-#define SOUTH_OFFSET_X -9
-#define SOUTH_OFFSET_Y 9
-#define WEST_OFFSET_X  -11
+#define NORTH_OFFSET_X MapScaleX(9)
+#define NORTH_OFFSET_Y MapScaleY(-9)
+#define SOUTH_OFFSET_X MapScaleX(-9)
+#define SOUTH_OFFSET_Y MapScaleY(9)
+#define WEST_OFFSET_X MapScaleX(-11)
 #define WEST_OFFSET_Y  0
 #define WEST_TO_SOUTH_OFFSET_Y  0
 #define EAST_TO_NORTH_OFFSET_Y  0
 #define RED_WEST_OFF_X  -MAP_GRID_X
 #define RED_EAST_OFF_X  MAP_GRID_X
-#define RED_NORTH_OFF_Y -21
-#define RED_SOUTH_OFF_Y 21
+#define RED_NORTH_OFF_Y MapScaleY(-21)
+#define RED_SOUTH_OFF_Y MapScaleY(21)
 
 // the font use on the mvt icons for mapscreen
 #define MAP_MVT_ICON_FONT SMALLCOMPFONT
@@ -639,10 +642,11 @@ UINT32 guiPotHeliPathBaseTime = 0;
 // map secret icons
 static std::map<ST::string, SGPVObject*> gSecretSiteIcons;
 
-static const SGPSector northOffset(NORTH_OFFSET_X, NORTH_OFFSET_Y);
-static const SGPSector eastOffset(EAST_OFFSET_X, EAST_OFFSET_Y);
-static const SGPSector southOffset(SOUTH_OFFSET_X, SOUTH_OFFSET_Y);
-static const SGPSector westOffset(WEST_OFFSET_X, WEST_OFFSET_Y);
+// Built on use: the offsets follow the sector size (MapScaleX/Y).
+#define northOffset SGPSector(NORTH_OFFSET_X, NORTH_OFFSET_Y)
+#define eastOffset  SGPSector(EAST_OFFSET_X, EAST_OFFSET_Y)
+#define southOffset SGPSector(SOUTH_OFFSET_X, SOUTH_OFFSET_Y)
+#define westOffset  SGPSector(WEST_OFFSET_X, WEST_OFFSET_Y)
 
 void InitMapScreenInterfaceMap()
 {
@@ -903,7 +907,7 @@ static void ShowTownText(void)
 			INT16 loyalty_x = x - StringPixLength(loyalty_str, MAP_FONT) / 2;
 
 			// make sure we don't go past left edge (Grumm)
-			INT16 const min_x = MAP_VIEW_START_X + 23;
+			INT16 const min_x = MAP_VIEW_START_X + MapScaleX(23);
 			if (loyalty_x < min_x) loyalty_x = min_x;
 
 			GDirtyPrint(loyalty_x, y + GetFontHeight(MAP_FONT), loyalty_str);
@@ -1122,8 +1126,8 @@ static void ShadeMapElem(const SGPSector& sMap, const INT32 iColor)
 	{
 		(UINT16)(2 * (sScreenX - (MAP_VIEW_START_X + 1))),
 		(UINT16)(2 * (sScreenY - MAP_VIEW_START_Y)),
-		2 * MAP_GRID_X,
-		2 * MAP_GRID_Y
+		(UINT16)(2 * MAP_GRID_X),
+		(UINT16)(2 * MAP_GRID_Y)
 	};
 
 	// non-airspace
@@ -2334,28 +2338,31 @@ void RestoreClipRegionToFullScreenForRectangle( UINT32 uiDestPitchBYTES )
 
 
 // mvt icon offset defines
-#define SOUTH_Y_MVT_OFFSET +10
-#define SOUTH_X_MVT_OFFSET 0
-#define NORTH_Y_MVT_OFFSET -10
-#define NORTH_X_MVT_OFFSET  +10
-#define NORTH_SOUTH_CENTER_OFFSET +5
+// Where a moving group's arrow sits in its sector (follows the sector size);
+// the text offsets place the count on the arrow picture (fixed, the icon
+// keeps its size).
+#define SOUTH_Y_MVT_OFFSET MapScaleY(10)
+#define SOUTH_X_MVT_OFFSET MapScaleX(0)
+#define NORTH_Y_MVT_OFFSET MapScaleY(-10)
+#define NORTH_X_MVT_OFFSET MapScaleX(10)
+#define NORTH_SOUTH_CENTER_OFFSET MapScaleX(5)
 
 
-#define EAST_Y_MVT_OFFSET + 8
-#define EAST_X_MVT_OFFSET 15
-#define WEST_Y_MVT_OFFSET -2
-#define WEST_X_MVT_OFFSET -8
-#define EAST_WEST_CENTER_OFFSET +2
+#define EAST_Y_MVT_OFFSET MapScaleY(8)
+#define EAST_X_MVT_OFFSET MapScaleX(15)
+#define WEST_Y_MVT_OFFSET MapScaleY(-2)
+#define WEST_X_MVT_OFFSET MapScaleX(-8)
+#define EAST_WEST_CENTER_OFFSET MapScaleY(2)
 
-#define NORTH_TEXT_X_OFFSET +1 + 14 + 1 + 1
-#define NORTH_TEXT_Y_OFFSET +4 + 5 + 9 - 2
-#define SOUTH_TEXT_X_OFFSET +1 + 9
-#define SOUTH_TEXT_Y_OFFSET +2 + 14 - 9
+#define NORTH_TEXT_X_OFFSET (+1 + 14 + 1 + 1)
+#define NORTH_TEXT_Y_OFFSET (+4 + 5 + 9 - 2)
+#define SOUTH_TEXT_X_OFFSET (+1 + 9)
+#define SOUTH_TEXT_Y_OFFSET (+2 + 14 - 9)
 
-#define EAST_TEXT_X_OFFSET + 2 + 18 - 11 + 1
-#define EAST_TEXT_Y_OFFSET 0 + 10
-#define WEST_TEXT_X_OFFSET + 4 + 4 + 10 + 1
-#define WEST_TEXT_Y_OFFSET 0 + 10
+#define EAST_TEXT_X_OFFSET (+ 2 + 18 - 11 + 1)
+#define EAST_TEXT_Y_OFFSET (0 + 10)
+#define WEST_TEXT_X_OFFSET (+ 4 + 4 + 10 + 1)
+#define WEST_TEXT_Y_OFFSET (0 + 10)
 
 
 #define ICON_WIDTH 8
@@ -2718,8 +2725,8 @@ void DisplayPositionOfHelicopter( void )
 			// IMPORTANT: Since min can easily be larger than max, we gotta cast to as signed value
 			x = ( UINT32 )( minX + flRatio * ( ( INT16 ) maxX - ( INT16 ) minX ) );
 			y = ( UINT32 )( minY + flRatio * ( ( INT16 ) maxY - ( INT16 ) minY ) );
-			x += 1;
-			y += 3;
+			x += MapScaleX(1);
+			y += MapScaleY(3);
 
 			AssertMsg(x < SCREEN_WIDTH, ST::format("DisplayPositionOfHelicopter: Invalid x = {}.  At {},{}.  Next {},{}.  Min/Max X = {}/{}",
 					x, pGroup->ubSector.x, pGroup->ubSector.y, pGroup->ubNext.x, pGroup->ubNext.y, minX, maxX));
@@ -2873,7 +2880,7 @@ static void BlitMineIcon(const SGPSector& sMap)
 static void PrintStringCenteredBoxed(INT32 x, INT32 y, const ST::string& string)
 {
 	x -= StringPixLength(string, MAP_FONT) / 2;
-	if (x < MAP_VIEW_START_X + 23) x = MAP_VIEW_START_X + 23;
+	if (x < MAP_VIEW_START_X + MapScaleX(23)) x = MAP_VIEW_START_X + MapScaleX(23);
 
 	MPrint(x, y, string);
 }
@@ -4861,3 +4868,61 @@ BOOLEAN CanRedistributeMilitiaInSector(INT16 bClickedTownId)
 	// the fight is elsewhere - ok to redistribute
 	return( TRUE );
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// docs/strategic-map-enlarge-analysis.md stage 1: the map's layout is read
+// at run time; with today's 43x35 sector nothing moves.
+TEST(MapScreenInterfaceMap, layoutKeepsTodaysValues)
+{
+	EXPECT_EQ(MAP_BASE_GRID_X, 43);
+	EXPECT_EQ(MAP_BASE_GRID_Y, 35);
+
+	UINT16 const gx = g_ui.m_mapGridX, gy = g_ui.m_mapGridY;
+	g_ui.m_mapGridX = 43;
+	g_ui.m_mapGridY = 35;
+	EXPECT_EQ(MAP_VIEW_WIDTH, 688);
+	EXPECT_EQ(MAP_VIEW_HEIGHT, 560);
+	for (INT32 v : { -21, -11, -10, -9, -8, -2, 0, 1, 2, 3, 5, 8, 9, 10, 11, 15, 21, 23 })
+	{
+		EXPECT_EQ(MapScaleX(v), v);
+		EXPECT_EQ(MapScaleY(v), v);
+	}
+
+	// The m = 9 sector (63x54): offsets grow with it, rounded to nearest.
+	g_ui.m_mapGridX = 63;
+	g_ui.m_mapGridY = 54;
+	EXPECT_EQ(MAP_VIEW_WIDTH, 1008);
+	EXPECT_EQ(MAP_VIEW_HEIGHT, 864);
+	EXPECT_EQ(MapScaleX(11), 16);
+	EXPECT_EQ(MapScaleX(-11), -16);
+	EXPECT_EQ(MapScaleX(23), 34);
+	EXPECT_EQ(MapScaleY(-9), -14);
+	EXPECT_EQ(MapScaleY(21), 32);
+	EXPECT_EQ(MapScaleY(0), 0);
+
+	g_ui.m_mapGridX = gx;
+	g_ui.m_mapGridY = gy;
+}
+
+TEST(MapScreenInterfaceMap, sectorToScreen)
+{
+	UINT16 const gx = g_ui.m_mapGridX, gy = g_ui.m_mapGridY;
+	for (auto const& g : { std::pair<UINT16, UINT16>{43, 35}, {63, 54} })
+	{
+		g_ui.m_mapGridX = g.first;
+		g_ui.m_mapGridY = g.second;
+		for (UINT8 y = 1; y <= 16; ++y) for (UINT8 x = 1; x <= 16; ++x)
+		{
+			INT16 sx, sy;
+			GetScreenXYFromMapXY(SGPSector(x, y), &sx, &sy);
+			EXPECT_EQ(sx, MAP_VIEW_START_X + x * g.first);
+			EXPECT_EQ(sy, MAP_VIEW_START_Y + y * g.second);
+		}
+	}
+	g_ui.m_mapGridX = gx;
+	g_ui.m_mapGridY = gy;
+}
+#endif
