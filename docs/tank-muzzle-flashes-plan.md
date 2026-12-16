@@ -198,4 +198,8 @@ May be done together with stage 4 (the M1A2's 12 frames, F9) to render once.
 T-55 done 2026-12-16: the fix 1-3 in `update_billow_flash`, rendered to
 `tank_realistic/flash/fire_1920_v2`, packed to `tank_realistic/flash/game_v2`
 (`tnk3_tur_fla.png` 256 frames, widest 84 px; `tnk3_tur_rcl.png` 192 frames), the old files
-backed up in `backup_tank_flashes_2026-12-15/t55_v1`, installed (cmp ok). T-90 next.
+backed up in `backup_tank_flashes_2026-12-15/t55_v1`, installed (cmp ok).
+
+T-90 done 2026-12-16: rendered to `t90/flash/fire_2560_v2`, packed with the T90-Best colours
+to `t90/flash/game_v2` (`tnk5_tur_fla.png` 256 frames, widest 119 px; `tnk5_tur_rcl.png` 192
+frames), the old files backed up in `backup_tank_flashes_2026-12-15/t90_v1`, installed (cmp ok).
