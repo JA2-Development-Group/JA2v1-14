@@ -65,12 +65,17 @@ y:0 +------------+------+--------------------------------+
 | Ground ETA box | `eta_pop_up.sti` | 100x19 | 1327, 903 | in the map's bottom row (26 px over the picture's bottom); the level string 12 px over it |
 | Helicopter ETA boxes | `heli`... boxes | 129x103 | 1770, 281 / 1770, 549 | at the picture's right edge |
 
-The map and the underground levels are made from the originals by
-`tools/interface_preview/strategic_map_upscale.py` (grid lines removed,
-Lanczos, lines redrawn, the source's own 256 colours, no dithering):
+The map and the underground levels are made by
+`tools/interface_preview/strategic_map_upscale.py`, tile method: the grid
+lines are no part of the art (it continues straight from tile to tile), so
+the 41x35 tiles (underground 20x17) are put side by side without them,
+scaled as one picture by Lanczos to 62x53 tiles, cut again and 1 px lines
+put back between them (pitch 63x54) in the source's commonest line colour;
+the source's own palette, no dithering. The map's source is the user's
+brightened `B_map.pcx` (714x612, 8 bit, kept in `E:\ToBeMerged\Map\`):
 
 ```
-python strategic_map_upscale.py --src "GAME/Data/Interface/B_MAP_1024 original.PCX" --m 9 --game GAME/Data/Interface/b_map_1920x1080.png
+python strategic_map_upscale.py --src B_map.pcx --m 9 --game GAME/Data/Interface/b_map_1920x1080.png
 python strategic_map_upscale.py --src MINE_1.STI --m 9 --mine --game GAME/Data/Interface/mine_2_1920x1080.png
 ```
 

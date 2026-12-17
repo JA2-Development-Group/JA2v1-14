@@ -265,6 +265,15 @@ separate `MapLayout`); the Show-* buttons stay hidden while the sector
 inventory is open, as before; the sector inventory and big minimap kept
 their places. Open: the map frame art (user), then its code step.
 
+Later change (2026-12-17, user's analysis): the pictures were first made
+by scaling the whole 42x36 pitch with each grid line replaced by the mean
+of its neighbours, which put a made-up 1 px column/row into the art at
+every line. Now the tool uses the tile method - the 41x35 tiles (20x17
+underground) joined without the lines, scaled as one picture to 62x53,
+lines put back - and the map is made from the user's brightened
+`B_map.pcx` (its own palette, line colour 40,0,0). Same pitch, no code
+change.
+
 ## 5. Decisions
 
 Decided by the user on 2026-12-16: **M1 D, M2 A, M3 A, M4 A, M5 A, M6 A** -
