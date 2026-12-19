@@ -7,6 +7,7 @@
 #include "Logger.h"
 #include "RenderWorld.h"
 #include "Render_Dirty.h"
+#include "Screenshot.h"
 #include "Types.h"
 #include "VObject_Blitters.h"
 #include "VSurface.h"
@@ -1035,6 +1036,52 @@ static void ScrollJA2Background(INT16 sScrollXIncrement, INT16 sScrollYIncrement
 	ExecuteVideoOverlaysToAlternateBuffer(BACKBUFFER);
 }
 
+static bool g_screenshot_requested = false;
+
+void VideoRequestScreenshot(void)
+{
+	g_screenshot_requested = true;
+}
+
+
+// Reads the finished frame back from the renderer, before it is presented:
+// what the player sees, in window pixels, without the black bars around it.
+static void TakeScreenshot()
+{
+	int out_w, out_h;
+	if (SDL_GetRendererOutputSize(GameRenderer, &out_w, &out_h) != 0 || out_w <= 0 || out_h <= 0) return;
+
+	// The game's picture in window pixels
+	SDL_Rect viewport;
+	float    scale_x, scale_y;
+	SDL_RenderGetViewport(GameRenderer, &viewport);
+	SDL_RenderGetScale(GameRenderer, &scale_x, &scale_y);
+	int const x1 = std::clamp(int(std::lround(viewport.x * scale_x)), 0, out_w);
+	int const y1 = std::clamp(int(std::lround(viewport.y * scale_y)), 0, out_h);
+	int const x2 = std::clamp(int(std::lround((viewport.x + viewport.w) * scale_x)), 0, out_w);
+	int const y2 = std::clamp(int(std::lround((viewport.y + viewport.h) * scale_y)), 0, out_h);
+
+	// SDL reads relative to the viewport, which may reach out of the window
+	// (stretch to fill): read the whole window, then set the viewport anew.
+	std::vector<uint8_t> window(size_t(out_w) * out_h * 3);
+	SDL_RenderSetViewport(GameRenderer, nullptr);
+	int const result = SDL_RenderReadPixels(GameRenderer, nullptr, SDL_PIXELFORMAT_RGB24, window.data(), out_w * 3);
+	if (result != 0) SLOGE("SDL_RenderReadPixels for a screenshot failed: {}", SDL_GetError());
+	SDL_RenderSetLogicalSize(GameRenderer, SCREEN_WIDTH, SCREEN_HEIGHT);
+	ApplyStretchToFill();
+	if (result != 0 || x1 >= x2 || y1 >= y2) return;
+
+	std::vector<uint8_t> rgb;
+	rgb.reserve(size_t(x2 - x1) * (y2 - y1) * 3);
+	for (int y = y1; y < y2; ++y)
+	{
+		uint8_t const* const row = &window[size_t(y) * out_w * 3];
+		rgb.insert(rgb.end(), row + x1 * 3, row + x2 * 3);
+	}
+	SaveScreenshot(std::move(rgb), x2 - x1, y2 - y1);
+}
+
+
 void RefreshScreen(void)
 {
 	// Not initialised yet or already shut down?
@@ -1217,6 +1264,13 @@ void RefreshScreen(void)
 		else CopyPicture(picture, nullptr, nullptr);
 		if (g_zoom.active) RenderZoom(picture, 1, src, cursorScreenPos);
 	}
+
+	if (g_screenshot_requested)
+	{
+		g_screenshot_requested = false;
+		TakeScreenshot();
+	}
+	UpdateScreenshotClipboard();
 
 	FPS::RenderPresentPtr(GameRenderer);
 
