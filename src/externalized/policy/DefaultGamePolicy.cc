@@ -446,6 +446,41 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 				throw DataError(ST::format("game.json: vehicle_particles shot dust_to ({}) is less than dust_from ({})", p.dust_to, p.dust_from));
 			}
 		}
+		// the exhaust's and the tracks' puffs while driving
+		{
+			auto const object = [&vp](char const* const key)
+			{
+				return vp.has(key) ? vp[key].toObject() : JsonObject();
+			};
+			auto const uint = [](JsonObject const& o, char const* const block, char const* const key,
+				unsigned int const def, unsigned int const lo, unsigned int const hi)
+			{
+				unsigned int const v = o.getOptionalUInt(key, def);
+				if (v < lo || v > hi)
+				{
+					throw DataError(ST::format("game.json: vehicle_particles {} {} must be {}-{}, not {}", block, key, lo, hi, v));
+				}
+				return v;
+			};
+			auto const spread = [](JsonObject const& o, char const* const block)
+			{
+				double const v = o.getOptionalDouble("spread", 0);
+				if (!(v >= 0 && v <= 5)) throw DataError(ST::format("game.json: vehicle_particles {} spread must be 0-5 m, not {}", block, v));
+				return v;
+			};
+			JsonObject const ex = object("exhaust_puffs");
+			JsonObject const tr = object("track_puffs");
+			VehicleDrivePuffs& p = vehicle_particles_drive;
+			p.diesel_every_ms  = uint16_t(uint(ex, "exhaust_puffs", "diesel_every_ms", 150, 20, 5000));
+			p.turbine_every_ms = uint16_t(uint(ex, "exhaust_puffs", "turbine_every_ms", 200, 20, 5000));
+			p.exhaust_puffs    = uint8_t(uint(ex, "exhaust_puffs", "puffs", 1, 0, 10));
+			p.exhaust_spread   = spread(ex, "exhaust_puffs");
+			p.start_puffs      = uint8_t(uint(ex, "exhaust_puffs", "start_puffs", 3, 0, 10));
+			p.start_after_ms   = uint16_t(uint(ex, "exhaust_puffs", "start_after_ms", 1500, 0, 60000));
+			p.dust_every_ms    = uint16_t(uint(tr, "track_puffs", "every_ms", 240, 20, 5000));
+			p.dust_puffs       = uint8_t(uint(tr, "track_puffs", "puffs", 1, 0, 10));
+			p.dust_spread      = spread(tr, "track_puffs");
+		}
 		// the dust by terrain: soft ground full, grass a little, hard and wet none
 		vehicle_particles_dust = {};
 		vehicle_particles_dust[1] = 100; // flat_ground

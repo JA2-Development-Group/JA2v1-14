@@ -131,6 +131,21 @@ public:
 		double  dust_to;
 	};
 	VehicleShotParticles vehicle_particles_shot;
+	// the exhaust's and the tracks' puffs while driving (game.json
+	// vehicle_particles "exhaust_puffs", "track_puffs"; spreads in metres)
+	struct VehicleDrivePuffs
+	{
+		uint16_t diesel_every_ms;  // the exhaust: a puff from each point this often
+		uint16_t turbine_every_ms;
+		uint8_t  exhaust_puffs;    // puffs from each point at a time
+		double   exhaust_spread;   // scattered this far around the point
+		uint8_t  start_puffs;      // a vehicle starting off: this many at once
+		uint16_t start_after_ms;   // after standing this long (the tracks' dust starts at once too)
+		uint16_t dust_every_ms;    // the tracks: a puff from each point this often
+		uint8_t  dust_puffs;
+		double   dust_spread;
+	};
+	VehicleDrivePuffs vehicle_particles_drive;
 	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark

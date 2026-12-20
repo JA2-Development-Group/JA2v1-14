@@ -529,6 +529,57 @@ properties:
             minimum: 0
             maximum: 10
         additionalProperties: false
+      exhaust_puffs:
+        description: >-
+          The exhaust's smoke while driving: the pace for a diesel and a turbine, the puffs
+          from each point at a time and their scatter (metres), the burst of a vehicle
+          starting off after standing.
+        type: object
+        properties:
+          diesel_every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          turbine_every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          spread:
+            type: number
+            minimum: 0
+            maximum: 5
+          start_puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          start_after_ms:
+            type: integer
+            minimum: 0
+            maximum: 60000
+        additionalProperties: false
+      track_puffs:
+        description: >-
+          The tracks' dust while driving: the pace, the puffs from each point at a time and
+          their scatter (metres).
+        type: object
+        properties:
+          every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          spread:
+            type: number
+            minimum: 0
+            maximum: 5
+        additionalProperties: false
     additionalProperties: false
   vehicle_headlights:
     description: A player vehicle's headlights (SHIFT+H), a cone of light in the dark.

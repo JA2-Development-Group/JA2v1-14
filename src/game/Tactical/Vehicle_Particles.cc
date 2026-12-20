@@ -256,11 +256,23 @@ struct VehicleParticleState
 std::map<UINT16, VehicleParticleState> g_vehicle_particles;
 std::vector<UINT32> g_all_particle_ends;
 
-// a vehicle standing this long starts off with a burst
-constexpr UINT32 START_OFF_MS = 1500;
-constexpr UINT8  START_OFF_PUFFS = 3;
-// the tracks' dust: a puff at each end this often while driving
-constexpr UINT32 DUST_EVERY_MS = 240;
+// the exhaust's and the tracks' pace and puffs: game.json vehicle_particles
+// "exhaust_puffs", "track_puffs" (a vehicle standing start_after_ms starts
+// off with a burst of start_puffs)
+
+// the next puff's clock: every_ms on average, +-20 %
+UINT32 NextPuffClock(UINT32 const now, UINT32 const every_ms)
+{
+	return now + every_ms * 4 / 5 + Random(every_ms * 2 / 5 + 1);
+}
+
+// a point scattered by up to spread metres forward/back and to the sides
+VehiclePoint Scattered(VehiclePoint const& pt, double const spread)
+{
+	if (spread <= 0) return pt;
+	auto const off = [spread]() { return (double(Random(201)) - 100) / 100 * spread; };
+	return VehiclePoint{ pt.forward + off(), pt.right + off(), pt.up };
+}
 
 void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
 {
@@ -334,7 +346,7 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		st.x = s.dXPos;
 		st.y = s.dYPos;
 		st.direction = hull;
-		st.last_move = now - START_OFF_MS;
+		st.last_move = now - gamepolicy(vehicle_particles_drive).start_after_ms;
 	}
 	double const move_x = s.dXPos - st.x;
 	double const move_y = s.dYPos - st.y;
@@ -346,34 +358,37 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
 
-	bool const start_off = now - st.last_move >= START_OFF_MS;
+	GamePolicy::VehicleDrivePuffs const& p = gamepolicy(vehicle_particles_drive);
+	bool const start_off = now - st.last_move >= p.start_after_ms;
 	if (exhaust)
 	{
 		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
-		UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
-		if (start_off)
+		UINT32 const every = kind == VehicleParticle::TURBINE ? p.turbine_every_ms : p.diesel_every_ms;
+		if (start_off || INT32(now - st.next_exhaust) >= 0)
 		{
-			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+			UINT8 const n = start_off ? p.start_puffs : p.exhaust_puffs;
+			for (UINT8 i = 0; i != n; ++i)
 			{
-				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
+				for (VehiclePoint const& pt : fx.exhaust_points)
+				{
+					Puff(s, st, kind, Scattered(pt, p.exhaust_spread), fx.units_per_metre, now, hull);
+				}
 			}
-			st.next_exhaust = now + every;
-		}
-		else if (INT32(now - st.next_exhaust) >= 0)
-		{
-			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
-			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
+			st.next_exhaust = start_off ? now + every : NextPuffClock(now, every);
 		}
 	}
 	if (dust && (start_off || INT32(now - st.next_dust) >= 0))
 	{
 		// behind the tracks: their rear ends forward, their front ends backwards
 		bool const back = VehicleMovesBackwards(hull, move_x, move_y) && !fx.track_front_points.empty();
-		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+		for (UINT8 i = 0; i != p.dust_puffs; ++i)
 		{
-			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
+			for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+			{
+				Puff(s, st, VehicleParticle::DUST, Scattered(pt, p.dust_spread), fx.units_per_metre, now, hull);
+			}
 		}
-		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
+		st.next_dust = NextPuffClock(now, p.dust_every_ms);
 	}
 	st.last_move = now;
 }
@@ -769,6 +784,53 @@ TEST(VehicleParticles, shotParticles)
 		EXPECT_LE(std::abs(a), 60 * 3.14159265358979323846 / 180 + 1e-9);
 	}
 	EXPECT_DOUBLE_EQ(ShotDustAngle(0), 0);
+}
+
+TEST(VehicleParticles, drivePuffs)
+{
+	// game.json vehicle_particles "exhaust_puffs", "track_puffs": the defaults (as before), values, wrong values
+	auto const drive = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_drive;
+	};
+	auto const d = drive("");
+	EXPECT_EQ(d.diesel_every_ms, 150);
+	EXPECT_EQ(d.turbine_every_ms, 200);
+	EXPECT_EQ(d.exhaust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.exhaust_spread, 0);
+	EXPECT_EQ(d.start_puffs, 3);
+	EXPECT_EQ(d.start_after_ms, 1500);
+	EXPECT_EQ(d.dust_every_ms, 240);
+	EXPECT_EQ(d.dust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.dust_spread, 0);
+	auto const t = drive(R"(, "vehicle_particles": {"exhaust_puffs": {"diesel_every_ms": 90, "puffs": 2, "spread": 0.4},)"
+		R"( "track_puffs": {"every_ms": 120, "puffs": 3, "spread": 1.5}})");
+	EXPECT_EQ(t.diesel_every_ms, 90);
+	EXPECT_EQ(t.turbine_every_ms, 200); // not named: its default
+	EXPECT_EQ(t.exhaust_puffs, 2);
+	EXPECT_DOUBLE_EQ(t.exhaust_spread, 0.4);
+	EXPECT_EQ(t.dust_every_ms, 120);
+	EXPECT_EQ(t.dust_puffs, 3);
+	EXPECT_DOUBLE_EQ(t.dust_spread, 1.5);
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"track_puffs": {"every_ms": 10}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"track_puffs": {"puffs": 11}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"exhaust_puffs": {"spread": 6}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"exhaust_puffs": {"start_after_ms": 70000}})"));
+
+	// the pace +-20 %, the scatter within the spread
+	for (int i = 0; i != 50; ++i)
+	{
+		UINT32 const c = NextPuffClock(1000, 240);
+		EXPECT_GE(c, 1000u + 192u);
+		EXPECT_LE(c, 1000u + 288u);
+		VehiclePoint const q = Scattered(VehiclePoint{ 1.0, -0.5, 0.2 }, 0.3);
+		EXPECT_LE(std::abs(q.forward - 1.0), 0.3 + 1e-9);
+		EXPECT_LE(std::abs(q.right + 0.5), 0.3 + 1e-9);
+		EXPECT_DOUBLE_EQ(q.up, 0.2);
+	}
+	VehiclePoint const same = Scattered(VehiclePoint{ 1.0, -0.5, 0.2 }, 0);
+	EXPECT_DOUBLE_EQ(same.forward, 1.0);
 }
 
 TEST(VehicleParticles, trackPhase)

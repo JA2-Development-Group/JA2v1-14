@@ -357,11 +357,22 @@
   // "dust_puffs" of small dust "dust_from"-"dust_to" ahead within
   // "dust_angle" degrees (0-180) to each side of the gun's line. Each dust
   // puff only by the terrain's "dust" chance, all within "max_total".
+  // "exhaust_puffs": the exhaust's smoke while driving, a puff from each
+  // vehicles.json "exhaustPoints" point every "diesel_every_ms" /
+  // "turbine_every_ms" (20-5000, +-20 %), "puffs" at a time (0-10) scattered
+  // up to "spread" metres around the point (0-5); a vehicle standing
+  // "start_after_ms" (0-60000) starts off with "start_puffs" (0-10) at once.
+  // "track_puffs": the tracks' dust while driving, from each "trackPoints"
+  // point (backwards "trackFrontPoints") every "every_ms", "puffs" at a time,
+  // "spread" metres around it; each only by the terrain's "dust" chance.
   "vehicle_particles": {
     "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true,
     "max_per_vehicle": 16, "max_total": 64,
     "shot": { "smoke_puffs": 3, "smoke_step": 0.3, "big_dust_puffs": 1, "big_dust_at": 1.0,
               "dust_puffs": 5, "dust_angle": 60, "dust_from": 0.5, "dust_to": 2.0 },
+    "exhaust_puffs": { "diesel_every_ms": 150, "turbine_every_ms": 200, "puffs": 1, "spread": 0,
+                       "start_puffs": 3, "start_after_ms": 1500 },
+    "track_puffs": { "every_ms": 240, "puffs": 1, "spread": 0 },
     "dust": { "flat_ground": 100, "dirt_road": 100, "low_grass": 35, "high_grass": 0, "train_tracks": 40,
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },

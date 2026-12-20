@@ -233,3 +233,17 @@ distances 0-10 m (a metre is vehicles.json `unitsPerMetre` world units, a
 tile 10), the angle 0-180. Each dust puff still by its terrain's `dust`
 chance and within `max_total`. The tank's recoil raises no dust of its own.
 Unit test `VehicleParticles.shotParticles`.
+
+## Later: the exhaust's and the tracks' puffs from game.json (2026-12-21)
+
+The pace and the puffs of the exhaust's smoke and of the tracks' dust while
+driving, fixed in the code until then, are game.json `vehicle_particles`
+(the defaults as before): `"exhaust_puffs"` - a puff from each
+`exhaustPoints` point every `diesel_every_ms` 150 / `turbine_every_ms` 200
+(20-5000, +-20 %), `puffs` 1 at a time (0-10) scattered up to `spread` 0 m
+(0-5); a vehicle standing `start_after_ms` 1500 (0-60000) starts off with
+`start_puffs` 3 (0-10), its tracks' dust at once too; `"track_puffs"` - from
+each `trackPoints` point (backwards `trackFrontPoints`) every `every_ms` 240,
+`puffs` 1, `spread` 0 m. The dust still by its terrain's `dust` chance, all
+within `max_per_vehicle` and `max_total`. Unit test
+`VehicleParticles.drivePuffs`. Checked in the game by the user 2026-12-21.
