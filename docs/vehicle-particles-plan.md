@@ -219,3 +219,17 @@ pipeline, as the M1A2's), with its points from `vehicle_points.py`.
 - Still only with Blender: the running gear layer (`_trk`, the wheels and
   tracks must be separated first), the lamp glow (`_lgt`) and a rendered
   muzzle flash.
+
+## Later: the shot's puffs from game.json (2026-12-20)
+
+The number and the spread of a cannon shot's puffs, fixed in the code until
+then, are game.json `vehicle_particles` `"shot"` (the defaults as before):
+`smoke_puffs` 3 out of the barrel `smoke_step` 0.3 m apart; `big_dust_puffs`
+1 of the blast's big dust (`vp_shot_dust`) `big_dust_at` 1.0 m past the
+muzzle, the first straight ahead, the others within the fan; `dust_puffs` 5 of
+small dust (`vp_dust`) `dust_from` 0.5 - `dust_to` 2.0 m past the muzzle
+within `dust_angle` 60 degrees to each side of the gun's line. Counts 0-20,
+distances 0-10 m (a metre is vehicles.json `unitsPerMetre` world units, a
+tile 10), the angle 0-180. Each dust puff still by its terrain's `dust`
+chance and within `max_total`. The tank's recoil raises no dust of its own.
+Unit test `VehicleParticles.shotParticles`.

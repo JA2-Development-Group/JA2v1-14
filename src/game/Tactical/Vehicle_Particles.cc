@@ -558,6 +558,14 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 }
 
 
+// a random angle within +-max_degrees of the gun's line, in radians
+static double ShotDustAngle(UINT8 const max_degrees)
+{
+	double const deg = double(Random(UINT32(max_degrees) * 2 + 1)) - max_degrees;
+	return deg * 3.14159265358979323846 / 180;
+}
+
+
 void StartVehicleShotEffects(SOLDIERTYPE const& s)
 {
 	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
@@ -577,15 +585,23 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 	if (dust)
 	{
 		// the smoke out of the barrel, the blast's dust on the ground in front of it
-		for (UINT8 i = 0; i != 3; ++i)
+		// (how many and how far: game.json vehicle_particles "shot")
+		GamePolicy::VehicleShotParticles const& p = gamepolicy(vehicle_particles_shot);
+		for (UINT8 i = 0; i != p.smoke_puffs; ++i)
 		{
-			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + 0.3 * i, 0, fx.muzzle_up }, upm, now, dir, true);
+			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + p.smoke_step * i, 0, fx.muzzle_up }, upm, now, dir, true);
 		}
-		Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ reach + 1.0, 0, 0 }, upm, now, dir, true);
-		for (UINT8 i = 0; i != 5; ++i)
+		for (UINT8 i = 0; i != p.big_dust_puffs; ++i)
 		{
-			double const a = (Random(121) - 60.0) * 3.14159265358979323846 / 180; // +-60 degrees
-			double const d = reach + 0.5 + Random(150) / 100.0;
+			// the first straight ahead, the others within the fan
+			double const a = i == 0 ? 0 : ShotDustAngle(p.dust_angle);
+			double const d = reach + p.big_dust_at;
+			Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+		}
+		for (UINT8 i = 0; i != p.dust_puffs; ++i)
+		{
+			double const a = ShotDustAngle(p.dust_angle);
+			double const d = reach + p.dust_from + Random(UINT32(std::lround((p.dust_to - p.dust_from) * 100)) + 1) / 100.0;
 			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
 		}
 	}
@@ -718,6 +734,41 @@ TEST(VehicleParticles, dustByTerrain)
 	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"mud": 10}})"));
 	EXPECT_ANY_THROW(dust(R"(, "vehicle_particles": {"dust": {"low_grass": 101}})"));
 	EXPECT_EQ(std::size(GamePolicy::TERRAIN_NAMES), size_t(NUM_TERRAIN_TYPES));
+}
+
+TEST(VehicleParticles, shotParticles)
+{
+	// game.json vehicle_particles "shot": the defaults (as before), values, wrong values
+	auto const shot = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_shot;
+	};
+	auto const d = shot("");
+	EXPECT_EQ(d.smoke_puffs, 3);
+	EXPECT_DOUBLE_EQ(d.smoke_step, 0.3);
+	EXPECT_EQ(d.big_dust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.big_dust_at, 1.0);
+	EXPECT_EQ(d.dust_puffs, 5);
+	EXPECT_EQ(d.dust_angle, 60);
+	EXPECT_DOUBLE_EQ(d.dust_from, 0.5);
+	EXPECT_DOUBLE_EQ(d.dust_to, 2.0);
+	auto const t = shot(R"(, "vehicle_particles": {"shot": {"dust_puffs": 12, "dust_angle": 90, "dust_to": 4.5, "big_dust_puffs": 3}})");
+	EXPECT_EQ(t.dust_puffs, 12);
+	EXPECT_EQ(t.dust_angle, 90);
+	EXPECT_DOUBLE_EQ(t.dust_to, 4.5);
+	EXPECT_EQ(t.big_dust_puffs, 3);
+	EXPECT_EQ(t.smoke_puffs, 3); // not named: its default
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_puffs": 21}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_angle": 181}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_to": 11}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_from": 3, "dust_to": 2}})"));
+	for (int i = 0; i != 50; ++i)
+	{
+		double const a = ShotDustAngle(60);
+		EXPECT_LE(std::abs(a), 60 * 3.14159265358979323846 / 180 + 1e-9);
+	}
+	EXPECT_DOUBLE_EQ(ShotDustAngle(0), 0);
 }
 
 TEST(VehicleParticles, trackPhase)

@@ -349,10 +349,19 @@
   // the dust and smoke of a cannon shot and its light; "enabled": false turns
   // all off. "max_per_vehicle" (1-100) and "max_total" (1-500) particles at a
   // time. "dust": how much dust the tracks (and a shot) raise on each terrain,
-  // 0-100 % (terrains not named keep these defaults).
+  // 0-100 % (terrains not named keep these defaults). "shot": a cannon shot's
+  // puffs (0-20 each; distances in metres past the muzzle, 0-10; a metre is
+  // vehicles.json "unitsPerMetre" world units, a tile 10): "smoke_puffs" out
+  // of the barrel "smoke_step" apart; "big_dust_puffs" of the blast's big dust
+  // "big_dust_at" ahead (the first straight ahead, the others within the fan);
+  // "dust_puffs" of small dust "dust_from"-"dust_to" ahead within
+  // "dust_angle" degrees (0-180) to each side of the gun's line. Each dust
+  // puff only by the terrain's "dust" chance, all within "max_total".
   "vehicle_particles": {
     "enabled": true, "exhaust": true, "track_dust": true, "shot_dust": true, "shot_light": true,
     "max_per_vehicle": 16, "max_total": 64,
+    "shot": { "smoke_puffs": 3, "smoke_step": 0.3, "big_dust_puffs": 1, "big_dust_at": 1.0,
+              "dust_puffs": 5, "dust_angle": 60, "dust_from": 0.5, "dust_to": 2.0 },
     "dust": { "flat_ground": 100, "dirt_road": 100, "low_grass": 35, "high_grass": 0, "train_tracks": 40,
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },

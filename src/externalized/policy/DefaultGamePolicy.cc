@@ -415,6 +415,37 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		{
 			throw DataError("game.json: vehicle_particles max_per_vehicle must be 1-100, max_total 1-500");
 		}
+		// a cannon shot's particles: how many and how far (metres past the muzzle)
+		{
+			JsonObject const sh = vp.has("shot") ? vp["shot"].toObject() : JsonObject();
+			auto const count = [&sh](char const* const key, unsigned int const def)
+			{
+				unsigned int const v = sh.getOptionalUInt(key, def);
+				if (v > 20) throw DataError(ST::format("game.json: vehicle_particles shot {} must be 0-20, not {}", key, v));
+				return uint8_t(v);
+			};
+			auto const metres = [&sh](char const* const key, double const def)
+			{
+				double const v = sh.getOptionalDouble(key, def);
+				if (!(v >= 0 && v <= 10)) throw DataError(ST::format("game.json: vehicle_particles shot {} must be 0-10 m, not {}", key, v));
+				return v;
+			};
+			VehicleShotParticles& p = vehicle_particles_shot;
+			p.smoke_puffs    = count("smoke_puffs", 3);
+			p.smoke_step     = metres("smoke_step", 0.3);
+			p.big_dust_puffs = count("big_dust_puffs", 1);
+			p.big_dust_at    = metres("big_dust_at", 1.0);
+			p.dust_puffs     = count("dust_puffs", 5);
+			unsigned int const angle = sh.getOptionalUInt("dust_angle", 60);
+			if (angle > 180) throw DataError(ST::format("game.json: vehicle_particles shot dust_angle must be 0-180, not {}", angle));
+			p.dust_angle     = uint8_t(angle);
+			p.dust_from      = metres("dust_from", 0.5);
+			p.dust_to        = metres("dust_to", 2.0);
+			if (p.dust_to < p.dust_from)
+			{
+				throw DataError(ST::format("game.json: vehicle_particles shot dust_to ({}) is less than dust_from ({})", p.dust_to, p.dust_from));
+			}
+		}
 		// the dust by terrain: soft ground full, grass a little, hard and wet none
 		vehicle_particles_dust = {};
 		vehicle_particles_dust[1] = 100; // flat_ground

@@ -117,6 +117,20 @@ public:
 	bool     vehicle_particles_shot_light;
 	uint32_t vehicle_particles_max_per_vehicle;
 	uint32_t vehicle_particles_max_total;
+	// a cannon shot's particles (game.json vehicle_particles "shot";
+	// distances in metres past the muzzle, docs/vehicle-particles-plan.md)
+	struct VehicleShotParticles
+	{
+		uint8_t smoke_puffs;    // out of the barrel, one after another along it
+		double  smoke_step;     // metres between them
+		uint8_t big_dust_puffs; // the blast's big dust on the ground (vp_shot_dust)
+		double  big_dust_at;    // the first straight ahead, the others within dust_angle
+		uint8_t dust_puffs;     // small dust (vp_dust) scattered on the ground
+		uint8_t dust_angle;     // degrees to each side of the gun's line
+		double  dust_from;      // their distance from-to
+		double  dust_to;
+	};
+	VehicleShotParticles vehicle_particles_shot;
 	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark
