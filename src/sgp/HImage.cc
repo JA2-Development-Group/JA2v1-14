@@ -22,7 +22,38 @@ INT16  gusBlueShift = 0;
 INT16  gusGreenShift = 0;
 
 
+static ImageFileRedirect g_imageFileRedirect = nullptr;
+
+void SetImageFileRedirect(ImageFileRedirect const redirect)
+{
+	g_imageFileRedirect = redirect;
+}
+
+
+static SGPImage* CreateImageFromFile(const ST::string& filename, UINT16 fContents);
+
 SGPImage* CreateImage(const ST::string& filename, const UINT16 fContents)
+{
+	if (g_imageFileRedirect)
+	{
+		ST::string const other = g_imageFileRedirect(filename);
+		if (other != filename)
+		{
+			try
+			{
+				return CreateImageFromFile(other, fContents);
+			}
+			catch (std::exception const& e)
+			{
+				SLOGE("Cannot use {} instead of {}, loading the original: {}", other, filename, e.what());
+			}
+		}
+	}
+	return CreateImageFromFile(filename, fContents);
+}
+
+
+static SGPImage* CreateImageFromFile(const ST::string& filename, const UINT16 fContents)
 {
 	// depending on extension of filename, use different image readers
 	ST::string ext = filename.after_last(".");

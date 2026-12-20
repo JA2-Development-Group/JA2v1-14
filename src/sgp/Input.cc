@@ -471,6 +471,11 @@ void KeyUp(const SDL_Keysym* KeySym)
 			gfKeyState.reset(ALT);
 			break;
 
+		case SDLK_PRINTSCREEN:
+			// On release: Windows does not always report the press.
+			VideoRequestScreenshot();
+			break;
+
 		case SDLK_SCROLLLOCK:
 			SDL_SetWindowGrab
 			(

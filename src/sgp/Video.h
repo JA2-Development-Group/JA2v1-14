@@ -106,6 +106,10 @@ void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom);
 
 void RefreshScreen(void);
 
+// The next RefreshScreen() saves the finished picture as a screenshot
+// (Screenshot.h).
+void VideoRequestScreenshot(void);
+
 // Creates a list to contain video Surfaces
 void InitializeVideoSurfaceManager(void);
 

@@ -849,7 +849,7 @@ void DoMapMessageBoxWithRect(MessageBoxStyleID ubStyle, const ST::string& str, S
 SGPBox GetMapScreenPopupCenteringRect(void)
 {
 	INT16 const y = MAP_SCREEN_Y - 61 + (g_ui.isCompactStrategicScreen() ? 24 : 0);
-	return { (UINT16)(MAP_SCREEN_RIGHT_BLOCK_X + 146), (UINT16)y, MAP_LEGACY_CANVAS_WIDTH, MAP_SCREEN_HEIGHT };
+	return { (UINT16)(MAP_SCREEN_RIGHT_BLOCK_X + 146), (UINT16)y, MAP_LEGACY_CANVAS_WIDTH, (UINT16)(MAP_BLOCK_BOTTOM - MAP_SCREEN_Y) };
 }
 
 

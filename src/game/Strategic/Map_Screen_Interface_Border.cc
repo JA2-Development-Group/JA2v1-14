@@ -5,9 +5,11 @@
 #include "Campaign_Types.h"
 #include "Debug.h"
 #include "Directories.h"
+#include "HImage.h"
 #include "Interface.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "Map_Screen_Interface_Map_Inventory.h"
 #include "MapScreen.h"
@@ -34,7 +36,7 @@ struct BUTTON_PICS;
 #define BTN_MILITIA_X_LARGE        (MAP_SCREEN_RIGHT_BLOCK_X + 619)
 #define BTN_AIR_X_LARGE            (MAP_SCREEN_RIGHT_BLOCK_X + 662)
 #define BTN_ITEM_X_LARGE           (MAP_SCREEN_RIGHT_BLOCK_X + 705)
-#define BTN_ROW_Y_LARGE            (MAP_SCREEN_BOTTOM - 156)
+#define BTN_ROW_Y_LARGE            (MAP_BLOCK_BOTTOM - 156)
 #define MAP_LEVEL_MARKER_X_LARGE   (MAP_SCREEN_RIGHT_BLOCK_X + 757)
 
 // Compact-tier (map canvas height 720-767) coordinates -- a second,
@@ -61,24 +63,34 @@ struct BUTTON_PICS;
 // 257 px right, together with the button row (BTN_ROW_WIDE_SHIFT_COMPACT).
 #define MAP_LEVEL_MARKER_X_COMPACT (MAP_SCREEN_X + 660 - 9 + BTN_ROW_WIDE_SHIFT_COMPACT)
 
+// The 1920x1080 canvas (docs/strategic-map-enlarge-analysis.md, stage 2):
+// the row and the level marker leave the map border for the bottom strip,
+// into the six button slots and the level picture its graphic
+// (map_screen_bottom_1366x768.png) has in its right part: first slot's inside
+// at x 735, 43 px apart, level picture at x 994, the row 20 px under the
+// strip's top -- the same places the compact tier's row has on its own strip.
+#define BTN_STRIP_X_FULL_HD(i)       (MAP_SCREEN_X + 736 + 43 * (i) + MapBottomRightPartShift())
+#define BTN_ROW_Y_FULL_HD            (MAP_SCREEN_BOTTOM - 121 + 20)
+#define MAP_LEVEL_MARKER_X_FULL_HD   (MAP_SCREEN_X + 994 + MapBottomRightPartShift())
+
 // Resolved at runtime (not static-init time) via
 // UILayout::isCompactStrategicScreen(), same reasoning as
 // GetMapBorderGraphicsFilename() below: which set applies depends on the
 // active resolution.
-#define BTN_TOWN_X      (g_ui.isCompactStrategicScreen() ? BTN_TOWN_X_COMPACT    : BTN_TOWN_X_LARGE)
-#define BTN_MINE_X      (g_ui.isCompactStrategicScreen() ? BTN_MINE_X_COMPACT    : BTN_MINE_X_LARGE)
-#define BTN_TEAMS_X     (g_ui.isCompactStrategicScreen() ? BTN_TEAMS_X_COMPACT   : BTN_TEAMS_X_LARGE)
-#define BTN_MILITIA_X   (g_ui.isCompactStrategicScreen() ? BTN_MILITIA_X_COMPACT : BTN_MILITIA_X_LARGE)
-#define BTN_AIR_X       (g_ui.isCompactStrategicScreen() ? BTN_AIR_X_COMPACT     : BTN_AIR_X_LARGE)
-#define BTN_ITEM_X      (g_ui.isCompactStrategicScreen() ? BTN_ITEM_X_COMPACT    : BTN_ITEM_X_LARGE)
+#define BTN_TOWN_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(0) : g_ui.isCompactStrategicScreen() ? BTN_TOWN_X_COMPACT    : BTN_TOWN_X_LARGE)
+#define BTN_MINE_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(1) : g_ui.isCompactStrategicScreen() ? BTN_MINE_X_COMPACT    : BTN_MINE_X_LARGE)
+#define BTN_TEAMS_X     (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(2) : g_ui.isCompactStrategicScreen() ? BTN_TEAMS_X_COMPACT   : BTN_TEAMS_X_LARGE)
+#define BTN_MILITIA_X   (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(3) : g_ui.isCompactStrategicScreen() ? BTN_MILITIA_X_COMPACT : BTN_MILITIA_X_LARGE)
+#define BTN_AIR_X       (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(4) : g_ui.isCompactStrategicScreen() ? BTN_AIR_X_COMPACT     : BTN_AIR_X_LARGE)
+#define BTN_ITEM_X      (g_ui.isFullHDStrategicScreen() ? BTN_STRIP_X_FULL_HD(5) : g_ui.isCompactStrategicScreen() ? BTN_ITEM_X_COMPACT    : BTN_ITEM_X_LARGE)
 
 // Shared by the six Show-* buttons above and MAP_LEVEL_MARKER_Y below (the
 // current-level highlight rides on the same row) -- bottom-anchored so both
 // stay flush with the bottom edge of the map canvas instead of a fixed
 // offset tuned for the old 640x480 canvas.
-#define BTN_ROW_Y             (g_ui.isCompactStrategicScreen() ? BTN_ROW_Y_COMPACT : BTN_ROW_Y_LARGE)
+#define BTN_ROW_Y             (g_ui.isFullHDStrategicScreen() ? BTN_ROW_Y_FULL_HD : g_ui.isCompactStrategicScreen() ? BTN_ROW_Y_COMPACT : BTN_ROW_Y_LARGE)
 
-#define MAP_LEVEL_MARKER_X    (g_ui.isCompactStrategicScreen() ? MAP_LEVEL_MARKER_X_COMPACT : MAP_LEVEL_MARKER_X_LARGE)
+#define MAP_LEVEL_MARKER_X    (g_ui.isFullHDStrategicScreen() ? MAP_LEVEL_MARKER_X_FULL_HD : g_ui.isCompactStrategicScreen() ? MAP_LEVEL_MARKER_X_COMPACT : MAP_LEVEL_MARKER_X_LARGE)
 #define MAP_LEVEL_MARKER_Y     BTN_ROW_Y
 #define MAP_LEVEL_MARKER_DELTA   8
 #define MAP_LEVEL_MARKER_WIDTH  55
@@ -147,12 +159,66 @@ void DeleteMapBorderGraphics( void )
 static void DisplayCurrentLevelMarker(void);
 
 
+// The 1920x1080 canvas's map frame until its own art (docs/strategic-map-
+// enlarge-analysis.md, M6 A): plain dark brown bands around the m = 9 map
+// picture, a lighter line on their outer and inner edges.
+static void RenderFullHDMapFrame(void)
+{
+	INT32 const px = MAP_SCREEN_X + FULL_HD_MAP_PICTURE_X;
+	INT32 const py = MAP_SCREEN_Y + FULL_HD_MAP_PICTURE_Y;
+	INT32 const pr = px + FULL_HD_MAP_PICTURE_W;  // first column right of the picture
+	INT32 const pb = py + FULL_HD_MAP_PICTURE_H;  // first row under it
+	INT32 const x1 = px - FULL_HD_MAP_FRAME_LEFT;
+	INT32 const y1 = py - FULL_HD_MAP_FRAME_TOP;
+	INT32 const x2 = pr + FULL_HD_MAP_FRAME_RIGHT;
+	INT32 const y2 = pb + FULL_HD_MAP_FRAME_BOTTOM;
+
+	UINT16 const band  = Get16BPPColor(FROMRGB(40, 30, 18));
+	UINT16 const light = Get16BPPColor(FROMRGB(84, 64, 38));
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, y1, x2, py, band);  // top
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, pb, x2, y2, band);  // bottom
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1, py, px, pb, band);  // left
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, pr, py, x2, pb, band);  // right
+
+	// outer edge
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y1,     x2,     y1 + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y2 - 1, x2,     y2,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x1,     y1,     x1 + 1, y2,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, x2 - 1, y1,     x2,     y2,     light);
+	// inner edge, around the picture
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, py - 1, pr + 1, py,     light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, pb,     pr + 1, pb + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, px - 1, py - 1, px,     pb + 1, light);
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, pr,     py - 1, pr + 1, pb + 1, light);
+}
+
+
 void RenderMapBorder( void )
 {
+	// The 1920x1080 canvas: black under the border, down to the bottom strip
+	// (the new space under the map, docs/strategic-1920x1080-plan.md) -- also
+	// erases what a taller panel over the map (the sector inventory) left there.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		INT16 const border_bottom = MAP_SCREEN_Y + FULL_HD_MAP_PICTURE_Y + FULL_HD_MAP_PICTURE_H + FULL_HD_MAP_FRAME_BOTTOM;
+		INT16 const strip_top     = MAP_SCREEN_BOTTOM - 121;
+		if (border_bottom < strip_top)
+		{
+			ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X + FULL_HD_MAP_PICTURE_X - FULL_HD_MAP_FRAME_LEFT, border_bottom, MAP_SCREEN_RIGHT, strip_top, 0);
+		}
+	}
+
 	if( fShowMapInventoryPool )
 	{
 		// render background, then leave
 		BlitInventoryPoolGraphic( );
+		return;
+	}
+
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		RenderFullHDMapFrame();
+		DisplayCurrentLevelMarker();
 		return;
 	}
 
@@ -178,9 +244,9 @@ void RenderMapBorderEtaPopUp( void )
 	// Bottom-anchored per user request: 480-291=189, same distance from the
 	// old 640x480 canvas' bottom edge as before. X shifted +136 per user
 	// request.
-	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_BORDER_X + 215 + 136, MAP_SCREEN_BOTTOM - 189);
+	BltVideoObject(FRAME_BUFFER, guiMapBorderEtaPopUp, 0, MAP_ETA_POPUP_X, MAP_ETA_POPUP_Y);
 
-	InvalidateRegion( MAP_BORDER_X + 215 + 136, (MAP_SCREEN_BOTTOM - 189), MAP_BORDER_X + 215 + 136 + 100 , (MAP_SCREEN_BOTTOM - 189 + 19));
+	InvalidateRegion(MAP_ETA_POPUP_X, MAP_ETA_POPUP_Y, MAP_ETA_POPUP_X + 100, MAP_ETA_POPUP_Y + 19);
 }
 
 

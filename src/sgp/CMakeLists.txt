@@ -23,6 +23,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/SGPFile.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/SGPStrings.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/STCI.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Screenshot.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Shading.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/SoundMan.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Types.cc
@@ -41,6 +42,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/Logger_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/PNG_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SGPStrings_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/Screenshot_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/string_unittest.cc
     )
 endif()
@@ -62,6 +64,13 @@ set_property(
 # Same for PNG, which compiles the stb_image implementation.
 set_property(
     SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/PNG.cc
+    DIRECTORY ${CMAKE_SOURCE_DIR}
+    PROPERTY UNITY_GROUP
+)
+
+# Same for Screenshot, which includes windows.h.
+set_property(
+    SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Screenshot.cc
     DIRECTORY ${CMAKE_SOURCE_DIR}
     PROPERTY UNITY_GROUP
 )

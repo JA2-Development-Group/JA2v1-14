@@ -2,6 +2,7 @@
 #define _UI_LAYOUT_H_
 
 #include "Types.h"
+#include <string_theory/string>
 
 /////////////////////////////////////////////////////////////
 // defines
@@ -103,6 +104,26 @@
 // automatically across both strategic-screen size tiers.
 #define MAP_SCREEN_RIGHT                (MAP_SCREEN_X + MAP_SCREEN_WIDTH)
 #define MAP_SCREEN_BOTTOM               (MAP_SCREEN_Y + MAP_SCREEN_HEIGHT)
+// Bottom of the 1366x768-era blocks (the map block, the left column): the
+// canvas' bottom, except on the 1920x1080 canvas, where those blocks stay at
+// the top (MAP_SCREEN_Y + 768) and only the bottom strip moves down -- use it
+// for what is drawn on the map block but was measured from the bottom (the
+// Show-* button row, the ETA box).
+// The 1920x1080 canvas's map (docs/strategic-map-enlarge-analysis.md, m = 9):
+// b_map_1920x1080.png (1072x919, sectors 63x54, the coordinate band one
+// sector wide) drawn 1:1 at x 826, y 10, in a plain frame (10 px left, top
+// and bottom, 22 px right) at x 816..1919, y 0..938.
+#define FULL_HD_MAP_GRID_X        63
+#define FULL_HD_MAP_GRID_Y        54
+#define FULL_HD_MAP_PICTURE_X     826
+#define FULL_HD_MAP_PICTURE_Y     10
+#define FULL_HD_MAP_PICTURE_W     1072
+#define FULL_HD_MAP_PICTURE_H     919
+#define FULL_HD_MAP_FRAME_LEFT    10
+#define FULL_HD_MAP_FRAME_TOP     10
+#define FULL_HD_MAP_FRAME_RIGHT   22
+#define FULL_HD_MAP_FRAME_BOTTOM  10
+#define MAP_BLOCK_BOTTOM                (MAP_SCREEN_Y + (g_ui.isFullHDStrategicScreen() ? 768 : MAP_SCREEN_HEIGHT))
 
 // Wide strategic screen (screen width >= WIDE_STRATEGIC_SCREEN_WIDTH): the
 // map canvas is 1280px wide, or 1366px wide on the 1366x768 base (screen at
@@ -118,6 +139,12 @@
 // 1024px canvas MAP_SCREEN_RIGHT_BLOCK_X == MAP_SCREEN_X.
 #define WIDE_STRATEGIC_SCREEN_WIDTH       (1280)
 #define EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH (1366)
+// The 1920x1080 strategic canvas (docs/strategic-1920x1080-plan.md): screens
+// at least this big. isExtraWideStrategicScreen() stays true on it, so every
+// 1366x768 path works there too; isFullHDStrategicScreen() marks what
+// differs. Its right block shift is 896, the map block at the right edge.
+#define FULL_HD_STRATEGIC_SCREEN_WIDTH    (1920)
+#define FULL_HD_STRATEGIC_SCREEN_HEIGHT   (1080)
 #define MAP_LEGACY_CANVAS_WIDTH           (1024)   // width the right block's own coordinates were laid out for
 #define MAP_RIGHT_BLOCK_SHIFT             (g_ui.m_mapRightBlockShift)   // 0, 256 or 342
 #define MAP_SCREEN_RIGHT_BLOCK_X          (g_ui.m_mapRightBlockOffsetX)
@@ -125,7 +152,9 @@
 // the left column's last pixel column, the same 1px overlap MBS has always
 // had with it; the left column is drawn on top.
 #define MAP_MIDDLE_BACKGROUND_X         (MAP_SCREEN_X + 261)
-#define MAP_MIDDLE_BACKGROUND_WIDTH     (MAP_RIGHT_BLOCK_SHIFT)
+// On the 1920x1080 canvas it ends at the m = 9 map's frame (x 816), not at
+// the right block's old place (docs/strategic-map-enlarge-analysis.md).
+#define MAP_MIDDLE_BACKGROUND_WIDTH     (g_ui.isFullHDStrategicScreen() ? FULL_HD_MAP_PICTURE_X - FULL_HD_MAP_FRAME_LEFT - 261 - 1 : MAP_RIGHT_BLOCK_SHIFT)
 
 // The strategic screen's merc inventory panel (mapinv) is laid out for
 // MAP_SCREEN_Y + 107; on the 1366x768 interface (isExtraWideStrategicScreen())
@@ -302,6 +331,10 @@ public:
 	UINT16                m_mapScreenOffsetY;             /** Offset of the strategic map's own canvas (m_mapScreenWidth x m_mapScreenHeight) -- see MAP_SCREEN_X/Y */
 	UINT16                m_mapRightBlockOffsetX;         /** Offset of the strategic map's right block (MBS, map, sector inventory) -- see MAP_SCREEN_RIGHT_BLOCK_X */
 	UINT16                m_mapRightBlockShift;           /** How far the right block sits right of where the legacy 1024 canvas had it (m_mapScreenWidth - 1024 on the wide strategic screen, else 0) -- see MAP_RIGHT_BLOCK_SHIFT */
+	UINT16                m_mapGridX;                     /** Strategic map: one sector's width on screen (43 today) -- see MAP_GRID_X, docs/strategic-map-enlarge-analysis.md */
+	UINT16                m_mapGridY;                     /** Strategic map: one sector's height on screen (35 today) -- see MAP_GRID_Y */
+	INT16                 m_mapViewOffsetX;               /** Strategic map: the map view's x from MAP_SCREEN_RIGHT_BLOCK_X (270; -70 on the 1920x1080 canvas) -- see MAP_VIEW_START_X */
+	INT16                 m_mapViewOffsetY;               /** Strategic map: the map view's y from MAP_SCREEN_Y (10; 11 on the 1920x1080 canvas) -- see MAP_VIEW_START_Y */
 	bool                  m_bigTeamPanel;                 /** The tactical team panel is bottom_bar_big_1366x768.png -- see isBigTeamPanel() */
 	bool                  m_lowTeamPanel;                 /** The big team panel is in its low form -- see isLowTeamPanel() */
 	bool                  m_watchBar;                     /** The big team panel is the watched battle's bar -- see isWatchBar() */
@@ -327,6 +360,9 @@ public:
 
 	/** True when the active resolution uses the 1366px wide strategic screen canvas (the 1366x768 base): screen at least EXTRA_WIDE_STRATEGIC_SCREEN_WIDTH wide and not compact. Implies isWideStrategicScreen(). */
 	bool isExtraWideStrategicScreen() const;
+
+	/** True when the active resolution uses the 1920x1080 strategic screen canvas (screen at least FULL_HD_STRATEGIC_SCREEN_WIDTH x _HEIGHT). Implies isExtraWideStrategicScreen(). */
+	bool isFullHDStrategicScreen() const;
 
 	/** True when the tactical team panel is the 1366x768 interface's own one (BIG_TEAMPANEL_*): the 1366x768 base (as isExtraWideStrategicScreen()) and bottom_bar_big_1366x768.png present; otherwise the old bottom_bar.sti panel. */
 	bool isBigTeamPanel() const { return m_bigTeamPanel; }
@@ -395,6 +431,12 @@ public:
 /////////////////////////////////////////////////////////////
 
 extern UILayout g_ui;
+
+// docs/strategic-1920x1080-plan.md, stage 1: on the 1920x1080 strategic
+// canvas an interface graphic named "<name>_1366x768.<ext>" is loaded from
+// "<name>_1920x1080.png" when that file exists (any image load: see
+// SetImageFileRedirect(), sgp/HImage.h). Returns the file to load.
+ST::string FullHDInterfaceFile(ST::string const& file);
 
 // docs/viewport-upgrade-plan.md, stage 8: anchors for UI laid out for a
 // 1920x1080 canvas that may be wider or taller (the SCALED resolution mode):

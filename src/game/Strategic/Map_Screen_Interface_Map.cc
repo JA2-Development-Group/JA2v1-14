@@ -102,10 +102,12 @@
 // doesn't run off the bottom of the screen), each with its own graphic
 // (pos2_first.sti / pos2_second.sti, see guiMapBorderHeliSectorsFirst/
 // Second below) and fully independent X/Y.
-#define MAP_HELICOPTER_ETA_POPUP_X (MAP_SCREEN_RIGHT_BLOCK_X + 873)
-#define MAP_HELICOPTER_ETA_POPUP_Y (MAP_SCREEN_Y + 185)
-#define MAP_HELICOPTER_UPPER_ETA_POPUP_X (MAP_SCREEN_RIGHT_BLOCK_X + 873)
-#define MAP_HELICOPTER_UPPER_ETA_POPUP_Y (MAP_SCREEN_Y + 359)
+// On the 1920x1080 canvas at the map picture's right edge as on the old
+// ones (2 px over it), heights scaled with the sector.
+#define MAP_HELICOPTER_ETA_POPUP_X (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_X + 17 * MAP_GRID_X + 2 - MAP_HELICOPTER_ETA_POPUP_WIDTH : MAP_SCREEN_RIGHT_BLOCK_X + 873)
+#define MAP_HELICOPTER_ETA_POPUP_Y (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MapScaleY(175) : MAP_SCREEN_Y + 185)
+#define MAP_HELICOPTER_UPPER_ETA_POPUP_X MAP_HELICOPTER_ETA_POPUP_X
+#define MAP_HELICOPTER_UPPER_ETA_POPUP_Y (g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MapScaleY(349) : MAP_SCREEN_Y + 359)
 #define MAP_HELICOPTER_ETA_POPUP_WIDTH 129
 #define MAP_HELICOPTER_ETA_POPUP_HEIGHT 103
 
@@ -124,12 +126,15 @@
 #define MAP_HELICOPTER_UPPER_ETA_VALUE_MARGIN MAP_HELICOPTER_ETA_POPUP_WIDTH -27
 
 // X shifted +190 per user request.
-#define MAP_LEVEL_STRING_X (MAP_SCREEN_RIGHT_BLOCK_X + 432 + 190)
+#define MAP_LEVEL_STRING_X (g_ui.isFullHDStrategicScreen() ? MAP_ETA_POPUP_X + 10 : MAP_SCREEN_RIGHT_BLOCK_X + 432 + 190)
 // Bottom-anchored to the (now recalibrated) map viewport instead of a fixed
 // MAP_SCREEN_Y offset, per user request. Was 3px above the old viewport's
 // bottom edge (old MAP_VIEW_START_Y + MAP_VIEW_HEIGHT = 10+298 = 308;
 // 308-305=3); preserved here as the same 3px margin above the new bottom.
-#define MAP_LEVEL_STRING_Y (MAP_VIEW_START_Y + MAP_VIEW_HEIGHT - 3)
+#define MAP_LEVEL_STRING_Y_OLD (MAP_VIEW_START_Y + MAP_VIEW_HEIGHT - 3)
+// The 1920x1080 canvas: over the ETA box, as on the old canvases (567 over
+// 579 there, the box's left + 10)
+#define MAP_LEVEL_STRING_Y (g_ui.isFullHDStrategicScreen() ? MAP_ETA_POPUP_Y - 12 : MAP_LEVEL_STRING_Y_OLD)
 
 // font
 // Dedicated, user-authored font for the strategic map screen (town/mine/SAM
@@ -150,19 +155,19 @@
 
 // x start of hort index (numbers 1-16). Shifted +23 X / +7 Y per user
 // request.
-#define MAP_HORT_INDEX_X (MAP_SCREEN_RIGHT_BLOCK_X + 292 + 23)
+#define MAP_HORT_INDEX_X (MAP_VIEW_START_X + MAP_GRID_X + MapScaleX(2))   // = right block + 315 at 43x35
 
 // y position of hort index
-#define MAP_HORT_INDEX_Y  (MAP_SCREEN_Y + 10 + 7)
+#define MAP_HORT_INDEX_Y  (MAP_VIEW_START_Y + MapScaleY(7))   // = MAP_SCREEN_Y + 17 at 43x35
 
 // height of hort index
 #define MAP_HORT_HEIGHT  GetFontHeight(MAP_FONT)
 
 // vert index start x (letters A-P). Shifted +10 X / +15 Y per user request.
-#define MAP_VERT_INDEX_X (MAP_SCREEN_RIGHT_BLOCK_X + 273 + +10)
+#define MAP_VERT_INDEX_X (MAP_VIEW_START_X + MapScaleX(13))   // = right block + 283 at 43x35
 
 // vert index start y
-#define MAP_VERT_INDEX_Y  (MAP_SCREEN_Y + 31 + 15)
+#define MAP_VERT_INDEX_Y  (MAP_VIEW_START_Y + MAP_GRID_Y + MapScaleY(1))   // = MAP_SCREEN_Y + 46 at 43x35
 
 // vert width
 #define MAP_VERT_WIDTH   GetFontHeight(MAP_FONT)
@@ -180,11 +185,16 @@
 #define BIG_QUESTION_MARK     9
 
 
-#define MERC_ICONS_PER_LINE 6
-#define ROWS_PER_SECTOR     5
+// Merc icons (6 px apart, M5: they keep their size) fill a sector: 6x5 in a
+// 43x35 one, 9x8 in the 1920x1080 canvas's 63x54 one.
+#define MERC_ICONS_PER_LINE ((MAP_GRID_X - 7) / 6)
+#define ROWS_PER_SECTOR     ((MAP_GRID_Y - 5) / 6)
 
-#define MAP_X_ICON_OFFSET   2
-#define MAP_Y_ICON_OFFSET   1
+// Fixed pixel offsets on the map below go through MapScaleX/Y(): tuned for
+// the 43x35 sector, they follow the sector size (docs/strategic-map-enlarge-
+// analysis.md). Icon sizes and spacing do not (M5: icons keep their size).
+#define MAP_X_ICON_OFFSET   MapScaleX(2)
+#define MAP_Y_ICON_OFFSET   MapScaleY(1)
 
 // Arrow Offsets
 #define UP_X                13
@@ -252,20 +262,20 @@
 #define CHAR_FONT_COLOR 32*4-9
 
 // Arrow Offsets
-#define EAST_OFFSET_X  11
+#define EAST_OFFSET_X MapScaleX(11)
 #define EAST_OFFSET_Y  0
-#define NORTH_OFFSET_X 9
-#define NORTH_OFFSET_Y -9
-#define SOUTH_OFFSET_X -9
-#define SOUTH_OFFSET_Y 9
-#define WEST_OFFSET_X  -11
+#define NORTH_OFFSET_X MapScaleX(9)
+#define NORTH_OFFSET_Y MapScaleY(-9)
+#define SOUTH_OFFSET_X MapScaleX(-9)
+#define SOUTH_OFFSET_Y MapScaleY(9)
+#define WEST_OFFSET_X MapScaleX(-11)
 #define WEST_OFFSET_Y  0
 #define WEST_TO_SOUTH_OFFSET_Y  0
 #define EAST_TO_NORTH_OFFSET_Y  0
 #define RED_WEST_OFF_X  -MAP_GRID_X
 #define RED_EAST_OFF_X  MAP_GRID_X
-#define RED_NORTH_OFF_Y -21
-#define RED_SOUTH_OFF_Y 21
+#define RED_NORTH_OFF_Y MapScaleY(-21)
+#define RED_SOUTH_OFF_Y MapScaleY(21)
 
 // the font use on the mvt icons for mapscreen
 #define MAP_MVT_ICON_FONT SMALLCOMPFONT
@@ -383,6 +393,20 @@ cache_key_t const guiBULLSEYE{ INTERFACEDIR "/bullseye.sti" };
 // mine_1.sti -> mine_2_*.sti-looking offset below.
 cache_key_t GetMineLevelGraphicsFilename(int const sectorZ)
 {
+	// The 1920x1080 canvas (docs/strategic-map-enlarge-analysis.md, stage 5):
+	// the original mine_1/2/3.sti scaled 3x to the 63x54 sector by
+	// tools/interface_preview/strategic_map_upscale.py --mine --game.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		switch (sectorZ)
+		{
+			case 1: return INTERFACEDIR "/mine_2_1920x1080.png";
+			case 2: return INTERFACEDIR "/mine_3_1920x1080.png";
+			case 3: return INTERFACEDIR "/mine_4_1920x1080.png";
+			default: abort();
+		}
+	}
+
 	bool const compact = g_ui.isCompactStrategicScreen();
 	switch (sectorZ)
 	{
@@ -639,10 +663,11 @@ UINT32 guiPotHeliPathBaseTime = 0;
 // map secret icons
 static std::map<ST::string, SGPVObject*> gSecretSiteIcons;
 
-static const SGPSector northOffset(NORTH_OFFSET_X, NORTH_OFFSET_Y);
-static const SGPSector eastOffset(EAST_OFFSET_X, EAST_OFFSET_Y);
-static const SGPSector southOffset(SOUTH_OFFSET_X, SOUTH_OFFSET_Y);
-static const SGPSector westOffset(WEST_OFFSET_X, WEST_OFFSET_Y);
+// Built on use: the offsets follow the sector size (MapScaleX/Y).
+#define northOffset SGPSector(NORTH_OFFSET_X, NORTH_OFFSET_Y)
+#define eastOffset  SGPSector(EAST_OFFSET_X, EAST_OFFSET_Y)
+#define southOffset SGPSector(SOUTH_OFFSET_X, SOUTH_OFFSET_Y)
+#define westOffset  SGPSector(WEST_OFFSET_X, WEST_OFFSET_Y)
 
 void InitMapScreenInterfaceMap()
 {
@@ -746,7 +771,17 @@ void DrawMap(void)
 {
 	if (!iCurrentMapSectorZ)
 	{
-		BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X + 1, MAP_VIEW_START_Y, NULL);
+		if (g_ui.isFullHDStrategicScreen())
+		{
+			// b_map_1920x1080.png 1:1 (docs/strategic-map-enlarge-analysis.md,
+			// stage 3): its grid lines at 63k/54k fall on each sector's left
+			// column and the row above it, as the halved old map's did
+			BltVideoSurface(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X, MAP_VIEW_START_Y - 1, NULL);
+		}
+		else
+		{
+			BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, MAP_VIEW_START_X + 1, MAP_VIEW_START_Y, NULL);
+		}
 
 		// shade map sectors (must be done after Tixa/Orta/Mine icons have been blitted, but before icons!)
 		SGPSector sSector(1, 1, iCurrentMapSectorZ);
@@ -903,7 +938,7 @@ static void ShowTownText(void)
 			INT16 loyalty_x = x - StringPixLength(loyalty_str, MAP_FONT) / 2;
 
 			// make sure we don't go past left edge (Grumm)
-			INT16 const min_x = MAP_VIEW_START_X + 23;
+			INT16 const min_x = MAP_VIEW_START_X + MapScaleX(23);
 			if (loyalty_x < min_x) loyalty_x = min_x;
 
 			GDirtyPrint(loyalty_x, y + GetFontHeight(MAP_FONT), loyalty_str);
@@ -1122,8 +1157,8 @@ static void ShadeMapElem(const SGPSector& sMap, const INT32 iColor)
 	{
 		(UINT16)(2 * (sScreenX - (MAP_VIEW_START_X + 1))),
 		(UINT16)(2 * (sScreenY - MAP_VIEW_START_Y)),
-		2 * MAP_GRID_X,
-		2 * MAP_GRID_Y
+		(UINT16)(2 * MAP_GRID_X),
+		(UINT16)(2 * MAP_GRID_Y)
 	};
 
 	// non-airspace
@@ -1150,7 +1185,23 @@ static void ShadeMapElem(const SGPSector& sMap, const INT32 iColor)
 
 	UINT16* const org_pal = map->p16BPPPalette;
 	map->p16BPPPalette = pal;
-	BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip);
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		// the 1:1 picture (DrawMap()): the same screen area, its source
+		// where DrawMap() put it
+		SGPBox const clip_1to1 =
+		{
+			(UINT16)(sScreenX - MAP_VIEW_START_X),
+			(UINT16)(sScreenY - (MAP_VIEW_START_Y - 1)),
+			(UINT16)MAP_GRID_X,
+			(UINT16)MAP_GRID_Y
+		};
+		BltVideoSurface(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip_1to1);
+	}
+	else
+	{
+		BltVideoSurfaceHalf(guiSAVEBUFFER, guiBIGMAP, sScreenX, sScreenY, &clip);
+	}
 	map->p16BPPPalette = org_pal;
 }
 
@@ -2334,28 +2385,31 @@ void RestoreClipRegionToFullScreenForRectangle( UINT32 uiDestPitchBYTES )
 
 
 // mvt icon offset defines
-#define SOUTH_Y_MVT_OFFSET +10
-#define SOUTH_X_MVT_OFFSET 0
-#define NORTH_Y_MVT_OFFSET -10
-#define NORTH_X_MVT_OFFSET  +10
-#define NORTH_SOUTH_CENTER_OFFSET +5
+// Where a moving group's arrow sits in its sector (follows the sector size);
+// the text offsets place the count on the arrow picture (fixed, the icon
+// keeps its size).
+#define SOUTH_Y_MVT_OFFSET MapScaleY(10)
+#define SOUTH_X_MVT_OFFSET MapScaleX(0)
+#define NORTH_Y_MVT_OFFSET MapScaleY(-10)
+#define NORTH_X_MVT_OFFSET MapScaleX(10)
+#define NORTH_SOUTH_CENTER_OFFSET MapScaleX(5)
 
 
-#define EAST_Y_MVT_OFFSET + 8
-#define EAST_X_MVT_OFFSET 15
-#define WEST_Y_MVT_OFFSET -2
-#define WEST_X_MVT_OFFSET -8
-#define EAST_WEST_CENTER_OFFSET +2
+#define EAST_Y_MVT_OFFSET MapScaleY(8)
+#define EAST_X_MVT_OFFSET MapScaleX(15)
+#define WEST_Y_MVT_OFFSET MapScaleY(-2)
+#define WEST_X_MVT_OFFSET MapScaleX(-8)
+#define EAST_WEST_CENTER_OFFSET MapScaleY(2)
 
-#define NORTH_TEXT_X_OFFSET +1 + 14 + 1 + 1
-#define NORTH_TEXT_Y_OFFSET +4 + 5 + 9 - 2
-#define SOUTH_TEXT_X_OFFSET +1 + 9
-#define SOUTH_TEXT_Y_OFFSET +2 + 14 - 9
+#define NORTH_TEXT_X_OFFSET (+1 + 14 + 1 + 1)
+#define NORTH_TEXT_Y_OFFSET (+4 + 5 + 9 - 2)
+#define SOUTH_TEXT_X_OFFSET (+1 + 9)
+#define SOUTH_TEXT_Y_OFFSET (+2 + 14 - 9)
 
-#define EAST_TEXT_X_OFFSET + 2 + 18 - 11 + 1
-#define EAST_TEXT_Y_OFFSET 0 + 10
-#define WEST_TEXT_X_OFFSET + 4 + 4 + 10 + 1
-#define WEST_TEXT_Y_OFFSET 0 + 10
+#define EAST_TEXT_X_OFFSET (+ 2 + 18 - 11 + 1)
+#define EAST_TEXT_Y_OFFSET (0 + 10)
+#define WEST_TEXT_X_OFFSET (+ 4 + 4 + 10 + 1)
+#define WEST_TEXT_Y_OFFSET (0 + 10)
 
 
 #define ICON_WIDTH 8
@@ -2718,8 +2772,8 @@ void DisplayPositionOfHelicopter( void )
 			// IMPORTANT: Since min can easily be larger than max, we gotta cast to as signed value
 			x = ( UINT32 )( minX + flRatio * ( ( INT16 ) maxX - ( INT16 ) minX ) );
 			y = ( UINT32 )( minY + flRatio * ( ( INT16 ) maxY - ( INT16 ) minY ) );
-			x += 1;
-			y += 3;
+			x += MapScaleX(1);
+			y += MapScaleY(3);
 
 			AssertMsg(x < SCREEN_WIDTH, ST::format("DisplayPositionOfHelicopter: Invalid x = {}.  At {},{}.  Next {},{}.  Min/Max X = {}/{}",
 					x, pGroup->ubSector.x, pGroup->ubSector.y, pGroup->ubNext.x, pGroup->ubNext.y, minX, maxX));
@@ -2873,7 +2927,7 @@ static void BlitMineIcon(const SGPSector& sMap)
 static void PrintStringCenteredBoxed(INT32 x, INT32 y, const ST::string& string)
 {
 	x -= StringPixLength(string, MAP_FONT) / 2;
-	if (x < MAP_VIEW_START_X + 23) x = MAP_VIEW_START_X + 23;
+	if (x < MAP_VIEW_START_X + MapScaleX(23)) x = MAP_VIEW_START_X + MapScaleX(23);
 
 	MPrint(x, y, string);
 }
@@ -2975,7 +3029,8 @@ static void BlitTownGridMarkers(void)
 		x += 2;
 
 		TownModel const* const town = GCM->getTown(i->town);
-		if (town)
+		// the m = 9 map's grid is regular: no per-town nudges there
+		if (town && !g_ui.isFullHDStrategicScreen())
 		{
 			TownBorderOffset const& offset = g_ui.isCompactStrategicScreen() ? town->borderOffset1280 : town->borderOffset1024;
 			x += offset.x;
@@ -3335,9 +3390,12 @@ void LoadMapScreenInterfaceMapGraphics()
 	// Suffix convention: _1280 for the compact strategic-screen tier (height
 	// 720-767), _1024 for the large tier (height 768+) -- see
 	// GetCharListGraphicsFilename() in MapScreen.cc for the same pattern.
-	char const* const bigMapFile = g_ui.isCompactStrategicScreen()
-	                                      ? INTERFACEDIR "/b_map_1280.pcx"
-	                                      : INTERFACEDIR "/b_map_1024.pcx";
+	// The 1920x1080 canvas: the m = 9 map, drawn 1:1
+	// (docs/strategic-map-enlarge-analysis.md, made by
+	// tools/interface_preview/strategic_map_upscale.py --game).
+	char const* const bigMapFile = g_ui.isFullHDStrategicScreen()   ? INTERFACEDIR "/b_map_1920x1080.png"
+	                             : g_ui.isCompactStrategicScreen() ? INTERFACEDIR "/b_map_1280.pcx"
+	                                                               : INTERFACEDIR "/b_map_1024.pcx";
 	guiBIGMAP                      = AddVideoSurfaceFromFile(bigMapFile);
 	// The map is drawn shaded and halved through its palette (BltVideoSurfaceHalf(),
 	// InitializePalettesForMap()), so a replacement PNG must be palettised too.
@@ -4444,8 +4502,10 @@ static void HandleLowerLevelMapBlit(void)
 	// MAP_VIEW_START_X/Y, per user request. MAP_VIEW_START_X/Y themselves must
 	// stay untouched -- they also anchor the terrain (B_MAP.PCX) blit and the
 	// sector grid math above.
-	INT16 const sBltX = MAP_VIEW_START_X + 21 + 22 - 1;
-	INT16 const sBltY = MAP_VIEW_START_Y + 17 + 16 + 1;
+	// The 1920x1080 canvas: the picture starts on sector (1,1)'s top left
+	// grid line, where the surface map has it (DrawMap()).
+	INT16 const sBltX = g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_X + MAP_GRID_X     : MAP_VIEW_START_X + 21 + 22 - 1;
+	INT16 const sBltY = g_ui.isFullHDStrategicScreen() ? MAP_VIEW_START_Y + MAP_GRID_Y - 1 : MAP_VIEW_START_Y + 17 + 16 + 1;
 
 	// handle the blt of the sublevel
 	BltVideoObject(guiSAVEBUFFER, vo, 0, sBltX, sBltY);
@@ -4861,3 +4921,61 @@ BOOLEAN CanRedistributeMilitiaInSector(INT16 bClickedTownId)
 	// the fight is elsewhere - ok to redistribute
 	return( TRUE );
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// docs/strategic-map-enlarge-analysis.md stage 1: the map's layout is read
+// at run time; with today's 43x35 sector nothing moves.
+TEST(MapScreenInterfaceMap, layoutKeepsTodaysValues)
+{
+	EXPECT_EQ(MAP_BASE_GRID_X, 43);
+	EXPECT_EQ(MAP_BASE_GRID_Y, 35);
+
+	UINT16 const gx = g_ui.m_mapGridX, gy = g_ui.m_mapGridY;
+	g_ui.m_mapGridX = 43;
+	g_ui.m_mapGridY = 35;
+	EXPECT_EQ(MAP_VIEW_WIDTH, 688);
+	EXPECT_EQ(MAP_VIEW_HEIGHT, 560);
+	for (INT32 v : { -21, -11, -10, -9, -8, -2, 0, 1, 2, 3, 5, 8, 9, 10, 11, 15, 21, 23 })
+	{
+		EXPECT_EQ(MapScaleX(v), v);
+		EXPECT_EQ(MapScaleY(v), v);
+	}
+
+	// The m = 9 sector (63x54): offsets grow with it, rounded to nearest.
+	g_ui.m_mapGridX = 63;
+	g_ui.m_mapGridY = 54;
+	EXPECT_EQ(MAP_VIEW_WIDTH, 1008);
+	EXPECT_EQ(MAP_VIEW_HEIGHT, 864);
+	EXPECT_EQ(MapScaleX(11), 16);
+	EXPECT_EQ(MapScaleX(-11), -16);
+	EXPECT_EQ(MapScaleX(23), 34);
+	EXPECT_EQ(MapScaleY(-9), -14);
+	EXPECT_EQ(MapScaleY(21), 32);
+	EXPECT_EQ(MapScaleY(0), 0);
+
+	g_ui.m_mapGridX = gx;
+	g_ui.m_mapGridY = gy;
+}
+
+TEST(MapScreenInterfaceMap, sectorToScreen)
+{
+	UINT16 const gx = g_ui.m_mapGridX, gy = g_ui.m_mapGridY;
+	for (auto const& g : { std::pair<UINT16, UINT16>{43, 35}, {63, 54} })
+	{
+		g_ui.m_mapGridX = g.first;
+		g_ui.m_mapGridY = g.second;
+		for (UINT8 y = 1; y <= 16; ++y) for (UINT8 x = 1; x <= 16; ++x)
+		{
+			INT16 sx, sy;
+			GetScreenXYFromMapXY(SGPSector(x, y), &sx, &sy);
+			EXPECT_EQ(sx, MAP_VIEW_START_X + x * g.first);
+			EXPECT_EQ(sy, MAP_VIEW_START_Y + y * g.second);
+		}
+	}
+	g_ui.m_mapGridX = gx;
+	g_ui.m_mapGridY = gy;
+}
+#endif

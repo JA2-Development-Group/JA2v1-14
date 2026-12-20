@@ -169,6 +169,13 @@ struct SGPImage
 
 SGPImage* CreateImage(const ST::string& ImageFile, UINT16 fContents);
 
+// Lets the game load another file in place of an image file (the 1920x1080
+// strategic canvas: "<name>_1366x768" graphics replaced by "<name>_1920x1080.png",
+// FullHDInterfaceFile(), UILayout.h). The function returns the file to load,
+// the given one when nothing replaces it. nullptr: no redirect.
+using ImageFileRedirect = ST::string (*)(const ST::string& file);
+void SetImageFileRedirect(ImageFileRedirect redirect);
+
 // UTILITY FUNCTIONS
 
 // Used to create a 16BPP Palette from an 8 bit palette, found in himage.c

@@ -749,7 +749,8 @@ void KillPreBattleInterface()
 	//Enable the options button when the auto resolve  screen comes up
 	EnableDisAbleMapScreenOptionsButton( TRUE );
 
-	ColorFillVideoSurfaceArea( guiSAVEBUFFER, 0, 0, g_pb->w, g_pb->h, 0 );
+	// the panel's place on the canvas (centred on a bigger screen)
+	ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X, MAP_SCREEN_Y, MAP_SCREEN_X + g_pb->w, MAP_SCREEN_Y + g_pb->h, 0);
 
 	EnableTeamInfoPanels();
 	if (giMapContractButton) giMapContractButton->Show();
@@ -882,9 +883,20 @@ void RenderPreBattleInterface()
 		}
 
 		SGPVObject const* const vo = uiInterfaceImages;
+		PBLayout const& L = *g_pb;
+		// The 1920x1080 canvas: the team list reaches lower than the panel
+		// (stage 3) -- black under the panel down to the bottom strip, so the
+		// list's lower rows don't show (docs/strategic-1920x1080-plan.md, stage 6)
+		if (g_ui.isFullHDStrategicScreen())
+		{
+			INT16 const strip_top = MAP_SCREEN_BOTTOM - 121;
+			if (MAP_SCREEN_Y + L.h < strip_top)
+			{
+				ColorFillVideoSurfaceArea(dst, MAP_SCREEN_X, MAP_SCREEN_Y + L.h, MAP_SCREEN_X + L.w, strip_top, 0);
+			}
+		}
 		// Main panel
 		BltVideoObject(dst, vo, MAINPANEL, MAP_SCREEN_X + 0, MAP_SCREEN_Y + 0);
-		PBLayout const& L = *g_pb;
 		// Main title
 		RenderPBHeader(&x, &width);
 

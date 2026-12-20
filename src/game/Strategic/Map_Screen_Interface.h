@@ -63,7 +63,13 @@
 // 20 people on the 1366x768 interface (newgoldpiece3_1366x768.png has room
 // for them above its vehicle rows), 18 on the original graphics; 3 vehicles
 // on the 1366x768 interface (its 3 vehicle rows), 2 on the original.
-#define TEAM_LIST_PEOPLE_ROWS   (g_ui.isExtraWideStrategicScreen() ? 20 : 18)
+// The 1920x1080 canvas: the list reaches down to the bottom strip -- extra
+// people rows (TeamListExtraRows(), MapScreen.cc), their height between the
+// 1366 graphic's people rows and its vehicle part (docs/strategic-1920x1080-plan.md,
+// stage 3, D5). 0 on every other canvas.
+INT32 TeamListExtraRows();
+#define TEAM_LIST_EXTRA_HEIGHT  (TeamListExtraRows() * TEAM_LIST_ROW_PITCH)
+#define TEAM_LIST_PEOPLE_ROWS   (g_ui.isExtraWideStrategicScreen() ? 20 + TeamListExtraRows() : 18)
 #define TEAM_LIST_VEHICLE_ROWS  (g_ui.isExtraWideStrategicScreen() ? 3 : 2)
 #define TEAM_LIST_ROWS          (TEAM_LIST_PEOPLE_ROWS + TEAM_LIST_VEHICLE_ROWS)
 // Extra y of row `r` (a vehicle row, r >= TEAM_LIST_PEOPLE_ROWS) on top of
@@ -71,11 +77,11 @@
 // own row at the bottom of newgoldpiece3_1366x768.png (22 px tall at y 433,
 // 458 and 483 of it), its text centred there.
 #define TEAM_LIST_VEHICLE_DY(r) (g_ui.isExtraWideStrategicScreen() \
-	? (TEAM_LIST_Y + 433 + ((r) - TEAM_LIST_PEOPLE_ROWS) * 25 + (22 - Y_SIZE) / 2) - (Y_START + (r) * TEAM_LIST_ROW_PITCH + 1) \
+	? (TEAM_LIST_Y + 433 + TEAM_LIST_EXTRA_HEIGHT + ((r) - TEAM_LIST_PEOPLE_ROWS) * 25 + (22 - Y_SIZE) / 2) - (Y_START + (r) * TEAM_LIST_ROW_PITCH + 1) \
 	: 6)
 // Height of the team list's rows, vehicles included (from Y_START - 1).
 #define TEAM_LIST_ROWS_HEIGHT   (g_ui.isExtraWideStrategicScreen() \
-	? (TEAM_LIST_Y + 505) - (Y_START - 1) \
+	? (TEAM_LIST_Y + 505 + TEAM_LIST_EXTRA_HEIGHT) - (Y_START - 1) \
 	: (TEAM_LIST_ROWS + 1) * (Y_SIZE + 2) + 1)
 #define MAP_START_KEYRING_Y   (MAP_SCREEN_Y + 107 + MAP_INV_SHIFT_Y)
 #define Y_SIZE                GetFontHeight(MAP_SCREEN_FONT)

@@ -108,6 +108,7 @@
 // (map_screen_bottom_wide_1024.sti), per user request.
 #define MAP_LAPTOP_SHORTCUT_X_1024 (MAP_SCREEN_X + 386 + (g_ui.isWideStrategicScreen() ? 267 : 0)) // height 768+
 #define MAP_LAPTOP_SHORTCUT_Y_1024 (MAP_SCREEN_Y + 664)
+#define MAP_LAPTOP_SHORTCUT_X_FULL_HD 440 // the 1920x1080 canvas, from MAP_BOTTOM_X
 #define MAP_LAPTOP_SHORTCUT_WIDTH  32
 #define MAP_LAPTOP_SHORTCUT_GAP     3
 #define MAP_LAPTOP_SHORTCUT_STEP   (MAP_LAPTOP_SHORTCUT_WIDTH + MAP_LAPTOP_SHORTCUT_GAP)
@@ -219,6 +220,10 @@ cache_key_t GetMapScreenBottomGraphicsFilename()
 // (x 370..975), whose frame is plain horizontal there, so the join is
 // invisible.
 #define MAP_BOTTOM_STRETCH_SPLIT_X 700
+// The 1920x1080 canvas: width of the piece left of the split that is repeated
+// across the gap (map_screen_bottom_1366x768.png: its middle box's plain
+// inside, x 600..699; the same columns of the 1280 graphic)
+#define MAP_BOTTOM_STRETCH_FILL_W  100
 
 // Draws map_screen_bottom into guiSAVEBUFFER, within the current clipping
 // rect. On the 1366 canvas a graphic narrower than the canvas (the 1280
@@ -237,6 +242,37 @@ static void BltMapScreenBottomGraphic(void)
 	}
 
 	SGPRect const cur   = GetClippingRect();
+
+	// The 1920x1080 canvas (docs/strategic-1920x1080-plan.md): the strip's
+	// left part (up to the split column) at MAP_SCREEN_X, its right part
+	// ending at MAP_SCREEN_RIGHT, the gap between them filled with copies of
+	// the columns MAP_BOTTOM_STRETCH_FILL_W px left of the split (the plain
+	// inside of the middle box), so that box grows across the gap.
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		INT16 const split_x   = MAP_BOTTOM_STRETCH_SPLIT_X;
+		INT16 const left_end  = MAP_BOTTOM_X + split_x;               // gap start
+		INT16 const right_beg = MAP_SCREEN_RIGHT - (w - split_x);     // gap end
+		auto const clipped = [&](INT16 const x1, INT16 const x2, INT16 const at)
+		{
+			SGPRect part = cur;
+			part.iLeft  = (UINT16)std::clamp<INT32>(x1, cur.iLeft, cur.iRight);
+			part.iRight = (UINT16)std::clamp<INT32>(x2, cur.iLeft, cur.iRight);
+			if (part.iLeft >= part.iRight) return;
+			SetClippingRect(part);
+			BltVideoObject(guiSAVEBUFFER, file, 0, at, MAP_BOTTOM_Y);
+		};
+		clipped(MAP_BOTTOM_X, left_end, MAP_BOTTOM_X);
+		for (INT16 x = left_end; x < right_beg; x += MAP_BOTTOM_STRETCH_FILL_W)
+		{
+			// source columns split - FILL_W .. split land on x .. x + FILL_W
+			clipped(x, std::min<INT16>(x + MAP_BOTTOM_STRETCH_FILL_W, right_beg), x - (split_x - MAP_BOTTOM_STRETCH_FILL_W));
+		}
+		clipped(right_beg, MAP_SCREEN_RIGHT, right_beg - split_x);
+		SetClippingRect(cur);
+		return;
+	}
+
 	UINT16  const split = std::clamp<UINT16>(MAP_BOTTOM_X + MAP_BOTTOM_STRETCH_SPLIT_X, cur.iLeft, cur.iRight);
 
 	SGPRect left = cur;
@@ -250,6 +286,17 @@ static void BltMapScreenBottomGraphic(void)
 	BltVideoObject(guiSAVEBUFFER, file, 0, MAP_SCREEN_RIGHT - w, MAP_BOTTOM_Y);
 
 	SetClippingRect(cur);
+}
+
+// The 1920x1080 canvas: how far BltMapScreenBottomGraphic() moves the
+// strip's right part (from MAP_BOTTOM_STRETCH_SPLIT_X on) to the right --
+// what sits on that part of the 1366 graphic moves with it. 0 elsewhere, and
+// for a graphic as wide as the canvas.
+INT16 MapBottomRightPartShift(void)
+{
+	if (!g_ui.isFullHDStrategicScreen()) return 0;
+	INT16 const w = GetVObject(GetMapScreenBottomGraphicsFilename())->SubregionProperties(0).usWidth;
+	return std::max<INT16>(0, MAP_SCREEN_RIGHT - MAP_BOTTOM_X - w);
 }
 
 // buttons
@@ -389,7 +436,10 @@ void RenderMapScreenInterfaceBottom( void )
 	// convention as RenderMapRegionBackground() already uses to skip
 	// DrawMap() under the same condition -- otherwise this always redraws on
 	// top of it, last, every frame, regardless of fShowMapInventoryPool.
-	if (fShowMapInventoryPool)
+	// The 1920x1080 canvas: the sector inventory (768 px from the top) leaves
+	// the strip free -- the strip stays as it is, like the original game's
+	// (docs/strategic-1920x1080-plan.md, stage 2)
+	if (fShowMapInventoryPool && !g_ui.isFullHDStrategicScreen())
 	{
 		// Exit/Options/Laptop/Tactical, time-compress, and message-scroll
 		// are persistent GUI_BUTTON objects that draw themselves every
@@ -668,8 +718,18 @@ static void CreateButtonsForMapScreenInterfaceBottom(void)
 	// MAP_LAPTOP_SHORTCUT_X_1280/_1024 above for why the two tiers are resolved
 	// separately even though they currently share the same numbers.
 	{
-		INT16 const x0 = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_X_1280 : MAP_LAPTOP_SHORTCUT_X_1024;
-		INT16 const y  = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_Y_1280 : MAP_LAPTOP_SHORTCUT_Y_1024;
+		INT16 x0 = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_X_1280 : MAP_LAPTOP_SHORTCUT_X_1024;
+		INT16 y  = g_ui.isCompactStrategicScreen() ? MAP_LAPTOP_SHORTCUT_Y_1280 : MAP_LAPTOP_SHORTCUT_Y_1024;
+		// The 1920x1080 canvas: on the strip (17 px under its top, as at
+		// 768), at the left end of its middle box -- the graphic's button
+		// slots and level picture right of it hold the map's Show-* buttons
+		// and level marker there (docs/strategic-map-enlarge-analysis.md,
+		// stage 2)
+		if (g_ui.isFullHDStrategicScreen())
+		{
+			x0  = MAP_BOTTOM_X + MAP_LAPTOP_SHORTCUT_X_FULL_HD;
+			y   = MAP_BOTTOM_Y + (MAP_LAPTOP_SHORTCUT_Y_1024 - MAP_SCREEN_Y) - (768 - 121);
+		}
 
 		guiMapBottomLaptopShortcutButtons[MAP_LAPTOP_SHORTCUT_EMAIL] = MakeLaptopShortcutButton(0, 1,
 			x0 + MAP_LAPTOP_SHORTCUT_EMAIL * MAP_LAPTOP_SHORTCUT_STEP, y, BtnLaptopEmailFromMapScreenCallback, "E-mail");

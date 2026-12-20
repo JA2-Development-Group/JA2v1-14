@@ -6306,12 +6306,75 @@ static void RenderMapMiddleBackground(INT16 const top, INT16 const bottom)
 }
 
 
+// The 1366x768 team list graphic (newgoldpiece3_1366x768.png): the
+// people rows' plain part, repeated for the 1920x1080 canvas' extra rows
+// (graphic rows TEAM_LIST_BODY_TOP..TEAM_LIST_BODY_SPLIT), and where the
+// graphic is split: below the 20th people row, above the vehicle part.
+#define TEAM_LIST_GRAPHIC_HEIGHT 514
+#define TEAM_LIST_BODY_TOP       100
+#define TEAM_LIST_BODY_SPLIT     424
+
+INT32 TeamListExtraRows()
+{
+	if (!g_ui.isFullHDStrategicScreen()) return 0;
+	// down to 4 px above the bottom strip (MAP_SCREEN_BOTTOM - 121)
+	INT32 const space = (MAP_SCREEN_BOTTOM - 121 - 4) - (TEAM_LIST_Y + TEAM_LIST_GRAPHIC_HEIGHT);
+	return std::max(0, space / TEAM_LIST_ROW_PITCH);
+}
+
+
+// The team list graphic at TEAM_LIST_Y (1366x768 interface and up); on the
+// 1920x1080 canvas split below its people rows, the plain part repeated
+// over TEAM_LIST_EXTRA_HEIGHT and the vehicle part moved down by it.
+static void BltTeamListGraphic()
+{
+	cache_key_t const gfx    = GetCharListGraphicsFilename();
+	INT16       const x      = PLAYER_INFO_X;
+	INT16       const y      = TEAM_LIST_Y;
+	INT16       const extra  = TEAM_LIST_EXTRA_HEIGHT;
+	INT16       const bottom = MAP_SCREEN_Y + MAP_MIDDLE_BACKGROUND_HEIGHT; // the bottom strip's top
+	auto const part = [&](INT16 const top, INT16 const bot, INT16 const blt_y)
+	{
+		INT16 const b = std::min(bot, bottom);
+		if (top >= b) return;
+		SGPRect const clip = { (UINT16)x, (UINT16)top, (UINT16)(x + 640), (UINT16)b };
+		SGPRect const old  = SetClippingRect(clip);
+		BltVideoObject(guiSAVEBUFFER, gfx, 0, x, blt_y);
+		SetClippingRect(old);
+	};
+
+	if (extra <= 0)
+	{
+		part(y, bottom, y);
+		return;
+	}
+
+	INT16 const split = y + TEAM_LIST_BODY_SPLIT;
+	part(y, split, y);
+	INT16 const band = TEAM_LIST_BODY_SPLIT - TEAM_LIST_BODY_TOP;
+	for (INT16 off = 0; off < extra; off += band)
+	{
+		INT16 const top = split + off;
+		part(top, std::min<INT16>(top + band, split + extra), top - TEAM_LIST_BODY_TOP);
+	}
+	part(split + extra, bottom, y + extra);
+}
+
+
 static void RenderTeamRegionBackground()
 {
 	// Render to save buffer when dirty flag set
 	if (!fTeamPanelDirty) return;
 
 	RenderMapMiddleBackground(MAP_MIDDLE_BACKGROUND_TOP, MAP_SCREEN_HEIGHT);
+
+	// The 1920x1080 canvas: black under the left column's own part too, down
+	// to the bottom strip (the new space under it, docs/strategic-1920x1080-plan.md)
+	// -- the merc inventory reaches lower than the team list and leaves it there
+	if (g_ui.isFullHDStrategicScreen())
+	{
+		ColorFillVideoSurfaceArea(guiSAVEBUFFER, MAP_SCREEN_X, TEAM_LIST_Y, MAP_MIDDLE_BACKGROUND_X + 1, MAP_SCREEN_Y + MAP_MIDDLE_BACKGROUND_HEIGHT, 0);
+	}
 
 	// 1366x768: the character info panel's slot column reaches down beside
 	// the team list -- redraw the panel after it, so it stays on top
@@ -6331,10 +6394,7 @@ static void RenderTeamRegionBackground()
 				ColorFillVideoSurfaceArea(guiSAVEBUFFER, hx, TEAM_LIST_Y + 18, hx + header_w[i], TEAM_LIST_Y + 18 + 32, 0);
 			}
 			// cut off at the bottom strip's top, if taller than the space left there
-			SGPRect const clip = { (UINT16)PLAYER_INFO_X, (UINT16)TEAM_LIST_Y, (UINT16)(PLAYER_INFO_X + 640), (UINT16)(MAP_SCREEN_Y + MAP_MIDDLE_BACKGROUND_HEIGHT) };
-			SGPRect const old  = SetClippingRect(clip);
-			BltVideoObject(guiSAVEBUFFER, GetCharListGraphicsFilename(), 0, PLAYER_INFO_X, TEAM_LIST_Y);
-			SetClippingRect(old);
+			BltTeamListGraphic();
 		}
 		else
 		{
