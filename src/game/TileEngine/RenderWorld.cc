@@ -1672,19 +1672,19 @@ zlevel_topmost:
 							{
 								// Full colour tile cache animations shaded by the ground's light
 								// (docs/vehicle-particles-plan.md): as the full colour objects below,
-								// with the shade
+								// with the shade, dithered (no green tint while fading out)
 								SGPRect const* const clip = &gClippingRect;
 								if (fPixelate)
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, true);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, true, true);
 								}
 								else if (fZBlitter)
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, false);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, false, true);
 								}
 								else
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, false, false, false);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, false, false, false, true);
 								}
 							}
 							else if (hVObject->IsRGBA())

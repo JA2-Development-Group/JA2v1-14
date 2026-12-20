@@ -5728,7 +5728,39 @@ void Blt32BPPDataTo16BPPBufferAlphaZ(UINT16* const buf, UINT32 const uiDestPitch
 }
 
 
-void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* const buf, UINT32 const uiDestPitchBYTES, UINT16* const pZBuffer, UINT16 const usZValue, SGPVObject const* const hSrcVObject, INT32 const iX, INT32 const iY, UINT16 const usIndex, SGPRect const* const clipregion, RGBAShade const& shade, RGBARecolour const* const recolour, bool const writeZ, bool const obscured, bool const translucent)
+namespace {
+
+// one channel of DitheredBlend16(): the destination's step d8 (its low bits
+// dropped) moved toward src at alpha, the change rounded to the channel's
+// steps (threshold t 0-15)
+UINT32 DitheredChannel(Channel16 const& ch, UINT32 const d8, UINT32 const src, UINT32 const alpha, UINT32 const t)
+{
+	if (ch.bits == 0 || ch.bits >= 8) return Blend(src, d8, alpha);
+	INT32  const step  = 1 << (8 - ch.bits);
+	UINT32 const d0    = d8 & ~UINT32(step - 1);
+	UINT32 const v     = Blend(src, d0, alpha);
+	INT32 const den   = 16 * step;
+	INT32 const num   = (INT32(v) - INT32(d0)) * 16 + INT32(t) * step;
+	INT32 const moved = num >= 0 ? num / den : -((-num + den - 1) / den); // rounded down
+	INT32 const level = std::clamp(INT32(d0 >> (8 - ch.bits)) + moved, 0, (1 << ch.bits) - 1);
+	return UINT32(level) << (8 - ch.bits);
+}
+
+}
+
+UINT16 DitheredBlend16(UINT16 const dst, UINT8 const r, UINT8 const g, UINT8 const b, UINT32 const alpha, UINT32 const x, UINT32 const y)
+{
+	static UINT8 const BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+	Format16 const f;
+	UINT32   const t = BAYER[y & 3][x & 3];
+	UINT32   const dr = f.r.Unpack(dst), dg = f.g.Unpack(dst), db = f.b.Unpack(dst);
+	return f.Pack(
+		DitheredChannel(f.r, dr, r, alpha, t),
+		DitheredChannel(f.g, dg, g, alpha, t),
+		DitheredChannel(f.b, db, b, alpha, t));
+}
+
+void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* const buf, UINT32 const uiDestPitchBYTES, UINT16* const pZBuffer, UINT16 const usZValue, SGPVObject const* const hSrcVObject, INT32 const iX, INT32 const iY, UINT16 const usIndex, SGPRect const* const clipregion, RGBAShade const& shade, RGBARecolour const* const recolour, bool const writeZ, bool const obscured, bool const translucent, bool const dither)
 {
 	Assert(hSrcVObject);
 	Assert(buf);
@@ -5776,6 +5808,10 @@ void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* const buf, UINT32 const uiDestPitch
 			if (alpha == 255)
 			{
 				*dst = f.Pack(r, g, b);
+			}
+			else if (dither)
+			{
+				*dst = DitheredBlend16(*dst, r, g, b, alpha, UINT32(c.left + x), UINT32(c.top + y));
 			}
 			else
 			{

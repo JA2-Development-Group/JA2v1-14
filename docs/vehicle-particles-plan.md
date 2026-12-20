@@ -247,3 +247,16 @@ each `trackPoints` point (backwards `trackFrontPoints`) every `every_ms` 240,
 `puffs` 1, `spread` 0 m. The dust still by its terrain's `dust` chance, all
 within `max_per_vehicle` and `max_total`. Unit test
 `VehicleParticles.drivePuffs`. Checked in the game by the user 2026-12-21.
+
+## Later: no green tint while the puffs fade out (2026-12-21)
+
+A puff fading out (alpha 5-20 of 255) blended into the 16 bit RGB565 screen
+and rounded down changed only the 6 bit green channel of the ground under it,
+the 5 bit red and blue not at all: the end of every exhaust and dust puff
+looked a little green, the more puffs the more visible. The vehicle
+particles (`ANITILE_LIT`) are now blended by `DitheredBlend16()`
+(`sgp/VObject_Blitters.cc`): each channel's change rounded up or down by a
+4x4 ordered dither, so on average every channel changes by its true amount.
+Only these particles; every other picture is drawn as before. Unit test
+`PNG.ditheredBlendKeepsTheColour`. Checked in the game by the user
+2026-12-21.

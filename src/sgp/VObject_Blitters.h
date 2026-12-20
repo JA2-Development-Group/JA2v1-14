@@ -38,7 +38,16 @@ void Blt32BPPDataTo16BPPBufferAlphaZ(UINT16* buf, UINT32 uiDestPitchBYTES, UINT1
 // Z-buffer (null) every pixel is drawn. With recolour, the pixels named by
 // the colour mask of the object get the colours of the character first (see
 // RGBARecolour).
-void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* buf, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue, SGPVObject const* hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect const* clipregion, RGBAShade const& shade, RGBARecolour const* recolour, bool writeZ, bool obscured, bool translucent);
+// With dither the see-through pixels are blended by DitheredBlend16().
+void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* buf, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue, SGPVObject const* hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect const* clipregion, RGBAShade const& shade, RGBARecolour const* recolour, bool writeZ, bool obscured, bool translucent, bool dither = false);
+// The 16 bit screen pixel dst with r, g, b laid over it at alpha (1-254),
+// the screen pixel at x, y: each channel's change rounded up or down to the
+// channel's steps by a 4x4 ordered dither, so a faint picture changes the
+// screen by its true colour on average. Rounded down (as in the other
+// blitters), a faint picture changes only the 6 bit green channel of RGB565
+// and the 5 bit red and blue not at all: a green tint (vehicle particles,
+// docs/vehicle-particles-plan.md).
+UINT16 DitheredBlend16(UINT16 dst, UINT8 r, UINT8 g, UINT8 b, UINT32 alpha, UINT32 x, UINT32 y);
 // Full colour characters and corpses on several tiles, like
 // Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip() and
 // Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip() in RenderWorld.cc:
