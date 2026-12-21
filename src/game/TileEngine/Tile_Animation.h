@@ -138,6 +138,10 @@ void UpdateAniTiles(void);
 // duration from a PNG (tile cache animations such as explosions, see
 // docs/png-images.md), else sDelay.
 UINT32 GetAniTileFrameDelay(ANITILE const&);
+// Moves a forward animation tile's frame on by the clock now: each frame its
+// own duration, the time over it carried to the next one, frames skipped
+// when more time has passed. False when its last frame is over.
+bool AdvanceAniTileByClock(ANITILE&, UINT32 now);
 void DeleteAniTiles(void);
 
 void HideAniTile( ANITILE *pAniTile, BOOLEAN fHide );

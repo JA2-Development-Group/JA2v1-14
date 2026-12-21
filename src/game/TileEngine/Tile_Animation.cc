@@ -253,6 +253,23 @@ UINT32 GetAniTileFrameDelay(ANITILE const& a)
 }
 
 
+bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
+{
+	UINT32 elapsed = now - a.uiTimeLastUpdate;
+	for (;;)
+	{
+		UINT32 const delay = GetAniTileFrameDelay(a);
+		if (elapsed < delay) break;
+		elapsed -= delay;
+		if (a.sCurrentFrame + 1 >= INT16(a.usNumFrames)) return false; // its last frame is over
+		++a.sCurrentFrame;
+	}
+	if (a.pLevelNode) a.pLevelNode->sCurrentFrame = a.sCurrentFrame;
+	a.uiTimeLastUpdate = now - elapsed;
+	return true;
+}
+
+
 void UpdateAniTiles( )
 {
 	ANITILE *pAniNode			= NULL;
@@ -266,6 +283,20 @@ void UpdateAniTiles( )
 	{
 		pNode = pAniNode;
 		pAniNode = pAniNode->pNext;
+
+		if (pNode->uiFlags & ANITILE_LIT && !(pNode->uiFlags & ANITILE_PAUSED))
+		{
+			// a vehicle particle (docs/vehicle-particles-plan.md) keeps to the
+			// clock: each frame its own duration, the time over it carried to
+			// the next one and frames skipped when the game loop is slow (one
+			// frame an update, the time over dropped, made every frame longer)
+			if (!AdvanceAniTileByClock(*pNode, uiClock))
+			{
+				DeleteAniTile(pNode);
+				gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
+			}
+			continue;
+		}
 
 		if ( (uiClock - pNode->uiTimeLastUpdate ) > GetAniTileFrameDelay(*pNode) && !( pNode->uiFlags & ANITILE_PAUSED ) )
 		{

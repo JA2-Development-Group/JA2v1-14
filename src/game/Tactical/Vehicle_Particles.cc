@@ -86,6 +86,10 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 		SLOGW("vehicle particle {}: {}", file, e.what());
 		return 0;
 	}
+	// drawn every frame over the restored background, as a moving thing: not
+	// into the static world (a full render would leave its frame there for
+	// good, a trail of puffs after the vehicle stops)
+	a->pLevelNode->uiFlags |= LEVELNODE_DYNAMIC;
 	// its life: the frames' durations
 	UINT32 life = 0;
 	SGPVObject const* const vo = a->sCachedTileID >= 0 ? gpTileCache[a->sCachedTileID].pImagery->vo : NULL;
@@ -784,6 +788,27 @@ TEST(VehicleParticles, shotParticles)
 		EXPECT_LE(std::abs(a), 60 * 3.14159265358979323846 / 180 + 1e-9);
 	}
 	EXPECT_DOUBLE_EQ(ShotDustAngle(0), 0);
+}
+
+TEST(VehicleParticles, framesKeepToTheClock)
+{
+	// 4 frames of 80 ms: a slow game loop (an update every 50 ms) does not
+	// make them longer, a long pause skips frames, the end after 320 ms
+	ANITILE a{};
+	a.sCachedTileID    = -1;
+	a.sDelay           = 80;
+	a.usNumFrames      = 4;
+	a.sCurrentFrame    = 0;
+	a.uiTimeLastUpdate = 1000;
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1050));
+	EXPECT_EQ(a.sCurrentFrame, 0);
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1100));
+	EXPECT_EQ(a.sCurrentFrame, 1);
+	EXPECT_EQ(a.uiTimeLastUpdate, 1080u); // the 20 ms over carried on
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1250));
+	EXPECT_EQ(a.sCurrentFrame, 3);
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1319));
+	EXPECT_FALSE(AdvanceAniTileByClock(a, 1320));
 }
 
 TEST(VehicleParticles, drivePuffs)

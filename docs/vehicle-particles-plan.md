@@ -260,3 +260,18 @@ particles (`ANITILE_LIT`) are now blended by `DitheredBlend16()`
 Only these particles; every other picture is drawn as before. Unit test
 `PNG.ditheredBlendKeepsTheColour`. Checked in the game by the user
 2026-12-21.
+
+## Later: no trail of puffs, and on time (2026-12-21)
+
+The particles' level nodes had no `LEVELNODE_DYNAMIC`: drawn as static
+world, a full render (each step of a moving vehicle) left their frame in the
+background, and after the vehicle stopped a trail of puffs stayed until the
+next full render. They are now `LEVELNODE_DYNAMIC`, drawn every frame over
+the restored background. And `UpdateAniTiles()` moved a tile one frame an
+update, the time over the frame's duration dropped: with a slow game loop
+every frame lasted longer and the puffs faded out too slowly (and more lived
+at once than the caps count). The vehicle particles (`ANITILE_LIT`) now keep
+to the clock, `AdvanceAniTileByClock()`: the time over carried to the next
+frame, frames skipped when the loop is late. Unit test
+`VehicleParticles.framesKeepToTheClock`. Checked in the game by the user
+2026-12-21.
