@@ -1,0 +1,239 @@
+# M109A6 Paladin: pipeline plan
+
+Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
+H1-H10 all A** (the user, 2026-12-21, section 4). Nothing implemented.
+
+The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
+M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
+everything the M1A2 and the T-90 have (docs/m1a2-abrams-pipeline-plan.md,
+docs/t90-pipeline-plan.md), the turning wheels and tracks of 2026-12-21, and
+three new things: **a gun that elevates on its own**, **a deep recoil along the
+elevated gun's axis**, and **the travel lock**.
+
+**The main findings**
+
+- The engine has no layer for an elevating gun, but all it needs is built from
+  parts it has: the gun becomes a layer of its own, 32 turret directions x N
+  elevations, drawn over a turret without a gun. The other tanks do not change.
+- The recoil needs no geometry in the game: every frame is rendered with the
+  gun moved back along its own bore, so it is right at any elevation and
+  direction.
+- The travel lock can be a small layer of its own that opens and folds down;
+  nothing has to be cut away for good.
+- A trial on the uncut model (`Artillery/m109a6/plan/mock.png`: 8, 30, 60, 75
+  degrees from three sides, the lock folded) shows all three working from the
+  game's camera angle.
+
+## 1. The model (measured 2026-12-21)
+
+| | |
+|---|---|
+| Objects | one welded mesh `Mesh_0`, 4 363 222 faces, 2 176 033 vertices, one connected part; no empties |
+| Textures | one material, packed 4096 (colour), 2048 (metal / roughness), 4096 (normal), as the T-90 |
+| Size | 1.901 x 0.682 x 0.847 units; front -X, up Z (as the T-90: `hull_front_deg` 90) |
+| Hull | x -0.486 ... 0.783 (1.269 units); real 6.19 m, so **4.88 real metres a unit** |
+| Proportions | width 3.33 m against 3.15 m (+6%); height with the machine gun about 3.3 m against 3.25 m: no correction needed |
+| Game scale | 4.41 game metres a unit (the T-55's ratio), packed at 1.3: the hull about 205 px long across the screen, the T-55's **9 x 3** tiles |
+| Running gear | 7 road wheels a side, the sprocket at the **front**, the idler at the rear, no return rollers: right for the M109 |
+| Gun | the bore at y 0, z = 0.0210 - 0.1374 x: raised **7.8 degrees** (the travel position); the muzzle brake's end at x -0.951; tube radius 0.020-0.029, the fume extractor 0.038 (x -0.63 ... -0.51) |
+| Mantlet | a bolted box around the tube at x about -0.05, a curved cover behind it that rolls into the roof |
+| Travel lock | a frame hinged on the front plate at x -0.46, z -0.08; its cradle holds the tube at x -0.45; the upper clamp is a thin ring, r 0.031-0.044 |
+| To remove | two whip antennas (as on the other tanks) |
+
+Real data: elevation -3 to +75 degrees, 360 degrees traverse, a crew of 4 (the
+game's tank crew). The recoil's length was not found in a source; section 3.2
+proposes a value by eye.
+
+## 2. What is reused and what is new
+
+| Part | Work | New game code |
+|---|---|---|
+| Hull, turret, shadow, colours | the T-90's scripts with this model's numbers | none |
+| Running gear with turning wheels and visible tracks | the T-90's B3 and `wheel_marks.py`, from the start; two strengths | none |
+| Exhaust, dust, shot smoke / light, headlights, lamp glow, brightness | empties + vehicles.json | none; muzzle height follows the elevation (3.3) |
+| Roof machine gun flash | as the T-90 | none |
+| Wreck | as the other tanks (docs/tank-wrecks-plan.md) | its corpse type |
+| A fifth tank: body, profile 238, vehicle type, name | as tanks 2-4 (docs/four-tanks-plan.md) | yes, known work |
+| **Gun elevation** | new render pass | **yes** |
+| **Deep recoil at any elevation** | new render pass | **yes, small** |
+| **Travel lock** | new render pass | **yes** |
+| **Indirect fire** (H6) | - | **yes, a stage of its own** |
+
+## 3. The new parts
+
+### 3.1 The elevating gun
+
+Blender: the tube, the mantlet box and the curved cover become the object
+`Gun` with its origin on the trunnion (the centre of the curved cover's arc,
+to be measured in B2; about x 0.05 in the trial). The turret behind gets a dark
+inner wall, so that no hole shows when the mantlet turns.
+
+Files:
+
+- `m109_tur.png`: the turret **without** the gun, 32 frames;
+- `m109_gun.png`: the gun alone, 32 directions x **19 elevations** (0, 4, 8 ...
+  72 degrees), the turret as holdout: from behind, the turret hides the gun
+  correctly. 608 frames, each at most about 165 x 160 px. A step moves the
+  muzzle about 11 px; a turret step of 11.25 degrees moves it about 32 px, so
+  the elevation will look smoother than the turret's turning;
+- `m109_gun_shd.png`: the gun's shadow, the same 608 frames.
+
+The palette is the hull's (one shade table serves all layers).
+
+Engine:
+
+- state per vehicle: the elevation step, the wanted one, the lock's phase; saved
+  (one byte each; the project's no-save-compatibility rule);
+- a clock as the turret's (`TurnTankTurretOnItsOwn`), `gunStepMs` in
+  vehicles.json, proposed 60 ms: 0 to 72 degrees in about 1.1 s;
+- a shot waits for the turret **and** the gun: one more condition where
+  `TurnSoldier` now waits for the turret;
+- RenderWorld.cc draws the gun after the turret with its z-strips, shade and
+  brightness;
+- the mouse test (Soldier_Find.cc), the name above the vehicle (Interface.cc)
+  and the joined shadow (`GetVehicleShadowMask`, its key and its 256-mask
+  cache) take the gun into account;
+- without a `"gun"` in vehicles.json everything is as now.
+
+### 3.2 The recoil
+
+`m109_gun_rcl.png`: the tube moved back along the bore; the mantlet box stays.
+Proposed stroke 0.9 m, **three times the tanks' 0.3 m**: about 30 px side on.
+The fume extractor is about 2.2 m ahead of the mantlet, so there is room. Eight
+frames: 2 back (fast), 1 held, 5 returning slowly (`durations` in the json).
+
+At all 19 elevations it would be 4 864 frames. The howitzer therefore
+fires only at every second step (0, 8 ... 72: 10 elevations): **2 560 frames**,
+packed in rows (a sheet side must stay under 65 535 px).
+
+The vehicle's own push (game.json `tank_recoil`) is horizontal: multiplied by
+the cosine of the elevation, so a steep shot rocks it less.
+
+### 3.3 Flash, smoke, muzzle
+
+The flash is moved to the muzzle by a table of 32 x 10 points
+(`m109_gun.muzzle.json`), exact in the game's parallel projection. Its shape is
+rendered for 3 elevation groups (low, middle, steep), 32 x 3 x 10 frames in full
+colour: rendering all 10 elevations would take several times the memory for a
+difference nobody sees in a fireball. The M109's muzzle brake throws gas
+sideways: a flash with two side jets (its look and number of frames wait for the
+user's reference photos, section 4). Smoke starts at the muzzle's height and
+reach at that elevation; the ground dust gets weaker as the gun rises.
+
+### 3.4 The travel lock
+
+`m109_rot_lck.png`: 32 hull directions x 8 phases: the clamp opens, the frame
+folds back onto the front plate (which way the real one folds is checked on
+photos in B2).
+
+- **Locked**: turret forward, gun at 8 degrees; the lock is drawn **over** the
+  gun (rendered with hull, turret and gun as holdouts), so the clamp goes
+  round the tube.
+- **Unlocking**: the clamp opens, the gun rises to 16 degrees, the frame folds;
+  only then may the turret turn. Locking is the reverse.
+- While locked the turret must **turn with the hull**: today a tank's turret
+  keeps its own direction when the hull turns, so this is a new rule. Aiming and
+  the turret-turning key (L) unlock first.
+- **Folded**: drawn **under** the turret, as its rear may stand over the front
+  plate.
+
+### 3.5 vehicles.json
+
+```
+"tank": {
+    "body": "TANK_PLAYER5", "graphics": "layers",
+    "hull": "anims/vehicles/m109_rot.sti", "turret": "anims/vehicles/m109_tur.sti",
+    "gun": {
+        "file": "anims/vehicles/m109_gun.sti",
+        "elevationStep": 4, "travel": 8, "clear": 16, "gunStepMs": 60
+    }, ...
+```
+
+The names may change in the code stage. Any later howitzer (`2S19 Msta-S.blend`
+lies in the same folder) then needs only pictures and data.
+
+## 4. Decisions
+
+**Decided by the user 2026-12-21: H1-H10 all A.** The muzzle flash is left open
+on purpose: **before the flash is made (stage B5) stop and tell the user**, who
+will send reference photos then; the number of its frames (the default or more,
+as the M1A2's) is decided at that moment too.
+
+**H1. Which vehicle it is.** A: a fifth tank, body TANK_PLAYER5, profile 238,
+files `m109_*` *(recommended: nothing existing is lost)*. B: in place of the
+classic tank 2.
+
+**H2. Elevation steps.** A: 4 degrees, 0-72, 19 positions *(recommended)*.
+B: 3 degrees, 0-75, 26 positions (smoother, 37% more frames). C: 8 degrees, 10
+positions (visible jumps).
+
+**H3. Recoil stroke.** A: 0.9 m, about 30 px *(recommended)*. B: 0.6 m.
+C: 1.2 m, for effect.
+
+**H4. Travel lock.** A: the full lock, clamp opening and frame folding, a layer
+of its own *(recommended)*. B: the clamp vanishes, the frame stays up. C: the
+clamp removed from the model, the frame stays up. In B and C the gun cannot fire
+low over the front: it would pass through the standing frame.
+
+**H5. When it locks.** A: by itself when the vehicle is told to drive; aiming
+unlocks it *(recommended)*. B: by a key. C: only when leaving the sector.
+
+**H6. How it shoots.** A: in two steps: first the tank cannon's direct shot with
+the elevation set by the distance, so that all the graphics can be checked; then
+a stage of **indirect fire**, a shell on a high arc over walls and roofs, as the
+mortar *(recommended)*. B: direct fire only, the elevation for looks. The
+mortar's code takes the launch angle and finds the force for the range
+(`FindBestForceForTrajectory`), so the shell can leave at the very angle of the
+drawn gun: steeper for near targets. The mortar's minimum range is 15 tiles.
+
+**H7. Firing on the move** (the tanks can). A: no, the howitzer must stand
+*(recommended)*. B: yes, direct fire only.
+
+**H8. AP for unlocking and elevating.** A: none, only the animation's time
+*(recommended for the start)*. B: a cost in game.json.
+
+**H9. Colours.** A: the model's desert tan and one JA2-graded variant,
+chosen on previews after B2 *(recommended)*. B: the model's own at once.
+
+**H10. Faces after decimation.** A: 600 k, as the T-90 *(recommended: the gun is
+seen from close and at many angles)*. B: 400 k.
+
+## 5. Stages
+
+Every stage ends with previews; the game is checked by the user; commits on
+request.
+
+| Stage | Content |
+|---|---|
+| **B1** | work copy, decimation, antennas removed, scale checked, trial beside the T-90 |
+| **B2** | the cut: Hull, Turret, Gun (tube + mantlet), Lock; trunnion measured, inner wall, empties; hull + turret + shadow rendered, colours (H9), footprint 9 x 3 |
+| **B3** | running gear, 7 wheels, with wheel and track marks in two strengths; `trackLink` for a cycle that fits the wheels' pattern |
+| **B4** | gun pass: 608 frames + shadows; lock pass: 256 frames |
+| **B5** | recoil pass 2 560 frames, machine gun flash; **then stop: ask the user for the flash photos and the number of frames**, flash passes |
+| **E1** | the fifth tank: body, profile, vehicle type, data, tests; the vehicle drives and turns with the gun at rest |
+| **E2** | the gun layer: state, clock, drawing, mouse, name, shadow; a testing key to raise and lower it |
+| **E3** | the lock: sequence, drawing order, rules of H5 |
+| **E4** | recoil, flash and smoke at the elevation; direct fire (H6 step 1) |
+| **E5** | indirect fire (H6 step 2): **a plan of its own first** (weapon, shell, damage, range, cursor, AP, accuracy) |
+| **E6** | wreck, sounds (elevation motor, lock, the 155 mm shot), final data, docs |
+
+Order: B1, B2, E1 (the vehicle is in the game early), B3, B4, E2, E3, B5, E4,
+E6, E5. The tools grow by options, as before: render_tank_32.py `--gun`,
+`--gun-recoil`, `--lock` and a model entry `'m109'`; a new `pack_gun.py`.
+
+## 6. Risks
+
+- **The mantlet's cut** is the hardest Blender work: the model is one skin, and
+  behind the box there is nothing. Checked first, in B2, at 0, 40 and 72 degrees
+  from 8 directions, before any full render.
+- **Memory and loading**: about 3 200 gun frames (608 + 2 560), 608 shadows and
+  960 full-colour flash frames. Palettised frames are cheap, the flash is the
+  largest part; measured in E2 and E4. If too much: fewer flash frames.
+- **Thin tube at the game's size**: edges may shimmer between elevations;
+  judged on the B4 preview.
+- **Drawing order**: the gun is always over the hull; a barrel at 0 degrees over
+  the front plate must be compared with the full render (B4).
+- **Raised gun near walls and roofs**: the tall frame uses the hull's z-strips;
+  checked in the game in E2 beside a building.
+- **Testing switches**: the new tank would stand in A9 by
+  `TANK_IN_A9_FOR_TESTING`; back to 0 before the merge.
