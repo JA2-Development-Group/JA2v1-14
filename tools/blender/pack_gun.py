@@ -6,19 +6,23 @@ Usage: pack_gun.py OUT_DIR --palette-from HULL.png [--grade ja2] [--scale 13/10]
            [--turret-render DIR --turret m109_tur]      the turret without its gun (--no-gun)
            [--gun-render DIR --gun m109_gun]            32 directions x the elevations
            [--gun-shadow DIR --gun m109_gun]            the gun's shadow, the same frames
+           [--gun-recoil DIR --gun m109_gun]            <gun>_rcl: 32 directions x elevations x recoil frames
            [--lock-render DIR --lock m109_rot]          <hull>_lck: 32 directions x the phases
 
 All in the palette of the installed hull (the hull, turret and gun share one
 shade table), graded as it was packed; scaled, cut and cropped as pack_gear.py
 does. A row of the sheet is one direction. Also <gun>.muzzle.json: the muzzle in
 the packed pictures' pixels, 32 x the elevations, from the turret's anchor, and
-the elevations' degrees. A shadow pixel is index 254, the game's shadow.
+the elevations' degrees; with --gun-recoil "recoilElevations", the ones <gun>_rcl
+has (its frames: direction, elevation, recoil frame), whose json has the frames'
+durations. A shadow pixel is index 254, the game's shadow.
 """
 
 import argparse
 import json
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image
 
@@ -29,7 +33,7 @@ import pack_gear  # noqa: E402
 FRAMES = 32
 
 
-def write_rows(frames, per_dir, out_dir, name, palette):
+def write_rows(frames, per_dir, out_dir, name, palette, durations=None):
     """The frames in rows of one direction each."""
     rows = [frames[k * per_dir:(k + 1) * per_dir] for k in range(FRAMES)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
@@ -44,6 +48,8 @@ def write_rows(frames, per_dir, out_dir, name, palette):
             rects.append({'x': x, 'y': y, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
             x += im.width
         y += max(im.height for im, _, _ in row)
+    for i, ms in enumerate(durations or []):
+        rects[i]['duration'] = ms
     sheet.save(os.path.join(out_dir, name + '.png'), transparency=0)
     with open(os.path.join(out_dir, name + '.png.json'), 'w') as f:
         json.dump({'animation': {'framesPerDirection': per_dir}, 'frames': rects}, f, indent=1)
@@ -65,6 +71,7 @@ def main():
     p.add_argument('--turret')
     p.add_argument('--gun-render')
     p.add_argument('--gun-shadow')
+    p.add_argument('--gun-recoil')
     p.add_argument('--gun')
     p.add_argument('--lock-render')
     p.add_argument('--lock', help="the hull's name: <hull>_lck")
@@ -91,7 +98,10 @@ def main():
             return json.load(f)
 
     def load(d, name, info, shadow=False):
-        im, ox, oy = pack_gear.frame(os.path.join(d, name + '.png'), info['supersample'] / scale, info['anchor'])
+        return indexed(pack_gear.frame(os.path.join(d, name + '.png'), info['supersample'] / scale, info['anchor']), shadow)
+
+    def indexed(cut, shadow=False):
+        im, ox, oy = cut
         idx = Image.new('P', im.size, 0)
         idx.putdata([(254 if shadow else index(r, g, b)) if al else 0 for r, g, b, al in im.get_flattened_data()])
         return idx, ox, oy
@@ -114,6 +124,24 @@ def main():
         n = len(info['gun_elevations'])
         write_rows([load(a.gun_shadow, f'gun_shd_{k:02d}_{e:02d}', info, True) for k in range(FRAMES) for e in range(n)],
                    n, a.out_dir, a.gun + '_shd', [0] * 768)
+    if a.gun_recoil:
+        info = info_of(a.gun_recoil)
+        ms = info['gun_recoil_ms']
+        n = len(info['gun_elevations'])
+        paths = [os.path.join(a.gun_recoil, f'grc_{k:02d}_{e:02d}_{f:02d}.png')
+                 for k in range(FRAMES) for e in range(n) for f in range(len(ms))]
+        with ProcessPoolExecutor(4) as pool:   # thousands of big pictures
+            cut = pool.map(pack_gear.frame, paths, [info['supersample'] / scale] * len(paths),
+                           [info['anchor']] * len(paths), chunksize=16)
+            frames = [indexed(c) for c in cut]
+        write_rows(frames,
+                   n * len(ms), a.out_dir, a.gun + '_rcl', flat, ms * (n * FRAMES))
+        path = os.path.join(a.out_dir, a.gun + '.muzzle.json')
+        with open(path) as f:
+            points = json.load(f)
+        points['recoilElevations'] = info['gun_elevations']
+        with open(path, 'w') as f:
+            json.dump(points, f)
     if a.lock_render:
         info = info_of(a.lock_render)
         n = info['lock_phases']

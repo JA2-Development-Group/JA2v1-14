@@ -77,6 +77,7 @@ import sys
 
 import bpy
 import mathutils
+from bpy_extras.object_utils import world_to_camera_view
 
 # --- the game's projection (docs/blender-render-settings.md) ---------------
 PX_PER_M_GAME = 40 / math.sqrt(2)      # 28.28 px per metre across the screen
@@ -218,6 +219,9 @@ MODELS = {
         # --gun: the trunnion and the muzzle (x, z), the muzzle as the model has it
         'gun_trunnion': (0.160, -0.001),
         'gun_muzzle': (-0.950, 0.1515),
+        # --gun-recoil: the tube's stroke along the bore, 0.9 m at 4.46 real metres
+        # a unit (H3), three times the tanks'
+        'gun_recoil': 0.202,
         # --lock (b4/m109_lock_clean.blend: Hull > Lock > Clamp): per phase the
         # frame's fold (degrees about its hinge, to the rear), the clamp's opening
         # about its ear, and the gun held out in front of it (None: the hull alone,
@@ -319,6 +323,9 @@ def args():
     p.add_argument('--gun', metavar='FROM,TO,STEP',
                    help="the gun alone (Mantlet and Gun) at these elevations, e.g. 0,72,4, the turret holding it "
                         'out: gun_KK_EE.png; with --shadow its shadow, gun_shd_KK_EE.png')
+    p.add_argument('--gun-recoil', metavar='FROM,TO,STEP',
+                   help='render the elevating gun recoiling along its bore: grc_KK_EE_FF.png, per direction and '
+                        'elevation the GUN_RECOIL_STEPS; the mantlet stays')
     p.add_argument('--lock', action='store_true',
                    help="the travel lock alone (the Hull's Lock > Clamp) in the model's lock_phases: lck_KK_PP.png")
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
@@ -536,6 +543,10 @@ def sun_towards(shadow_vector):
 # shows (ms): back at once, out again in about half a second.
 RECOIL_STEPS = [1.0, 0.8, 0.55, 0.32, 0.15, 0.05]
 RECOIL_MS = [50, 70, 90, 100, 110, 120]
+# The howitzer's deep recoil (--gun-recoil): two frames back, one at the end,
+# five returning, about 0.65 s
+GUN_RECOIL_STEPS = [0.5, 0.88, 1.0, 0.85, 0.63, 0.40, 0.19, 0.06]
+GUN_RECOIL_MS = [20, 25, 60, 90, 100, 110, 120, 125]
 # The muzzle flash: length scale, brightness, opacity, colour (white -> orange
 # -> dark red) per frame and the frames' times (ms), about 0.3 s.
 FLASH_SCALE = [0.55, 1.0, 1.15, 1.2, 1.15, 1.05, 0.9, 0.75]
@@ -1053,8 +1064,10 @@ def render_mg_fire(scene, a, m, hull, turret, turret_pivot, frames, s):
     hull.hide_render = True
     turret.hide_render = False
     turret.is_holdout = True
-    for c in turret.children:
-        if c.type == 'MESH':
+    # (--no-gun: an elevating gun, a layer of its own, holds nothing out)
+    gone = gun_parts(turret)[1] if a.no_gun else []
+    for c in descendants(turret):
+        if c.type == 'MESH' and c not in gone:
             c.hide_render = False
             c.is_holdout = True
     root = bpy.data.objects.new('mg_flash', None)
@@ -1232,6 +1245,46 @@ def render_gun(scene, a, m, hull, turret, turret_pivot, frames, elevations):
             scene.render.filepath = os.path.join(a.out, f'{part}_{k:02d}_{e:02d}.png')
             bpy.ops.render.render(write_still=True)
         print('gun frames of direction', k, flush=True)
+
+
+def frame_border(scene, parts, margin=16):
+    """Render only the rectangle round these parts (the picture keeps its size)."""
+    bpy.context.view_layer.update()
+    pts = [world_to_camera_view(scene, scene.camera, o.matrix_world @ mathutils.Vector(c)) for o in parts for c in o.bound_box]
+    e = margin / scene.render.resolution_x
+    r = scene.render
+    r.use_border, r.use_crop_to_border = True, False
+    r.border_min_x, r.border_max_x = max(0, min(p.x for p in pts) - e), min(1, max(p.x for p in pts) + e)
+    r.border_min_y, r.border_max_y = max(0, min(p.y for p in pts) - e), min(1, max(p.y for p in pts) + e)
+
+
+def render_gun_recoil(scene, a, m, hull, turret, turret_pivot, frames, elevations):
+    """32 turret directions x the elevations x the recoil's frames: the gun's
+    layer as render_gun's, the tube slid back along the bore (B5)."""
+    mantlet, gun, rest = gun_parts(turret)
+    tube = next(c for c in gun if c.name == 'Gun')
+    for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH']:
+        o.hide_render = True
+    for o in rest:
+        o.hide_render = False
+        o.is_holdout = True
+    for o in gun:
+        o.hide_render = False
+    d = math.radians(m['gun_elevation'])
+    back = mathutils.Vector((math.cos(d), 0, -math.sin(d))) * m['gun_recoil']
+    base = tube.location.copy()
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for e, deg in enumerate(elevations):
+            raise_gun(m, mantlet, deg)
+            for f, share in enumerate(GUN_RECOIL_STEPS):
+                scene.render.filepath = os.path.join(a.out, f'grc_{k:02d}_{e:02d}_{f:02d}.png')
+                if os.path.exists(scene.render.filepath):   # a broken off render goes on
+                    continue
+                tube.location = base + back * share
+                frame_border(scene, gun)
+                bpy.ops.render.render(write_still=True)
+        print('gun recoil frames of direction', k, flush=True)
 
 
 def render_lock(scene, a, m, hull, turret, turret_pivot, pivot, ring, frames):
@@ -1428,7 +1481,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.gun or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.gun or a.gun_recoil or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -1448,6 +1501,10 @@ def main():
         lo, hi, step = (float(v) for v in a.gun.split(','))
         elevations = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
         render_gun(scene, a, m, hull, turret, turret_pivot, frames, elevations)
+    if a.gun_recoil:
+        lo, hi, step = (float(v) for v in a.gun_recoil.split(','))
+        elevations = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
+        render_gun_recoil(scene, a, m, hull, turret, turret_pivot, frames, elevations)
     if a.lock:
         rx, ry = m['hull_ring'][0] - mid_x, m['hull_ring'][1] - mid_y
         fd = math.radians(-m['hull_front_deg'])
@@ -1515,6 +1572,9 @@ def main():
     if a.gun:
         info['gun_elevations'] = elevations
         info['gun_muzzle'] = gun_muzzle_points(m, s, tz, turret_height, elevations)
+    if a.gun_recoil:
+        info['gun_elevations'] = elevations
+        info['gun_recoil_ms'] = GUN_RECOIL_MS
     if a.lock:
         info['lock_phases'] = len(m['lock_phases'])
     if a.shadow:

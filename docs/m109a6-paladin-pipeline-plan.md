@@ -3,7 +3,9 @@
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
 B4, E2 and E3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3,
-E2 and E3 not checked in the game yet.
+E2 and E3 not checked in the game yet. **B5: the recoil and the machine gun's
+flash done, the gun's flash waits for the user's photos and the number of
+frames.**
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -442,6 +444,35 @@ game yet.
 - installed: `m109_rot_lck` and the same file as `m109_strong_rot_lck`.
 
 Not yet: sounds of the lock (E6).
+
+### B5 (recoil and machine gun flash) done (2026-12-21)
+
+- **The recoil** (`render_tank_32.py --gun-recoil 0,72,8`, `grc_KK_EE_FF.png`):
+  the tube (`Gun`, already a part of its own since B2) slides back along its
+  bore, the mantlet stays, the turret holds both out. Stroke 0.9 m = 0.202
+  model units (`gun_recoil`), up to 34 px at the game's size. Eight frames,
+  shares of the stroke 0.5, 0.88, 1, 0.85, 0.63, 0.40, 0.19, 0.06, times 20,
+  25, 60, 90, 100, 110, 120, 125 ms (650 ms).
+- Rendered at 1920 px, but only the rectangle round the gun (compared with
+  the full picture on eight frames: the same but for the edges' smoothing).
+  A render broken off goes on where it stopped.
+- **Packed**: `pack_gun.py --gun-recoil DIR --gun m109_gun` ->
+  `m109_gun_rcl.png`, 2 560 frames (32 directions x 10 elevations x 8), none
+  empty, widest 165 px, sheet 9768 x 4628, 3.6 MB, the times in its json;
+  `m109_gun.muzzle.json` gets `recoilElevations` (0, 8 ... 72). Frame =
+  direction x 80 + elevation / 8 x 8 + recoil frame.
+- **The machine gun's flash**: `--mg-fire --no-gun`, then `pack_fire.py --mg` ->
+  `m109_tur_mgf.png`, 128 frames (4 a direction), widest 40 px, the recipe of
+  the T-90 and the M1A2. The turret holds it out, the elevating gun does not:
+  a flash behind the raised tube is drawn over it (0.11 s a shot).
+- Checked: the layers put together at the game's size in four poses and
+  a preview (`m109a6/b5/recoil.gif`); the last recoil frame against the gun at
+  rest: the box differs by 2 px at most, in all 320 directions and elevations.
+- Installed: the machine gun's flash (the game reads it with the turret). The
+  recoil waits in `m109a6/b5/game` for the code of E4. The gun's shadow does
+  not recoil.
+- **Not done: the gun's muzzle flash.** The user sends the photos and decides
+  the number of frames first.
 
 ## 6. Risks
 
