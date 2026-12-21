@@ -604,3 +604,25 @@ The T-90's billowing cannon flash was rendered again without its turning
 (docs/tank-muzzle-flashes-plan.md, stage 3a), and it leaves its own burnt
 wreck, the turret blown off (docs/tank-wrecks-plan.md); both checked in the
 game by the user 2026-12-16.
+
+## Later: the wheels and tracks seen turning (2026-12-21)
+
+**Not checked in the game yet.** As the M1A2's (docs/m1a2-abrams-pipeline-plan.md,
+"The wheels and tracks seen turning"): the running gear's 8 phases are now
+four links, half a turn of a road wheel; vehicles.json `trackLink`
+0.138 -> 0.552 (metres a cycle), a step of the game (1/13 m) about one phase.
+The road wheel has 6 windows: half a turn (3 x 60 degrees) looks the same, the
+former 45 degrees did not, so the wheels jumped every cycle.
+
+- Worn patches on the wheels and idlers, weaker than the M1A2's (these wheels
+  are lighter), dusty and dark links on the tracks; the wheels' size kept.
+- Two variants of the tracks' marks, chosen by vehicles.json tank 4 `"hull"`
+  (restart the game): `tnk5_rot.sti` subtle (set), `tnk5_strong_rot.sti`
+  stronger; the same hull, lamps and shadow pictures under both names.
+- Made by `E:/ToBeMerged/Anims/VEHICLES/t90/wheel_marks/wheel_marks.py` on
+  `b3/t90_hull_gear.blend` (LIGHT 0.3, DARK 0.6, TRACK 0.2 / 0.42),
+  `render_tank_32.py --gear 8`, pack_gear.py with the T90-Best colours
+  (variant I); the hull's picture came out the same. Installed (cmp-checked),
+  the former `_trk` in
+  `E:/JA2_Release1/backup_tnk5_trk_before_wheel_marks_2026-12-21`.
+- `ExternalizedData.tankVehicleKind` expects the new `trackLink`.

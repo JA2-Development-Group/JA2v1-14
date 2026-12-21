@@ -168,7 +168,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
 	// docs/t90-pipeline-plan.md stage G3: the T-90's track link
 	VehicleEffects const& t90 = cm->getVehicle(TANK4_CAR)->effects;
-	EXPECT_DOUBLE_EQ(t90.track_link, 0.138);
+	EXPECT_DOUBLE_EQ(t90.track_link, 0.552); // four links a cycle
 	// stage G1 / G4 data: one exhaust on the left side, the lamps on the glacis
 	EXPECT_EQ(t90.exhaust, VehicleExhaust::DIESEL);
 	EXPECT_DOUBLE_EQ(t90.units_per_metre, 13);

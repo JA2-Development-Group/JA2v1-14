@@ -295,6 +295,7 @@
         "tank": {
             "body": "TANK_PLAYER4",
             "graphics": "layers",
+            // the marks on its tracks: tnk5_rot.sti subtle, tnk5_strong_rot.sti stronger
             "hull": "anims/vehicles/tnk5_rot.sti",
             "turret": "anims/vehicles/tnk5_tur.sti",
             "structure": "anims/STRUCTDATA/TNK5_ROT.JSD",
@@ -310,7 +311,9 @@
             "trackPoints": [[-1.91, -1.36, 0], [-1.91, 1.36, 0]],
             "trackFrontPoints": [[2.24, -1.36, 0], [2.24, 1.36, 0]],
             "muzzleUp": 1.72, // the bore (z 0.0035) 0.4235 model units above the ground x 4.06
-            "trackLink": 0.138, // stage G3: one link 0.0340 model units x 4.06 m a unit
+            // the 8 phases are FOUR links (0.0340 model units x 4.06 m a unit = 0.138 m each), half
+            // a turn of a road wheel, as the M1A2's
+            "trackLink": 0.552,
             "lampPoints": [[2.58, -0.69, 1.24], [2.58, 0.69, 1.24]],
             "sightPoint": [0.9, 0, 2.2], // docs/tank-sight-plan.md, S4
             "nightSight": 8 // the thermal sights (S7)
