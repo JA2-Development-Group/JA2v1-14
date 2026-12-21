@@ -253,6 +253,7 @@
         "tank": {
             "body": "TANK_PLAYER3",
             "graphics": "layers",
+            // the marks on its tracks: tnk4_rot.sti subtle, tnk4_strong_rot.sti stronger
             "hull": "anims/vehicles/tnk4_rot.sti",
             "turret": "anims/vehicles/tnk4_tur.sti",
             "structure": "anims/STRUCTDATA/TNK4_ROT.JSD",
@@ -266,7 +267,9 @@
             "trackPoints": [[-2.43, -1.29, 0], [-2.43, 1.29, 0]],
             "trackFrontPoints": [[2.36, -1.29, 0], [2.36, 1.29, 0]],
             "muzzleUp": 1.83,
-            "trackLink": 0.153,
+            // its running gear's 8 phases are FOUR links (0.153 m each), half a turn of a
+            // road wheel: the game drives half a link a step, one link showed two phases only
+            "trackLink": 0.612,
             "lampPoints": [[3.49, -1.26, 1.16], [3.49, 1.26, 1.16]],
             "sightPoint": [0.9, 0, 2.4], // docs/tank-sight-plan.md, S4
             "nightSight": 8 // the thermal sights (S7)

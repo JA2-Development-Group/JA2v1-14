@@ -570,6 +570,33 @@ pack_frames.py and pack_shadows.py, else they write tnk3_ names):
 Installed (cmp-checked); the 1.5 times files and the 11 x 5 footprint backed
 up in `E:/JA2_Release1/backup_tnk4_x1_5_before_x1_3_2026-12-12`.
 
+### The wheels and tracks seen turning (2026-12-21, after G5)
+
+**Not checked in the game yet.** The turning wheels and the moving tracks
+were hardly seen: the game drives 1 world unit = 1/13 m a step, half a link
+(0.153 m), so the 8 phases of one link showed only the phases 0, 4, 0, 4.
+(The T-90's link of 0.138 m gives 0, 4, 0, 5, 1, 6 ...)
+
+- **Four links a cycle:** the 8 phases are now four links, half a turn of a
+  road wheel (the drivers' phase x 4); a step is one phase. vehicles.json
+  `trackLink` 0.153 -> 0.612 (metres a cycle). As many frames as before.
+- **Marks** (repeating once a cycle, so without a jump): each road wheel and
+  idler two worn sandy patches opposite each other, darker between them, at
+  its own angle; the tracks dusty and dark links, every four links the same.
+- **Road wheels 10 % larger** (0.575 -> 0.63 m, the real ones about 0.635 m),
+  still standing on the track.
+- Two variants of the tracks' marks, chosen by vehicles.json tank 3 `"hull"`
+  (restart the game): `tnk4_rot.sti` subtle (set), `tnk4_strong_rot.sti`
+  stronger; the same hull, lamps and shadow pictures under both names.
+- Made by `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/wheel_marks/wheel_marks.py`
+  on `b3/m1a2_hull_gear.blend` (LIGHT 0.6, DARK 0.5, TRACK 0.35 / 0.65,
+  WHEEL_SCALE 1.1), `render_tank_32.py --gear 8`, pack_gear.py as for the size
+  1.3; the hull's picture came out the same. Installed (cmp-checked), the
+  former `_trk` in `E:/JA2_Release1/backup_tnk4_trk_before_wheel_marks_2026-12-21`.
+- **For the next vehicles:** links a cycle chosen so that a step
+  (1 / `unitsPerMetre` m) is about one phase, the marks repeating once a
+  cycle. The user compares the two variants in the game first.
+
 ## 4. Tools to extend (tools/blender)
 
 | Tool | Change | Stage |
