@@ -1,9 +1,9 @@
 # M109A6 Paladin: pipeline plan
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
-H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1 and
-B3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 and B3 not
-checked in the game yet.
+H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3
+and B4 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 and B3 not
+checked in the game yet; the pictures of B4 wait for the code of E2 and E3.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -336,6 +336,54 @@ b3_compare.py):
   the installed hull's palette: `m109_rot_trk.png` 256 frames, widest 223 px.
   The hull's former picture: `E:/JA2_Release1/backup_m109_rot_before_gear_2026-12-21`;
 - `ExternalizedData.tankVehicleKind` expects the `trackLink`; 403 unit tests pass.
+
+### B4 done (2026-12-21)
+
+`render_tank_32.py --model m109 --gun 0,72,4` (with `--shadow` for the gun's
+shadow) and `--lock`; packed by the new `tools/blender/pack_gun.py`, scale
+13/10, graded, in the installed hull's palette. The files are in
+`E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b4/game/` and are **not
+installed**: this `m109_tur.png` has no gun, so it may replace the installed one
+only together with the code of E2.
+
+- `m109_tur.png` (32, no gun) and its shadow `m109_tur_shd.png`;
+- `m109_gun.png`: 32 rows (directions) of 19 elevations, 608 frames, none empty,
+  largest 167 x 168 px; `m109_gun_shd.png` the same, 181 x 87 px;
+- `m109_gun.muzzle.json`: `framesPerDirection` 19, `elevations`, 608 muzzle
+  points;
+- `m109_rot_lck.png`: 32 rows of 8 lock phases, 256 frames, 37 x 47 px.
+
+The lock's phases, and the gun's elevation each was rendered with:
+
+| Phase | Frame folded | Clamp opened | Gun | Drawn |
+|---|---|---|---|---|
+| 0 (locked) | 0 | 0 | 8 | over the gun |
+| 1 | 0 | 60 | 8 | over the gun |
+| 2 | 0 | 115 | 8 | over the gun |
+| 3 | 0 | 115 | 16 | over the gun |
+| 4 | 22 | 115 | 16 | over the gun |
+| 5 | 48 | 60 | 16 | over the gun |
+| 6 | 74 | 0 | 16 | over the gun |
+| 7 (folded) | 93 | 0 | any | under the turret |
+
+All in degrees. Phase 2 stays while the gun rises from 8 to 16. Phases 0-6 are
+right only with the turret forward, which rule H5 gives.
+
+Notes for later stages:
+
+- the gun's shadow is the gun flattened onto the ground along the light, not a
+  Cycles pass (18 s a frame): 4-9 px of about 1 000 differ;
+- the raised gun leaves the 1280 px frame: directions 0-8 and 24-31 (shadow:
+  22-26) are rendered with `--resolution 1920`; the scale is the same. The
+  recoil pass of B5 needs the same;
+- the generated skin left shreds of the gun in front of the clamp: removed in
+  `b4/m109_lock_clean.blend`, the lock's file from now on;
+- the lock has no shadow of its own.
+
+Checks (b4_final.py, b4_sil.py), at the game's size: the turret and the gun
+layer at 8 degrees against B2's turret with its gun at 7.8: no pixel more than
+1 px off in 32 directions, no difference away from the gun; all 608 muzzle
+points lie within 1.5 px of the gun's picture. Preview: `b4/gun_and_lock.gif`.
 
 ## 6. Risks
 

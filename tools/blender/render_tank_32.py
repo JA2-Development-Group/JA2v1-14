@@ -215,6 +215,16 @@ MODELS = {
         'gun_elevation': 7.825,        # degrees, as the model has it (--elevation)
         'lamp_place': (-0.462, 0.274, -0.174),
         'turret_to_hull': 1.0,
+        # --gun: the trunnion and the muzzle (x, z), the muzzle as the model has it
+        'gun_trunnion': (0.160, -0.001),
+        'gun_muzzle': (-0.950, 0.1515),
+        # --lock (b4/m109_lock_clean.blend: Hull > Lock > Clamp): per phase the
+        # frame's fold (degrees about its hinge, to the rear), the clamp's opening
+        # about its ear, and the gun held out in front of it (None: the hull alone,
+        # drawn under the turret)
+        'lock_clamp_ear': (-0.460, 0.040, 0.079),
+        'lock_phases': ((0, 0, 8), (0, 60, 8), (0, 115, 8), (0, 115, 16),
+                        (22, 115, 16), (48, 60, 16), (74, 0, 16), (93, 0, None)),
         # the commander's M2 (its front-most vertex)
         'mg_tip': (0.1071, 0.1502, 0.2322),
         # metres from the middle to the muzzle at 4.41 game metres a unit
@@ -306,6 +316,11 @@ def args():
                         "needs gun_elevation and a Mantlet object (its origin the trunnion) in its Turret")
     p.add_argument('--no-gun', action='store_true',
                    help='the turret without its Mantlet and Gun (a gun of its own layer)')
+    p.add_argument('--gun', metavar='FROM,TO,STEP',
+                   help="the gun alone (Mantlet and Gun) at these elevations, e.g. 0,72,4, the turret holding it "
+                        'out: gun_KK_EE.png; with --shadow its shadow, gun_shd_KK_EE.png')
+    p.add_argument('--lock', action='store_true',
+                   help="the travel lock alone (the Hull's Lock > Clamp) in the model's lock_phases: lck_KK_PP.png")
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -1174,6 +1189,109 @@ def setup_shadow_pass(scene, a, parts):
     sun.rotation_euler = sun_towards(a.shadow_vector).to_track_quat('Z', 'Y').to_euler()
 
 
+def gun_parts(turret):
+    """The Mantlet with the Gun, and the rest of the turret."""
+    parts = [turret] + [c for c in descendants(turret) if c.type == 'MESH']
+    mantlet = next((c for c in parts if c.name == 'Mantlet'), None)
+    if mantlet is None:
+        raise SystemExit('--gun, --lock: the Turret has no Mantlet')
+    gun = [mantlet] + [c for c in descendants(mantlet) if c.type == 'MESH']
+    return mantlet, gun, [c for c in parts if c not in gun]
+
+
+def raise_gun(m, mantlet, deg):
+    mantlet.rotation_mode = 'XYZ'
+    mantlet.rotation_euler = (0, math.radians(deg - m['gun_elevation']), 0)
+
+
+def render_gun(scene, a, m, hull, turret, turret_pivot, frames, elevations):
+    """32 turret directions x the elevations of the gun alone (its own layer
+    over a turret packed with --no-gun, docs/m109a6-paladin-pipeline-plan.md, B4)."""
+    mantlet, gun, rest = gun_parts(turret)
+    for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH']:
+        o.hide_render = True
+    for o in rest:
+        o.hide_render = a.shadow   # the shadow of the gun alone
+        o.is_holdout = not a.shadow
+    for o in gun:
+        o.hide_render = False
+    part = 'gun_shd' if a.shadow else 'gun'
+    if a.shadow:
+        # the gun flattened onto the ground along the light: the same outline as
+        # setup_shadow_pass's (Cycles), many times faster for the many frames
+        t = sun_towards(a.shadow_vector)
+        flat = bpy.data.objects.new('flat', None)
+        scene.collection.objects.link(flat)
+        turret_pivot.parent = flat
+        turret_pivot.matrix_parent_inverse = mathutils.Matrix((
+            (1, 0, -t.x / t.z, 0), (0, 1, -t.y / t.z, 0), (0, 0, 1e-4, 0), (0, 0, 0, 1)))
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for e, deg in enumerate(elevations):
+            raise_gun(m, mantlet, deg)
+            scene.render.filepath = os.path.join(a.out, f'{part}_{k:02d}_{e:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('gun frames of direction', k, flush=True)
+
+
+def render_lock(scene, a, m, hull, turret, turret_pivot, pivot, ring, frames):
+    """32 hull directions x the lock's phases: hull, turret (forward) and gun
+    hold it out."""
+    lock, clamp = scene.objects.get('Lock'), scene.objects.get('Clamp')
+    if lock is None or clamp is None or 'lock_phases' not in m:
+        raise SystemExit("--lock: no Lock > Clamp in the hull's file or no lock_phases in the model")
+    mantlet, gun, rest = gun_parts(turret)
+    moving = (lock, clamp)
+    for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH' and c not in moving]:
+        o.is_holdout = True
+    for o in moving:
+        o.hide_render = False
+        o.rotation_mode = 'XYZ'
+    for o in gun + rest:
+        o.is_holdout = True
+    turret_pivot.parent = pivot
+    turret_pivot.location = (ring[0], ring[1], turret_pivot.location.z)
+    # the clamp turns about its ear; its origin is the lock's hinge
+    hinge = mathutils.Vector(lock.location)
+    ear = mathutils.Vector(m['lock_clamp_ear']) - hinge
+    for p, (fold, opened, gun_deg) in enumerate(m['lock_phases']):
+        lock.rotation_euler = (0, math.radians(fold), 0)
+        turn = mathutils.Euler((math.radians(-opened), 0, 0))
+        clamp.rotation_euler = turn
+        clamp.location = hinge + ear - turn.to_matrix() @ ear
+        for o in gun + rest:
+            o.hide_render = gun_deg is None
+        if gun_deg is not None:
+            raise_gun(m, mantlet, gun_deg)
+        for k in frames:
+            pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+            scene.render.filepath = os.path.join(a.out, f'lck_{k:02d}_{p:02d}.png')
+            bpy.ops.render.render(write_still=True)
+        print('lock phase', p, flush=True)
+
+
+def gun_muzzle_points(m, s, tz, turret_height, elevations):
+    """The muzzle in game pixels from the turret's anchor, [direction][elevation]."""
+    tx, tz0 = m['gun_trunnion']
+    mx, mz = m['gun_muzzle']
+    up = PX_PER_M_GAME * math.cos(math.radians(90 - CAMERA_ROT[0]))
+    a1 = math.radians(-m['turret_front_deg'])
+    out = []
+    for k in range(32):
+        z = math.radians(45 - k * 11.25)
+        row = []
+        for deg in elevations:
+            d = math.radians(deg - m['gun_elevation'])   # about +Y: up at the front (-X)
+            x = tx + (mx - tx) * math.cos(d) + (mz - tz0) * math.sin(d)
+            h = tz0 - (mx - tx) * math.sin(d) + (mz - tz0) * math.cos(d)
+            px, pz = (x - m['turret_axis'][0]) * s, (h - tz) * s + turret_height
+            vx, vy = px * math.cos(a1), px * math.sin(a1)
+            X, Y = vx * math.cos(z) - vy * math.sin(z), vx * math.sin(z) + vy * math.cos(z)
+            row.append([round((X + Y) * 20, 2), round((X - Y) * 10 - pz * up, 2)])
+        out.append(row)
+    return out
+
+
 def main():
     global RESOLUTION
     a = args()
@@ -1303,14 +1421,14 @@ def main():
 
     if a.flat_colour:
         flat_paint(scene, [float(c) for c in a.flat_colour.split(',')])
-    if a.shadow:
+    if a.shadow and not a.gun:
         setup_shadow_pass(scene, a, [hull, turret] + turret_parts)
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
     if a.gear:
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.gun or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -1325,6 +1443,16 @@ def main():
             bpy.ops.render.render(write_still=True)
             print('rendered', r.filepath, flush=True)
 
+    elevations = []
+    if a.gun:
+        lo, hi, step = (float(v) for v in a.gun.split(','))
+        elevations = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
+        render_gun(scene, a, m, hull, turret, turret_pivot, frames, elevations)
+    if a.lock:
+        rx, ry = m['hull_ring'][0] - mid_x, m['hull_ring'][1] - mid_y
+        fd = math.radians(-m['hull_front_deg'])
+        render_lock(scene, a, m, hull, turret, turret_pivot, pivot,
+                    ((rx * math.cos(fd) - ry * math.sin(fd)) * metres, (rx * math.sin(fd) + ry * math.cos(fd)) * metres), frames)
     if a.shtora:
         render_shtora(scene, a, m, hull, turret, turret_pivot, frames)
     if a.mg_fire:
@@ -1384,6 +1512,11 @@ def main():
     }
     if a.gear:
         info['gear_phases'] = a.gear
+    if a.gun:
+        info['gun_elevations'] = elevations
+        info['gun_muzzle'] = gun_muzzle_points(m, s, tz, turret_height, elevations)
+    if a.lock:
+        info['lock_phases'] = len(m['lock_phases'])
     if a.shadow:
         info['shadow_vector'] = [float(v) for v in a.shadow_vector.split(',')]
     with open(os.path.join(a.out, 'render.json'), 'w') as f:
