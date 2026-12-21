@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <stdexcept>
 
 #include "ItemModel.h"
@@ -242,14 +243,21 @@ void DeleteAniTile(ANITILE* const a)
 }
 
 
+UINT32 AniTileDelayAtSpeed(UINT32 const delay, UINT16 const speed)
+{
+	if (speed == 0 || speed == 100) return delay;
+	return std::max<UINT32>((delay * 100 + speed / 2) / speed, 1);
+}
+
+
 UINT32 GetAniTileFrameDelay(ANITILE const& a)
 {
 	UINT32 const delay = static_cast<UINT32>(a.sDelay);
-	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return delay;
+	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return AniTileDelayAtSpeed(delay, a.usSpeed);
 
 	TILE_IMAGERY const* const t = gpTileCache[a.sCachedTileID].pImagery;
-	if (t == NULL || t->vo == NULL) return delay;
-	return t->vo->FrameDurationOr(a.sCurrentFrame, delay);
+	if (t == NULL || t->vo == NULL) return AniTileDelayAtSpeed(delay, a.usSpeed);
+	return AniTileDelayAtSpeed(t->vo->FrameDurationOr(a.sCurrentFrame, delay), a.usSpeed);
 }
 
 

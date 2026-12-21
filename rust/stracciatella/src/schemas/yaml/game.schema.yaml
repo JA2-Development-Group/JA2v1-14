@@ -561,6 +561,18 @@ properties:
             minimum: 0
             maximum: 60000
         additionalProperties: false
+      animation_speed:
+        description: >-
+          Each particle's animation pace in percent: 100 the pictures' own frame durations,
+          200 twice as fast, 50 half as fast.
+        type: object
+        properties:
+          diesel: { type: integer, minimum: 10, maximum: 1000 }
+          turbine: { type: integer, minimum: 10, maximum: 1000 }
+          dust: { type: integer, minimum: 10, maximum: 1000 }
+          shot_dust: { type: integer, minimum: 10, maximum: 1000 }
+          muzzle_smoke: { type: integer, minimum: 10, maximum: 1000 }
+        additionalProperties: false
       track_puffs:
         description: >-
           The tracks' dust while driving: the pace, the puffs from each point at a time and

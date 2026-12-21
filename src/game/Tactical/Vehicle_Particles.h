@@ -22,6 +22,8 @@ enum class VehicleParticle : UINT8
 // The particle's picture: tilecache/vp_<kind>.png (tools/vehicle_particles/make_puffs.py)
 char const* VehicleParticleFile(VehicleParticle);
 char const* VehicleParticleName(VehicleParticle);
+// its animation pace in percent: game.json vehicle_particles "animation_speed"
+UINT16 VehicleParticleSpeed(VehicleParticle);
 
 // A particle at the world position (world units, as a character's dXPos /
 // dYPos) height pixels above the ground, on the ground floor: how long it

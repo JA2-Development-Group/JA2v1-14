@@ -357,6 +357,9 @@
   // "dust_puffs" of small dust "dust_from"-"dust_to" ahead within
   // "dust_angle" degrees (0-180) to each side of the gun's line. Each dust
   // puff only by the terrain's "dust" chance, all within "max_total".
+  // "animation_speed": each particle's animation pace in percent (10-1000):
+  // 100 the pictures' own frame durations, 200 twice as fast (fades out in
+  // half the time), 50 half as fast.
   // "exhaust_puffs": the exhaust's smoke while driving, a puff from each
   // vehicles.json "exhaustPoints" point every "diesel_every_ms" /
   // "turbine_every_ms" (20-5000, +-20 %), "puffs" at a time (0-10) scattered
@@ -373,6 +376,7 @@
     "exhaust_puffs": { "diesel_every_ms": 150, "turbine_every_ms": 200, "puffs": 1, "spread": 0,
                        "start_puffs": 3, "start_after_ms": 1500 },
     "track_puffs": { "every_ms": 240, "puffs": 1, "spread": 0 },
+    "animation_speed": { "diesel": 100, "turbine": 100, "dust": 100, "shot_dust": 100, "muzzle_smoke": 100 },
     "dust": { "flat_ground": 100, "dirt_road": 100, "low_grass": 35, "high_grass": 0, "train_tracks": 40,
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },

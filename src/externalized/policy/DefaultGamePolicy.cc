@@ -481,6 +481,20 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 			p.dust_puffs       = uint8_t(uint(tr, "track_puffs", "puffs", 1, 0, 10));
 			p.dust_spread      = spread(tr, "track_puffs");
 		}
+		// the particles' animation pace in percent
+		{
+			JsonObject const sp = vp.has("animation_speed") ? vp["animation_speed"].toObject() : JsonObject();
+			char const* const kinds[] = { "diesel", "turbine", "dust", "shot_dust", "muzzle_smoke" };
+			for (size_t i = 0; i != vehicle_particles_speed.size(); ++i)
+			{
+				unsigned int const v = sp.getOptionalUInt(kinds[i], 100);
+				if (v < 10 || v > 1000)
+				{
+					throw DataError(ST::format("game.json: vehicle_particles animation_speed {} must be 10-1000, not {}", kinds[i], v));
+				}
+				vehicle_particles_speed[i] = uint16_t(v);
+			}
+		}
 		// the dust by terrain: soft ground full, grass a little, hard and wet none
 		vehicle_particles_dust = {};
 		vehicle_particles_dust[1] = 100; // flat_ground

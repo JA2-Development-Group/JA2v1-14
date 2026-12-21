@@ -275,3 +275,14 @@ to the clock, `AdvanceAniTileByClock()`: the time over carried to the next
 frame, frames skipped when the loop is late. Unit test
 `VehicleParticles.framesKeepToTheClock`. Checked in the game by the user
 2026-12-21.
+
+## Later: the particles' animation pace from game.json (2026-12-21)
+
+game.json `vehicle_particles` `"animation_speed"`: each particle's pace in
+percent (10-1000, default 100 = the pictures' own frame durations), keys
+`diesel`, `turbine`, `dust`, `shot_dust`, `muzzle_smoke`; 200 twice as fast
+(fades out in half the time), 50 half as fast. Kept in the tile's
+`ANITILE::usSpeed`, applied by `GetAniTileFrameDelay()` /
+`AniTileDelayAtSpeed()`; the particle's life for the caps counted at the same
+pace. Unit test `VehicleParticles.animationSpeed`. Checked in the game by
+the user 2026-12-21.

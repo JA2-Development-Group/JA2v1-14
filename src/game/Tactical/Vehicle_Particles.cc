@@ -60,6 +60,14 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 }
 
 
+UINT16 VehicleParticleSpeed(VehicleParticle const kind)
+{
+	auto const& speed = gamepolicy(vehicle_particles_speed);
+	size_t const i = static_cast<size_t>(kind);
+	return i < speed.size() ? speed[i] : 100;
+}
+
+
 UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
 {
 	char const* const file = VehicleParticleFile(kind);
@@ -90,12 +98,14 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 	// into the static world (a full render would leave its frame there for
 	// good, a trail of puffs after the vehicle stops)
 	a->pLevelNode->uiFlags |= LEVELNODE_DYNAMIC;
+	// its pace (game.json vehicle_particles "animation_speed")
+	a->usSpeed = VehicleParticleSpeed(kind);
 	// its life: the frames' durations
 	UINT32 life = 0;
 	SGPVObject const* const vo = a->sCachedTileID >= 0 ? gpTileCache[a->sCachedTileID].pImagery->vo : NULL;
 	for (UINT16 i = 0; i != a->usNumFrames; ++i)
 	{
-		life += vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay);
+		life += AniTileDelayAtSpeed(vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay), a->usSpeed);
 	}
 	return std::max<UINT32>(life, 1);
 }
@@ -809,6 +819,35 @@ TEST(VehicleParticles, framesKeepToTheClock)
 	EXPECT_EQ(a.sCurrentFrame, 3);
 	EXPECT_TRUE(AdvanceAniTileByClock(a, 1319));
 	EXPECT_FALSE(AdvanceAniTileByClock(a, 1320));
+}
+
+TEST(VehicleParticles, animationSpeed)
+{
+	// game.json vehicle_particles "animation_speed": 100 the pictures' own pace
+	auto const speed = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_speed;
+	};
+	auto const d = speed("");
+	for (uint16_t const v : d) EXPECT_EQ(v, 100);
+	auto const t = speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 200, "diesel": 50}})");
+	EXPECT_EQ(t[size_t(VehicleParticle::DIESEL)], 50);
+	EXPECT_EQ(t[size_t(VehicleParticle::DUST)], 200);
+	EXPECT_EQ(t[size_t(VehicleParticle::TURBINE)], 100);
+	EXPECT_ANY_THROW(speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 5}})"));
+	EXPECT_ANY_THROW(speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 1001}})"));
+	// the frames twice as fast at 200, half as fast at 50
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 100), 80u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 0), 80u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 200), 40u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 50), 160u);
+	EXPECT_EQ(AniTileDelayAtSpeed(1, 1000), 1u);
+	ANITILE a{};
+	a.sCachedTileID = -1;
+	a.sDelay        = 80;
+	a.usSpeed       = 200;
+	EXPECT_EQ(GetAniTileFrameDelay(a), 40u);
 }
 
 TEST(VehicleParticles, drivePuffs)
