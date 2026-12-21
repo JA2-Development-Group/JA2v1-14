@@ -798,6 +798,10 @@ struct SOLDIERTYPE
 	// the one it moves to (not saved)
 	UINT8 ubGunStep;
 	UINT8 ubGunDesiredStep;
+	// its travel lock (E3): the phase (GUN_LOCK_PHASES) and whether it locks or
+	// unlocks (both saved in the spare byte after bAIScheduleProgress)
+	UINT8 ubGunLockPhase;
+	BOOLEAN fGunLockWanted;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,
@@ -1067,6 +1071,19 @@ UINT16 ElevatingGunSurface(SOLDIERTYPE const&);
 void SetTankGunElevation(SOLDIERTYPE&, double degrees);
 // the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
 void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
+// A howitzer's travel lock (vehicles.json tank "gunLock", docs/m109a6-paladin-
+// pipeline-plan.md, E3): it locks by itself when the vehicle drives, with the
+// turret forward; aiming and turning the turret unlock it first.
+bool HasGunLock(SOLDIERTYPE const&);
+// the turret can't turn: not yet unlocked; it turns with the hull
+bool IsTankTurretHeld(SOLDIERTYPE const&);
+void UnlockTankGun(SOLDIERTYPE&);
+// The lock's next phase: locking, once the turret is forward and the gun at
+// "clear", the frame rises (phases 7 to 2), the gun lowers to "travel" and the
+// clamp closes (to 0); unlocking the other way round.
+UINT8 NextGunLockPhase(UINT8 phase, bool lock, bool turret_forward, UINT8 gun_step, UINT8 travel, UINT8 clear);
+// the gun's step the lock asks for, else (folded, not locking) the wanted one
+UINT8 GunStepWithLock(UINT8 phase, bool lock, UINT8 wanted, UINT8 travel, UINT8 clear);
 // one step from the current elevation towards the wanted one
 UINT8 NextGunStep(UINT8 step, UINT8 desired);
 // the turret points where it should and, for the cannon, the gun is at its elevation

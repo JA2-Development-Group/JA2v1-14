@@ -42,6 +42,12 @@ struct TankLook
 	ST::string gun;
 	uint16_t   gun_step_ms = 60;
 	double     gun_rest = 0;
+	// its travel lock (docs/m109a6-paladin-pipeline-plan.md, E3), pictures
+	// <hull>_lck: the gun, at gun_rest while locked, rises to this elevation out
+	// of the open clamp; the time of one of the lock's phases
+	bool       gun_lock = false;
+	double     gun_lock_clear = 0;
+	uint16_t   gun_lock_step_ms = 120;
 };
 
 // vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's

@@ -914,6 +914,15 @@ SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
 // classic tank's: one frame a frame of its picture (TNK2_ROT / TANK_ROT,
 // tools/tank_placeholders/classic_lamp_glow.py, docs/classic-tank-effects-plan.md).
 SGPVObject* GetTankHullLights(UINT16 hull_surface);
+// A howitzer's travel lock on its hull: <hull>_lck (STI or PNG), 32 hull
+// directions x GUN_LOCK_PHASES, phase 0 locked ... the last one folded; NULL
+// without the file (docs/m109a6-paladin-pipeline-plan.md, B4, E3)
+constexpr UINT8 GUN_LOCK_PHASES = 8;
+constexpr UINT8 GUN_LOCK_FOLDED = GUN_LOCK_PHASES - 1;
+ST::string HullLockFileName(char const* hull_file);
+SGPVObject* GetTankHullLock(UINT16 hull_surface);
+// the hull surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
+UINT16 BodyHullSurface(UINT8 body);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
 // 32 points, relative to the anchor without the turret's offset); false without.
 bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);

@@ -3866,11 +3866,14 @@ static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 	{
 		UINT8 const turret_dir = TankTurretDirectionTo(*pSoldier, pos);
 		if (turret_dir == pSoldier->ubTurretDesiredDirection) return FALSE;
+		// (the howitzer's turret stays in its travel lock while it drives)
+		if (HasGunLock(*pSoldier) && IsVehicleMoving(*pSoldier)) return FALSE;
 		INT16 const ap_cost = GetAPsToLook(pSoldier);
 		// the Gunner turns it (docs/vehicle-driver-ap-plan.md, D1)
 		VehicleAttackAPScope const attack_ap;
 		if (!EnoughPoints(pSoldier, ap_cost, 0, TRUE)) return FALSE;
 		DeductPoints(pSoldier, ap_cost, 0);
+		UnlockTankGun(*pSoldier);
 		pSoldier->ubTurretDesiredDirection = turret_dir;
 		return FALSE;
 	}

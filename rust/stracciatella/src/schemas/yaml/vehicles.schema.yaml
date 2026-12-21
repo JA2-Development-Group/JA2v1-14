@@ -88,6 +88,21 @@ items:
           type: number
           minimum: -20
           maximum: 90
+        gunLock:
+          description: The gun's travel lock (<hull>_lck, 8 phases); it locks when the vehicle drives, aiming unlocks it.
+          type: object
+          properties:
+            clear:
+              description: The elevation the gun rises to out of the open clamp, degrees (default gunRest).
+              type: number
+              minimum: -20
+              maximum: 90
+            stepMs:
+              description: The time of one of its phases, ms (default 120).
+              type: integer
+              minimum: 1
+              maximum: 2000
+          additionalProperties: false
         cannon:
           description: Its cannon, an item of the weapon type CANNON (default TANK_CANNON); its calibre says which shell it fires.
           type: string

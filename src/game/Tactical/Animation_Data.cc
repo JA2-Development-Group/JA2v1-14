@@ -959,6 +959,16 @@ static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
 }
 
 
+UINT16 BodyHullSurface(UINT8 const body)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.body == body) return l.hull;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
 UINT16 BodyTurretSurface(UINT8 const body)
 {
 	for (TurretLayer const& l : gTurretLayers)
@@ -1003,6 +1013,8 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 
 UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 {
+	// held by its travel lock it turns with the hull
+	if (IsTankTurretHeld(s)) return s.ubHiResDirection % 32;
 	return HasVehicleTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
 }
 
@@ -1117,6 +1129,9 @@ static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
 // <hull>_lgt, the lamps' glow over the hull (G4.2)
 static SGPVObject*               gHullLights[NUM_ANIMATION_SURFACES];
 static bool                      gHullLightsTried[NUM_ANIMATION_SURFACES];
+// <hull>_lck, a howitzer's travel lock (docs/m109a6-paladin-pipeline-plan.md, E3)
+static SGPVObject*               gHullLock[NUM_ANIMATION_SURFACES];
+static bool                      gHullLockTried[NUM_ANIMATION_SURFACES];
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
 
 
@@ -1160,6 +1175,12 @@ ST::string HullTracksFileName(char const* const hull_file)
 ST::string HullLightsFileName(char const* const hull_file)
 {
 	return TurretLayerFileName(hull_file, "_lgt");
+}
+
+
+ST::string HullLockFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_lck");
 }
 
 
@@ -1690,6 +1711,14 @@ SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 }
 
 
+SGPVObject* GetTankHullLock(UINT16 const hull_surface)
+{
+	UINT16 per_dir;
+	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLock, gHullLockTried, HullLockFileName, "travel lock", per_dir);
+	return per_dir == GUN_LOCK_PHASES ? vo : NULL;
+}
+
+
 SGPVObject* GetTankTurretShtora(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES || !gamepolicy(tank_shtora_glow)) return NULL;
@@ -2137,6 +2166,12 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gHullLightsTried), std::end(gHullLightsTried), false);
+	for (SGPVObject*& vo : gHullLock)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullLockTried), std::end(gHullLockTried), false);
 	for (SGPVObject*& vo : gVehicleShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -3132,6 +3167,59 @@ TEST(TankTurret, gunElevations)
 	EXPECT_EQ(GetTankGunSteps(INVALID_ANIMATION_SURFACE), 0);
 	EXPECT_EQ(TankGunFrame(INVALID_ANIMATION_SURFACE, 5, 3), 0);
 	EXPECT_EQ(GetTankGunTop(INVALID_ANIMATION_SURFACE, 0), INT16_MAX);
+}
+
+
+// the travel lock's whole way there or back, as RaiseTankGunOnItsOwn() plays it
+// (docs/m109a6-paladin-pipeline-plan.md, E3): the elevation steps of the Paladin
+static void PlayGunLock(UINT8& phase, bool const lock, UINT8& gun, UINT8 const wanted, int ticks)
+{
+	while (ticks-- > 0)
+	{
+		UINT8 const before = phase;
+		gun   = NextGunStep(gun, GunStepWithLock(phase, lock, wanted, 2, 4));
+		phase = NextGunLockPhase(phase, lock, true, gun, 2, 4);
+		ASSERT_LE(std::abs(phase - before), 1);
+		// the pictures' rule (B4): the clamp round the tube at 8 degrees, the frame
+		// folding below it at 16
+		if (phase < 2) { ASSERT_EQ(gun, 2); }
+		if (phase > 2 && phase < GUN_LOCK_FOLDED) { ASSERT_EQ(gun, 4); }
+	}
+}
+
+
+TEST(TankTurret, gunLock)
+{
+	UINT8 phase = 0;
+	UINT8 gun   = 2;
+	PlayGunLock(phase, true, gun, 10, 20); // locked: stays, whatever the gun wants
+	EXPECT_EQ(phase, 0);
+	EXPECT_EQ(gun, 2);
+	PlayGunLock(phase, false, gun, 10, 40); // unlocked, the gun goes where it should
+	EXPECT_EQ(phase, GUN_LOCK_FOLDED);
+	EXPECT_EQ(gun, 10);
+	PlayGunLock(phase, true, gun, 10, 40);  // and back
+	EXPECT_EQ(phase, 0);
+	EXPECT_EQ(gun, 2);
+	// turned round at any moment
+	for (int t = 0; t != 25; ++t)
+	{
+		PlayGunLock(phase, false, gun, 18, t);
+		PlayGunLock(phase, true, gun, 18, 60);
+		EXPECT_EQ(phase, 0) << t;
+		EXPECT_EQ(gun, 2) << t;
+		PlayGunLock(phase, false, gun, 0, 60);
+		PlayGunLock(phase, true, gun, 0, t);
+		PlayGunLock(phase, false, gun, 0, 60);
+		EXPECT_EQ(phase, GUN_LOCK_FOLDED) << t;
+		EXPECT_EQ(gun, 0) << t;
+		PlayGunLock(phase, true, gun, 0, 60);
+	}
+	// the frame waits for the turret to face forward
+	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, false, 4, 2, 4), GUN_LOCK_FOLDED);
+	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, true, 4, 2, 4), GUN_LOCK_FOLDED - 1);
+	EXPECT_EQ(HullLockFileName("anims/vehicles/m109_rot.sti"), "anims/vehicles/m109_rot_lck.sti");
+	EXPECT_EQ(BodyHullSurface(TANK_PLAYER5), TANKPL5_READY);
 }
 
 

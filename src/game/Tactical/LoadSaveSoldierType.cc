@@ -1,3 +1,4 @@
+#include "Animation_Data.h"
 #include "Debug.h"
 #include "LoadSaveData.h"
 #include "LoadSaveObjectType.h"
@@ -424,7 +425,12 @@ void ExtractSoldierType(const BYTE* const data, SOLDIERTYPE* const s, bool strac
 	s->bWeaponMode = d.read<WeaponModes>();
 	EXTR_SOLDIER(d, s->target)
 	EXTR_I8(d, s->bAIScheduleProgress)
-	EXTR_SKIP(d, 1)
+	{ // the travel lock: its phase, the high bit whether it locks
+		UINT8 lock;
+		EXTR_U8(d, lock)
+		s->ubGunLockPhase = std::min<UINT8>(lock & 0x7F, GUN_LOCK_FOLDED);
+		s->fGunLockWanted = (lock & 0x80) != 0;
+	}
 	EXTR_I16(d, s->sOffWorldGridNo)
 	EXTR_SKIP(d, 2)
 	EXTR_PTR(d, s->pAniTile)
@@ -950,7 +956,7 @@ void InjectSoldierType(BYTE* const data, const SOLDIERTYPE* const s)
 	INJ_I8(d, s->bWeaponMode)
 	INJ_SOLDIER(d, s->target)
 	INJ_I8(d, s->bAIScheduleProgress)
-	INJ_SKIP(d, 1)
+	INJ_U8(d, UINT8(s->ubGunLockPhase | (s->fGunLockWanted ? 0x80 : 0)))
 	INJ_I16(d, s->sOffWorldGridNo)
 	INJ_SKIP(d, 2)
 	INJ_PTR(d, s->pAniTile)

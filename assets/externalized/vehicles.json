@@ -389,6 +389,12 @@
             "gun": "anims/vehicles/m109_gun.sti",
             "gunStepMs": 60, // 0 to 72 degrees in about 1.1 s
             "gunRest": 8,
+            // the travel lock (<hull>_lck, 8 phases): it locks when the vehicle drives, aiming or
+            // turning the turret unlocks it; the gun rises to "clear" out of the open clamp
+            "gunLock": {
+                "clear": 16,
+                "stepMs": 120 // one phase; unlocking takes about a second
+            },
             "structure": "anims/STRUCTDATA/M109_ROT.JSD",
             "cannon": "HOWITZER_155MM", // for now it fires the MORTAR_SHELL straight (its own shell with E5)
             "fireOnTheMove": false // a howitzer must stand (H7)

@@ -2,8 +2,8 @@
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
-B4 and E2 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3 and
-E2 not checked in the game yet; the lock's pictures of B4 wait for E3.
+B4, E2 and E3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3,
+E2 and E3 not checked in the game yet.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -415,6 +415,33 @@ in the game yet.
 
 Not yet: aiming does not raise the gun, the shell, its smoke and dust start
 where they did (E4); no lock is drawn (E3); no motor sound (E6).
+
+### E3 done (2026-12-21)
+
+The travel lock works by H5 A. 405 unit tests pass (`TankTurret.gunLock` plays the
+whole sequence both ways and turned round at every moment); not checked in the
+game yet.
+
+- vehicles.json tank block, optional: `"gunLock": { "clear": 16, "stepMs": 120 }`;
+  the travel elevation is `"gunRest"`. The pictures are `<hull>_lck` (32 x 8);
+  without them there is no lock;
+- placed in a sector, the vehicle stands locked;
+- **driving locks it**: the vehicle doesn't wait, the turret turns to the hull's
+  direction and the gun to 16 degrees on the way, then the frame rises, the gun
+  lowers to 8 and the clamp closes. It goes on after the vehicle has stopped;
+- **aiming, a shot and turning the turret (L) unlock it**, about a second; the shot
+  waits for it. No AP of its own (H8). While it drives, L does nothing and
+  costs nothing. After a shot it stays unlocked until the next drive;
+- until the frame is folded the turret turns with the hull
+  (`IsTankTurretHeld`, `VehicleTurretDirection`);
+- the rules are two pure functions, `NextGunLockPhase` and `GunStepWithLock`
+  (Soldier_Control.cc); the state `ubGunLockPhase`, `fGunLockWanted` is saved in the
+  spare byte after bAIScheduleProgress;
+- drawn over the gun, folded under the turret;
+- ALT+1 (testing) unlocks first; driving locks again;
+- installed: `m109_rot_lck` and the same file as `m109_strong_rot_lck`.
+
+Not yet: sounds of the lock (E6).
 
 ## 6. Risks
 

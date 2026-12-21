@@ -622,6 +622,9 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						UINT16 flash_frame = 0;
 						SGPVObject* tracks_vo = NULL; // a layered tank's running gear
 						UINT16 tracks_frame = 0;
+						SGPVObject* lock_vo = NULL;   // a howitzer's travel lock (E3)
+						UINT16 lock_frame = 0;
+						bool   lock_folded = false;
 						SGPVObject* lamps_vo = NULL;  // its lamps' glow while its headlights burn
 						UINT16 lamps_frame = 0;
 						SGPVObject* shtora_vo = NULL; // the T-90's Shtora glow over its turret
@@ -1364,6 +1367,14 @@ zlevel_topmost:
 											gun_vo    = GetTankGunObject(turret_surface);
 											gun_frame = TankGunFrame(turret_surface, turret_frame, s.ubGunStep);
 											if (gun_vo && gun_frame >= gun_vo->SubregionCount()) gun_vo = NULL;
+											if (gun_vo && HasGunLock(s))
+											{
+												lock_vo     = GetTankHullLock(usAnimSurface);
+												lock_folded = s.ubGunLockPhase == GUN_LOCK_FOLDED;
+												UINT32 const f = UINT32(s.usAniFrame) * GUN_LOCK_PHASES + s.ubGunLockPhase;
+												if (lock_vo && f < lock_vo->SubregionCount()) lock_frame = UINT16(f);
+												else lock_vo = NULL;
+											}
 										}
 
 										// the running gear over the hull, its phase by the distance driven
@@ -2013,7 +2024,12 @@ zlevel_topmost:
 						if (lamps_vo) RenderTankTurret(lamps_vo, lamps_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, lamps_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, lamps_z);
-						UINT16 const above = (tracks_vo ? 1 : 0) + (lamps_vo ? 1 : 0);
+						// the travel lock folded on the front plate, under the turret and the gun
+						bool const lock_under = lock_vo && lock_folded;
+						UINT16 const above = (tracks_vo ? 1 : 0) + (lamps_vo ? 1 : 0) + (lock_under ? 1 : 0);
+						if (lock_under) RenderTankTurret(lock_vo, lock_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, above);
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
@@ -2022,7 +2038,12 @@ zlevel_topmost:
 						if (gun_vo) RenderTankTurret(gun_vo, gun_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 2 + above);
-						UINT16 const above_gun = above + (gun_vo ? 1 : 0);
+						// the lock round the gun, over it (its hidden parts are cut out of its pictures)
+						bool const lock_over = lock_vo && !lock_folded;
+						if (lock_over) RenderTankTurret(lock_vo, lock_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 3 + above);
+						UINT16 const above_gun = above + (gun_vo ? 1 : 0) + (lock_over ? 1 : 0);
 						// the Shtora's glow on the turret, unshaded (it shines)
 						if (shtora_vo) RenderTankTurret(shtora_vo, shtora_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,

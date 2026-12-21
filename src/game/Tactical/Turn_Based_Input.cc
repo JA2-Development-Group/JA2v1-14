@@ -2062,6 +2062,7 @@ static void HandleModAltCheats(UINT32 const key, UIEventKind * const new_event)
 				double const now = GetTankGunElevation(gun, sel->ubGunDesiredStep);
 				double const rest = PlayerTankLook(sel->ubBodyType)->gun_rest;
 				double const next = now < rest ? rest : now < 24 ? 24 : now < 48 ? 48 : now < 72 ? 72 : 0;
+				UnlockTankGun(*sel);
 				SetTankGunElevation(*sel, next);
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Gun elevation: {}",
 					GetTankGunElevation(gun, sel->ubGunDesiredStep)));
