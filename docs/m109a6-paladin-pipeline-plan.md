@@ -1,7 +1,8 @@
 # M109A6 Paladin: pipeline plan
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
-H1-H10 all A** (the user, 2026-12-21, section 4). Nothing implemented.
+H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1 and B2 done**
+2026-12-21 (colours: the JA2-graded variant, H9); no game code or data yet.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -220,6 +221,63 @@ request.
 Order: B1, B2, E1 (the vehicle is in the game early), B3, B4, E2, E3, B5, E4,
 E6, E5. The tools grow by options, as before: render_tank_32.py `--gun`,
 `--gun-recoil`, `--lock` and a model entry `'m109'`; a new `pack_gun.py`.
+
+### B1 done (2026-12-21)
+
+Scripts and files in `E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/`, adapted
+from the T-90's:
+
+- `m109_work.blend`: the work copy (equal to the generated file, compared);
+- `b1_decimate.py`: 4 363 222 -> 600 000 faces in 83 s, `m109_work_600k.blend`
+  (H10). At the game's size the mean difference to the original is 2.0-3.2 of
+  255 over four directions (mean 2.6; the T-90's 600 k: 2.8);
+- `b1_clean.py`: the two whip antennas removed above z 0.155 (axes at x 0.5898,
+  y 0.2922 and x 0.3093, y -0.2515; 939 vertices), their sprung bases stay:
+  **`m109_work_b1.blend`, 598 088 faces, the model for B2**; its top is now the
+  roof machine gun, z 0.264;
+- scale 4.41 game metres a unit: beside the T-90 (4.06) the hull is shorter and
+  the turret clearly higher, as in reality (`b1_previews/trial_vs_t90.png`);
+- the base colour has no directional light baked in (`--unlit`, the sheet's third
+  row): no de-lighting needed.
+
+### B2 done (2026-12-21)
+
+Scripts and files in the same folder; nothing installed in the game (that waits
+for the fifth tank, E1).
+
+- **Trunnion measured** as the middle of the curved cover's arc: x 0.160,
+  z -0.001, radius 0.111 (the trial's guess was x 0.05). The bore passes through
+  the same point.
+- `b2_parts.py` (which face belongs to which part), `b2_split.py`: Hull 329 012
+  faces, Turret 244 226 > Mantlet 7 254 > Gun 10 431, Lock 5 248 > Clamp 827.
+  Added: a smooth curved wall behind the mantlet in the cover's colour (the torn
+  skin there, about 1 000 faces, removed), the mantlet's back, the tube under the clamp and
+  inside the mantlet; the empties, and lamp lenses hidden from the normal render;
+- mantlet checked at 0, 40 and 72 degrees from 8 directions, no holes
+  (`b2_views/mantlet_8_directions.png`, `mantlet_elevations.png`);
+- turret ring (0.308, 0), the deck's hole x 0.0586..0.5562; exhaust = the black
+  pipe on the right of the bow (-0.313, 0.344, -0.125); lamps (-0.462, +-0.274,
+  -0.174), tail lights (0.716, +-0.300, -0.167), roof MG muzzle (0.1071, 0.1502,
+  0.2322);
+- `b2_export.py`: `b2/m109_hull.blend` (no lock), `m109_turret.blend`,
+  `m109_lock.blend`;
+- tools/blender/render_tank_32.py: model `'m109'` and two new options,
+  `--elevation DEG` and `--no-gun`; one T-90 direction rendered again is
+  pixel-identical;
+- rendered in 32 directions: hull, turret with the gun at 7.8 degrees
+  (`b2/render`), turret without the gun (`render_nogun`), the shadows of all
+  three. Packed at 13/10 as `m109_rot` / `m109_tur`: hull up to 228 px wide,
+  turret with gun 312 px. The turret without its gun is packed in B4, in the
+  chosen variant's palette;
+- two colour variants (H9): `b2/game_own` (A, the model's desert tan) and
+  `b2/game_ja2` (B, JA2-graded, close to the M1A2), `b2/compare_colours.png`.
+  **Chosen by the user 2026-12-21: B, `game_ja2`** (`--own-palette ja2`); every
+  later layer is packed in its palette;
+- footprint `b2/M109_ROT.JSD`, 9 x 3, equal to the T-90's.
+
+Open: the search found that the real lock is remote controlled (it fits H5), but
+not which way it folds; it stays forward onto the front plate, as in the trial,
+to be judged in B4.
 
 ## 6. Risks
 

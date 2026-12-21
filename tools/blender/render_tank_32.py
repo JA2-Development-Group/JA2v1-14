@@ -199,6 +199,27 @@ MODELS = {
         # unit, x 0.525 units
         'muzzle_reach': 1.2175,
     },
+    'm109': {
+        # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
+        # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
+        # m109_turret.blend (Turret > Mantlet, turning about the trunnion > Gun,
+        # sliding along the bore), cut by
+        # E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b2_split.py
+        'hull_front_deg': 90,
+        'hull_middle': (0.1485, 0.0),  # the hull's bounding box: x -0.486..0.783
+        'hull_ring': (0.308, 0.0),     # the deck's hole x 0.0586..0.5562
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.308, 0.0),
+        'turret_barrel_tip_x': -0.950, # in the travel position
+        'gun_elevation': 7.825,        # degrees, as the model has it (--elevation)
+        'lamp_place': (-0.462, 0.274, -0.174),
+        'turret_to_hull': 1.0,
+        # the commander's M2 (its front-most vertex)
+        'mg_tip': (0.1071, 0.1502, 0.2322),
+        # metres from the middle to the muzzle at 4.41 game metres a unit
+        'muzzle_reach': 4.844,
+    },
     'realistic': {
         # tank_realistic.blend (2026-12-11) cut the same way
         # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
@@ -236,7 +257,7 @@ def args():
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
                         'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
                         'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
-                        'hummer = hummer_hull.blend / hummer_turret.blend')
+                        'hummer = hummer_hull.blend / hummer_turret.blend, m109 = m109_hull.blend / m109_turret.blend')
     p.add_argument('--muzzle-reach', type=float,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")
@@ -280,6 +301,11 @@ def args():
     p.add_argument('--flat-colour', metavar='R,G,B',
                    help='one paint over the whole vehicle (sRGB 0-255) in place of the base colour '
                         'textures (no camouflage); the normal, metallic and roughness maps stay')
+    p.add_argument('--elevation', type=float, metavar='DEG',
+                   help="the gun raised to this angle above the horizon (default as the model has it); the model "
+                        "needs gun_elevation and a Mantlet object (its origin the trunnion) in its Turret")
+    p.add_argument('--no-gun', action='store_true',
+                   help='the turret without its Mantlet and Gun (a gun of its own layer)')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -1212,6 +1238,21 @@ def main():
     turret_height = (ring_top - hull_zmin) * metres
     turret_pivot.location = (0, 0, turret_height)
 
+    # the gun of a turret with a Mantlet (the M109A6): raised or left out
+    turret_parts = [c for c in descendants(turret) if c.type == 'MESH']
+    if a.elevation is not None or a.no_gun:
+        mantlet = next((c for c in turret_parts if c.name == 'Mantlet'), None)
+        if mantlet is None or 'gun_elevation' not in m:
+            raise SystemExit('--elevation, --no-gun: the Turret has no Mantlet or the model no gun_elevation')
+        if a.elevation is not None:
+            mantlet.rotation_mode = 'XYZ'
+            mantlet.rotation_euler = (0, math.radians(a.elevation - m['gun_elevation']), 0)
+        if a.no_gun:
+            gone = [mantlet] + [c for c in descendants(mantlet) if c.type == 'MESH']
+            turret_parts = [c for c in turret_parts if c not in gone]
+            for o in gone:
+                o.hide_render = True
+
     # camera: orthographic, 30 degrees above the ground, turned 45
     cam = bpy.data.objects.new('game_camera', bpy.data.cameras.new('game_camera'))
     scene.collection.objects.link(cam)
@@ -1263,7 +1304,7 @@ def main():
     if a.flat_colour:
         flat_paint(scene, [float(c) for c in a.flat_colour.split(',')])
     if a.shadow:
-        setup_shadow_pass(scene, a, [hull, turret] + [c for c in turret.children if c.type == 'MESH'])
+        setup_shadow_pass(scene, a, [hull, turret] + turret_parts)
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
     if a.gear:
         set_gear_phase(scene, 0.0)
@@ -1274,9 +1315,8 @@ def main():
             continue
         hull.hide_render = part != 'hull'
         turret.hide_render = part != 'turret'
-        for child in turret.children:  # the M1A2's Gun
-            if child.type == 'MESH':
-                child.hide_render = turret.hide_render
+        for child in turret_parts:  # the M1A2's Gun, the M109A6's Mantlet and its Gun
+            child.hide_render = turret.hide_render
         for k in frames:
             z = math.radians(45 - k * 11.25)
             (pivot if part == 'hull' else turret_pivot).rotation_euler = (0, 0, z)
