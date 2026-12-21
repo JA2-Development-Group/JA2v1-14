@@ -1,7 +1,7 @@
 # M109A6 Paladin: indirect fire (stage E5) - plan
 
 Status: **decided, I1-I10 all A** (the user, 2026-12-21; written the same day, branch
-`Additional_Animations`). Stages **E5.1 to E5.3 done** (sections 8 to 10), not checked in the game; next: E5.4. This is stage E5 of
+`Additional_Animations`). **COMPLETE**: stages E5.1 to E5.4 done (sections 8 to 11), checked in the game by the user 2026-12-21. This is stage E5 of
 [m109a6-paladin-pipeline-plan.md](m109a6-paladin-pipeline-plan.md) (H6 step 2:
 a shell on a high arc over walls and roofs, as the mortar's).
 
@@ -194,7 +194,7 @@ E5.1 and E5.2 together are the first thing worth looking at in the game.
 
 ## 8. E5.1 done (2026-12-21)
 
-407 unit tests pass; not checked in the game.
+407 unit tests pass; checked in the game by the user 2026-12-21.
 
 - **`HE_SHELL_155MM`**, explosives.json 4016: calibre `HOWITZER_155MM` (new in
   explosive-calibres.json, weapons.json item 2210 uses it), damage 130, radius 12, stun 60
@@ -213,7 +213,7 @@ E5.1 and E5.2 together are the first thing worth looking at in the game.
 
 ## 9. E5.2 done (2026-12-21)
 
-408 unit tests pass; not checked in the game.
+408 unit tests pass; checked in the game by the user 2026-12-21.
 
 - **The mode** `WM_ARC`: the B key switches ARC and the direct shot; ARC is what the
   howitzer starts with and returns to when it is taken in hand again. Only for a player
@@ -248,7 +248,7 @@ Checked in the game by the user: the cursor shows a chance, the shell comes down
 
 ## 10. E5.3 done (2026-12-21)
 
-The unit tests pass; not checked in the game.
+The unit tests pass; checked in the game by the user 2026-12-21.
 
 - **game.json `"howitzer_scatter"`**: `{ "percent": 8, "min": 2, "max": 8, "unseen_penalty": 30 }`,
   the same values without the entry. Only for the arc; the mortar keeps its own 1 to about
@@ -265,3 +265,19 @@ The unit tests pass; not checked in the game.
   chance has the penalty too, for the level the player aims at;
 - **the mode** is written in the top left corner of the weapon window in the team panel:
   ARC or DIRECT. The low team panel has no such window.
+
+## 11. E5.4 done (2026-12-21)
+
+Checked in the game by the user, every value kept as it is; no code changed.
+
+| Value | Where | Kept |
+| --- | --- | --- |
+| shell damage, radius | explosives.json 4016 `HE_SHELL_155MM` | 130, 12 tiles |
+| the arc's range and steepness | vehicles.json `"gunArc"` | `[[15, 72], [50, 56], [100, 48]]`: 15 to 100 tiles, 72 to 48 degrees |
+| the direct shot's gun | vehicles.json `"gunAim"` | `[[40, 0], [100, 8]]` |
+| scatter of a miss | game.json `"howitzer_scatter"` | 8% of the distance, 2 to 8 tiles |
+| an unseen target | game.json `"howitzer_scatter"` `unseen_penalty` | 30 off the chance |
+| the mode's text | team panel weapon window | ARC / DIRECT |
+
+The values may be tuned later in the same files (restart the game); the tests check the
+shipped data, so a change there needs the tests' numbers too.
