@@ -2,8 +2,8 @@
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
-B4, E2, E3, B5 and E4 done** 2026-12-21 (colours: the JA2-graded variant, H9);
-E1, B3, E2, E3, B5 and E4 not checked in the game yet.
+B4, E2, E3, B5, E4 and E6 done** 2026-12-21 (colours: the JA2-graded variant, H9);
+E1, B3, E2, E3, B5, E4 and E6 not checked in the game yet. Left: E5.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -304,7 +304,7 @@ turret's picture (7.8 degrees). A new game is needed.
 - the points of the exhaust, tracks and lamps from the empties
   (`vehicle_points.py`), `muzzleUp` 2.5, the roof machine gun's muzzle points
   (`m109_tur.muzzle.json`);
-- provisional until E6: armour, fuel, travel times, `turretStepMs` 150;
+- provisional until E6 (final below): armour, fuel, travel times, `turretStepMs` 150;
 - not there yet: turning wheels (B3, done below), the muzzle and machine gun flashes (B5),
   its own wreck (E6; now the classic tank's);
 - installed: `m109_rot*`, `m109_tur*` in `Data/Anims/VEHICLES`, `M109_ROT.JSD` in
@@ -442,7 +442,7 @@ game yet.
 - ALT+1 (testing) unlocks first; driving locks again;
 - installed: `m109_rot_lck` and the same file as `m109_strong_rot_lck`.
 
-Not yet: sounds of the lock (E6).
+The sounds of the lock: E6 below.
 
 ### B5 (recoil and machine gun flash) done (2026-12-21)
 
@@ -537,7 +537,37 @@ game yet.
   **vehicles.json with `gunAim` needs the new ja2.exe**: the schema is in the exe
   and an older one refuses the unknown field.
 
-Not yet: sounds (E6), indirect fire (E5).
+The sounds: E6 below. Not yet: indirect fire (E5).
+
+### E6 done (2026-12-21)
+
+The wreck, the sounds, the final data. 407 unit tests pass; not checked in the game yet.
+
+- **The wreck** (`m109a6/wreck/e6_m109_wreck.py` on `b3/m109_gear_subtle.blend` and
+  `b2/m109_turret.blend`, made from the M1A2's script -> `wreck/m109_wreck.blend`): the
+  propellant charges in the turret's rear burnt: the roof over them blown off, a black
+  inside, black round it; the turret turned 24 degrees and rolled 2.5, the gun sunk to
+  -3 degrees over the bow's corner; the tracks on, the wheels' rubber black, soot and
+  ash as the other tanks' wrecks; tilted 1.5 and 1 degrees. Rendered at
+  `--resolution 1600`, packed (`wreck/pack.sh`) in two colours for comparison in the game
+  (the user, 2026-12-21, as for the M1A2), both `--scale 13/10 --brightness 0.85`: **grey**
+  (`--match-colours b2/base_colour.png --saturation 0.15`; 0.6 had a blue tint) and
+  **strongly brown** (`--grade ja2`, as the M1A2's). Files `anims/corpses/m109_wreck.png`,
+  `m109_wreck_brown.png`, `tilecache/M109_WRECK.jsd`, `M109_WRECK_BROWN.jsd` (=
+  M109_ROT.JSD); vehicles.json `"wreck"` chooses, the grey one for now. Code: corpse `M109_DEAD`, dying surface
+  `M109_DIE`, vehicles.json tank `"wreck"` now allowed for `TANK_PLAYER5`;
+- **the sounds**, made by `m109a6/sounds/make_sounds.py` (synthetic; the shot is the game's
+  own `tank_cannon.wav` lowered and lengthened, with a boom and a rolling tail):
+  `sounds/weapons/howitzer_155mm.wav` (4.6 s; weapons.json item 2210),
+  `sounds/m109_gun_motor.wav` (vehicles.json tank `"gunSound"`: while the gun moves, cut when
+  it stops), `sounds/m109_gun_lock.wav` (`"gunLock"` `"sound"`: the clamp opening and closing,
+  the frame coming down on the deck). Any of them can be replaced by a file of the same
+  name; an empty name is silence;
+- **the data**: `turretStepMs` 150 and `SPECTRA_VEST` (the T-55's) stay; fuel 700 per 100
+  tiles and 10 per travel minute (the T-55: 800, 12), 45 minutes a sector (the M1A2's).
+  The shell, its damage and the range come with E5;
+- the gun's keys are described at the top of vehicles.json;
+  docs/vehicles-current-implementation.md section 21.
 
 ## 6. Risks
 

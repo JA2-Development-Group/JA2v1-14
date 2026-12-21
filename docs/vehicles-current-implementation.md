@@ -553,3 +553,22 @@ wrecks of their own, made from their 3D models as the M1025's:
   `render_tank_32.py --only hull --frames 0,4,...,28` and `--shadow`, then `pack_wreck.py`
   (`--brightness` since 2026-12-16).
 - **Saves:** a save holding such a wreck needs this build (no save compatibility).
+
+## 21. Later changes: the M109A6 Paladin
+
+Since 2026-12-21 (docs/m109a6-paladin-pipeline-plan.md) the player's fifth tank, a 155 mm
+self-propelled howitzer: body `TANK_PLAYER5`, profile 238 (`PROF_M109A6`), vehicle type
+`TANK5_CAR`, vehicles.json tank block; its cannon item 2210 `HOWITZER_155MM`.
+
+- **The elevating gun:** a layer of its own (`"gun"`: 32 directions x 19 elevations) over a
+  turret without one; the state `ubGunStep` / `ubGunDesiredStep`, moved by
+  `RaiseTankGunOnItsOwn` (`"gunStepMs"`, sound `"gunSound"`).
+- **The travel lock** (`"gunLock"`, `<hull>_lck`): driving locks it, aiming or turning the turret
+  unlocks it; until it is folded the turret turns with the hull.
+- **The shot:** `AimTankGun` sets the elevation by the target's distance (`"gunAim"`), the shot
+  waits for the turret, the gun and the lock; `<gun>_rcl` is the tube's recoil, `<gun>_fla_EE` the
+  flash at an elevation (the last two kept in memory), the smoke starts at the raised muzzle.
+  The shell flies straight; indirect fire is stage E5. It does not fire on the move
+  (`"fireOnTheMove": false`).
+- **The wreck:** `M109_DEAD`, `M109_DIE`, as the other tanks' (section 20).
+- **Without these keys** a tank is as before.

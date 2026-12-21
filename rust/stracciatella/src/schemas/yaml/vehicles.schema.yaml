@@ -88,6 +88,9 @@ items:
           type: number
           minimum: -20
           maximum: 90
+        gunSound:
+          description: The elevation motor's sound while the gun moves (none - silent).
+          type: string
         gunAim:
           description: The gun's elevation by the target's distance when the cannon is aimed, [tiles, degrees] with rising tiles, straight between them; it fires at the nearest of its firing elevations (recoilElevations of <gun>.muzzle.json). None - it stays as it is.
           type: array
@@ -114,6 +117,9 @@ items:
               type: integer
               minimum: 1
               maximum: 2000
+            sound:
+              description: The sound of the clamp opening and closing and of the frame coming down (none - silent).
+              type: string
           additionalProperties: false
         cannon:
           description: Its cannon, an item of the weapon type CANNON (default TANK_CANNON); its calibre says which shell it fires.

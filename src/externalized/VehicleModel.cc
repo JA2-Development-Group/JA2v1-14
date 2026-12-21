@@ -235,14 +235,14 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			l.turret    = t.GetString("turret");
 			l.structure = t.GetString("structure");
 			l.wreck     = t.getOptionalString("wreck", "");
-			if (!l.wreck.empty() && (l.body == TANK_PLAYER2 || l.body == TANK_PLAYER5))
+			if (!l.wreck.empty() && l.body == TANK_PLAYER2)
 			{
 				throw DataError(ST::format("vehicle '{}': the tank with body {} has no wreck of its own", profile, t.GetString("body")));
 			}
 			l.gun       = t.getOptionalString("gun", "");
-			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest") || t.has("gunAim")))
+			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest") || t.has("gunAim") || t.has("gunSound")))
 			{
-				throw DataError(ST::format("vehicle '{}': gunStepMs, gunRest and gunAim need a \"gun\"", profile));
+				throw DataError(ST::format("vehicle '{}': gunStepMs, gunRest, gunAim and gunSound need a \"gun\"", profile));
 			}
 			unsigned int const gunStepMs = t.getOptionalUInt("gunStepMs", 60);
 			if (gunStepMs < 1 || gunStepMs > 2000)
@@ -255,6 +255,7 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			{
 				throw DataError(ST::format("vehicle '{}': gunRest must be -20 to 90 degrees, not {}", profile, l.gun_rest));
 			}
+			l.gun_sound = t.getOptionalString("gunSound");
 			if (t.has("gunAim"))
 			{
 				for (JsonValue const& v : t["gunAim"].toVec())
@@ -294,6 +295,7 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 					throw DataError(ST::format("vehicle '{}': gunLock stepMs must be 1-2000, not {}", profile, lockStepMs));
 				}
 				l.gun_lock_step_ms = uint16_t(lockStepMs);
+				l.gun_lock_sound   = k.getOptionalString("sound");
 			}
 			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck, &l.gun })
 			{

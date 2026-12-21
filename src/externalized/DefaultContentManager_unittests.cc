@@ -234,13 +234,15 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_TRUE(m109.tank_look->layers);
 	EXPECT_EQ(m109.tank_look->hull, "anims/vehicles/m109_rot.sti");
 	EXPECT_EQ(m109.tank_look->structure, "anims/STRUCTDATA/M109_ROT.JSD");
-	EXPECT_TRUE(m109.tank_look->wreck.empty());
 	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
 	EXPECT_FALSE(m109.tank_look->fires_moving);
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees
 	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_gun.sti");
 	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_rest, 8);
+	EXPECT_EQ(m109.tank_look->gun_sound, "sounds/m109_gun_motor.wav");
+	EXPECT_EQ(m109.tank_look->gun_lock_sound, "sounds/m109_gun_lock.wav");
+	EXPECT_EQ(m109.tank_look->wreck, "anims/corpses/m109_wreck.sti");
 	ASSERT_EQ(m109.tank_look->gun_aim.size(), 2u);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 5);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 72);

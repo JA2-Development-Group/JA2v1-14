@@ -1074,6 +1074,9 @@ void SetTankGunElevation(SOLDIERTYPE&, double degrees);
 void AimTankGun(SOLDIERTYPE&, GridNo target);
 // the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
 void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
+// does the lock sound going from one phase to another (E6): its clamp opening
+// or closing, its frame coming down on the deck
+bool GunLockPhaseSounds(UINT8 from, UINT8 to);
 // A howitzer's travel lock (vehicles.json tank "gunLock", docs/m109a6-paladin-
 // pipeline-plan.md, E3): it locks by itself when the vehicle drives, with the
 // turret forward; aiming and turning the turret unlock it first.

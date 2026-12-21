@@ -4544,6 +4544,12 @@ UINT8 GunStepWithLock(UINT8 const phase, bool const lock, UINT8 const wanted, UI
 static UINT32 gGunLockTime[TOTAL_SOLDIERS];
 
 
+bool GunLockPhaseSounds(UINT8 const from, UINT8 const to)
+{
+	return from == 0 || to == 0 || to == GUN_LOCK_FOLDED;
+}
+
+
 static void HandleTankGunLock(SOLDIERTYPE& s, UINT8 const travel, UINT8 const clear)
 {
 	// driving locks it (H5), but a shot waiting for its turret goes first
@@ -4558,12 +4564,37 @@ static void HandleTankGunLock(SOLDIERTYPE& s, UINT8 const travel, UINT8 const cl
 	UINT32& last = gGunLockTime[s.ubID];
 	if (now - last < PlayerTankLook(s.ubBodyType)->gun_lock_step_ms) return;
 	last = now;
+	ST::string const& sound = PlayerTankLook(s.ubBodyType)->gun_lock_sound;
+	if (!sound.empty() && GunLockPhaseSounds(s.ubGunLockPhase, next)) PlayLocationJA2Sample(s.sGridNo, sound, MIDVOLUME, 1);
 	s.ubGunLockPhase = next;
 }
 
 
 // the time of each soldier's gun's last elevation step
 static UINT32 gGunStepTime[TOTAL_SOLDIERS];
+
+
+// the elevation motor (vehicles.json tank "gunSound", docs/m109a6-paladin-pipeline-plan.md,
+// E6): one sample at a time while the gun moves, cut when it stops; not looped,
+// so it ends by itself if nobody stops it
+static UINT32 gGunMotorSound[TOTAL_SOLDIERS];
+
+
+static void TankGunMotorSound(SOLDIERTYPE const& s, ST::string const& sound, bool const on)
+{
+	UINT32& id = gGunMotorSound[s.ubID]; // sample + 1, 0: none
+	if (on)
+	{
+		if (sound.empty() || (id != 0 && SoundIsPlaying(id - 1))) return;
+		UINT32 const played = PlayLocationJA2Sample(s.sGridNo, sound, MIDVOLUME, 1);
+		id = played == SOUND_ERROR ? 0 : played + 1;
+	}
+	else if (id != 0)
+	{
+		if (SoundIsPlaying(id - 1)) SoundStop(id - 1);
+		id = 0;
+	}
+}
 
 
 void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
@@ -4584,6 +4615,7 @@ void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
 		HandleTankGunLock(s, travel, clear);
 		desired = GunStepWithLock(s.ubGunLockPhase, s.fGunLockWanted, desired, travel, clear);
 	}
+	TankGunMotorSound(s, look.gun_sound, s.ubGunStep != desired);
 	if (s.ubGunStep == desired) return;
 	UINT32 const now = GetJA2Clock();
 	UINT32& last = gGunStepTime[s.ubID];

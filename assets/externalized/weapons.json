@@ -6012,7 +6012,7 @@
         "usRange": 1000,
         "ubAttackVolume": 100,
         "ubHitVolume": 10,
-        "sound": "sounds/weapons/tank_cannon.wav",
+        "sound": "sounds/weapons/howitzer_155mm.wav",
         "bNotBuyable": true,
         "tileGraphic": {
             "type": "GUNS",

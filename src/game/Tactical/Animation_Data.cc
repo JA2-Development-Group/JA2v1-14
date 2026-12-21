@@ -553,6 +553,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(T55_DIE,              ANIMSDIR "/corpses/t55_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(M1A2_DIE,             ANIMSDIR "/corpses/m1a2_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(T90_DIE,              ANIMSDIR "/corpses/t90_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(M109_DIE,             ANIMSDIR "/corpses/m109_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	// the player's fifth tank, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
 	M(TANKPL5_READY,        ANIMSDIR "/vehicles/m109_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL5_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
@@ -688,6 +689,7 @@ UINT16 TankWreckDieSurface(UINT8 const body)
 		case T55_DEAD:  return T55_DIE;
 		case M1A2_DEAD: return M1A2_DIE;
 		case T90_DEAD:  return T90_DIE;
+		case M109_DEAD: return M109_DIE;
 		default:        return INVALID_ANIMATION_SURFACE;
 	}
 }
@@ -2134,7 +2136,7 @@ double VehicleBrightnessAt(UINT32 const hour, double const day, double const nig
 double CorpseBrightness(UINT8 const corpse_type)
 {
 	// a new tank's wreck as the live tank's own brightness (docs/tank-wrecks-plan.md)
-	for (UINT8 const body : { TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4 })
+	for (UINT8 const body : { TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4, TANK_PLAYER5 })
 	{
 		if (TankWreckCorpse(body) != corpse_type) continue;
 		TankLook const* const l = PlayerTankLook(body);
@@ -2576,6 +2578,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
+		case M109_DIE:
 		case HELICOPTER_BASIC:
 		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
@@ -3259,7 +3262,7 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_STREQ(gAnimSurfaceDatabase[T55_DIE].Filename, ANIMSDIR "/corpses/t55_wreck.sti");
 	EXPECT_STREQ(gAnimSurfaceDatabase[M1A2_DIE].Filename, ANIMSDIR "/corpses/m1a2_wreck.sti");
 	EXPECT_STREQ(gAnimSurfaceDatabase[T90_DIE].Filename, ANIMSDIR "/corpses/t90_wreck.sti");
-	for (UINT16 const surface : { T55_DIE, M1A2_DIE, T90_DIE })
+	for (UINT16 const surface : { T55_DIE, M1A2_DIE, T90_DIE, M109_DIE })
 	{
 		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 8u);
 		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
@@ -3268,16 +3271,18 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER2), NO_CORPSE);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER3), M1A2_DEAD);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER4), T90_DEAD);
-	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER5), NO_CORPSE); // its wreck comes with E6
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER5), M109_DEAD);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER), T55_DIE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER2), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER3), M1A2_DIE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER4), T90_DIE);
-	for (UINT8 const c : { M1025_DEAD, T55_DEAD, M1A2_DEAD, T90_DEAD }) EXPECT_TRUE(IsModelWreck(c));
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER5), M109_DIE);
+	for (UINT8 const c : { M1025_DEAD, T55_DEAD, M1A2_DEAD, T90_DEAD, M109_DEAD }) EXPECT_TRUE(IsModelWreck(c));
 	for (UINT8 const c : { TANK1_DEAD, TANK2_DEAD, HUMMER_DEAD, HELI_DEAD }) EXPECT_FALSE(IsModelWreck(c));
 	EXPECT_STREQ(CorpseFileName(T55_DEAD), ANIMSDIR "/corpses/t55_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(M1A2_DEAD), ANIMSDIR "/corpses/m1a2_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(T90_DEAD), ANIMSDIR "/corpses/t90_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(M109_DEAD), ANIMSDIR "/corpses/m109_wreck.sti");
 
 	// a look with a wreck: the body dies as it and leaves its corpse; without one, the classic wreck
 	TankLook look{};
@@ -3429,6 +3434,12 @@ TEST(TankTurret, gunLock)
 	PlayGunLock(phase, false, gun, 10, 40); // unlocked, the gun goes where it should
 	EXPECT_EQ(phase, GUN_LOCK_FOLDED);
 	EXPECT_EQ(gun, 10);
+	// its sounds (E6): the clamp opening and closing, the frame on the deck
+	EXPECT_TRUE(GunLockPhaseSounds(0, 1));
+	EXPECT_FALSE(GunLockPhaseSounds(1, 2));
+	EXPECT_TRUE(GunLockPhaseSounds(GUN_LOCK_FOLDED - 1, GUN_LOCK_FOLDED));
+	EXPECT_FALSE(GunLockPhaseSounds(GUN_LOCK_FOLDED, GUN_LOCK_FOLDED - 1));
+	EXPECT_TRUE(GunLockPhaseSounds(1, 0));
 	PlayGunLock(phase, true, gun, 10, 40);  // and back
 	EXPECT_EQ(phase, 0);
 	EXPECT_EQ(gun, 2);

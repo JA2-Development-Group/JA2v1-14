@@ -52,6 +52,9 @@ struct TankLook
 	bool       gun_lock = false;
 	double     gun_lock_clear = 0;
 	uint16_t   gun_lock_step_ms = 120;
+	// the elevation motor while the gun moves and the lock's clank; empty: silent (E6)
+	ST::string gun_sound;
+	ST::string gun_lock_sound;
 };
 
 // vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's

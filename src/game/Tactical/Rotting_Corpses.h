@@ -79,6 +79,7 @@ enum RottingCorpseDefines
 	T55_DEAD,   // TANK_PLAYER's
 	M1A2_DEAD,  // TANK_PLAYER3's
 	T90_DEAD,   // TANK_PLAYER4's
+	M109_DEAD,  // TANK_PLAYER5's (docs/m109a6-paladin-pipeline-plan.md, E6)
 
 	NUM_CORPSES
 };
