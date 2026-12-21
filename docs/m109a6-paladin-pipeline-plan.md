@@ -3,9 +3,8 @@
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
 B4, E2 and E3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3,
-E2 and E3 not checked in the game yet. **B5: the recoil and the machine gun's
-flash done, the gun's flash waits for the user's photos and the number of
-frames.**
+E2 and E3 not checked in the game yet. **B5 done**: the recoil, the machine
+gun's flash and the gun's flash (the recoil and the gun's flash wait for the code of E4).
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -119,7 +118,8 @@ The flash is moved to the muzzle by a table of 32 x 10 points
 (`m109_gun.muzzle.json`), exact in the game's parallel projection. Its shape is
 rendered for 3 elevation groups (low, middle, steep), 32 x 3 x 10 frames in full
 colour: rendering all 10 elevations would take several times the memory for a
-difference nobody sees in a fireball. The M109's muzzle brake throws gas
+difference nobody sees in a fireball. (Changed in B5: a long fire, all 10
+elevations, 12 frames.) The M109's muzzle brake throws gas
 sideways: a flash with two side jets (its look and number of frames wait for the
 user's reference photos, section 4). Smoke starts at the muzzle's height and
 reach at that elevation; the ground dust gets weaker as the gun rises.
@@ -471,8 +471,40 @@ Not yet: sounds of the lock (E6).
 - Installed: the machine gun's flash (the game reads it with the turret). The
   recoil waits in `m109a6/b5/game` for the code of E4. The gun's shadow does
   not recoil.
-- **Not done: the gun's muzzle flash.** The user sends the photos and decides
-  the number of frames first.
+
+### B5 (the gun's muzzle flash) done (2026-12-21)
+
+The user's photos (two of a battleship's broadside) and decisions: **12 frames**;
+**not a fireball but a long, wide block of fire with an irregular rectangle's
+outline**, clearly unlike the tanks' flashes; it swells, changes its shape and
+fades without turning; **size 0.85** (of 0.7, 0.85 and 1); **a flash of its own
+for each of the 10 elevations**, not the three groups of section 3.3 (with
+so long a fire the groups would show up to 12 degrees off the bore).
+
+- **Measured in the photos**: about twice as long as wide, 0.75-0.95 of its
+  greatest width over the middle 80 % of its length; dark orange with brown
+  smoke at the muzzle, white hot from the middle to the far end.
+- **`render_tank_32.py --gun-fire 0,72,8`** (style `howitzer`): about 150 ragged
+  puffs, each with its own heat, life, growth and drift; along the bore the
+  fire shoots out at once, across it swells more slowly; a swaying middle line
+  makes the outline irregular; the last frames go as a veil of brown smoke. It
+  rises against the ground, not against the gun. Times 25 x 6, 30, 30, 35, 35,
+  40, 40 ms (360 ms). `flash_scale` 0.85 in the `m109` entry.
+- **Speed**: with shadows EEVEE took 40-180 s a frame on the GTX 750 Ti and
+  broke down (Vulkan DEVICE_LOST: empty frames, exit code 0). The fire only
+  glows: without shadows and lamps, at 2 instead of 4 times the game's size
+  and with 8 samples, 1.2 s; 3 840 frames in 38 minutes (two processes,
+  `--resolution 4096 --samples 8`). **Look for ERROR in the log after a render.**
+- **Packed**: `pack_gun.py --gun-flash DIR --gun m109_gun` -> ten full colour
+  sheets `m109_gun_fla_00.png` ... `_72.png`, 384 frames each (32 x 12), widest
+  275 px, tallest 276 px, about 20 MB a file (200 MB together) and 60 MiB in
+  memory. **E4 must therefore load only the sheet of the elevation in use**
+  (all ten: about 600 MiB).
+- Checked: 3 840 frames, none empty, none cut by the render's rectangle; the
+  fire begins at most 6 px from the muzzle, in all 320 directions and
+  elevations; looked at in 32 directions (at 24 degrees) and 10 elevations.
+  Aimed at the viewer (directions 14-18) the block is seen end on and is round.
+- Not installed: waits with the recoil in `m109a6/b5/game` for E4.
 
 ## 6. Risks
 

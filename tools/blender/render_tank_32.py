@@ -222,6 +222,8 @@ MODELS = {
         # --gun-recoil: the tube's stroke along the bore, 0.9 m at 4.46 real metres
         # a unit (H3), three times the tanks'
         'gun_recoil': 0.202,
+        # --gun-fire: the user's choice of 0.7, 0.85 and 1 (2026-12-21)
+        'flash_scale': 0.85,
         # --lock (b4/m109_lock_clean.blend: Hull > Lock > Clamp): per phase the
         # frame's fold (degrees about its hinge, to the rear), the clamp's opening
         # about its ear, and the gun held out in front of it (None: the hull alone,
@@ -326,6 +328,8 @@ def args():
     p.add_argument('--gun-recoil', metavar='FROM,TO,STEP',
                    help='render the elevating gun recoiling along its bore: grc_KK_EE_FF.png, per direction and '
                         'elevation the GUN_RECOIL_STEPS; the mantlet stays')
+    p.add_argument('--gun-fire', metavar='FROM,TO,STEP',
+                   help="render the elevating gun's muzzle flash (the howitzer's long fire): fla_KK_EE_FF.png")
     p.add_argument('--lock', action='store_true',
                    help="the travel lock alone (the Hull's Lock > Clamp) in the model's lock_phases: lck_KK_PP.png")
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
@@ -838,6 +842,106 @@ def abrams_puffs():
     return puffs
 
 
+# The howitzer's long fire (docs/m109a6-paladin-pipeline-plan.md, B5, the
+# user's photos of a battleship's broadside 2026-12-21): not a ball but a long
+# block along the bore, about twice as long as wide, nearly as wide at both
+# ends as in the middle (HOWITZER_WIDTH: the photos' measured share along the
+# length), brown smoke and dark orange at the muzzle, white hot from the
+# middle to the far end. Every puff has its own heat, life and growth, so the
+# block swells, changes its shape and breaks up; nothing turns.
+HOWITZER_UNIT_M = 4.46
+# (between the puffs' middles; their radii come on top: about 9 x 4 m at its full size)
+HOWITZER_LENGTH_M, HOWITZER_WIDTH_M, HOWITZER_HEIGHT_M = 7.2, 2.5, 2.2
+HOWITZER_WIDTH = [0.45, 0.72, 0.95, 0.97, 0.9, 0.9, 0.97, 0.93, 0.8, 0.5]
+HOWITZER_MS = [25, 25, 25, 25, 25, 25, 30, 30, 35, 35, 40, 40]
+# along the bore the fire shoots out at once, across it swells more slowly
+HOWITZER_LONG = [0.38, 0.66, 0.83, 0.92, 0.97, 1.0, 1.03, 1.05, 1.07, 1.08, 1.09, 1.1]
+HOWITZER_ACROSS = [0.36, 0.56, 0.73, 0.85, 0.94, 1.0, 1.04, 1.07, 1.1, 1.13, 1.16, 1.18]
+# heat -> the emitted colour (linear), 0 smoke ... 1 white hot
+HOWITZER_HEAT = [(0.09, 0.045, 0.025), (0.30, 0.075, 0.016), (0.85, 0.27, 0.035),
+                 (1.05, 0.55, 0.09), (1.15, 0.92, 0.36), (1.3, 1.22, 0.9)]
+
+
+def howitzer_puffs():
+    """(ahead, side, up, radius, kind, heat, life, growth, drift): life = the
+    share of the time after which the puff is gone."""
+    import random
+    rnd = random.Random(155)
+    u = 1.0 / HOWITZER_UNIT_M
+    length, hw, hh = HOWITZER_LENGTH_M, HOWITZER_WIDTH_M / 2, HOWITZER_HEIGHT_M / 2
+    puffs = []
+
+    def width(t):
+        return resample(HOWITZER_WIDTH, 101)[int(round(t * 100))]
+
+    # the outline irregular: the block's middle sways and bulges along its length
+    sway = [(rnd.uniform(-0.45, 0.45), rnd.uniform(-0.35, 0.45), rnd.uniform(0.75, 1.3)) for _ in range(6)]
+
+    def add(t, side, up, radius, kind, heat, life):
+        ds, du, bulge = resample(sway, 101)[min(100, int(round(t * 100)))]
+        out = min(1.0, t / 0.2)            # (not at the muzzle)
+        side = side * (1 + (bulge - 1) * out) + ds * out
+        up = up * (1 + (bulge - 1) * out) + du * out
+        puffs.append(((0.25 + t * length) * u, side * u, up * u, radius * u, kind, heat, life,
+                      rnd.uniform(-0.25, 0.35), rnd.uniform(0.9, 1.25)))
+    for i in range(16):                    # the white-hot inside
+        t = 0.14 + 0.76 * i / 15
+        w = width(t)
+        add(t, rnd.uniform(-0.4, 0.4) * hw * w, rnd.uniform(-0.35, 0.35) * hh * w, rnd.uniform(0.6, 0.8) * (0.5 + 0.5 * w), 0,
+            0.6 + 0.5 * min(1, t / 0.55), 0.66 + 0.2 * t)
+    rings = 11
+    for i in range(rings):                 # the billows of the surface, a squarish section
+        for j in range(9):
+            t = min(0.99, max(0.03, (i + 0.5 + rnd.uniform(-0.7, 0.7)) / rings))
+            an = (j + (i % 2) * 0.5 + rnd.uniform(-0.25, 0.25)) * math.tau / 9
+            c, sn = math.cos(an), math.sin(an)
+            sq = (abs(c) ** 4 + abs(sn) ** 4) ** -0.25
+            d = rnd.uniform(0.5, 1.0) * width(t)
+            hot = 0.2 + 0.5 * min(1, t / 0.65) + rnd.uniform(-0.2, 0.2)
+            add(t, c * sq * hw * d, sn * sq * hh * d, rnd.choice((0.36, 0.45, 0.55, 0.7, 0.9)) * rnd.uniform(0.9, 1.1), 1, hot, rnd.uniform(0.66, 0.92) + 0.15 * t)
+    for i in range(22):                    # small tongues out of the outline
+        t = rnd.uniform(0.1, 1.0)
+        an = i * 2.39996
+        d = rnd.uniform(0.95, 1.1) * width(t)
+        add(t, math.cos(an) * hw * d, math.sin(an) * hh * d, rnd.uniform(0.2, 0.36), 1,
+            rnd.uniform(0.3, 0.6), rnd.uniform(0.45, 0.8))
+    for i in range(20):                    # brown smoke round the muzzle's end
+        t = rnd.uniform(0.0, 0.32)
+        an = i * 2.39996 + 1.0
+        d = rnd.uniform(0.6, 1.05) * width(t)
+        add(t, math.cos(an) * hw * d, math.sin(an) * hh * d, rnd.uniform(0.3, 0.5), 2, 0.1, rnd.uniform(0.85, 1.15))
+    return puffs
+
+
+def update_howitzer_flash(root, parts, f, prof, elevation):
+    """Frame f of the howitzer's fire; it rises a little against the ground,
+    whatever the gun's elevation."""
+    n = prof['n']
+    T = f / max(1, n - 1)
+    e = math.radians(elevation)
+    rise = 0.35 / HOWITZER_UNIT_M * T * T
+    up = mathutils.Vector((-math.sin(e), 0, math.cos(e))) * rise
+    for o in parts:
+        ahead, side, high, radius, kind, i = o['puff']
+        heat, life, growth, drift = o['extra']
+        across = prof['across'][f] * (1 + (drift - 1) * T)
+        o.location = mathutils.Vector((-ahead * prof['long'][f], side * across, high * across)) + up
+        r = radius * (0.25 + 0.75 * prof['across'][f]) * (1 + growth * (T - 0.35))
+        o.scale = (r, r, r)
+        h = heat if kind == 2 else max(0.05, heat + 0.12 - 0.62 * T)
+        x = min(max(h, 0.0), 1.0) * (len(HOWITZER_HEAT) - 1)
+        k = min(int(x), len(HOWITZER_HEAT) - 2)
+        c = [p + (q - p) * (x - k) for p, q in zip(HOWITZER_HEAT[k], HOWITZER_HEAT[k + 1])]
+        gone = min(1.0, max(0.0, (T - (life - 0.4)) / 0.4))
+        nt = o.data.materials[0].node_tree
+        nt.nodes['colour'].outputs[0].default_value = (*c, 1)
+        nt.nodes['glow'].outputs[0].default_value = 1.0
+        # the edge frays a little, the rest goes as a veil (not a cloud of specks)
+        nt.nodes['fade'].outputs[0].default_value = (0.85 if kind == 2 else 1.0) - 0.3 * gone
+        nt.nodes['veil'].outputs[0].default_value = (0.75 if kind == 2 else 1.0) * (1 - gone) ** 1.3
+        nt.nodes['noise'].inputs['W'].default_value = T * 0.42 + i * 0.11
+
+
 def resample(table, n):
     """A per-frame table stretched or shrunk to n frames (linear; the same
     table for its own length)."""
@@ -860,7 +964,9 @@ def flash_profile(style, frames=None, ms=None):
     """The flash's per-frame tables for a style: ms, scale, glow, fade and
     fire colours, n frames (the style's own count unless --flash-frames /
     --flash-ms ask for another)."""
-    if style == 'abrams':
+    if style == 'howitzer':
+        base = dict(ms=HOWITZER_MS, long=HOWITZER_LONG, across=HOWITZER_ACROSS)
+    elif style == 'abrams':
         base = dict(ms=ABRAMS_MS, scale=ABRAMS_SCALE, glow=ABRAMS_GLOW, fade=ABRAMS_FADE, fire=ABRAMS_FIRE)
     else:
         base = dict(ms=FLASH_MS, scale=FLASH_SCALE, glow=FLASH_GLOW, fade=FLASH_FADE,
@@ -870,6 +976,9 @@ def flash_profile(style, frames=None, ms=None):
     n = frames or len(base['ms'])
     prof = {k: resample(v, n) for k, v in base.items()}
     prof['ms'] = list(ms) if ms else [int(round(v)) for v in prof['ms']]
+    prof['n'] = n
+    if style == 'howitzer':
+        return prof
     prof['smoke'] = resample(BILLOW2_SMOKE if style == 'billow2' else BILLOW_SMOKE, n)
     prof['smoke_fade'] = resample(BILLOW2_SMOKE_FADE if style == 'billow2' else BILLOW_SMOKE_FADE, n)
     prof['n'] = n
@@ -886,9 +995,10 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     displacement than make_flash's), one material per puff; style 'billow2':
     billow2_puffs() with a stronger contrast inside the puffs."""
     ab = style == 'abrams'
-    fb = style in ('fireball', 'abrams')
-    v2 = style in ('billow2', 'fireball', 'abrams')
-    puffs = abrams_puffs() if ab else fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
+    hz = style == 'howitzer'
+    fb = style in ('fireball', 'abrams', 'howitzer')
+    v2 = style in ('billow2', 'fireball', 'abrams', 'howitzer')
+    puffs = howitzer_puffs() if hz else abrams_puffs() if ab else fireball_puffs() if fb else billow2_puffs() if v2 else BILLOW_PUFFS
     root = bpy.data.objects.new('flash', None)
     scene.collection.objects.link(root)
     root.parent = turret
@@ -898,7 +1008,7 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
     tex.noise_depth = 4 if v2 else 3
     parts = []
     root['style'] = style
-    for i, (ahead, side, up, radius, kind) in enumerate(puffs):
+    for i, (ahead, side, up, radius, kind, *extra) in enumerate(puffs):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1.0)
         o = bpy.context.active_object
         o.name = f'billow_{i:02d}'
@@ -939,7 +1049,8 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
             shade = nt.nodes.new('ShaderNodeMixRGB'); shade.blend_type = 'MULTIPLY'
             # the fireball: milder, its billows orange, not dark red
             # (the M1A2's white ball milder still: a soft cauliflower shading)
-            shade.inputs['Color2'].default_value = ((0.92, 0.68, 0.42, 1) if ab else (0.85, 0.45, 0.2, 1) if fb
+            shade.inputs['Color2'].default_value = ((0.95, 0.75, 0.45, 1) if hz and kind == 0 else (0.5, 0.2, 0.06, 1) if hz
+                                                    else (0.92, 0.68, 0.42, 1) if ab else (0.85, 0.45, 0.2, 1) if fb
                                                     else (0.42, 0.14, 0.06, 1))
             nt.links.new(mr.outputs['Result'], shade.inputs['Fac'])
             nt.links.new(nt.nodes['colour'].outputs[0], shade.inputs['Color1'])
@@ -955,8 +1066,30 @@ def make_billow_flash(scene, turret, tip_x, axis_y, axis_z, style='billow'):
         if v2 and kind == 2:
             # smoke: no bright patches, a flat dark grey
             nt.links.new(nt.nodes['colour'].outputs[0], em.inputs['Color'])
+        if hz:
+            # the veil: an even opacity; the rim deep orange whatever the heat
+            soft = next(l.from_node for l in nt.links if l.to_node.type == 'MIX_SHADER' and l.to_socket.name in ('Fac', 'Factor'))
+            veil = nt.nodes.new('ShaderNodeValue'); veil.name = 'veil'
+            thin = nt.nodes.new('ShaderNodeMath'); thin.operation = 'MULTIPLY'
+            nt.links.new(soft.outputs[0], thin.inputs[0]); nt.links.new(veil.outputs[0], thin.inputs[1])
+            nt.links.new(thin.outputs[0], next(n for n in nt.nodes if n.type == 'MIX_SHADER').inputs[0])
+            if kind != 2:
+                edge = nt.nodes.new('ShaderNodeMapRange')
+                edge.inputs['From Min'].default_value = 0.15; edge.inputs['From Max'].default_value = 0.6
+                edge.inputs['To Min'].default_value = 1.0; edge.inputs['To Max'].default_value = 0.0
+                facing = next(n for n in nt.nodes if n.type == 'MATH' and n.operation == 'SUBTRACT'
+                              and n.inputs[1].is_linked and n.inputs[1].links[0].from_node.type == 'LAYER_WEIGHT')
+                nt.links.new(facing.outputs[0], edge.inputs['Value'])
+                tint = nt.nodes.new('ShaderNodeMixRGB'); tint.blend_type = 'MULTIPLY'
+                tint.inputs['Color2'].default_value = (0.75, 0.3, 0.08, 1)
+                before = em.inputs['Color'].links[0].from_socket
+                nt.links.new(edge.outputs['Result'], tint.inputs['Fac'])
+                nt.links.new(before, tint.inputs['Color1'])
+                nt.links.new(tint.outputs['Color'], em.inputs['Color'])
         o.data.materials.append(mat)
         o['puff'] = (ahead, side, up, radius, kind, i)
+        if extra:
+            o['extra'] = extra
         parts.append(o)
     return root, parts, tex
 
@@ -1287,6 +1420,56 @@ def render_gun_recoil(scene, a, m, hull, turret, turret_pivot, frames, elevation
         print('gun recoil frames of direction', k, flush=True)
 
 
+GUN_FLASH_COARSER = 2     # --gun-fire renders 2 instead of 4 times the game's size
+
+
+def render_gun_fire(scene, a, m, hull, turret, turret_pivot, frames, elevations):
+    """32 turret directions x the elevations x the flash's frames of an
+    elevating gun (fla_KK_EE_FF.png): the turret and the gun hold it out."""
+    mantlet, gun, rest = gun_parts(turret)
+    for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH']:
+        o.hide_render = True
+    for o in gun + rest:
+        o.hide_render = False
+        o.is_holdout = True
+    prof = flash_profile('howitzer', a.flash_frames, [int(v) for v in a.flash_ms.split(',')] if a.flash_ms else None)
+    root, parts, tex = make_billow_flash(scene, mantlet, 0, 0, 0, style='howitzer')
+    (tx, tz), (mx, mz) = m['gun_trunnion'], m['gun_muzzle']
+    root.location = (mx - tx, 0, mz - tz)
+    root.rotation_euler = (0, math.radians(m['gun_elevation']), 0)
+    root.scale = (a.flash_scale or m.get('flash_scale', 1.0),) * 3
+    # some 150 puffs over each other: only their near sides, half the picture's
+    # size and less noise detail, or a frame takes minutes (and a small card
+    # breaks down: Vulkan DEVICE_LOST, empty frames)
+    scene.render.resolution_percentage = 100 // GUN_FLASH_COARSER
+    # the fire only glows: no lamp, no shadows
+    for o in scene.objects:
+        if o.type == 'LIGHT':
+            o.hide_render = True
+        o.visible_shadow = False
+    try:
+        scene.eevee.use_shadows = False
+    except AttributeError:
+        pass
+    for o in parts:
+        o.data.materials[0].use_backface_culling = True
+        o.data.materials[0].node_tree.nodes['noise'].inputs['Detail'].default_value = 3.0
+        o.data.materials[0].node_tree.nodes['patches'].inputs['Detail'].default_value = 1.0
+    for k in frames:
+        turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for e, deg in enumerate(elevations):
+            raise_gun(m, mantlet, deg)
+            for f in range(prof['n']):
+                scene.render.filepath = os.path.join(a.out, f'fla_{k:02d}_{e:02d}_{f:02d}.png')
+                if os.path.exists(scene.render.filepath):   # a broken off render goes on
+                    continue
+                update_howitzer_flash(root, parts, f, prof, deg)
+                frame_border(scene, parts, 48)
+                bpy.ops.render.render(write_still=True)
+        print('gun flash frames of direction', k, flush=True)
+    return prof['ms']
+
+
 def render_lock(scene, a, m, hull, turret, turret_pivot, pivot, ring, frames):
     """32 hull directions x the lock's phases: hull, turret (forward) and gun
     hold it out."""
@@ -1481,7 +1664,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.gun or a.gun_recoil or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -1505,6 +1688,10 @@ def main():
         lo, hi, step = (float(v) for v in a.gun_recoil.split(','))
         elevations = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
         render_gun_recoil(scene, a, m, hull, turret, turret_pivot, frames, elevations)
+    if a.gun_fire:
+        lo, hi, step = (float(v) for v in a.gun_fire.split(','))
+        elevations = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
+        gun_flash_ms = render_gun_fire(scene, a, m, hull, turret, turret_pivot, frames, elevations)
     if a.lock:
         rx, ry = m['hull_ring'][0] - mid_x, m['hull_ring'][1] - mid_y
         fd = math.radians(-m['hull_front_deg'])
@@ -1575,6 +1762,12 @@ def main():
     if a.gun_recoil:
         info['gun_elevations'] = elevations
         info['gun_recoil_ms'] = GUN_RECOIL_MS
+    if a.gun_fire:
+        info['gun_elevations'] = elevations
+        info['gun_flash_ms'] = gun_flash_ms
+        info['supersample'] = SUPERSAMPLE / GUN_FLASH_COARSER
+        info['resolution'] = RESOLUTION // GUN_FLASH_COARSER
+        info['anchor'] = [RESOLUTION // GUN_FLASH_COARSER // 2] * 2
     if a.lock:
         info['lock_phases'] = len(m['lock_phases'])
     if a.shadow:

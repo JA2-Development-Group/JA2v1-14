@@ -7,6 +7,7 @@ Usage: pack_gun.py OUT_DIR --palette-from HULL.png [--grade ja2] [--scale 13/10]
            [--gun-render DIR --gun m109_gun]            32 directions x the elevations
            [--gun-shadow DIR --gun m109_gun]            the gun's shadow, the same frames
            [--gun-recoil DIR --gun m109_gun]            <gun>_rcl: 32 directions x elevations x recoil frames
+           [--gun-flash DIR --gun m109_gun]             <gun>_fla_EE, a full colour sheet an elevation (EE degrees): 32 x flash frames
            [--lock-render DIR --lock m109_rot]          <hull>_lck: 32 directions x the phases
 
 All in the palette of the installed hull (the hull, turret and gun share one
@@ -28,6 +29,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pack_frames  # noqa: E402
+import pack_fire  # noqa: E402
 import pack_gear  # noqa: E402
 
 FRAMES = 32
@@ -38,8 +40,11 @@ def write_rows(frames, per_dir, out_dir, name, palette, durations=None):
     rows = [frames[k * per_dir:(k + 1) * per_dir] for k in range(FRAMES)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
     height = sum(max(im.height for im, _, _ in row) for row in rows)
-    sheet = Image.new('P', (width, height), 0)
-    sheet.putpalette(palette)
+    if palette:
+        sheet = Image.new('P', (width, height), 0)
+        sheet.putpalette(palette)
+    else:                                  # full colour with its soft alpha
+        sheet = Image.new('RGBA', (width, height), (0, 0, 0, 0))
     rects, y = [], 0
     for row in rows:
         x = 0
@@ -50,7 +55,7 @@ def write_rows(frames, per_dir, out_dir, name, palette, durations=None):
         y += max(im.height for im, _, _ in row)
     for i, ms in enumerate(durations or []):
         rects[i]['duration'] = ms
-    sheet.save(os.path.join(out_dir, name + '.png'), transparency=0)
+    sheet.save(os.path.join(out_dir, name + '.png'), **({'transparency': 0} if palette else {}))
     with open(os.path.join(out_dir, name + '.png.json'), 'w') as f:
         json.dump({'animation': {'framesPerDirection': per_dir}, 'frames': rects}, f, indent=1)
     empty = sum(1 for im, _, _ in frames if im.size == (1, 1))
@@ -59,6 +64,15 @@ def write_rows(frames, per_dir, out_dir, name, palette, durations=None):
           f'tallest {tallest} px, sheet {width}x{height}')
     if widest > 600:
         raise SystemExit("a frame is wider than 600 px (the game's z-strips)")
+
+
+def flash_frame(path, ss, anchor):
+    """A flash frame in full colour, cropped; faded out: one transparent pixel."""
+    im = pack_fire.scaled(path, ss)
+    box = im.getchannel('A').point(lambda v: 255 if v >= 8 else 0).getbbox()
+    if box is None:
+        return Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0
+    return pack_fire.offset_frame(im, box, anchor, ss)
 
 
 def main():
@@ -72,6 +86,7 @@ def main():
     p.add_argument('--gun-render')
     p.add_argument('--gun-shadow')
     p.add_argument('--gun-recoil')
+    p.add_argument('--gun-flash')
     p.add_argument('--gun')
     p.add_argument('--lock-render')
     p.add_argument('--lock', help="the hull's name: <hull>_lck")
@@ -142,6 +157,17 @@ def main():
         points['recoilElevations'] = info['gun_elevations']
         with open(path, 'w') as f:
             json.dump(points, f)
+    if a.gun_flash:
+        info = info_of(a.gun_flash)
+        ms = info['gun_flash_ms']
+        with ProcessPoolExecutor(4) as pool:
+            # a sheet an elevation: the game keeps only the ones it needs
+            for e, deg in enumerate(info['gun_elevations']):
+                paths = [os.path.join(a.gun_flash, f'fla_{k:02d}_{e:02d}_{f:02d}.png')
+                         for k in range(FRAMES) for f in range(len(ms))]
+                frames = list(pool.map(flash_frame, paths, [info['supersample'] / scale] * len(paths),
+                                       [info['anchor']] * len(paths), chunksize=16))
+                write_rows(frames, len(ms), a.out_dir, f'{a.gun}_fla_{int(deg):02d}', None, ms * FRAMES)
     if a.lock_render:
         info = info_of(a.lock_render)
         n = info['lock_phases']
