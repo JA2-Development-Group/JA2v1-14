@@ -4,6 +4,7 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
@@ -595,6 +596,25 @@ static double ShotDustAngle(UINT8 const max_degrees)
 }
 
 
+VehiclePoint TurretOffsetPoint(INT16 const offset_x, INT16 const offset_y, UINT8 const hires_direction, double const units_per_metre)
+{
+	// screen x = 2 (x - y), screen y = x + y
+	double const x = (offset_x / 2.0 + offset_y) / 2;
+	double const y = (offset_y - offset_x / 2.0) / 2;
+	// forward (sin a, -cos a), right (cos a, sin a), as VehiclePointPlace()
+	double const a = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	return VehiclePoint{ (x * std::sin(a) - y * std::cos(a)) / units_per_metre,
+		(x * std::cos(a) + y * std::sin(a)) / units_per_metre, 0 };
+}
+
+
+UINT8 ShotDustPuffs(UINT8 const n, double const elevation_degrees)
+{
+	double const c = std::cos(elevation_degrees * 3.14159265358979323846 / 180);
+	return UINT8(std::lround(n * c * c));
+}
+
+
 void StartVehicleShotEffects(SOLDIERTYPE const& s)
 {
 	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
@@ -606,7 +626,24 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 	double const upm = fx.units_per_metre;
 	UINT8 const dir = s.ubTurretDirection % 32;
 	// the muzzle: the turret's reach along its direction (world units)
-	double const reach = GetTankMuzzleReach(VehicleTurretSurface(s, s.usAnimSurface)) / upm;
+	UINT16 const turret = VehicleTurretSurface(s, s.usAnimSurface);
+	double reach     = GetTankMuzzleReach(turret) / upm;
+	double muzzle_up = fx.muzzle_up;
+	double elevation = 0;
+	VehiclePoint axis{ 0, 0, 0 };
+	// an elevating gun's at its elevation (docs/m109a6-paladin-pipeline-plan.md, E4)
+	UINT16 const gun = ElevatingGunSurface(s);
+	double gun_reach, gun_up;
+	if (gun != INVALID_ANIMATION_SURFACE && GetTankGunMuzzle(gun, s.ubGunStep, gun_reach, gun_up))
+	{
+		reach     = gun_reach / upm;
+		muzzle_up = gun_up / (upm / 10 * 24.4949); // (VehiclePointPlace()'s pixels a metre)
+		elevation = GetTankGunElevation(gun, s.ubGunStep);
+		INT16 ox, oy;
+		GetTankTurretOffset(turret, s.usAniFrame, ox, oy);
+		axis = TurretOffsetPoint(ox, oy, dir, upm);
+	}
+	double const slope = elevation * 3.14159265358979323846 / 180;
 	UINT32 const now = GetJA2Clock();
 	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
 	DropEnded(st.ends, now);
@@ -618,27 +655,28 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 		GamePolicy::VehicleShotParticles const& p = gamepolicy(vehicle_particles_shot);
 		for (UINT8 i = 0; i != p.smoke_puffs; ++i)
 		{
-			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + p.smoke_step * i, 0, fx.muzzle_up }, upm, now, dir, true);
+			Puff(s, st, VehicleParticle::MUZZLE_SMOKE,
+				VehiclePoint{ axis.forward + reach + p.smoke_step * i * std::cos(slope), axis.right, muzzle_up + p.smoke_step * i * std::sin(slope) }, upm, now, dir, true);
 		}
-		for (UINT8 i = 0; i != p.big_dust_puffs; ++i)
+		for (UINT8 i = 0; i != ShotDustPuffs(p.big_dust_puffs, elevation); ++i)
 		{
 			// the first straight ahead, the others within the fan
 			double const a = i == 0 ? 0 : ShotDustAngle(p.dust_angle);
 			double const d = reach + p.big_dust_at;
-			Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+			Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
 		}
-		for (UINT8 i = 0; i != p.dust_puffs; ++i)
+		for (UINT8 i = 0; i != ShotDustPuffs(p.dust_puffs, elevation); ++i)
 		{
 			double const a = ShotDustAngle(p.dust_angle);
 			double const d = reach + p.dust_from + Random(UINT32(std::lround((p.dust_to - p.dust_from) * 100)) + 1) / 100.0;
-			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
 		}
 	}
 	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
 	{
 		double dx, dy;
 		INT16 height;
-		VehiclePointPlace(VehiclePoint{ reach, 0, 0 }, dir, upm, dx, dy, height);
+		VehiclePointPlace(VehiclePoint{ axis.forward + reach, axis.right, 0 }, dir, upm, dx, dy, height);
 		dx += fx.shift_x;
 		dy += fx.shift_y;
 		INT32 const x = INT32(std::lround(s.dXPos + dx));
@@ -738,6 +776,25 @@ TEST(VehicleParticles, pointPlace)
 	VehiclePointPlace(track, 16, 15, dx, dy, h);  // facing south: right is west
 	EXPECT_NEAR(dx, -19.35, 1e-9);
 	EXPECT_NEAR(dy, -36.45, 1e-9);
+}
+
+TEST(VehicleParticles, elevatedGun)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E4: the Paladin's ring is 0.7 m behind
+	// the hull's middle: 26 pixels left on the screen with the hull facing right
+	double const back = 26 / std::sqrt(8.0) / 13;
+	VehiclePoint const ahead = TurretOffsetPoint(-26, 0, 4, 13); // the turret facing right too
+	EXPECT_NEAR(ahead.forward, -back, 1e-9);
+	EXPECT_NEAR(ahead.right, 0, 1e-9);
+	VehiclePoint const left = TurretOffsetPoint(-26, 0, 20, 13);
+	EXPECT_NEAR(left.forward, back, 1e-9);
+	EXPECT_NEAR(left.right, 0, 1e-9);
+	EXPECT_NEAR(TurretOffsetPoint(-26, 0, 12, 13).right, back, 1e-9); // facing down: left is its right
+
+	EXPECT_EQ(ShotDustPuffs(6, 0), 6);
+	EXPECT_EQ(ShotDustPuffs(6, 45), 3);
+	EXPECT_EQ(ShotDustPuffs(6, 72), 1);
+	EXPECT_EQ(ShotDustPuffs(0, 0), 0);
 }
 
 TEST(VehicleParticles, dustByTerrain)

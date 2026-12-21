@@ -389,6 +389,10 @@
             "gun": "anims/vehicles/m109_gun.sti",
             "gunStepMs": 60, // 0 to 72 degrees in about 1.1 s
             "gunRest": 8,
+            // the elevation by the target's distance, [tiles, degrees], straight between them;
+            // it fires at the nearest of its 10 firing elevations (0, 8 ... 72). For the direct
+            // shot of E4 only the look, chosen to show them all within 45 tiles
+            "gunAim": [[5, 0], [45, 72]],
             // the travel lock (<hull>_lck, 8 phases): it locks when the vehicle drives, aiming or
             // turning the turret unlocks it; the gun rises to "clear" out of the open clamp
             "gunLock": {

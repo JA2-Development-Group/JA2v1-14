@@ -88,6 +88,18 @@ items:
           type: number
           minimum: -20
           maximum: 90
+        gunAim:
+          description: The gun's elevation by the target's distance when the cannon is aimed, [tiles, degrees] with rising tiles, straight between them; it fires at the nearest of its firing elevations (recoilElevations of <gun>.muzzle.json). None - it stays as it is.
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: -20
+              maximum: 1000
+            minItems: 2
+            maxItems: 2
+          minItems: 1
         gunLock:
           description: The gun's travel lock (<hull>_lck, 8 phases); it locks when the vehicle drives, aiming unlocks it.
           type: object

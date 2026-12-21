@@ -2541,6 +2541,7 @@ BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, co
 		{
 			UnlockTankGun(*pSoldier);
 			pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
+			if (IsTankCannon(pSoldier->inv[HANDPOS].usItem)) AimTankGun(*pSoldier, tgt_pos);
 		}
 		return FALSE;
 	}
@@ -4471,6 +4472,26 @@ void SetTankGunElevation(SOLDIERTYPE& s, double const degrees)
 }
 
 
+void AimTankGun(SOLDIERTYPE& s, GridNo const target)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface == INVALID_ANIMATION_SURFACE) return;
+	TankLook const& look = *PlayerTankLook(s.ubBodyType);
+	double degrees = GetTankGunElevation(surface, s.ubGunDesiredStep);
+	if (!look.gun_aim.empty())
+	{
+		INT16 x;
+		INT16 y;
+		ConvertGridNoToCenterCellXY(target, &x, &y);
+		degrees = GunElevationForDistance(look.gun_aim, std::hypot(x - s.dXPos, y - s.dYPos) / CELL_X_SIZE);
+	}
+	s.ubGunDesiredStep = GetTankGunFireStepAt(surface, degrees);
+	// its flash's pictures now, not in the moment of the shot
+	UINT16 per_dir;
+	GetTankGunFlash(surface, s.ubGunDesiredStep, per_dir);
+}
+
+
 UINT8 NextGunStep(UINT8 const step, UINT8 const desired)
 {
 	return step < desired ? step + 1 : step > desired ? step - 1 : step;
@@ -4550,6 +4571,11 @@ void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
 	UINT16 const surface = ElevatingGunSurface(s);
 	if (surface == INVALID_ANIMATION_SURFACE) return;
 	TankLook const& look = *PlayerTankLook(s.ubBodyType);
+	{ // the gun stays where it is while its tube recoils
+		bool machine_gun = false;
+		INT32 const ms = TankTurretFlashTime(s, machine_gun);
+		if (ms >= 0 && !machine_gun && UINT32(ms) < GetTankGunRecoilMs(surface)) return;
+	}
 	UINT8 desired = s.ubGunDesiredStep;
 	if (HasGunLock(s) && s.bLife > 0)
 	{
@@ -4653,8 +4679,11 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 	UINT32 const ms = ScaledFlashTime(GetJA2Clock() - gTurretFlashStart[s.ubID], TankFlashSpeed(s));
 	// one curve for both parts: away from the barrel (distance) and up (lift,
 	// the far side rising reads as a rock), past the rest place at the bounce
-	double const share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
+	double share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
 		gamepolicy(tank_recoil_return), gamepolicy(tank_recoil_bounce));
+	// a raised gun pushes the vehicle back less, more into the ground
+	UINT16 const gun = ElevatingGunSurface(s);
+	if (gun != INVALID_ANIMATION_SURFACE) share *= std::cos(GetTankGunElevation(gun, s.ubGunStep) * PI / 180);
 	if (share == 0) return false;
 	TankRecoilScreenOffset(s.ubTurretDirection, gamepolicy(tank_recoil_distance) * share, dx, dy);
 	dy -= INT16(std::lround(gamepolicy(tank_recoil_lift) * share));

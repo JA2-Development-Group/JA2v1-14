@@ -2,9 +2,8 @@
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
-B4, E2 and E3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3,
-E2 and E3 not checked in the game yet. **B5 done**: the recoil, the machine
-gun's flash and the gun's flash (the recoil and the gun's flash wait for the code of E4).
+B4, E2, E3, B5 and E4 done** 2026-12-21 (colours: the JA2-graded variant, H9);
+E1, B3, E2, E3, B5 and E4 not checked in the game yet.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -505,6 +504,40 @@ so long a fire the groups would show up to 12 degrees off the bore).
   elevations; looked at in 32 directions (at 24 degrees) and 10 elevations.
   Aimed at the viewer (directions 14-18) the block is seen end on and is round.
 - Not installed: waits with the recoil in `m109a6/b5/game` for E4.
+
+### E4 done (2026-12-21)
+
+The howitzer elevates for its target, its tube recoils, the flash and the smoke
+come from the muzzle at that elevation. 407 unit tests pass; not checked in the
+game yet.
+
+- **The elevation by the distance**: vehicles.json tank block, optional `"gunAim":
+  [[tiles, degrees], ...]`, straight between the points (`GunElevationForDistance`);
+  the Paladin's `[[5, 0], [45, 72]]`. The shell still flies straight, as the
+  tanks' (H6 step 1), so this is only the look, chosen to show every elevation in
+  a sector; E5 brings the real arcs. Set when the cannon is aimed
+  (`AimTankGun` in `SoldierReadyWeapon`), rounded to the nearest of the ten firing
+  elevations (`"recoilElevations"` of `m109_gun.muzzle.json`). No AP (H8). The
+  machine gun and L leave the gun where it is;
+- **the recoil** `<gun>_rcl` (2 560 frames) is drawn instead of the gun for its
+  650 ms; the gun doesn't move until then. The vehicle's own push (game.json
+  `tank_recoil`) is multiplied by the cosine of the elevation;
+- **the flash** `<gun>_fla_EE`: loaded when the gun is aimed, only the last two
+  elevations stay in memory (two of about 60 MiB, not ten). Decoding a sheet takes
+  0.5-0.8 s (measured in Python, not in the game): a possible short stop when
+  aiming at a new elevation;
+- **the smoke** starts at the muzzle's reach and height from the gun's points and
+  goes on along the bore; the turret's place on the hull is counted in. The code's
+  muzzle differs from the pictures' by at most 0.9 pixels in all 320 poses. The
+  ground dust has fewer puffs as the gun rises (n x cosine squared, a tenth at 72
+  degrees); the night light is on the ground under the muzzle;
+- without the files: no recoil, no flash, the shot goes on. The other tanks do not
+  change;
+- installed: `m109_gun_rcl`, the ten `m109_gun_fla_EE`, the new `m109_gun.muzzle.json`.
+  **vehicles.json with `gunAim` needs the new ja2.exe**: the schema is in the exe
+  and an older one refuses the unknown field.
+
+Not yet: sounds (E6), indirect fire (E5).
 
 ## 6. Risks
 

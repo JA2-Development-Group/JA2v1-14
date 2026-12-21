@@ -6,6 +6,7 @@
 #include "MercSystem.h"
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 class ItemSystem;
@@ -42,6 +43,9 @@ struct TankLook
 	ST::string gun;
 	uint16_t   gun_step_ms = 60;
 	double     gun_rest = 0;
+	// its elevation by the target's distance when the cannon is aimed: [tiles,
+	// degrees], rising by the tiles, straight between them; empty: it stays (E4)
+	std::vector<std::pair<double, double>> gun_aim;
 	// its travel lock (docs/m109a6-paladin-pipeline-plan.md, E3), pictures
 	// <hull>_lck: the gun, at gun_rest while locked, rises to this elevation out
 	// of the open clamp; the time of one of the lock's phases

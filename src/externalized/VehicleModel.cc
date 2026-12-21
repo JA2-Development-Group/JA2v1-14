@@ -240,9 +240,9 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 				throw DataError(ST::format("vehicle '{}': the tank with body {} has no wreck of its own", profile, t.GetString("body")));
 			}
 			l.gun       = t.getOptionalString("gun", "");
-			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest")))
+			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest") || t.has("gunAim")))
 			{
-				throw DataError(ST::format("vehicle '{}': gunStepMs and gunRest need a \"gun\"", profile));
+				throw DataError(ST::format("vehicle '{}': gunStepMs, gunRest and gunAim need a \"gun\"", profile));
 			}
 			unsigned int const gunStepMs = t.getOptionalUInt("gunStepMs", 60);
 			if (gunStepMs < 1 || gunStepMs > 2000)
@@ -254,6 +254,29 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			if (!(l.gun_rest >= -20 && l.gun_rest <= 90))
 			{
 				throw DataError(ST::format("vehicle '{}': gunRest must be -20 to 90 degrees, not {}", profile, l.gun_rest));
+			}
+			if (t.has("gunAim"))
+			{
+				for (JsonValue const& v : t["gunAim"].toVec())
+				{
+					std::vector<JsonValue> const p = v.toVec();
+					auto const number = [](JsonValue const& n) { return n.isDouble() || n.isInt(); };
+					if (p.size() != 2 || !number(p[0]) || !number(p[1]))
+					{
+						throw DataError(ST::format("vehicle '{}': gunAim must be a list of [tiles, degrees]", profile));
+					}
+					double const tiles   = p[0].isDouble() ? p[0].toDouble() : p[0].toInt();
+					double const degrees = p[1].isDouble() ? p[1].toDouble() : p[1].toInt();
+					if (!(tiles >= 0) || (!l.gun_aim.empty() && tiles <= l.gun_aim.back().first))
+					{
+						throw DataError(ST::format("vehicle '{}': the tiles of gunAim must rise from 0, not {}", profile, tiles));
+					}
+					if (!(degrees >= -20 && degrees <= 90))
+					{
+						throw DataError(ST::format("vehicle '{}': gunAim must be -20 to 90 degrees, not {}", profile, degrees));
+					}
+					l.gun_aim.emplace_back(tiles, degrees);
+				}
 			}
 			if (t.has("gunLock"))
 			{

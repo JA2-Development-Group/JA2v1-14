@@ -92,6 +92,12 @@ bool VehicleHeadlightsOn(SOLDIERTYPE const&);
 // on and lit now (in the dark): its cone burns, its lamps glow
 bool VehicleHeadlightsBurning(SOLDIERTYPE const&);
 // on / off; whether they are on now
+// The place of a turret's axis (its offset from the vehicle's middle on the
+// screen, pixels) seen from the turret's direction, metres: forward and right
+VehiclePoint TurretOffsetPoint(INT16 offset_x, INT16 offset_y, UINT8 hires_direction, double units_per_metre);
+// How many of n dust puffs a gun at this elevation blows up: all level, none
+// upright (n x cos squared)
+UINT8 ShotDustPuffs(UINT8 n, double elevation_degrees);
 bool ToggleVehicleHeadlights(SOLDIERTYPE const&);
 // each tactical update: the cone follows the vehicle, burns only in the dark
 void UpdateVehicleHeadlights(SOLDIERTYPE const&);

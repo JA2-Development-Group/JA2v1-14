@@ -864,6 +864,31 @@ SGPVObject* GetTankGunShadow(UINT16 turret_surface);
 // the highest pixel (y from the anchor, without the turret's offset) of a gun
 // frame within half_width pixels of the anchor's column; 32767 without one
 INT16 GetTankGunTop(UINT16 turret_surface, UINT16 gun_frame);
+// Its shot (docs/m109a6-paladin-pipeline-plan.md, E4). The elevations it fires
+// at: those with recoil frames ("recoilElevations" of <gun>.muzzle.json), all
+// without them; the step of the one nearest to an elevation.
+UINT8 GetTankGunFireStepAt(UINT16 turret_surface, double degrees);
+// <gun>_rcl, the tube sliding back: 32 directions x firing elevations x
+// frames; the first frame for a turret frame and step and how many follow. NULL
+// without the file or at an elevation without recoil frames.
+SGPVObject* GetTankGunRecoil(UINT16 turret_surface, UINT8 step, UINT16 turret_frame, UINT32& first, UINT16& frames);
+// how long it lasts (ms); 0 without one
+UINT32 GetTankGunRecoilMs(UINT16 turret_surface);
+// <gun>_fla_EE, the flash at a step's elevation of EE degrees, 32 directions x N
+// frames. These sheets are big: loaded when wanted (as the gun is aimed), only
+// the last TANK_GUN_FLASHES_KEPT stay. NULL without the file.
+SGPVObject* GetTankGunFlash(UINT16 turret_surface, UINT8 step, UINT16& frames_per_dir);
+constexpr size_t TANK_GUN_FLASHES_KEPT = 2;
+ST::string TankGunFlashFileName(char const* gun_file, double degrees);
+// the muzzle at a step's elevation: from the turret's axis along the barrel
+// (world units) and above the anchor (pixels); false without its points
+bool GetTankGunMuzzle(UINT16 turret_surface, UINT8 step, double& reach, double& up);
+// per elevation step its row of recoil frames, -1 for none; empty without
+// "recoilElevations"; std::runtime_error if one is no elevation of the gun
+std::vector<INT16> ParseGunRecoilRows(char const* json, std::vector<double> const& elevations);
+// the elevation for a target's distance: [tiles, degrees] rising by the tiles,
+// straight between them, the ends' beyond them (vehicles.json tank "gunAim")
+double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double tiles);
 constexpr INT16 GUN_TOP_HALF_WIDTH = 40; // the name's box above the vehicle
 // "elevations" of <gun>.muzzle.json, one a step, rising, in degrees;
 // std::runtime_error if they don't fit

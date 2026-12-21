@@ -1256,6 +1256,16 @@ struct TankGunLayer
 	bool                    shadow_tried = false;
 	std::vector<double>     elevations; // degrees, one a step
 	std::map<UINT16, INT16> tops;       // GetTankGunTop() by frame
+	// its shot (E4)
+	ST::string               file;
+	STRUCTURE_FILE_REF const* sfr = NULL;
+	std::vector<MuzzlePoint> muzzle;       // by gun frame
+	SGPVObject*              recoil = NULL;
+	std::vector<INT16>       recoil_rows;  // by step, -1: no recoil frames
+	UINT16                   recoil_frames = 0; // of one shot
+	UINT32                   recoil_ms = 0;
+	std::vector<std::pair<UINT8, SGPVObject*>> flashes; // by step, the last used first
+	std::vector<UINT8>       no_flash;     // steps without a usable file
 };
 static TankGunLayer gTankGuns[NUM_ANIMATION_SURFACES];
 
@@ -1278,6 +1288,42 @@ std::vector<double> ParseGunElevations(char const* const json, UINT32 const step
 		elevations.push_back(e);
 	}
 	return elevations;
+}
+
+
+std::vector<INT16> ParseGunRecoilRows(char const* const json, std::vector<double> const& elevations)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<INT16> rows;
+	if (!root.has("recoilElevations")) return rows;
+	rows.assign(elevations.size(), -1);
+	INT16 row = 0;
+	for (JsonValue const& v : root["recoilElevations"].toVec())
+	{
+		if (!v.isDouble() && !v.isInt()) throw std::runtime_error("a recoil elevation is not a number");
+		double const e = v.isDouble() ? v.toDouble() : v.toInt();
+		auto const it = std::find(elevations.begin(), elevations.end(), e);
+		if (it == elevations.end()) throw std::runtime_error(ST::format("recoil elevation {} is no elevation of the gun", e).to_std_string());
+		INT16& r = rows[it - elevations.begin()];
+		if (r != -1) throw std::runtime_error(ST::format("recoil elevation {} twice", e).to_std_string());
+		r = row++;
+	}
+	if (row == 0) throw std::runtime_error("no recoil elevations");
+	return rows;
+}
+
+
+double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double const tiles)
+{
+	if (aim.empty()) return 0;
+	if (tiles <= aim.front().first) return aim.front().second;
+	for (size_t i = 1; i < aim.size(); ++i)
+	{
+		if (tiles > aim[i].first) continue;
+		double const t = (tiles - aim[i - 1].first) / (aim[i].first - aim[i - 1].first);
+		return aim[i - 1].second + t * (aim[i].second - aim[i - 1].second);
+	}
+	return aim.back().second;
 }
 
 
@@ -1334,6 +1380,64 @@ UINT8 GetTankGunStepAt(UINT16 const turret_surface, double const degrees)
 {
 	TankGunLayer const* const g = LoadedTankGun(turret_surface);
 	return g ? NearestGunStep(g->elevations, degrees) : 0;
+}
+
+
+UINT8 GetTankGunFireStepAt(UINT16 const turret_surface, double const degrees)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g) return 0;
+	if (g->recoil_rows.empty()) return NearestGunStep(g->elevations, degrees);
+	INT32 best = -1;
+	for (size_t i = 0; i != g->elevations.size(); ++i)
+	{
+		if (g->recoil_rows[i] < 0) continue;
+		if (best < 0 || std::abs(g->elevations[i] - degrees) < std::abs(g->elevations[best] - degrees)) best = INT32(i);
+	}
+	return UINT8(std::max(best, 0));
+}
+
+
+SGPVObject* GetTankGunRecoil(UINT16 const turret_surface, UINT8 const step, UINT16 const turret_frame, UINT32& first, UINT16& frames)
+{
+	first  = 0;
+	frames = 0;
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g || !g->recoil || step >= g->recoil_rows.size() || g->recoil_rows[step] < 0) return NULL;
+	UINT32 const per_dir = g->recoil->SubregionCount() / 32;
+	first  = turret_frame * per_dir + UINT32(g->recoil_rows[step]) * g->recoil_frames;
+	frames = g->recoil_frames;
+	return first + frames <= g->recoil->SubregionCount() ? g->recoil : NULL;
+}
+
+
+UINT32 GetTankGunRecoilMs(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->recoil_ms : 0;
+}
+
+
+bool GetTankGunMuzzle(UINT16 const turret_surface, UINT8 const step, double& reach, double& up)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g || step >= g->elevations.size() || g->muzzle.size() != g->elevations.size() * 32) return false;
+	// turret frames 8 and 24: the barrel right and left on the screen, a world
+	// unit along it 2 x sqrt 2 pixels wide; turned round, only the height is left
+	size_t const steps = g->elevations.size();
+	reach = 0;
+	double y = 0;
+	for (size_t k = 0; k != 32; ++k)
+	{
+		MuzzlePoint const& p = g->muzzle[k * steps + step];
+		if (!p.valid) return false;
+		if (k == 8)  reach += p.x;
+		if (k == 24) reach -= p.x;
+		y += p.y;
+	}
+	reach /= 2 * std::sqrt(8.0);
+	up = -y / 32;
+	return true;
 }
 
 
@@ -1625,6 +1729,55 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 }
 
 
+ST::string TankGunFlashFileName(char const* const gun_file, double const degrees)
+{
+	return TurretLayerFileName(gun_file, ST::format("_fla_{02d}", int(std::lround(degrees))).c_str());
+}
+
+
+static void DeleteTankLayer(SGPVObject* const vo)
+{
+	if (!vo) return;
+	gTurretLayerStructure.erase(vo);
+	DeleteVideoObject(vo);
+}
+
+
+SGPVObject* GetTankGunFlash(UINT16 const turret_surface, UINT8 const step, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (!LoadedTankGun(turret_surface)) return NULL;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (step >= g.elevations.size() ||
+		std::find(g.no_flash.begin(), g.no_flash.end(), step) != g.no_flash.end()) return NULL;
+	auto it = std::find_if(g.flashes.begin(), g.flashes.end(),
+		[step](std::pair<UINT8, SGPVObject*> const& f) { return f.first == step; });
+	if (it == g.flashes.end())
+	{
+		// (the oldest goes first: the memory of only so many at a time)
+		while (g.flashes.size() >= TANK_GUN_FLASHES_KEPT)
+		{
+			DeleteTankLayer(g.flashes.back().second);
+			g.flashes.pop_back();
+		}
+		SGPVObject* const vo = LoadTankTurretFlash(TankGunFlashFileName(g.file.c_str(), g.elevations[step]), g.sfr);
+		if (!vo)
+		{
+			g.no_flash.push_back(step);
+			return NULL;
+		}
+		g.flashes.insert(g.flashes.begin(), { step, vo });
+	}
+	else if (it != g.flashes.begin())
+	{
+		std::rotate(g.flashes.begin(), it, it + 1);
+	}
+	SGPVObject* const vo = g.flashes.front().second;
+	frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
 double TankRecoilShare(UINT32 const ms, UINT32 const back, UINT32 const hold, UINT32 const ret, UINT32 const bounce)
 {
 	if (ms < back)
@@ -1748,6 +1901,43 @@ bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16&
 }
 
 
+// The elevating gun's muzzle points and recoil; without them it fires without
+static void LoadTankGunShot(TankGunLayer& g, ST::string const& json, STRUCTURE_FILE_REF const* const sfr)
+{
+	try
+	{
+		g.muzzle = ParseMuzzlePoints(json.c_str(), UINT16(g.elevations.size()), g.vo->SubregionCount());
+	}
+	catch (std::exception const& e)
+	{
+		g.muzzle.clear();
+		SLOGW("Tank gun: {}: muzzle points not used: {}", g.file, e.what());
+	}
+	try
+	{
+		std::vector<INT16> const rows = ParseGunRecoilRows(json.c_str(), g.elevations);
+		if (rows.empty()) return;
+		SGPVObject* const vo = LoadTankTurretFlash(TurretRecoilFileName(g.file.c_str()), sfr, "gun recoil");
+		if (!vo) return;
+		UINT32 const n       = UINT32(std::count_if(rows.begin(), rows.end(), [](INT16 const r) { return r >= 0; }));
+		UINT32 const per_dir = vo->SubregionCount() / 32;
+		if (per_dir % n != 0)
+		{
+			DeleteTankLayer(vo);
+			throw std::runtime_error(ST::format("{} recoil frames a direction for {} elevations", per_dir, n).to_std_string());
+		}
+		g.recoil        = vo;
+		g.recoil_rows   = rows;
+		g.recoil_frames = UINT16(per_dir / n);
+		for (UINT16 i = 0; i != g.recoil_frames; ++i) g.recoil_ms += vo->FrameDurationOr(i, TURRET_RECOIL_MS);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank gun: {}: recoil not used: {}", g.file, e.what());
+	}
+}
+
+
 // The elevating gun of a turret surface, loaded with the turret (vehicles.json
 // tank "gun"); its elevations are in <gun>.muzzle.json
 static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sfr)
@@ -1770,9 +1960,14 @@ static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sf
 		UINT32 const steps = vo->SubregionCount() / 32;
 		if (steps > 200) throw std::runtime_error("more than 200 elevations");
 		AutoSGPFile f(GCM->openGameResForReading(file));
-		gTankGuns[surface].elevations = ParseGunElevations(f->readStringToEnd().c_str(), steps);
-		gTankGuns[surface].vo = vo;
+		ST::string const json = f->readStringToEnd();
+		TankGunLayer& g = gTankGuns[surface];
+		g.elevations = ParseGunElevations(json.c_str(), steps);
+		g.vo   = vo;
+		g.file = look->gun;
+		g.sfr  = sfr;
 		SLOGI("Tank gun: {}, {} elevations", look->gun, steps);
+		LoadTankGunShot(g, json, sfr);
 	}
 	catch (std::exception const& e)
 	{
@@ -2188,6 +2383,8 @@ void DeInitAnimationSystem()
 	{
 		if (g.vo)     DeleteVideoObject(g.vo);
 		if (g.shadow) DeleteVideoObject(g.shadow);
+		if (g.recoil) DeleteVideoObject(g.recoil);
+		for (auto const& f : g.flashes) DeleteVideoObject(f.second);
 		g = TankGunLayer{};
 	}
 	for (auto& masks : gVehicleShadowMasks) masks.clear();
@@ -3167,6 +3364,40 @@ TEST(TankTurret, gunElevations)
 	EXPECT_EQ(GetTankGunSteps(INVALID_ANIMATION_SURFACE), 0);
 	EXPECT_EQ(TankGunFrame(INVALID_ANIMATION_SURFACE, 5, 3), 0);
 	EXPECT_EQ(GetTankGunTop(INVALID_ANIMATION_SURFACE, 0), INT16_MAX);
+}
+
+
+TEST(TankTurret, gunShot)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E4
+	std::vector<double> const e = { 0, 4, 8, 12, 16 };
+	EXPECT_TRUE(ParseGunRecoilRows("{}", e).empty());
+	EXPECT_EQ(ParseGunRecoilRows("{ \"recoilElevations\": [0, 8, 16.0] }", e), (std::vector<INT16>{ 0, -1, 1, -1, 2 }));
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [0, 9] }", e), std::runtime_error);
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [0, 0] }", e), std::runtime_error);
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [] }", e), std::runtime_error);
+
+	std::vector<std::pair<double, double>> const aim = { { 5, 0 }, { 25, 40 }, { 45, 72 } };
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 1), 0);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 15), 20);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 25), 40);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 35), 56);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 100), 72);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance({}, 10), 0);
+
+	EXPECT_EQ(TankGunFlashFileName("anims/vehicles/m109_gun.sti", 8), "anims/vehicles/m109_gun_fla_08.sti");
+	EXPECT_EQ(TankGunFlashFileName("anims/vehicles/m109_gun.sti", 72), "anims/vehicles/m109_gun_fla_72.sti");
+
+	// without a gun layer
+	UINT16 const none = INVALID_ANIMATION_SURFACE;
+	UINT32 first;
+	UINT16 frames;
+	double reach, up;
+	EXPECT_EQ(GetTankGunFireStepAt(none, 40), 0);
+	EXPECT_EQ(GetTankGunRecoil(none, 0, 0, first, frames), nullptr);
+	EXPECT_EQ(GetTankGunRecoilMs(none), 0u);
+	EXPECT_EQ(GetTankGunFlash(none, 0, frames), nullptr);
+	EXPECT_FALSE(GetTankGunMuzzle(none, 0, reach, up));
 }
 
 

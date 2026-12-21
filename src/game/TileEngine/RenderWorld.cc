@@ -1414,7 +1414,10 @@ zlevel_topmost:
 										bool machine_gun = false;
 										INT32 const ms = turret_vo ? TankTurretFlashTime(s, machine_gun) : -1;
 										UINT16 per_dir = 0;
-										if (ms >= 0) flash_vo = GetTankTurretFlash(turret_surface, machine_gun, per_dir);
+										// (an elevating gun's has its elevation's own pictures)
+										if (ms >= 0) flash_vo = gun_vo && !machine_gun ?
+											GetTankGunFlash(turret_surface, s.ubGunStep, per_dir) :
+											GetTankTurretFlash(turret_surface, machine_gun, per_dir);
 										if (flash_vo)
 										{
 											// the PNG's frame durations, else the fixed tempo
@@ -1426,6 +1429,7 @@ zlevel_topmost:
 											else flash_frame = UINT16(f);
 										}
 
+										UINT16 const turret_direction_frame = turret_frame;
 										// the barrel recoiling after a cannon shot: <turret>_rcl instead of the turret
 										UINT16 rcl_per_dir = 0;
 										SGPVObject* const rcl_vo = ms >= 0 && !machine_gun ?
@@ -1438,6 +1442,22 @@ zlevel_topmost:
 											{
 												turret_vo    = rcl_vo;
 												turret_frame = UINT16(f);
+											}
+										}
+
+										// an elevating gun's tube sliding back along its bore: <gun>_rcl
+										// instead of the gun (docs/m109a6-paladin-pipeline-plan.md, E4)
+										if (gun_vo && ms >= 0 && !machine_gun)
+										{
+											UINT32 first;
+											UINT16 n;
+											SGPVObject* const gun_rcl = GetTankGunRecoil(turret_surface, s.ubGunStep, turret_direction_frame, first, n);
+											INT32 const f = !gun_rcl ? -1 : TankTurretFlashFrame(first, n, UINT32(ms),
+												[&](UINT32 const i) { return gun_rcl->FrameDurationOr(i, TURRET_RECOIL_MS); });
+											if (f >= 0)
+											{
+												gun_vo    = gun_rcl;
+												gun_frame = UINT16(f);
 											}
 										}
 

@@ -1069,6 +1069,9 @@ void TurnTankTurretOnItsOwn(SOLDIERTYPE&);
 UINT16 ElevatingGunSurface(SOLDIERTYPE const&);
 // the gun moves to the elevation nearest to this one, in degrees
 void SetTankGunElevation(SOLDIERTYPE&, double degrees);
+// the cannon aimed at a target: to the firing elevation for its distance
+// (vehicles.json tank "gunAim", docs/m109a6-paladin-pipeline-plan.md, E4)
+void AimTankGun(SOLDIERTYPE&, GridNo target);
 // the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
 void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
 // A howitzer's travel lock (vehicles.json tank "gunLock", docs/m109a6-paladin-
