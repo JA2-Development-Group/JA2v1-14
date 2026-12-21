@@ -1509,7 +1509,11 @@ TEST(WeaponsTest, HowitzerArc)
 	GCM = cm;
 
 	// the force for the range: flown again with the game's own steps
-	// (SimulateObject() in Physics.cc), the shell comes down within half a tile
+	// (SimulateObject() in Physics.cc: its float time makes 11 sub-steps a tick),
+	// the shell comes down within half a tile
+	int sub_steps = 0;
+	for (float t = 0; t < 1.8f; t += 1.8f / 10.0f) ++sub_steps;
+	EXPECT_EQ(sub_steps, 11);
 	for (int degrees = 8; degrees <= 72; degrees += 8)
 	{
 		double const slope = std::tan(degrees * 3.14159265358979 / 180);
@@ -1525,7 +1529,7 @@ TEST(WeaponsTest, HowitzerArc)
 				{
 					float const ax = n == 0 ? float(force * 10 / 256) : 0;
 					float const az = float((n == 0 ? force * slope : 0) - 9.8 * 2.5);
-					for (int i = 0; i != 10; ++i)
+					for (int i = 0; i != sub_steps; ++i)
 					{
 						x += vx * 0.18f;
 						z += vz * 0.18f;
@@ -1533,7 +1537,7 @@ TEST(WeaponsTest, HowitzerArc)
 						vz += az * 0.18f / 60;
 						if (z < end && vz < 0) break;
 					}
-					if (n == 0) first = (vz + 9.8 * 2.5 * 1.8 / 60) / (vx * 25.6); // (without gravity)
+					if (n == 0) first = (vz + 9.8 * 2.5 * 0.18 * sub_steps / 60) / (vx * 25.6); // (without gravity)
 				}
 				EXPECT_NEAR(x, tiles * 10, 5) << degrees << " degrees, " << tiles << " tiles, to " << end;
 				EXPECT_NEAR(first, slope, 0.06) << degrees << " degrees, " << tiles << " tiles";

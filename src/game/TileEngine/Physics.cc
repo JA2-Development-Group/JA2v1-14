@@ -2023,11 +2023,23 @@ static BOOLEAN DoCatchObject(REAL_OBJECT* pObject)
 //#define TESTDUDEXPLOSIVES
 
 
+// SimulateObject()'s sub-steps in a tick: 11, not 10, as its float time adds up
+// to a little less than the tick after ten
+static int SubStepsPerTick()
+{
+	constexpr float deltaT = 1.0f * TIME_MULTI;
+	constexpr float DeltaTime = deltaT / 10.0f;
+	int n = 0;
+	for (float t = 0; t < deltaT; t += DeltaTime) ++n;
+	return n;
+}
+
+
 // Where an arc ends for this force: SimulateObject()'s own steps without collisions
 static double ArcRange(double const force, double const start_z, double const end_z, double const slope)
 {
-	constexpr double tick = TIME_MULTI;
-	constexpr double step = tick / 10;
+	static int const sub_steps = SubStepsPerTick();
+	constexpr double step = double(1.0f * TIME_MULTI / 10.0f);
 	double const f  = force * 1.5 / TIME_MULTI;
 	double const fx = f * CELL_X_SIZE / HEIGHT_UNITS;
 	double const fz = f * slope;
@@ -2036,7 +2048,7 @@ static double ArcRange(double const force, double const start_z, double const en
 	{
 		double const ax = n == 0 ? fx : 0;
 		double const az = (n == 0 ? fz : 0) - GRAVITY;
-		for (int i = 0; i != 10; ++i)
+		for (int i = 0; i != sub_steps; ++i)
 		{
 			double const old_z = z;
 			x  += vx * step;

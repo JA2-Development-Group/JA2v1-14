@@ -240,6 +240,12 @@ drawn gun, by about 9 degrees at 72 and 18 at 48. Drawing it exact would halve t
 at 56 degrees the shell would no longer clear a wall next to the target. Kept, as the
 clearance and the flight times of section 2 were decided; the shell itself is not drawn.
 
+**Fixed after the first check in the game (2026-12-21).** The cursor was always the blocked
+one with 0%: the shell flew about 17% too far. `SimulateObject()` adds its float sub-step
+time up to a little less than the tick after ten steps, so it makes 11 a tick, and the
+force was found for 10. `ArcRange` now counts them the same way, and the test checks it.
+Checked in the game by the user: the cursor shows a chance, the shell comes down at the target.
+
 ## 10. E5.3 done (2026-12-21)
 
 The unit tests pass; not checked in the game.
