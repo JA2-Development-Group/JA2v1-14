@@ -1608,7 +1608,7 @@ void HandleTankShotOnTheMove(SOLDIERTYPE& s)
 	GridNo const gridno = s.sMoveShotGridNo;
 	if (gridno == s.sGridNo) { DropTankShotOnTheMove(s); return; }
 	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, gridno);
-	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return; // the turret turns (G2)
+	if (!TankTurretOnTarget(s)) return; // the turret turns (G2)
 
 	// the shot, without an animation: the drive goes on (stage 3)
 	DropTankShotOnTheMove(s);

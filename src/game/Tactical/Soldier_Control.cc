@@ -4450,10 +4450,60 @@ static UINT8  gTurretFlashKind[TOTAL_SOLDIERS];
 static INT8   gTurretFollowedHull[TOTAL_SOLDIERS];
 
 
+UINT16 ElevatingGunSurface(SOLDIERTYPE const& s)
+{
+	if (!HasTankTurret(s)) return INVALID_ANIMATION_SURFACE;
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	if (!look || look->gun.empty()) return INVALID_ANIMATION_SURFACE;
+	UINT16 const surface = BodyTurretSurface(s.ubBodyType);
+	return GetTankGunSteps(surface) != 0 ? surface : INVALID_ANIMATION_SURFACE;
+}
+
+
+void SetTankGunElevation(SOLDIERTYPE& s, double const degrees)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface != INVALID_ANIMATION_SURFACE) s.ubGunDesiredStep = GetTankGunStepAt(surface, degrees);
+}
+
+
+UINT8 NextGunStep(UINT8 const step, UINT8 const desired)
+{
+	return step < desired ? step + 1 : step > desired ? step - 1 : step;
+}
+
+
+// the time of each soldier's gun's last elevation step
+static UINT32 gGunStepTime[TOTAL_SOLDIERS];
+
+
+void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
+{
+	if (s.ubGunStep == s.ubGunDesiredStep || ElevatingGunSurface(s) == INVALID_ANIMATION_SURFACE) return;
+	UINT32 const now = GetJA2Clock();
+	UINT32& last = gGunStepTime[s.ubID];
+	if (now - last < PlayerTankLook(s.ubBodyType)->gun_step_ms) return;
+	last = now;
+	s.ubGunStep = NextGunStep(s.ubGunStep, s.ubGunDesiredStep);
+}
+
+
+bool TankTurretOnTarget(SOLDIERTYPE const& s)
+{
+	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return false;
+	return !IsTankCannon(s.inv[HANDPOS].usItem) || s.ubGunStep == s.ubGunDesiredStep;
+}
+
+
 void ResetTankTurret(SOLDIERTYPE& s)
 {
 	s.ubTurretDirection        = s.ubHiResDirection % 32;
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
+	// an elevating gun at rest
+	UINT16 const gun = ElevatingGunSurface(s);
+	s.ubGunStep = gun != INVALID_ANIMATION_SURFACE ?
+		GetTankGunStepAt(gun, PlayerTankLook(s.ubBodyType)->gun_rest) : 0;
+	s.ubGunDesiredStep = s.ubGunStep;
 	gTurretFlashKind[s.ubID]   = 0;
 	gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
 	s.fMoveShotPending          = FALSE; // (docs/tank-firing-while-moving-plan.md)
@@ -4630,7 +4680,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	{
 		// (a tank with a turret of its own waits for its turret, the hull doesn't turn)
 		if ( HasOwnTurretDirection( *pSoldier ) ?
-			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
+			TankTurretOnTarget( *pSoldier ) :
 			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&

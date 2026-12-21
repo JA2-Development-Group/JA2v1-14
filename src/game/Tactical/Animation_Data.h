@@ -847,6 +847,29 @@ SGPVObject* GetVehicleHullShadow(UINT16 hull_surface);
 // The turret's shadow picture (<turret>_shd, 32 frames, one per turret frame),
 // loaded with the turret; NULL without it or with vehicle_code_shadow false.
 SGPVObject* GetVehicleTurretShadow(UINT16 turret_surface);
+// A tank's elevating gun, a layer of its own over the turret (vehicles.json tank
+// "gun", docs/m109a6-paladin-pipeline-plan.md, E2): 32 turret directions x
+// elevation steps, loaded with the turret; NULL without one.
+SGPVObject* GetTankGunObject(UINT16 turret_surface);
+// how many elevation steps it has; 0 without a gun layer
+UINT16 GetTankGunSteps(UINT16 turret_surface);
+// its frame for a turret frame and a step (a step too high: the highest)
+UINT16 TankGunFrame(UINT16 turret_surface, UINT16 turret_frame, UINT8 step);
+// a step's elevation in degrees, and the step nearest to an elevation
+double GetTankGunElevation(UINT16 turret_surface, UINT8 step);
+UINT8  GetTankGunStepAt(UINT16 turret_surface, double degrees);
+UINT8  NearestGunStep(std::vector<double> const& elevations, double degrees);
+// its shadow (<gun>_shd, a frame per gun frame), as the turret's
+SGPVObject* GetTankGunShadow(UINT16 turret_surface);
+// the highest pixel (y from the anchor, without the turret's offset) of a gun
+// frame within half_width pixels of the anchor's column; 32767 without one
+INT16 GetTankGunTop(UINT16 turret_surface, UINT16 gun_frame);
+constexpr INT16 GUN_TOP_HALF_WIDTH = 40; // the name's box above the vehicle
+// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees;
+// std::runtime_error if they don't fit
+std::vector<double> ParseGunElevations(char const* json, UINT32 steps);
+// the turret surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
+UINT16 BodyTurretSurface(UINT8 body);
 // A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from
 // the vehicle's anchor
 struct VehicleShadowMask
@@ -869,9 +892,10 @@ VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask 
 // turret_dx, turret_dy): the hull's and the turret's shadows joined, made at
 // the first use and kept (per hull surface, hull frame and turret frame);
 // NULL when the hull has no shadow picture. turret_surface may be
-// INVALID_ANIMATION_SURFACE (the hull's shadow alone).
+// INVALID_ANIMATION_SURFACE (the hull's shadow alone). gun_frame: the elevating
+// gun's frame, its shadow joined too (0xFFFF: none).
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
-	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy);
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or

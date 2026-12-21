@@ -57,6 +57,7 @@
 #include "Viewport_Zoom.h"
 #include "Quest_Debug_System.h"
 #include "GameSettings.h"
+#include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Vehicle_Particles.h"
 #include "SaveLoadScreen.h"
@@ -2046,6 +2047,26 @@ static void HandleModAltCheats(UINT32 const key, UIEventKind * const new_event)
 {
 	switch (key)
 	{
+		case '1':
+			// TESTING: the selected howitzer's gun to its next elevation
+			// (docs/m109a6-paladin-pipeline-plan.md, E2)
+			if (SOLDIERTYPE* sel = GetSelectedMan())
+			{
+				// (or the one its passenger sits in)
+				if (sel->bAssignment == VEHICLE && !(sel->uiStatusFlags & SOLDIER_VEHICLE))
+				{
+					sel = &GetSoldierStructureForVehicle(GetVehicle(sel->iVehicleId));
+				}
+				UINT16 const gun = ElevatingGunSurface(*sel);
+				if (gun == INVALID_ANIMATION_SURFACE) break;
+				double const now = GetTankGunElevation(gun, sel->ubGunDesiredStep);
+				double const rest = PlayerTankLook(sel->ubBodyType)->gun_rest;
+				double const next = now < rest ? rest : now < 24 ? 24 : now < 48 ? 48 : now < 72 ? 72 : 0;
+				SetTankGunElevation(*sel, next);
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Gun elevation: {}",
+					GetTankGunElevation(gun, sel->ubGunDesiredStep)));
+			}
+			break;
 		case '2': ChangeSoldiersBodyType(INFANT_MONSTER, TRUE);                      break;
 		case '3': EVENT_InitNewSoldierAnim(GetSelectedMan(), KID_SKIPPING, 0, TRUE); break;
 		case '4': ChangeSoldiersBodyType(CRIPPLECIV,     TRUE);                      break;

@@ -239,14 +239,30 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			{
 				throw DataError(ST::format("vehicle '{}': the tank with body {} has no wreck of its own", profile, t.GetString("body")));
 			}
-			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck })
+			l.gun       = t.getOptionalString("gun", "");
+			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest")))
+			{
+				throw DataError(ST::format("vehicle '{}': gunStepMs and gunRest need a \"gun\"", profile));
+			}
+			unsigned int const gunStepMs = t.getOptionalUInt("gunStepMs", 60);
+			if (gunStepMs < 1 || gunStepMs > 2000)
+			{
+				throw DataError(ST::format("vehicle '{}': gunStepMs must be 1-2000, not {}", profile, gunStepMs));
+			}
+			l.gun_step_ms = uint16_t(gunStepMs);
+			l.gun_rest    = t.getOptionalDouble("gunRest", 0);
+			if (!(l.gun_rest >= -20 && l.gun_rest <= 90))
+			{
+				throw DataError(ST::format("vehicle '{}': gunRest must be -20 to 90 degrees, not {}", profile, l.gun_rest));
+			}
+			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck, &l.gun })
 			{
 				if (f->size() > 49) throw DataError(ST::format("vehicle '{}': tank file name {} longer than 49 characters", profile, *f));
 			}
 		}
-		else if (t.has("hull") || t.has("turret") || t.has("structure") || t.has("wreck"))
+		else if (t.has("hull") || t.has("turret") || t.has("structure") || t.has("wreck") || t.has("gun"))
 		{
-			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret, structure or wreck", profile));
+			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret, structure, wreck or gun", profile));
 		}
 		l.day_brightness   = 0;
 		l.night_brightness = 0;

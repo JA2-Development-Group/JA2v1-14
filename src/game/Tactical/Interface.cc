@@ -984,7 +984,9 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 			INT16 dx = 0;
 			INT16 dy = 0;
 			GetTankTurretOffset(turret_surface, s->usAniFrame, dx, dy);
-			INT16 const top = sMercScreenY + dy + turret->SubregionProperties(frame).sOffsetY;
+			// (its elevating gun too, where it stands behind the name's box)
+			INT16 const top = sMercScreenY + dy + std::min<INT16>(turret->SubregionProperties(frame).sOffsetY,
+				GetTankGunTop(turret_surface, TankGunFrame(turret_surface, frame, s->ubGunStep)));
 			// the name, then the bars' box (11 px) below it: about 20 px
 			INT16 const ABOVE_TURRET = 22;
 			if (*psY > top - ABOVE_TURRET) *psY = top - ABOVE_TURRET;

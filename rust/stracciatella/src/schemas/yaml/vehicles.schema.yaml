@@ -75,6 +75,19 @@ items:
           type: string
         wreck:
           type: string
+        gun:
+          description: Its elevating gun, a layer of its own over a turret without a gun (32 directions x elevations, <gun>.muzzle.json, <gun>_shd).
+          type: string
+        gunStepMs:
+          description: The time of one elevation step of the gun, ms (default 60).
+          type: integer
+          minimum: 1
+          maximum: 2000
+        gunRest:
+          description: The gun's elevation at rest, degrees (default 0).
+          type: number
+          minimum: -20
+          maximum: 90
         cannon:
           description: Its cannon, an item of the weapon type CANNON (default TANK_CANNON); its calibre says which shell it fires.
           type: string

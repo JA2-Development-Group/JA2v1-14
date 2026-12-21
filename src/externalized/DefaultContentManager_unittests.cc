@@ -237,6 +237,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_TRUE(m109.tank_look->wreck.empty());
 	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
 	EXPECT_FALSE(m109.tank_look->fires_moving);
+	// E2: its elevating gun, at rest at the travel lock's 8 degrees
+	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_gun.sti");
+	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_rest, 8);
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->tank_look->gun.empty());
 	EXPECT_GT(m109.effects.exhaust_points.at(0).right, 0);
 	EXPECT_DOUBLE_EQ(m109.effects.track_link, 0.554); // B3: four links a cycle
 	for (UINT8 const v : { TANK_CAR, TANK2_CAR, TANK3_CAR, TANK4_CAR })

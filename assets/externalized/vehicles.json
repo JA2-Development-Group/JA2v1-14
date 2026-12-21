@@ -373,7 +373,7 @@
         "fuelPerTravelMinute": 6
     },
     // Tank 5: the M109A6 Paladin, a 155 mm self-propelled howitzer in layers
-    // (docs/m109a6-paladin-pipeline-plan.md, E1); its gun is still part of the turret's picture
+    // (docs/m109a6-paladin-pipeline-plan.md); its gun elevates on its own (E2)
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/tank_tracks.wav",
@@ -384,6 +384,11 @@
             "graphics": "layers",
             "hull": "anims/vehicles/m109_rot.sti",
             "turret": "anims/vehicles/m109_tur.sti",
+            // the gun over the turret, 32 directions x 19 elevations (0-72 degrees); a step's time
+            // and the elevation at rest (the travel lock's)
+            "gun": "anims/vehicles/m109_gun.sti",
+            "gunStepMs": 60, // 0 to 72 degrees in about 1.1 s
+            "gunRest": 8,
             "structure": "anims/STRUCTDATA/M109_ROT.JSD",
             "cannon": "HOWITZER_155MM", // for now it fires the MORTAR_SHELL straight (its own shell with E5)
             "fireOnTheMove": false // a howitzer must stand (H7)

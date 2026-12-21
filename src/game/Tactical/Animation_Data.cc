@@ -959,6 +959,16 @@ static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
 }
 
 
+UINT16 BodyTurretSurface(UINT8 const body)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.body == body) return l.turret;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
 UINT16 TankTurretSurface(UINT16 const hull_surface)
 {
 	for (TurretLayer const& l : gTurretLayers)
@@ -1198,8 +1208,8 @@ static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames
 
 static bool        gTurretShadowTried[NUM_ANIMATION_SURFACES];
 static SGPVObject* gTurretShadow[NUM_ANIMATION_SURFACES];
-// the joined shadows per hull surface, by hull frame << 16 | turret frame
-static std::map<UINT32, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
+// the joined shadows per hull surface, by hull frame << 32 | turret frame << 16 | gun frame
+static std::map<uint64_t, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
 // at most this many kept per hull surface (32 x 32 could be tens of MB)
 static size_t const MAX_VEHICLE_SHADOW_MASKS = 256;
 
@@ -1214,6 +1224,143 @@ SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
 	gTurretShadow[turret_surface] = LoadVehicleShadow(
 		VehicleShadowFileName(gAnimSurfaceDatabase[turret_surface].Filename), 32);
 	return gTurretShadow[turret_surface];
+}
+
+
+// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2)
+struct TankGunLayer
+{
+	SGPVObject*             vo = NULL;
+	SGPVObject*             shadow = NULL;
+	bool                    shadow_tried = false;
+	std::vector<double>     elevations; // degrees, one a step
+	std::map<UINT16, INT16> tops;       // GetTankGunTop() by frame
+};
+static TankGunLayer gTankGuns[NUM_ANIMATION_SURFACES];
+
+
+std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<JsonValue> const list = root["elevations"].toVec();
+	if (list.empty() || list.size() != steps)
+	{
+		throw std::runtime_error(ST::format("{} elevations, the gun has {} a direction", list.size(), steps).to_std_string());
+	}
+	std::vector<double> elevations;
+	for (JsonValue const& v : list)
+	{
+		if (!v.isDouble() && !v.isInt()) throw std::runtime_error("an elevation is not a number");
+		double const e = v.isDouble() ? v.toDouble() : v.toInt();
+		if (!(e >= -20 && e <= 90)) throw std::runtime_error(ST::format("elevation {} is not -20 to 90 degrees", e).to_std_string());
+		if (!elevations.empty() && e <= elevations.back()) throw std::runtime_error("the elevations must rise");
+		elevations.push_back(e);
+	}
+	return elevations;
+}
+
+
+UINT8 NearestGunStep(std::vector<double> const& elevations, double const degrees)
+{
+	size_t best = 0;
+	for (size_t i = 1; i < elevations.size(); ++i)
+	{
+		if (std::abs(elevations[i] - degrees) < std::abs(elevations[best] - degrees)) best = i;
+	}
+	return UINT8(best);
+}
+
+
+static TankGunLayer const* LoadedTankGun(UINT16 const turret_surface)
+{
+	if (turret_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!GetTankTurretObject(turret_surface)) return NULL; // loads the gun too
+	TankGunLayer const& g = gTankGuns[turret_surface];
+	return g.vo ? &g : NULL;
+}
+
+
+SGPVObject* GetTankGunObject(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->vo : NULL;
+}
+
+
+UINT16 GetTankGunSteps(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? UINT16(g->elevations.size()) : 0;
+}
+
+
+UINT16 TankGunFrame(UINT16 const turret_surface, UINT16 const turret_frame, UINT8 const step)
+{
+	UINT16 const steps = GetTankGunSteps(turret_surface);
+	if (steps == 0) return 0;
+	return UINT16(turret_frame * steps + std::min<UINT16>(step, steps - 1));
+}
+
+
+double GetTankGunElevation(UINT16 const turret_surface, UINT8 const step)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->elevations[std::min<size_t>(step, g->elevations.size() - 1)] : 0;
+}
+
+
+UINT8 GetTankGunStepAt(UINT16 const turret_surface, double const degrees)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? NearestGunStep(g->elevations, degrees) : 0;
+}
+
+
+SGPVObject* GetTankGunShadow(UINT16 const turret_surface)
+{
+	if (!gamepolicy(vehicle_code_shadow) || !LoadedTankGun(turret_surface)) return NULL;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (!g.shadow_tried)
+	{
+		g.shadow_tried = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.turret != turret_surface) continue;
+			TankLook const* const look = PlayerTankLook(l.body);
+			if (look) g.shadow = LoadVehicleShadow(VehicleShadowFileName(look->gun.c_str()), g.vo->SubregionCount());
+			break;
+		}
+	}
+	return g.shadow;
+}
+
+
+INT16 GetTankGunTop(UINT16 const turret_surface, UINT16 const gun_frame)
+{
+	if (!LoadedTankGun(turret_surface)) return INT16_MAX;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (gun_frame >= g.vo->SubregionCount()) return INT16_MAX;
+	auto const it = g.tops.find(gun_frame);
+	if (it != g.tops.end()) return it->second;
+	ETRLEObject const& e = g.vo->SubregionProperties(gun_frame);
+	INT16 top = INT16_MAX;
+	try
+	{
+		// (a full colour gun: its whole rectangle)
+		std::vector<UINT8> const px = g.vo->IsRGBA() ? std::vector<UINT8>(size_t(e.usWidth) * e.usHeight, 1) :
+			DecodeShadowFrame(g.vo->PixData(e), e.uiDataLength, e.usWidth, e.usHeight);
+		for (UINT32 i = 0; i != px.size(); ++i)
+		{
+			if (!px[i] || std::abs(e.sOffsetX + INT32(i % e.usWidth)) > GUN_TOP_HALF_WIDTH) continue;
+			top = INT16(e.sOffsetY + i / e.usWidth);
+			break;
+		}
+	}
+	catch (std::exception const& ex)
+	{
+		SLOGE("Tank gun: frame {}: {}", gun_frame, ex.what());
+	}
+	return g.tops[gun_frame] = top;
 }
 
 
@@ -1295,13 +1442,14 @@ static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 cons
 
 
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
-	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy)
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame)
 {
 	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
 	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
 	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
-	UINT32 const key = UINT32(hull_frame) << 16 | (turret ? turret_frame : 0xFFFF);
-	std::map<UINT32, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
+	SGPVObject* const gun = turret && gun_frame != 0xFFFF ? GetTankGunShadow(turret_surface) : NULL;
+	uint64_t const key = uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
+	std::map<uint64_t, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
 	auto const it = cache.find(key);
 	if (it != cache.end()) return &it->second;
 	if (cache.size() >= MAX_VEHICLE_SHADOW_MASKS) cache.clear();
@@ -1309,6 +1457,7 @@ VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 
 	{
 		VehicleShadowMask m = JoinShadowMasks(FrameShadowMask(hull, hull_frame),
 			FrameShadowMask(turret, turret_frame), turret_dx, turret_dy);
+		if (gun) m = JoinShadowMasks(m, FrameShadowMask(gun, gun_frame), turret_dx, turret_dy);
 		return &(cache[key] = std::move(m));
 	}
 	catch (std::exception const& e)
@@ -1570,6 +1719,41 @@ bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16&
 }
 
 
+// The elevating gun of a turret surface, loaded with the turret (vehicles.json
+// tank "gun"); its elevations are in <gun>.muzzle.json
+static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sfr)
+{
+	TankLook const* look = NULL;
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.turret == surface && IsPlayerTankBody(l.body)) look = PlayerTankLook(l.body);
+	}
+	if (!look || look->gun.empty()) return;
+	SGPVObject* const vo = LoadTankTurretFlash(look->gun, sfr, "gun");
+	if (!vo)
+	{
+		SLOGE("Tank gun: {} not loaded, the turret has no gun", look->gun);
+		return;
+	}
+	ST::string const file = MuzzleFileName(look->gun.c_str());
+	try
+	{
+		UINT32 const steps = vo->SubregionCount() / 32;
+		if (steps > 200) throw std::runtime_error("more than 200 elevations");
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		gTankGuns[surface].elevations = ParseGunElevations(f->readStringToEnd().c_str(), steps);
+		gTankGuns[surface].vo = vo;
+		SLOGI("Tank gun: {}, {} elevations", look->gun, steps);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank gun: {} not used, the turret has no gun: {}", file, e.what());
+		gTurretLayerStructure.erase(vo);
+		DeleteVideoObject(vo);
+	}
+}
+
+
 SGPVObject* GetTankTurretObject(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
@@ -1636,6 +1820,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	}
 	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), sfr, "recoil");
 	gTurretShtora[surface] = LoadTankTurretFlash(TurretShtoraFileName(a.Filename), sfr, "Shtora glow");
+	LoadTankGun(surface, sfr);
 
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
@@ -1964,6 +2149,12 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
+	for (TankGunLayer& g : gTankGuns)
+	{
+		if (g.vo)     DeleteVideoObject(g.vo);
+		if (g.shadow) DeleteVideoObject(g.shadow);
+		g = TankGunLayer{};
+	}
 	for (auto& masks : gVehicleShadowMasks) masks.clear();
 	gTurretLayerStructure.clear();
 
@@ -2920,6 +3111,27 @@ TEST(TankHullAxis, directions)
 	EXPECT_EQ(TankHullAxisOf(NORTHWEST), TANK_HULL_NONE);
 	EXPECT_EQ(TankHullAxisOf(SOUTHEAST), TANK_HULL_NONE);
 	EXPECT_EQ(TankHullAxisOf(SOUTHWEST), TANK_HULL_NONE);
+}
+
+
+TEST(TankTurret, gunElevations)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E2
+	std::vector<double> const e = ParseGunElevations("{ \"elevations\": [0, 4.5, 8] }", 3);
+	ASSERT_EQ(e.size(), 3u);
+	EXPECT_DOUBLE_EQ(e[1], 4.5);
+	EXPECT_EQ(NearestGunStep(e, -5), 0);
+	EXPECT_EQ(NearestGunStep(e, 7), 2);
+	EXPECT_EQ(NearestGunStep(e, 90), 2);
+	EXPECT_EQ(NearestGunStep({}, 10), 0);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 4] }", 3), std::runtime_error);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 0] }", 2), std::runtime_error);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 100] }", 2), std::runtime_error);
+	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER5), TANKPL5_TURRET);
+	EXPECT_EQ(BodyTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(GetTankGunSteps(INVALID_ANIMATION_SURFACE), 0);
+	EXPECT_EQ(TankGunFrame(INVALID_ANIMATION_SURFACE, 5, 3), 0);
+	EXPECT_EQ(GetTankGunTop(INVALID_ANIMATION_SURFACE, 0), INT16_MAX);
 }
 
 

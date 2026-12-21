@@ -35,6 +35,13 @@ struct TankLook
 	// fired while driving (docs/m109a6-paladin-pipeline-plan.md, E1, H7)
 	uint16_t   cannon = 0;
 	bool       fires_moving = true;
+	// layers, optional: its elevating gun, a layer of its own over the turret (32
+	// directions x elevations, <gun>.muzzle.json, <gun>_shd), the time of one
+	// elevation step and the elevation at rest in degrees
+	// (docs/m109a6-paladin-pipeline-plan.md, E2); empty: the gun is part of the turret
+	ST::string gun;
+	uint16_t   gun_step_ms = 60;
+	double     gun_rest = 0;
 };
 
 // vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's

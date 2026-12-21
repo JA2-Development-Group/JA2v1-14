@@ -793,6 +793,11 @@ struct SOLDIERTYPE
 	// the spare byte after it), and the direction it turns to (not saved)
 	UINT8 ubTurretDirection;
 	UINT8 ubTurretDesiredDirection;
+	// a tank with an elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2):
+	// its elevation step (saved in the spare byte after bMovementDirection) and
+	// the one it moves to (not saved)
+	UINT8 ubGunStep;
+	UINT8 ubGunDesiredStep;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,
@@ -1054,6 +1059,18 @@ void TurnTankTurret(SOLDIERTYPE&);
 // a turret's own pace, called every overhead pass (docs/turret-turn-speed.md)
 UINT32 TankTurretStepMs(SOLDIERTYPE const&);
 void TurnTankTurretOnItsOwn(SOLDIERTYPE&);
+// The turret surface of a tank whose gun is a layer of its own and elevates
+// (vehicles.json tank "gun", docs/m109a6-paladin-pipeline-plan.md, E2), else
+// INVALID_ANIMATION_SURFACE
+UINT16 ElevatingGunSurface(SOLDIERTYPE const&);
+// the gun moves to the elevation nearest to this one, in degrees
+void SetTankGunElevation(SOLDIERTYPE&, double degrees);
+// the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
+void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
+// one step from the current elevation towards the wanted one
+UINT8 NextGunStep(UINT8 step, UINT8 desired);
+// the turret points where it should and, for the cannon, the gun is at its elevation
+bool TankTurretOnTarget(SOLDIERTYPE const&);
 // the turret's muzzle flash starts: a shot of the cannon or the machine gun
 // (the weapon in the tank's hand)
 void StartTankTurretFlash(SOLDIERTYPE const&);

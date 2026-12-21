@@ -1,9 +1,9 @@
 # M109A6 Paladin: pipeline plan
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
-H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3
-and B4 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 and B3 not
-checked in the game yet; the pictures of B4 wait for the code of E2 and E3.
+H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
+B4 and E2 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1, B3 and
+E2 not checked in the game yet; the lock's pictures of B4 wait for E3.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -384,6 +384,37 @@ Checks (b4_final.py, b4_sil.py), at the game's size: the turret and the gun
 layer at 8 degrees against B2's turret with its gun at 7.8: no pixel more than
 1 px off in 32 directions, no difference away from the gun; all 608 muzzle
 points lie within 1.5 px of the gun's picture. Preview: `b4/gun_and_lock.gif`.
+
+### E2 done (2026-12-21)
+
+The gun is a layer of its own over the turret. 404 unit tests pass; not checked
+in the game yet.
+
+- vehicles.json tank block, optional: `"gun"` (the pictures), `"gunStepMs"`
+  (default 60: 0 to 72 degrees in about 1.1 s), `"gunRest"` (degrees, the
+  Paladin's 8). Without `"gun"` everything is as before;
+- the gun is loaded with the turret (`LoadTankGun`, Animation_Data.cc); its
+  elevations come from `<gun>.muzzle.json`. A wrong file is an error in the log
+  and the turret stays without a gun;
+- SOLDIERTYPE `ubGunStep` (saved in the spare byte after bMovementDirection) and
+  `ubGunDesiredStep`; `ResetTankTurret` puts the gun at rest when the vehicle
+  is placed in a sector; `RaiseTankGunOnItsOwn` is its clock;
+- a cannon shot waits for the turret and the gun (`TankTurretOnTarget`); a
+  machine gun shot for the turret only;
+- drawn after the turret, one Z step above it, with its shade and brightness;
+  its shadow is joined to the hull's and the turret's (the cache's key holds
+  the gun's frame too); the mouse finds the vehicle on the gun; the name is
+  above the gun where it stands within 40 px of the vehicle's middle
+  (`GetTankGunTop`);
+- **testing key ALT+1** (cheats on): the selected howitzer's gun, or that of the
+  vehicle the selected merc sits in, goes to 24, 48, 72, 0 and 8 degrees in turn;
+- installed in the game data: `m109_tur` and its shadow without the gun,
+  `m109_gun`, `m109_gun_shd`, `m109_gun.muzzle.json`. They need the new ja2.exe:
+  an older one shows the turret without a gun. The former turret:
+  `E:/JA2_Release1/backup_m109_tur_with_gun_2026-12-21`.
+
+Not yet: aiming does not raise the gun, the shell, its smoke and dust start
+where they did (E4); no lock is drawn (E3); no motor sound (E6).
 
 ## 6. Risks
 
