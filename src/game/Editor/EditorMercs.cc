@@ -1441,6 +1441,7 @@ static void ChangeBodyType(CBT const direction)
 			case TANK_PLAYER2:
 			case TANK_PLAYER3:
 			case TANK_PLAYER4:
+			case TANK_PLAYER5:
 			case CHOPPER_M:          s.uiStatusFlags |= SOLDIER_VEHICLE; break;
 			default:
 				break;
@@ -1781,6 +1782,7 @@ static void DisplayBodyTypeInfo(void)
 		case TANK_PLAYER2:        str = "Player Tank 2";  break;
 		case TANK_PLAYER3:        str = "Player Tank 3";  break;
 		case TANK_PLAYER4:        str = "Player Tank 4";  break;
+		case TANK_PLAYER5:        str = "Player Tank 5";  break;
 		case HEAVYGUNNER:         str = "Heavy Gunner";   break;
 		case M1025:               str = "M1025";          break;
 		case CHOPPER_M:           str = "Chopper";        break;

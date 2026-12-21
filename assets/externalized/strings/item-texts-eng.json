@@ -3131,6 +3131,15 @@
         "bobbyRayName": "Tank Cannon",
         "bobbyRayDescription": "Not for sale through BR."
     },
+	// 2210
+    {
+        "internalName": "HOWITZER_155MM",
+        "shortName": "Howitzer",
+        "name": "155 mm Howitzer",
+        "description": "The M109A6 Paladin's M284 howitzer. It stays in the turret.",
+        "bobbyRayName": "155 mm Howitzer",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
 
 
 

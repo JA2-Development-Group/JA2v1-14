@@ -1150,7 +1150,8 @@ TEST(WeaponsTest, TankCannons)
 	// (docs/explosives-plan.md E6)
 	for (auto const& [cannon, shell] : {
 		std::tuple("TANK_CANNON", "TANK_SHELL"),
-		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY") })
+		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY"),
+		std::tuple("HOWITZER_155MM", "MORTAR_SHELL") }) // for now (docs/m109a6-paladin-pipeline-plan.md, E1)
 	{
 		EXPECT_TRUE(IsTankCannon(idx(cannon))) << cannon;
 		EXPECT_TRUE(EXPLOSIVE_GUN(idx(cannon))) << cannon;
@@ -1159,6 +1160,9 @@ TEST(WeaponsTest, TankCannons)
 	}
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL"), idx("TANK_CANNON_ENEMY")));
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL_ENEMY"), idx("TANK_CANNON")));
+	// the howitzer is no mortar, and a mortar shell still belongs to the mortar
+	EXPECT_FALSE(IsMortar(idx("HOWITZER_155MM")));
+	EXPECT_EQ(GetLauncherFromLaunchable(MORTAR_SHELL), MORTAR);
 	for (char const* const other : { "RPG7", "ROCKET_LAUNCHER", "GLAUNCHER", "MINIMI", "TANK_SHELL" })
 	{
 		EXPECT_FALSE(IsTankCannon(idx(other))) << other;

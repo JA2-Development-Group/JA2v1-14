@@ -75,6 +75,12 @@ items:
           type: string
         wreck:
           type: string
+        cannon:
+          description: Its cannon, an item of the weapon type CANNON (default TANK_CANNON); its calibre says which shell it fires.
+          type: string
+        fireOnTheMove:
+          description: May the cannon be fired while the tank drives, outside the turn-based combat (default true).
+          type: boolean
         brightness:
           type: object
           properties:

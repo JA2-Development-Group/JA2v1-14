@@ -31,6 +31,10 @@ struct TankLook
 	// 0: game.json tank_brightness
 	double     day_brightness;
 	double     night_brightness;
+	// its cannon, an item of the weapon type CANNON; 0: TANK_CANNON; may it be
+	// fired while driving (docs/m109a6-paladin-pipeline-plan.md, E1, H7)
+	uint16_t   cannon = 0;
+	bool       fires_moving = true;
 };
 
 // vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's

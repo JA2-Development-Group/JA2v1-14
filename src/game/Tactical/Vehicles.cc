@@ -1223,14 +1223,17 @@ bool IsPlayerTank(SOLDIERTYPE const& s)
 
 void EquipPlayerTank(SOLDIERTYPE& s)
 {
-	CreateItem(TANK_CANNON, 100, &s.inv[HANDPOS]);
+	// its own cannon (vehicles.json tank "cannon", the M109A6's howitzer), else TANK_CANNON
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	CreateItem(look && look->cannon != NOTHING ? look->cannon : UINT16(TANK_CANNON), 100, &s.inv[HANDPOS]);
 	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
 	CreateItem(MINIMI, 100, &s.inv[SECONDHANDPOS]);
 	s.inv[SECONDHANDPOS].fFlags |= OBJECT_UNDROPPABLE;
 
 #if TANK_IN_A9_FOR_TESTING
 	// nothing sells shells yet (G6)
-	CreateItems(TANK_SHELL, 100, SoldierSlotLimit(s, TANK_SHELL, BIGPOCK1POS), &s.inv[BIGPOCK1POS]);
+	UINT16 const shell = CannonShell(s.inv[HANDPOS].usItem);
+	CreateItems(shell, 100, SoldierSlotLimit(s, shell, BIGPOCK1POS), &s.inv[BIGPOCK1POS]);
 	UINT16 const magazine = s.inv[SECONDHANDPOS].usGunAmmoItem;
 	CreateItems(magazine, 100, SoldierSlotLimit(s, magazine, BIGPOCK2POS), &s.inv[BIGPOCK2POS]);
 #endif
@@ -1535,8 +1538,11 @@ static UINT32 const TANK_MOVE_SHOT_RELOAD_MS = 3000;
 
 bool TankFiresOnTheMove(SOLDIERTYPE const& s, UINT16 const item)
 {
-	return IsPlayerTank(s) && IsTankCannon(item) && s.bInSector &&
-		!(gTacticalStatus.uiFlags & INCOMBAT);
+	if (!IsPlayerTank(s) || !IsTankCannon(item) || !s.bInSector ||
+		gTacticalStatus.uiFlags & INCOMBAT) return false;
+	// a howitzer must stand (docs/m109a6-paladin-pipeline-plan.md, H7)
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	return !look || look->fires_moving;
 }
 
 

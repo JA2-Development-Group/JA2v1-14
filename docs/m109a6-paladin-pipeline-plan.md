@@ -1,8 +1,9 @@
 # M109A6 Paladin: pipeline plan
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
-H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1 and B2 done**
-2026-12-21 (colours: the JA2-graded variant, H9); no game code or data yet.
+H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2 and E1
+done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 not checked in the
+game yet.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -278,6 +279,35 @@ for the fifth tank, E1).
 Open: the search found that the real lock is remote controlled (it fits H5), but
 not which way it folds; it stays forward onto the front plate, as in the trial,
 to be judged in B4.
+
+### E1 done (2026-12-21)
+
+The fifth tank is in the game with its gun at rest, still a part of the
+turret's picture (7.8 degrees). A new game is needed.
+
+- Body `TANK_PLAYER5` (36, appended after `M1025`), surfaces `TANKPL5_*`,
+  vehicle type `TANK5_CAR` (the 12th vehicles.json entry), profile 238
+  `PROF_M109A6` "M109A6 Paladin" / "Paladin", the per-body tables, enums.lua,
+  the schemas, the editor;
+- **temporary ammunition (the user, 2026-12-21): the `MORTAR_SHELL`.** New
+  item 2210 `HOWITZER_155MM`, weapon type CANNON with the calibre MORTAR_SHELL:
+  it fires the mortar's shell **straight**, as a tank cannon, with the shell's
+  own blast (damage 70, radius 8). Range 1000, the tank cannon's sound and icon.
+  It is no mortar for the rules (`IsMortar`), so nothing of the mortar changes;
+- vehicles.json tank block, two new optional keys: `"cannon"` (default
+  TANK_CANNON) and `"fireOnTheMove"` (default true; false here: H7);
+- `EquipPlayerTank` gives each tank its own cannon and, with the testing
+  switch, the shells of that cannon;
+- `TANK_IN_A9_FOR_TESTING` puts it in A9; the civilian with profile 238 has to
+  be placed in the map editor, as for the other tanks;
+- the points of the exhaust, tracks and lamps from the empties
+  (`vehicle_points.py`), `muzzleUp` 2.5, the roof machine gun's muzzle points
+  (`m109_tur.muzzle.json`);
+- provisional until E6: armour, fuel, travel times, `turretStepMs` 150;
+- not there yet: turning wheels (B3), the muzzle and machine gun flashes (B5),
+  its own wreck (E6; now the classic tank's);
+- installed: `m109_rot*`, `m109_tur*` in `Data/Anims/VEHICLES`, `M109_ROT.JSD` in
+  `Data/Anims/STRUCTDATA`; 403 unit tests pass.
 
 ## 6. Risks
 

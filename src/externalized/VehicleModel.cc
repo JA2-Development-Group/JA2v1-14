@@ -4,6 +4,7 @@
 #include "ItemSystem.h"
 #include "Vehicles.h"
 #include "Animation_Data.h"
+#include "WeaponModels.h"
 #include "internals/enums.h"
 #include <utility>
 
@@ -234,9 +235,9 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			l.turret    = t.GetString("turret");
 			l.structure = t.GetString("structure");
 			l.wreck     = t.getOptionalString("wreck", "");
-			if (!l.wreck.empty() && l.body == TANK_PLAYER2)
+			if (!l.wreck.empty() && (l.body == TANK_PLAYER2 || l.body == TANK_PLAYER5))
 			{
-				throw DataError(ST::format("vehicle '{}': the tank with body TANK_PLAYER2 has no wreck of its own", profile));
+				throw DataError(ST::format("vehicle '{}': the tank with body {} has no wreck of its own", profile, t.GetString("body")));
 			}
 			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck })
 			{
@@ -250,6 +251,17 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		l.day_brightness   = 0;
 		l.night_brightness = 0;
 		if (t.has("brightness")) ParseBrightness(t["brightness"].toObject(), profile, l.day_brightness, l.night_brightness);
+		if (t.has("cannon"))
+		{
+			ST::string const cannonName = t.GetString("cannon");
+			ItemModel const* const cannon = itemSystem->getItemByName(cannonName);
+			if (!cannon || !cannon->asWeapon() || cannon->asWeapon()->internalType != "CANNON")
+			{
+				throw DataError(ST::format("vehicle '{}': '{}' does not refer to a CANNON", profile, cannonName));
+			}
+			l.cannon = cannon->getItemIndex();
+		}
+		l.fires_moving = t.getOptionalBool("fireOnTheMove", true);
 		tankLook = l;
 	}
 	else if (obj.has("tank"))

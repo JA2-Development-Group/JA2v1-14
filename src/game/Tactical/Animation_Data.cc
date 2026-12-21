@@ -553,6 +553,14 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(T55_DIE,              ANIMSDIR "/corpses/t55_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(M1A2_DIE,             ANIMSDIR "/corpses/m1a2_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(T90_DIE,              ANIMSDIR "/corpses/t90_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the player's fifth tank, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
+	M(TANKPL5_READY,        ANIMSDIR "/vehicles/m109_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL5_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL5_TURRET,       ANIMSDIR "/vehicles/m109_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL5_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
@@ -570,6 +578,7 @@ static PlayerTankSurfaces const gPlayerTankSurfaces[] =
 	{ TANK_PLAYER2, TANKPL2_READY, TANKPL2_SHOOT, TANKPL2_DIE, TANKPL2_TURRET, TANKPL2_READY_NW, TANKPL2_SHOOT_NW, TANKPL2_DIE_NW },
 	{ TANK_PLAYER3, TANKPL3_READY, TANKPL3_SHOOT, TANKPL3_DIE, TANKPL3_TURRET, TANKPL3_READY_NW, TANKPL3_SHOOT_NW, TANKPL3_DIE_NW },
 	{ TANK_PLAYER4, TANKPL4_READY, TANKPL4_SHOOT, TANKPL4_DIE, TANKPL4_TURRET, TANKPL4_READY_NW, TANKPL4_SHOOT_NW, TANKPL4_DIE_NW },
+	{ TANK_PLAYER5, TANKPL5_READY, TANKPL5_SHOOT, TANKPL5_DIE, TANKPL5_TURRET, TANKPL5_READY_NW, TANKPL5_SHOOT_NW, TANKPL5_DIE_NW },
 };
 
 
@@ -647,7 +656,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
 	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
-	AAAAAB("M1025",     "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
+	AAAAAB("M1025",     "M_CROUCH"),                                                // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
+	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER5 (from vehicles.json, as the other tanks)
 };
 
 #undef ABCCCD
@@ -930,6 +940,7 @@ static TurretLayer const gTurretLayers[] =
 	{ TANKPL2_READY, TANKPL2_TURRET, TANK_PLAYER2 },
 	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
 	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
+	{ TANKPL5_READY, TANKPL5_TURRET, TANK_PLAYER5 },
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 	{ M1025_BASIC,   M1025_TURRET,   M1025        },
 };
@@ -2123,6 +2134,13 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL4_READY_NW:
 		case TANKPL4_SHOOT_NW:
 		case TANKPL4_DIE_NW:
+		case TANKPL5_READY:
+		case TANKPL5_SHOOT:
+		case TANKPL5_DIE:
+		case TANKPL5_TURRET:
+		case TANKPL5_READY_NW:
+		case TANKPL5_SHOOT_NW:
+		case TANKPL5_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -2827,6 +2845,7 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER2), NO_CORPSE);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER3), M1A2_DEAD);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER4), T90_DEAD);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER5), NO_CORPSE); // its wreck comes with E6
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER), T55_DIE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER2), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER3), M1A2_DIE);

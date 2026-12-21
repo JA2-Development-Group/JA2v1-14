@@ -123,7 +123,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_TRUE(cm->loadGameData());
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR;
+		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR ||
+			v == TANK5_CAR;
 		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
 		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
 	}
@@ -225,6 +226,23 @@ TEST(ExternalizedData, tankVehicleKind)
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);
+	// docs/m109a6-paladin-pipeline-plan.md E1: the howitzer, its own cannon, no fire
+	// on the move (H7); the tanks keep TANK_CANNON and fire driving
+	VehicleModel const& m109 = *cm->getVehicle(TANK5_CAR);
+	EXPECT_EQ(m109.profile, 238);
+	EXPECT_EQ(m109.tank_look->body, TANK_PLAYER5);
+	EXPECT_TRUE(m109.tank_look->layers);
+	EXPECT_EQ(m109.tank_look->hull, "anims/vehicles/m109_rot.sti");
+	EXPECT_EQ(m109.tank_look->structure, "anims/STRUCTDATA/M109_ROT.JSD");
+	EXPECT_TRUE(m109.tank_look->wreck.empty());
+	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
+	EXPECT_FALSE(m109.tank_look->fires_moving);
+	EXPECT_GT(m109.effects.exhaust_points.at(0).right, 0);
+	for (UINT8 const v : { TANK_CAR, TANK2_CAR, TANK3_CAR, TANK4_CAR })
+	{
+		EXPECT_EQ(cm->getVehicle(v)->tank_look->cannon, NOTHING);
+		EXPECT_TRUE(cm->getVehicle(v)->tank_look->fires_moving);
+	}
 	delete cm;
 }
 

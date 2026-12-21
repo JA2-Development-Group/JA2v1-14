@@ -401,6 +401,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER4
 	{ -10, 1.6f },// HEAVYGUNNER (a big male's for now, docs/heavy-gunner-engine-plan.md)
 	{ -10, 3.0f },// M1025 (as HUMVEE)
+	{ -10, 1.0f },// TANK_PLAYER5
 };
 
 
@@ -2450,6 +2451,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[TANK_PLAYER4][VEHICLE_DIE] = TANKPL4_DIE;
 	gubAnimSurfaceCorpseID[TANK_PLAYER4][STANDING] = TANK2_DEAD;
 
+	// TANK_PLAYER5, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
+	gubAnimSurfaceIndex[TANK_PLAYER5][STANDING] = TANKPL5_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER5][WALKING] = TANKPL5_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER5][TANK_SHOOT] = TANKPL5_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER5][TANK_BURST] = TANKPL5_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER5][VEHICLE_DIE] = TANKPL5_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER5][STANDING] = TANK2_DEAD;
+
 	// ELDORADO
 	gubAnimSurfaceIndex[ELDORADO][STANDING] = ELDORADO_BASIC;
 	gubAnimSurfaceIndex[ELDORADO][WALKING] = ELDORADO_BASIC;
@@ -2828,6 +2837,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case TANK_PLAYER2:
 		case TANK_PLAYER3:
 		case TANK_PLAYER4:
+		case TANK_PLAYER5:
 		case HEAVYGUNNER: // full colour pictures
 			return "";
 

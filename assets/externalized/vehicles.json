@@ -23,16 +23,20 @@
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
  * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
  * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
- *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER4), each tank its own;
+ *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER5), each tank its own;
  *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
  *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
  *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
  *     muzzle and offsets files next to the turret by name) and the footprint (.JSD);
- *   - wreck: optional, "layers" only, not TANK_PLAYER2: its burnt wreck's picture (8 directions, a PNG in place of
+ *   - wreck: optional, "layers" only, not TANK_PLAYER2 or TANK_PLAYER5: its burnt wreck's picture (8 directions, a PNG in place of
  *     the .sti; its footprint tilecache/<the file's name>.jsd), its dying picture and the corpse it leaves
  *     (docs/tank-wrecks-plan.md); missing: the classic wreck;
  *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
- *     missing: game.json tank_brightness.
+ *     missing: game.json tank_brightness;
+ *   - cannon: optional, its cannon, an item of the weapon type CANNON (weapons.json; its calibre says which shell it
+ *     fires), default TANK_CANNON;
+ *   - fireOnTheMove: optional, may the cannon be fired while the tank drives outside the turn-based combat (default
+ *     true; docs/m109a6-paladin-pipeline-plan.md, H7).
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -367,5 +371,46 @@
         "tacticalFuelPer100Tiles": 200,
         "travelTimePerSector": 30,
         "fuelPerTravelMinute": 6
+    },
+    // Tank 5: the M109A6 Paladin, a 155 mm self-propelled howitzer in layers
+    // (docs/m109a6-paladin-pipeline-plan.md, E1); its gun is still part of the turret's picture
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_M109A6",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER5",
+            "graphics": "layers",
+            "hull": "anims/vehicles/m109_rot.sti",
+            "turret": "anims/vehicles/m109_tur.sti",
+            "structure": "anims/STRUCTDATA/M109_ROT.JSD",
+            "cannon": "HOWITZER_155MM", // for now it fires the MORTAR_SHELL straight (its own shell with E5)
+            "fireOnTheMove": false // a howitzer must stand (H7)
+        },
+        "effects": {
+            // the exhaust pipe on the right of the bow; points from the model's empties
+            // (tools/blender/vehicle_points.py)
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[2.04, 1.52, 1.28]],
+            "trackPoints": [[-2.06, -1.19, 0], [-2.06, 1.19, 0]],
+            "trackFrontPoints": [[1.9, -1.19, 0], [1.9, 1.19, 0]],
+            "muzzleUp": 2.5, // the muzzle at the travel elevation: 0.567 model units above the ground x 4.41
+            "lampPoints": [[2.69, -1.21, 1.07], [2.69, 1.21, 1.07]],
+            "sightPoint": [0, 0, 2.4] // the commander's cupola (docs/tank-sight-plan.md, S4)
+        },
+        // the values below are provisional until E6
+        "turretStepMs": 150, // half a turn in 2.4 s: between the T-90 (100) and the T-55 (240)
+        "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 800,
+        "travelTimePerSector": 50,
+        "fuelPerTravelMinute": 12
     }
 ]
