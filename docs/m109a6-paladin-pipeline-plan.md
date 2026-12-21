@@ -1,9 +1,9 @@
 # M109A6 Paladin: pipeline plan
 
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
-H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2 and E1
-done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 not checked in the
-game yet.
+H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1 and
+B3 done** 2026-12-21 (colours: the JA2-graded variant, H9); E1 and B3 not
+checked in the game yet.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -304,10 +304,38 @@ turret's picture (7.8 degrees). A new game is needed.
   (`vehicle_points.py`), `muzzleUp` 2.5, the roof machine gun's muzzle points
   (`m109_tur.muzzle.json`);
 - provisional until E6: armour, fuel, travel times, `turretStepMs` 150;
-- not there yet: turning wheels (B3), the muzzle and machine gun flashes (B5),
+- not there yet: turning wheels (B3, done below), the muzzle and machine gun flashes (B5),
   its own wreck (E6; now the classic tank's);
 - installed: `m109_rot*`, `m109_tur*` in `Data/Anims/VEHICLES`, `M109_ROT.JSD` in
   `Data/Anims/STRUCTDATA`; 403 unit tests pass.
+
+### B3 done (2026-12-21)
+
+`E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b3_running_gear.py` on
+`b2/m109_hull.blend` (measured with b3_view.py and b3_grid2.py; previews
+b3_compare.py):
+
+- 7 road wheels a side (r 0.0655, x 0.5734 ... -0.2474, z about -0.338), the
+  sprocket at the front with 12 teeth, the idler at the rear. Their steel discs
+  are cut from the generated model; the tyres, the teeth and the track with
+  its guide horns are made new (in the model they are grown into the track);
+- **no skirts: the track's upper run is in sight** and sags onto the wheels
+  as in the model; path 2.513 units, 80 links of 0.0314 units (0.14 m);
+- the generated running gear removed from the Hull (241 680 faces); plates
+  behind the holes its struts and axles left in the hull's side;
+- worn patches on the wheels and dusty links from the start. **One cycle of 8
+  phases = four links = a third of a turn of a road wheel** (they agree within
+  9 %), `trackLink` 0.554 m; a phase is 0.069 m, about one step of the game
+  (1/13 m). Six links and half a turn were tried: 0.75 link a phase would
+  have made the links seem to run backwards;
+- two strengths, chosen by vehicles.json tank 5 `"hull"` (restart the game):
+  `m109_rot.sti` subtle (set; LIGHT 0.45, DARK 0.3, TRACK 0.2),
+  `m109_strong_rot.sti` stronger (0.8, 0.5, 0.42); the same hull and shadow
+  pictures under both names;
+- `render_tank_32.py --gear 8`, `pack_gear.py --grade ja2 --scale 13/10` in
+  the installed hull's palette: `m109_rot_trk.png` 256 frames, widest 223 px.
+  The hull's former picture: `E:/JA2_Release1/backup_m109_rot_before_gear_2026-12-21`;
+- `ExternalizedData.tankVehicleKind` expects the `trackLink`; 403 unit tests pass.
 
 ## 6. Risks
 

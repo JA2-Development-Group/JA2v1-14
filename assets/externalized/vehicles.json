@@ -396,6 +396,9 @@
             "exhaustPoints": [[2.04, 1.52, 1.28]],
             "trackPoints": [[-2.06, -1.19, 0], [-2.06, 1.19, 0]],
             "trackFrontPoints": [[1.9, -1.19, 0], [1.9, 1.19, 0]],
+            // m109_rot_trk.png: 8 phases a cycle of four links, a third of a turn of a road wheel
+            // (stage B3); "hull": "anims/vehicles/m109_strong_rot.sti" has stronger marks
+            "trackLink": 0.554,
             "muzzleUp": 2.5, // the muzzle at the travel elevation: 0.567 model units above the ground x 4.41
             "lampPoints": [[2.69, -1.21, 1.07], [2.69, 1.21, 1.07]],
             "sightPoint": [0, 0, 2.4] // the commander's cupola (docs/tank-sight-plan.md, S4)
