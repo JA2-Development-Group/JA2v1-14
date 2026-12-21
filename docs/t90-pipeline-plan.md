@@ -626,3 +626,18 @@ former 45 degrees did not, so the wheels jumped every cycle.
   the former `_trk` in
   `E:/JA2_Release1/backup_tnk5_trk_before_wheel_marks_2026-12-21`.
 - `ExternalizedData.tankVehicleKind` expects the new `trackLink`.
+
+## Later: the road wheels turned about their own centres (2026-12-21)
+
+**Checked in the game by the user 2026-12-21.** The user saw the road wheels bob about a pixel
+each cycle. The model's pivots lay off the wheels' centres: road wheels 0.0035
+units (1.5 cm) low, idlers 0.002, sprockets 0.001; with half a turn a cycle
+(the stage above) the wheels went round a small circle and jumped back at the
+cycle's start. `E:/ToBeMerged/Anims/VEHICLES/t90/wheel_marks/centre_wheels.py`
+fits a circle to each wheel's outermost tenth of vertices and moves the mesh and
+the pivot there (left 0.0001 off), on `marks_subtle.blend` and
+`marks_strong.blend` -> `marks_*_centred.blend`; rendered again
+(`render_tank_32.py --model t90 --gear 8`) and packed with the same pack_gear.py
+command (it gave the installed files byte for byte from the former renders).
+Only `tnk5_rot_trk` and `tnk5_strong_rot_trk` changed, the hull came out the
+same; the former files in `E:/JA2_Release1/backup_tnk5_trk_before_wheel_centring_2026-12-21`.
