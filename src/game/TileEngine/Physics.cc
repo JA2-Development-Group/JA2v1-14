@@ -20,10 +20,13 @@
 #include "ExplosiveModel.h"
 #include "Tile_Animation.h"
 #include "Message.h"
+#include "Vehicles.h"
+#include "VehicleModel.h"
 #include "Weapons.h"
 #include "Structure_Wrap.h"
 #include "Overhead.h"
 #include "Animation_Control.h"
+#include "Animation_Data.h"
 #include "Text.h"
 #include "Random.h"
 #include "LightEffects.h"
@@ -1716,11 +1719,62 @@ static FLOAT CalculateSoldierMaxForce(const SOLDIERTYPE* pSoldier, const OBJECTT
 static UINT16 RandomGridFromRadius(INT16 sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius);
 
 
-void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
+// A tile round the target where a missed throw or shot goes, 1 to about 4 tiles off
+static INT16 MissGridNo(INT16 const sGridNo, INT16 const sSrcGridNo, INT32 iMissBy)
 {
 	constexpr INT8 MAX_MISS_BY = 30;
 	constexpr INT8 MIN_MISS_BY = 1;
+	INT8  bMinMissRadius, bMaxMissRadius, bMaxRadius;
+	FLOAT fScale;
 
+	// Min/Max the miss variance
+	INT8 const bMissBy = static_cast<INT8>( std::clamp<INT32>( iMissBy, MIN_MISS_BY, MAX_MISS_BY ) );
+
+	// Adjust position, force, angle
+	SLOGD("Throw miss by: {}", bMissBy);
+
+	// Default to max radius...
+	bMaxRadius = 5;
+
+	// scale if pyth spaces away is too far
+	if ( PythSpacesAway( sGridNo, sSrcGridNo ) < ( (float)bMaxRadius / (float)1.5 ) )
+	{
+		bMaxRadius = PythSpacesAway( sGridNo, sSrcGridNo ) / 2;
+	}
+
+
+	// Get radius
+	fScale = ( (float)bMissBy / (float) MAX_MISS_BY );
+
+	bMaxMissRadius = (INT8)( bMaxRadius * fScale );
+
+	// Limit max radius...
+	if ( bMaxMissRadius > 4 )
+	{
+		bMaxMissRadius = 4;
+	}
+
+
+	bMinMissRadius = bMaxMissRadius - 1;
+
+	if ( bMinMissRadius < 2 )
+	{
+		bMinMissRadius = 2;
+	}
+
+	if ( bMaxMissRadius < bMinMissRadius )
+	{
+		bMaxMissRadius = bMinMissRadius;
+	}
+
+	INT16 const sMiss = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
+	// (near the map's edge it may find none)
+	return sMiss != NOWHERE ? sMiss : sGridNo;
+}
+
+
+void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
+{
 	FLOAT    dForce, dDegrees;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
 	vector_3 vForce, vDirNormal;
@@ -1728,8 +1782,6 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridN
 	BOOLEAN  fArmed = FALSE;
 	UINT16   usLauncher;
 	INT16    sStartZ;
-	INT8     bMinMissRadius, bMaxMissRadius, bMaxRadius;
-	FLOAT    fScale;
 
 	// Set target if anyone
 	pSoldier->target = WhoIsThere2(sGridNo, ubLevel);
@@ -1747,47 +1799,7 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridN
 
 	if ( bMissBy > 0 )
 	{
-		// Min/Max the miss variance
-		bMissBy = std::clamp(bMissBy, MIN_MISS_BY, MAX_MISS_BY);
-
-		// Adjust position, force, angle
-		SLOGD("Throw miss by: {}", bMissBy);
-
-		// Default to max radius...
-		bMaxRadius = 5;
-
-		// scale if pyth spaces away is too far
-		if ( PythSpacesAway( sGridNo, pSoldier->sGridNo ) < ( (float)bMaxRadius / (float)1.5 ) )
-		{
-			bMaxRadius = PythSpacesAway( sGridNo, pSoldier->sGridNo ) / 2;
-		}
-
-
-		// Get radius
-		fScale = ( (float)bMissBy / (float) MAX_MISS_BY );
-
-		bMaxMissRadius = (INT8)( bMaxRadius * fScale );
-
-		// Limit max radius...
-		if ( bMaxMissRadius > 4 )
-		{
-			bMaxMissRadius = 4;
-		}
-
-
-		bMinMissRadius = bMaxMissRadius - 1;
-
-		if ( bMinMissRadius < 2 )
-		{
-			bMinMissRadius = 2;
-		}
-
-		if ( bMaxMissRadius < bMinMissRadius )
-		{
-			bMaxMissRadius = bMinMissRadius;
-		}
-
-		sGridNo = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
+		sGridNo = MissGridNo( sGridNo, pSoldier->sGridNo, bMissBy );
 	}
 
 	// Get basic launch params...
@@ -2009,6 +2021,109 @@ static BOOLEAN DoCatchObject(REAL_OBJECT* pObject)
 
 
 //#define TESTDUDEXPLOSIVES
+
+
+// Where an arc ends for this force: SimulateObject()'s own steps without collisions
+static double ArcRange(double const force, double const start_z, double const end_z, double const slope)
+{
+	constexpr double tick = TIME_MULTI;
+	constexpr double step = tick / 10;
+	double const f  = force * 1.5 / TIME_MULTI;
+	double const fx = f * CELL_X_SIZE / HEIGHT_UNITS;
+	double const fz = f * slope;
+	double x = 0, z = start_z, vx = 0, vz = 0;
+	for (int n = 0; n != 5000; ++n)
+	{
+		double const ax = n == 0 ? fx : 0;
+		double const az = (n == 0 ? fz : 0) - GRAVITY;
+		for (int i = 0; i != 10; ++i)
+		{
+			double const old_z = z;
+			x  += vx * step;
+			z  += vz * step;
+			vx += ax * step / 60;
+			vz += az * step / 60;
+			if (z < end_z && z < old_z) return x;
+		}
+	}
+	return x;
+}
+
+
+double ForceForArc(double const range, double const start_z, double const end_z, double const slope)
+{
+	double low  = 0;
+	double high = 100;
+	while (high < 1e6 && ArcRange(high, start_z, end_z, slope) < range) high *= 2;
+	for (int i = 0; i != 30; ++i)
+	{
+		double const middle = (low + high) / 2;
+		(ArcRange(middle, start_z, end_z, slope) < range ? low : high) = middle;
+	}
+	return high;
+}
+
+
+struct TankArc
+{
+	vector_3 position; // the height above the ground there
+	vector_3 force;
+};
+
+
+// The arc to the middle of a tile, the gun at this elevation step
+static TankArc PlanTankArc(SOLDIERTYPE const& s, GridNo const target, INT8 const level, UINT8 const step, UINT8 const turret_direction)
+{
+	double x, y, z;
+	TankGunMuzzlePlace(s, step, turret_direction, x, y, z);
+	vector_3 position{ float(x), float(y), float(z) };
+	GridNo start = x < 0 || y < 0 ? GridNo(NOWHERE) : vector_3ToGridNo(position);
+	if (start == NOWHERE || !GridNoOnVisibleWorldTile(start))
+	{ // the barrel over the map's edge
+		position.x = s.dXPos;
+		position.y = s.dYPos;
+		start      = s.sGridNo;
+	}
+
+	INT16 tx, ty;
+	ConvertGridNoToCenterCellXY(target, &tx, &ty);
+	double const dx    = tx - position.x;
+	double const dy    = ty - position.y;
+	double const range = std::max(std::hypot(dx, dy), 1.0);
+	double const rise  = CONVERT_PIXELS_TO_HEIGHTUNITS(double(gpWorldLevelData[target].sHeight - gpWorldLevelData[start].sHeight));
+
+	UINT16 const gun = ElevatingGunSurface(s);
+	double const degrees = gun != INVALID_ANIMATION_SURFACE ? GetTankGunElevation(gun, step) :
+		GunElevationForDistance(PlayerTankLook(s.ubBodyType)->gun_arc, TilesToTarget(s, target));
+	double const slope = std::tan(degrees * PI / 180);
+	double const force = ForceForArc(range, position.z, level * HEIGHT_UNITS + rise, slope);
+	return TankArc{ position, vector_3{ float(force * dx / range), float(force * dy / range), float(force * slope) } };
+}
+
+
+bool TankArcLanding(SOLDIERTYPE const& s, GridNo const target, INT8 const level, INT16& landing, INT8& landing_level)
+{
+	OBJECTTYPE shell{};
+	CreateItem(CannonShell(s.inv[HANDPOS].usItem), 100, &shell);
+	TankArc arc = PlanTankArc(s, target, level, TankGunStepFor(s, target), TankTurretDirectionTo(s, target));
+	ChanceToGetThroughObjectTrajectory(level * HEIGHT_UNITS, &shell, &arc.position, &arc.force, &landing, &landing_level, TRUE);
+	if (landing == NOWHERE)
+	{
+		landing       = target;
+		landing_level = level;
+		return false;
+	}
+	return PythSpacesAway(landing, target) <= 1;
+}
+
+
+void FireTankArc(SOLDIERTYPE& s, GridNo target, INT8 const level, OBJECTTYPE const& shell, INT32 const missed_by)
+{
+	if (missed_by > 0) target = MissGridNo(target, s.sGridNo, missed_by);
+	TankArc const arc = PlanTankArc(s, target, level, s.ubGunStep, s.ubTurretDirection % 32);
+	CreatePhysicalObject(&shell, -1, arc.position.x, arc.position.y, arc.position.z,
+		arc.force.x, arc.force.y, arc.force.z, &s, THROW_ARM_ITEM, NULL);
+}
 
 
 static void HandleArmedObjectImpact(REAL_OBJECT* pObject)

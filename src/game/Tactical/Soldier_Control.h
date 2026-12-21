@@ -377,6 +377,7 @@ enum WeaponModes : INT8
 	WM_ATTACHED,
 	WM_BURST_LONG,
 	WM_BURST_FULL,
+	WM_ARC, // a howitzer's high arc (docs/m109a6-paladin-indirect-fire-plan.md, I1)
 	NUM_WEAPON_MODES
 };
 
@@ -1070,8 +1071,15 @@ UINT16 ElevatingGunSurface(SOLDIERTYPE const&);
 // the gun moves to the elevation nearest to this one, in degrees
 void SetTankGunElevation(SOLDIERTYPE&, double degrees);
 // the cannon aimed at a target: to the firing elevation for its distance
-// (vehicles.json tank "gunAim", docs/m109a6-paladin-pipeline-plan.md, E4)
+// (vehicles.json tank "gunAim", docs/m109a6-paladin-pipeline-plan.md, E4; "gunArc"
+// for the arc)
 void AimTankGun(SOLDIERTYPE&, GridNo target);
+// the firing elevation step for this target in the weapon mode set now
+UINT8 TankGunStepFor(SOLDIERTYPE const&, GridNo target);
+// Where a tank's shell leaves its gun at this elevation step and turret direction:
+// world units, the height above the ground in height units. The turret's middle at
+// the muzzle's height when the pictures say nothing
+void TankGunMuzzlePlace(SOLDIERTYPE const&, UINT8 step, UINT8 turret_direction, double& x, double& y, double& z);
 // the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
 void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
 // does the lock sound going from one phase to another (E6): its clamp opening

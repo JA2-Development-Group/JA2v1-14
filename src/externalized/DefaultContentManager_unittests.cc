@@ -246,6 +246,12 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_EQ(m109.tank_look->gun_aim.size(), 2u);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 40);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 8);
+	// its arc (docs/m109a6-paladin-indirect-fire-plan.md, I2, I5)
+	ASSERT_EQ(m109.tank_look->gun_arc.size(), 3u);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.front().first, 15);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.front().second, 72);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.back().first, 100);
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->tank_look->gun_arc.empty());
 	// E3: its travel lock
 	EXPECT_TRUE(m109.tank_look->gun_lock);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_lock_clear, 16);

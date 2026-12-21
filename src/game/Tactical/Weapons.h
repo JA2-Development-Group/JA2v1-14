@@ -170,6 +170,15 @@ bool GunHasSingleShot(OBJECTTYPE const&);
 // The mode a soldier takes with the item in hand: WM_NORMAL, for a burst-only
 // gun its first burst mode (Short, Long, Full).
 WeaponModes DefaultWeaponMode(SOLDIERTYPE const&);
+// A howitzer's high arc (docs/m109a6-paladin-indirect-fire-plan.md): can the weapon
+// in hand fire it (a player tank with vehicles.json "gunArc", its cannon in hand),
+// is it set to
+bool HasArcMode(SOLDIERTYPE const&);
+bool FiresArc(SOLDIERTYPE const&);
+// the distance to the middle of a tile, in tiles
+double TilesToTarget(SOLDIERTYPE const&, GridNo);
+// the arc's range is that of its table: -1 the target is too near, 1 too far, else 0
+int ArcRangeCheck(SOLDIERTYPE const&, GridNo);
 void EnsureConsistentWeaponMode(SOLDIERTYPE*);
 void SetWeaponMode(SOLDIERTYPE*, WeaponModes);
 bool IsBurstMode(WeaponModes);

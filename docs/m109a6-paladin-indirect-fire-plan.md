@@ -1,7 +1,7 @@
 # M109A6 Paladin: indirect fire (stage E5) - plan
 
 Status: **decided, I1-I10 all A** (the user, 2026-12-21; written the same day, branch
-`Additional_Animations`). Stage **E5.1 done** (section 8), not checked in the game; next: E5.2. This is stage E5 of
+`Additional_Animations`). Stages **E5.1 and E5.2 done** (sections 8, 9), not checked in the game; next: E5.3. This is stage E5 of
 [m109a6-paladin-pipeline-plan.md](m109a6-paladin-pipeline-plan.md) (H6 step 2:
 a shell on a high arc over walls and roofs, as the mortar's).
 
@@ -210,3 +210,32 @@ E5.1 and E5.2 together are the first thing worth looking at in the game.
 - explosives.json with the new field needs the new `ja2.exe`, and the old
   `explosive-calibres.json` does not fit the new explosives.json and weapons.json: the
   files go together.
+
+## 9. E5.2 done (2026-12-21)
+
+408 unit tests pass; not checked in the game.
+
+- **The mode** `WM_ARC`: the B key switches ARC and the direct shot; ARC is what the
+  howitzer starts with and returns to when it is taken in hand again. Only for a player
+  tank with `"gunArc"`, its cannon in hand; the panel's shot count shows the "+" of a
+  special mode, the text DIRECT / ARC comes with E5.3;
+- **`"gunArc"`** in vehicles.json: `[[15, 72], [50, 56], [100, 48]]`. Its first and last
+  tiles are the arc's range: nearer or farther the cursor is the blocked one and a click
+  says that the target is too close or too far (from the vehicle's middle);
+- **the flight** (`Physics.cc`, `PlanTankArc`): from the drawn muzzle at the firing elevation
+  (`TankGunMuzzlePlace`), with the slope `tan(angle)` and the force found by the game's own
+  steps (`ForceForArc`, tested for eight elevations and four ranges, on the ground and on a
+  roof: within half a tile). Over the map's edge it starts from the vehicle's middle;
+- **the cursor** shows where the same arc comes down (`TankArcLanding`); it is good when
+  that is the target or a tile beside it, so a target under a roof is allowed: the shell
+  explodes on the roof (I8);
+- **the chance** is already the Gunner's (`CalcThrownChanceToHit`), the scatter still the
+  mortar's 1 to about 4 tiles. A miss near the map's edge that finds no tile now goes to
+  the target, for the mortar and thrown items too;
+- recoil, flash, smoke, sound, AP and the shell from the cargo are those of the direct shot.
+
+**A difference to section 1.** The flight counts a storey (50 pixels) as one tile, the
+pictures draw heights about half as tall. So on the screen the path is steeper than the
+drawn gun, by about 9 degrees at 72 and 18 at 48. Drawing it exact would halve the arcs:
+at 56 degrees the shell would no longer clear a wall next to the target. Kept, as the
+clearance and the flight times of section 2 were decided; the shell itself is not drawn.

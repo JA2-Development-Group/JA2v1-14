@@ -80,6 +80,17 @@ BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const
 void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8 ubLevel, INT16 sZPos, OBJECTTYPE* pItem, INT8 bMissBy, UINT8 ubActionCode, SOLDIERTYPE* target);
 
 
+// A howitzer's shell on its arc (docs/m109a6-paladin-indirect-fire-plan.md).
+// The force that throws an object this far (world units) from one height to another
+// (height units), slope: units up for each unit forward, both of the same length
+double ForceForArc(double range, double start_z, double end_z, double slope);
+// Where it will come down on its way to the target; false when something stops it
+// more than a tile away
+bool TankArcLanding(SOLDIERTYPE const&, GridNo target, INT8 level, INT16& landing, INT8& landing_level);
+// The shot, with the gun as it stands; missed_by > 0: it goes astray
+void FireTankArc(SOLDIERTYPE&, GridNo target, INT8 level, OBJECTTYPE const& shell, INT32 missed_by);
+
+
 // SIMULATE WORLD
 void SimulateWorld(void);
 

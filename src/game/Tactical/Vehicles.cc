@@ -1227,6 +1227,7 @@ void EquipPlayerTank(SOLDIERTYPE& s)
 	TankLook const* const look = PlayerTankLook(s.ubBodyType);
 	CreateItem(look && look->cannon != NOTHING ? look->cannon : UINT16(TANK_CANNON), 100, &s.inv[HANDPOS]);
 	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	s.bWeaponMode = DefaultWeaponMode(s); // (a howitzer: its arc)
 	CreateItem(MINIMI, 100, &s.inv[SECONDHANDPOS]);
 	s.inv[SECONDHANDPOS].fFlags |= OBJECT_UNDROPPABLE;
 

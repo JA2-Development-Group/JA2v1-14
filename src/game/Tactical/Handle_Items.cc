@@ -381,8 +381,21 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 			return reloading ? ITEM_HANDLE_RELOADING : ITEM_HANDLE_REFUSAL;
 		}
 
+		// a howitzer's arc has a range of its own, and no line of fire to check
+		// (docs/m109a6-paladin-indirect-fire-plan.md, I5)
+		bool const arc = FiresArc(*s);
+		if (arc)
+		{
+			int const out = ArcRangeCheck(*s, sTargetGridNo);
+			if (out != 0)
+			{
+				if (fFromUI) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, out < 0 ? "The target is too close for indirect fire." : "The target is too far for indirect fire.");
+				return ITEM_HANDLE_REFUSAL;
+			}
+		}
+
 		// If it's a player guy, check ChanceToGetThrough to play quote
-		if (fFromUI &&
+		if (fFromUI && !arc &&
 			gTacticalStatus.uiFlags & INCOMBAT &&
 			!s->fDoSpread &&
 			!HandleCheckForBadChangeToGetThrough(s, tgt, sTargetGridNo, bLevel))

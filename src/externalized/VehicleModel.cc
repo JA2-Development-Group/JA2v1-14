@@ -123,6 +123,34 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 }
 
 
+// a tank's "gunAim" or "gunArc": [[tiles, degrees], ...], the tiles rising
+static void ParseGunElevationTable(JsonObject const& t, char const* const key, double const lowest, ST::string const& profile, std::vector<std::pair<double, double>>& table)
+{
+	if (!t.has(key)) return;
+	double const highest = lowest > 0 ? 85 : 90; // (an arc needs some way forward)
+	for (JsonValue const& v : t[key].toVec())
+	{
+		std::vector<JsonValue> const p = v.toVec();
+		auto const number = [](JsonValue const& n) { return n.isDouble() || n.isInt(); };
+		if (p.size() != 2 || !number(p[0]) || !number(p[1]))
+		{
+			throw DataError(ST::format("vehicle '{}': {} must be a list of [tiles, degrees]", profile, key));
+		}
+		double const tiles   = p[0].isDouble() ? p[0].toDouble() : p[0].toInt();
+		double const degrees = p[1].isDouble() ? p[1].toDouble() : p[1].toInt();
+		if (!(tiles >= 0) || (!table.empty() && tiles <= table.back().first))
+		{
+			throw DataError(ST::format("vehicle '{}': the tiles of {} must rise from 0, not {}", profile, key, tiles));
+		}
+		if (!(degrees >= lowest && degrees <= highest))
+		{
+			throw DataError(ST::format("vehicle '{}': {} must be {} to {} degrees, not {}", profile, key, lowest, highest, degrees));
+		}
+		table.emplace_back(tiles, degrees);
+	}
+}
+
+
 // "brightness": { "day": D, "night": N }, each 0 (game.json's) or 0.01-1.5
 static void ParseBrightness(JsonObject const& b, ST::string const& profile, double& day, double& night)
 {
@@ -256,29 +284,8 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 				throw DataError(ST::format("vehicle '{}': gunRest must be -20 to 90 degrees, not {}", profile, l.gun_rest));
 			}
 			l.gun_sound = t.getOptionalString("gunSound");
-			if (t.has("gunAim"))
-			{
-				for (JsonValue const& v : t["gunAim"].toVec())
-				{
-					std::vector<JsonValue> const p = v.toVec();
-					auto const number = [](JsonValue const& n) { return n.isDouble() || n.isInt(); };
-					if (p.size() != 2 || !number(p[0]) || !number(p[1]))
-					{
-						throw DataError(ST::format("vehicle '{}': gunAim must be a list of [tiles, degrees]", profile));
-					}
-					double const tiles   = p[0].isDouble() ? p[0].toDouble() : p[0].toInt();
-					double const degrees = p[1].isDouble() ? p[1].toDouble() : p[1].toInt();
-					if (!(tiles >= 0) || (!l.gun_aim.empty() && tiles <= l.gun_aim.back().first))
-					{
-						throw DataError(ST::format("vehicle '{}': the tiles of gunAim must rise from 0, not {}", profile, tiles));
-					}
-					if (!(degrees >= -20 && degrees <= 90))
-					{
-						throw DataError(ST::format("vehicle '{}': gunAim must be -20 to 90 degrees, not {}", profile, degrees));
-					}
-					l.gun_aim.emplace_back(tiles, degrees);
-				}
-			}
+			ParseGunElevationTable(t, "gunAim", -20, profile, l.gun_aim);
+			ParseGunElevationTable(t, "gunArc", 5, profile, l.gun_arc);
 			if (t.has("gunLock"))
 			{
 				if (l.gun.empty()) throw DataError(ST::format("vehicle '{}': a gunLock needs a \"gun\"", profile));

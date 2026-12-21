@@ -1448,8 +1448,9 @@ void SwapTankWeapons(SOLDIERTYPE& s)
 	if (!GCM->getWeapon(s.inv[HANDPOS].usItem)->canBurst())
 	{
 		s.bDoBurst    = FALSE;
-		s.bWeaponMode = WM_NORMAL;
+		s.bWeaponMode = DefaultWeaponMode(s); // (a howitzer: its arc)
 	}
+	EnsureConsistentWeaponMode(&s); // (no arc for the machine gun)
 	if (gsCurInterfacePanel == SM_PANEL && gpSMCurrentMerc == &s) LayoutSMPanelSlots();
 	DirtyMercPanelInterface(&s, DIRTYLEVEL2);
 	fInterfacePanelDirty        = DIRTYLEVEL2;
@@ -2352,6 +2353,7 @@ void CreateSMPanelButtons(void)
 	iBurstButtonImages[WM_BURST_LONG]  = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    17, 17);
 	iBurstButtonImages[WM_BURST_FULL]  = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    17, 17);
 	iBurstButtonImages[WM_ATTACHED]   = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    26, 26);
+	iBurstButtonImages[WM_ARC]        = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    26, 26);
 
 	iSMPanelImages[STANCE_IMAGES]     = LoadButtonImage(INTERFACEDIR "/invadd-ons.sti", 0, 0, -1, 2, -1);
 
@@ -2522,6 +2524,7 @@ void RemoveSMPanelButtons(void)
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_LONG]);
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_FULL]);
 	UnloadButtonImage(iBurstButtonImages[WM_ATTACHED]);
+	UnloadButtonImage(iBurstButtonImages[WM_ARC]);
 }
 
 

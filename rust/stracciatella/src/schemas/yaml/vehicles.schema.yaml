@@ -103,6 +103,18 @@ items:
             minItems: 2
             maxItems: 2
           minItems: 1
+        gunArc:
+          description: A howitzer's high arc over walls and roofs - the gun's elevation by the target's distance as gunAim, the first and last tiles are the arc's least and greatest range. The B key switches between it and the direct shot. None - no arc.
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: 0
+              maximum: 1000
+            minItems: 2
+            maxItems: 2
+          minItems: 1
         gunLock:
           description: The gun's travel lock (<hull>_lck, 8 phases); it locks when the vehicle drives, aiming unlocks it.
           type: object

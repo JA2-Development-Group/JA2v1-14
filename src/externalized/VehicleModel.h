@@ -46,6 +46,9 @@ struct TankLook
 	// its elevation by the target's distance when the cannon is aimed: [tiles,
 	// degrees], rising by the tiles, straight between them; empty: it stays (E4)
 	std::vector<std::pair<double, double>> gun_aim;
+	// the same for a howitzer's high arc, from its least to its greatest range
+	// (docs/m109a6-paladin-indirect-fire-plan.md); empty: it has none
+	std::vector<std::pair<double, double>> gun_arc;
 	// its travel lock (docs/m109a6-paladin-pipeline-plan.md, E3), pictures
 	// <hull>_lck: the gun, at gun_rest while locked, rises to this elevation out
 	// of the open clamp; the time of one of the lock's phases

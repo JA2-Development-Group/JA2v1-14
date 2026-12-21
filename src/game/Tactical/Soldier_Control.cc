@@ -28,6 +28,7 @@
 #include "Interface.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
+#include "LOS.h"
 #include "Items.h"
 #include "JAScreens.h"
 #include "Keys.h"
@@ -4472,20 +4473,45 @@ void SetTankGunElevation(SOLDIERTYPE& s, double const degrees)
 }
 
 
+UINT8 TankGunStepFor(SOLDIERTYPE const& s, GridNo const target)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface == INVALID_ANIMATION_SURFACE) return 0;
+	TankLook const& look = *PlayerTankLook(s.ubBodyType);
+	auto const& aim = FiresArc(s) ? look.gun_arc : look.gun_aim;
+	double const degrees = aim.empty() ? GetTankGunElevation(surface, s.ubGunDesiredStep) :
+		GunElevationForDistance(aim, TilesToTarget(s, target));
+	return GetTankGunFireStepAt(surface, degrees);
+}
+
+
+void TankGunMuzzlePlace(SOLDIERTYPE const& s, UINT8 const step, UINT8 const turret_direction, double& x, double& y, double& z)
+{
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	double const upm = fx.units_per_metre;
+	x = s.dXPos + fx.shift_x;
+	y = s.dYPos + fx.shift_y;
+	z = CONVERT_PIXELS_TO_HEIGHTUNITS(fx.muzzle_up * upm / 10 * 24.4949);
+	UINT16 const gun = ElevatingGunSurface(s);
+	double reach, up;
+	if (gun == INVALID_ANIMATION_SURFACE || !GetTankGunMuzzle(gun, step, reach, up)) return;
+	INT16 ox, oy;
+	GetTankTurretOffset(VehicleTurretSurface(s, s.usAnimSurface), s.usAniFrame, ox, oy);
+	VehiclePoint const axis = TurretOffsetPoint(ox, oy, turret_direction, upm);
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(VehiclePoint{ axis.forward + reach / upm, axis.right, 0 }, turret_direction, upm, dx, dy, height);
+	x += dx;
+	y += dy;
+	z  = CONVERT_PIXELS_TO_HEIGHTUNITS(up);
+}
+
+
 void AimTankGun(SOLDIERTYPE& s, GridNo const target)
 {
 	UINT16 const surface = ElevatingGunSurface(s);
 	if (surface == INVALID_ANIMATION_SURFACE) return;
-	TankLook const& look = *PlayerTankLook(s.ubBodyType);
-	double degrees = GetTankGunElevation(surface, s.ubGunDesiredStep);
-	if (!look.gun_aim.empty())
-	{
-		INT16 x;
-		INT16 y;
-		ConvertGridNoToCenterCellXY(target, &x, &y);
-		degrees = GunElevationForDistance(look.gun_aim, std::hypot(x - s.dXPos, y - s.dYPos) / CELL_X_SIZE);
-	}
-	s.ubGunDesiredStep = GetTankGunFireStepAt(surface, degrees);
+	s.ubGunDesiredStep = TankGunStepFor(s, target);
 	// its flash's pictures now, not in the moment of the shot
 	UINT16 per_dir;
 	GetTankGunFlash(surface, s.ubGunDesiredStep, per_dir);
