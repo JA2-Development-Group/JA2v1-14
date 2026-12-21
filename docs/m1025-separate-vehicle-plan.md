@@ -331,3 +331,26 @@ classic colour at the same percentile of the classic pixels):
 stays in `m1025_colour/P100`, F in `m1025_colour/F_classic_exact`).
 Checked in the game by the user 2026-12-14.
 
+## 8. Later: the wheels seen turning (2026-12-21)
+
+**Not checked in the game yet.** The wheels turned but looked still: a plain
+black tyre, a rim alike on every side, and the phases in a bad rhythm: the
+cycle was a quarter turn (`trackLink` 0.645), the car drives 3/13 m a step, so
+the game showed 0, 2, 5, 0, 3, 6. As for the tanks
+(docs/m1a2-abrams-pipeline-plan.md, docs/t90-pipeline-plan.md):
+
+- the 8 phases are now **half a turn** of a wheel, `trackLink` 1.29: 0, 1, 2,
+  4, 5, 7;
+- ragged patches of dry dust on the tyres, light wear on the rims, the same
+  after half a turn, each wheel at its own angle; the wheels' size, the body
+  and the colours (variant F of section 7) kept;
+- two variants by the new optional `"hull"` of the M1025 in vehicles.json
+  (restart the game): `anims/vehicles/m1025.sti` subtle (set),
+  `anims/vehicles/m1025_strong.sti` stronger; the same hull, lamps and shadow
+  pictures under both names. Only the M1025 takes a `"hull"` (a tank's is in
+  its `"tank"` block); without it `m1025.sti` (`InitAnimationSystem`);
+- made by `E:/ToBeMerged/Anims/VEHICLES/hummer/wheel_marks/wheel_marks.py` on
+  `b3/hummer_hull_wheels.blend` (TYRE 0.45 / 0.85, LIGHT 0.25, DARK 0.4),
+  `render_tank_32.py --model hummer --gear 8`, `wheel_marks/pack.py`; the
+  former `m1025_trk` in
+  `E:/JA2_Release1/backup_m1025_trk_before_wheel_marks_2026-12-21`.

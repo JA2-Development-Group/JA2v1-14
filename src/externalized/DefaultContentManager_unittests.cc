@@ -178,10 +178,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(t90.track_front_points.size(), 2u);
 	EXPECT_EQ(t90.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
-	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, a quarter turn a cycle;
+	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, half a turn a cycle;
 	// since docs/m1025-separate-vehicle-plan.md M-1 the M1025's (profile 237, its own type)
 	VehicleEffects const& hummer = cm->getVehicle(M1025_CAR)->effects;
-	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
+	EXPECT_DOUBLE_EQ(hummer.track_link, 1.29);
 	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
 	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
 	EXPECT_EQ(hummer.exhaust, VehicleExhaust::DIESEL);
@@ -207,6 +207,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(M1025_CAR)->turret_step_ms, 80);
 	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
 	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
+	// section 8: the M1025's hull picture chosen in the data, the other cars' by the code
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->hull, "anims/vehicles/m1025.sti");
+	EXPECT_TRUE(cm->getVehicle(HUMMER)->hull.empty());
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->hull.empty());
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

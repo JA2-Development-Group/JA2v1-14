@@ -274,6 +274,11 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	model->hull = obj.getOptionalString("hull", "");
+	if (model->hull.size() > 49)
+	{
+		throw DataError(ST::format("vehicle '{}': file name {} longer than 49 characters", profile, model->hull));
+	}
 	unsigned int const turretStepMs = obj.getOptionalUInt("turretStepMs", 0);
 	if (turretStepMs > 2000)
 	{
@@ -330,6 +335,14 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	if (vehicles[TANK_CAR]->tank_look->body != TANK_PLAYER)
 	{
 		throw DataError("vehicles.json: the tank (the 5th vehicle) must have the body TANK_PLAYER");
+	}
+	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
+	for (size_t v = 0; v != vehicles.size(); ++v)
+	{
+		if (v != M1025_CAR && !vehicles[v]->hull.empty())
+		{
+			throw DataError("vehicles.json: only the M1025 takes a \"hull\" of its own (a tank's goes in its \"tank\" block)");
+		}
 	}
 	// each tank its own body
 	for (size_t a = 0; a != vehicles.size(); ++a)

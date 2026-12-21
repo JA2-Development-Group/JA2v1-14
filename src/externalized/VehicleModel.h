@@ -107,6 +107,9 @@ public:
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
+	// the M1025's hull picture (its wheels, lamps and shadow by its name), vehicles.json
+	// "hull"; empty: m1025.sti (docs/m1025-separate-vehicle-plan.md, section 8)
+	ST::string hull;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
 	VehicleEffects effects;
 	// its turret's step (1/32 of a turn) in ms; 0: game.json

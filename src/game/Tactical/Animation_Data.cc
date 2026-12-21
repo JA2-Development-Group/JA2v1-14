@@ -725,6 +725,12 @@ void InitAnimationSystem()
 		SetTankWreck(t.body, look);
 	}
 
+	// the M1025's hull picture (docs/m1025-separate-vehicle-plan.md, section 8)
+	if (ST::string const& hull = GCM->getVehicle(M1025_CAR)->hull; !hull.empty())
+	{
+		std::strcpy(gAnimSurfaceDatabase[M1025_BASIC].Filename, hull.c_str());
+	}
+
 	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
 	for (UINT16 const hg : { HG_IDLE, HG_WALK, HG_FIRE })
 	{
