@@ -47,6 +47,12 @@ items:
           title: Is Pressure Triggered
           description: Whether this explosive is triggered by pressure. The default is false.
           type: boolean
+        detonatesOnImpact:
+          title: Detonates on impact
+          description: |
+            Whether the fired shell explodes on the first thing it hits, as the mortar's; it then flies unseen, with a
+            trail of smoke and a whistle. The default is false (it bounces and comes to rest, as a grenade).
+          type: boolean
         blastEffect:
           type: object
           title: Blast Effect

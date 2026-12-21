@@ -244,6 +244,7 @@ ExplosiveModel* ExplosiveModel::deserialize(
 		calibre,
 		animation
 	);
+	explosive->impactFuse = obj.getOptionalBool("detonatesOnImpact");
 	explosive->ubSmallPerPocket = ItemModel::deserializeSmallPerPocket(obj);
 	explosive->ubBigPerPocket   = ItemModel::deserializeBigPerPocket(obj);
 	if (cursor == TOSSCURS)

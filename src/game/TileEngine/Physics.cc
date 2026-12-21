@@ -17,6 +17,7 @@
 #include "Interface.h"
 #include "Interface_Items.h"
 #include "Explosion_Control.h"
+#include "ExplosiveModel.h"
 #include "Tile_Animation.h"
 #include "Message.h"
 #include "Weapons.h"
@@ -55,7 +56,14 @@
 #define GET_SOLDIER_THROW_HEIGHT( l )		(INT16)( ( l * 256 ) + STANDING_HEIGHT )
 
 #define GET_OBJECT_LEVEL( z )			( (INT8)( ( z + 10 ) / HEIGHT_UNITS ) )
-#define OBJECT_DETONATE_ON_IMPACT( o )		( ( o->Obj.usItem == MORTAR_SHELL ) ) // && ( o->ubActionCode == THROW_ARM_ITEM || pObject->fTestObject ) )
+
+// a mortar's or a howitzer's shell (explosives.json "detonatesOnImpact"): explodes on
+// the first thing it hits and flies unseen, with smoke and a whistle
+static bool IsImpactShell(OBJECTTYPE const& o)
+{
+	ExplosiveModel const* const explosive = GCM->getItem(o.usItem)->asExplosive();
+	return explosive && explosive->detonatesOnImpact();
+}
 
 
 #define MAX_INTEGRATIONS			8
@@ -472,7 +480,7 @@ static void PhysicsIntegrate(REAL_OBJECT * const pObject, float const DeltaTime)
 			pObject->OldPosition.z - pObject->Position.z);
 	}
 
-	if ( pObject->Obj.usItem == MORTAR_SHELL && !pObject->fTestObject && pObject->ubActionCode == THROW_ARM_ITEM )
+	if ( !pObject->fTestObject && pObject->ubActionCode == THROW_ARM_ITEM && IsImpactShell( pObject->Obj ) )
 	{
 		// Start soud if we have reached our max height
 		if ( pObject->OldVelocity.z >= 0 && pObject->Velocity.z < 0 )
@@ -823,7 +831,7 @@ static BOOLEAN PhysicsCheckForCollisions(REAL_OBJECT* pObject, INT32* piCollisio
 		}
 
 		// ATE: IF detonate on impact, stop now!
-		if ( OBJECT_DETONATE_ON_IMPACT( pObject ) )
+		if ( IsImpactShell( pObject->Obj ) )
 		{
 			pObject->fAlive = FALSE;
 			return( TRUE );
@@ -1088,7 +1096,7 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 		if ( pObject->fVisible )
 		{
 			// Add smoke trails...
-			if ( pObject->Obj.usItem == MORTAR_SHELL && pObject->uiNumTilesMoved > 2 && pObject->ubActionCode == THROW_ARM_ITEM )
+			if ( IsImpactShell( pObject->Obj ) && pObject->uiNumTilesMoved > 2 && pObject->ubActionCode == THROW_ARM_ITEM )
 			{
 				if ( sNewGridNo != pObject->sGridNo )
 				{
@@ -1180,7 +1188,7 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 
 	if ( pObject->fVisible )
 	{
-		if ( pObject->Obj.usItem != MORTAR_SHELL || pObject->ubActionCode != THROW_ARM_ITEM )
+		if ( !IsImpactShell( pObject->Obj ) || pObject->ubActionCode != THROW_ARM_ITEM )
 		{
 			if ( pObject->pNode != NULL )
 			{
@@ -2023,7 +2031,7 @@ static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 	pObj->ubNumberOfObjects = 1;
 
 	auto item = GCM->getItem(pObj->usItem);
-	if (item->isGrenade()  || pObj->usItem == MORTAR_SHELL)
+	if (item->isGrenade() || IsImpactShell(*pObj))
 	{
 		fCheckForDuds = TRUE;
 	}
@@ -2114,7 +2122,7 @@ static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 		{
 			IgniteExplosionXY(pObject->owner, pObject->Position.x, pObject->Position.y, sZ, pObject->sGridNo, pObject->Obj.usItem, GET_OBJECT_LEVEL(pObject->Position.z - CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[pObject->sGridNo].sHeight)));
 		}
-		if (pObject->Obj.usItem == MORTAR_SHELL)
+		else if (explosive->detonatesOnImpact())
 		{
 			sZ = (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
 

@@ -392,6 +392,7 @@
         "itemClass": "BOMB",
         "animation": "BLAST_2",
         "calibre": "MORTAR_SHELL",
+        "detonatesOnImpact": true,
         "cursor": "INVALID",
         "inventoryGraphics": {
             "small": {
@@ -1892,6 +1893,50 @@
         "tileGraphic": {
             "type": "NEW_ITEMS",
             "subIndex": 415
+        }
+    },
+    // the M109A6 Paladin's shell (docs/m109a6-paladin-indirect-fire-plan.md, I3, I4, I10)
+    {
+        "itemIndex": 4016,
+        "internalName": "HE_SHELL_155MM",
+        "itemClass": "BOMB",
+        "animation": "BLAST_2",
+        "calibre": "HOWITZER_155MM",
+        "detonatesOnImpact": true,
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/mdp1items.sti",
+                "subImageIndex": 138
+            },
+            "big": {
+                "path": "bigitems/p1item138.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 130,
+            "radius": 12
+        },
+        "stunEffect": {
+            "breathDamage": 60,
+            "radius": 12
+        },
+        "noise": 100,
+        "volatility": 2,
+        "ubWeight": 430,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 1500,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": 70,
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "P1ITEMS",
+            "subIndex": 139
         }
     }
 	

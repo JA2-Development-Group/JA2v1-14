@@ -1151,7 +1151,7 @@ TEST(WeaponsTest, TankCannons)
 	for (auto const& [cannon, shell] : {
 		std::tuple("TANK_CANNON", "TANK_SHELL"),
 		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY"),
-		std::tuple("HOWITZER_155MM", "MORTAR_SHELL") }) // for now (docs/m109a6-paladin-pipeline-plan.md, E1)
+		std::tuple("HOWITZER_155MM", "HE_SHELL_155MM") }) // docs/m109a6-paladin-indirect-fire-plan.md, I3
 	{
 		EXPECT_TRUE(IsTankCannon(idx(cannon))) << cannon;
 		EXPECT_TRUE(EXPLOSIVE_GUN(idx(cannon))) << cannon;
@@ -1160,6 +1160,21 @@ TEST(WeaponsTest, TankCannons)
 	}
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL"), idx("TANK_CANNON_ENEMY")));
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL_ENEMY"), idx("TANK_CANNON")));
+	// what explodes on impact: the shells of the mortar and the howitzer, nothing else
+	for (auto const item : cm->getItems())
+	{
+		ExplosiveModel const* const explosive = item->asExplosive();
+		if (!explosive) continue;
+		ST::string const& name = item->getInternalName();
+		EXPECT_EQ(explosive->detonatesOnImpact(), name == "MORTAR_SHELL" || name == "HE_SHELL_155MM") << name.c_str();
+	}
+	ExplosiveModel const* const shell155 = cm->getItemByName("HE_SHELL_155MM")->asExplosive();
+	ASSERT_NE(shell155, nullptr);
+	EXPECT_EQ(shell155->getBlastEffect()->damage, 130);
+	EXPECT_EQ(shell155->getBlastEffect()->radius, 12);
+	EXPECT_EQ(GetLauncherFromLaunchable(idx("HE_SHELL_155MM")), idx("HOWITZER_155MM"));
+	EXPECT_FALSE(ValidLaunchable(idx("HE_SHELL_155MM"), MORTAR));
+	EXPECT_FALSE(ValidLaunchable(MORTAR_SHELL, idx("HOWITZER_155MM")));
 	// the howitzer is no mortar, and a mortar shell still belongs to the mortar
 	EXPECT_FALSE(IsMortar(idx("HOWITZER_155MM")));
 	EXPECT_EQ(GetLauncherFromLaunchable(MORTAR_SHELL), MORTAR);

@@ -244,8 +244,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(m109.tank_look->gun_lock_sound, "sounds/m109_gun_lock.wav");
 	EXPECT_EQ(m109.tank_look->wreck, "anims/corpses/m109_wreck.sti");
 	ASSERT_EQ(m109.tank_look->gun_aim.size(), 2u);
-	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 5);
-	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 72);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 40);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 8);
 	// E3: its travel lock
 	EXPECT_TRUE(m109.tank_look->gun_lock);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_lock_clear, 16);

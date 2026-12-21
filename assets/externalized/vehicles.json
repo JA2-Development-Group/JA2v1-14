@@ -34,7 +34,7 @@
  *   - gun: optional, "layers" only, an elevating gun over a turret without one (32 directions x its elevations;
  *     <gun>.muzzle.json, <gun>_shd, <gun>_rcl, <gun>_fla_EE next to it; docs/m109a6-paladin-pipeline-plan.md, E2, E4), with:
  *     "gunStepMs" the time of an elevation step (1-2000, default 60), "gunRest" the elevation at rest in degrees,
- *     "gunSound" the elevation motor, "gunAim" [[tiles, degrees], ...] the elevation by the target's distance, and
+ *     "gunSound" the elevation motor, "gunAim" [[tiles, degrees], ...] the elevation of the direct shot by the target's distance, and
  *     "gunLock" the travel lock (<hull>_lck): "clear" the elevation out of the open clamp, "stepMs" a phase's time,
  *     "sound" its clank;
  *   - brightness: optional { "day", "night" } to the pictures' colours (0.01-1.5, docs/tank-night-darkening.md);
@@ -399,7 +399,7 @@
             // the elevation by the target's distance, [tiles, degrees], straight between them;
             // it fires at the nearest of its 10 firing elevations (0, 8 ... 72). For the direct
             // shot of E4 only the look, chosen to show them all within 45 tiles
-            "gunAim": [[5, 0], [45, 72]],
+            "gunAim": [[40, 0], [100, 8]], // the direct shot, almost flat
             // the travel lock (<hull>_lck, 8 phases): it locks when the vehicle drives, aiming or
             // turning the turret unlocks it; the gun rises to "clear" out of the open clamp
             "gunLock": {
@@ -409,7 +409,7 @@
             },
             "structure": "anims/STRUCTDATA/M109_ROT.JSD",
             "wreck": "anims/corpses/m109_wreck.sti", // grey; m109_wreck_brown.sti: the same wreck strongly brown
-            "cannon": "HOWITZER_155MM", // for now it fires the MORTAR_SHELL straight (its own shell with E5)
+            "cannon": "HOWITZER_155MM", // fires the HE_SHELL_155MM (its calibre)
             "fireOnTheMove": false // a howitzer must stand (H7)
         },
         "effects": {

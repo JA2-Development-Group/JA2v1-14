@@ -1,7 +1,7 @@
 # M109A6 Paladin: indirect fire (stage E5) - plan
 
 Status: **decided, I1-I10 all A** (the user, 2026-12-21; written the same day, branch
-`Additional_Animations`). No code yet, next: stage E5.1. This is stage E5 of
+`Additional_Animations`). Stage **E5.1 done** (section 8), not checked in the game; next: E5.2. This is stage E5 of
 [m109a6-paladin-pipeline-plan.md](m109a6-paladin-pipeline-plan.md) (H6 step 2:
 a shell on a high arc over walls and roofs, as the mortar's).
 
@@ -147,7 +147,7 @@ always; duds by the shell's condition as the mortar's.
    target; the cursor, the "is it blocked" test and the shot all use it, so what
    is shown is what is fired. `UseGun` branches to it before the bullet; ammunition,
    AP, sound, recoil, flash and smoke stay as in E4.
-4. **The shell**: `"detonateOnImpact": true` in explosives.json for the mortar shell
+4. **The shell**: `"detonatesOnImpact": true` in explosives.json for the mortar shell
    and the new one replaces the tests by item number in `Physics.cc`. The mortar
    must behave exactly as before.
 5. **Accuracy**: `CalcThrownChanceToHit` takes the Gunner for a player tank;
@@ -157,7 +157,7 @@ always; duds by the shell's condition as the mortar's.
 
 | Stage | Contents |
 |---|---|
-| **E5.1** | the shell: item, calibre, blast, shop; `detonateOnImpact`; the direct shot fires it, with the flat `gunAim` |
+| **E5.1** | the shell: item, calibre, blast, shop; `detonatesOnImpact`; the direct shot fires it, with the flat `gunAim` |
 | **E5.2** | the arc: mode, angle table, flight from the muzzle, cursor |
 | **E5.3** | accuracy: Gunner, scatter, unseen targets; mode text in the weapon window |
 | **E5.4** | docs, final values after the check in the game |
@@ -191,3 +191,22 @@ E5.1 and E5.2 together are the first thing worth looking at in the game.
   need the new `ja2.exe`; Release1's `game.json` holds the user's own values and
   only gets the new block added.
 - Saved games: a new weapon mode and item, so a new game (project rule).
+
+## 8. E5.1 done (2026-12-21)
+
+407 unit tests pass; not checked in the game.
+
+- **`HE_SHELL_155MM`**, explosives.json 4016: calibre `HOWITZER_155MM` (new in
+  explosive-calibres.json, weapons.json item 2210 uses it), damage 130, radius 12, stun 60
+  and 12, noise 100, 43 kg, price 1 500, sold by Bobby Ray (3 in stock at most, from
+  progress 70, on his page of heavy explosives), never dropped by enemies. The tank
+  shell's pictures and explosion for now. The direct shot fires it and the vehicle's first
+  shells (testing switch) are these, both by the calibre;
+- **`"detonatesOnImpact"`**, explosives.json, optional: explodes on the first thing it hits,
+  flies unseen with smoke and a whistle, may be a dud. The mortar shell and the new one
+  have it; `Physics.cc` no longer asks for the item `MORTAR_SHELL`, the mortar's rules are
+  the same;
+- **the direct shot's gun** is almost flat: `gunAim` `[[40, 0], [100, 8]]`;
+- explosives.json with the new field needs the new `ja2.exe`, and the old
+  `explosive-calibres.json` does not fit the new explosives.json and weapons.json: the
+  files go together.

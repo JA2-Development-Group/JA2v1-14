@@ -5982,8 +5982,8 @@
             "subIndex": 1209
         }
     },
-	// the M109A6 Paladin's gun (docs/m109a6-paladin-pipeline-plan.md, E1); for now it
-	// fires the MORTAR_SHELL straight, as a tank cannon (its own shell with E5)
+	// the M109A6 Paladin's gun (docs/m109a6-paladin-pipeline-plan.md, E1), a
+	// tank cannon by its type; its shell is HE_SHELL_155MM (its calibre, explosives.json)
     {
         "itemIndex": 2210,
         "internalName": "HOWITZER_155MM",
@@ -6005,7 +6005,7 @@
         "bReliability": 0,
         "bRepairEase": 0,
         "ubReadyTime": 0,
-        "calibre": "MORTAR_SHELL",
+        "calibre": "HOWITZER_155MM",
         "ubAPCostPerSingleShot": 15,
         "ubBulletSpeed": 30,
         "ubDeadliness": 100,
