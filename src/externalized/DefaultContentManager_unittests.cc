@@ -242,7 +242,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_rest, 8);
 	EXPECT_EQ(m109.tank_look->gun_sound, "sounds/m109_gun_motor.wav");
 	EXPECT_EQ(m109.tank_look->gun_lock_sound, "sounds/m109_gun_lock.wav");
-	EXPECT_EQ(m109.tank_look->wreck, "anims/corpses/m109_wreck.sti");
+	EXPECT_EQ(m109.tank_look->wreck, "anims/corpses/m109_wreck_brown.sti"); // the user's choice
 	ASSERT_EQ(m109.tank_look->gun_aim.size(), 2u);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 40);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 8);

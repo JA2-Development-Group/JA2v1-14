@@ -411,7 +411,7 @@
                 "sound": "sounds/m109_gun_lock.wav" // the clamp opening, closing; the frame coming down
             },
             "structure": "anims/STRUCTDATA/M109_ROT.JSD",
-            "wreck": "anims/corpses/m109_wreck.sti", // grey; m109_wreck_brown.sti: the same wreck strongly brown
+            "wreck": "anims/corpses/m109_wreck_brown.sti", // strongly brown (the user's choice); m109_wreck.sti: the same wreck grey
             "cannon": "HOWITZER_155MM", // fires the HE_SHELL_155MM (its calibre)
             "fireOnTheMove": false // a howitzer must stand (H7)
         },

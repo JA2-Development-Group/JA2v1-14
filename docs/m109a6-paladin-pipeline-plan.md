@@ -554,7 +554,7 @@ The wreck, the sounds, the final data. 407 unit tests pass; not checked in the g
   (`--match-colours b2/base_colour.png --saturation 0.15`; 0.6 had a blue tint) and
   **strongly brown** (`--grade ja2`, as the M1A2's). Files `anims/corpses/m109_wreck.png`,
   `m109_wreck_brown.png`, `tilecache/M109_WRECK.jsd`, `M109_WRECK_BROWN.jsd` (=
-  M109_ROT.JSD); vehicles.json `"wreck"` chooses, the grey one for now. Code: corpse `M109_DEAD`, dying surface
+  M109_ROT.JSD); vehicles.json `"wreck"` chooses: the strongly brown one, the user's choice after the check in the game (2026-12-21). Code: corpse `M109_DEAD`, dying surface
   `M109_DIE`, vehicles.json tank `"wreck"` now allowed for `TANK_PLAYER5`;
 - **the sounds**, made by `m109a6/sounds/make_sounds.py` (synthetic; the shot is the game's
   own `tank_cannon.wav` lowered and lengthened, with a boom and a rolling tail):
