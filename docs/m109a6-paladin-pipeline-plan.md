@@ -3,7 +3,7 @@
 Date: 2026-12-21. Branch: `Additional_Animations`. Status: **plan, decisions
 H1-H10 all A** (the user, 2026-12-21, section 4). **Stages B1, B2, E1, B3,
 B4, E2, E3, B5, E4 and E6 done** 2026-12-21 (colours: the JA2-graded variant, H9);
-E1, B3, E2, E3, B5, E4 and E6 not checked in the game yet. Left: E5.
+E1, B3, E2, E3, B5, E4 and E6 not checked in the game yet. Left: E5 (own plan: docs/m109a6-paladin-indirect-fire-plan.md).
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
@@ -217,7 +217,7 @@ request.
 | **E2** | the gun layer: state, clock, drawing, mouse, name, shadow; a testing key to raise and lower it |
 | **E3** | the lock: sequence, drawing order, rules of H5 |
 | **E4** | recoil, flash and smoke at the elevation; direct fire (H6 step 1) |
-| **E5** | indirect fire (H6 step 2): **a plan of its own first** (weapon, shell, damage, range, cursor, AP, accuracy) |
+| **E5** | indirect fire (H6 step 2): a plan of its own: [m109a6-paladin-indirect-fire-plan.md](m109a6-paladin-indirect-fire-plan.md) |
 | **E6** | wreck, sounds (elevation motor, lock, the 155 mm shot), final data, docs |
 
 Order: B1, B2, E1 (the vehicle is in the game early), B3, B4, E2, E3, B5, E4,
