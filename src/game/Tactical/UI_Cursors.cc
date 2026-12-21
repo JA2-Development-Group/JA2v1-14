@@ -915,7 +915,8 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 			if (bad_ctgh)
 				giHitChance = 0;
 			else
-				giHitChance = CalcThrownChanceToHit(s, final_grid_no, s->bShownAimTime / 2, AIM_SHOT_TORSO);
+				// (a howitzer's arc: for the tile the shot will be aimed at)
+				giHitChance = CalcThrownChanceToHit(s, FiresArc(*s) ? map_pos : final_grid_no, s->bShownAimTime / 2, AIM_SHOT_TORSO, gsInterfaceLevel);
 		}
 	}
 

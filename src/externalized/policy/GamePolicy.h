@@ -96,6 +96,13 @@ public:
 	// none) and the bounce past the rest place in % of the recoil (0: none)
 	uint32_t tank_recoil_lift;
 	uint32_t tank_recoil_bounce;
+	// docs/m109a6-paladin-indirect-fire-plan.md, I6, I7: a missed arc shot lands up
+	// to this % of the distance off its target, within the limits in tiles; the
+	// chance lost when no merc sees the target
+	double   howitzer_scatter_percent;
+	uint32_t howitzer_scatter_min;
+	uint32_t howitzer_scatter_max;
+	uint32_t howitzer_unseen_penalty;
 	// docs/tank-sight-plan.md, S1: tiles added to a looker's sight range when
 	// the target is a player tank, and the range never below the minimum
 	uint32_t tank_sight_seen_bonus;

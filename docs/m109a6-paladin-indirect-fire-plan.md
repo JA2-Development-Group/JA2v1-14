@@ -1,7 +1,7 @@
 # M109A6 Paladin: indirect fire (stage E5) - plan
 
 Status: **decided, I1-I10 all A** (the user, 2026-12-21; written the same day, branch
-`Additional_Animations`). Stages **E5.1 and E5.2 done** (sections 8, 9), not checked in the game; next: E5.3. This is stage E5 of
+`Additional_Animations`). Stages **E5.1 to E5.3 done** (sections 8 to 10), not checked in the game; next: E5.4. This is stage E5 of
 [m109a6-paladin-pipeline-plan.md](m109a6-paladin-pipeline-plan.md) (H6 step 2:
 a shell on a high arc over walls and roofs, as the mortar's).
 
@@ -239,3 +239,23 @@ pictures draw heights about half as tall. So on the screen the path is steeper t
 drawn gun, by about 9 degrees at 72 and 18 at 48. Drawing it exact would halve the arcs:
 at 56 degrees the shell would no longer clear a wall next to the target. Kept, as the
 clearance and the flight times of section 2 were decided; the shell itself is not drawn.
+
+## 10. E5.3 done (2026-12-21)
+
+The unit tests pass; not checked in the game.
+
+- **game.json `"howitzer_scatter"`**: `{ "percent": 8, "min": 2, "max": 8, "unseen_penalty": 30 }`,
+  the same values without the entry. Only for the arc; the mortar keeps its own 1 to about
+  4 tiles, the direct shot its bullet's;
+- **the scatter** (`HowitzerScatter`, Physics.cc): a miss comes down between `min` and a
+  reach of `percent` of the distance, held between `min` and `max`. The reach is full for a
+  miss by 30 and more, less for a narrow one, as the mortar's. So up to 2 tiles at 15-25,
+  4 at 50, 8 at 100. The tile is drawn among those round the target that are on the
+  visible map, so a miss never leaves it;
+- **unseen targets**: 30 off the chance, last of all before the lower limit, when no able
+  merc of the player sees the tile (`TileSeenByMercs`, OppList.cc: sight range with light,
+  goggles and smoke, and the line of sight to a man standing there, or to who is there).
+  The vehicle's own crew counts, looking from its sight point; militia doesn't. The cursor's
+  chance has the penalty too, for the level the player aims at;
+- **the mode** is written in the top left corner of the weapon window in the team panel:
+  ARC or DIRECT. The low team panel has no such window.

@@ -5,6 +5,7 @@
 #include "JA2Types.h"
 #include "Phys_Math.h"
 #include "WorldDef.h"
+#include <vector>
 
 
 extern UINT32 guiNumObjectSlots;
@@ -87,6 +88,12 @@ double ForceForArc(double range, double start_z, double end_z, double slope);
 // Where it will come down on its way to the target; false when something stops it
 // more than a tile away
 bool TankArcLanding(SOLDIERTYPE const&, GridNo target, INT8 level, INT16& landing, INT8& landing_level);
+// How far a missed shot of a howitzer may come down from its target, in tiles:
+// game.json "howitzer_scatter" percent of the distance within its limits, the more
+// the worse the miss
+int HowitzerScatter(double distance, INT32 missed_by);
+// The tiles from closest to farthest tiles off the target, on the map
+std::vector<GridNo> TilesRound(GridNo target, int closest, int farthest);
 // The shot, with the gun as it stands; missed_by > 0: it goes astray
 void FireTankArc(SOLDIERTYPE&, GridNo target, INT8 level, OBJECTTYPE const& shell, INT32 missed_by);
 

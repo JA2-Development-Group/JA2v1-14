@@ -346,6 +346,34 @@ properties:
         minimum: 0
         maximum: 100
     additionalProperties: false
+  howitzer_scatter:
+    title: Howitzer scatter
+    description: |
+      A howitzer's indirect fire (docs/m109a6-paladin-indirect-fire-plan.md, I6, I7): a miss comes
+      down up to `percent` % of the distance off its target, at least `min` and at most `max` tiles;
+      `unseen_penalty` is taken from the chance to hit when none of the player's mercs sees the
+      target tile (0 none).
+
+      Vanilla setting: `{ "percent": 8, "min": 2, "max": 8, "unseen_penalty": 30 }`
+    type: object
+    properties:
+      percent:
+        type: number
+        minimum: 0
+        maximum: 50
+      min:
+        type: integer
+        minimum: 1
+        maximum: 30
+      max:
+        type: integer
+        minimum: 1
+        maximum: 30
+      unseen_penalty:
+        type: integer
+        minimum: 0
+        maximum: 100
+    additionalProperties: false
   tank_sight:
     title: Tank sight
     description: |

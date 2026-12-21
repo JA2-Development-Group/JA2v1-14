@@ -335,6 +335,13 @@
 
   "tank_recoil": { "distance": 3, "back": 60, "hold": 40, "return": 300, "lift": 0, "bounce": 0 },
 
+  // A howitzer's indirect fire (docs/m109a6-paladin-indirect-fire-plan.md): a
+  // miss comes down up to "percent" % of the distance off its target, at least
+  // "min" and at most "max" tiles (the worse the miss the farther);
+  // "unseen_penalty": taken from the chance to hit when none of the player's
+  // mercs sees the target tile (0 none).
+  "howitzer_scatter": { "percent": 8, "min": 2, "max": 8, "unseen_penalty": 30 },
+
   // The player's tank with a turret layer (and the 3D Hummer, hummer2.png) drawn darker at night
   // (docs/tank-night-darkening.md): "mode" "clock" from "from_hour" to
   // "to_hour" (the game's night: dusk 20:57, night 21:15, dawn 6:47, day

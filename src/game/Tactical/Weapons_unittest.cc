@@ -1541,6 +1541,26 @@ TEST(WeaponsTest, HowitzerArc)
 		}
 	}
 
+	// a miss: 8% of the distance, 2 to 8 tiles, the more the worse the miss (I6)
+	EXPECT_EQ(gamepolicy(howitzer_unseen_penalty), 30u);
+	EXPECT_EQ(HowitzerScatter(15, 99), 2);
+	EXPECT_EQ(HowitzerScatter(50, 30), 4);
+	EXPECT_EQ(HowitzerScatter(100, 30), 8);
+	EXPECT_EQ(HowitzerScatter(100, 15), 5);
+	EXPECT_EQ(HowitzerScatter(100, 1), 2);
+	EXPECT_EQ(HowitzerScatter(150, 99), 8);
+	for (GridNo const target : { GridNo(80 * WORLD_COLS + 80), GridNo(0), GridNo(WORLD_MAX - 1), GridNo(80 * WORLD_COLS + 159) })
+	{
+		std::vector<GridNo> const tiles = TilesRound(target, 2, 8);
+		EXPECT_GT(tiles.size(), 40u);
+		for (GridNo const g : tiles)
+		{
+			ASSERT_TRUE(0 <= g && g < WORLD_MAX);
+			double const away = std::hypot(g % WORLD_COLS - target % WORLD_COLS, g / WORLD_COLS - target / WORLD_COLS);
+			EXPECT_TRUE(1.5 <= away && away < 8.5) << target << " " << g;
+		}
+	}
+
 	// the mode: only the Paladin's howitzer in hand, and it is its default (I1)
 	SOLDIERTYPE s{};
 	s.bTeam       = OUR_TEAM;

@@ -4096,7 +4096,7 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 
 }
 
 
-UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
+UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
 {
 	INT32  iChance, iMaxRange, iRange;
 	UINT16 usHandItem;
@@ -4244,6 +4244,14 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 	if ((iChance > 0) && (fMechanical ))
 		// reduce iChance to hit DIRECTLY by the item's working condition
 		iChance = (iChance * WEAPON_STATUS_MOD(pSoldier->inv[HANDPOS].bStatus[0])) / 100;
+
+	// a howitzer's arc to a tile none of the player's mercs sees
+	// (docs/m109a6-paladin-indirect-fire-plan.md, I7)
+	if (fArc && gamepolicy(howitzer_unseen_penalty) != 0 &&
+		!TileSeenByMercs(sGridNo, level >= 0 ? level : pSoldier->bTargetLevel))
+	{
+		iChance -= INT32(gamepolicy(howitzer_unseen_penalty));
+	}
 
 	// MAKE SURE CHANCE TO HIT IS WITHIN DEFINED LIMITS
 	if (iChance < MINCHANCETOHIT)

@@ -90,6 +90,9 @@ void AllTeamsLookForAll(UINT8 ubAllowInterrupts);
 void GloballyDecideWhoSeesWho(void);
 UINT16 GetClosestMerc( UINT16 usSoldierIndex );
 INT16 MaxDistanceVisible( void );
+// Does any of the player's mercs see this tile (a man standing on it), a vehicle's
+// crew as it looks for the enemy
+bool TileSeenByMercs(GridNo, INT8 level);
 INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjectDir, INT16 sSubjectGridNo, INT8 bLevel);
 void RecalculateOppCntsDueToNoLongerNeutral( SOLDIERTYPE * pSoldier );
 

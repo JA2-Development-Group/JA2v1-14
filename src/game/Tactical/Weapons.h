@@ -218,7 +218,8 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* s, UINT16 usItem
  * (docs/throwing-items-plan.md, R3): its pair bloody first, as the original knife did,
  * or the item itself when it has no pair; never another kind. */
 std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 usThrown);
-extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
+// level: the target's, only for a howitzer's arc; -1: the soldier's bTargetLevel
+extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 level = -1 );
 
 extern void ChangeWeaponMode( SOLDIERTYPE * pSoldier );
 

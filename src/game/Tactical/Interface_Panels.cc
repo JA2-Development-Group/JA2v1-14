@@ -5372,6 +5372,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 				INVRenderItem(guiSAVEBUFFER, v, v->inv[HANDPOS], vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y,
 					BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT, dirty_level, 0, SGP_TRANSPARENT, TRUE, &big_text);
+				// a howitzer: how it fires, in the top left corner; the B key changes it
+				// (docs/m109a6-paladin-indirect-fire-plan.md, I1)
+				if (HasArcMode(*v))
+				{
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
+					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, FiresArc(*v) ? "ARC" : "DIRECT");
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
 				// its headlights, in the top right corner (G4.3)
 				if (VehicleHasHeadlights(*v) && gamepolicy(vehicle_headlights))
 				{

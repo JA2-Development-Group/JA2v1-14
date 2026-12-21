@@ -2117,9 +2117,42 @@ bool TankArcLanding(SOLDIERTYPE const& s, GridNo const target, INT8 const level,
 }
 
 
+int HowitzerScatter(double const distance, INT32 const missed_by)
+{
+	int const lowest  = gamepolicy(howitzer_scatter_min);
+	int const highest = gamepolicy(howitzer_scatter_max);
+	int const reach   = std::clamp(int(std::lround(distance * gamepolicy(howitzer_scatter_percent) / 100)), lowest, highest);
+	// the whole of it for a miss by 30 and more, as the mortar's
+	return lowest + int(std::lround((reach - lowest) * std::clamp(missed_by, 0, 30) / 30.0));
+}
+
+
+std::vector<GridNo> TilesRound(GridNo const target, int const closest, int const farthest)
+{
+	std::vector<GridNo> tiles;
+	int const row = target / WORLD_COLS;
+	int const col = target % WORLD_COLS;
+	for (int y = std::max(row - farthest, 0); y <= std::min(row + farthest, WORLD_ROWS - 1); ++y)
+	{
+		for (int x = std::max(col - farthest, 0); x <= std::min(col + farthest, WORLD_COLS - 1); ++x)
+		{
+			int const away = int(std::lround(std::hypot(x - col, y - row)));
+			if (closest <= away && away <= farthest) tiles.push_back(GridNo(y * WORLD_COLS + x));
+		}
+	}
+	return tiles;
+}
+
+
 void FireTankArc(SOLDIERTYPE& s, GridNo target, INT8 const level, OBJECTTYPE const& shell, INT32 const missed_by)
 {
-	if (missed_by > 0) target = MissGridNo(target, s.sGridNo, missed_by);
+	if (missed_by > 0)
+	{ // (docs/m109a6-paladin-indirect-fire-plan.md, I6); it stays on the map
+		std::vector<GridNo> tiles = TilesRound(target, gamepolicy(howitzer_scatter_min),
+			HowitzerScatter(TilesToTarget(s, target), missed_by));
+		tiles.erase(std::remove_if(tiles.begin(), tiles.end(), [](GridNo const g) { return !GridNoOnVisibleWorldTile(g); }), tiles.end());
+		if (!tiles.empty()) target = tiles[PreRandom(UINT32(tiles.size()))];
+	}
 	TankArc const arc = PlanTankArc(s, target, level, s.ubGunStep, s.ubTurretDirection % 32);
 	CreatePhysicalObject(&shell, -1, arc.position.x, arc.position.y, arc.position.z,
 		arc.force.x, arc.force.y, arc.force.z, &s, THROW_ARM_ITEM, NULL);

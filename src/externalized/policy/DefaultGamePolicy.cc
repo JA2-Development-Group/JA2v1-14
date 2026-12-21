@@ -400,6 +400,20 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/m109a6-paladin-indirect-fire-plan.md, I6, I7
+	{
+		JsonObject const h = gp.has("howitzer_scatter") ? gp["howitzer_scatter"].toObject() : JsonObject();
+		howitzer_scatter_percent = h.getOptionalDouble("percent", 8);
+		howitzer_scatter_min     = h.getOptionalUInt("min", 2);
+		howitzer_scatter_max     = h.getOptionalUInt("max", 8);
+		howitzer_unseen_penalty  = h.getOptionalUInt("unseen_penalty", 30);
+		if (!(howitzer_scatter_percent >= 0 && howitzer_scatter_percent <= 50) || howitzer_scatter_min < 1 ||
+			howitzer_scatter_min > howitzer_scatter_max || howitzer_scatter_max > 30 || howitzer_unseen_penalty > 100)
+		{
+			throw DataError("game.json: howitzer_scatter percent must be 0-50, min and max 1-30 with min not above max, unseen_penalty 0-100");
+		}
+	}
+
 	// docs/vehicle-particles-plan.md
 	{
 		JsonObject const vp = gp.has("vehicle_particles") ? gp["vehicle_particles"].toObject() : JsonObject();
