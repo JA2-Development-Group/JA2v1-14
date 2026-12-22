@@ -1,7 +1,7 @@
 # 2S19 Msta-S: pipeline plan
 
 Date: 2026-12-22. Branch: `Additional_Animations`. Status: **all stages done,
-not checked in the game yet; decisions N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
+checked in the game by the user 2026-12-22; decisions N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
 and in **dark green**, and the running gear's marks in **both strengths**.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
@@ -265,7 +265,7 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
   most 4.5 px from the muzzle, the last recoil frame's box within 2 px of the gun at rest;
 - **not installed**: with E2, as B4's files.
 
-**E2 done 2026-12-22** (not checked in the game yet):
+**E2 done 2026-12-22** (checked in the game):
 
 - vehicles.json: `"gun"` 2s19_gun with the Paladin's `"gunStepMs"`, `"gunAim"`, `"gunArc"`
   and sounds; `"gunRest"` 0 and `"gunLock"` `"clear"` 8 are its own. No code was needed;
@@ -275,7 +275,12 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
   `"hull"`, `"turret"` **and `"gun"`** together (`2s19_dark_*`);
 - unit tests: the settings, and the lock's way there and back with rest 0 and clear 8.
 
-**E3 done 2026-12-22** (not checked in the game yet; the last stage):
+**Chosen after the check in the game (user, 2026-12-22)**: the **brighter** colours
+(`2s19_rot`, `2s19_tur`, `2s19_gun`), the **subtle** marks on the running gear (`2s19_rot`)
+and the **grey** wreck (`2s19_wreck`). These were already set in vehicles.json; the other
+variants stay available as files.
+
+**E3 done 2026-12-22** (checked in the game; the last stage):
 
 - **the wreck** (`2s19/wreck/e3_2s19_wreck.py`, made from the Paladin's; `run.sh`, `pack.sh`):
   the charges in the turret's rear burnt, the roof over them blown off, a black inside; the
