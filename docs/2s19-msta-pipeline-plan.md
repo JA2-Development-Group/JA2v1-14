@@ -158,6 +158,34 @@ Every stage ends with previews; the game is checked by the user; commits on requ
   (`b1_previews/compare.png`);
 - no baked sunlight in the colours (`unlit.png`): the texture is used as it is.
 
+**B2 done 2026-12-22** (`Artillery/2s19/`: `b2_split.py`, `b2_parts.py`,
+`b2_export.py`, results in `b2/`):
+
+- cut into Hull 476 125, Turret 99 458, Mantlet 8 235, Gun 6 086, Clamp 3 275 and Lock
+  2 355 faces. The trunnion lies on the bore at (0.155, 0.0672), the turret's ring at x 0.226;
+- closed with new faces: an inner drum and a shield behind the round cover, the tube under
+  the clamp, the sleeve's end, and the deck under the turret (the model has a hole and
+  unpainted strips there). Checked at 0, 40 and 72 degrees from 8 directions and with the
+  turret turned: no holes;
+- the deck plates are joined into the Hull: as objects of their own they stayed in the
+  turret's frames (seen and corrected);
+- render_tank_32.py has the model `'2s19'` (4.71 m a unit) and is run with
+  `--resolution 1920`: the long gun leaves the 1280 px frame;
+- new option `--flat-shadow`: the parts flattened onto the ground along the light instead of
+  Cycles, which took 40 s a frame here. Direction 9 compared with Cycles at the game's
+  size: 12 pixels of 14 248 (hull) and of 8 119 (turret) differ;
+- packed at 13/10: `2s19_rot` (widest 260 px), `2s19_tur` (383 px) and their shadows, the
+  turret's shadow also without the gun;
+- colours: `b2/game_own` (A, the model's, `--saturation 1.0`), `b2/game_own_bright` (A2,
+  `--saturation 1.2 --brightness 1.25`), `b2/game_ja2` (B, JA2-graded: the green turns
+  brown); `b2/compare_colours.png` beside the Paladin and the T-90;
+- footprint `b2/2S19_ROT.JSD` 9 x 3, the same file as `M109_ROT.JSD`;
+- nothing installed in the game yet (E1).
+
+**Decided N5 (user, 2026-12-22): both A2 (brighter) and A (darker) go into the game**, the
+final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, A as
+`2s19_dark_rot` / `2s19_dark_tur`, switched by `"hull"` and `"turret"` in vehicles.json.
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in

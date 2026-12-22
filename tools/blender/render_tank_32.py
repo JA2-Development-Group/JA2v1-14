@@ -236,6 +236,32 @@ MODELS = {
         # metres from the middle to the muzzle at 4.41 game metres a unit
         'muzzle_reach': 4.844,
     },
+    '2s19': {
+        # the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, stage B2,
+        # 2026-12-22): 2s19_hull.blend and 2s19_turret.blend, cut as the
+        # Paladin's by E:/ToBeMerged/Anims/VEHICLES/Artillery/2s19/b2_split.py;
+        # render with --resolution 1920, the long gun leaves the 1280 px frame
+        'hull_front_deg': 90,
+        'hull_middle': (0.2646, 0.0),  # the hull's bounding box: x -0.420..0.949
+        'hull_ring': (0.226, 0.0),     # the round trench in the deck, r 0.218
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.226, 0.0),
+        'turret_barrel_tip_x': -1.333, # lengthened to the real gun (N1)
+        'gun_elevation': 0.0,          # degrees, as the model has it (--elevation)
+        'lamp_place': (-0.303, 0.155, -0.127),
+        'turret_to_hull': 1.0,
+        'gun_trunnion': (0.155, 0.0672),
+        'gun_muzzle': (-1.333, 0.0688),
+        # 0.9 m at 5.22 real metres a unit, as the Paladin's
+        'gun_recoil': 0.172,
+        # the Paladin's 0.85 in game metres (4.41 / 4.71)
+        'flash_scale': 0.80,
+        # the commander's NSVT (its front-most vertex)
+        'mg_tip': (-0.0236, 0.1231, 0.2645),
+        # metres from the middle to the muzzle at 4.71 game metres a unit
+        'muzzle_reach': 7.525,
+    },
     'realistic': {
         # tank_realistic.blend (2026-12-11) cut the same way
         # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
@@ -332,6 +358,8 @@ def args():
                    help="render the elevating gun's muzzle flash (the howitzer's long fire): fla_KK_EE_FF.png")
     p.add_argument('--lock', action='store_true',
                    help="the travel lock alone (the Hull's Lock > Clamp) in the model's lock_phases: lck_KK_PP.png")
+    p.add_argument('--flat-shadow', action='store_true',
+                   help='with --shadow: the parts flattened onto the ground instead of Cycles: the same outline, much faster')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
                    help='screen pixels a shadow moves per metre of height (default -9,1: the mercs\' light)')
     return p.parse_args(argv)
@@ -1335,6 +1363,18 @@ def setup_shadow_pass(scene, a, parts):
     sun.rotation_euler = sun_towards(a.shadow_vector).to_track_quat('Z', 'Y').to_euler()
 
 
+def flatten_to_shadow(scene, a, pivots):
+    """The parts flattened onto the ground along the light: the same outline as
+    setup_shadow_pass's (Cycles), many times faster."""
+    t = sun_towards(a.shadow_vector)
+    flat = bpy.data.objects.new('flat', None)
+    scene.collection.objects.link(flat)
+    for pivot in pivots:
+        pivot.parent = flat
+        pivot.matrix_parent_inverse = mathutils.Matrix((
+            (1, 0, -t.x / t.z, 0), (0, 1, -t.y / t.z, 0), (0, 0, 1e-4, 0), (0, 0, 0, 1)))
+
+
 def gun_parts(turret):
     """The Mantlet with the Gun, and the rest of the turret."""
     parts = [turret] + [c for c in descendants(turret) if c.type == 'MESH']
@@ -1363,14 +1403,7 @@ def render_gun(scene, a, m, hull, turret, turret_pivot, frames, elevations):
         o.hide_render = False
     part = 'gun_shd' if a.shadow else 'gun'
     if a.shadow:
-        # the gun flattened onto the ground along the light: the same outline as
-        # setup_shadow_pass's (Cycles), many times faster for the many frames
-        t = sun_towards(a.shadow_vector)
-        flat = bpy.data.objects.new('flat', None)
-        scene.collection.objects.link(flat)
-        turret_pivot.parent = flat
-        turret_pivot.matrix_parent_inverse = mathutils.Matrix((
-            (1, 0, -t.x / t.z, 0), (0, 1, -t.y / t.z, 0), (0, 0, 1e-4, 0), (0, 0, 0, 1)))
+        flatten_to_shadow(scene, a, [turret_pivot])
     for k in frames:
         turret_pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         for e, deg in enumerate(elevations):
@@ -1657,7 +1690,9 @@ def main():
 
     if a.flat_colour:
         flat_paint(scene, [float(c) for c in a.flat_colour.split(',')])
-    if a.shadow and not a.gun:
+    if a.shadow and a.flat_shadow and not a.gun:
+        flatten_to_shadow(scene, a, [pivot, turret_pivot])
+    elif a.shadow and not a.gun:
         setup_shadow_pass(scene, a, [hull, turret] + turret_parts)
     frames = range(32) if not a.frames else [int(f) for f in a.frames.split(',')]
     if a.gear:
