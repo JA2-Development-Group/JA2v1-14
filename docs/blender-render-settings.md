@@ -172,7 +172,7 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   the hull's bounding box middle (0.1725, 0); 4.18 metres per unit.
 - `--model realistic` (2026-12-11): `tank_realistic.blend` (a T-55 like
   tank, one mesh of 2.9 M vertices) cut the same way by
-  `E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py`: the
+  `K:/JA2v1-14_Data/VEHICLES/tank_realistic/split_script_used.py`: the
   turret is every face above the deck (z 0.012) within 0.42 of its axis and in
   front of x 0.47, in front of x -0.2 only the gun; a small deck plate in front
   of the turret stays on the hull. The deck's hole is egg-shaped; the axis is
@@ -213,7 +213,7 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
 - The realistic tank's colours (2026-12-11): not the palette of `TNK2_ROT`
   (it maps by brightness alone, so the model's green came out brown) but one
   palette of the frames' own colours for the hull and the turret, matched to
-  a photo of the tank (`E:/ToBeMerged/Anims/VEHICLES/tank_realistic/colour_reference.webp`,
+  a photo of the tank (`K:/JA2v1-14_Data/VEHICLES/tank_realistic/colour_reference.webp`,
   each channel's mean and spread, then the saturation 1.6, chosen of 1.0 /
   1.3 / 1.6):
   `pack_frames.py RENDER OUT --own-palette ja2 --match-colours colour_reference.webp --saturation 1.6 --sti <ref tnk3_tur.sti> --scale 3/2`;
@@ -264,7 +264,7 @@ python tools/tank_placeholders/turret_flashes.py OUT_DIR/hummer2_tur.sti OUT_DIR
 ## 10. A vehicle of one layer (the chopper)
 
 A vehicle without a turret (e.g. the chopper motorbike with its rider,
-`E:\ToBeMerged\Anims\VEHICLES\chopper\chopper_male.blend`) is rendered by
+`K:\JA2v1-14_Data\VEHICLES\chopper\chopper_male.blend`) is rendered by
 `tools/blender/render_vehicle_32.py` with the same camera, light, output and
 frame order as the tank:
 

@@ -23,7 +23,7 @@ the Hummer and other vehicles get the same effects later without new code.
 
 ## 1. The generated model (measured 2026-12-12)
 
-`E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/m1a2_abrams.blend` (358 MB):
+`K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/m1a2_abrams.blend` (358 MB):
 
 | | |
 |---|---|
@@ -108,7 +108,7 @@ and a commit on request.
 ### Stage B1: model clean-up (1-2 days)
 
 **Done 2026-12-12 (from the mobile app, previews sent to the chat),
-scripts and files in `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/`:**
+scripts and files in `K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/`:**
 
 - work copy `m1a2_abrams_work.blend` (equal to the generated file, which
   stays untouched);
@@ -158,7 +158,7 @@ gun a separate object there). Trial render in 4 directions (frames 4, 12,
 ### Stage B2: the cut and the model requirements (2-3 days)
 
 **Done 2026-12-12 (from the mobile app, previews sent to the chat), in
-`E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/`:**
+`K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/`:**
 
 - `b2_views.py` + `b2_grid.py`: orthographic top / side / front / back
   views with a 0.1-unit grid (`b2_views/full`, `b2_views/check`) to measure
@@ -258,7 +258,7 @@ the model's folder:
 ### Stage B3: the running gear model (2-3 days, before stage G3)
 
 **Done 2026-12-12 (from the mobile app, previews sent to the chat):**
-`E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b3_running_gear.py` on
+`K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/b3_running_gear.py` on
 `b2/m1a2_hull.blend` -> `b3/m1a2_hull_gear.blend` (the turret file of B2
 is unchanged).
 
@@ -330,7 +330,7 @@ chat; G2 not started):**
   direction) full colour with soft alpha; each frame cropped with its
   offset and its `duration` in `.png.json` (the game reads both:
   docs/tank-recoil-plan.md stage 2, docs/tank-flash-frame-durations-plan.md).
-- Output `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b4/game`, preview
+- Output `K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/b4/game`, preview
   `b4/fire_preview.gif`. **Installed 2026-12-12** (user: first the flash
   check in the game, then further decisions): `tnk4_tur_fla.png` + `.png.json`
   (next to `tnk4_tur_fla.sti`, which it replaces), `tnk4_tur_rcl.png` +
@@ -407,7 +407,7 @@ is kept (user, 2026-12-12).
   alone at the 8 phases of the empty `running_gear`, the Hull as holdout
   and a holdout cylinder (r 0.25) in the deck's hole under the turret
   (`ring` empty), so nothing shows through it; render.json `gear_phases`.
-  Render `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/g3/render` (about 15
+  Render `K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/g3/render` (about 15
   minutes).
 - tools/blender/pack_gear.py: `tnk4_rot.png` (the hull without its running
   gear) and `tnk4_rot_trk.png` (256 frames, 8 a direction, one row a
@@ -588,7 +588,7 @@ were hardly seen: the game drives 1 world unit = 1/13 m a step, half a link
 - Two variants of the tracks' marks, chosen by vehicles.json tank 3 `"hull"`
   (restart the game): `tnk4_rot.sti` subtle (set), `tnk4_strong_rot.sti`
   stronger; the same hull, lamps and shadow pictures under both names.
-- Made by `E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/wheel_marks/wheel_marks.py`
+- Made by `K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/wheel_marks/wheel_marks.py`
   on `b3/m1a2_hull_gear.blend` (LIGHT 0.6, DARK 0.5, TRACK 0.35 / 0.65,
   WHEEL_SCALE 1.1), `render_tank_32.py --gear 8`, pack_gear.py as for the size
   1.3; the hull's picture came out the same. Installed (cmp-checked), the

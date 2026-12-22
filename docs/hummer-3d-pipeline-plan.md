@@ -17,7 +17,7 @@ keeps the old names; the files are now: `hummer2.png` -> `m1025.png`,
 `trackLink` moved to the M1025 entry. Pack new renders with these names
 (`render_tank_32.py --model hummer` stays).
 
-The user's model: `E:/ToBeMerged/Anims/VEHICLES/hummer/hummer.blend` (a
+The user's model: `K:/JA2v1-14_Data/VEHICLES/hummer/hummer.blend` (a
 realistic HMMWV with a roof gunner turret and an M2 machine gun). The goal:
 give the player's Hummer every effect the M1A2 and the T-90 got
 (docs/m1a2-abrams-pipeline-plan.md, docs/t90-pipeline-plan.md) wherever it
@@ -150,7 +150,7 @@ walls) on a maker's listing; they vary by kit and are good to about +-10 %.
 
 ## 5. Stages
 
-As the T-90's (scripts in `E:/ToBeMerged/Anims/VEHICLES/hummer/`, adapted
+As the T-90's (scripts in `K:/JA2v1-14_Data/VEHICLES/hummer/`, adapted
 from the T-90's; previews to the chat; every pass installed early in
 `E:/JA2_Release1/Data`, the classic files backed up first).
 
@@ -158,7 +158,7 @@ from the T-90's; previews to the chat; every pass installed early in
 Decimate 4.27 M faces to D2 (UVs kept), compare at the game's size; remove
 the antennas (D7); check the base colour for baked light.
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/`: `b1_decimate.py`,
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/hummer/`: `b1_decimate.py`,
 `b1_clean.py`, `b1_preview.py`, adapted from the T-90's):
 
 - `hummer.blend` 4 267 620 -> **600 000 faces** in 77 s (collapse, UVs kept):
@@ -184,7 +184,7 @@ the M2) takes `--walls`; variants 1.0 / 1.12 / 1.36 with the front plates
 +30 % (top z 0.455 -> 0.519): `b2/walls_compare.png`. **Decided by the
 user 2026-12-14: A, the walls +36 %** (top z 0.397 -> 0.452, 0.53 m).
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/`):
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/hummer/`):
 
 - `b2_split.py` (`SIDE_WALLS` 1.36): **Hull** 529 899 faces (the body with
   the wheels until H-B3) and **Turret** 67 020 (the ring, the walls, the front
@@ -245,7 +245,7 @@ Cut the four wheels (tyre + hub) out of the body; `running_gear` empty with
 `hummer2.png` without wheels + `hummer2_trk.png`; vehicles.json Hummer
 `"trackLink"` (one pitch in game metres).
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/b3_wheels.py`):
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/hummer/b3_wheels.py`):
 
 - the rims carry 12 outer and 8 inner bolts (`b3_wheel_side.png`): both
   repeat in 90 degrees, so **one cycle = a quarter turn** of a wheel;
@@ -277,7 +277,7 @@ Cut the four wheels (tyre + hub) out of the body; `running_gear` empty with
 `render_tank_32.py --model hummer --mg-fire`, `pack_fire.py --mg` ->
 `hummer2_tur_mgf.png` (wins over the drawn `hummer2_tur_mgf.sti`).
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/mg/`): the M1A2's
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/hummer/mg/`): the M1A2's
 and the T-90's long flame (1.0 m, 4 frames 25 / 30 / 30 / 25 ms) from the
 model's `mg_tip` (-0.531, 0, 0.409), the turret as holdout: `mg/render`
 (`--mg-fire`, 128 frames + mg.json); `pack_fire.py --turret hummer2_tur --mg
@@ -292,7 +292,7 @@ vehicle_points.py -> vehicles.json Hummer `"effects"`: `"exhaust":
 "diesel"`, `unitsPerMetre`, points, `lampPoints`, `trackLink`;
 `render_tank_32.py --lights` + `pack_gear.py --lights` -> `hummer2_lgt.png`.
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/hummer/g1/`):
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/hummer/g1/`):
 
 - `vehicle_points.py` on `b2/hummer_hull.blend` (the wheels in the Hull, so
   the ground is the tyres' bottom; on `b3/hummer_hull_wheels.blend` the

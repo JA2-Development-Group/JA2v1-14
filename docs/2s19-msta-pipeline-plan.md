@@ -4,7 +4,7 @@ Date: 2026-12-22. Branch: `Additional_Animations`. Status: **all stages done,
 checked in the game by the user 2026-12-22; decisions N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
 and in **dark green**, and the running gear's marks in **both strengths**.
 
-The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
+The road from the generated model `K:/JA2v1-14_Data/VEHICLES/artillery/
 2S19 Msta-S.blend` to a second self-propelled howitzer in the game, the same in
 its layers, rules and look as the M109A6 Paladin
 (docs/m109a6-paladin-pipeline-plan.md, docs/m109a6-paladin-indirect-fire-plan.md).

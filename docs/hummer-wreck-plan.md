@@ -125,7 +125,7 @@ Made in Blender from the stage H-B3 files (`b3/hummer_hull_wheels.blend` +
 
 ## 5. Stages
 
-Scripts in `E:/ToBeMerged/Anims/VEHICLES/hummer/wreck/`, previews to the
+Scripts in `K:/JA2v1-14_Data/VEHICLES/hummer/wreck/`, previews to the
 chat; installed early in `E:/JA2_Release1/Data` (new files, nothing
 replaced).
 
@@ -136,7 +136,7 @@ close previews and the game's size; **the user approves the look** before
 the render.
 
 **Done 2026-12-14, waiting for the user's approval of the look**
-(`E:/ToBeMerged/Anims/VEHICLES/hummer/wreck/w_b1_wreck.py` ->
+(`K:/JA2v1-14_Data/VEHICLES/hummer/wreck/w_b1_wreck.py` ->
 `wreck/hummer_wreck.blend`, 440 058 faces): the lenses and empties removed;
 each wheel's faces beyond r 0.097 of its axle (the tyre; the rim's edge at
 0.095) removed, about 39 k a wheel, the rims (11 k) kept, their drivers

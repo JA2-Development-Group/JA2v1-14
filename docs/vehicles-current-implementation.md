@@ -549,7 +549,7 @@ wrecks of their own, made from their 3D models as the M1025's:
 - **Unchanged:** the classic tank (`TANK_PLAYER2`, both hull axes) and the enemy tanks keep
   `TANK1_DEAD` / `TANK2_DEAD`.
 - **Tools:** the wreck models are scripts beside the art (`k_b1_t55_wreck.py`,
-  `k_b2_t90_wreck.py`, `k_b3_m1a2_wreck.py` in `E:/ToBeMerged/Anims/VEHICLES/<tank>/wreck`);
+  `k_b2_t90_wreck.py`, `k_b3_m1a2_wreck.py` in `K:/JA2v1-14_Data/VEHICLES/<tank>/wreck`);
   `render_tank_32.py --only hull --frames 0,4,...,28` and `--shadow`, then `pack_wreck.py`
   (`--brightness` since 2026-12-16).
 - **Saves:** a save holding such a wreck needs this build (no save compatibility).

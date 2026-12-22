@@ -4,7 +4,7 @@ Date: 2026-12-14. Branch: `Additional_Animations`. Status: **plan, decisions
 T1-T9 all A** (user, 2026-12-14, section 3). Written in Remote Control mode (analysis and plan,
 no code).
 
-The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/t90/t90.blend`
+The road from the generated model `K:/JA2v1-14_Data/VEHICLES/t90/t90.blend`
 to the T-90 in the game with every animation and effect made for the M1A2
 Abrams (docs/m1a2-abrams-pipeline-plan.md, all stages done and
 game-verified): the 32-direction hull and turret, the code shadow, the muzzle
@@ -140,7 +140,7 @@ number comes from the model it is measured on grid views first
 ### Stage B1: clean-up (half a day)
 
 **Done 2026-12-14 (from the mobile app, previews sent to the chat), scripts
-and files in `E:/ToBeMerged/Anims/VEHICLES/t90/` (b1_decimate.py,
+and files in `K:/JA2v1-14_Data/VEHICLES/t90/` (b1_decimate.py,
 b1_clean.py, b1_preview.py copied from the M1A2's folder):**
 
 - work copy `t90_work.blend` (equal to the generated file, cmp-checked);
@@ -212,7 +212,7 @@ stage B2**. **Stage B1 COMPLETE.**
 10. Installed under tank 4's names (T9), the T-55 placeholder files backed
     up; check in the game: size, colours, turning, the turret, the shadow.
 
-**Done 2026-12-14 (scripts in `E:/ToBeMerged/Anims/VEHICLES/t90/`, adapted
+**Done 2026-12-14 (scripts in `K:/JA2v1-14_Data/VEHICLES/t90/`, adapted
 from the M1A2's; previews sent to the chat):**
 
 - `b2_views/full`, `b2_views/zoom` (5 close orthographic views with a
@@ -280,7 +280,7 @@ checked in the game yet.**
    a loop, the road wheels' spokes, the sprocket's teeth).
 3. Previews: close-up and the game's size (gif).
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/t90/b3_running_gear.py`,
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/t90/b3_running_gear.py`,
 adapted from the M1A2's; helpers b3_gear_view.py, b3_grid.py, b3_zoom.py
 (y range 0.20-0.44), b3_preview.py (4.06 m a unit, hull at -0.1505, z 0.42)):
 
@@ -619,7 +619,7 @@ former 45 degrees did not, so the wheels jumped every cycle.
 - Two variants of the tracks' marks, chosen by vehicles.json tank 4 `"hull"`
   (restart the game): `tnk5_rot.sti` subtle (set), `tnk5_strong_rot.sti`
   stronger; the same hull, lamps and shadow pictures under both names.
-- Made by `E:/ToBeMerged/Anims/VEHICLES/t90/wheel_marks/wheel_marks.py` on
+- Made by `K:/JA2v1-14_Data/VEHICLES/t90/wheel_marks/wheel_marks.py` on
   `b3/t90_hull_gear.blend` (LIGHT 0.3, DARK 0.6, TRACK 0.2 / 0.42),
   `render_tank_32.py --gear 8`, pack_gear.py with the T90-Best colours
   (variant I); the hull's picture came out the same. Installed (cmp-checked),
@@ -633,7 +633,7 @@ former 45 degrees did not, so the wheels jumped every cycle.
 each cycle. The model's pivots lay off the wheels' centres: road wheels 0.0035
 units (1.5 cm) low, idlers 0.002, sprockets 0.001; with half a turn a cycle
 (the stage above) the wheels went round a small circle and jumped back at the
-cycle's start. `E:/ToBeMerged/Anims/VEHICLES/t90/wheel_marks/centre_wheels.py`
+cycle's start. `K:/JA2v1-14_Data/VEHICLES/t90/wheel_marks/centre_wheels.py`
 fits a circle to each wheel's outermost tenth of vertices and moves the mesh and
 the pivot there (left 0.0001 off), on `marks_subtle.blend` and
 `marks_strong.blend` -> `marks_*_centred.blend`; rendered again

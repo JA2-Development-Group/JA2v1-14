@@ -119,7 +119,7 @@ MODELS = {
         # the M1A2 Abrams (docs/m1a2-abrams-pipeline-plan.md, stage B2, 2026-12-12):
         # m1a2_hull.blend (Hull + lamp lenses + empties) and m1a2_turret.blend
         # (Turret with its child Gun + empties), cut by
-        # E:/ToBeMerged/Anims/VEHICLES/m1a2_abrams/b2_split.py; the gun's
+        # K:/JA2v1-14_Data/VEHICLES/m1a2_abrams/b2_split.py; the gun's
         # overhang lengthened to 1.84 m
         'hull_front_deg': 90,
         'hull_middle': (0.1515, 0.0),  # the hull's bounding box: x -0.647..0.950
@@ -150,7 +150,7 @@ MODELS = {
         # the T-90 (docs/t90-pipeline-plan.md, stage B2, 2026-12-14):
         # t90_hull.blend (Hull + lamp lenses + empties) and t90_turret.blend
         # (Turret with its child Gun + empties), cut by
-        # E:/ToBeMerged/Anims/VEHICLES/t90/b2_split.py from the 600 k model;
+        # K:/JA2v1-14_Data/VEHICLES/t90/b2_split.py from the 600 k model;
         # the gun's overhang lengthened to the real 2.67 m (T3 A)
         'hull_front_deg': 90,
         'hull_middle': (0.1505, 0.0),  # the bounding box with the fuel drums: x -0.650..0.951
@@ -183,7 +183,7 @@ MODELS = {
         # the M1025: pack its pictures as m1025* (docs/m1025-separate-vehicle-plan.md):
         # hummer_hull.blend (Hull + lamp lenses + empties) and hummer_turret.blend
         # (Turret: the ring, the shields raised by D3, the M2), cut by
-        # E:/ToBeMerged/Anims/VEHICLES/hummer/b2_split.py from the 600 k model
+        # K:/JA2v1-14_Data/VEHICLES/hummer/b2_split.py from the 600 k model
         'hull_front_deg': 90,
         'hull_middle': (-0.006, 0.0),  # the bounding box: x -0.952..0.940
         'hull_ring': (0.01, 0.0),      # the ring x -0.183..0.209
@@ -205,7 +205,7 @@ MODELS = {
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
         # m109_turret.blend (Turret > Mantlet, turning about the trunnion > Gun,
         # sliding along the bore), cut by
-        # E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b2_split.py
+        # K:/JA2v1-14_Data/VEHICLES/artillery/m109a6/b2_split.py
         'hull_front_deg': 90,
         'hull_middle': (0.1485, 0.0),  # the hull's bounding box: x -0.486..0.783
         'hull_ring': (0.308, 0.0),     # the deck's hole x 0.0586..0.5562
@@ -239,7 +239,7 @@ MODELS = {
     '2s19': {
         # the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, stage B2,
         # 2026-12-22): 2s19_hull.blend and 2s19_turret.blend, cut as the
-        # Paladin's by E:/ToBeMerged/Anims/VEHICLES/Artillery/2s19/b2_split.py;
+        # Paladin's by K:/JA2v1-14_Data/VEHICLES/artillery/2s19/b2_split.py;
         # render with --resolution 1920, the long gun leaves the 1280 px frame
         'hull_front_deg': 90,
         'hull_middle': (0.2646, 0.0),  # the hull's bounding box: x -0.420..0.949
@@ -269,7 +269,7 @@ MODELS = {
     },
     'realistic': {
         # tank_realistic.blend (2026-12-11) cut the same way
-        # (E:/ToBeMerged/Anims/VEHICLES/tank_realistic/split_script_used.py):
+        # (K:/JA2v1-14_Data/VEHICLES/tank_realistic/split_script_used.py):
         # the turret is above the deck (z 0.012) within 0.42 of its axis, in
         # front of x -0.2 only the gun
         'hull_front_deg': 90,
@@ -284,7 +284,7 @@ MODELS = {
         'mg_tip': (-0.0740, 0.1064, 0.2537),
         # --fire (docs/tank-muzzle-flashes-plan.md, stage 1): with
         # tank_realistic_turret_gun.blend, the gun cut out as a Gun child by
-        # E:/ToBeMerged/Anims/VEHICLES/tank_realistic/flash/gun_split.py
+        # K:/JA2v1-14_Data/VEHICLES/tank_realistic/flash/gun_split.py
         'gun_axis': (0.0, 0.0655),     # y, z of the bore
         'gun_recoil': 0.068,           # 0.3 m at 4.43 real metres a unit (6.45 m / 1.457)
         'flash': 'billow2',            # the T-90's former flash improved by the user's picture (F1) ...

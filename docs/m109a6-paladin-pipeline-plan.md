@@ -6,7 +6,7 @@ B4, E2, E3, B5, E4 and E6 done** 2026-12-21 (colours: the JA2-graded variant, H9
 All checked in the game by the user 2026-12-21. E5 (own plan: docs/m109a6-paladin-indirect-fire-plan.md)
 COMPLETE 2026-12-21, so the whole Paladin plan is **COMPLETE**.
 
-The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
+The road from the generated model `K:/JA2v1-14_Data/VEHICLES/artillery/
 M109A6 Paladin.blend` to a 155 mm self-propelled howitzer in the game, with
 everything the M1A2 and the T-90 have (docs/m1a2-abrams-pipeline-plan.md,
 docs/t90-pipeline-plan.md), the turning wheels and tracks of 2026-12-21, and
@@ -227,7 +227,7 @@ E6, E5. The tools grow by options, as before: render_tank_32.py `--gun`,
 
 ### B1 done (2026-12-21)
 
-Scripts and files in `E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/`, adapted
+Scripts and files in `K:/JA2v1-14_Data/VEHICLES/artillery/m109a6/`, adapted
 from the T-90's:
 
 - `m109_work.blend`: the work copy (equal to the generated file, compared);
@@ -313,7 +313,7 @@ turret's picture (7.8 degrees). A new game is needed.
 
 ### B3 done (2026-12-21)
 
-`E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b3_running_gear.py` on
+`K:/JA2v1-14_Data/VEHICLES/artillery/m109a6/b3_running_gear.py` on
 `b2/m109_hull.blend` (measured with b3_view.py and b3_grid2.py; previews
 b3_compare.py):
 
@@ -344,7 +344,7 @@ b3_compare.py):
 `render_tank_32.py --model m109 --gun 0,72,4` (with `--shadow` for the gun's
 shadow) and `--lock`; packed by the new `tools/blender/pack_gun.py`, scale
 13/10, graded, in the installed hull's palette. The files are in
-`E:/ToBeMerged/Anims/VEHICLES/Artillery/m109a6/b4/game/` and are **not
+`K:/JA2v1-14_Data/VEHICLES/artillery/m109a6/b4/game/` and are **not
 installed**: this `m109_tur.png` has no gun, so it may replace the installed one
 only together with the code of E2.
 

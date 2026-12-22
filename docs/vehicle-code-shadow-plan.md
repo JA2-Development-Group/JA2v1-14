@@ -173,7 +173,7 @@ New 2026-12-11 (decided A):
    section 11); light = the mercs' (shadow vector -9,1), variant A chosen by
    the user over -18,2; the turret's shadow uses the turret's offsets (no
    "shadow" offsets needed); T-55 shadows rendered in
-   E:/ToBeMerged/Anims/VEHICLES/tank_realistic/render_shadow.
+   K:/JA2v1-14_Data/VEHICLES/tank_realistic/render_shadow.
 2. Game: the `_shd` surfaces loaded with a tank's hull and turret; the
    hull's shadow drawn (Z test, no Z write, dirty rectangle); game.json
    `vehicle_code_shadow` and schema.

@@ -307,7 +307,7 @@ About 1.5-2 days of work.
 
 The user asked for a browner, desert look like a photo of a tan HMMWV, the
 palettes only (no change of contrast, light or pattern). The Humvee cut
-out of the photo (`E:/ToBeMerged/Anims/VEHICLES/hummer/m1025_colour/
+out of the photo (`K:/JA2v1-14_Data/VEHICLES/hummer/m1025_colour/
 m1025_photo.png`, mean colour 108,91,74; the M1025's hull + turret pixels
 108,99,83): channel gains that move the M1025's mean chromaticity to the
 photo's, (1.062, 0.974, 0.946), applied to every palette entry of
@@ -349,7 +349,7 @@ the game showed 0, 2, 5, 0, 3, 6. As for the tanks
   `anims/vehicles/m1025_strong.sti` stronger; the same hull, lamps and shadow
   pictures under both names. Only the M1025 takes a `"hull"` (a tank's is in
   its `"tank"` block); without it `m1025.sti` (`InitAnimationSystem`);
-- made by `E:/ToBeMerged/Anims/VEHICLES/hummer/wheel_marks/wheel_marks.py` on
+- made by `K:/JA2v1-14_Data/VEHICLES/hummer/wheel_marks/wheel_marks.py` on
   `b3/hummer_hull_wheels.blend` (TYRE 0.45 / 0.85, LIGHT 0.25, DARK 0.4),
   `render_tank_32.py --model hummer --gear 8`, `wheel_marks/pack.py`; the
   former `m1025_trk` in
