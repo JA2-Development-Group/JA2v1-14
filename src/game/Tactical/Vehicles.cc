@@ -95,19 +95,39 @@ void SetVehicleValuesIntoSoldierType(SOLDIERTYPE* const vs)
 }
 
 
+INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const& vehicles, UINT8 const vehicle_type)
+{
+	INT32 const size       = static_cast<INT32>(vehicles.size());
+	INT32       first_free = size;
+	INT32       count      = 0;
+	bool        helicopter = vehicle_type == HELICOPTER;
+	for (INT32 i = size - 1; i >= 0; --i)
+	{
+		if (vehicles[i].fValid)
+		{
+			++count;
+			if (vehicles[i].ubVehicleType == HELICOPTER) helicopter = true;
+		}
+		else
+		{
+			first_free = i;
+		}
+	}
+	// the last place is kept for the helicopter: Skyrider comes in any game
+	INT32 const limit = helicopter ? MAX_VEHICLES : MAX_VEHICLES - 1;
+	return count < limit ? first_free : -1;
+}
+
+
 INT32 AddVehicleToList(const SGPSector& sMap, const INT16 sGridNo, const UINT8 ubType)
 {
-	INT32 vid;
-	for (vid = 0;; ++vid)
+	INT32 const vid = FreeVehicleSlot(pVehicleList, ubType);
+	if (vid == -1)
 	{
-		Assert(pVehicleList.size() <= INT32_MAX);
-		if (vid == static_cast<INT32>(pVehicleList.size()))
-		{
-			pVehicleList.push_back(VEHICLETYPE{});
-			break;
-		}
-		if (!pVehicleList[vid].fValid) break;
+		SLOGW("No place for a vehicle of type {}: there are {} already", ubType, MAX_VEHICLES);
+		return -1;
 	}
+	if (vid == static_cast<INT32>(pVehicleList.size())) pVehicleList.push_back(VEHICLETYPE{});
 	VEHICLETYPE* const v = &pVehicleList[vid];
 
 	// found a slot
@@ -175,6 +195,13 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 	if (!IsHelicopter(v))
 	{
 		vs = &GetSoldierStructureForVehicle(v);
+		// an empty vehicle needs a squad of its own, and one more stays free for
+		// those who get out
+		if (GetNumberInVehicle(v) == 0 && vs->bAssignment >= ON_DUTY && CountEmptySquads() < 2)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Not enough free squads for another vehicle.");
+			return false;
+		}
 		if (vs->bTeam != OUR_TEAM)
 		{
 			// Change sides
@@ -1121,6 +1148,16 @@ void SpendVehicleFuelInTactical(SOLDIERTYPE& vs, INT16 const fuel)
 // turn and AP_ENTER_EXIT_VEHICLE (5); getting in, also the walk up to it
 bool MayExitVehicleInTactical(SOLDIERTYPE const& s, bool const explain)
 {
+	// he may need a new squad; the last one out of a car leaves the car's
+	if (CountEmptySquads() == 0 && s.iVehicleId != -1)
+	{
+		VEHICLETYPE const& v = GetVehicle(s.iVehicleId);
+		if (IsHelicopter(v) || GetNumberInVehicle(v) > 1)
+		{
+			if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "No free squad to get out into.");
+			return false;
+		}
+	}
 	if (!(gTacticalStatus.uiFlags & INCOMBAT)) return true;
 	if (gTacticalStatus.ubCurrentTeam != OUR_TEAM || !OK_INTERRUPT_MERC(&s)) return false;
 	return EnoughPoints(&s, AP_ENTER_EXIT_VEHICLE, 0, explain);
@@ -2098,3 +2135,39 @@ SOLDIERTYPE* GetHelicopterSoldier()
 	}
 	return nullptr;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+TEST(Vehicles, FreeVehicleSlot)
+{
+	auto const vehicle = [](UINT8 const type) {
+		VEHICLETYPE v{};
+		v.fValid        = TRUE;
+		v.ubVehicleType = type;
+		return v;
+	};
+
+	std::vector<VEHICLETYPE> list;
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), 0);
+
+	// the last place waits for the helicopter
+	list.assign(MAX_VEHICLES - 1, vehicle(TANK_CAR));
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
+	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), MAX_VEHICLES - 1);
+
+	// a removed vehicle's entry is used again
+	list[7].fValid = FALSE;
+	list[9].fValid = FALSE;
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), 7);
+
+	// with the helicopter on the list every place may be taken, no more
+	list.assign(MAX_VEHICLES - 1, vehicle(TANK_CAR));
+	list[3] = vehicle(HELICOPTER);
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), MAX_VEHICLES - 1);
+	list.push_back(vehicle(JEEP_CAR));
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
+	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), -1);
+}
+#endif

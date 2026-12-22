@@ -47,6 +47,7 @@
 #include <string_theory/string>
 
 #include <algorithm>
+#include <stdexcept>
 #include <iterator>
 #include <math.h>
 
@@ -502,9 +503,12 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 					break;
 			}
 
-			s->bVehicleID =
+			INT32 const vid =
 				c.fUseGivenVehicle ? c.bUseGivenVehicleID :
-				(INT8) AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
+				AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
+			// over MAX_VEHICLES: TacticalCreateSoldier() gives the soldier back
+			if (vid < 0) throw std::runtime_error("no free vehicle slot");
+			s->bVehicleID = static_cast<INT8>(vid);
 			SetVehicleValuesIntoSoldierType(s);
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
 			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)

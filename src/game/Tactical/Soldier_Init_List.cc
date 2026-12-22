@@ -643,6 +643,10 @@ void AddSoldierInitListTeamToWorld(INT8 const team)
 		// there isn't any remaining slot for them in this case.
 		if (!AddPlacementToWorld(i) && i->pBasicPlacement->bTeam != CIV_TEAM)
 		{
+			// a tank over the vehicles' limit (MAX_VEHICLES) is left out alone
+			INT8 const body = i->pBasicPlacement->bBodyType;
+			if (body == TANK_NW || body == TANK_NE) continue;
+
 			// If it fails to create the soldier, it is likely that it is because the
 			// slots in the tactical engine are already full. Besides, the strategic
 			// AI shouldn't be trying to fill a map with more than the maximum

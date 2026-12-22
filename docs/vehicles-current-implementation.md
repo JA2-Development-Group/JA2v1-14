@@ -94,7 +94,7 @@ UINT32    uiMovementSoundID
 BOOLEAN   fValid           // slot in use
 ```
 
-Limits: `MAX_VEHICLES` 10 (pre-created movement groups),
+Limits: `MAX_VEHICLES` 27 (pre-created movement groups; section 22),
 `MAX_PASSENGERS_IN_VEHICLE` 10.
 
 ### 3.4 Vehicle stats stored in `SOLDIERTYPE`
@@ -110,7 +110,7 @@ Limits: `MAX_VEHICLES` 10 (pre-created movement groups),
 
 ### 4.1 Creation
 
-- **New game:** `InitVehicles()` creates 10 persistent vehicle movement groups
+- **New game:** `InitVehicles()` creates 27 (`MAX_VEHICLES`) persistent vehicle movement groups
   (`gubVehicleMovementGroups`), all with `ubTransportationMask = CAR`.
 - **Ground vehicles come from maps:** a vehicle is placed in a sector map as a
   soldier with a vehicle body type (civilian team). When that soldier is created
@@ -321,7 +321,7 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
    `SOLDIER_VEHICLE`).
 5. All ground vehicles are `CAR` → road-only travel; `TRUCK`/`TRACKED` exist but
    are unused.
-6. `MAX_VEHICLES` 10 (pre-made groups, team list rows) and
+6. `MAX_VEHICLES` 27 (pre-made groups, team list rows; section 22) and
    `MAX_PASSENGERS_IN_VEHICLE` 10 (struct array, save record).
 7. Vehicles take player team slots (`PLAYER_TEAM_SIZE`).
 8. Tactical driving is blocked at one place (`HandleMoveModeInteractiveClick`);
@@ -575,3 +575,23 @@ self-propelled howitzer: body `TANK_PLAYER5`, profile 238 (`PROF_M109A6`), vehic
   `TANK_PLAYER6`, profile 239 (`PROF_2S19`), `TANK6_CAR`, item 2211 `HOWITZER_152MM`, by the same keys;
   its lock holds the gun level (`"gunRest"` 0, `"clear"` 8), its wreck is `MSTA_DEAD`, `MSTA_DIE`.
 - **Without these keys** a tank is as before.
+
+## 22. Later changes: 27 vehicles instead of 10
+
+Since 2026-12-22 `MAX_VEHICLES` (Vehicles.h) is 27. Before, nothing checked the limit of 10: the
+eleventh vehicle read past the array of movement groups.
+
+- **What counts:** one list for the whole game: every vehicle of the player in any sector (the
+  helicopter too), and the loaded sector's others (the enemy's tanks, vehicles nobody has boarded
+  yet), those only while the sector is loaded. There is no limit of its own for a sector.
+- **The helicopter's place:** until it is on the list one place is kept for it, so the others get 26
+  (`FreeVehicleSlot`).
+- **Over the limit:** `AddVehicleToList` returns -1 and logs a warning; the vehicle is not put into
+  the sector (`TacticalCreateSoldier` returns null), the rest of the sector's soldiers are.
+- **Squads:** there are 20, and a manned vehicle takes one. Boarding an empty vehicle needs two free
+  ones (one stays for those who get out); getting out with no free squad is refused unless the
+  vehicle's own becomes free. Both give a message.
+- **Why 27:** the team list's entries are INT8, 100 people + 27 vehicles = 127
+  (`MAX_CHARACTER_COUNT`, checked when compiling). The repair, vehicle and movement menus follow the
+  constant, and a long repair or vehicle menu moves up to stay on the strategic screen.
+- **Saves:** version 119; older saves are refused, start a new game.

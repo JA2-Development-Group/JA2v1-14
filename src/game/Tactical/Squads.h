@@ -144,6 +144,9 @@ void ResetDeadSquadMemberList(INT32 iSquadValue);
 // this passed  soldier on the current squad int he tactical map
 BOOLEAN IsMercOnCurrentSquad(const SOLDIERTYPE* pSoldier);
 
+// how many squads have nobody in them
+INT32 CountEmptySquads();
+
 // is this squad filled up?
 BOOLEAN IsThisSquadFull( INT8 bSquadValue );
 

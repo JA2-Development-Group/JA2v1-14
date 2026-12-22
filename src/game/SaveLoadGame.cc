@@ -743,6 +743,10 @@ void LoadSavedGame(const ST::string &saveName)
 	// moving every other team's soldier IDs -- no conversion, by design.
 	if (version < 108) throw std::runtime_error("Savegame too old (pre-100-mercs team)");
 
+	// 119: the vehicles' movement groups are MAX_VEHICLES (27) instead of 10 --
+	// no conversion, by design.
+	if (version < 119) throw std::runtime_error("Savegame too old (pre-27-vehicles)");
+
 	//Store the loading screenID that was saved
 	gubLastLoadingScreenID = static_cast<LoadingScreenID>(SaveGameHeader.ubLoadScreenID);
 

@@ -2861,11 +2861,15 @@ static void ChangeSoldiersBodyType(SoldierBodyType const ubBodyType, BOOLEAN con
 			case TANK_PLAYER4:
 			case TANK_PLAYER5:
 			case TANK_PLAYER6:
+			{
+				INT32 const vid = AddVehicleToList(sel->sSector, sel->sGridNo, HUMMER);
+				if (vid == -1) break; // over MAX_VEHICLES
 				sel->uiStatusFlags |= SOLDIER_VEHICLE;
 				//sel->inv[HANDPOS].usItem = TANK_CANNON;
 				sel->inv[HANDPOS].usItem = MINIMI;
-				sel->bVehicleID = AddVehicleToList(sel->sSector, sel->sGridNo, HUMMER);
+				sel->bVehicleID = static_cast<INT8>(vid);
 				break;
+			}
 			default:
 				break;
 		}

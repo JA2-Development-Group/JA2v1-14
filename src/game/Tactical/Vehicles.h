@@ -7,7 +7,11 @@
 #include <vector>
 
 
-#define MAX_VEHICLES 10
+// How many vehicles there may be at once: all of the player's, in any sector,
+// and those of the loaded sector (the enemy's tanks, the ones nobody has boarded
+// yet). One of the places is kept for the helicopter. At most 27: the team
+// list's INT8 entries (MAX_CHARACTER_COUNT).
+#define MAX_VEHICLES 27
 #define MAX_PASSENGERS_IN_VEHICLE 10
 // the tank's capacity (sBreathRed); a gas can at 100% holds half of it
 #define VEHICLE_FULL_TANK 10000
@@ -77,7 +81,10 @@ extern std::vector<VEHICLETYPE> pVehicleList;
 
 void SetVehicleValuesIntoSoldierType( SOLDIERTYPE *pVehicle );
 
-// add vehicle to list and return id value
+// the entry of the list a new vehicle of the type gets, -1: the limit is reached
+INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const&, UINT8 vehicle_type);
+
+// add vehicle to list and return id value, -1: the limit (MAX_VEHICLES) is reached
 INT32 AddVehicleToList(const SGPSector& sMap, INT16 sGridNo, UINT8 ubType);
 
 // remove this vehicle from the list

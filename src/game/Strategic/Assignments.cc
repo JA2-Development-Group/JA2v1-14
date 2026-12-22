@@ -161,10 +161,10 @@ static MOUSE_REGION gMilitiaMenuRegion[MAX_MILITIA_MENU_STRING_COUNT];
 static MOUSE_REGION gSquadMenuRegion[MAX_SQUAD_MENU_STRING_COUNT];
 static MOUSE_REGION gContractMenuRegion[MAX_CONTRACT_MENU_STRING_COUNT];
 static MOUSE_REGION gRemoveMercAssignRegion[MAX_REMOVE_MERC_COUNT];
-static MOUSE_REGION gRepairMenuRegion[20];
+static MOUSE_REGION gRepairMenuRegion[MAX_VEHICLES + 3]; // the vehicles, robot, items, cancel
 
 // mouse region for vehicle menu
-static MOUSE_REGION gVehicleMenuRegion[20];
+static MOUSE_REGION gVehicleMenuRegion[MAX_VEHICLES + 1]; // the vehicles, cancel
 
 static MOUSE_REGION gAssignmentScreenMaskRegion;
 
@@ -2943,6 +2943,14 @@ static void CreateDestroyMouseRegionsForAssignmentMenu(void)
 }
 
 
+// a long list of vehicles moves up as far as it must to stay on the screen
+static void SetVehicleListBoxXY(PopUpBox* const box, INT32 const x, INT32 const y)
+{
+	INT32 const max_y = SCREEN_HEIGHT - GetBoxArea(box).h;
+	SetBoxXY(box, x, std::max(0, std::min(y, max_y)));
+}
+
+
 static void HandleShadingOfLinesForVehicleMenu(void);
 static void VehicleMenuMvtCallback(MOUSE_REGION* pRegion, UINT32 iReason);
 static void VehicleMenuBtnCallback(MOUSE_REGION* pRegion, UINT32 iReason);
@@ -2959,7 +2967,7 @@ static void CreateDestroyMouseRegionForVehicleMenu(void)
 	{
 		SGPBox const& area = GetBoxArea(ghAssignmentBox);
 		VehiclePosition.iX = area.x + area.w;
-		SetBoxXY(box, VehiclePosition.iX, VehiclePosition.iY);
+		SetVehicleListBoxXY(box, VehiclePosition.iX, VehiclePosition.iY);
 	}
 
 	if (!fCreated && fShowVehicleMenu)
@@ -3205,7 +3213,7 @@ static void CreateDestroyMouseRegionForRepairMenu(void)
 		SGPBox const& area = GetBoxArea(ghAssignmentBox);
 		RepairPosition.iX = area.x + area.w;
 		RepairPosition.iY = AssignmentPosition.iY + (GetFontHeight(MAP_SCREEN_FONT) + 2) * ASSIGN_MENU_REPAIR;
-		SetBoxXY(ghRepairBox, RepairPosition.iX, RepairPosition.iY);
+		SetVehicleListBoxXY(ghRepairBox, RepairPosition.iX, RepairPosition.iY);
 	}
 
 	if (fShowRepairMenu && !fCreated)
