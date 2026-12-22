@@ -1,0 +1,179 @@
+# 2S19 Msta-S: pipeline plan
+
+Date: 2026-12-22. Branch: `Additional_Animations`. Status: **plan, decisions
+N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
+and in **dark green**, and the running gear's marks in **both strengths**.
+
+The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
+2S19 Msta-S.blend` to a second self-propelled howitzer in the game, the same in
+its layers, rules and look as the M109A6 Paladin
+(docs/m109a6-paladin-pipeline-plan.md, docs/m109a6-paladin-indirect-fire-plan.md).
+
+**The main findings**
+
+- **The game needs no new mechanism.** The gun layer, the recoil, the flash, the
+  travel lock, the arc, the scatter and the sounds are driven by vehicles.json,
+  game.json and the pictures' json files, and kept per turret. New code is only the
+  known entries of one more tank: body, profile, vehicle type, wreck.
+- The model suits it better than the Paladin's did: the gun lies level (0.1
+  degrees), the mantlet is a clean round cover in an open slot, the wheels stand free.
+- **The model's gun is too short, by about 2 m** (section 1). The T-90's had the same
+  fault and was lengthened (N1).
+- A trial on the uncut model (`Artillery/2s19/plan/trial.png`) shows the gun
+  lengthened and raised to 30 and 72 degrees. Under the raised gun the slot between the
+  turret's cheeks is open: the cover has to go on downwards there, as the wall made for
+  the Paladin (B2).
+- No new photos are needed for the flash: its recipe is in
+  `render_tank_32.py --gun-fire` (style `howitzer`).
+
+## 1. The model (measured 2026-12-22)
+
+| | |
+|---|---|
+| Objects | one welded mesh `Mesh_0`, 4 353 986 faces, 2 176 439 vertices; no empties |
+| Textures | one material, packed 4096 (colour), 2048, 4096 (normal), as the Paladin |
+| Size | 1.902 x 0.699 x 0.788 units; front -X, up Z (`hull_front_deg` 90) |
+| Hull | x -0.420 ... 0.949 (1.369 units, with the mudguards and the log); real 7.15 m, so **5.22 real metres a unit** |
+| Proportions | width 3.65 m against 3.58 m with skirts (+2 %); height to the roof 3.07 m against 2.99 m: no correction needed |
+| Gun | the bore at y 0, z 0.067, level; the muzzle at x -0.953; tube radius 0.019-0.025, the fume extractor 0.029 (x -0.63 ... -0.48), the brake 0.033 |
+| Gun's overhang | 0.533 units = 2.8 m ahead of the hull; real 11.92 - 7.15 = **4.8 m** |
+| Cradle | a sleeve of radius 0.028 from x -0.30 to the turret; above it two recoil cylinders to x -0.18, held by a band at x -0.10 |
+| Mantlet | a round cover, its arc's centre about x 0.155, z 0.07-0.08 (radius about 0.12): the trunnion lies on the bore; measured finally in B2 |
+| Travel lock | two legs hinged on the front plate at x -0.13, y +-0.115, z -0.09; the clamp holds the gun at x -0.11 |
+| Running gear | 6 road wheels a side, r 0.072, **unevenly spaced** (x -0.179, 0.003, 0.180, 0.344, 0.498, 0.655; z -0.294); idler at the front, sprocket at the rear; the skirts hide the track's upper run |
+| To remove | the whip antenna and the two thin rods on the commander's cupola |
+| Kept | the loading arm at the turret's rear (turns with the turret), the log on the hull |
+
+Real data: 42 t, elevation -4 to +68 degrees, 360 degrees traverse, 152 mm L/47, the
+OF-45 shell 43.56 kg, a crew of 5
+([Wikipedia](https://en.wikipedia.org/wiki/2S19_Msta-S),
+[FAS](https://man.fas.org/dod-101/sys/land/row/2s19.htm)). How the lock folds was not
+found in a source.
+
+**The size in the game**: 4.71 game metres a unit (the other tanks' ratio of 0.9025),
+packed at 1.3. The hull is then about as long as the T-90's (6.45 against 6.50 game
+metres), so probably its **9 x 3** tiles; computed in B2.
+
+## 2. What is reused
+
+| Part | From | Work |
+|---|---|---|
+| Decimation, cut, empties, colours | Paladin B1, B2 | the scripts with this model's numbers |
+| Running gear | T-90 / Paladin B3 | six wheels; **the wheels' pivots at their fitted centres from the start** (`centre_wheels.py`, the T-90's bob of 2026-12-21); worn wheels and dusty links in **two strengths** for comparison in the game (the user, 2026-12-22: on a woodland camouflage the choice may differ) |
+| Gun, 32 x 19 elevations, and its shadow | B4 | `--gun 0,72,4`, model entry `'2s19'` |
+| Travel lock, 32 x 8 phases | B4 | `--lock` |
+| Recoil, 32 x 10 x 8 | B5 | `--gun-recoil 0,72,8` |
+| Flash, 32 x 10 x 12 | B5 | `--gun-fire 0,72,8`, the same puffs, times and size **in game metres**: `flash_scale` 0.85 x 4.41 / 4.71 = 0.80 |
+| Roof machine gun flash | T-90, Paladin | `--mg-fire` |
+| Exhaust, dust, smoke, headlights, lamp glow | all tanks | empties + vehicles.json |
+| Arc, scatter, unseen penalty, ARC / DIRECT | E5 | vehicles.json `"gunArc"`, `"gunAim"`: the Paladin's; game.json is common |
+| Wreck, grey and dark green | E6 | `pack_wreck.py`, two colours for comparison in the game; dark green as the camouflage instead of the Paladin's brown (the user, 2026-12-22) |
+
+## 3. What is different
+
+- **The gun is longer.** From the turret's axis to the muzzle about 8 game metres
+  (the Paladin's 5.5). An elevation step of 4 degrees moves the muzzle about 16 px
+  (11), and the gun's frames are up to about 1.4 times as long. `--resolution 1920` may be
+  too small for the raised gun: measured before the full render.
+- **The travel position is level**: `"gunRest"` 0, `"clear"` 8. The game's rules take
+  any step; the unit test gets this case.
+- **The recoil**: the tube slides into the cradle's sleeve, the sleeve, the two
+  cylinders and the mantlet stay. 0.9 m = 0.172 units; between the sleeve's end and the
+  fume extractor there are 0.18 units in the model, more after the lengthening.
+- **The lock** has a V shaped splash board in front of it on the plate. Whether it folds
+  forward over that or back under the gun is tried in B4 and shown to the user.
+- **The exhaust** has an opening in the hull's side at x 0.41, z -0.09, in the model on
+  both sides. The real vehicle's engine is the T-72's, with one on the left: the smoke
+  comes from the left one.
+- **Memory**: only flash sheets of the last two elevations stay loaded, for each
+  howitzer. With both in one sector up to four sheets of about 60 MiB.
+- **Disk**: the Paladin's work folder takes 7.6 GB, E: has 17 GB free. The full size
+  pictures of a finished stage are the first to go if it runs short, after asking.
+
+## 4. Decisions
+
+**Decided by the user 2026-12-22: N1-N8 all A.** Besides: the wreck in two versions, grey
+and dark green (not brown); the wheels' and tracks' marks in two strengths, subtle and
+stronger, as the Paladin's were.
+
+**N1. The gun's length.** A: lengthened by 2 m to the real one, in the plain parts of the
+tube on both sides of the fume extractor, as the T-90's *(recommended: the long gun is
+what this vehicle is known by)*. B: as in the model.
+
+**N2. Which vehicle it is.** A: a sixth tank, body TANK_PLAYER6, vehicle type TANK6_CAR,
+profile 239, files `2s19_*` *(recommended)*. B: in place of the classic tank 2.
+
+**N3. Elevations.** A: the Paladin's 0-72 in steps of 4, firing at every 8 *(recommended:
+the same arcs, range and tests; 4 degrees over the real 68)*. B: 0-68, firing up to 64:
+the arcs for near targets need values of their own.
+
+**N4. Ammunition.** A: its own 152 mm shell and calibre, `HE_SHELL_152MM` and
+`HOWITZER_152MM`, with the Paladin shell's values (damage 130, radius 12, price 1 500)
+*(recommended: the shells are not interchangeable, the weights nearly equal)*. B: the same
+155 mm shell for both.
+
+**N5. Colours.** A: the model's green, tan and black camouflage in two versions, its own
+and JA2-graded, chosen on previews after B2 *(recommended, as H9)*. B: the desert colour of
+the Paladin.
+
+**N6. Crew.** A: 4 seats and the tanks' four roles, as the Paladin *(recommended)*.
+B: 5, as the real one: a new role in the crew panel.
+
+**N7. Drive and armour.** A: fuel, travel time, armour and turret speed as the Paladin
+*(recommended for full consistency)*. B: by the real weight, 42 t against 29: more fuel
+(800 per 100 tiles, 12 a minute), the rest the same.
+
+**N8. The shot's sound.** A: the Paladin's shot, gun motor and lock *(recommended)*.
+B: a shot of its own, a little deeper, made by the same script.
+
+The other decisions are the Paladin's, H2-H8 and I1-I10: a 0.9 m recoil, the full lock
+that closes when it drives, no firing on the move, no AP for elevating, ARC and DIRECT.
+
+## 5. Stages
+
+Every stage ends with previews; the game is checked by the user; commits on request.
+
+| Stage | Content |
+|---|---|
+| **B1** | work copy, 600 000 faces, antenna and rods removed, the gun lengthened (N1), beside the Paladin and the T-90 |
+| **B2** | the cut: Hull, Turret, Mantlet with the cradle, Gun, Lock; trunnion, inner wall, empties; checked at 0, 40, 72 degrees from 8 directions; hull, turret, shadows, colours (N5), footprint |
+| **E1** | the sixth tank in the game: body, profile, vehicle type, 152 mm gun and shell, data, schemas, tests. All layers but the gun, lock and tracks |
+| **B3** | running gear with fixed axles, marks in two strengths, checked wheel by wheel over the 8 phases before the full render |
+| **B4** | gun and shadow, lock |
+| **B5** | recoil, machine gun flash, the gun's flash |
+| **E2** | all layers installed and set in vehicles.json: elevation, lock, recoil, flash, arc |
+| **E3** | wreck (grey, dark green), sounds, final data, docs |
+
+**B1 done 2026-12-22** (`Artillery/2s19/`: `b1_decimate.py`, `b1_clean.py`,
+`b1_preview.py`; the source .blend untouched):
+
+- 4 353 986 -> 600 000 faces (80 s); 598 302 after the cleaning: `2s19_work_b1.blend`;
+- the whip antenna and the two rods with what hung between them removed; the highest
+  point is now 0.289 (was 0.405); the short stub on the roof's rear stays;
+- the gun lengthened by 0.38 units: the muzzle at x **-1.333**. Two plain parts are
+  stretched (x -0.830 ... -0.640 twice, -0.465 ... -0.315 2.27 times); the brake, the fume
+  extractor and the cradle keep their shape. The camouflage's spots on the tube are longer,
+  without a visible fault;
+- beside the Paladin and the T-90 at the game's scale the sizes fit
+  (`b1_previews/compare.png`);
+- no baked sunlight in the colours (`unlit.png`): the texture is used as it is.
+
+Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
+
+After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in
+the map editor, as for the other tanks.
+
+## 6. Risks
+
+- **The cut round the mantlet**: one welded skin, nothing behind it; the slot between the
+  turret's cheeks opens under the raised gun (seen in the trial) and above it, so the cover
+  must reach both ways.
+- **The lock's clamp and the cylinders' band** are welded together at x -0.10: the
+  cut there needs new faces.
+- **Camouflage on the lengthened tube**: the pattern is stretched there; checked in B1.
+- **Dark colours**: the model is darker than the Paladin; the wheels' marks must stay visible
+  in shadow (`brightness`, judged in B2 and B3).
+- **Render time**: the Paladin's flash took 38 minutes, and only without shadows; look
+  for ERROR in the log after every render.
+- **Testing switches**: `TANK_IN_A9_FOR_TESTING` and `CARS_IN_A9_FOR_TESTING` back to 0
+  before the merge.
