@@ -36,24 +36,42 @@ import pack_gear  # noqa: E402
 FRAMES = 32
 
 
+MAX_PIXELS = 1 << 26     # the game refuses a bigger sheet (src/sgp/PNG.cc)
+
+
 def write_rows(frames, per_dir, out_dir, name, palette, durations=None):
-    """The frames in rows of one direction each."""
+    """The frames in rows of one direction each; a sheet too big for the game
+    that way in rows by height instead (the json knows each frame's place)."""
     rows = [frames[k * per_dir:(k + 1) * per_dir] for k in range(FRAMES)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
     height = sum(max(im.height for im, _, _ in row) for row in rows)
+    places, y = [], 0
+    for row in rows:
+        x = 0
+        for im, _, _ in row:
+            places.append((x, y))
+            x += im.width
+        y += max(im.height for im, _, _ in row)
+    if width * height > MAX_PIXELS:
+        width, x, y, tall = 8000, 0, 0, 0
+        for i in sorted(range(len(frames)), key=lambda i: -frames[i][0].height):
+            im = frames[i][0]
+            if x + im.width > width:
+                x, y, tall = 0, y + tall, 0
+            places[i] = (x, y)
+            x, tall = x + im.width, max(tall, im.height)
+        height = y + tall
+        if width * height > MAX_PIXELS:
+            raise SystemExit(f'{name}.png: {width}x{height} is more than the game loads')
     if palette:
         sheet = Image.new('P', (width, height), 0)
         sheet.putpalette(palette)
     else:                                  # full colour with its soft alpha
         sheet = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-    rects, y = [], 0
-    for row in rows:
-        x = 0
-        for im, ox, oy in row:
-            sheet.paste(im, (x, y))
-            rects.append({'x': x, 'y': y, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
-            x += im.width
-        y += max(im.height for im, _, _ in row)
+    rects = []
+    for (im, ox, oy), (x, y) in zip(frames, places):
+        sheet.paste(im, (x, y))
+        rects.append({'x': x, 'y': y, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
     for i, ms in enumerate(durations or []):
         rects[i]['duration'] = ms
     sheet.save(os.path.join(out_dir, name + '.png'), **({'transparency': 0} if palette else {}))

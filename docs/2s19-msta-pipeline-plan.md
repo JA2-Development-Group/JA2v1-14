@@ -248,6 +248,23 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
 - **not installed**: the turret without the gun needs E2's settings: `"gunRest"` 0,
   `"gunLock"` with `"clear"` 8.
 
+**B5 done 2026-12-22** (work files `Artillery/2s19/b5*`, packed in `b5/game`, `b5/game_dark`):
+
+- **the recoil**: 32 directions x 10 elevations x 8 frames, `--resolution 2240`, the tube
+  slides up to 31 px back into the sleeve, the mantlet and the two cylinders stay;
+- **the gun's flash**: the Paladin's own (`--gun-fire 0,72,8 --resolution 4608 --samples 8`),
+  12 frames in 10 sheets; at the same pose 212 x 162 px against its 211 x 161. The user's
+  photos were not needed again. Full colour, so the same for both colours of the vehicle;
+- **the machine gun's flash**: 32 x 4 frames, widest 40 px;
+- the times of all three are the Paladin's;
+- **the recoil's sheet was too big for the game**: 13851 x 6477 = 89.7 million pixels, and
+  `PNG.cc` refuses more than 67.1. `pack_gun.py` now lays a sheet over the limit out by the
+  frames' height (8000 x 4349, half the limit), and stops if that is not enough. The
+  Paladin's sheets, packed again, are byte for byte the same;
+- checks (`b5_final.py`, `b5_edge.py`): no empty or cut frame of 6 528, the flash begins at
+  most 4.5 px from the muzzle, the last recoil frame's box within 2 px of the gun at rest;
+- **not installed**: with E2, as B4's files.
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in
