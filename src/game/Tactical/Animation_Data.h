@@ -611,6 +611,7 @@ enum AnimationSurfaceTypes
 	M1A2_DIE,
 	T90_DIE,
 	M109_DIE,
+	MSTA_DIE,
 	// the player's fifth tank, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
 	TANKPL5_READY,
 	TANKPL5_SHOOT,

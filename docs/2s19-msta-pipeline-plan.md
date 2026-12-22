@@ -1,7 +1,7 @@
 # 2S19 Msta-S: pipeline plan
 
-Date: 2026-12-22. Branch: `Additional_Animations`. Status: **plan, decisions
-N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
+Date: 2026-12-22. Branch: `Additional_Animations`. Status: **all stages done,
+not checked in the game yet; decisions N1-N8 all A** (the user, 2026-12-22, section 4), with two additions: the wreck in grey
 and in **dark green**, and the running gear's marks in **both strengths**.
 
 The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/Artillery/
@@ -274,6 +274,21 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
   machine gun's flash, the lock for the four hull names. The darker colour is set by
   `"hull"`, `"turret"` **and `"gun"`** together (`2s19_dark_*`);
 - unit tests: the settings, and the lock's way there and back with rest 0 and clear 8.
+
+**E3 done 2026-12-22** (not checked in the game yet; the last stage):
+
+- **the wreck** (`2s19/wreck/e3_2s19_wreck.py`, made from the Paladin's; `run.sh`, `pack.sh`):
+  the charges in the turret's rear burnt, the roof over them blown off, a black inside; the
+  turret turned 24 degrees, the gun sunk to -3 degrees; tracks on, wheels' rubber black.
+  `--resolution 2240`, the shadow with `--flat-shadow`;
+- in two colours to compare in the game (the user, 2026-12-22): **grey** `2s19_wreck` (set)
+  and **dark green** `2s19_wreck_green`, whose paint is left green in the material itself.
+  Both `--match-colours b2/base_colour.png --brightness 1.0`, saturation 0.15 and 1.6;
+  vehicles.json `"wreck"` chooses. Footprints `tilecache/2S19_WRECK.jsd`,
+  `2S19_WRECK_GREEN.jsd` (= 2S19_ROT.JSD);
+- code: corpse `MSTA_DEAD`, dying surface `MSTA_DIE`;
+- the sounds are the Paladin's (N8) and the data as in E1 and E2 (N7): nothing to change;
+- docs/vehicles-current-implementation.md section 21.
 
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 

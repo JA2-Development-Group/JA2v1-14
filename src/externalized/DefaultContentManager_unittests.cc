@@ -256,6 +256,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(msta.tank_look->gun_lock_step_ms, m109.tank_look->gun_lock_step_ms);
 	EXPECT_EQ(msta.tank_look->gun_aim, m109.tank_look->gun_aim);
 	EXPECT_EQ(msta.tank_look->gun_arc, m109.tank_look->gun_arc);
+	// E3: its wreck; the Paladin's sounds (N8)
+	EXPECT_EQ(msta.tank_look->wreck, "anims/corpses/2s19_wreck.sti");
+	EXPECT_EQ(msta.tank_look->gun_sound, m109.tank_look->gun_sound);
+	EXPECT_EQ(msta.tank_look->gun_lock_sound, m109.tank_look->gun_lock_sound);
 	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
 	EXPECT_DOUBLE_EQ(msta.effects.track_link, 0.54); // B3: four links a cycle
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees

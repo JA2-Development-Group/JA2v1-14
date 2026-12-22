@@ -473,6 +473,7 @@
                 "sound": "sounds/m109_gun_lock.wav"
             },
             "structure": "anims/STRUCTDATA/2S19_ROT.JSD",
+            "wreck": "anims/corpses/2s19_wreck.sti", // burnt grey; 2s19_wreck_green.sti: the same wreck dark green
             "cannon": "HOWITZER_152MM", // fires the HE_SHELL_152MM (its calibre)
             "fireOnTheMove": false // a howitzer must stand, as the Paladin
         },
