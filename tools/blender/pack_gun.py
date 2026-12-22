@@ -3,6 +3,7 @@
 and --lock into the game's files (docs/m109a6-paladin-pipeline-plan.md, B4).
 
 Usage: pack_gun.py OUT_DIR --palette-from HULL.png [--grade ja2] [--scale 13/10]
+           [--match-colours PICTURE --frames-from RENDER_DIR [--saturation 1.0] [--brightness 1.0]]   as pack_gear.py's
            [--turret-render DIR --turret m109_tur]      the turret without its gun (--no-gun)
            [--gun-render DIR --gun m109_gun]            32 directions x the elevations
            [--gun-shadow DIR --gun m109_gun]            the gun's shadow, the same frames
@@ -81,6 +82,10 @@ def main():
     p.add_argument('--palette-from', required=True, help='the installed hull PNG (palettised)')
     p.add_argument('--grade', default='ja2', help="the hull's grade (pack_frames.GRADE), 'none' for none")
     p.add_argument('--scale', default='1')
+    p.add_argument('--match-colours', metavar='PICTURE', help="the hull's pack_frames.py --match-colours picture (then no --grade)")
+    p.add_argument('--frames-from', metavar='RENDER_DIR', help="with --match-colours: pack_frames.py's RENDER_DIR")
+    p.add_argument('--saturation', type=float, default=1.6, help='with --match-colours: as pack_frames.py')
+    p.add_argument('--brightness', type=float, default=1.0, help="as the hull's pack_frames.py --brightness")
     p.add_argument('--turret-render')
     p.add_argument('--turret')
     p.add_argument('--gun-render')
@@ -99,11 +104,22 @@ def main():
         raise SystemExit(f'{a.palette_from} is not palettised')
     flat = ref.getpalette()[:768]
     pal = [tuple(flat[i:i + 3]) for i in range(0, 768, 3)]
-    grade = None if a.grade == 'none' else pack_frames.GRADE[a.grade]
+    grade = None if a.grade == 'none' or a.match_colours else pack_frames.GRADE[a.grade]
+    matched = None
+    if a.match_colours:
+        if not a.frames_from:
+            raise SystemExit('--match-colours needs --frames-from')
+        with open(os.path.join(a.frames_from, 'render.json')) as f:
+            finfo = json.load(f)
+        pack_frames.SCALE = scale
+        parts = [pack_frames.load_frames(a.frames_from, part, finfo) for part in ('hull', 'turret')]
+        matched = pack_frames.matching_grade(parts, a.match_colours, a.saturation)
     cache = {}
 
     def index(r, g, b):
-        c = pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
+        c = matched(r, g, b) if matched else pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
+        if a.brightness != 1:
+            c = tuple(min(255, v * a.brightness) for v in c)
         if c not in cache:
             cache[c] = min(range(1, 254), key=lambda i: sum((pal[i][j] - c[j]) ** 2 for j in range(3)))
         return cache[c]

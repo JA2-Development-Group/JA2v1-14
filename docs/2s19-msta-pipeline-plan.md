@@ -229,6 +229,25 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
 - `render_tank_32.py --gear 8` in two halves at a time, then `pack_gear.py` with the
   hull's `--match-colours`; new option `--brightness` as in `pack_frames.py`.
 
+**B4 done 2026-12-22** (work files `Artillery/2s19/b4*`, packed in `b4/game`, `b4/game_dark`):
+
+- the gun, 32 directions x 19 elevations (0 ... 72 by 4), and its shadow, rendered with
+  `--resolution 2240`: at 1920 the raised gun is cut off. Smallest margin 99 px;
+- **the lock folds forward** onto the V shaped splash board (110 degrees; further it would
+  go into the board). Its clamp is an open fork, so nothing opens: the gun rises out of it
+  from 0 to 8 degrees, then the frame comes down. Phases 0-2 are therefore the same
+  picture. How the real one folds was not found. `b4_lock.py` removes the shreds of the
+  gun's skin from the fork; the clamp is empty in 7 frames, hidden behind the turret or gun;
+- `pack_gun.py`: `--match-colours`, `--frames-from`, `--saturation`, `--brightness` as in
+  `pack_gear.py`; without them the Paladin's lock comes out byte for byte the same;
+- both colours: `2s19_gun` / `2s19_dark_gun` (widest 239, tallest 238 px), the turret
+  without the gun, the lock for all four hull names;
+- checks (`b4_final.py`): turret + gun at 0 degrees against B2's whole turret: the outline
+  differs by 4 px at most, the shadow's by 2; the muzzle points lie within 1 px of the
+  gun's end in all 608 frames; one palette with the hull;
+- **not installed**: the turret without the gun needs E2's settings: `"gunRest"` 0,
+  `"gunLock"` with `"clear"` 8.
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in

@@ -257,6 +257,11 @@ MODELS = {
         'gun_recoil': 0.172,
         # the Paladin's 0.85 in game metres (4.41 / 4.71)
         'flash_scale': 0.80,
+        # --lock (b4/2s19_lock_clean.blend): an open fork, nothing to open; the gun
+        # rises out of it and it folds forward onto the splash board
+        'lock_clamp_ear': (-0.110, 0.040, 0.030),
+        'lock_phases': ((0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 8),
+                        (-28, 0, 8), (-58, 0, 8), (-86, 0, 8), (-110, 0, None)),
         # the commander's NSVT (its front-most vertex)
         'mg_tip': (-0.0236, 0.1231, 0.2645),
         # metres from the middle to the muzzle at 4.71 game metres a unit
