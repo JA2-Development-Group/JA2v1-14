@@ -332,7 +332,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER4
 	AP_MAXIMUM,         // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
 	AP_MAXIMUM,         // M1025 (drives in tactical, as a merc, as HUMVEE)
-	AP_VEHICLE_MAXIMUM  // TANK_PLAYER5
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER5
+	AP_VEHICLE_MAXIMUM  // TANK_PLAYER6
 };
 
 

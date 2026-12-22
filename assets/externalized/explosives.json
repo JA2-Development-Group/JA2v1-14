@@ -1938,6 +1938,50 @@
             "type": "P1ITEMS",
             "subIndex": 139
         }
+    },
+    // the 2S19 Msta-S's shell (docs/2s19-msta-pipeline-plan.md, N4: the Paladin's values)
+    {
+        "itemIndex": 4017,
+        "internalName": "HE_SHELL_152MM",
+        "itemClass": "BOMB",
+        "animation": "BLAST_2",
+        "calibre": "HOWITZER_152MM",
+        "detonatesOnImpact": true,
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/mdp1items.sti",
+                "subImageIndex": 138
+            },
+            "big": {
+                "path": "bigitems/p1item138.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 130,
+            "radius": 12
+        },
+        "stunEffect": {
+            "breathDamage": 60,
+            "radius": 12
+        },
+        "noise": 100,
+        "volatility": 2,
+        "ubWeight": 430,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 4,
+        "ubSmallPerPocket": 2,
+        "usPrice": 1500,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": 70,
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "tileGraphic": {
+            "type": "P1ITEMS",
+            "subIndex": 139
+        }
     }
 	
 	

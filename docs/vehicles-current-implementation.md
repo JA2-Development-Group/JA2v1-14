@@ -571,4 +571,6 @@ self-propelled howitzer: body `TANK_PLAYER5`, profile 238 (`PROF_M109A6`), vehic
   The shell flies straight; indirect fire is stage E5. It does not fire on the move
   (`"fireOnTheMove": false`).
 - **The wreck:** `M109_DEAD`, `M109_DIE`, as the other tanks' (section 20).
+- **The second howitzer** (2026-12-22, docs/2s19-msta-pipeline-plan.md): the 2S19 Msta-S, body
+  `TANK_PLAYER6`, profile 239 (`PROF_2S19`), `TANK6_CAR`, item 2211 `HOWITZER_152MM`, by the same keys.
 - **Without these keys** a tank is as before.

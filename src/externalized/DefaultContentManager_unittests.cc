@@ -124,7 +124,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR ||
-			v == TANK5_CAR;
+			v == TANK5_CAR || v == TANK6_CAR;
 		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
 		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
 	}
@@ -236,6 +236,18 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(m109.tank_look->structure, "anims/STRUCTDATA/M109_ROT.JSD");
 	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
 	EXPECT_FALSE(m109.tank_look->fires_moving);
+	// docs/2s19-msta-pipeline-plan.md E1: the second howitzer, with the Paladin's values
+	VehicleModel const& msta = *cm->getVehicle(TANK6_CAR);
+	EXPECT_EQ(msta.profile, 239);
+	EXPECT_EQ(msta.tank_look->body, TANK_PLAYER6);
+	EXPECT_TRUE(msta.tank_look->layers);
+	EXPECT_EQ(msta.tank_look->hull, "anims/vehicles/2s19_rot.sti");
+	EXPECT_EQ(msta.tank_look->structure, "anims/STRUCTDATA/2S19_ROT.JSD");
+	EXPECT_EQ(msta.tank_look->cannon, cm->getItemByName("HOWITZER_152MM")->getItemIndex());
+	EXPECT_FALSE(msta.tank_look->fires_moving);
+	EXPECT_EQ(msta.armour_type, m109.armour_type);
+	EXPECT_EQ(msta.turret_step_ms, m109.turret_step_ms);
+	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees
 	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_gun.sti");
 	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);

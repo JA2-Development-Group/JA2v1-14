@@ -34,6 +34,7 @@ enum{
 	TANK4_CAR,   // ... fourth
 	M1025_CAR,   // the M1025, the 3D Hummer (body M1025, docs/m1025-separate-vehicle-plan.md)
 	TANK5_CAR,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
+	TANK6_CAR,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 

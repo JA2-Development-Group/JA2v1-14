@@ -295,6 +295,8 @@ blender -b HULL.blend -P tools/blender/render_tank_32.py -- --turret TURRET.blen
 python tools/blender/pack_shadows.py SHADOW_DIR OUT_DIR --scale 3/2 --preview preview.png --game-dir <Data>/Anims/VEHICLES --classic <Data>/UNSLF/Anims/VEHICLES/TNK2_ROT.STI
 ```
 
+- `--flat-shadow` with `--shadow`: no Cycles, the parts flattened onto the ground
+  along the light; the same outline, much faster for heavy models (the 2S19).
 - `--shadow`: Cycles, a shadow-catcher ground, the hull (then the turret)
   invisible to the camera but casting its shadow, no world light, a hard sun
   (angle 0). Writes `hull_shd_KK.png` and `turret_shd_KK.png`, the same

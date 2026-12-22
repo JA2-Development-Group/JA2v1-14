@@ -23,7 +23,7 @@
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
  * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
  * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
- *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER5), each tank its own;
+ *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER6), each tank its own;
  *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
  *     or "classic" (the original one-piece pictures TNK2_ROT/TNK2_SHT, docs/tank-classic-graphics-switch-plan.md);
  *   - hull, turret, structure: "layers" only, the hull's and the turret's pictures (32 directions; the flash, recoil,
@@ -440,6 +440,48 @@
         "slotLimitMultiplier": 4,
         "tacticalFuelPer100Tiles": 700, // a diesel as the T-55's (800) in a lighter vehicle, 29 tonnes
         "travelTimePerSector": 45, // about 60 km/h, as the M1A2
+        "fuelPerTravelMinute": 10
+    },
+    // Tank 6: the 2S19 Msta-S, a 152 mm self-propelled howitzer in layers
+    // (docs/2s19-msta-pipeline-plan.md); its values are the Paladin's (N7, N8)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/tank_tracks.wav",
+        "profile": "PROF_2S19",
+        "kind": "tank",
+        "tank": {
+            "body": "TANK_PLAYER6",
+            "graphics": "layers",
+            // two colour versions to choose from in the game (N5): these are the brighter one,
+            // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti"
+            "hull": "anims/vehicles/2s19_rot.sti",
+            "turret": "anims/vehicles/2s19_tur.sti", // for now with the gun, level (its own layer with E2)
+            "structure": "anims/STRUCTDATA/2S19_ROT.JSD",
+            "cannon": "HOWITZER_152MM", // fires the HE_SHELL_152MM (its calibre)
+            "fireOnTheMove": false // a howitzer must stand, as the Paladin
+        },
+        "effects": {
+            // the exhaust louvres on the left side; points from the model's empties
+            // (tools/blender/vehicle_points.py)
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.84, -1.54, 1.4]],
+            "trackPoints": [[-1.89, -1.28, 0], [-1.89, 1.28, 0]],
+            "trackFrontPoints": [[2.14, -1.28, 0], [2.14, 1.28, 0]],
+            "muzzleUp": 2.1, // the level gun's muzzle: 0.452 model units above the ground x 4.71
+            "lampPoints": [[2.67, -0.73, 1.21], [2.67, 0.73, 1.21]],
+            "sightPoint": [0, 0, 2.4] // the commander's cupola, the highest allowed (docs/tank-sight-plan.md, S4)
+        },
+        "turretStepMs": 150, // half a turn in 2.4 s, as the Paladin
+        "movementType": "TRACKED",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "flashSpeed": 1.0, // the cannon shot's picture tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST",
+        "seats": 4,
+        "repairPointsDivisor": 12,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 700, // as the Paladin
+        "travelTimePerSector": 45,
         "fuelPerTravelMinute": 10
     }
 ]

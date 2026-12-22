@@ -562,6 +562,14 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TANKPL5_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TANKPL5_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
 	M(TANKPL5_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the player's sixth tank, the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, E1)
+	M(TANKPL6_READY,        ANIMSDIR "/vehicles/2s19_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL6_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL6_TURRET,       ANIMSDIR "/vehicles/2s19_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL6_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
 };
 
 #undef M
@@ -580,6 +588,7 @@ static PlayerTankSurfaces const gPlayerTankSurfaces[] =
 	{ TANK_PLAYER3, TANKPL3_READY, TANKPL3_SHOOT, TANKPL3_DIE, TANKPL3_TURRET, TANKPL3_READY_NW, TANKPL3_SHOOT_NW, TANKPL3_DIE_NW },
 	{ TANK_PLAYER4, TANKPL4_READY, TANKPL4_SHOOT, TANKPL4_DIE, TANKPL4_TURRET, TANKPL4_READY_NW, TANKPL4_SHOOT_NW, TANKPL4_DIE_NW },
 	{ TANK_PLAYER5, TANKPL5_READY, TANKPL5_SHOOT, TANKPL5_DIE, TANKPL5_TURRET, TANKPL5_READY_NW, TANKPL5_SHOOT_NW, TANKPL5_DIE_NW },
+	{ TANK_PLAYER6, TANKPL6_READY, TANKPL6_SHOOT, TANKPL6_DIE, TANKPL6_TURRET, TANKPL6_READY_NW, TANKPL6_SHOOT_NW, TANKPL6_DIE_NW },
 };
 
 
@@ -658,7 +667,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
 	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
 	AAAAAB("M1025",     "M_CROUCH"),                                                // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
-	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER5 (from vehicles.json, as the other tanks)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER5 (from vehicles.json, as the other tanks)
+	AAAAAB("TNK3_ROT",  "M_CROUCH")                                                 // TANK_PLAYER6 (from vehicles.json, as the other tanks)
 };
 
 #undef ABCCCD
@@ -943,6 +953,7 @@ static TurretLayer const gTurretLayers[] =
 	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
 	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
 	{ TANKPL5_READY, TANKPL5_TURRET, TANK_PLAYER5 },
+	{ TANKPL6_READY, TANKPL6_TURRET, TANK_PLAYER6 },
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 	{ M1025_BASIC,   M1025_TURRET,   M1025        },
 };
@@ -2566,6 +2577,13 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL5_READY_NW:
 		case TANKPL5_SHOOT_NW:
 		case TANKPL5_DIE_NW:
+		case TANKPL6_READY:
+		case TANKPL6_SHOOT:
+		case TANKPL6_DIE:
+		case TANKPL6_TURRET:
+		case TANKPL6_READY_NW:
+		case TANKPL6_SHOOT_NW:
+		case TANKPL6_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -3365,6 +3383,7 @@ TEST(TankTurret, gunElevations)
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 0] }", 2), std::runtime_error);
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 100] }", 2), std::runtime_error);
 	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER5), TANKPL5_TURRET);
+	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER6), TANKPL6_TURRET);
 	EXPECT_EQ(BodyTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(GetTankGunSteps(INVALID_ANIMATION_SURFACE), 0);
 	EXPECT_EQ(TankGunFrame(INVALID_ANIMATION_SURFACE, 5, 3), 0);
@@ -3462,6 +3481,7 @@ TEST(TankTurret, gunLock)
 	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, true, 4, 2, 4), GUN_LOCK_FOLDED - 1);
 	EXPECT_EQ(HullLockFileName("anims/vehicles/m109_rot.sti"), "anims/vehicles/m109_rot_lck.sti");
 	EXPECT_EQ(BodyHullSurface(TANK_PLAYER5), TANKPL5_READY);
+	EXPECT_EQ(BodyHullSurface(TANK_PLAYER6), TANKPL6_READY);
 }
 
 

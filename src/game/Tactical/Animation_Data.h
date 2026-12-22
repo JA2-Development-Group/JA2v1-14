@@ -78,6 +78,7 @@ enum SoldierBodyType
 	HEAVYGUNNER,    // the heavy minigunner (docs/heavy-gunner-engine-plan.md), as a big male but its own pictures
 	M1025,          // the M1025, the 3D Hummer beside the classic one (docs/m1025-separate-vehicle-plan.md)
 	TANK_PLAYER5,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
+	TANK_PLAYER6,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
 
 	TOTALBODYTYPES
 };
@@ -92,7 +93,7 @@ inline bool IsHummerBody(UINT8 const body)
 inline bool IsPlayerTankBody(UINT8 const body)
 {
 	return body == TANK_PLAYER || body == TANK_PLAYER2 || body == TANK_PLAYER3 || body == TANK_PLAYER4 ||
-		body == TANK_PLAYER5;
+		body == TANK_PLAYER5 || body == TANK_PLAYER6;
 }
 
 
@@ -618,6 +619,14 @@ enum AnimationSurfaceTypes
 	TANKPL5_READY_NW,
 	TANKPL5_SHOOT_NW,
 	TANKPL5_DIE_NW,
+	// ... sixth, the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, E1)
+	TANKPL6_READY,
+	TANKPL6_SHOOT,
+	TANKPL6_DIE,
+	TANKPL6_TURRET,
+	TANKPL6_READY_NW,
+	TANKPL6_SHOOT_NW,
+	TANKPL6_DIE_NW,
 
 	NUMANIMATIONSURFACETYPES
 };

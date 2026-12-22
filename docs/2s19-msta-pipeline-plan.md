@@ -186,6 +186,28 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, A as
 `2s19_dark_rot` / `2s19_dark_tur`, switched by `"hull"` and `"turret"` in vehicles.json.
 
+**E1 done 2026-12-22**, a new game is needed:
+
+- body `TANK_PLAYER6` (37), surfaces `TANKPL6_*`, vehicle type `TANK6_CAR` (the 13th
+  vehicles.json entry), profile 239 `PROF_2S19` "2S19 Msta-S" / "Msta-S", the per-body
+  tables, enums.lua, the body-type schema, the editor ("Player Tank 6");
+- items 2211 `HOWITZER_152MM` and 4017 `HE_SHELL_152MM` with the calibre
+  `HOWITZER_152MM`; values, icons and sound are the Paladin's; the shell is sold by Bobby
+  Ray from the same progress. The two howitzers do not take each other's shells;
+- armour, fuel, travel, turret speed and seats as the Paladin (N6, N7);
+- the exhaust, track and lamp points from the empties (`vehicle_points.py`),
+  `muzzleUp` 2.1; the roof machine gun's points in `2s19_tur.muzzle.json`;
+- **two colour versions installed**, 10 files each in `Data/Anims/VEHICLES`: `2s19_rot*`,
+  `2s19_tur*` (A2, brighter, set) and `2s19_dark_rot*`, `2s19_dark_tur*` (A, darker);
+  vehicles.json `"hull"` and `"turret"` together, then restart the game.
+  `Data/Anims/STRUCTDATA/2S19_ROT.JSD`;
+- `TANK_IN_A9_FOR_TESTING` puts it in A9; the civilian with profile 239 has to be placed
+  in the map editor;
+- the crew's sight point 2.4 m up, the highest vehicles.json allows (the real cupola is
+  higher); 408 unit tests pass, not checked in the game;
+- not there yet: the elevating gun and the high arc (E2; until then it fires straight), the
+  turning wheels (B3), the lock (B4), the flashes (B5), its wreck (E3; now the classic tank's).
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in
