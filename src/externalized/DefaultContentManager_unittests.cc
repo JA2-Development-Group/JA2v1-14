@@ -248,6 +248,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(msta.armour_type, m109.armour_type);
 	EXPECT_EQ(msta.turret_step_ms, m109.turret_step_ms);
 	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
+	EXPECT_DOUBLE_EQ(msta.effects.track_link, 0.54); // B3: four links a cycle
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees
 	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_gun.sti");
 	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);

@@ -208,6 +208,27 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
 - not there yet: the elevating gun and the high arc (E2; until then it fires straight), the
   turning wheels (B3), the lock (B4), the flashes (B5), its wreck (E3; now the classic tank's).
 
+**B3 done 2026-12-22** (work files `Artillery/2s19/b3*`):
+
+- `b3_fit.py`: the wheels' centres fitted on both sides, which agree to 0.001 unit (under
+  0.1 px); the axles stand there from the start. `b3_running_gear.py` makes every road
+  wheel, the sprocket (14 teeth) and the idler of equal sectors of the model's own wheel, so
+  the cycle closes exactly; the track is new, its upper run hidden by the skirts;
+- one cycle of 8 phases = four links (136 mm each, the real one 137) = a quarter of a turn
+  of a road wheel, 2/7 of the sprocket's, 3/8 of the idler's; `"trackLink": 0.54`;
+- **no bob**: `b3_phase_check.py`: no wheel's centre moves over the phases; in the packed
+  frames a direction's outline changes by 9 px at most (`b3_check.py`), the hull is where it
+  was in E1;
+- **two strengths of the marks in both colours**, the hull names in vehicles.json `"hull"`:
+
+  | | subtle (LIGHT 0.45, DARK 0.3, TRACK 0.2) | stronger (0.8, 0.5, 0.42) |
+  |---|---|---|
+  | brighter, turret `2s19_tur` | `2s19_rot` (set) | `2s19_strong_rot` |
+  | darker, turret `2s19_dark_tur` | `2s19_dark_rot` | `2s19_dark_strong_rot` |
+
+- `render_tank_32.py --gear 8` in two halves at a time, then `pack_gear.py` with the
+  hull's `--match-colours`; new option `--brightness` as in `pack_frames.py`.
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in

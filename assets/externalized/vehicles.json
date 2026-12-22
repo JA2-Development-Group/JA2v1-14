@@ -453,7 +453,9 @@
             "body": "TANK_PLAYER6",
             "graphics": "layers",
             // two colour versions to choose from in the game (N5): these are the brighter one,
-            // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti"
+            // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti".
+            // Stronger marks on its wheels and tracks (B3): "2s19_strong_rot.sti", darker "2s19_dark_strong_rot.sti"
+            // (the turret stays the one of its colour)
             "hull": "anims/vehicles/2s19_rot.sti",
             "turret": "anims/vehicles/2s19_tur.sti", // for now with the gun, level (its own layer with E2)
             "structure": "anims/STRUCTDATA/2S19_ROT.JSD",
@@ -468,6 +470,8 @@
             "exhaustPoints": [[-1.84, -1.54, 1.4]],
             "trackPoints": [[-1.89, -1.28, 0], [-1.89, 1.28, 0]],
             "trackFrontPoints": [[2.14, -1.28, 0], [2.14, 1.28, 0]],
+            // 2s19_rot_trk.png: 8 phases a cycle of four links, a quarter of a turn of a road wheel (B3)
+            "trackLink": 0.54,
             "muzzleUp": 2.1, // the level gun's muzzle: 0.452 model units above the ground x 4.71
             "lampPoints": [[2.67, -0.73, 1.21], [2.67, 0.73, 1.21]],
             "sightPoint": [0, 0, 2.4] // the commander's cupola, the highest allowed (docs/tank-sight-plan.md, S4)
