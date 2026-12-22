@@ -247,6 +247,15 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_FALSE(msta.tank_look->fires_moving);
 	EXPECT_EQ(msta.armour_type, m109.armour_type);
 	EXPECT_EQ(msta.turret_step_ms, m109.turret_step_ms);
+	// E2: its own gun, level in the travel lock, else the Paladin's shots
+	EXPECT_EQ(msta.tank_look->gun, "anims/vehicles/2s19_gun.sti");
+	EXPECT_DOUBLE_EQ(msta.tank_look->gun_rest, 0);
+	EXPECT_TRUE(msta.tank_look->gun_lock);
+	EXPECT_DOUBLE_EQ(msta.tank_look->gun_lock_clear, 8);
+	EXPECT_EQ(msta.tank_look->gun_step_ms, m109.tank_look->gun_step_ms);
+	EXPECT_EQ(msta.tank_look->gun_lock_step_ms, m109.tank_look->gun_lock_step_ms);
+	EXPECT_EQ(msta.tank_look->gun_aim, m109.tank_look->gun_aim);
+	EXPECT_EQ(msta.tank_look->gun_arc, m109.tank_look->gun_arc);
 	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
 	EXPECT_DOUBLE_EQ(msta.effects.track_link, 0.54); // B3: four links a cycle
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees

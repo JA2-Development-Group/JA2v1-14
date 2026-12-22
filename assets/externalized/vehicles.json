@@ -453,11 +453,25 @@
             "body": "TANK_PLAYER6",
             "graphics": "layers",
             // two colour versions to choose from in the game (N5): these are the brighter one,
-            // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti".
+            // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti"
+            // and "anims/vehicles/2s19_dark_gun.sti" (change all three together).
             // Stronger marks on its wheels and tracks (B3): "2s19_strong_rot.sti", darker "2s19_dark_strong_rot.sti"
-            // (the turret stays the one of its colour)
+            // (the turret and the gun stay the ones of its colour)
             "hull": "anims/vehicles/2s19_rot.sti",
-            "turret": "anims/vehicles/2s19_tur.sti", // for now with the gun, level (its own layer with E2)
+            "turret": "anims/vehicles/2s19_tur.sti",
+            // the gun over the turret, its shots and sounds as the Paladin's (see there; N3, N8)
+            "gun": "anims/vehicles/2s19_gun.sti",
+            "gunStepMs": 60,
+            "gunRest": 0, // the travel lock holds it level
+            "gunSound": "sounds/m109_gun_motor.wav",
+            "gunAim": [[40, 0], [100, 8]],
+            "gunArc": [[15, 72], [50, 56], [100, 48]],
+            // an open fork: the gun rises to "clear" out of it, then it folds forward onto the deck
+            "gunLock": {
+                "clear": 8,
+                "stepMs": 120,
+                "sound": "sounds/m109_gun_lock.wav"
+            },
             "structure": "anims/STRUCTDATA/2S19_ROT.JSD",
             "cannon": "HOWITZER_152MM", // fires the HE_SHELL_152MM (its calibre)
             "fireOnTheMove": false // a howitzer must stand, as the Paladin

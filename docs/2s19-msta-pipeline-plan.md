@@ -265,6 +265,16 @@ final choice after the check there. A2 is installed as `2s19_rot` / `2s19_tur`, 
   most 4.5 px from the muzzle, the last recoil frame's box within 2 px of the gun at rest;
 - **not installed**: with E2, as B4's files.
 
+**E2 done 2026-12-22** (not checked in the game yet):
+
+- vehicles.json: `"gun"` 2s19_gun with the Paladin's `"gunStepMs"`, `"gunAim"`, `"gunArc"`
+  and sounds; `"gunRest"` 0 and `"gunLock"` `"clear"` 8 are its own. No code was needed;
+- installed in both colours: the turret without the gun (E1's pictures in
+  `2s19/e2/backup_e1_turret`), the gun with its shadow, recoil and ten flash sheets, the
+  machine gun's flash, the lock for the four hull names. The darker colour is set by
+  `"hull"`, `"turret"` **and `"gun"`** together (`2s19_dark_*`);
+- unit tests: the settings, and the lock's way there and back with rest 0 and clear 8.
+
 Shorter than the Paladin's: its stages E2 to E5 are code that is there already.
 
 After E1 a new game is needed, and the user places the civilian with profile 239 in A9 in

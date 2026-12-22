@@ -3427,18 +3427,18 @@ TEST(TankTurret, gunShot)
 
 // the travel lock's whole way there or back, as RaiseTankGunOnItsOwn() plays it
 // (docs/m109a6-paladin-pipeline-plan.md, E3): the elevation steps of the Paladin
-static void PlayGunLock(UINT8& phase, bool const lock, UINT8& gun, UINT8 const wanted, int ticks)
+static void PlayGunLock(UINT8& phase, bool const lock, UINT8& gun, UINT8 const wanted, int ticks, UINT8 const travel = 2, UINT8 const clear = 4)
 {
 	while (ticks-- > 0)
 	{
 		UINT8 const before = phase;
-		gun   = NextGunStep(gun, GunStepWithLock(phase, lock, wanted, 2, 4));
-		phase = NextGunLockPhase(phase, lock, true, gun, 2, 4);
+		gun   = NextGunStep(gun, GunStepWithLock(phase, lock, wanted, travel, clear));
+		phase = NextGunLockPhase(phase, lock, true, gun, travel, clear);
 		ASSERT_LE(std::abs(phase - before), 1);
 		// the pictures' rule (B4): the clamp round the tube at 8 degrees, the frame
 		// folding below it at 16
-		if (phase < 2) { ASSERT_EQ(gun, 2); }
-		if (phase > 2 && phase < GUN_LOCK_FOLDED) { ASSERT_EQ(gun, 4); }
+		if (phase < 2) { ASSERT_EQ(gun, travel); }
+		if (phase > 2 && phase < GUN_LOCK_FOLDED) { ASSERT_EQ(gun, clear); }
 	}
 }
 
@@ -3476,6 +3476,20 @@ TEST(TankTurret, gunLock)
 		EXPECT_EQ(gun, 0) << t;
 		PlayGunLock(phase, true, gun, 0, 60);
 	}
+	// the 2S19's: level in its lock, out of the fork at 8 degrees
+	// (docs/2s19-msta-pipeline-plan.md, B4, E2)
+	phase = 0;
+	gun   = 0;
+	for (int t = 0; t != 25; ++t)
+	{
+		PlayGunLock(phase, false, gun, 18, t, 0, 2);
+		PlayGunLock(phase, true, gun, 18, 60, 0, 2);
+		EXPECT_EQ(phase, 0) << t;
+		EXPECT_EQ(gun, 0) << t;
+	}
+	PlayGunLock(phase, false, gun, 0, 60, 0, 2); // unlocked for a level shot
+	EXPECT_EQ(phase, GUN_LOCK_FOLDED);
+	EXPECT_EQ(gun, 0);
 	// the frame waits for the turret to face forward
 	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, false, 4, 2, 4), GUN_LOCK_FOLDED);
 	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, true, 4, 2, 4), GUN_LOCK_FOLDED - 1);
