@@ -269,7 +269,7 @@ MODELS = {
     },
     'realistic': {
         # tank_realistic.blend (2026-12-11) cut the same way
-        # (K:/JA2v1-14_Data/VEHICLES/tank_realistic/split_script_used.py):
+        # (E:/ToBeMerged/Animations/VEHICLES/tank_realistic/split_script_used.py):
         # the turret is above the deck (z 0.012) within 0.42 of its axis, in
         # front of x -0.2 only the gun
         'hull_front_deg': 90,
@@ -284,7 +284,7 @@ MODELS = {
         'mg_tip': (-0.0740, 0.1064, 0.2537),
         # --fire (docs/tank-muzzle-flashes-plan.md, stage 1): with
         # tank_realistic_turret_gun.blend, the gun cut out as a Gun child by
-        # K:/JA2v1-14_Data/VEHICLES/tank_realistic/flash/gun_split.py
+        # E:/ToBeMerged/Animations/VEHICLES/tank_realistic/flash/gun_split.py
         'gun_axis': (0.0, 0.0655),     # y, z of the bore
         'gun_recoil': 0.068,           # 0.3 m at 4.43 real metres a unit (6.45 m / 1.457)
         'flash': 'billow2',            # the T-90's former flash improved by the user's picture (F1) ...

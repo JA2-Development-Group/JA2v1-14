@@ -8,7 +8,7 @@ game-verified and committed, switched off for now (game.json "prone_throw").
 ## Goal
 
 Three actions that today force a fixed body position get new positions, using
-the new animations from `E:\ToBeMerged\Anims`:
+the new animations from `E:\ToBeMerged\Animations`:
 
 | Action | Today | New |
 |---|---|---|
@@ -135,7 +135,7 @@ Each stage: build + unit tests, then game verification by the user before commit
 ## Stage 5 — throwing from the prone position (user's request 2026-12-10)
 
 The user asked for a prone throw animation for S_MERC, made in Blender from
-their 3D model of the S_MERC sprite (`E:\ToBeMerged\Anims\S_MERC`):
+their 3D model of the S_MERC sprite (`E:\ToBeMerged\Animations\S_MERC`):
 
 - `sprite_smerc_stand.blend` is a static mesh; it got a 19 bone armature with
   automatic weights (`sprite_smerc_rigged.blend`) and its colour zones split by
@@ -149,7 +149,7 @@ their 3D model of the S_MERC sprite (`E:\ToBeMerged\Anims\S_MERC`):
 - packed as `anims/s_merc/s_pr_thr.png` + `.mask.png` + `.png.json` (full
   colour, the four zones in the character ranges of the colour mask, their
   shades matched by rank to the original crouched throw). The scripts are in
-  `E:\ToBeMerged\Anims\S_MERC\prone_throw\scripts`.
+  `E:\ToBeMerged\Animations\S_MERC\prone_throw\scripts`.
 
 This changes D1 for the body types with the graphics: a prone regular or
 stocky male throws lying down (state `PRONE_THROW_ITEM`, surface
