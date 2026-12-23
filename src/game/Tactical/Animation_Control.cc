@@ -2731,6 +2731,17 @@ bool IsAnimationValidForBodyType(SOLDIERTYPE const& s, UINT16 const new_state)
 }
 
 
+UINT16 ReverseMovementState(SOLDIERTYPE const& s, UINT16 const move_state, bool const sideways)
+{
+	UINT16 const state =
+		sideways                                               ? SIDE_STEP      :
+		gAnimControl[s.usAnimState].ubEndHeight == ANIM_CROUCH ? SWAT_BACKWARDS :
+		WALK_BACKWARDS;
+	// without a picture for it the soldier would vanish from the screen
+	return IsAnimationValidForBodyType(s, state) ? state : move_state;
+}
+
+
 UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* const s, const UINT16 anim_state)
 {
 	switch (s->ubBodyType)

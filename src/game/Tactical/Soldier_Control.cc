@@ -1192,23 +1192,8 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			if ( usNewState == WALKING || usNewState == RUNNING || usNewState == SWATTING )
 			{
 				// CHECK FOR SIDEWAYS!
-				if ( pSoldier->bDirection == gPurpendicularDirection[ pSoldier->bDirection ][ pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ] )
-				{
-					// We are perpendicular!
-					usNewState = SIDE_STEP;
-				}
-				else
-				{
-					if ( gAnimControl[ pSoldier->usAnimState ].ubEndHeight == ANIM_CROUCH )
-					{
-						usNewState = SWAT_BACKWARDS;
-					}
-					else
-					{
-						// Here, change to  opposite direction
-						usNewState = WALK_BACKWARDS;
-					}
-				}
+				bool const sideways = pSoldier->bDirection == gPurpendicularDirection[ pSoldier->bDirection ][ pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ];
+				usNewState = ReverseMovementState( *pSoldier, usNewState, sideways );
 			}
 		}
 

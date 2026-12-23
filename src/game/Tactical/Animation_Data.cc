@@ -3057,6 +3057,31 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
 }
 
+// a vehicle has no picture for the side step and the walk backwards: it reverses
+// in the state of its move, else it would vanish
+TEST_F(WeaponClassAnimations, reverseMovementState)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+
+	SOLDIERTYPE s{};
+	s.bLife       = 100;
+	s.usAnimState = STANDING;
+	for (UINT8 const body : { TANK_NW, TANK_NE, HUMVEE })
+	{
+		s.ubBodyType = body;
+		EXPECT_EQ(ReverseMovementState(s, WALKING, false), WALKING);
+		EXPECT_EQ(ReverseMovementState(s, WALKING, true), WALKING);
+	}
+
+	s.ubBodyType = REGMALE;
+	EXPECT_EQ(ReverseMovementState(s, WALKING, false), WALK_BACKWARDS);
+	EXPECT_EQ(ReverseMovementState(s, WALKING, true), SIDE_STEP);
+	s.usAnimState = CROUCHING;
+	EXPECT_EQ(ReverseMovementState(s, SWATTING, false), SWAT_BACKWARDS);
+}
+
+
 // docs/rocket-launcher-animations-plan.md, stage 2
 TEST_F(WeaponClassAnimations, rocketLauncher)
 {
