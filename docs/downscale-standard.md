@@ -2,7 +2,7 @@
 
 Date: 2026-12-23. Branch: `Additional_Animations`. Status: **analysis done; the user
 decided 2026-12-23 on a trial Tigr-M with the gentle edge** (sections 6 and 7), made that day and checked
-in the game 2026-12-24. The choice of the edge (S1) is still open; the vehicles keep the present one.
+in the game 2026-12-24. **S1 decided 2026-12-24: the present edge stays** for all vehicles.
 
 The user's question: which scaling algorithm and which treatment of the alpha channel give the best
 vehicles: 1 natural antialiasing, 2 binary alpha, 3 controlled antialiasing.
@@ -87,13 +87,13 @@ the wheel and turret layers over the body, the highlight.
 
 ## 6. Decisions
 
-**S1. The edge.** Variant 3 gentle goes into the trial; it becomes the standard only after the check in
-the game. The others were: 3 strong, 1 natural, 2 as now.
+**S1. The edge. Decided 2026-12-24, after the check in the game: 2, as now,** for all vehicles, present and
+future. The trial was of variant 3 gentle; the others were 3 strong and 1 natural.
 
 **S2. First step. Decided 2026-12-23: A,** a trial Tigr-M in its own files, compared in the game with
 the present one. The other was: straight into the standard for new vehicles.
 
-## 7. The trial Tigr-M (made 2026-12-23, checked in the game 2026-12-24; S1 still open)
+## 7. The trial Tigr-M (made 2026-12-23, checked in the game 2026-12-24, not adopted)
 
 1. `pack_frames.py` and `pack_gear.py` have `--soft-edge` (alpha 24-232 stretched to 0-255, full colour
    PNG); without it their output is the same as before, byte for byte. The colours are still the
@@ -105,4 +105,5 @@ the present one. The other was: straight into the standard for new vehicles.
    "anims/vehicles/tigr_soft_tur.sti"`, both together, then restarts the game.
 4. To check in the game: the outline standing, driving and turning, zoom 50-300%, day and night, behind
    a wall, the highlight, the wheels and turret over the body, the wreck beside it.
-5. The user decides on S1; only then the tools' default, the other vehicles and the howitzers' gun.
+5. Not adopted (S1): the tools' default, the other vehicles and the howitzers' gun stay as they are;
+   `--soft-edge` stays in the tools as an option.
