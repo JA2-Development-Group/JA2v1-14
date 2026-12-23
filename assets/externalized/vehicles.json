@@ -162,8 +162,10 @@
         "tank": {
             "body": "TANK_PLAYER",
             "graphics": "layers",
-            "hull": "anims/vehicles/tnk3_rot.sti",
-            "turret": "anims/vehicles/tnk3_tur.sti",
+            // the common colours (docs/vehicle-colour-standard.md, section 7); the former
+            // ones: tnk3_rot.sti with tnk3_tur.sti
+            "hull": "anims/vehicles/tnk3_b_rot.sti",
+            "turret": "anims/vehicles/tnk3_b_tur.sti",
             "structure": "anims/STRUCTDATA/TNK3_ROT.JSD",
             "wreck": "anims/corpses/t55_wreck.sti"
         },
@@ -403,11 +405,13 @@
         "tank": {
             "body": "TANK_PLAYER5",
             "graphics": "layers",
-            "hull": "anims/vehicles/m109_rot.sti",
-            "turret": "anims/vehicles/m109_tur.sti",
+            // the common colours (docs/vehicle-colour-standard.md, section 7); the former
+            // ones: m109_rot.sti with m109_tur.sti and m109_gun.sti
+            "hull": "anims/vehicles/m109_b_rot.sti",
+            "turret": "anims/vehicles/m109_b_tur.sti",
             // the gun over the turret, 32 directions x 19 elevations (0-72 degrees); a step's time
             // and the elevation at rest (the travel lock's)
-            "gun": "anims/vehicles/m109_gun.sti",
+            "gun": "anims/vehicles/m109_b_gun.sti",
             "gunStepMs": 60, // 0 to 72 degrees in about 1.1 s
             "gunRest": 8,
             "gunSound": "sounds/m109_gun_motor.wav", // the elevation motor while the gun moves
@@ -437,7 +441,7 @@
             "trackPoints": [[-2.06, -1.19, 0], [-2.06, 1.19, 0]],
             "trackFrontPoints": [[1.9, -1.19, 0], [1.9, 1.19, 0]],
             // m109_rot_trk.png: 8 phases a cycle of four links, a third of a turn of a road wheel
-            // (stage B3); "hull": "anims/vehicles/m109_strong_rot.sti" has stronger marks
+            // (stage B3); "hull": "anims/vehicles/m109_strong_rot.sti" has stronger marks (former colours)
             "trackLink": 0.554,
             "muzzleUp": 2.5, // the muzzle at the travel elevation: 0.567 model units above the ground x 4.41
             "lampPoints": [[2.69, -1.21, 1.07], [2.69, 1.21, 1.07]],

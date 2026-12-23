@@ -256,6 +256,8 @@ STANDARDS = {
     'standard-b': {'black': 0.5, 'white': 152, 'gamma': 1.4, 'saturation': 1.35, 'tint': (1.045, 1.0, 0.915)},
     # b with lighter middle tones, for big plain surfaces (the Tigr-M, the M923A2)
     'standard-c': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.6, 'tint': (1.045, 1.0, 0.915)},
+    # b with a yellower tint and more contrast, for a paint whose render is a pinkish sand (the Paladin)
+    'standard-d': {'black': 0.5, 'white': 165, 'gamma': 1.45, 'saturation': 1.35, 'tint': (1.015, 1.0, 0.865)},
 }
 
 
@@ -495,7 +497,7 @@ def main():
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
                         "(each channel's mean and spread), e.g. the vehicle's concept art; standard-a, "
-                        "standard-b, standard-c: the vehicles' common colours (STANDARDS)")
+                        "standard-b, -c, -d: the vehicles' common colours (STANDARDS)")
     p.add_argument('--brightness', type=float, default=1.0,
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,

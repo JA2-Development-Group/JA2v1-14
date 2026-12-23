@@ -75,7 +75,7 @@ of a vehicle is made from its graded hull, turret, wheels, gun and lock together
 Made for a day brightness of 0.75 (2S19) and 1.0 (Tigr-M, M923A2). Shadows, lamps and muzzle
 flashes are the present ones under the new names. **The wrecks** follow after the choice.
 
-The T-55, M1025 and Paladin stay as they are (the M1025 since then: section 6).
+The T-55, M1025 and Paladin stay as they are (since then: sections 6 and 7).
 
 ## 4. The paint's finish, and the T-90 and the M1A2
 
@@ -159,3 +159,25 @@ Packed in `standard-c`, in a palette of its own (`m1025_c`, `m1025_c_tur`), for 
 The wreck is drawn at the same brightness: for day 1.0 it is packed at 1.41 instead of 1.08.
 Shadows, lamps, muzzle flashes and points are the present ones under the new names. Back to the clean
 one: `"hull": "anims/vehicles/m1025.sti"`, `"turret": "anims/vehicles/m1025_tur.sti"`, day 1.3.
+
+## 7. The T-55 and the Paladin
+
+2026-12-24, checked in the game by the user. Packed again from their present renders, 1.333 times as bright for the
+day brightness 0.75 of both (`game.json` for the T-55, `vehicles.json` for the Paladin). The mean
+brightness stays (T-55) or rises by a tenth (Paladin); the shadows are deeper and the colours fuller.
+
+- **T-55:** `standard-b` with `--highlights 115` against a white glare on the front armour, as the T-90.
+- **Paladin:** the new `standard-d`: B with a yellower tint (1.015, 1, 0.865), white 165, gamma 1.45. Its render
+  is a pinkish sand, which B left pink; D keeps the yellow sand it had. No `--highlights`: they
+  flattened its big plain plates.
+
+| Vehicle | `"hull"` | `"turret"` | `"gun"` |
+|---|---|---|---|
+| T-55 | `tnk3_b_rot` | `tnk3_b_tur` | |
+| Paladin | `m109_b_rot` | `m109_b_tur` | `m109_b_gun` |
+
+The raw renders of the recoil frames are gone, so `_rcl` is recoloured: each colour of the former palette
+gets the mean new colour of the pixels it stands for in the turret (T-55) or the gun (Paladin), packed both
+ways. Checked on the half of the frames not used for it: mean error 2.9 of 255 (T-55) and 1.9
+(Paladin), as much as the palette's own. Shadows, lamps, muzzle flashes and points are the present ones under the new names.
+Back to the former colours: the names without `_b`, all of a vehicle's together.

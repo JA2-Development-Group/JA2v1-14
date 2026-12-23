@@ -132,8 +132,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	TankLook const& l = *cm->getVehicle(TANK_CAR)->tank_look;
 	EXPECT_EQ(l.body, TANK_PLAYER);
 	EXPECT_TRUE(l.layers);
-	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_rot.sti");
-	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
+	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_b_rot.sti");
+	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_b_tur.sti");
 	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
 	// docs/tank-wrecks-plan.md: the new tanks' wrecks, the classic tank none
 	EXPECT_EQ(l.wreck, "anims/corpses/t55_wreck.sti");
@@ -264,7 +264,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(m109.profile, 238);
 	EXPECT_EQ(m109.tank_look->body, TANK_PLAYER5);
 	EXPECT_TRUE(m109.tank_look->layers);
-	EXPECT_EQ(m109.tank_look->hull, "anims/vehicles/m109_rot.sti");
+	EXPECT_EQ(m109.tank_look->hull, "anims/vehicles/m109_b_rot.sti");
 	EXPECT_EQ(m109.tank_look->structure, "anims/STRUCTDATA/M109_ROT.JSD");
 	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
 	EXPECT_FALSE(m109.tank_look->fires_moving);
@@ -295,7 +295,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
 	EXPECT_DOUBLE_EQ(msta.effects.track_link, 0.54); // B3: four links a cycle
 	// E2: its elevating gun, at rest at the travel lock's 8 degrees
-	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_gun.sti");
+	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_b_gun.sti");
 	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);
 	EXPECT_DOUBLE_EQ(m109.tank_look->gun_rest, 8);
 	EXPECT_EQ(m109.tank_look->gun_sound, "sounds/m109_gun_motor.wav");
