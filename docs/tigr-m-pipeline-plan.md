@@ -214,6 +214,18 @@ source .blend untouched):
 - installed: `tigr`, `tigr_equal`, `tigr_dark`, `tigr_dark_equal` with `_trk` and `_shd`,
   chosen by `"hull"`; the turret pictures in the new palette.
 
+**B4 done 2026-12-23** (`b4_run.sh`, `b4_pack.sh`, `b4_preview.py`, `b4_points.py`), pictures only:
+
+- the lamps' glow `<hull>_lgt.png` (32 frames, widest 68 px): the two round head lamps and the two
+  tail lamps, checked close up on the model; none in sight exactly from the side;
+- the machine gun's flash `<turret>_mgf.png`, the same flame as the M1025's and the tanks' (32 x 4
+  frames, widest 40 px); it starts within 2.2 pixels of the muzzle in every direction and wins over E1's
+  `_mgf.sti`, which stays as the fallback;
+- both in full colour, so the same pictures serve every colour and mark version: installed for the
+  four hull and the two turret names;
+- E1's points of the exhaust, the dust, the lamps and the sight drawn on the pictures in six
+  directions: each lies where it belongs. The exhaust is not modelled; its place is the M1025's.
+
 ## 6. Risks
 
 - Dark green on dark ground: checked by day and at night on previews (R4).
