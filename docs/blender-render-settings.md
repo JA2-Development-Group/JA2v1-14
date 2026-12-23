@@ -222,6 +222,26 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
   0.75, the same pixels), 2026-12-11. Since game.json `tank_brightness`
   (docs/tank-night-darkening.md, section 3) the pictures in the game are the
   undarkened ones (`--brightness` 1) and the game darkens them (day 0.75).
+- **The realistic tank's running gear** (2026-12-23, as the T-90's, the Paladin's and the
+  Msta's; work files `E:/ToBeMerged/Animations/VEHICLES/tank_realistic/b3*`):
+  - `b3_fit.py`: the wheels' centres fitted on both sides, which agree to 0.001 unit;
+    `b3_running_gear.py` cuts the wheels and the tracks out of the hull and sets one clean
+    wheel of the model on every axle, a sprocket (13 teeth) and an idler (10 spokes) made of
+    equal sectors, and a new track; its upper run lies on the wheels as the model's does and
+    is seen under the fender;
+  - the road wheel has five arms, so no quarter of a turn closes (as the howitzers' does):
+    one cycle is **a whole turn, 16 phases** = 18 of the 84 track links (130 mm each, the
+    real one 137). The track moves 0.5846 unit in a cycle, a wheel's rim 0.5831: 0.3% apart.
+    vehicles.json `"trackLink": 2.33`;
+  - `b3_phase_check.py`: no wheel's centre moves over the phases;
+  - the marks: dust on one side of each wheel, three dusty stretches of the track a cycle
+    (LIGHT 0.5, DARK 0.3, TRACK 0.3), the dust darker and more olive than the howitzers',
+    the track's brown measured on the tank's earlier pictures (BASE 1.2);
+  - `render_tank_32.py --model realistic --gear 16` on `b3/t55_gear.blend`, then
+    `pack_gear.py b3/render OUT --hull tnk3_rot --palette-from <installed tnk3_rot.png>
+    --match-colours colour_reference.webp --frames-from render --saturation 1.6 --scale 13/10`:
+    `tnk3_rot` (the hull without its running gear) and `tnk3_rot_trk`, in the palette the
+    turret, its flashes and its recoil already have, so those files stay.
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 

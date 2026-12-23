@@ -175,6 +175,9 @@
             "trackFrontPoints": [[2.35, -1.21, 0], [2.35, 1.21, 0]],
             "muzzleUp": 1.59,
             "lampPoints": [[2.81, -1.2, 1.15], [2.81, 1.2, 1.15]],
+            // the running gear's phases (<hull>_trk): one cycle is a whole turn of
+            // a road wheel = 18 track links (docs/blender-render-settings.md, section 8)
+            "trackLink": 2.33,
             // the crew looks from the turret's front top: the sights and the
             // cupola (docs/tank-sight-plan.md, S4)
             "sightPoint": [0.8, 0, 2.2],

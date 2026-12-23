@@ -141,6 +141,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->wreck, "anims/corpses/t90_wreck.sti");
 	EXPECT_TRUE(cm->getVehicle(TANK2_CAR)->tank_look->wreck.empty());
 	EXPECT_EQ(l.day_brightness, 0);
+	// its running gear (tnk3_rot_trk, 16 phases): a cycle is a whole turn of a road wheel
+	EXPECT_DOUBLE_EQ(cm->getVehicle(TANK_CAR)->effects.track_link, 2.33);
 	// docs/vehicle-flash-and-move-speed-plan.md stage 1: every vehicle's flashSpeed 1 as shipped
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
