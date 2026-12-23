@@ -870,6 +870,8 @@ ST::string TurretRecoilFileName(char const* turret_file);
 ST::string TurretShtoraFileName(char const* turret_file);
 // <hull>_trk: the hull's running gear (docs/m1a2-abrams-pipeline-plan.md, G3)
 ST::string HullTracksFileName(char const* hull_file);
+// <hull>_str: its steering front wheels
+ST::string HullSteerFileName(char const* hull_file);
 // <hull>_lgt: the hull's lamps' glow (G4.2)
 ST::string HullLightsFileName(char const* hull_file);
 // docs/vehicle-code-shadow-plan.md: <name>_shd.png for the picture <name>.sti /
@@ -969,6 +971,10 @@ SGPVObject* GetTankTurretShtora(UINT16 turret_surface);
 // wanted with the hull's z-strips; NULL without the file
 // (docs/m1a2-abrams-pipeline-plan.md, stage G3).
 SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
+// Steering front wheels over the hull: <hull>_str, 32 hull directions x their
+// positions (left to right) x the running gear's phases, as <hull>_trk; NULL
+// without the file (docs/m923a2-pipeline-plan.md, section 3)
+SGPVObject* GetVehicleHullSteer(UINT16 hull_surface, UINT16& frames_per_dir);
 // A layered tank's lamps' glow: <hull>_lgt (STI or PNG), one frame a hull
 // direction, full colour, drawn unshaded while its headlights burn; NULL
 // without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2). The

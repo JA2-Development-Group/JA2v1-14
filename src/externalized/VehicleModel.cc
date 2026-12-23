@@ -103,6 +103,17 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
 	e.track_link = o.getOptionalDouble("trackLink", 0.15);
 	if (!(e.track_link >= 0.01 && e.track_link <= 6)) throw DataError(ST::format("trackLink must be 0.01-6 metres, not {}", e.track_link));
+	if (o.has("steer"))
+	{
+		JsonObject const t = o["steer"].toObject();
+		unsigned const angles  = t.getOptionalUInt("angles", 7);
+		unsigned const step_ms = t.getOptionalUInt("stepMs", 55);
+		unsigned const ahead   = t.getOptionalUInt("ahead", 2);
+		if (angles < 3 || angles > 15 || angles % 2 == 0) throw DataError(ST::format("steer: angles must be odd, 3-15, not {}", angles));
+		if (step_ms < 1 || step_ms > 1000) throw DataError(ST::format("steer: stepMs must be 1-1000, not {}", step_ms));
+		if (ahead > 5) throw DataError(ST::format("steer: ahead must be 0-5 tiles, not {}", ahead));
+		e.steer = VehicleSteer{ uint8_t(angles), uint16_t(step_ms), uint8_t(ahead) };
+	}
 	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
 	if (o.has("pictureShift"))
 	{

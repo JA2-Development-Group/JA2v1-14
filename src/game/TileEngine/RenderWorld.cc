@@ -622,6 +622,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						UINT16 flash_frame = 0;
 						SGPVObject* tracks_vo = NULL; // a layered tank's running gear
 						UINT16 tracks_frame = 0;
+						SGPVObject* steer_vo = NULL; // a truck's steering front wheels
+						UINT16 steer_frame = 0;
 						SGPVObject* lock_vo = NULL;   // a howitzer's travel lock (E3)
 						UINT16 lock_frame = 0;
 						bool   lock_folded = false;
@@ -1371,6 +1373,22 @@ zlevel_topmost:
 												tracks_frame = UINT16(f);
 											}
 										}
+										// the steering front wheels, rolling with the others
+										// (docs/m923a2-pipeline-plan.md, section 3)
+										UINT8 angles;
+										UINT8 const angle = VehicleSteerAngle(s, angles);
+										if (angles != 0)
+										{
+											UINT16 str_per_dir = 0;
+											SGPVObject* const str = GetVehicleHullSteer(usAnimSurface, str_per_dir);
+											UINT32 f;
+											if (str && VehicleSteerFrame(s.usAniFrame, angle, angles,
+												VehicleTrackPhase(s, str_per_dir / angles), str_per_dir, f) && f < str->SubregionCount())
+											{
+												steer_vo    = str;
+												steer_frame = UINT16(f);
+											}
+										}
 										// the lamps' glow (docs/m1a2-abrams-pipeline-plan.md, G4.2)
 										if (VehicleHeadlightsBurning(s))
 										{
@@ -2052,14 +2070,20 @@ zlevel_topmost:
 						if (tracks_vo) RenderTankTurret(tracks_vo, tracks_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1);
+						// the steering front wheels (the hull and the other wheels in front of
+						// them are cut out of their pictures)
+						UINT16 const wheels = (tracks_vo ? 1 : 0) + (steer_vo ? 1 : 0);
+						if (steer_vo) RenderTankTurret(steer_vo, steer_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, wheels);
 						// the lamps' glow over the hull, unshaded (it shines), under the turret
-						UINT16 const lamps_z = tracks_vo ? 2 : 1;
+						UINT16 const lamps_z = wheels + 1;
 						if (lamps_vo) RenderTankTurret(lamps_vo, lamps_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, lamps_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, lamps_z);
 						// the travel lock folded on the front plate, under the turret and the gun
 						bool const lock_under = lock_vo && lock_folded;
-						UINT16 const above = (tracks_vo ? 1 : 0) + (lamps_vo ? 1 : 0) + (lock_under ? 1 : 0);
+						UINT16 const above = wheels + (lamps_vo ? 1 : 0) + (lock_under ? 1 : 0);
 						if (lock_under) RenderTankTurret(lock_vo, lock_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, above);

@@ -236,6 +236,25 @@ items:
           type: number
           minimum: 0.01
           maximum: 6
+        steer:
+          description: Steering front wheels, only for a hull with their own picture <hull>_str (docs/m923a2-pipeline-plan.md, section 3). They turn ahead of a turn of the path, hold while the hull turns and go back to straight.
+          type: object
+          properties:
+            angles:
+              description: The picture's positions from full left to full right, an odd number.
+              type: integer
+              enum: [3, 5, 7, 9, 11, 13, 15]
+            stepMs:
+              description: Milliseconds from one position to the next, halved in turn-based combat.
+              type: integer
+              minimum: 1
+              maximum: 1000
+            ahead:
+              description: Tiles of the path looked at; 0 - they turn only together with the hull.
+              type: integer
+              minimum: 0
+              maximum: 5
+          additionalProperties: false
         muzzleUp:
           type: number
           minimum: 0

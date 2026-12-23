@@ -754,6 +754,8 @@ void ExecuteOverhead(void)
 				// a turret at its own pace (docs/turret-turn-speed.md)
 				TurnTankTurretOnItsOwn(*pSoldier);
 				RaiseTankGunOnItsOwn(*pSoldier);
+				// a truck's front wheels (docs/m923a2-pipeline-plan.md, section 3)
+				UpdateVehicleSteering(*pSoldier);
 				// the tank's crew looks the turret's / the hull's way (docs/tank-sight-plan.md, S5)
 				UpdateCrewLookDirections(*pSoldier);
 

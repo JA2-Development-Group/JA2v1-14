@@ -71,6 +71,15 @@ struct VehiclePoint
 	double forward, right, up;
 };
 
+// "steer": the front wheels' own picture layer <hull>_str turns ahead of a turn
+// (docs/m923a2-pipeline-plan.md, section 3); angles 0: none
+struct VehicleSteer
+{
+	uint8_t  angles  = 0;  // the picture's positions from full left to full right, odd
+	uint16_t step_ms = 55; // the time of one position (halved in turn-based combat)
+	uint8_t  ahead   = 2;  // tiles of the path looked at
+};
+
 struct VehicleEffects
 {
 	VehicleExhaust            exhaust = VehicleExhaust::NONE;
@@ -80,6 +89,7 @@ struct VehicleEffects
 	std::vector<VehiclePoint> track_front_points; // their front ends (dust when reversing)
 	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
 	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
+	VehicleSteer              steer;
 	std::vector<VehiclePoint> lamp_points;        // the headlights (their middle: the light's origin)
 	// where the crew looks from (docs/tank-sight-plan.md, S4): the tile under
 	// the point and the eyes "up" metres above the ground; none: the vehicle's

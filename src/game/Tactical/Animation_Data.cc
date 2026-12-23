@@ -1169,6 +1169,9 @@ static SGPVObject*               gTurretShtora[NUM_ANIMATION_SURFACES];  // <tur
 // <hull>_trk, the running gear over the hull (docs/m1a2-abrams-pipeline-plan.md, G3)
 static SGPVObject*               gHullTracks[NUM_ANIMATION_SURFACES];
 static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
+// <hull>_str, the steering front wheels (docs/m923a2-pipeline-plan.md)
+static SGPVObject*               gHullSteer[NUM_ANIMATION_SURFACES];
+static bool                      gHullSteerTried[NUM_ANIMATION_SURFACES];
 // <hull>_lgt, the lamps' glow over the hull (G4.2)
 static SGPVObject*               gHullLights[NUM_ANIMATION_SURFACES];
 static bool                      gHullLightsTried[NUM_ANIMATION_SURFACES];
@@ -1212,6 +1215,12 @@ ST::string TurretShtoraFileName(char const* const turret_file)
 ST::string HullTracksFileName(char const* const hull_file)
 {
 	return TurretLayerFileName(hull_file, "_trk");
+}
+
+
+ST::string HullSteerFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_str");
 }
 
 
@@ -1899,6 +1908,12 @@ SGPVObject* GetTankHullTracks(UINT16 const hull_surface, UINT16& frames_per_dir)
 }
 
 
+SGPVObject* GetVehicleHullSteer(UINT16 const hull_surface, UINT16& frames_per_dir)
+{
+	return GetHullLayer(hull_surface, gHullSteer, gHullSteerTried, HullSteerFileName, "steering wheels", frames_per_dir);
+}
+
+
 SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 {
 	// the classic tank's: loaded with its flashes
@@ -2401,6 +2416,12 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gHullTracksTried), std::end(gHullTracksTried), false);
+	for (SGPVObject*& vo : gHullSteer)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullSteerTried), std::end(gHullSteerTried), false);
 	for (SGPVObject*& vo : gHullLights)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -3620,6 +3641,7 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
 	EXPECT_EQ(TurretShtoraFileName("anims/vehicles/tnk5_tur.sti"), "anims/vehicles/tnk5_tur_stg.sti");  // docs/t90-pipeline-plan.md
 	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
+	EXPECT_EQ(HullSteerFileName("anims/vehicles/m923.sti"), "anims/vehicles/m923_str.sti");
 	EXPECT_EQ(HullLightsFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_lgt.sti");
 	// the classic tank's pictures (docs/classic-tank-effects-plan.md, stage 2)
 	EXPECT_EQ(HullLightsFileName("ANIMS/VEHICLES/TNK2_ROT.STI"), "ANIMS/VEHICLES/TNK2_ROT_lgt.STI");

@@ -484,6 +484,101 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
 
 
 namespace {
+struct VehicleSteerState
+{
+	UINT8  angle = 0;
+	UINT32 last  = 0; // the clock of its last position
+};
+std::map<UINT16, VehicleSteerState> g_vehicle_steer;
+}
+
+
+INT8 VehicleSteerTurn(INT8 const hull_turn, UINT8 const* const path, UINT8 const index, UINT8 const size,
+	UINT8 const ahead, bool const reverse)
+{
+	// in eighths of a circle; the turn being made counts whole until it is done
+	INT32 sum = (std::abs(INT32(hull_turn)) + 3) / 4;
+	if (hull_turn < 0) sum = -sum;
+	for (INT32 i = index + 1; i <= index + ahead && i < size; ++i)
+	{
+		INT32 const d = (path[i] - path[i - 1] + 8) % 8;
+		sum += d > 4 ? d - 8 : d;
+	}
+	if (reverse) sum = -sum;
+	return INT8(sum > 0 ? 1 : sum < 0 ? -1 : 0);
+}
+
+
+UINT8 VehicleSteerStep(UINT8 const angle, INT8 const turn, UINT8 const angles)
+{
+	UINT8 const middle = angles / 2;
+	UINT8 const target = UINT8(middle + turn * middle);
+	return UINT8(angle < target ? angle + 1 : angle > target ? angle - 1 : angle);
+}
+
+
+bool VehicleSteerFrame(UINT16 const direction, UINT8 const angle, UINT8 const angles, UINT8 const phase,
+	UINT16 const frames_per_dir, UINT32& frame)
+{
+	if (angles == 0 || angle >= angles || frames_per_dir == 0 || frames_per_dir % angles != 0) return false;
+	UINT32 const phases = frames_per_dir / angles;
+	if (phase >= phases) return false;
+	frame = UINT32(direction) * frames_per_dir + angle * phases + phase;
+	return true;
+}
+
+
+void UpdateVehicleSteering(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE) return;
+	VehicleSteer const& steer = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.steer;
+	if (steer.angles == 0) return;
+
+	UINT32 const now = GetJA2Clock();
+	auto const [it, fresh] = g_vehicle_steer.try_emplace(UINT16(s.ubID));
+	VehicleSteerState& st = it->second;
+	if (fresh)
+	{
+		st.angle = steer.angles / 2;
+		st.last  = now;
+	}
+
+	// the turn being made (half a circle: the way it turns)
+	INT32 turn = (s.bDesiredDirection * 4 - s.ubHiResDirection % 32 + 32) % 32;
+	if (turn > 16 || (turn == 16 && s.bTurningIncrement < 0)) turn -= 32;
+	// the path counts only while it drives
+	bool const drives = gAnimControl[s.usAnimState].uiFlags & ANIM_MOVING && !s.fNoAPToFinishMove;
+	UINT8 const size = drives ? std::min<UINT8>(s.ubPathDataSize, MAX_PATH_LIST_SIZE) : 0;
+	INT8 const way = VehicleSteerTurn(INT8(turn), s.ubPathingData, s.ubPathIndex, size, steer.ahead, s.bReverse);
+
+	// (turn-based the hull moves twice as fast)
+	UINT32 const ms = std::max<UINT32>(1, gTacticalStatus.uiFlags & INCOMBAT ? steer.step_ms / 2 : steer.step_ms);
+	while (now - st.last >= ms)
+	{
+		UINT8 const next = VehicleSteerStep(st.angle, way, steer.angles);
+		if (next == st.angle)
+		{
+			// there: the next change starts a full step later at most
+			st.last = now - ms;
+			break;
+		}
+		st.angle = next;
+		st.last += ms;
+	}
+}
+
+
+UINT8 VehicleSteerAngle(SOLDIERTYPE const& s, UINT8& angles)
+{
+	angles = 0;
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE)) return 0;
+	angles = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.steer.angles;
+	auto const it = g_vehicle_steer.find(UINT16(s.ubID));
+	return it != g_vehicle_steer.end() && it->second.angle < angles ? it->second.angle : UINT8(angles / 2);
+}
+
+
+namespace {
 // a vehicle's headlights' cone burning in the dark (switched on: its
 // VEHICLETYPE fHeadlights, saved)
 struct VehicleLightState
@@ -712,6 +807,7 @@ void ResetVehicleParticles()
 	g_vehicle_particles.clear();
 	g_all_particle_ends.clear();
 	g_vehicle_tracks.clear();
+	g_vehicle_steer.clear();
 	for (auto& v : g_vehicle_lights) PutOut(v.second);
 	g_vehicle_lights.clear();
 }
@@ -976,6 +1072,65 @@ TEST(VehicleParticles, headlightDirection)
 	EXPECT_EQ(VehicleHeadlightDirection(16), 8);
 	EXPECT_EQ(VehicleHeadlightDirection(31), 0);
 	EXPECT_EQ(VehicleHeadlightDirection(30), 15);
+}
+
+// docs/m923a2-pipeline-plan.md, section 3.2
+TEST(VehicleParticles, steering)
+{
+	// N N N NE NE E E E: straight, then right twice
+	UINT8 const right[] = { 0, 0, 0, 1, 1, 2, 2, 2 };
+	EXPECT_EQ(VehicleSteerTurn(0, right, 0, 8, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 2, false), 1); // two steps ahead
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 1, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 2, 8, 2, false), 1);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 5, 8, 2, false), 0); // done: back to straight
+	// held to the last 1/32 of the hull's turn, also without a path
+	EXPECT_EQ(VehicleSteerTurn(1, right, 5, 8, 2, false), 1);
+	EXPECT_EQ(VehicleSteerTurn(-3, NULL, 0, 0, 2, false), -1);
+	// left, over north
+	UINT8 const left[] = { 1, 0, 7, 7 };
+	EXPECT_EQ(VehicleSteerTurn(0, left, 0, 4, 2, false), -1);
+	EXPECT_EQ(VehicleSteerTurn(0, left, 1, 4, 2, false), -1);
+	// 90 degrees at once
+	UINT8 const square[] = { 0, 2 };
+	EXPECT_EQ(VehicleSteerTurn(0, square, 0, 2, 2, false), 1);
+	// a zigzag cancels out, also in the middle of its turn
+	UINT8 const zigzag[] = { 0, 1, 0, 1, 0 };
+	EXPECT_EQ(VehicleSteerTurn(0, zigzag, 0, 5, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(2, zigzag, 1, 5, 1, false), 0);
+	// backwards the other way
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 2, true), -1);
+	EXPECT_EQ(VehicleSteerTurn(-2, NULL, 0, 0, 2, true), 1);
+	// the path's end and after it
+	EXPECT_EQ(VehicleSteerTurn(0, right, 7, 8, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 8, 8, 2, false), 0);
+
+	// straight to full right in three steps, held, and back
+	UINT8 a = 3;
+	for (UINT8 const want : { 4, 5, 6, 6 }) EXPECT_EQ(a = VehicleSteerStep(a, 1, 7), want);
+	for (UINT8 const want : { 5, 4, 3, 3 }) EXPECT_EQ(a = VehicleSteerStep(a, 0, 7), want);
+	for (UINT8 const want : { 2, 1, 0, 0 }) EXPECT_EQ(a = VehicleSteerStep(a, -1, 7), want);
+
+	UINT32 f = 0;
+	EXPECT_TRUE(VehicleSteerFrame(0, 3, 7, 0, 112, f));
+	EXPECT_EQ(f, 48u);
+	EXPECT_TRUE(VehicleSteerFrame(31, 6, 7, 15, 112, f));
+	EXPECT_EQ(f, 3583u);
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 7, 0, 0, f));   // no picture
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 0, 0, 112, f)); // no steering
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 5, 0, 112, f)); // another picture
+
+	VehicleSteer const none = ParseVehicleEffects(JsonObject()).steer;
+	EXPECT_EQ(none.angles, 0);
+	VehicleSteer const set = ParseVehicleEffects(JsonValue::deserialize(R"({"steer": {"angles": 5, "stepMs": 40, "ahead": 0}})").toObject()).steer;
+	EXPECT_EQ(set.angles, 5);
+	EXPECT_EQ(set.step_ms, 40);
+	EXPECT_EQ(set.ahead, 0);
+	EXPECT_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"steer": {}})").toObject()).steer.angles, 7);
+	for (char const* const bad : { R"({"steer": {"angles": 6}})", R"({"steer": {"stepMs": 0}})", R"({"steer": {"ahead": 6}})" })
+	{
+		EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(bad).toObject()));
+	}
 }
 
 TEST(VehicleParticles, backwards)

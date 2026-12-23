@@ -151,7 +151,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | **B2** done 2026-12-23 | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
 | **E1** done 2026-12-23 | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
 | **B3** done 2026-12-23 | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
-| **E2** | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
+| **E2** done 2026-12-23 | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
 | **B4** | lamps' glow, exhaust and dust points |
 | **E3** | wreck, final data, docs |
 
@@ -288,3 +288,21 @@ A new game is needed. **Not checked in the game yet.**
 - **For E2:** replace those two by the real `_trk` (rear wheels only) and add `_str`; both wait in
   `trucks/m923/b3/game_dark` and `game_bright`. Installing `_str` over the six-wheel `_trk` would draw the front wheels
   twice. A hidden frame is one empty pixel.
+
+## 12. E2 results (2026-12-23)
+
+**Not checked in the game yet.** Built, all 412 tests pass (new: `VehicleParticles.steering`). No new game needed: the
+position of the wheels is not saved, after loading they are straight.
+
+- **Data:** vehicles.json `effects` `"steer": { "angles": 7, "stepMs": 55, "ahead": 2 }` for the truck, with the limits in
+  vehicles.schema.yaml: `angles` odd 3-15, `stepMs` 1-1000, `ahead` 0-5 tiles. Without `"steer"` nothing changes.
+- **The rule** (`VehicleSteerTurn`, `VehicleSteerStep`, `UpdateVehicleSteering` in Vehicle_Particles.cc) is section 3.2's. Settled
+  while writing it:
+  - The turn being made counts whole until its last 1/32, so on a zigzag the wheels do not flap in the middle of a turn.
+  - The path counts only while the vehicle drives and has the AP to go on; turning on the spot steers without a path.
+  - It runs each frame by the game's clock, as a turret does, so the wheels also go straight when the truck stands.
+- **Drawing:** `<hull>_str` over `<hull>_trk`, under the lamps' glow; the same shade, brightness and z-strips as the hull. The
+  frame's phase is the rear wheels'. A picture whose frames do not fit `angles` is not drawn.
+- **Files that go together:** ja2.exe, vehicles.json with `"steer"`, `m923_trk` with the rear wheels only and `m923_str` (the same
+  for `m923_bright`). The new `_trk` with an old exe or without `"steer"` shows no front wheels.
+- **To tune in the game:** `ahead` 1 if the wheels turn too early, `stepMs` for the pace.
