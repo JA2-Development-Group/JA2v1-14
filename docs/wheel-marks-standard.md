@@ -1,7 +1,8 @@
 # Wheel marks: the standard for wheeled vehicles
 
-Date: 2026-12-23. Branch: `Additional_Animations`. Status: **the mark decided by the user
-2026-12-23: A + B + C** (section 4). No vehicle is changed yet: one more analysis comes first.
+Date: 2026-12-23. Branch: `Additional_Animations`. Status: **the marks decided by the user
+2026-12-23: A + B + C (section 4) and D, mud in the tread (section 5), for all wheeled vehicles.** No
+vehicle is changed yet.
 
 The user: the four marks of the Tigr-M (and the two of the M1025) look like a propeller or snow
 chains in some light. Eight other marks proposed (a picture, 2026-12-23); one of them to be chosen as the
@@ -42,7 +43,7 @@ phase to the next. "Step": the game's step as a part of the pattern (small is go
 
 (The step of 3 is that of its two nearly opposite wedges. A + B + C was measured in a second run, in which A had 4.7, B 5.3, C 5.5.)
 
-## 3. The standard: A + B + C
+## 3. The standard: A + B + C + D
 
 One side of the wheel dusty, as after standing in dried mud. In tyre radii (1 = the tread), so it
 fits any wheel; the side wall goes from the rim's edge (0) to the tread (1):
@@ -52,7 +53,10 @@ fits any wheel; the side wall goes from the rim's edge (0) to the tread (1):
 - **rim:** the same side faintly dusty, strength 0.28, not the hub;
 - **opposite side:** the rim's edge a little darker; a second, short arc of 40 degrees at 165 degrees
   from the first, nearer the rim, strength 0.45;
-- **never on the tread** and never across the whole disc;
+- **tread (D):** one patch of dried mud over the whole width at the arc's angle, about 110 degrees, ragged
+  and fading ends, and a second one of 40 degrees at 165, 0.7 of its strength; strength 0.45 in the
+  grooves, 0.18 on the blocks' tops;
+- the outer side wall between the arc and the tread stays black; never across the whole disc;
 - **colour:** dust brown, linear (0.46, 0.36, 0.22). The contrast is to the vehicle's own black
   rubber, so it does not depend on the map or the light;
 - each wheel starts at another angle; a double tyre is one wheel; a spare wheel gets no mark;
@@ -70,3 +74,54 @@ metres has to be raised (Tigr-M 3.24, a truck's about 4). No other code. The siz
 
 **K2. Vehicles** (open until the analysis is done). A: the Tigr-M and the M1025 repainted first, checked in the game, then the M923A2
 with it from the start *(recommended)*. B: only the M923A2 and later ones.
+
+## 5. Marks on the tread (analysis, 2026-12-23)
+
+The user: eight more proposals (a picture), only on the tread's top; do they help, over a part or the
+whole width, on the M923A2 and on the small wheels, together with A + B + C? Trial:
+`E:/ToBeMerged/Animations/VEHICLES/wheel_marks/tread/`, three vehicles (M923A2, M1025, Tigr-M), 8
+directions, 16 phases, at the game's size; a simulation, not checked in the game.
+
+**Why the tread matters.** Seen exactly from the front or the back only the tread is left of a wheel, and there A + B + C
+adds almost nothing. A step's mean change of a wheel pixel, straight from the back / from the front:
+
+| | M923A2 | M1025 | Tigr-M |
+|---|---|---|---|
+| no marks | 2.6 / 2.4 | 1.7 / 2.3 | 3.3 / 4.0 |
+| A + B + C | 2.6 / 2.5 | 2.2 / 2.5 | 4.1 / 4.3 |
+| **A + B + C + tread (Ga)** | **5.6 / 6.4** | **3.5 / 5.3** | **5.8 / 8.6** |
+
+**The eight patterns alone,** the change a step they add to the bare wheel, mean of the 8 directions
+and 3 vehicles, a part of the width and the whole of it. "Repeat": after how many degrees the pattern
+repeats; the game's step is 22.4 degrees of the wheel (M923A2), 25.6 (Tigr-M), 30.9 (M1025). A repeat
+near the step or its half stands still or runs backwards.
+
+| Pattern | Part | Whole | Repeat | In the game's size |
+|---|---|---|---|---|
+| **1 blotch** | 0.9 | 1.8 | none | **natural; the whole patch travels, no false turning** |
+| 2 slants | 0.9 | 2.2 | 16 | the strongest, but a painted stripe; jumps |
+| 3 centre line | 0.3 | 1.5 | 24 | on the truck runs slowly backwards |
+| 4 segments | 0.7 | 1.5 | uneven | readable, looks like paint |
+| 5 steps | 0.4 | 0.8 | 22 | on the truck stands still |
+| 6 two streaks | 0.6 | 1.1 | none | clear only at the ends |
+| 7 zigzag | 0.6 | 0.7 | 20 | falls apart into points |
+| 8 dashes | 0.5 | 1.3 | 10 | melts into one spot |
+
+The whole width does about twice as much as a part (1.3 to 5 times): a part is 2-4 pixels wide.
+
+**With A + B + C,** mean of the 8 directions (M923A2 / M1025 / Tigr-M): A + B + C 4.1 / 4.2 / 5.1;
+with the tread patch Ga 5.8 / 5.5 / 6.9; stronger (Gb) 6.5 / 6.1 / 7.4; the whole tread covered (Nd) 6.9 / 6.4 / 7.0.
+The stronger ones make a part of the wheel as bright as the ground: the round outline looks bitten.
+
+**The addition D, "mud in the tread" (Ga):** pattern 1 over the whole width, at the same angle as
+the arc A, so it reads as one patch of dried mud:
+
+- about 110 degrees, ragged and fading ends, and a second, short one (40 degrees, 0.7 of the strength) at 165;
+- strength 0.45 in the grooves, 0.18 on the blocks' tops, which wear clean; same dust brown;
+- the outer part of the side wall between the arc and the tread stays black, so the outline stays round.
+
+No code, no more files: the same wheel pictures, painted at the render. The night was not tried here;
+to be looked at in the game.
+
+**K3. The tread. Decided 2026-12-23: A,** A + B + C + D for all wheeled vehicles. The others were: D only
+on the big wheels; without D.
