@@ -75,7 +75,7 @@ of a vehicle is made from its graded hull, turret, wheels, gun and lock together
 Made for a day brightness of 0.75 (2S19) and 1.0 (Tigr-M, M923A2). Shadows, lamps and muzzle
 flashes are the present ones under the new names. **The wrecks** follow after the choice.
 
-The T-55, M1025 and Paladin stay as they are.
+The T-55, M1025 and Paladin stay as they are (the M1025 since then: section 6).
 
 ## 4. The paint's finish, and the T-90 and the M1A2
 
@@ -132,3 +132,30 @@ detail. `tools/blender/m1025_wreck_burn.py` on `hummer/wreck/hummer_wreck.blend`
 and gaps), with occlusion, light edges and dark seams from the mesh; the 8 pictures rendered again, the
 shadow pass kept. Packed in `standard-c`, saturation 1.3, brightness 1.08 (for the user's day
 brightness 1.3 of the M1025).
+
+**The T-55's and the Paladin's wrecks** (2026-12-23, checked in the game by the user) the same way:
+`t55_wreck` in `standard-b`, saturation 1.3, brightness 1.43; `m109_wreck_brown` in `standard-c`,
+saturation 3.0, brightness 1.7, as it is the brown one. Mean grey 37 and 38 at the day brightness 0.75
+(27 and 21 before). The grey `m109_wreck` is not packed again.
+
+The former wrecks: `E:/JA2_Release1/backup_wrecks_before_colours_2026-12-23`.
+
+## 6. The M1025 dirtied, with dark olive rims
+
+2026-12-23, checked in the game by the user. The user: the M1025 is very clean and smooth; its rims have the
+hull's colour, so the dust on them shows only with the vehicle brightened (day 1.3).
+
+`tools/blender/m1025_paint.py` on the model with the marked wheels and on the turret
+(`-- OUT.blend G=.965 B=.6 paint=.82 grime=.6 streak=.4 dust=.9 rr=.05 rg=.058 rb=.036`):
+
+- the ochre in the paint itself, no longer in the picture's palette, which yellowed the tyres, the rims
+  and the dust as well;
+- grime in patches and in streaks down the walls, dust from the ground up;
+- occlusion, light edges and dark seams from the mesh, the normal map 2.5 times as strong;
+- the rims (radius below 0.1) dark olive under the dust of `wheel_marks.py`, whose colour is now
+  `--dust 0.7,0.53,0.32`: the double brightness is not needed any more.
+
+Packed in `standard-c`, in a palette of its own (`m1025_c`, `m1025_c_tur`), for a day brightness of 1.0.
+The wreck is drawn at the same brightness: for day 1.0 it is packed at 1.41 instead of 1.08.
+Shadows, lamps, muzzle flashes and points are the present ones under the new names. Back to the clean
+one: `"hull": "anims/vehicles/m1025.sti"`, `"turret": "anims/vehicles/m1025_tur.sti"`, day 1.3.

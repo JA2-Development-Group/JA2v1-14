@@ -212,7 +212,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
 	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
 	// section 8: the M1025's hull picture chosen in the data, the other cars' by the code
-	EXPECT_EQ(cm->getVehicle(M1025_CAR)->hull, "anims/vehicles/m1025.sti");
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->hull, "anims/vehicles/m1025_c.sti");
 	EXPECT_TRUE(cm->getVehicle(HUMMER)->hull.empty());
 	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->hull.empty());
 	// docs/tigr-m-pipeline-plan.md E1: the Tigr-M with the M1025's values, its own pictures and points
