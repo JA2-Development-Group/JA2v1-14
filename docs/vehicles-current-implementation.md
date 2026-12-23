@@ -430,8 +430,8 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
 - **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
   M1025 too.
 - **The second 3D car** (2026-12-23, docs/tigr-m-pipeline-plan.md): the AMN 233114 Tigr-M, body
-  `TIGR_M`, profile 240 (`PROF_TIGR`), type `TIGR_CAR`, `tigr*` pictures, footprint `TIGR.JSD`, by the
-  M1025's rules. `IsModelCarBody` / `IsModelCarType` name the two; `IsHummerBody` and
+  `TIGR_M`, profile 240 (`PROF_TIGR`), type `TIGR_CAR`, `tigr*` pictures, footprint `TIGR.JSD`, wreck
+  `TIGR_DEAD` / `TIGR_DIE` (`tigr_wreck`, 8 directions), by the M1025's rules. `IsModelCarBody` / `IsModelCarType` name the two; `IsHummerBody` and
   `IsHummerVehicleType` hold for both and the classic Hummer. vehicles.json `"hull"` and `"turret"`
   choose the pictures of either.
 

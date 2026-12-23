@@ -639,6 +639,7 @@ enum AnimationSurfaceTypes
 	// the Tigr-M's hull and roof turret (32 directions, docs/tigr-m-pipeline-plan.md, E1)
 	TIGR_BASIC,
 	TIGR_TURRET,
+	TIGR_DIE, // its burnt wreck while it dies (8 directions, the corpse TIGR_DEAD's picture, E2)
 
 	NUMANIMATIONSURFACETYPES
 };

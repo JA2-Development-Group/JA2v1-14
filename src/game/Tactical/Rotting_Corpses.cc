@@ -132,6 +132,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/t90_wreck.sti",
 	ANIMSDIR "/corpses/m109_wreck.sti",
 	ANIMSDIR "/corpses/2s19_wreck.sti",
+	ANIMSDIR "/corpses/tigr_wreck.sti",
 };
 
 
@@ -207,6 +208,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/t90_wreck.sti",
 	ANIMSDIR "/corpses/m109_wreck.sti",
 	ANIMSDIR "/corpses/2s19_wreck.sti",
+	ANIMSDIR "/corpses/tigr_wreck.sti",
 };
 
 
@@ -231,7 +233,7 @@ bool IsModelWreck(UINT8 const corpse_type)
 {
 	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
 		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
-		corpse_type == MSTA_DEAD;
+		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD;
 }
 
 

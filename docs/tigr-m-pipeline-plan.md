@@ -1,7 +1,8 @@
 # AMN 233114 Tigr-M: pipeline plan
 
-Date: 2026-12-23. Branch: `Additional_Animations`. Status: **decided by the
-user 2026-12-23: R1-R8 all A, and for R2 both versions of the marks** (section 4).
+Date: 2026-12-23. Branch: `Additional_Animations`. Status: **all stages done
+2026-12-23, not yet checked in the game**; decided by the user 2026-12-23: R1-R8 all A, and for R2
+both versions of the marks (section 4).
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/hummers/
 AMN 233114 Tigr-M.blend` to a second armed car in the game, the same in its layers,
@@ -225,6 +226,22 @@ source .blend untouched):
   four hull and the two turret names;
 - E1's points of the exhaust, the dust, the lamps and the sight drawn on the pictures in six
   directions: each lies where it belongs. The exhaust is not modelled; its place is the M1025's.
+
+**E2 done 2026-12-23**, the last stage:
+
+- **the wreck** (`wreck/e2_tigr_wreck.py`, `wreck/run.sh`): the shape as the M1025's: the tyres
+  burnt off, the body sunk onto the rims and tilted (2 degrees to the left, 1 to the rear), the
+  turret straight ahead; the grey ash, soot and rust of the 2S19's. New: the windows and gaps, dark
+  in the texture, burnt black, else the ash hid them;
+- packed as the 2S19's, saturation 0.15, with `--black 28`, new in `pack_wreck.py`: the live Tigr-M's
+  grade lifts the darkest colours, so the soot came out grey and flat; now its mean grey is 41
+  (the M1025's wreck 38, the 2S19's 48);
+- 8 directions, widest 207 px. Installed: `Data/Anims/CORPSES/tigr_wreck.png` (+ `.json`), the
+  footprint `Data/tilecache/TIGR_WRECK.jsd` (= `TIGR.JSD`, as the M1025's);
+- code: corpse `TIGR_DEAD`, dying surface `TIGR_DIE`, its brightness by day and night the live
+  Tigr-M's;
+- the data stay as in E1 (R5, R6), the sounds are the M1025's;
+- docs/vehicles-current-implementation.md section 15.
 
 ## 6. Risks
 

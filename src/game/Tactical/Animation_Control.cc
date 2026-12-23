@@ -2574,13 +2574,13 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[M1025][TANK_BURST]  = M1025_BASIC;
 	gubAnimSurfaceCorpseID[M1025][STANDING] = M1025_DEAD;
 
-	// TIGR_M (docs/tigr-m-pipeline-plan.md, E1): as the M1025; its wreck the M1025's until E2
+	// TIGR_M (docs/tigr-m-pipeline-plan.md, E1): as the M1025, its own wreck (E2)
 	gubAnimSurfaceIndex[TIGR_M][STANDING]    = TIGR_BASIC;
 	gubAnimSurfaceIndex[TIGR_M][WALKING]     = TIGR_BASIC;
-	gubAnimSurfaceIndex[TIGR_M][VEHICLE_DIE] = M1025_DIE;
+	gubAnimSurfaceIndex[TIGR_M][VEHICLE_DIE] = TIGR_DIE;
 	gubAnimSurfaceIndex[TIGR_M][TANK_SHOOT]  = TIGR_BASIC;
 	gubAnimSurfaceIndex[TIGR_M][TANK_BURST]  = TIGR_BASIC;
-	gubAnimSurfaceCorpseID[TIGR_M][STANDING] = M1025_DEAD;
+	gubAnimSurfaceCorpseID[TIGR_M][STANDING] = TIGR_DEAD;
 }
 
 
@@ -3542,6 +3542,8 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][STANDING], TIGR_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][WALKING], TIGR_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][TANK_BURST], TIGR_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][VEHICLE_DIE], TIGR_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[TIGR_M][STANDING], TIGR_DEAD);
 }
 
 #endif

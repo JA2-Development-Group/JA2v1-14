@@ -574,6 +574,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	// the Tigr-M (docs/tigr-m-pipeline-plan.md, E1)
 	M(TIGR_BASIC,           ANIMSDIR "/vehicles/tigr.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TIGR_TURRET,          ANIMSDIR "/vehicles/tigr_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TIGR_DIE,             ANIMSDIR "/corpses/tigr_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -2164,8 +2165,8 @@ double CorpseBrightness(UINT8 const corpse_type)
 		TankLook const* const l = PlayerTankLook(body);
 		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
 	}
-	if (corpse_type != M1025_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
+	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD) return 1;
+	VehicleModel const* const v = GCM->getVehicle(corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -2606,6 +2607,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case M1025_DIE:
 		case TIGR_BASIC:
 		case TIGR_TURRET:
+		case TIGR_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3298,6 +3300,12 @@ TEST(AnimationData, TigrFiles)
 	EXPECT_EQ(TankTurretSurface(TIGR_BASIC), TIGR_TURRET);
 	EXPECT_EQ(BodyTurretSurface(TIGR_M), TIGR_TURRET);
 	EXPECT_EQ(BodyHullSurface(TIGR_M), TIGR_BASIC);
+	// E2: its wreck, 8 directions
+	EXPECT_STREQ(gAnimSurfaceDatabase[TIGR_DIE].Filename, ANIMSDIR "/corpses/tigr_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(TIGR_DEAD), ANIMSDIR "/corpses/tigr_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[TIGR_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(TIGR_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(TIGR_DEAD));
 	for (UINT16 const surface : { TIGR_BASIC, TIGR_TURRET })
 	{
 		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
