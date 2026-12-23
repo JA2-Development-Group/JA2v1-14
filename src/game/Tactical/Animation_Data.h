@@ -80,6 +80,7 @@ enum SoldierBodyType
 	TANK_PLAYER5,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
 	TANK_PLAYER6,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
 	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
+	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
 
 	TOTALBODYTYPES
 };
@@ -88,6 +89,13 @@ enum SoldierBodyType
 inline bool IsModelCarBody(UINT8 const body)
 {
 	return body == M1025 || body == TIGR_M;
+}
+
+// Any vehicle but a tank drawn from a 3D model: the cars above and the M923A2
+// truck, which has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+inline bool IsModelVehicleBody(UINT8 const body)
+{
+	return IsModelCarBody(body) || body == M923A2;
 }
 
 // The classic Hummer's body or one of the 3D cars', which follow its rules
@@ -640,6 +648,8 @@ enum AnimationSurfaceTypes
 	TIGR_BASIC,
 	TIGR_TURRET,
 	TIGR_DIE, // its burnt wreck while it dies (8 directions, the corpse TIGR_DEAD's picture, E2)
+	// the M923A2 truck's hull (32 directions, no turret; docs/m923a2-pipeline-plan.md, E1)
+	M923_BASIC,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -732,6 +742,9 @@ struct TurretOffset
 // The turret surface drawn over a hull surface, INVALID_ANIMATION_SURFACE if it
 // has none (a tank's shot and wreck are still whole pictures).
 UINT16 TankTurretSurface(UINT16 hull_surface);
+// A hull with layers of its own (shadow, running gear, lamps) but no turret:
+// the M923A2 truck's (docs/m923a2-pipeline-plan.md, E1).
+bool IsTurretlessHull(UINT16 hull_surface);
 // The turret surface drawn over this soldier's hull surface: the tank's for the
 // player's tank, the Hummer's roof turret for the player's Hummer
 // (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
@@ -783,11 +796,11 @@ double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // night value, 0 for game.json tank_brightness's
 double VehicleBrightnessAt(UINT32 hour, double day, double night);
 
-// A 3D car: the M1025 (docs/m1025-separate-vehicle-plan.md,
-// docs/hummer-3d-pipeline-plan.md) or the Tigr-M (docs/tigr-m-pipeline-plan.md), drawn as the layered tanks by day and
-// night; its wreck's brightness by the hour as the live one's (1 for any
+// A vehicle but a tank drawn from a 3D model: the M1025 (docs/m1025-separate-vehicle-plan.md,
+// docs/hummer-3d-pipeline-plan.md), the Tigr-M (docs/tigr-m-pipeline-plan.md) or the M923A2
+// truck (docs/m923a2-pipeline-plan.md), drawn as the layered tanks by day and night; its wreck's brightness by the hour as the live one's (1 for any
 // other corpse, docs/hummer-wreck-plan.md).
-bool IsModelCar(SOLDIERTYPE const&);
+bool IsModelVehicle(SOLDIERTYPE const&);
 double CorpseBrightness(UINT8 corpse_type);
 
 // docs/tank-wrecks-plan.md: the new tank's wreck while it dies (INVALID_ANIMATION_SURFACE:

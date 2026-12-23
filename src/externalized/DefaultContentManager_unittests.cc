@@ -147,7 +147,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
-		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, 1.0); // stage 2
+		// stage 2; the truck slower (docs/m923a2-pipeline-plan.md, T6)
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, v == M923_CAR ? 0.8 : 1.0);
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
@@ -199,7 +200,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR || v == TIGR_CAR) continue;
+		if (v == M1025_CAR || v == TIGR_CAR || v == M923_CAR) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -229,6 +230,20 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(tigr.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(tigr.effects.track_points.size(), 2u);
 	EXPECT_EQ(tigr.effects.lamp_points.size(), 2u);
+	// docs/m923a2-pipeline-plan.md E1: the truck, ten seats, twice the Hummer's cargo, no turret
+	VehicleModel const& truck = *cm->getVehicle(M923_CAR);
+	EXPECT_EQ(truck.profile, 241);
+	EXPECT_FALSE(truck.isTank());
+	EXPECT_EQ(truck.hull, "anims/vehicles/m923.sti");
+	EXPECT_TRUE(truck.turret.empty());
+	EXPECT_EQ(truck.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(truck.slot_limit_multiplier, 2 * m1025.slot_limit_multiplier);
+	EXPECT_EQ(truck.armour_type, cm->getVehicle(ICE_CREAM_TRUCK)->armour_type);
+	EXPECT_DOUBLE_EQ(truck.day_brightness, m1025.day_brightness);
+	EXPECT_DOUBLE_EQ(truck.effects.track_link, 3.27);
+	EXPECT_EQ(truck.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(truck.effects.track_points.size(), 2u);
+	EXPECT_EQ(truck.effects.lamp_points.size(), 2u);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

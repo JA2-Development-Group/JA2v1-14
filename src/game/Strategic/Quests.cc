@@ -1082,9 +1082,10 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 					FindSoldierByProfileIDOnPlayerTeam(PROF_HUMMER)   != NULL ||
 					FindSoldierByProfileIDOnPlayerTeam(PROF_ICECREAM) != NULL
 				)) ||
-				// the 3D cars count too (docs/m1025-separate-vehicle-plan.md D5)
+				// the 3D cars and the truck count too (docs/m1025-separate-vehicle-plan.md D5)
 				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(M1025_CAR)->profile) != NULL ||
-				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(TIGR_CAR)->profile) != NULL;
+				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(TIGR_CAR)->profile) != NULL ||
+				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(M923_CAR)->profile) != NULL;
 			break;
 
 		case FACT_PLAYER_KILLED_BOXERS:

@@ -149,7 +149,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 |---|---|
 | **B1** done 2026-12-23 | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
 | **B2** done 2026-12-23 | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
-| **E1** | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
+| **E1** done 2026-12-23 | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
 | **B3** | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
 | **E2** | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
 | **B4** | lamps' glow, exhaust and dust points |
@@ -235,3 +235,30 @@ the game yet.
   82, 81, 68 against 85, 85, 73; the cover's top 143, 140, 117 against 142, 141, 123. `game_bright` (1.2): 98, 97, 82.
   **Decided by the user: both go into the game** (`m923` own, `m923_bright`), the final choice after the check there.
 - **Footprint: 9 x 3** (`b2/M923.JSD`), byte for byte that of the T-90, M109A6 and 2S19 (9.2 x 2.9 tiles measured).
+
+## 10. E1 results (2026-12-23)
+
+A new game is needed. **Not checked in the game yet.**
+
+- **Entries:** body `M923A2` (39), surface `M923_BASIC`, vehicle type `M923_CAR` (the 15th vehicles.json entry),
+  profile 241 `PROF_M923` "M923A2 Cargo Truck" / "M923A2", the per-body tables, enums.lua, the schemas, the editor
+  ("M923A2").
+- **Layers without a turret:** a row of `gTurretLayers` with no turret; `IsTurretlessHull()` asks for it. RenderWorld
+  draws such a hull with its shadow, wheels and lamps; the vehicles with a turret go through the same lines as before. The name
+  and the bars stand above the truck's cover.
+- **The 3D car question split:** `IsModelCarBody` / `IsModelCarType` stay the two armed cars (roles, turret, gun);
+  `IsModelVehicleBody` / `IsModelVehicleType` / `IsModelVehicle` (before: `IsModelCar`) add the truck: brightness, map light,
+  footprint, the name in the panel.
+- **Seats (T4):** 10, no role but the Driver. The team panel shows seven windows and scrolls to the others, with a slot for each
+  of the ten while game.json `squad_size` is at least 10 (ours: 100); with less, those without a slot do not show.
+- **Cargo (T5):** the Hummer's panel, 16 + 2 slots, `slotLimitMultiplier` 8.
+- **Drive (T6):** as decided; `repairPointsDivisor` 10 as the Hummer's; the sound as the Tigr-M's.
+- **Passengers (T8)** shoot by the ice cream truck's rule; everyone aboard looks from the cab, 2.1 m up.
+- **Points:** `vehicle_points.py`, raised by 0.35 m: the tool takes the ground from the hull's lowest point, which is above
+  the tyres here. So the exhaust and the dust are in the data already; the lamps' cone too, their glow comes in B4.
+- **The refuelling and "vehicle present"** quest checks count the truck.
+- **Colours (T2):** vehicles.json `"hull"`: `m923.sti` (its own, set) or `m923_bright.sti`; then restart the game. Installed in
+  `Data/Anims/VEHICLES`, the footprint in `Data/Anims/STRUCTDATA/M923.JSD`.
+- **Testing:** `CARS_IN_A9_FOR_TESTING` puts it in A9; a civilian with profile 241 has to be placed there in the map
+  editor, with 9 x 3 tiles free.
+- **Not there yet:** turning and steering wheels (B3, E2), the lamps' glow (B4), its own wreck (E3; now the M1025's).

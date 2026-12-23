@@ -54,8 +54,8 @@
  *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4);
  *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
- * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures (a tank's are in
- *   its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
+ * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, and the M923A2's
+ *   hull (a tank's are in its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
@@ -543,5 +543,35 @@
         "tacticalFuelPer100Tiles": 200,
         "travelTimePerSector": 30,
         "fuelPerTravelMinute": 6
+    },
+    // M923A2: the cargo truck, a 3D model without a turret: ten people, the Hummer's
+    // cargo slots holding twice as much, slow and weakly armoured (docs/m923a2-pipeline-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_M923",
+        // its own colours; the brighter ones: m923_bright.sti
+        "hull": "anims/vehicles/m923.sti",
+        "brightness": { "day": 1.0, "night": 0.3 },
+        // from the model's empties (tools/blender/vehicle_points.py), the ground under the tyres
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[0.64, 0.9, 2.58]], // the stack's mouth, on the right behind the cab
+            "trackPoints": [[-2.63, -0.91, 0], [-2.63, 0.91, 0]],
+            "trackFrontPoints": [[2.92, -0.91, 0], [2.92, 0.91, 0]],
+            "trackLink": 3.27, // a whole turn of a wheel: radius 0.1405 x 3.70 m a unit x 2 pi
+            "lampPoints": [[3.31, -0.64, 1.34], [3.31, 0.64, 1.34]],
+            "sightPoint": [1.2, 0, 2.1] // everyone aboard looks from the cab, as in the ice cream truck
+        },
+        "movementType": "CAR",
+        "moveSpeed": 0.8, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 10, // the most a vehicle can have
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 350,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
     }
 ]

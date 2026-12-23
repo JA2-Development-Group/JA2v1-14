@@ -1335,7 +1335,8 @@ SoldierBodyType = {
 	TANK_PLAYER5 = 36,
 	TANK_PLAYER6 = 37,
 	TIGR_M = 38,
-	TOTALBODYTYPES = 39,
+	M923A2 = 39,
+	TOTALBODYTYPES = 40,
 }
 
 TileType = {

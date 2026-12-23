@@ -1195,8 +1195,8 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		MPrint(x, y0 + dy + ly, value);
 	};
 	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
-	// (the 3D cars too, docs/m1025-separate-vehicle-plan.md)
-	label_value(11, 136, tank || IsModelCarType(vehicle_type) ? GetProfile(model->profile).zNickname :
+	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, tank || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
 		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
@@ -1226,7 +1226,7 @@ static void BuildHummerSMPanelSurface()
 
 
 // the Hummer panel rebuilt for this Hummer when the other one was shown (the
-// classic Hummer, the M1025 or the Tigr-M, docs/m1025-separate-vehicle-plan.md)
+// classic Hummer, the M1025, the Tigr-M or the M923A2 truck, docs/m1025-separate-vehicle-plan.md)
 static void UpdateHummerSMPanelSurface(SOLDIERTYPE const& s)
 {
 	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
@@ -4343,7 +4343,7 @@ static INT32 BigTeamPanelMercWindows()
 }
 
 
-// The vehicles' fixed order: helicopter, Hummer, ice cream truck, then the
+// The vehicles' fixed order: helicopter, Hummer, the trucks, then the
 // others (their windows; which one is shown entering a sector)
 static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 {
@@ -4354,6 +4354,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case M1025_CAR:       return 1;
 		case TIGR_CAR:        return 1;
 		case ICE_CREAM_TRUCK: return 2;
+		case M923_CAR:        return 2;
 		default:              return 3;
 	}
 }

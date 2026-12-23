@@ -186,6 +186,7 @@ void InitStrategicLayer( void )
 	GetProfile(GCM->getVehicle(CHOPPER_CAR)->profile).sSector  = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(M1025_CAR)->profile).sSector    = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(TIGR_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(M923_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
 	SetFactTrue(FACT_OK_USE_HUMMER); // mercs may get in at once (normally after a quest)
 #endif
 

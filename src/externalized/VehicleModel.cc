@@ -420,9 +420,10 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
 	for (size_t v = 0; v != vehicles.size(); ++v)
 	{
-		if (v != M1025_CAR && v != TIGR_CAR && (!vehicles[v]->hull.empty() || !vehicles[v]->turret.empty()))
+		bool const car = v == M1025_CAR || v == TIGR_CAR;
+		if ((!car && v != M923_CAR && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
 		{
-			throw DataError("vehicles.json: only the M1025 and the Tigr-M take a \"hull\" and \"turret\" of their own (a tank's go in its \"tank\" block)");
+			throw DataError("vehicles.json: only the M1025, the Tigr-M and the M923A2 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
 		}
 	}
 	// each tank its own body

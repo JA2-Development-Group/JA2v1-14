@@ -8,7 +8,7 @@
 
 // Profile IDs 0-169 are used by the original game (see mercs-profile-info.json; the Jeep and the
 // tank, unused there, have their own vehicle profiles 231 PROF_JEEP and 232 PROF_TANK in
-// vehicles.json, the chopper motorbike 233 PROF_CHOPPER, the second to fourth tanks 234 PROF_TANK2, 235 PROF_TANK3, 236 PROF_TANK4, the M1025 237 PROF_M1025, the M109A6 238 PROF_M109A6, the 2S19 239 PROF_2S19, the Tigr-M 240 PROF_TIGR). The IDs above them are free for additional characters
+// vehicles.json, the chopper motorbike 233 PROF_CHOPPER, the second to fourth tanks 234 PROF_TANK2, 235 PROF_TANK3, 236 PROF_TANK4, the M1025 237 PROF_M1025, the M109A6 238 PROF_M109A6, the 2S19 239 PROF_2S19, the Tigr-M 240 PROF_TIGR, the M923A2 241 PROF_M923). The IDs above them are free for additional characters
 // (e.g. more A.I.M. mercs), except NO_PROFILE (200): that value is stored in the original sector
 // map files as "no profile" and must not be used for a character. 255 is used as "none" in a few
 // places as well (IRRELEVANT of the NPC quotes, the owner of an item in the shop), so the

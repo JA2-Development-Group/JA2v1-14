@@ -575,6 +575,8 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TIGR_BASIC,           ANIMSDIR "/vehicles/tigr.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TIGR_TURRET,          ANIMSDIR "/vehicles/tigr_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(TIGR_DIE,             ANIMSDIR "/corpses/tigr_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the M923A2 truck (docs/m923a2-pipeline-plan.md, E1)
+	M(M923_BASIC,           ANIMSDIR "/vehicles/m923.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 };
 
 #undef M
@@ -674,7 +676,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("M1025",     "M_CROUCH"),                                                // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER5 (from vehicles.json, as the other tanks)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER6 (from vehicles.json, as the other tanks)
-	AAAAAB("TIGR",      "M_CROUCH")                                                 // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
+	AAAAAB("TIGR",      "M_CROUCH"),                                                // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
+	AAAAAB("M923",      "M_CROUCH")                                                 // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
 };
 
 #undef ABCCCD
@@ -755,12 +758,13 @@ void InitAnimationSystem()
 	}
 
 	// the 3D cars' hull and turret pictures (docs/m1025-separate-vehicle-plan.md,
-	// section 8, docs/tigr-m-pipeline-plan.md)
-	for (UINT8 const type : { M1025_CAR, TIGR_CAR })
+	// section 8, docs/tigr-m-pipeline-plan.md), the truck's hull (docs/m923a2-pipeline-plan.md)
+	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR })
 	{
 		VehicleModel const* const car = GCM->getVehicle(type);
-		UINT16 const hull = type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
+		UINT16 const hull = type == M923_CAR ? M923_BASIC : type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
 		if (!car->hull.empty())   std::strcpy(gAnimSurfaceDatabase[hull].Filename, car->hull.c_str());
+		// (the truck has none: VehicleModel::validateData())
 		if (!car->turret.empty()) std::strcpy(gAnimSurfaceDatabase[TankTurretSurface(hull)].Filename, car->turret.c_str());
 	}
 
@@ -797,9 +801,9 @@ void InitAnimationSystem()
 			{
 				Filename = TANK_CLASSIC_NS_STRUCTURE;
 			}
-			// the 3D cars' 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
-			// without the file the classic Hummer's HMMV.JSD
-			if (IsModelCarBody(UINT8(cnt1)) && !GCM->doesGameResExists(Filename))
+			// the 3D cars' 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2),
+			// the truck's 9 x 3; without the file the classic Hummer's HMMV.JSD
+			if (IsModelVehicleBody(UINT8(cnt1)) && !GCM->doesGameResExists(Filename))
 			{
 				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
 			}
@@ -950,7 +954,9 @@ bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT1
 
 
 // The hull surfaces with a turret layer, and the body type whose structure
-// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1)
+// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1). A hull without
+// a turret (INVALID_ANIMATION_SURFACE) has its own layers only: the shadow, the
+// running gear and the lamps (docs/m923a2-pipeline-plan.md, E1).
 struct TurretLayer
 {
 	UINT16 hull;
@@ -968,6 +974,7 @@ static TurretLayer const gTurretLayers[] =
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 	{ M1025_BASIC,   M1025_TURRET,   M1025        },
 	{ TIGR_BASIC,    TIGR_TURRET,    TIGR_M       },
+	{ M923_BASIC,    INVALID_ANIMATION_SURFACE, M923A2 },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -976,6 +983,7 @@ static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStruct
 
 static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
 {
+	if (turret_surface == INVALID_ANIMATION_SURFACE) return NULL;
 	for (TurretLayer const& l : gTurretLayers)
 	{
 		if (l.turret == turret_surface) return gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
@@ -1011,6 +1019,16 @@ UINT16 TankTurretSurface(UINT16 const hull_surface)
 		if (l.hull == hull_surface) return l.turret;
 	}
 	return INVALID_ANIMATION_SURFACE;
+}
+
+
+bool IsTurretlessHull(UINT16 const hull_surface)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.hull == hull_surface) return l.turret == INVALID_ANIMATION_SURFACE;
+	}
+	return false;
 }
 
 
@@ -1624,8 +1642,10 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 	if (!gamepolicy(vehicle_code_shadow)) return NULL;
 	// stage 2: the hulls with a turret layer switched on (the layered tanks
 	// and the 3D Hummer, docs/hummer-3d-pipeline-plan.md H-B2: its shadow file;
-	// without one, as the classic painted Hummer, none)
-	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
+	// without one, as the classic painted Hummer, none), and the hulls without a
+	// turret (docs/m923a2-pipeline-plan.md, E1)
+	if (!IsTurretlessHull(hull_surface) &&
+		(TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface))) return NULL;
 	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
 	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
 	if (!hull) return NULL; // tried again when the hull is loaded
@@ -2112,10 +2132,11 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 
 // docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model,
-// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body; the Tigr-M too
-bool IsModelCar(SOLDIERTYPE const& s)
+// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body; the Tigr-M
+// and the M923A2 truck too
+bool IsModelVehicle(SOLDIERTYPE const& s)
 {
-	return IsModelCarBody(s.ubBodyType);
+	return IsModelVehicleBody(s.ubBodyType);
 }
 
 
@@ -2131,7 +2152,7 @@ double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 		day   = l ? l->day_brightness : 0;
 		night = l ? l->night_brightness : 0;
 	}
-	else if (IsModelCar(s))
+	else if (IsModelVehicle(s))
 	{
 		VehicleModel const* const v = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType);
 		day   = v->day_brightness;
@@ -2174,7 +2195,7 @@ double CorpseBrightness(UINT8 const corpse_type)
 bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
 	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT) return false;
-	if (IsModelCar(s)) return true;
+	if (IsModelVehicle(s)) return true;
 	return IsPlayerTankBody(s.ubBodyType) && VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
 }
 
@@ -2608,6 +2629,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TIGR_BASIC:
 		case TIGR_TURRET:
 		case TIGR_DIE:
+		case M923_BASIC:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3266,6 +3288,13 @@ TEST(AnimationData, HummerStructure)
 	EXPECT_TRUE(IsHummerBody(M1025));
 	EXPECT_TRUE(IsHummerBody(TIGR_M));
 	EXPECT_FALSE(IsHummerBody(ELDORADO));
+	EXPECT_STREQ(gAnimStructureDatabase[M923A2][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/M923.JSD");
+	EXPECT_FALSE(IsHummerBody(M923A2)); // no Hummer's roles, but a 3D model
+	EXPECT_FALSE(IsModelCarBody(M923A2));
+	EXPECT_TRUE(IsModelVehicleBody(M923A2));
+	EXPECT_TRUE(IsModelVehicleBody(M1025));
+	EXPECT_TRUE(IsModelVehicleBody(TIGR_M));
+	EXPECT_FALSE(IsModelVehicleBody(HUMVEE));
 }
 
 // docs/m1025-separate-vehicle-plan.md M-2: the M1025's own files, its turret
@@ -3286,9 +3315,9 @@ TEST(AnimationData, M1025Files)
 	}
 	SOLDIERTYPE s{};
 	s.ubBodyType = HUMVEE;
-	EXPECT_FALSE(IsModelCar(s));
+	EXPECT_FALSE(IsModelVehicle(s));
 	s.ubBodyType = M1025;
-	EXPECT_TRUE(IsModelCar(s));
+	EXPECT_TRUE(IsModelVehicle(s));
 	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
 }
 
@@ -3313,7 +3342,30 @@ TEST(AnimationData, TigrFiles)
 	}
 	SOLDIERTYPE s{};
 	s.ubBodyType = TIGR_M;
-	EXPECT_TRUE(IsModelCar(s));
+	EXPECT_TRUE(IsModelVehicle(s));
+}
+
+// docs/m923a2-pipeline-plan.md E1: the truck, a hull with its own layers and no turret
+TEST(AnimationData, M923Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[M923_BASIC].Filename, ANIMSDIR "/vehicles/m923.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M923_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(GetAnimationSurfaceColours(M923_BASIC), AnimationColours::FullColour);
+	EXPECT_EQ(BodyHullSurface(M923A2), M923_BASIC);
+	EXPECT_EQ(BodyTurretSurface(M923A2), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(M923_BASIC), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(M923_BASIC));
+	// the vehicles with a turret, and those without any layer, are drawn as before
+	for (UINT16 const surface : std::initializer_list<UINT16>{ TANKPL_READY, TANKPL6_READY, HUMVEE_BASIC, M1025_BASIC, TIGR_BASIC,
+		TIGR_TURRET, TANKNE_READY, ICECREAMTRUCK_BASIC, CHOPPER_M_BASIC, INVALID_ANIMATION_SURFACE })
+	{
+		EXPECT_FALSE(IsTurretlessHull(surface));
+	}
+	SOLDIERTYPE s{};
+	s.ubBodyType = M923A2;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, M923_BASIC), INVALID_ANIMATION_SURFACE);
 }
 
 // docs/tank-wrecks-plan.md: the new tanks' wrecks, their dying pictures and corpses
@@ -3371,6 +3423,11 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_TRUE(IsHummerVehicleType(TIGR_CAR));
 	EXPECT_FALSE(IsModelCarType(HUMMER));
 	EXPECT_FALSE(IsHummerVehicleType(JEEP_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(M923_CAR));
+	EXPECT_FALSE(IsModelCarType(M923_CAR));
+	EXPECT_TRUE(IsModelVehicleType(M923_CAR));
+	EXPECT_TRUE(IsModelVehicleType(TIGR_CAR));
+	EXPECT_FALSE(IsModelVehicleType(ICE_CREAM_TRUCK));
 }
 
 #endif

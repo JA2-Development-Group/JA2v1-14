@@ -423,7 +423,7 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   classic turret still follows game.json `hummer_turret`; the M1025's is
   there whenever its turret pictures load.
 - **Look:** brightness, the map-light rule and the wreck's shade by
-  `IsModelCar` (`IsModelHummer` until the Tigr-M), as the 3D tanks'.
+  `IsModelVehicle` (`IsModelHummer`, then `IsModelCar` until the M923A2), as the 3D tanks'.
 - **Effects:** both by vehicles.json "effects"; the classic Hummer's
   points sit on its 2D pictures through `pictureShift` (screen pixels the
   picture's ground middle lies off the vehicle's place).
@@ -434,6 +434,10 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   `TIGR_DEAD` / `TIGR_DIE` (`tigr_wreck`, 8 directions), by the M1025's rules. `IsModelCarBody` / `IsModelCarType` name the two; `IsHummerBody` and
   `IsHummerVehicleType` hold for both and the classic Hummer. vehicles.json `"hull"` and `"turret"`
   choose the pictures of either.
+- **The truck** (2026-12-23, docs/m923a2-pipeline-plan.md): the M923A2, body `M923A2`, profile 241 (`PROF_M923`), type
+  `M923_CAR`, `m923*` pictures, footprint `M923.JSD` (9 x 3). A 3D model without a turret (`IsTurretlessHull`:
+  only the hull's own layers) and without the Hummers' roles: `IsModelVehicleBody` / `IsModelVehicleType` hold for it and the
+  two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Ten seats, the Hummer's panel and cargo slots.
 
 ## 16. Later changes: the tanks' sight
 

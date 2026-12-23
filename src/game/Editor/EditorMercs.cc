@@ -210,7 +210,7 @@ static cache_key_t const guiExclamation{ EDITORDIR "/exclamation.sti" };
 static SoldierBodyType const bEnemyArray[]    = { BODY_RANDOM, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, TANK_NW, TANK_NE };
 static SoldierBodyType const bCreatureArray[] = { BLOODCAT, LARVAE_MONSTER, INFANT_MONSTER, YAF_MONSTER, YAM_MONSTER, ADULTFEMALEMONSTER, AM_MONSTER, QUEENMONSTER };
 static SoldierBodyType const bRebelArray[]    = { BODY_RANDOM, FATCIV, MANCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE };
-static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, TIGR_M, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
+static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, TIGR_M, M923A2, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
 static SoldierBodyType gbCurrCreature = BLOODCAT;
 
 constexpr UINT8 NO_PAL_REP = 0xff;
@@ -1433,6 +1433,7 @@ static void ChangeBodyType(CBT const direction)
 			case HUMVEE:
 			case M1025:
 			case TIGR_M:
+			case M923A2:
 			case ELDORADO:
 			case ICECREAMTRUCK:
 			case JEEP:
@@ -1789,6 +1790,7 @@ static void DisplayBodyTypeInfo(void)
 		case HEAVYGUNNER:         str = "Heavy Gunner";   break;
 		case M1025:               str = "M1025";          break;
 		case TIGR_M:              str = "Tigr-M";         break;
+		case M923A2:              str = "M923A2";         break;
 		case CHOPPER_M:           str = "Chopper";        break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;

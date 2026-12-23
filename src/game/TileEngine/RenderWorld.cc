@@ -1355,6 +1355,31 @@ zlevel_topmost:
 								}
 
 								{ // the turret over the hull, as the hull (same place, shade and z-strips)
+									// the hull's own layers, with or without a turret
+									auto const hull_layers = [&]
+									{
+										// the running gear over the hull, its phase by the distance driven
+										// (docs/m1a2-abrams-pipeline-plan.md, G3)
+										UINT16 trk_per_dir = 0;
+										SGPVObject* const trk = GetTankHullTracks(usAnimSurface, trk_per_dir);
+										if (trk && trk_per_dir != 0)
+										{
+											UINT32 const f = UINT32(s.usAniFrame) * trk_per_dir + VehicleTrackPhase(s, trk_per_dir);
+											if (f < trk->SubregionCount())
+											{
+												tracks_vo    = trk;
+												tracks_frame = UINT16(f);
+											}
+										}
+										// the lamps' glow (docs/m1a2-abrams-pipeline-plan.md, G4.2)
+										if (VehicleHeadlightsBurning(s))
+										{
+											lamps_vo = GetTankHullLights(usAnimSurface);
+											if (lamps_vo && s.usAniFrame < lamps_vo->SubregionCount()) lamps_frame = s.usAniFrame;
+											else lamps_vo = NULL;
+										}
+									};
+
 									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
 									if (turret_surface != INVALID_ANIMATION_SURFACE)
 									{
@@ -1377,26 +1402,7 @@ zlevel_topmost:
 											}
 										}
 
-										// the running gear over the hull, its phase by the distance driven
-										// (docs/m1a2-abrams-pipeline-plan.md, G3)
-										UINT16 trk_per_dir = 0;
-										SGPVObject* const trk = GetTankHullTracks(usAnimSurface, trk_per_dir);
-										if (trk && trk_per_dir != 0)
-										{
-											UINT32 const f = UINT32(s.usAniFrame) * trk_per_dir + VehicleTrackPhase(s, trk_per_dir);
-											if (f < trk->SubregionCount())
-											{
-												tracks_vo    = trk;
-												tracks_frame = UINT16(f);
-											}
-										}
-										// the lamps' glow (docs/m1a2-abrams-pipeline-plan.md, G4.2)
-										if (VehicleHeadlightsBurning(s))
-										{
-											lamps_vo = GetTankHullLights(usAnimSurface);
-											if (lamps_vo && s.usAniFrame < lamps_vo->SubregionCount()) lamps_frame = s.usAniFrame;
-											else lamps_vo = NULL;
-										}
+										hull_layers();
 										// the hull's and the turret's shadows joined (the turret's
 										// direction frame, also while the barrel recoils)
 										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
@@ -1468,6 +1474,13 @@ zlevel_topmost:
 											sXPos += recoil_dx;
 											sYPos += recoil_dy;
 										}
+									}
+									else if (IsTurretlessHull(usAnimSurface))
+									{
+										// the truck (docs/m923a2-pipeline-plan.md, E1)
+										hull_layers();
+										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
+											INVALID_ANIMATION_SURFACE, 0, 0, 0, 0xFFFF);
 									}
 									else if (IsTwoAxisTank(s))
 									{
