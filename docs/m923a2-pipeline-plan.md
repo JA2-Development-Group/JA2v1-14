@@ -150,7 +150,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | **B1** done 2026-12-23 | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
 | **B2** done 2026-12-23 | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
 | **E1** done 2026-12-23 | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
-| **B3** | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
+| **B3** done 2026-12-23 | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
 | **E2** | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
 | **B4** | lamps' glow, exhaust and dust points |
 | **E3** | wreck, final data, docs |
@@ -262,3 +262,29 @@ A new game is needed. **Not checked in the game yet.**
 - **Testing:** `CARS_IN_A9_FOR_TESTING` puts it in A9; a civilian with profile 241 has to be placed there in the map
   editor, with 9 x 3 tiles free.
 - **Not there yet:** turning and steering wheels (B3, E2), the lamps' glow (B4), its own wreck (E3; now the M1025's).
+
+## 11. B3 results (2026-12-23)
+
+**Not checked in the game yet.** The game's code is unchanged.
+
+- **Marks:** `wheel_marks.py --rim 0.078 --radius 0.1405` on all six wheels, the A + B + C + D standard
+  (docs/wheel-marks-standard.md).
+- **Tools:** `render_tank_32.py --gear 16 --steer=-30,-20,-10,0,10,20,30` renders the wheels on `kingpin_*` alone, with the
+  hull and the other wheels as holdouts (`str_KK_AA_PP.png`), and leaves them out of `trk_`. `pack_gear.py` then writes
+  `<hull>_str` beside `<hull>_trk`; frame = direction x 112 + angle x 16 + phase. Without `--steer` nothing changes: the
+  Tigr-M packed again gives the same files.
+- **Render:** 32 + 512 + 3584 pictures, about 1.35 s each. Three Blenders at once were slower than one on this card.
+- **Colours:** the wheels share the hull's palette; 24 of its places went to the dust (a hull colour changes by at most
+  3.2 of 255).
+- **Checks, both colour versions:**
+  - Trial, side view: a wheel's middle moves by at most 0.32 px over a turn, at -30, 0 and 30 degrees.
+  - All frames: a wheel layer's box edge moves by at most 1 px over a turn, but for eight groups of 16 phases (two rear, six
+    front). There 1 to 7 single pixels at an edge come and go; the axles do not move.
+  - Seen from straight behind (direction 0) the front wheels are hidden up to 10 degrees (0 to 6 pixels) and show from 20
+    degrees on (about 110 and 190 pixels). In the other seven directions tried a 10 degree step changes at least 200 pixels.
+  - Hull + `_trk` + `_str` at 0 degrees against the B2 picture with its wheels on: 1 to 16 edge pixels missing, at most 5 extra.
+- **Installed:** the hulls without wheels, and `m923_trk`, `m923_bright_trk` with **all six wheels**, the front ones straight,
+  because the game does not draw `_str` yet. So the wheels turn in the game now, and steer from E2.
+- **For E2:** replace those two by the real `_trk` (rear wheels only) and add `_str`; both wait in
+  `trucks/m923/b3/game_dark` and `game_bright`. Installing `_str` over the six-wheel `_trk` would draw the front wheels
+  twice. A hidden frame is one empty pixel.

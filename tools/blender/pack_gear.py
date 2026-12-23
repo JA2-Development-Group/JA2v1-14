@@ -13,6 +13,9 @@ From RENDER_DIR (hull_KK.png, trk_KK_PP.png, render.json with gear_phases):
   the phases (one track link in all of them, so they loop), the hull's
   parts in front of it cut away; the game draws it over the hull, before the
   turret, the phase by the distance the vehicle drove.
+- <hull>_str.png + .png.json, when it was rendered with --steer
+  (docs/m923a2-pipeline-plan.md, stage B3): the steering wheels alone, frame =
+  direction x angles x phases + angle x phases + phase, drawn over <hull>_trk.
 With --lights (render_tank_32.py --lights, stage G4.2) only <hull>_lgt.png +
 .png.json: the lamps' glow, 32 frames in full colour with their soft alpha
 (a frame with no lamp in sight is one transparent pixel), drawn unshaded
@@ -110,7 +113,9 @@ def main():
         with open(os.path.join(a.frames_from, 'render.json')) as f:
             finfo = json.load(f)
         pack_frames.SCALE = scale
-        parts = [pack_frames.load_frames(a.frames_from, part, finfo) for part in ('hull', 'turret')]
+        # (a vehicle without a turret, the M923A2, has no turret frames)
+        parts = [pack_frames.load_frames(a.frames_from, part, finfo) for part in ('hull', 'turret')
+                 if os.path.exists(os.path.join(a.frames_from, f'{part}_00.png'))]
         matched = pack_frames.matching_grade(parts, a.match_colours, a.saturation, a.match_contrast, a.highlights)
     cache = {}
 
@@ -140,13 +145,24 @@ def main():
     pack_frames.FRAMES = FRAMES
     pack_frames.write_sheet(hull, a.out_dir, a.hull, None if a.soft_edge else pal)
 
-    gear = []
-    for k in range(FRAMES):
-        for f in range(phases):
-            gear.append(packed(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png')))
-    # in rows of one direction each (one row would pass the 65535 pixels a
-    # picture's width may have)
-    rows = [gear[k * phases:(k + 1) * phases] for k in range(FRAMES)]
+    gear = [packed(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png')) for k in range(FRAMES) for f in range(phases)]
+    write_rows(gear, phases, phases, a, a.hull + '_trk', flat)
+    angles = len(info.get('steer_angles', ()))
+    if angles:
+        steered = [packed(os.path.join(a.render_dir, f'str_{k:02d}_{i:02d}_{f:02d}.png'))
+                   for k in range(FRAMES) for i in range(angles) for f in range(phases)]
+        write_rows(steered, phases, angles * phases, a, a.hull + '_str', flat)
+
+    if a.preview:
+        if not a.soft_edge:
+            hull, gear = pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal)
+        preview(hull, gear, phases, a.preview)
+
+
+def write_rows(frames, a_row, a_direction, a, name, flat):
+    """A sheet of a_row frames a row (all in one would pass the 65535 pixels a
+    picture's width may have) and its .png.json."""
+    rows = [frames[i:i + a_row] for i in range(0, len(frames), a_row)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
     heights = [max(im.height for im, _, _ in row) for row in rows]
     height = sum(heights)
@@ -161,19 +177,13 @@ def main():
             rects.append({'x': x, 'y': y, 'w': im.width, 'h': im.height, 'offsetX': ox, 'offsetY': oy})
             x += im.width
         y += h
-    name = a.hull + '_trk'
     sheet.save(os.path.join(a.out_dir, name + '.png'), **({} if a.soft_edge else {'transparency': 0}))
     with open(os.path.join(a.out_dir, name + '.png.json'), 'w') as f:
-        json.dump({'animation': {'framesPerDirection': phases}, 'frames': rects}, f, indent=1)
+        json.dump({'animation': {'framesPerDirection': a_direction}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
-    print(f'{name}.png: {len(gear)} frames ({phases} a direction), widest {widest} px, sheet {width}x{height}')
+    print(f'{name}.png: {len(frames)} frames ({a_direction} a direction), widest {widest} px, sheet {width}x{height}')
     if widest > 600:
         raise SystemExit('a running gear frame is wider than 600 px (the game\'s z-strips)')
-
-    if a.preview:
-        if not a.soft_edge:
-            hull, gear = pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal)
-        preview(hull, gear, phases, a.preview)
 
 
 def pack_lights(a, info, scale):

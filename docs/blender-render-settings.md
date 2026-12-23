@@ -245,6 +245,9 @@ at the new barrel's end and `tnk3_tur.muzzle.json`. All of them go to
 - Another model: measure these values again (the hull ring's middle and rim
   height, the turret's bottom ring, the barrel's end) and add them to `MODELS`.
 
+- Steering front wheels (the M923A2): `--steer=-30,...,30` with `--gear` renders the wheels on `kingpin_*` as their own layer
+  `<hull>_str` (docs/m923a2-pipeline-plan.md, section 11).
+
 ## 9. A roof turret alone (the Hummer)
 
 `tools/blender/render_turret_32.py` renders one turret model in 32 directions

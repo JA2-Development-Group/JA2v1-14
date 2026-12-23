@@ -35,6 +35,11 @@ sprocket_*, idler_*, track_*, and the empty running_gear whose property
 its running gear (hull_KK.png) and the running gear alone at N phases a
 direction, the hull as holdout (trk_KK_PP.png, for pack_gear.py); the
 running gear stands on the ground as it does in the full hull.
+With --gear N --steer -30,-20,-10,0,10,20,30 (docs/m923a2-pipeline-plan.md,
+stage B3) the wheels on kingpins (children of kingpin_*, turned by the
+property 'steer' of running_gear, degrees, + = right) are left out of
+trk_KK_PP.png and rendered alone at every angle: str_KK_AA_PP.png, the hull
+and the other wheels as holdouts. --steer-only skips the hull and trk.
 
 With --lights (stage G4.2) it renders the lamps' glow alone (lgt_KK.png): the
 lens objects *_lens of the hull's file (emissive materials lamp_lens and
@@ -77,6 +82,7 @@ import sys
 
 import bpy
 import mathutils
+from bpy_extras.object_utils import world_to_camera_view
 from bpy_extras.object_utils import world_to_camera_view
 
 # --- the game's projection (docs/blender-render-settings.md) ---------------
@@ -370,6 +376,9 @@ def args():
     p.add_argument('--gear', type=int, metavar='PHASES',
                    help="render the hull without its running gear and the running gear's PHASES phases "
                         '(trk_KK_PP.png), the hull as holdout (stage G3)')
+    p.add_argument('--steer', metavar='DEG,DEG,...',
+                   help='with --gear: the wheels on kingpins alone at these steering angles, str_KK_AA_PP.png')
+    p.add_argument('--steer-only', action='store_true', help='with --steer: only those, not the hull and trk')
     p.add_argument('--lights', action='store_true',
                    help="render the lamps' glow (lgt_KK.png), the hull as holdout (stage G4.2)")
     p.add_argument('--lamp-place', metavar='X,Y,Z',
@@ -456,15 +465,60 @@ def render_gear(scene, a, hull, turret, pivot, frames, gear):
         disc.name = 'ring_holdout'
         disc.matrix_world = ring.matrix_world.copy()
         disc.is_holdout = True
-    for k in frames:
+    steered = [o for o in gear if o.parent.name.startswith('kingpin_')] if a.steer else []
+    for o in steered:
+        o.hide_render = True
+    for k in () if a.steer_only else frames:
         pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         for f in range(a.gear):
             set_gear_phase(scene, f / a.gear)
             r.filepath = os.path.join(a.out, f'trk_{k:02d}_{f:02d}.png')
             bpy.ops.render.render(write_still=True)
         print('running gear frames of direction', k, flush=True)
+    if a.steer:
+        render_steered(scene, a, pivot, frames, gear, steered)
     hull.is_holdout = False
     set_gear_phase(scene, 0.0)
+
+
+def render_steered(scene, a, pivot, frames, gear, steered):
+    """32 hull directions x the steering angles x a.gear phases of the wheels on
+    kingpins alone, the hull and the other wheels in front of them cut away."""
+    r = scene.render
+    if not steered:
+        raise SystemExit('--steer: no wheels on kingpins (children of kingpin_*)')
+    ctrl = scene.objects['running_gear']
+    if 'steer' not in ctrl:
+        raise SystemExit("--steer needs running_gear's property steer")
+    for o in gear:
+        o.is_holdout = o not in steered
+    for o in steered:
+        o.hide_render = False
+    angles = [float(v) for v in a.steer.split(',')]
+    r.use_border, r.use_crop_to_border = True, False
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for i, angle in enumerate(angles):
+            ctrl['steer'] = angle
+            for f in range(a.gear):
+                set_gear_phase(scene, f / a.gear)
+                if f == 0:
+                    # only the wheels' part of the picture, with room for the turning corners
+                    # of their boxes and the light's edges
+                    at = [world_to_camera_view(scene, scene.camera, o.matrix_world @ mathutils.Vector(c))
+                          for o in steered for c in o.bound_box]
+                    room = 0.05
+                    r.border_min_x = max(0, min(v.x for v in at) - room)
+                    r.border_max_x = min(1, max(v.x for v in at) + room)
+                    r.border_min_y = max(0, min(v.y for v in at) - room)
+                    r.border_max_y = min(1, max(v.y for v in at) + room)
+                r.filepath = os.path.join(a.out, f'str_{k:02d}_{i:02d}_{f:02d}.png')
+                bpy.ops.render.render(write_still=True)
+        print('steered wheels of direction', k, flush=True)
+    r.use_border = False
+    ctrl['steer'] = 0.0
+    for o in gear:
+        o.is_holdout = False
 
 
 # the lamps' glow by the lens's material: the lens's radius and strength, the
@@ -1634,6 +1688,8 @@ def main():
     gear = gear_objects(hull)
     if a.gear and not gear:
         raise SystemExit('--gear: the Hull has no running gear (wheel_*, sprocket_*, idler_*, track_*)')
+    if (a.steer and not a.gear) or (a.steer_only and not a.steer):
+        raise SystemExit('--steer needs --gear, --steer-only needs --steer')
     pivot = bpy.data.objects.new('vehicle', None)
     scene.collection.objects.link(pivot)
     hull_root = bpy.data.objects.new('hull_root', None)
@@ -1749,7 +1805,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear or not has_turret else ('hull', 'turret')):
+    for part in (() if a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora or a.lights or a.steer_only else ('hull',) if a.gear or not has_turret else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -1844,6 +1900,8 @@ def main():
             del info[key]
     if a.gear:
         info['gear_phases'] = a.gear
+    if a.steer:
+        info['steer_angles'] = [float(v) for v in a.steer.split(',')]
     if a.gun:
         info['gun_elevations'] = elevations
         info['gun_muzzle'] = gun_muzzle_points(m, s, tz, turret_height, elevations)
