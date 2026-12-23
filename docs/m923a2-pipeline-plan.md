@@ -1,0 +1,203 @@
+# M923A2 5-ton cargo truck: pipeline plan
+
+Date: 2026-12-23. Branch: `Additional_Animations`. Status: **decided by the user 2026-12-23:
+T1-T8 all A** (section 6); the front wheels steer, ahead of a turn (variant C, section 3); the wheel marks
+standard from the start.
+
+The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/trucks/M923A2.blend` to an unarmed
+three axle truck in the game, in the layers and look of the M1025 and the Tigr-M
+(docs/tigr-m-pipeline-plan.md). Only the running gear is animated: all six wheels turn, the two front ones
+also steer.
+
+Work folder: `E:/ToBeMerged/Animations/VEHICLES/trucks/m923/`.
+
+**The main findings**
+
+- **The steering is one more layer.** The 32 hull directions stay as they are. The front wheels move from the
+  running gear's picture to their own, chosen by the hull's direction, the steering angle and the phase.
+- **It has to start before the turn.** A vehicle turns on one tile in 4 steps, about 0.2 s by the code. Steering
+  only then would be a flash. The path is known, so the wheels can start one or two tiles earlier.
+- **The truck has no turret, and today the layers and the shadow hang on one.** The shadow, the wheels and the
+  lamps are drawn only over a hull listed with a turret. This is the second real code change.
+- The model is clean: the six wheels stand free, the proportions are right.
+
+## 1. The model (measured 2026-12-23)
+
+| | |
+|---|---|
+| Objects | one mesh `Mesh_0`, 4.8 million faces, one material, textures 4096, 2048, 4096 |
+| Size | 1.902 x 0.699 (with the mirrors; the body 0.607) x 0.731 units; front -X, up Z |
+| Wheels | axles at x -0.683, 0.268, 0.597, z -0.222 (front) and -0.221; tyre radius about 0.140, outer side at y 0.289 |
+| Exhaust | an upright stack on the left, behind the cab, about x -0.18, y 0.26, its mouth near z 0.34 |
+| Other | a spare wheel behind the cab (gets no mark), a canvas cover, two mirrors, thin mirror arms |
+
+The points and radii come from the 700 000 face trial copy; they are fitted again on the work file in B1.
+
+**Real vehicle:** about 7.80 x 2.49 x 2.95 m
+([Diesel Army](https://www.dieselarmy.com/features/military-monthly-m923a2-franken-cab/), one vehicle), empty
+21 740 lb (9.9 t), load 10 000 lb across country and 20 000 lb on roads
+([TM 1-1240-154B](https://www.nsndepot.com/Library/TM/TM-1-1240-154B)), 55 mph for the series
+([Wikipedia](https://en.wikipedia.org/wiki/M939_series_5-ton_6%C3%976_truck)). To be checked against the
+operator's manual before E1.
+
+**Scale:** 4.10 real metres a unit from the length; the body is then 2.49 m wide and the truck 3.0 m high, so no
+proportions need correcting.
+
+**The size in the game** with the vehicles' common ratio 0.9025: 3.70 game metres a unit, packed at 1.3. The
+truck is then about 260 px long seen from the side, and about 9.2 x 2.9 tiles, so probably a **9 x 3** footprint,
+computed in B2. The trials of 2026-12-23 were rendered without the ratio: they show the truck about 12% too big.
+
+## 2. The wheels
+
+- Each wheel is cut out, its pivot on the fitted centre of its rim, the tyre made round (as the Tigr-M's B3), so
+  it only turns and does not shake.
+- Marks A + B + C + D of docs/wheel-marks-standard.md on all six, each starting at another angle.
+- 16 phases = a whole turn. `trackLink` = 0.140 x 3.70 x 2 pi = **3.26 m**, corrected after B1. A game step of 3/13 m is
+  25.5 degrees of the wheel.
+
+## 3. The steering front wheels
+
+Trial: `E:/ToBeMerged/Animations/VEHICLES/trucks/steer_trial/` (stills in 8 directions, the manoeuvre at about the
+game's tempo and 3 times slower), 7 angles, one phase. Pixels changed by more than 16 of 255, on sand:
+
+| Hull direction (32) | 0 (up) | 4 | 8 | 12 | 16 (down) | 20 | 24 | 28 |
+|---|---|---|---|---|---|---|---|---|
+| 30 degrees right | 202 | 515 | 716 | 696 | 521 | 609 | 652 | 673 |
+| 30 degrees left | 229 | 603 | 638 | 587 | 585 | 658 | 719 | 618 |
+
+At the truck's proper size about a fifth fewer. Driving up the screen the body hides most of it.
+
+### 3.1 Pictures
+
+| Layer | Frames | Content |
+|---|---|---|
+| `<hull>_trk` | 32 x 16 = 512 | the four rear wheels |
+| `<hull>_str` (new) | 32 x 7 x 16 = **3584** | the two front wheels |
+
+- Frame = direction x 112 + angle x 16 + phase. Angles -30, -20, -10, 0, 10, 20, 30 degrees; the inner wheel turns
+  a little more than the outer one.
+- The pivot is the wheel's inner side (y about 0.19), not its middle: the tyre swings as on a real axle. The hull's
+  body is a holdout, so the fender covers the wheel correctly in every angle.
+- Both layers use the hull's palette; the dust colours get their places before the packing.
+- Estimated 2-3 MB for `_str`; all present running gear pictures together are 14 MB. The PNG limit of 2^26 pixels
+  is far away (about 13 million).
+- What is behind a turned front wheel (the wheel arch, the axle) becomes visible: checked and closed in B1.
+
+### 3.2 The rule in the game
+
+New vehicles.json `effects` block, only for a vehicle with a `_str` picture:
+
+```json
+"steer": { "angles": 7, "stepMs": 55, "ahead": 2 }
+```
+
+1. **Target.** From the path (`ubPathingData`) the turns within the next `ahead` tiles and the one being made are
+   added up. Clockwise gives right, anticlockwise left, zero straight on. Two opposite turns close together cancel
+   out, so the wheels do not flap on a zigzag path.
+2. **Angle.** It moves one position (10 degrees) towards the target every `stepMs`, never jumps: from straight to
+   full in about 165 ms, near one tile of driving. A turn of 45 degrees or more steers fully.
+3. **Hold and return.** Held while the hull turns; then one position at a time back to straight, also when the
+   truck has just stopped.
+4. **Reversing.** The hull turning clockwise while driving backwards needs the wheels to the left: the sign is
+   changed.
+5. **A turn at the start.** With no driving before it, the wheels begin to steer together with the hull.
+6. **The phase** still comes from the distance driven, the same number for both layers: the wheels roll while they
+   steer.
+7. In turn-based combat the hull moves twice as fast; the wheels' step is halved too.
+8. The state lives beside the running gear's (`VehicleTrackState`), not in the savegame: after loading, straight.
+
+The rule is a function of its own (path, direction, reverse -> target), tested without the game: right, left,
+90 degrees, zigzag, reverse, return, the end of the path, a missing picture.
+
+**What it does not change:** the hull still turns about its middle on one tile, so the front tyres slide a little
+sideways. Driving along an arc would mean new pathing and collision and is left out.
+
+The same layer will fit the Tigr-M and the M1025 later, each with its own render.
+
+## 4. What is reused, what is new
+
+| Part | From | Work |
+|---|---|---|
+| Decimation, preview, matt paint | the Tigr-M's B1 | paths, about 700 000 faces |
+| Render | `render_tank_32.py` | a `MODELS` entry; a steering pass for the `_str` layer |
+| Wheels, marks | the Tigr-M's B3, `wheel_marks.py` | six wheels, kingpins for the front two |
+| Packing | `pack_frames.py`, `pack_gear.py`, `pack_shadows.py`, `pack_wreck.py` | `pack_gear.py`: more than one angle a direction |
+| Lamps, exhaust, dust | `vehicle_points.py` | the empties; the stack's height |
+| Wreck | the Tigr-M's `e2_tigr_wreck.py` | six wheels, the cover burnt off to its bows (T7) |
+
+**In the game**, new entries at the ends of the lists: body `M923A2`, vehicle type `M923_CAR`, profile **241**
+`PROF_M923` (free, as 242-255), corpse `M923_DEAD`, files `m923*`. The known places are those of the Tigr-M (its plan,
+section 3 and E1): the per-body tables, Soldier_Create, the panels, the map screen, Quests, Interface_Dialogue, the
+editor, enums.lua, the schemas, unit tests, the A9 testing placement.
+
+**New code:**
+
+1. **Layers without a turret.** Today `gTurretLayers` pairs a hull with a turret; the shadow
+   (`GetVehicleHullShadow`), the wheels and the lamps (RenderWorld) ask for the pair. The hull's own layers get
+   their own list; the turret, gun and flash stay with the armed ones. The present vehicles must draw exactly as before.
+2. **The truck is not a Hummer.** `IsModelCarBody` now means both "3D model" and "Hummer rules with a roof gunner".
+   They are split: the truck gets the first (brightness, wreck, files), not the second (roles, turret, gun).
+3. **The steering layer and its rule** (section 3.2).
+
+A new game is needed (a new profile and vehicle type).
+
+## 5. Stages
+
+Every stage ends with previews; the game is checked by the user; commits on request.
+
+| Stage | Content |
+|---|---|
+| **B1** | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
+| **B2** | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
+| **E1** | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
+| **B3** | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
+| **E2** | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
+| **B4** | lamps' glow, exhaust and dust points |
+| **E3** | wreck, final data, docs |
+
+**Machine time:** `_str` about 1.5-2.5 hours in the background, from the trial's pace (3 renders at once, about 7 s a
+frame each); smaller frames with only the front wheels should be quicker. The rest as the Tigr-M's.
+
+**Checks in B3:** a wheel's middle fixed over the phases for every angle; the kingpin fixed over the angles; the
+angle 0 of `_str` with `_trk` gives the same picture as all six wheels rendered together; no gap between wheel and
+fender.
+
+## 6. Decisions
+
+**Decided by the user 2026-12-23: T1-T8 all A.**
+
+**T1. Size.** A: from the real length with the vehicles' common ratio, about 260 px from the side *(recommended:
+right beside the M1025 and the tanks)*. B: a tenth smaller, easier to drive between buildings.
+
+**T2. Colours.** A: the model's NATO camouflage in two versions, its own and a brighter one, chosen on previews
+after B2 *(recommended, as the Tigr-M)*. B: only its own.
+
+**T3. Steering angles.** A: 7, in steps of 10 degrees, 3584 frames *(recommended: smooth)*. B: 5, in steps of 15
+degrees, 2560 frames.
+
+**T4. Seats.** A: 10, the engine's most *(recommended: carrying people is what a truck is for)*; the panels and the
+squad limit are checked for more than 6. B: 6, as the other cars.
+
+**T5. Cargo.** A: the Hummer's 16 slots, each holding twice as much (`slotLimitMultiplier` 8 against 4; 100 items a slot
+stays the limit) *(recommended: no new panel, the best carrier in the game)*. B: exactly the Hummer's.
+
+**T6. Drive and armour.** A: a truck's: slower across the screen and on the map than the M1025, more fuel, weak
+armour as the ice cream truck's: `moveSpeed` 0.8, 40 minutes a sector, fuel 10 a minute, 350 a 100 tiles, `FLAK_JACKET_Y`
+*(recommended; all in vehicles.json, tuned later)*. B: the M1025's values.
+
+**T7. The wreck.** A: grey, the cover burnt away, its bare bows left *(recommended)*. B: grey, with the burnt cover
+still on: less work, a plainer shape.
+
+**T8. Shooting from inside.** A: as the ice cream truck: the passengers may shoot *(recommended: no new rule)*. B: nobody
+shoots from under the cover.
+
+## 7. Risks
+
+- **The long hull on narrow maps:** 9 x 3 tiles, as the biggest tanks; it needs room to turn. Tried in E1 before
+  the long render of B3.
+- **The front wheel swinging out** beyond the fender may differ from the still shadow (rendered with straight wheels):
+  a few pixels, looked at in B3.
+- **Splitting the 3D car question** touches the M1025 and the Tigr-M: their tests stay and both are looked at in the game.
+- **The bows and mirror arms** are thin and may flicker when turning: looked at in B2, thickened or removed.
+- The soft edge (docs/downscale-standard.md, S1) is not decided yet; the truck is packed as the others, and packing it
+  again later needs no new render.
