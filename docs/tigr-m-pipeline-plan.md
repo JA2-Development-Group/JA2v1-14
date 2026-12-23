@@ -1,0 +1,155 @@
+# AMN 233114 Tigr-M: pipeline plan
+
+Date: 2026-12-23. Branch: `Additional_Animations`. Status: **decided by the
+user 2026-12-23: R1-R8 all A, and for R2 both versions of the marks** (section 4).
+
+The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/hummers/
+AMN 233114 Tigr-M.blend` to a second armed car in the game, the same in its layers,
+rules and look as the M1025 (docs/hummer-3d-pipeline-plan.md,
+docs/m1025-separate-vehicle-plan.md, docs/hummer-wreck-plan.md). The user's two
+additions: **four marks on each wheel**, about every 90 degrees, instead of two, and
+wheel axes that stay fixed in every frame.
+
+Work folder: `E:/ToBeMerged/Animations/VEHICLES/hummers/tigr/`.
+
+**The main findings**
+
+- **The game needs no new mechanism.** Turning wheels, the turret layer, shadows, lamps,
+  exhaust, dust, the machine gun's flash and the wreck are driven by the pictures and
+  vehicles.json. New code is only the known entries of one more vehicle, and the places
+  that today ask for the M1025 alone (section 3).
+- The model is clean: the four wheels stand free, the turret's ring is a full circle, the
+  gun lies level, no light is baked into the colours.
+- Its paint is too glossy: the sun leaves a white patch on the bonnet. The material is
+  made matt (roughness 0.85, metallic 0); in the trial the patch is gone.
+- Four identical marks repeat every quarter turn, which makes the turning harder to
+  read. Two stronger and two weaker ones, alternating, keep four marks and repeat only every
+  half turn (section 2).
+
+## 1. The model (measured 2026-12-23)
+
+| | |
+|---|---|
+| Objects | one mesh `Mesh_0`, 4 355 970 faces, 2 177 727 vertices, one material, packed textures 4096, 2048, 4096 |
+| Size | 1.890 x 0.990 (with the mirrors; the body 0.854) x 1.078 units; front -X, up Z (`hull_front_deg` 90) |
+| Wheels | axles at x -0.600 and 0.604, z -0.345; tyre radius 0.194, rim 0.1195; tyres' outer side at y 0.405 |
+| Turret ring | a circle of radius 0.2075 about x 0.227, y -0.001, its seam about z 0.27-0.29 on the roof |
+| Gun | the bore at y -0.001, z 0.480, level; the muzzle at x -0.440 |
+| To remove | two whip antennas at x 0.834, y +-0.280, up to z 0.42 |
+
+Real vehicle: 5.6 x 2.4 x 2.5 m, 6.6 t empty
+([Rosoboronexport](https://roe.ru/eng/catalog/land-forces/armored-vehicles/asn-233115),
+the related ASN-233115; the same for the 233114 in the press). Other sources give
+5.7 x 2.3 x 2.3 m
+([Army Recognition](https://armyrecognition.com/military-products/army/armoured-personnel-carriers/wheeled-vehicles/tigr-m-gaz-233114-russia-uk)).
+From the length: 2.95 real metres a unit. The body is then 2.52 m wide and the roof 2.41 m
+high, so no correction of the proportions is needed.
+
+**The size in the game**: 2.66 game metres a unit (the vehicles' common ratio of 0.9025),
+packed at 1.3. On the screen, seen from the front corner, about 182 px wide against the
+M1025's 165. The hull is 6.5 x 3.0 tiles, so probably **7 x 3** as the M1025's; computed in B2.
+
+## 2. The wheels
+
+**The axes.** Each wheel is cut out and its origin put on the centre of a circle fitted to
+its rim (the table above), before anything is rendered. Then it only turns. Checked wheel by
+wheel over all phases before the full render: the outline must not move by a pixel. This was the
+T-90's fault and is avoided from the start.
+
+**The marks.** The game moves a vehicle 3/13 m a step, which turns the Tigr's bigger wheel by
+25.6 degrees (the M1025's: 32). Trial of 16 pictures 11.25 degrees apart
+(`wheel_test/`: `wt.py`, `phases.png`, `wheels.gif`), the mean difference of the front wheel's
+picture from the first one, at the game's size:
+
+| Marks | 22.5 degrees | 45 | 67.5 | 90 |
+|---|---|---|---|---|
+| two, as the M1025 | 14.4 | 25.0 | 32.4 | 33.8 |
+| four identical | 25.2 | 33.9 | 25.0 | **6.9** |
+| four, stronger and weaker in turn | 19.7 | 25.9 | 20.3 | 10.9 |
+
+(A low number means the wheel looks as if it had not turned.) Four marks change more
+from one step to the next than two do. Identical ones look the same again after a quarter turn,
+which the alternating strength softens.
+
+**The phases.** Half a turn a cycle, `trackLink` 0.194 x 2.66 x pi = 1.62 m. With 8 phases
+(22.5 degrees each) a step is 1.14 phases: now and then one is skipped. With 16 a step is
+2.28 phases, and the angle shown is never more than 11.25 degrees behind. The code takes any
+number up to 255; the wheels' picture gets twice as many frames (512), about 0.5 MB.
+
+## 3. What is reused, what is new
+
+| Part | From | Work |
+|---|---|---|
+| Decimation, preview | `b1_decimate.py`, `b1_preview.py` | done for the trial: 600 000 faces |
+| Antennas | `b1_clean.py` | their two places |
+| Hull, turret | `b2_split.py`, `b2_export.py` | the cut along the ring; the holes under it closed |
+| Render | `tools/blender/render_tank_32.py` | a `MODELS` entry `tigr` |
+| Wheels | `b3_wheels.py`, `wheel_marks.py`, `centre_wheels.py` | the centres, four marks, 16 phases |
+| Packing | `pack_frames.py`, `pack_gear.py`, `pack_shadows.py`, `pack_fire.py`, `pack_wreck.py` | none |
+| Lamps, exhaust, dust | `vehicle_points.py` | the empties |
+| Wreck | `w_b1_wreck.py` | the Tigr's wheels |
+
+**In the game**: body `TIGR_M`, vehicle type `TIGR_CAR`, profile **240** `PROF_TIGR`, corpse
+`TIGR_DEAD`, files `tigr*`. The body list is stored by number, so the new entries go at the end.
+Places that ask for the M1025 alone and get the Tigr too: `IsHummerBody`, `IsModelHummer`,
+`CorpseBrightness`, `HasVehicleTurret`, the `hull` key's rule, the turret layer table,
+Soldier_Create, the panels (Interface_Panels, MapScreen), Quests, Interface_Dialogue, the editor,
+the A9 testing placement; the schemas, `enums.lua` and unit tests. Where it makes sense, one question
+"a car with a 3D model" replaces the list, so that the next car needs fewer places.
+
+A new game is needed (a new profile and vehicle type).
+
+## 4. Decisions
+
+**Decided by the user 2026-12-23: R1-R8 all A.** For R2 both versions are made, alternating
+and identical, to be compared in the game (as the M1025's subtle and strong wheels: two hull
+file names, chosen by `"hull"` in vehicles.json).
+
+**R1. Size.** A: from the real length, 2.95 m a unit *(recommended: about a tenth longer
+than the M1025 on the screen, as in reality)*. B: smaller, 2.74 m a unit, the
+M1025's length.
+
+**R2. The wheels' marks.** A: four, two stronger and two weaker in turn *(recommended)*.
+B: four identical ones.
+
+**R3. Phases.** A: 16, smoother *(recommended)*. B: 8, as the M1025.
+
+**R4. Colours.** A: the model's dark olive green in two versions, its own and a brighter one,
+chosen on previews after B2 *(recommended: the own one is dark on grass)*. B: only its own.
+
+**R5. The turret's gun.** A: as the M1025: the mounted MINIMI with its rules and ammunition,
+the picture shows the Kord *(recommended for full consistency)*. B: a new gun, the 12.7 mm Kord,
+with a 50 round belt of 12.7 x 108: new item, ammunition, icons and balance.
+
+**R6. Drive, armour, seats.** A: the M1025's (6 seats, the same armour, fuel and travel time)
+*(recommended)*. B: heavier: better armour, more fuel, slower on the map.
+
+**R7. Antennas.** A: removed, as on the other vehicles *(recommended: thin lines flicker)*.
+B: kept.
+
+**R8. The wreck.** A: grey, as chosen for the 2S19
+*(recommended)*. B: grey and brown, to compare in the game.
+
+The rest is the M1025's: a turret half turn in 1.3 s, the day and night brightness rule, diesel
+exhaust, dust behind the wheels, headlights, its sounds, its place in sector A9 for testing.
+
+## 5. Stages
+
+Every stage ends with previews; the game is checked by the user; commits on request.
+
+| Stage | Content |
+|---|---|
+| **B1** | antennas removed, matt paint, beside the M1025 at the game's size |
+| **B2** | hull and turret cut, holes closed, empties; hull, turret, shadows, colours (R4), footprint |
+| **E1** | the vehicle in the game: body, type, profile, data, schemas, tests |
+| **B3** | wheels with fixed axes and four marks, checked wheel by wheel, then the full render |
+| **B4** | machine gun flash, lamps, exhaust and dust points |
+| **E2** | wreck, final data, docs |
+
+## 6. Risks
+
+- Dark green on dark ground: checked by day and at night on previews (R4).
+- The marks could look like paint, not dirt, when too strong: the strength of the chosen
+  "subtle" marks of the other vehicles is the start.
+- The roof is lower in front of the ring: the turret's shadow and seam are checked in all 32
+  directions.
