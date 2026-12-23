@@ -54,6 +54,8 @@
  *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4);
  *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
+ * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures (a tank's are in
+ *   its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
@@ -502,5 +504,39 @@
         "tacticalFuelPer100Tiles": 700, // as the Paladin
         "travelTimePerSector": 45,
         "fuelPerTravelMinute": 10
+    },
+    // Tigr-M: the AMN 233114, a 3D car as the M1025, with its rules and values
+    // (docs/tigr-m-pipeline-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_TIGR",
+        // two colour versions: the brighter tigr.sti + tigr_tur.sti, the darker
+        // tigr_dark.sti + tigr_dark_tur.sti (change both together)
+        "hull": "anims/vehicles/tigr.sti",
+        "turret": "anims/vehicles/tigr_tur.sti",
+        "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
+        "brightness": { "day": 1.0, "night": 0.3 },
+        // from the model's empties (tools/blender/vehicle_points.py); the exhaust (not on
+        // the model) on the right before the rear wheel as the M1025's
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-1.01, 1.06, 0.56]],
+            "trackPoints": [[-2.04, -0.89, 0], [-2.04, 0.89, 0]],
+            "trackFrontPoints": [[2.0, -0.89, 0], [2.0, 0.89, 0]],
+            "trackLink": 1.62, // half a turn of a wheel: radius 0.194 x 2.662 m a unit x pi
+            "lampPoints": [[2.17, -0.69, 1.09], [2.17, 0.69, 1.09]],
+            "sightPoint": [-0.62, 0, 2.4] // the weapon station's sight, the highest allowed
+        },
+        "movementType": "CAR",
+        "moveSpeed": 1.0, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
+        "armourType": "SPECTRA_VEST_Y",
+        "seats": 6,
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 4,
+        "tacticalFuelPer100Tiles": 200,
+        "travelTimePerSector": 30,
+        "fuelPerTravelMinute": 6
     }
 ]

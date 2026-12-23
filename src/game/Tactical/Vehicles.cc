@@ -1398,9 +1398,15 @@ bool IsTankRoleManned(VEHICLETYPE const& v, TankRole const role)
 }
 
 
+bool IsModelCarType(UINT8 const vehicle_type)
+{
+	return vehicle_type == M1025_CAR || vehicle_type == TIGR_CAR;
+}
+
+
 bool IsHummerVehicleType(UINT8 const vehicle_type)
 {
-	return vehicle_type == HUMMER || vehicle_type == M1025_CAR;
+	return vehicle_type == HUMMER || IsModelCarType(vehicle_type);
 }
 
 
@@ -2000,7 +2006,8 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == HUMMER || VehicleTypeOfSoldier(s) == M1025_CAR;
+	INT32 const type = VehicleTypeOfSoldier(s);
+	return type != -1 && IsHummerVehicleType(UINT8(type));
 }
 
 

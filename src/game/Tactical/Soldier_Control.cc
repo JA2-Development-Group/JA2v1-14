@@ -333,7 +333,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
 	AP_MAXIMUM,         // M1025 (drives in tactical, as a merc, as HUMVEE)
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER5
-	AP_VEHICLE_MAXIMUM  // TANK_PLAYER6
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER6
+	AP_MAXIMUM          // TIGR_M (drives in tactical, as M1025)
 };
 
 
@@ -4419,13 +4420,13 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 	if (HasTankTurret(s)) return true;
 	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
 	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md);
-	// the M1025 always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
+	// a 3D car always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
 	if (s.ubBodyType == HUMVEE)
 	{
 		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
 			GetTankTurretObject(HUMVEE_TURRET) != NULL;
 	}
-	return s.ubBodyType == M1025 && GetTankTurretObject(M1025_TURRET) != NULL;
+	return IsModelCarBody(s.ubBodyType) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
 }
 
 

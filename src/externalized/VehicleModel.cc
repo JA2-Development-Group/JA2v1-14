@@ -351,10 +351,14 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
-	model->hull = obj.getOptionalString("hull", "");
-	if (model->hull.size() > 49)
+	model->hull   = obj.getOptionalString("hull", "");
+	model->turret = obj.getOptionalString("turret", "");
+	for (ST::string const* const f : { &model->hull, &model->turret })
 	{
-		throw DataError(ST::format("vehicle '{}': file name {} longer than 49 characters", profile, model->hull));
+		if (f->size() > 49)
+		{
+			throw DataError(ST::format("vehicle '{}': file name {} longer than 49 characters", profile, *f));
+		}
 	}
 	unsigned int const turretStepMs = obj.getOptionalUInt("turretStepMs", 0);
 	if (turretStepMs > 2000)
@@ -416,9 +420,9 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
 	for (size_t v = 0; v != vehicles.size(); ++v)
 	{
-		if (v != M1025_CAR && !vehicles[v]->hull.empty())
+		if (v != M1025_CAR && v != TIGR_CAR && (!vehicles[v]->hull.empty() || !vehicles[v]->turret.empty()))
 		{
-			throw DataError("vehicles.json: only the M1025 takes a \"hull\" of its own (a tank's goes in its \"tank\" block)");
+			throw DataError("vehicles.json: only the M1025 and the Tigr-M take a \"hull\" and \"turret\" of their own (a tank's go in its \"tank\" block)");
 		}
 	}
 	// each tank its own body

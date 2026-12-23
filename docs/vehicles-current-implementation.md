@@ -423,12 +423,17 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   classic turret still follows game.json `hummer_turret`; the M1025's is
   there whenever its turret pictures load.
 - **Look:** brightness, the map-light rule and the wreck's shade by
-  `IsModelHummer` (body `M1025`), as the 3D tanks'.
+  `IsModelCar` (`IsModelHummer` until the Tigr-M), as the 3D tanks'.
 - **Effects:** both by vehicles.json "effects"; the classic Hummer's
   points sit on its 2D pictures through `pictureShift` (screen pixels the
   picture's ground middle lies off the vehicle's place).
 - **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
   M1025 too.
+- **The second 3D car** (2026-12-23, docs/tigr-m-pipeline-plan.md): the AMN 233114 Tigr-M, body
+  `TIGR_M`, profile 240 (`PROF_TIGR`), type `TIGR_CAR`, `tigr*` pictures, footprint `TIGR.JSD`, by the
+  M1025's rules. `IsModelCarBody` / `IsModelCarType` name the two; `IsHummerBody` and
+  `IsHummerVehicleType` hold for both and the classic Hummer. vehicles.json `"hull"` and `"turret"`
+  choose the pictures of either.
 
 ## 16. Later changes: the tanks' sight
 

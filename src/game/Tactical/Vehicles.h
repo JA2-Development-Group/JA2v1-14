@@ -39,6 +39,7 @@ enum{
 	M1025_CAR,   // the M1025, the 3D Hummer (body M1025, docs/m1025-separate-vehicle-plan.md)
 	TANK5_CAR,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
 	TANK6_CAR,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
+	TIGR_CAR,    // the AMN 233114 Tigr-M (body TIGR_M, docs/tigr-m-pipeline-plan.md, E1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -231,7 +232,9 @@ bool TankCanFire(VEHICLETYPE const&); // all four
 // 3): seat 0 the Driver (as in any car), seat 1 the Gunner, the others
 // passengers without a role
 enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
-// the classic Hummer or the M1025 (docs/m1025-separate-vehicle-plan.md)
+// a car drawn from a 3D model with a roof turret: the M1025, the Tigr-M (docs/tigr-m-pipeline-plan.md)
+bool IsModelCarType(UINT8 vehicle_type);
+// the classic Hummer or a 3D car, which follows its rules (docs/m1025-separate-vehicle-plan.md)
 bool IsHummerVehicleType(UINT8 vehicle_type);
 bool IsTurretHummer(VEHICLETYPE const&);
 // Someone in the Gunner's seat who can do the job (awake, able, not an EPC or

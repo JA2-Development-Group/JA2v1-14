@@ -134,9 +134,11 @@ public:
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
-	// the M1025's hull picture (its wheels, lamps and shadow by its name), vehicles.json
-	// "hull"; empty: m1025.sti (docs/m1025-separate-vehicle-plan.md, section 8)
+	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
+	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the
+	// code's (docs/m1025-separate-vehicle-plan.md, section 8; docs/tigr-m-pipeline-plan.md)
 	ST::string hull;
+	ST::string turret;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
 	VehicleEffects effects;
 	// its turret's step (1/32 of a turn) in ms; 0: game.json

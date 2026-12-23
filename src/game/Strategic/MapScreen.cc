@@ -4473,7 +4473,7 @@ static bool WantMapInvJeepPanel()
 
 // ... and the tank its own
 // the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own),
-// also of the selected Hummer (the classic one or the M1025)
+// also of the selected Hummer (the classic one, the M1025 or the Tigr-M)
 static UINT8 SelectedTankVehicleType()
 {
 	SOLDIERTYPE const* const s = GetSelectedInfoChar();

@@ -79,14 +79,22 @@ enum SoldierBodyType
 	M1025,          // the M1025, the 3D Hummer beside the classic one (docs/m1025-separate-vehicle-plan.md)
 	TANK_PLAYER5,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
 	TANK_PLAYER6,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
+	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
 
 	TOTALBODYTYPES
 };
 
-// The classic Hummer's or the M1025's body (docs/m1025-separate-vehicle-plan.md)
+// A car drawn from a 3D model with a roof turret: the M1025, the Tigr-M (docs/tigr-m-pipeline-plan.md)
+inline bool IsModelCarBody(UINT8 const body)
+{
+	return body == M1025 || body == TIGR_M;
+}
+
+// The classic Hummer's body or one of the 3D cars', which follow its rules
+// (docs/m1025-separate-vehicle-plan.md)
 inline bool IsHummerBody(UINT8 const body)
 {
-	return body == HUMVEE || body == M1025;
+	return body == HUMVEE || IsModelCarBody(body);
 }
 
 // The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
@@ -628,6 +636,9 @@ enum AnimationSurfaceTypes
 	TANKPL6_READY_NW,
 	TANKPL6_SHOOT_NW,
 	TANKPL6_DIE_NW,
+	// the Tigr-M's hull and roof turret (32 directions, docs/tigr-m-pipeline-plan.md, E1)
+	TIGR_BASIC,
+	TIGR_TURRET,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -771,11 +782,11 @@ double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // night value, 0 for game.json tank_brightness's
 double VehicleBrightnessAt(UINT32 hour, double day, double night);
 
-// The M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md,
-// docs/hummer-3d-pipeline-plan.md), drawn as the layered tanks by day and
+// A 3D car: the M1025 (docs/m1025-separate-vehicle-plan.md,
+// docs/hummer-3d-pipeline-plan.md) or the Tigr-M (docs/tigr-m-pipeline-plan.md), drawn as the layered tanks by day and
 // night; its wreck's brightness by the hour as the live one's (1 for any
 // other corpse, docs/hummer-wreck-plan.md).
-bool IsModelHummer(SOLDIERTYPE const&);
+bool IsModelCar(SOLDIERTYPE const&);
 double CorpseBrightness(UINT8 corpse_type);
 
 // docs/tank-wrecks-plan.md: the new tank's wreck while it dies (INVALID_ANIMATION_SURFACE:

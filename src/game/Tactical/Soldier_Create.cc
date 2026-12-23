@@ -181,6 +181,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case ELDORADO:
 				case HUMVEE:
 				case M1025:
+				case TIGR_M:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -428,6 +429,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 		case HUMVEE:
 		case M1025:
+		case TIGR_M:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -454,6 +456,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case M1025:
 					ubVehicleID = M1025_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case TIGR_M:
+					ubVehicleID = TIGR_CAR;
 					s->bNeutral = TRUE;
 					break;
 

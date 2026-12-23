@@ -176,6 +176,27 @@ source .blend untouched):
   69, 75, 57.
 - **Footprint: 7 x 3** (`b2/TIGR.JSD`), byte for byte the M1025's.
 
+**E1 done 2026-12-23**, a new game is needed:
+
+- body `TIGR_M` (38), surfaces `TIGR_BASIC` / `TIGR_TURRET`, vehicle type `TIGR_CAR` (the 14th
+  vehicles.json entry), profile 240 `PROF_TIGR` "AMN 233114 Tigr-M" / "Tigr-M", the per-body
+  tables, enums.lua, the body-type schema, the editor ("Tigr-M");
+- one question for the 3D cars, `IsModelCarBody` / `IsModelCarType` / `IsModelCar` (before:
+  `IsModelHummer`): the M1025 and the Tigr-M. `IsHummerBody` and `IsHummerVehicleType` ask it, so
+  the Tigr-M has the M1025's roles, gunner, panel, cargo, day and night rule. The refuelling and
+  the "vehicle present" quest check count it too;
+- armour, fuel, travel, turret speed, seats and gun as the M1025 (R5, R6);
+- the points from the empties (`vehicle_points.py`); the gunner looks from 2.4 m, the highest
+  vehicles.json allows; the gun's muzzle in `tigr_tur.muzzle.json`;
+- vehicles.json `"turret"` beside `"hull"`, for the two 3D cars only. **Two colour versions
+  installed** in `Data/Anims/VEHICLES`: `tigr*` + `tigr_tur*` (brighter, set) and `tigr_dark*` +
+  `tigr_dark_tur*` (darker); change both keys together, then restart the game.
+  `Data/Anims/STRUCTDATA/TIGR.JSD`;
+- `CARS_IN_A9_FOR_TESTING` puts it in A9; the civilian with profile 240 has to be placed in the
+  map editor;
+- not there yet: the turning wheels (B3; now a still part of the hull), the lamps' glow and the
+  Blender flash (B4; now the original game's machine gun flash), its wreck (E2; now the M1025's).
+
 ## 6. Risks
 
 - Dark green on dark ground: checked by day and at night on previews (R4).

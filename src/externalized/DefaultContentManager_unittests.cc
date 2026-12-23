@@ -197,7 +197,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR) continue;
+		if (v == M1025_CAR || v == TIGR_CAR) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -212,6 +212,21 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(M1025_CAR)->hull, "anims/vehicles/m1025.sti");
 	EXPECT_TRUE(cm->getVehicle(HUMMER)->hull.empty());
 	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->hull.empty());
+	// docs/tigr-m-pipeline-plan.md E1: the Tigr-M with the M1025's values, its own pictures and points
+	VehicleModel const& tigr = *cm->getVehicle(TIGR_CAR);
+	VehicleModel const& m1025 = *cm->getVehicle(M1025_CAR);
+	EXPECT_EQ(tigr.profile, 240);
+	EXPECT_FALSE(tigr.isTank());
+	EXPECT_EQ(tigr.hull, "anims/vehicles/tigr.sti");
+	EXPECT_EQ(tigr.turret, "anims/vehicles/tigr_tur.sti");
+	EXPECT_EQ(tigr.armour_type, m1025.armour_type);
+	EXPECT_EQ(tigr.turret_step_ms, m1025.turret_step_ms);
+	EXPECT_DOUBLE_EQ(tigr.day_brightness, m1025.day_brightness);
+	EXPECT_DOUBLE_EQ(tigr.night_brightness, m1025.night_brightness);
+	EXPECT_DOUBLE_EQ(tigr.effects.track_link, 1.62);
+	EXPECT_EQ(tigr.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(tigr.effects.track_points.size(), 2u);
+	EXPECT_EQ(tigr.effects.lamp_points.size(), 2u);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

@@ -4065,11 +4065,14 @@ add_log:
 						pSoldier = pSoldier2;
 					}
 				}
-				// the M1025 too (docs/m1025-separate-vehicle-plan.md D5)
-				SOLDIERTYPE* const m1025 = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(M1025_CAR)->profile);
-				if (m1025 && (!pSoldier || (pSoldier->sBreathRed == 10000 && m1025->sBreathRed != 10000)))
+				// the 3D cars too (docs/m1025-separate-vehicle-plan.md D5)
+				for (UINT8 const type : { M1025_CAR, TIGR_CAR })
 				{
-					pSoldier = m1025;
+					SOLDIERTYPE* const car = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(type)->profile);
+					if (car && (!pSoldier || (pSoldier->sBreathRed == 10000 && car->sBreathRed != 10000)))
+					{
+						pSoldier = car;
+					}
 				}
 				if ( pSoldier )
 				{
