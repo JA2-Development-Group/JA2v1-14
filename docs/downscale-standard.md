@@ -1,8 +1,8 @@
 # Scaling the Blender renders to the game's size: analysis and proposed standard
 
 Date: 2026-12-23. Branch: `Additional_Animations`. Status: **analysis done; the user
-decided 2026-12-23 on a trial Tigr-M with the gentle edge** (sections 6 and 7), not made yet: one more
-analysis comes first. No tool, vehicle or game file is changed.
+decided 2026-12-23 on a trial Tigr-M with the gentle edge** (sections 6 and 7), made that day and checked
+in the game 2026-12-24. The choice of the edge (S1) is still open; the vehicles keep the present one.
 
 The user's question: which scaling algorithm and which treatment of the alpha channel give the best
 vehicles: 1 natural antialiasing, 2 binary alpha, 3 controlled antialiasing.
@@ -93,7 +93,7 @@ the game. The others were: 3 strong, 1 natural, 2 as now.
 **S2. First step. Decided 2026-12-23: A,** a trial Tigr-M in its own files, compared in the game with
 the present one. The other was: straight into the standard for new vehicles.
 
-## 7. The trial Tigr-M (made 2026-12-23, to be checked in the game)
+## 7. The trial Tigr-M (made 2026-12-23, checked in the game 2026-12-24; S1 still open)
 
 1. `pack_frames.py` and `pack_gear.py` have `--soft-edge` (alpha 24-232 stretched to 0-255, full colour
    PNG); without it their output is the same as before, byte for byte. The colours are still the

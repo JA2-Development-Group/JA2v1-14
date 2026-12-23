@@ -1,7 +1,7 @@
 # AMN 233114 Tigr-M: pipeline plan
 
 Date: 2026-12-23. Branch: `Additional_Animations`. Status: **all stages done
-2026-12-23, not yet checked in the game**; decided by the user 2026-12-23: R1-R8 all A, and for R2
+2026-12-23, checked in the game by the user 2026-12-24**; decided by the user 2026-12-23: R1-R8 all A, and for R2
 both versions of the marks (section 4).
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/hummers/

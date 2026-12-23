@@ -2,7 +2,7 @@
 
 Date: 2026-12-23. Branch: `Additional_Animations`. Status: **decided by the user 2026-12-23:
 T1-T8 all A** (section 6); the front wheels steer, ahead of a turn (variant C, section 3); the wheel marks
-standard from the start.
+standard from the start. **All stages done 2026-12-23, checked in the game by the user 2026-12-24.**
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/trucks/M923A2.blend` to an unarmed
 three axle truck in the game, in the layers and look of the M1025 and the Tigr-M
@@ -238,7 +238,7 @@ the game yet.
 
 ## 10. E1 results (2026-12-23)
 
-A new game is needed. **Not checked in the game yet.**
+A new game is needed. **Checked in the game by the user 2026-12-24.**
 
 - **Entries:** body `M923A2` (39), surface `M923_BASIC`, vehicle type `M923_CAR` (the 15th vehicles.json entry),
   profile 241 `PROF_M923` "M923A2 Cargo Truck" / "M923A2", the per-body tables, enums.lua, the schemas, the editor
@@ -265,7 +265,7 @@ A new game is needed. **Not checked in the game yet.**
 
 ## 11. B3 results (2026-12-23)
 
-**Not checked in the game yet.** The game's code is unchanged.
+**Checked in the game by the user 2026-12-24.** The game's code is unchanged.
 
 - **Marks:** `wheel_marks.py --rim 0.078 --radius 0.1405` on all six wheels, the A + B + C + D standard
   (docs/wheel-marks-standard.md).
@@ -291,7 +291,7 @@ A new game is needed. **Not checked in the game yet.**
 
 ## 12. E2 results (2026-12-23)
 
-**Not checked in the game yet.** Built, all 412 tests pass (new: `VehicleParticles.steering`). No new game needed: the
+**Checked in the game by the user 2026-12-24.** Built, all 412 tests pass (new: `VehicleParticles.steering`). No new game needed: the
 position of the wheels is not saved, after loading they are straight.
 
 - **Data:** vehicles.json `effects` `"steer": { "angles": 7, "stepMs": 55, "ahead": 2 }` for the truck, with the limits in
@@ -309,7 +309,7 @@ position of the wheels is not saved, after loading they are straight.
 
 ## 13. B4 results (2026-12-23)
 
-Pictures only, no code and no data changed. **Not checked in the game yet.** Scripts in the work folder: `b4_look.py`,
+Pictures only, no code and no data changed. **Checked in the game by the user 2026-12-24.** Scripts in the work folder: `b4_look.py`,
 `b4_run.sh`, `b4_check.py`.
 
 - **The lamps' glow** `<hull>_lgt.png`: 32 frames, widest 72 px, `render_tank_32.py --lights` from `b3/m923_wheels.blend`. The two
@@ -325,7 +325,7 @@ Pictures only, no code and no data changed. **Not checked in the game yet.** Scr
 
 ## 14. E3 results (2026-12-23), the last stage
 
-**Not checked in the game yet.** Scripts `wreck/e3_wreck.py`, `wreck/run.sh`, `wreck/compare.py` in the work folder.
+**Checked in the game by the user 2026-12-24.** Scripts `wreck/e3_wreck.py`, `wreck/run.sh`, `wreck/compare.py` in the work folder.
 
 - **The wreck (T7 A):** the tyres burnt off, the body sunk onto the rims and tilted (2 degrees to the left, 0.8 to the rear); the
   cargo cover cut away. The model is hollow under it, so the bed got a floor, the boards an inner side and thickness, and six

@@ -1,8 +1,8 @@
 # Wheel marks: the standard for wheeled vehicles
 
 Date: 2026-12-23. Branch: `Additional_Animations`. Status: **the marks decided by the user
-2026-12-23: A + B + C (section 4) and D, mud in the tread (section 5), for all wheeled vehicles.** No
-vehicle is changed yet.
+2026-12-23: A + B + C (section 4) and D, mud in the tread (section 5), for all wheeled vehicles.**
+Made on the Tigr-M, the M1025 (section 6) and the M923A2, checked in the game by the user 2026-12-24.
 
 The user: the four marks of the Tigr-M (and the two of the M1025) look like a propeller or snow
 chains in some light. Eight other marks proposed (a picture, 2026-12-23); one of them to be chosen as the
@@ -126,7 +126,7 @@ to be looked at in the game.
 **K3. The tread. Decided 2026-12-23: A,** A + B + C + D for all wheeled vehicles. The others were: D only
 on the big wheels; without D.
 
-## 6. The Tigr-M and the M1025 (made 2026-12-23, to be checked in the game)
+## 6. The Tigr-M and the M1025 (made 2026-12-23, checked in the game 2026-12-24)
 
 - `tools/blender/wheel_marks.py` paints A + B + C + D on the wheels (`wheel_*`) of any vehicle prepared
   for `render_tank_32.py --gear`: rim and tyre radius given, each wheel its own starting angle, the phase
