@@ -152,7 +152,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | **E1** done 2026-12-23 | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
 | **B3** done 2026-12-23 | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
 | **E2** done 2026-12-23 | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
-| **B4** | lamps' glow, exhaust and dust points |
+| **B4** done 2026-12-23 | lamps' glow, exhaust and dust points |
 | **E3** | wreck, final data, docs |
 
 **Machine time:** `_str` about 1.5-2.5 hours in the background, from the trial's pace (3 renders at once, about 7 s a
@@ -306,3 +306,19 @@ position of the wheels is not saved, after loading they are straight.
 - **Files that go together:** ja2.exe, vehicles.json with `"steer"`, `m923_trk` with the rear wheels only and `m923_str` (the same
   for `m923_bright`). The new `_trk` with an old exe or without `"steer"` shows no front wheels.
 - **To tune in the game:** `ahead` 1 if the wheels turn too early, `stepMs` for the pace.
+
+## 13. B4 results (2026-12-23)
+
+Pictures only, no code and no data changed. **Not checked in the game yet.** Scripts in the work folder: `b4_look.py`,
+`b4_run.sh`, `b4_check.py`.
+
+- **The lamps' glow** `<hull>_lgt.png`: 32 frames, widest 72 px, `render_tank_32.py --lights` from `b3/m923_wheels.blend`. The two
+  round head lamps beside the grille, white, and the outer pair of the four round tail lamps, red. The turn signals and the lamps
+  on the cargo bed's corners stay dark. Exactly from the side (directions 8 and 24) no lamp is in sight.
+- **Checked:** on the model close up, the lenses lie on the lamps; in the 13 directions from the front the white spots lie within
+  1 pixel of vehicles.json's `lampPoints`, so the glow and the light cone start in the same place.
+- **One picture for both colour versions** (full colour, no palette): installed as `m923_lgt` and `m923_bright_lgt` in
+  `Data/Anims/VEHICLES`.
+- **The exhaust and dust points** of E1 drawn on the pictures in six directions: the exhaust at the stack's mouth, the dust behind
+  the rear and before the front tyres on the ground. Nothing to correct.
+- **In the game:** SHIFT+H switches the head lamps.
