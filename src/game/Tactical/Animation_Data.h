@@ -650,6 +650,7 @@ enum AnimationSurfaceTypes
 	TIGR_DIE, // its burnt wreck while it dies (8 directions, the corpse TIGR_DEAD's picture, E2)
 	// the M923A2 truck's hull (32 directions, no turret; docs/m923a2-pipeline-plan.md, E1)
 	M923_BASIC,
+	M923_DIE, // its burnt wreck while it dies (8 directions, the corpse M923_DEAD's picture, E3)
 
 	NUMANIMATIONSURFACETYPES
 };

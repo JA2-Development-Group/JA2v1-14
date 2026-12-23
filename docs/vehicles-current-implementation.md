@@ -438,6 +438,7 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   `M923_CAR`, `m923*` pictures, footprint `M923.JSD` (9 x 3). A 3D model without a turret (`IsTurretlessHull`:
   only the hull's own layers) and without the Hummers' roles: `IsModelVehicleBody` / `IsModelVehicleType` hold for it and the
   two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Ten seats, the Hummer's panel and cargo slots.
+  The front wheels steer (`"steer"`, `m923_str`); its wreck is `M923_DEAD` / `M923_DIE` (`m923_wreck`, 8 directions).
 
 ## 16. Later changes: the tanks' sight
 

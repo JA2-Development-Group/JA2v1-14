@@ -577,6 +577,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(TIGR_DIE,             ANIMSDIR "/corpses/tigr_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	// the M923A2 truck (docs/m923a2-pipeline-plan.md, E1)
 	M(M923_BASIC,           ANIMSDIR "/vehicles/m923.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M923_DIE,             ANIMSDIR "/corpses/m923_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -2201,8 +2202,8 @@ double CorpseBrightness(UINT8 const corpse_type)
 		TankLook const* const l = PlayerTankLook(body);
 		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
 	}
-	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
+	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD && corpse_type != M923_DEAD) return 1;
+	VehicleModel const* const v = GCM->getVehicle(corpse_type == M923_DEAD ? M923_CAR : corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -2651,6 +2652,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TIGR_TURRET:
 		case TIGR_DIE:
 		case M923_BASIC:
+		case M923_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3373,6 +3375,12 @@ TEST(AnimationData, M923Files)
 	EXPECT_EQ(gAnimSurfaceDatabase[M923_BASIC].uiNumDirections, 32u);
 	EXPECT_EQ(GetAnimationSurfaceColours(M923_BASIC), AnimationColours::FullColour);
 	EXPECT_EQ(BodyHullSurface(M923A2), M923_BASIC);
+	// E3: its wreck, 8 directions
+	EXPECT_STREQ(gAnimSurfaceDatabase[M923_DIE].Filename, ANIMSDIR "/corpses/m923_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(M923_DEAD), ANIMSDIR "/corpses/m923_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M923_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(M923_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(M923_DEAD));
 	EXPECT_EQ(BodyTurretSurface(M923A2), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankTurretSurface(M923_BASIC), INVALID_ANIMATION_SURFACE);
 	EXPECT_TRUE(IsTurretlessHull(M923_BASIC));

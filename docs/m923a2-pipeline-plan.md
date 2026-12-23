@@ -153,7 +153,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | **B3** done 2026-12-23 | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
 | **E2** done 2026-12-23 | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
 | **B4** done 2026-12-23 | lamps' glow, exhaust and dust points |
-| **E3** | wreck, final data, docs |
+| **E3** done 2026-12-23 | wreck, final data, docs |
 
 **Machine time:** `_str` about 1.5-2.5 hours in the background, from the trial's pace (3 renders at once, about 7 s a
 frame each); smaller frames with only the front wheels should be quicker. The rest as the Tigr-M's.
@@ -322,3 +322,21 @@ Pictures only, no code and no data changed. **Not checked in the game yet.** Scr
 - **The exhaust and dust points** of E1 drawn on the pictures in six directions: the exhaust at the stack's mouth, the dust behind
   the rear and before the front tyres on the ground. Nothing to correct.
 - **In the game:** SHIFT+H switches the head lamps.
+
+## 14. E3 results (2026-12-23), the last stage
+
+**Not checked in the game yet.** Scripts `wreck/e3_wreck.py`, `wreck/run.sh`, `wreck/compare.py` in the work folder.
+
+- **The wreck (T7 A):** the tyres burnt off, the body sunk onto the rims and tilted (2 degrees to the left, 0.8 to the rear); the
+  cargo cover cut away. The model is hollow under it, so the bed got a floor, the boards an inner side and thickness, and six
+  bows stand where the cover had its seams, a little bent, the fourth sagging. The cab's canvas roof is burnt through as well:
+  the cab's inside is on the model. The spare wheel keeps its tyre, sooty: it cannot be cut out cleanly behind the stack.
+- **Colour:** the Tigr-M's burning (ash, soot, rust), packed with saturation 0.15 and brightness 0.9. Two differences: the dark
+  texture is burnt black only at the cab's windows, else the camouflage's black patches turned into holes; more ash
+  (0.72), so the camouflage shows faintly. `--black` is not needed. Mean grey 38 (Tigr-M 34, M1025 31, 2S19 40, all measured the
+  same way, with their shadows).
+- **One grey wreck for both colour versions.** 8 directions, widest 286 px with the shadow. Installed:
+  `Data/Anims/CORPSES/m923_wreck.png` (+ `.json`), the footprint `Data/tilecache/M923_WRECK.jsd` (= `M923.JSD`).
+- **Code:** corpse `M923_DEAD`, dying surface `M923_DIE`; its brightness by day and night the live truck's.
+- **Data:** as set in E1 (T3-T6, T8), nothing changed; to be tuned after the game check.
+- docs/vehicles-current-implementation.md section 15.

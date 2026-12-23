@@ -82,6 +82,7 @@ enum RottingCorpseDefines
 	M109_DEAD,  // TANK_PLAYER5's (docs/m109a6-paladin-pipeline-plan.md, E6)
 	MSTA_DEAD,  // TANK_PLAYER6's (docs/2s19-msta-pipeline-plan.md, E3)
 	TIGR_DEAD,  // the Tigr-M's, as the M1025's (docs/tigr-m-pipeline-plan.md, E2)
+	M923_DEAD,  // the M923A2 truck's (docs/m923a2-pipeline-plan.md, E3)
 
 	NUM_CORPSES
 };
