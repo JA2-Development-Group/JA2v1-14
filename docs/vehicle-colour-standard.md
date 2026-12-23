@@ -111,4 +111,24 @@ and `--brightness`, `pack_gun.py` `--highlights`.
 | M1A2 | `tnk4_b_rot` | `tnk4_b_tur` |
 
 Set in vehicles.json with the user's day brightness: 2S19 1.0, T-90 0.85, M923A2 0.85, M1A2 0.85,
-Tigr-M 1.0. The wrecks still have the former colours.
+Tigr-M 1.0.
+
+## 5. The wrecks
+
+2026-12-23, **checked in the game by the user.** The five wrecks (`2s19_wreck`, `t90_wreck`, `m1a2_wreck`,
+`tigr_wreck`, `m923_wreck`) are packed again from their renders in the live vehicle's grade
+(`pack_wreck.py --match-colours standard-b | standard-c --frames-from LIVE_RENDER`): the levels are
+the live vehicle's, `--saturation` stands in place of the standard's own.
+
+- Saturation 1.3, a warm burnt grey; the M1A2 3.0, as its wreck is the brown one.
+- `--brightness` evens them: 2S19 and M923A2 1.55, T-90 and M1A2 1.4, Tigr-M 1.05. The game shows a
+  wreck at the live vehicle's day brightness; with it the mean grey is 37-38 for all five (26-49 before).
+
+The file names are the same; the outlines, shadows and places too.
+
+**The M1025's wreck**, the oldest, was blue-grey and flat; the grade alone gave the colour, not the
+detail. `tools/blender/m1025_wreck_burn.py` on `hummer/wreck/hummer_wreck.blend`
+(`-- OUT.blend 0.42 0.45 0.9 0.7 2`) gives it the Tigr-M's burning (ash, less rust, black windows
+and gaps), with occlusion, light edges and dark seams from the mesh; the 8 pictures rendered again, the
+shadow pass kept. Packed in `standard-c`, saturation 1.3, brightness 1.08 (for the user's day
+brightness 1.3 of the M1025).

@@ -259,10 +259,11 @@ STANDARDS = {
 }
 
 
-def standard_grade(parts, name, highlights=None):
+def standard_grade(parts, name, highlights=None, saturation=None):
     """STANDARDS' grade for a vehicle: the levels from all its frames (parts), the rest fixed;
-    highlights as in matching_grade."""
+    highlights as in matching_grade; saturation in place of the standard's own (a wreck's, pack_wreck.py)."""
     s = STANDARDS[name]
+    sat = s['saturation'] if saturation is None else saturation
     lums = sorted(luminance(r, g, b) for frames in parts for im, _, _ in frames
                   for r, g, b, a in im.getdata() if a)
     lo, hi = lums[len(lums) * 2 // 100], lums[len(lums) * 98 // 100]
@@ -272,7 +273,7 @@ def standard_grade(parts, name, highlights=None):
     def grade(r, g, b):
         v = [(c - black) * k for c in (r, g, b)]
         lum = luminance(*v)
-        v = [255 * max(0.0, (lum + (c - lum) * s['saturation']) * t) ** s['gamma'] for c, t in zip(v, s['tint'])]
+        v = [255 * max(0.0, (lum + (c - lum) * sat) * t) ** s['gamma'] for c, t in zip(v, s['tint'])]
         lum = luminance(*v)
         if highlights is not None and lum > highlights:
             f = (highlights + (lum - highlights) / 3) / lum

@@ -88,7 +88,10 @@ def main():
             live_info = json.load(f)
         live = [pack_frames.load_frames(a.frames_from, part, live_info) for part in ('hull', 'turret')
                 if os.path.exists(os.path.join(a.frames_from, f'{part}_00.png'))]
-        fn = pack_frames.matching_grade(live, a.match_colours, a.saturation)
+        if a.match_colours in pack_frames.STANDARDS:   # docs/vehicle-colour-standard.md
+            fn = pack_frames.standard_grade(live, a.match_colours, saturation=a.saturation)
+        else:
+            fn = pack_frames.matching_grade(live, a.match_colours, a.saturation)
     pictures = [(im, ox, oy) for im, _, ox, oy in frames]
     pal, done = pack_frames.own_palette([pictures], None if fn else a.grade, grade_fn=fn)
     pal = pack_frames.brightened(pal, a.brightness)
