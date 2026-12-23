@@ -148,7 +148,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | Stage | Content |
 |---|---|
 | **B1** done 2026-12-23 | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
-| **B2** | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
+| **B2** done 2026-12-23 | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
 | **E1** | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
 | **B3** | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
 | **E2** | the steering rule, `"steer"` in vehicles.json, tests; a test drive in sector A9 |
@@ -219,3 +219,19 @@ Work file `m923_work_b1c.blend` (from the trial's 700 000 face copy); scripts `b
   axles and the wheels' inner sides, and one scrap of tyre removed.
 - **Size in the game:** 258 px long from the side, 96 px wide with the mirrors from the front; the Tigr-M beside it is
   about 185 px long. Wheels straight, without marks; the colours are those of the model (B2 sets them).
+
+## 9. B2 results (2026-12-23)
+
+Scripts `b2_hull.py`, `b2_run.sh`, `b2_pack.sh`, `b2_sheet.py`, `b2_check.py`; everything in `b2/`; nothing is installed in
+the game yet.
+
+- **Tool:** `render_tank_32.py --model m923` works without `--turret`; a model without a turret gives its hull, shadow,
+  `--gear` and `--lights`. Checked on the Tigr-M that a model with a turret renders as before.
+- **Points:** `exhaust` at the mouth of the stack (-0.172, 0.243, 0.335); four dust points at the tyres; `lamp_L/R` on
+  the head lamps (|y| 0.172, z 0), `tail_L/R` on the rear lamps (|y| 0.217, z 0.013), with their lenses.
+- **Pictures:** hull and shadow in 32 directions at 13/10, the widest 265 x 199 px. The wheels stay on the hull, straight
+  and unmarked, until B3.
+- **Colours (T2):** matched to the photo `M923A2.png`, saturation 1.2. `game_dark` (brightness 1.0) has the photo's mean:
+  82, 81, 68 against 85, 85, 73; the cover's top 143, 140, 117 against 142, 141, 123. `game_bright` (1.2): 98, 97, 82.
+  **Decided by the user: both go into the game** (`m923` own, `m923_bright`), the final choice after the check there.
+- **Footprint: 9 x 3** (`b2/M923.JSD`), byte for byte that of the T-90, M109A6 and 2S19 (9.2 x 2.9 tiles measured).

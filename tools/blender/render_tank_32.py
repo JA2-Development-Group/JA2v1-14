@@ -220,6 +220,17 @@ MODELS = {
         # = 2.662 m a unit, x 0.4324 units
         'muzzle_reach': 1.1512,
     },
+    'm923': {
+        # the M923A2 cargo truck (docs/m923a2-pipeline-plan.md, stage B2, 2026-12-23):
+        # m923_hull.blend (Hull + six wheels, the front two on kingpins + lamp lenses +
+        # empties), made by trucks/m923/b1_*.py and b2_hull.py; no turret
+        'hull_front_deg': 90,
+        'hull_middle': (-0.0006, 0.0),  # the bounding box: x -0.9517..0.9504
+        'lamp_place': (-0.8945, 0.172, 0.0),
+        'tail_place': (0.9366, 0.217, 0.013),
+        # 4.10 real metres a unit x 0.9025
+        'metres_per_unit': 3.70,
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -318,13 +329,13 @@ MODELS = {
 def args():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     p = argparse.ArgumentParser()
-    p.add_argument('--turret', required=True, help='the turret .blend')
+    p.add_argument('--turret', help='the turret .blend (not for a model without one: m923)')
     p.add_argument('--out', required=True)
     p.add_argument('--model', choices=sorted(MODELS), default='parts',
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
                         'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
                         'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
-                        'hummer = hummer_hull.blend / hummer_turret.blend, tigr = tigr_hull.blend / tigr_turret.blend, m109 = m109_hull.blend / m109_turret.blend')
+                        'hummer = hummer_hull.blend / hummer_turret.blend, tigr = tigr_hull.blend / tigr_turret.blend, m923 = m923_hull.blend, m109 = m109_hull.blend / m109_turret.blend')
     p.add_argument('--muzzle-reach', type=float,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")
@@ -1598,9 +1609,19 @@ def main():
     # metres per unit: the muzzle at --muzzle-reach from the middle, turret forward
     if a.muzzle_reach is None:
         a.muzzle_reach = m.get('muzzle_reach', 4.7)
-    barrel = (m['turret_axis'][0] - m['turret_barrel_tip_x']) * m['turret_to_hull']
-    ring_back = m['hull_ring'][0] - mid_x  # the ring lies this far behind the middle (front -X)
-    metres = a.muzzle_reach / (barrel - ring_back)
+    has_turret = 'turret_axis' in m
+    if has_turret != bool(a.turret):
+        raise SystemExit(f"--model {a.model} " + ('needs --turret' if has_turret else 'has no turret'))
+    if not has_turret:
+        if a.only == 'turret' or a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora:
+            raise SystemExit('a model without a turret has only its hull, shadow, --gear and --lights')
+        # the turret's place stays empty, on the hull's middle
+        m = dict(m, turret_axis=(0.0, 0.0), turret_to_hull=1.0, turret_front_deg=90, hull_ring=m['hull_middle'], hull_ring_top=None)
+        metres = m['metres_per_unit']
+    else:
+        barrel = (m['turret_axis'][0] - m['turret_barrel_tip_x']) * m['turret_to_hull']
+        ring_back = m['hull_ring'][0] - mid_x  # the ring lies this far behind the middle (front -X)
+        metres = a.muzzle_reach / (barrel - ring_back)
 
     # the hull: its middle on the origin, standing on z = 0, front along +Y
     # the hull: the object named Hull if there is one (the M1A2's file also
@@ -1624,13 +1645,17 @@ def main():
     hull.location = (-mid_x, -mid_y, -hull_zmin)
 
     # the turret, appended from its file: axis on the origin, on the ring's top
-    with bpy.data.libraries.load(a.turret, link=False) as (src, dst):
-        dst.objects = list(src.objects)
     loaded = []
-    for o in dst.objects:
-        if o is not None and o.type == 'MESH':
-            scene.collection.objects.link(o)
-            loaded.append(o)
+    if has_turret:
+        with bpy.data.libraries.load(a.turret, link=False) as (src, dst):
+            dst.objects = list(src.objects)
+        for o in dst.objects:
+            if o is not None and o.type == 'MESH':
+                scene.collection.objects.link(o)
+                loaded.append(o)
+    else:   # an empty mesh, never rendered
+        loaded.append(bpy.data.objects.new('Turret', bpy.data.meshes.new('no_turret')))
+        scene.collection.objects.link(loaded[0])
     # the object named Turret if there is one (the M1A2's Gun is its child), else the last mesh
     turret = next((o for o in loaded if o.name == 'Turret'), loaded[-1] if loaded else None)
     if turret is None:
@@ -1724,7 +1749,7 @@ def main():
         set_gear_phase(scene, 0.0)
         for o in gear:   # the hull frames without the running gear
             o.hide_render = True
-    for part in (() if a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear else ('hull', 'turret')):
+    for part in (() if a.gun or a.gun_recoil or a.gun_fire or a.lock or a.fire or a.mg_fire or a.shtora or a.lights else ('hull',) if a.gear or not has_turret else ('hull', 'turret')):
         if a.only and a.only != part:
             continue
         hull.hide_render = part != 'hull'
@@ -1814,6 +1839,9 @@ def main():
         'mg_muzzle': mg,
         'muzzle_reach_m': a.muzzle_reach,
     }
+    if not has_turret:
+        for key in ('turret_scale', 'turret_height_m', 'turret_offsets', 'mg_muzzle', 'muzzle_reach_m'):
+            del info[key]
     if a.gear:
         info['gear_phases'] = a.gear
     if a.gun:
