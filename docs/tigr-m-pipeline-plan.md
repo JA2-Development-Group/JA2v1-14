@@ -204,7 +204,8 @@ source .blend untouched):
 - the four wheels cut out, each turning about its own rim's fitted centre. The model's tyres lay
   off those centres, the rear ones by 0.007 units (0.7 pixel), which would have shaken the outline
   as the T-90's did: every tyre is now round about its rim's centre (radius 0.1925), the rim untouched;
-- 16 phases = half a turn, four marks a wheel, both versions of R2; 32 x 16 pictures each;
+- 16 phases = half a turn, four marks a wheel, both versions of R2; 32 x 16 pictures each
+  (replaced the same day by one dusty side, a whole turn: docs/wheel-marks-standard.md, section 6);
 - checked on the packed pictures: seen from the side and the corners a wheel's middle moves by at
   most 0.4 pixel over all phases, an edge of the wheels' outline by 0 or 1 pixel (one edge of 128 by
   2: a tread lug). Two phases (about one step of driving) change the wheels' picture by 79 (alternating) and 101

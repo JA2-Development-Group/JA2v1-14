@@ -179,10 +179,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(t90.track_front_points.size(), 2u);
 	EXPECT_EQ(t90.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
-	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, half a turn a cycle;
+	// docs/wheel-marks-standard.md: the 3D Hummer's wheels, a whole turn a cycle;
 	// since docs/m1025-separate-vehicle-plan.md M-1 the M1025's (profile 237, its own type)
 	VehicleEffects const& hummer = cm->getVehicle(M1025_CAR)->effects;
-	EXPECT_DOUBLE_EQ(hummer.track_link, 1.29);
+	EXPECT_DOUBLE_EQ(hummer.track_link, 2.57);
 	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
 	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
 	EXPECT_EQ(hummer.exhaust, VehicleExhaust::DIESEL);
@@ -223,7 +223,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(tigr.turret_step_ms, m1025.turret_step_ms);
 	EXPECT_DOUBLE_EQ(tigr.day_brightness, m1025.day_brightness);
 	EXPECT_DOUBLE_EQ(tigr.night_brightness, m1025.night_brightness);
-	EXPECT_DOUBLE_EQ(tigr.effects.track_link, 1.62);
+	EXPECT_DOUBLE_EQ(tigr.effects.track_link, 3.22);
 	EXPECT_EQ(tigr.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(tigr.effects.track_points.size(), 2u);
 	EXPECT_EQ(tigr.effects.lamp_points.size(), 2u);

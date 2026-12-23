@@ -26,6 +26,7 @@ turret share one palette, so the turret and its recoil frames stay as they
 are), graded as it was packed (--grade, or --match-colours as pack_fire.py:
 the grade worked out again from pack_frames.py's RENDER_DIR, the T-90); scaled and cut as pack_frames.py
 does (alpha at 128, cropped, the offset from the anchor).
+With --soft-edge both in full colour with softened edges, as pack_frames.py --soft-edge.
 """
 
 import argparse
@@ -77,6 +78,7 @@ def main():
                    help="as the hull's pack_frames.py --brightness (its palette is that many times as bright)")
     p.add_argument('--match-contrast', type=float, default=1.0, help='with --match-colours: as pack_frames.py')
     p.add_argument('--highlights', type=int, metavar='K', help='with --match-colours: as pack_frames.py')
+    p.add_argument('--soft-edge', action='store_true', help='full colour with softened edges (pack_frames.py)')
     p.add_argument('--preview', help='an animated GIF of a few directions driving (hull + running gear)')
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
@@ -127,22 +129,30 @@ def main():
         idx.putdata([index(r, g, b) if al else 0 for r, g, b, al in im.get_flattened_data()])
         return idx, ox, oy
 
-    hull = [palettised(frame(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)) for k in range(FRAMES)]
+    if a.soft_edge:
+        def packed(path):
+            return pack_frames.soft_colours(pack_frames.soft_edge(path, ss, anchor), index, pal)
+    else:
+        def packed(path):
+            return palettised(frame(path, ss, anchor))
+
+    hull = [packed(os.path.join(a.render_dir, f'hull_{k:02d}.png')) for k in range(FRAMES)]
     pack_frames.FRAMES = FRAMES
-    pack_frames.write_sheet(hull, a.out_dir, a.hull, pal)
+    pack_frames.write_sheet(hull, a.out_dir, a.hull, None if a.soft_edge else pal)
 
     gear = []
     for k in range(FRAMES):
         for f in range(phases):
-            gear.append(palettised(frame(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png'), ss, anchor)))
+            gear.append(packed(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png')))
     # in rows of one direction each (one row would pass the 65535 pixels a
     # picture's width may have)
     rows = [gear[k * phases:(k + 1) * phases] for k in range(FRAMES)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
     heights = [max(im.height for im, _, _ in row) for row in rows]
     height = sum(heights)
-    sheet = Image.new('P', (width, height), 0)
-    sheet.putpalette(flat)
+    sheet = Image.new('RGBA', (width, height)) if a.soft_edge else Image.new('P', (width, height), 0)
+    if not a.soft_edge:
+        sheet.putpalette(flat)
     rects, y = [], 0
     for row, h in zip(rows, heights):
         x = 0
@@ -152,7 +162,7 @@ def main():
             x += im.width
         y += h
     name = a.hull + '_trk'
-    sheet.save(os.path.join(a.out_dir, name + '.png'), transparency=0)
+    sheet.save(os.path.join(a.out_dir, name + '.png'), **({} if a.soft_edge else {'transparency': 0}))
     with open(os.path.join(a.out_dir, name + '.png.json'), 'w') as f:
         json.dump({'animation': {'framesPerDirection': phases}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
@@ -161,7 +171,9 @@ def main():
         raise SystemExit('a running gear frame is wider than 600 px (the game\'s z-strips)')
 
     if a.preview:
-        preview(pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal), phases, a.preview)
+        if not a.soft_edge:
+            hull, gear = pack_frames.as_rgba(hull, pal), pack_frames.as_rgba(gear, pal)
+        preview(hull, gear, phases, a.preview)
 
 
 def pack_lights(a, info, scale):

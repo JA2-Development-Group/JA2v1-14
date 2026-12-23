@@ -339,6 +339,7 @@ cycle was a quarter turn (`trackLink` 0.645), the car drives 3/13 m a step, so
 the game showed 0, 2, 5, 0, 3, 6. As for the tanks
 (docs/m1a2-abrams-pipeline-plan.md, docs/t90-pipeline-plan.md):
 
+- (replaced 2026-12-23 by docs/wheel-marks-standard.md, section 6: 16 phases, a whole turn)
 - the 8 phases are now **half a turn** of a wheel, `trackLink` 1.29: 0, 1, 2,
   4, 5, 7;
 - ragged patches of dry dust on the tyres, light wear on the rims, the same

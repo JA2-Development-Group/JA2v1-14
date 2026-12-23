@@ -93,13 +93,16 @@ the game. The others were: 3 strong, 1 natural, 2 as now.
 **S2. First step. Decided 2026-12-23: A,** a trial Tigr-M in its own files, compared in the game with
 the present one. The other was: straight into the standard for new vehicles.
 
-## 7. The trial Tigr-M (to do)
+## 7. The trial Tigr-M (made 2026-12-23, to be checked in the game)
 
-1. `pack_frames.py` and `pack_gear.py`: a new option for the edge (alpha 24-232 stretched to 0-255, full
-   colour PNG); without it their output stays as it is, byte for byte.
-2. The body, turret and wheels packed from the present renders into new file names beside the present
-   ones, with the shadow, lamp and flash files under the new names too. No present file is replaced.
-3. The user switches between the two in vehicles.json (`"hull"`, `"turret"`), as for the darker colours.
-4. Checked in the game: the outline standing, driving and turning, zoom 50-300%, day and night, behind
+1. `pack_frames.py` and `pack_gear.py` have `--soft-edge` (alpha 24-232 stretched to 0-255, full colour
+   PNG); without it their output is the same as before, byte for byte. The colours are still the
+   palette's, so the two Tigr-Ms differ in their edges only. A half transparent black pixel would be a
+   shadow to the game: it becomes (8, 8, 8).
+2. Installed beside the present ones: `tigr_soft` and `tigr_soft_tur` with the wheels, shadow, lamp and
+   flash files. The wheels are the new ones (docs/wheel-marks-standard.md).
+3. The user switches in vehicles.json: `"hull": "anims/vehicles/tigr_soft.sti"`, `"turret":
+   "anims/vehicles/tigr_soft_tur.sti"`, both together, then restarts the game.
+4. To check in the game: the outline standing, driving and turning, zoom 50-300%, day and night, behind
    a wall, the highlight, the wheels and turret over the body, the wreck beside it.
 5. The user decides on S1; only then the tools' default, the other vehicles and the howitzers' gun.

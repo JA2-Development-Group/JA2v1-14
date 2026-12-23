@@ -17,6 +17,8 @@ OUT_DIR:
   the turret's place on the hull stays the existing <turret>.offsets.json);
 - with --turret '' only the hull: a vehicle of one layer
   (render_vehicle_32.py, e.g. the chopper);
+- with --soft-edge the PNGs in full colour, their edges softened (soft_edge below,
+  docs/downscale-standard.md), the colours still the palette's;
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
   canvas in the palette of the reference STI, for the game's fallback (the PNG
   wins) and for tools/tank_placeholders/turret_flashes.py (flashes, muzzle).
@@ -70,6 +72,36 @@ def load_frames(render_dir, part, info, masks=None):
             m = m.resize((round(m.width / ss), round(m.height / ss)), Image.LANCZOS).getchannel('A')
             masks.append(m.point(lambda v: 255 if v >= 128 else 0).crop(box))
     return out
+
+
+SOFT_LO, SOFT_HI = 24, 232        # --soft-edge: below gone, from it on solid
+
+
+def soft_edge(path, ss, anchor):
+    """A frame scaled down with its edge half transparent instead of cut at 128: the alpha
+    SOFT_LO .. SOFT_HI stretched to 0 .. 255 (docs/downscale-standard.md, the gentle variant)."""
+    im = Image.open(path).convert('RGBA')
+    im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)   # premultiplied by Pillow
+    alpha = im.getchannel('A').point(lambda v: min(255, max(0, round((v - SOFT_LO) * 255 / (SOFT_HI - SOFT_LO)))))
+    im.putalpha(alpha)
+    box = alpha.getbbox()
+    if box is None:
+        return Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0
+    return im.crop(box), box[0] - round(anchor[0] / ss), box[1] - round(anchor[1] / ss)
+
+
+def soft_colours(frame, index, pal):
+    """The soft frame's pixels in the palette's colours, index(r, g, b) naming the slot, so that it
+    differs from the palette picture in its edge only. A half transparent black would be a shadow
+    to the game: it gets the darkest grey the 16 bit screen can tell from black."""
+    im, ox, oy = frame
+    out = []
+    for r, g, b, al in im.getdata():
+        c = pal[index(r, g, b)] if al else (0, 0, 0)
+        out.append((*(c if al in (0, 255) or max(c) >= 8 else (8, 8, 8)), al))
+    im = im.copy()
+    im.putdata(out)
+    return im, ox, oy
 
 
 SCALE = 1                         # --scale: the frames' size against the game's
@@ -378,6 +410,23 @@ def write_sti(frames, ref, path, pal=None):
     print(f'{path}: {FRAMES} frames {w}x{h} in the palette of {os.path.basename(ref)}')
 
 
+def write_soft(a, info, pal, fn):
+    """--soft-edge: the sheets of the own palette written again with soft edges, full colour."""
+    fn = fn or (lambda r, g, b: graded(r, g, b, GRADE[a.own_palette]))
+    cache = {}
+
+    def index(r, g, b):
+        if (r, g, b) not in cache:
+            c = [v * a.brightness for v in fn(r, g, b)]
+            cache[r, g, b] = min(range(1, 254), key=lambda i: sum((x - y) ** 2 for x, y in zip(pal[i], c)))
+        return cache[r, g, b]
+    for part, name in (('hull', a.hull), ('turret', a.turret)):
+        if name:
+            write_sheet([soft_colours(soft_edge(os.path.join(a.render_dir, f'{part}_{k:02d}.png'),
+                                                info['supersample'] / SCALE, info['anchor']), index, pal)
+                         for k in range(FRAMES)], a.out_dir, name)
+
+
 def preview(hull, turret, offsets, path):
     cell = 300
     out = Image.new('RGBA', (8 * cell, 4 * cell), (90, 100, 70, 255))
@@ -424,8 +473,12 @@ def main():
                    help=f'the greys of --black-mask, default {BLACK_DARKEST},{BLACK_LIGHTEST} (blacks); e.g. 50,160 greys')
     p.add_argument('--scale', default='1',
                    help="the frames this many times the game's size, e.g. 2 or 4/3 (a 4x render divided by 3)")
+    p.add_argument('--soft-edge', action='store_true',
+                   help='with --own-palette and a turret: full colour PNGs with softened edges')
     p.add_argument('--preview')
     a = p.parse_args()
+    if a.soft_edge and not (a.own_palette and a.turret and not a.palette):
+        raise SystemExit('--soft-edge needs --own-palette and a turret')
     num, _, den = a.scale.partition('/')
     SCALE = float(num) / float(den or 1)
     if a.black_range:
@@ -474,6 +527,8 @@ def main():
         write_sheet(done[-1], a.out_dir, a.turret, pal)
         sti_turret = done[-1]
         turret = as_rgba(done[-1], pal)
+        if a.soft_edge:
+            write_soft(a, info, pal, fn)
     elif a.palette:
         pal, done = palettise(parts, a.palette)
         turret_p = done[-1]

@@ -232,9 +232,10 @@ items:
           minItems: 2
           maxItems: 2
         trackLink:
+          description: Metres driven during one cycle of the running gear picture; one track link, or a wheel's whole circumference (docs/wheel-marks-standard.md).
           type: number
           minimum: 0.01
-          maximum: 2
+          maximum: 6
         muzzleUp:
           type: number
           minimum: 0

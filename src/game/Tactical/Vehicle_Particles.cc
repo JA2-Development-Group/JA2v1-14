@@ -1026,6 +1026,9 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(e.track_link, 0.15);
 	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0.153})").toObject()).track_link, 0.153);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0})").toObject()));
+	// a truck wheel's whole circumference (docs/wheel-marks-standard.md)
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 3.7})").toObject()).track_link, 3.7);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 6.1})").toObject()));
 	// the picture's shift (docs/m1025-separate-vehicle-plan.md M-3): 8 px right = 2 units east
 	// and 2 north; 10 px down = 5 east and 5 south
 	EXPECT_DOUBLE_EQ(e.shift_x, 0);

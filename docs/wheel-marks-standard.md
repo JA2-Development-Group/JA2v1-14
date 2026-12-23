@@ -64,16 +64,16 @@ fits any wheel; the side wall goes from the rim's edge (0) to the tread (1):
   one-sided. The present files hold half a turn;
 - the axles as in the Tigr-M's stage B3: the pivot on the rim's fitted centre, the tyre made round.
 
-Needed in the game: vehicles.json `"trackLink"` is the whole circumference; its upper limit of 2
-metres has to be raised (Tigr-M 3.24, a truck's about 4). No other code. The size of a file with
+In the game vehicles.json `"trackLink"` is the whole circumference; its upper limit was raised from 2
+to 6 metres (Tigr-M 3.22, M1025 2.57, a truck's about 4). No other code. The size of a file with
 16 phases stays the same; the M1025's grows from 8 to 16.
 
 ## 4. Decisions
 
 **K1. The mark. Decided 2026-12-23: A + B + C.** The others were: B (without the second arc), A, C or one of the eight.
 
-**K2. Vehicles** (open until the analysis is done). A: the Tigr-M and the M1025 repainted first, checked in the game, then the M923A2
-with it from the start *(recommended)*. B: only the M923A2 and later ones.
+**K2. Vehicles. Decided 2026-12-23: A,** the Tigr-M and the M1025 repainted first (section 6), checked in the
+game, then the M923A2 with it from the start. The other was: only the M923A2 and later ones.
 
 ## 5. Marks on the tread (analysis, 2026-12-23)
 
@@ -125,3 +125,20 @@ to be looked at in the game.
 
 **K3. The tread. Decided 2026-12-23: A,** A + B + C + D for all wheeled vehicles. The others were: D only
 on the big wheels; without D.
+
+## 6. The Tigr-M and the M1025 (made 2026-12-23, to be checked in the game)
+
+- `tools/blender/wheel_marks.py` paints A + B + C + D on the wheels (`wheel_*`) of any vehicle prepared
+  for `render_tank_32.py --gear`: rim and tyre radius given, each wheel its own starting angle, the phase
+  a whole turn, `--round` for tyres off their axles. Then `--gear 16`, `pack_gear.py`, `"trackLink"`.
+- **Tigr-M:** `--rim 0.1195 --radius 0.1925`, trackLink 3.22; new `tigr_trk` and `tigr_dark_trk`. The older
+  marks `tigr_equal`, `tigr_dark_equal` are half a turn a cycle: they need trackLink 1.62.
+- **M1025:** `--rim 0.1 --radius 0.1765 --round`, trackLink 2.57, now 16 phases; new `m1025_trk`. Its classic
+  palette makes everything about half as bright, so its dust is painted twice as bright (`--dust
+  0.92,0.72,0.44`); with the plain dust the turning was hardly seen. `m1025_strong` keeps the older marks:
+  trackLink 1.29.
+- Only the wheel pictures changed, the hulls stay as they were. Checked on the packed pictures: the
+  wheels' outline moves by 1-3 pixels over all phases, but for a sliver of the M1025's wheel behind the
+  body in one direction, as in its old pictures.
+- Work files: `E:/ToBeMerged/Animations/VEHICLES/hummers/` (`std_run.sh`, `std_pack.py`, `std_check.py`,
+  `tigr/std`, `m1025_std`); the former wheels in `E:/JA2_Release1/backup_wheels_before_new_marks_2026-12-23`.
