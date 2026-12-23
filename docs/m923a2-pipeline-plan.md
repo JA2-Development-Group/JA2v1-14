@@ -28,7 +28,7 @@ Work folder: `E:/ToBeMerged/Animations/VEHICLES/trucks/m923/`.
 | Objects | one mesh `Mesh_0`, 4.8 million faces, one material, textures 4096, 2048, 4096 |
 | Size | 1.902 x 0.699 (with the mirrors; the body 0.607) x 0.731 units; front -X, up Z |
 | Wheels | axles at x -0.683, 0.268, 0.597, z -0.222 (front) and -0.221; tyre radius about 0.140, outer side at y 0.289 |
-| Exhaust | an upright stack on the left, behind the cab, about x -0.18, y 0.26, its mouth near z 0.34 |
+| Exhaust | an upright stack on the right, behind the cab, about x -0.18, y 0.26, its mouth near z 0.34 |
 | Other | a spare wheel behind the cab (gets no mark), a canvas cover, two mirrors, thin mirror arms |
 
 The points and radii come from the 700 000 face trial copy; they are fitted again on the work file in B1.
@@ -52,7 +52,7 @@ computed in B2. The trials of 2026-12-23 were rendered without the ratio: they s
 - Each wheel is cut out, its pivot on the fitted centre of its rim, the tyre made round (as the Tigr-M's B3), so
   it only turns and does not shake.
 - Marks A + B + C + D of docs/wheel-marks-standard.md on all six, each starting at another angle.
-- 16 phases = a whole turn. `trackLink` = 0.140 x 3.70 x 2 pi = **3.26 m**, corrected after B1. A game step of 3/13 m is
+- 16 phases = a whole turn. `trackLink` = 0.1405 x 3.70 x 2 pi = **3.27 m** (the tyre radius of B1). A game step of 3/13 m is
   25.5 degrees of the wheel.
 
 ## 3. The steering front wheels
@@ -147,7 +147,7 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 
 | Stage | Content |
 |---|---|
-| **B1** | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
+| **B1** done 2026-12-23 | decimation, matt paint, the wheels cut out and their centres fitted, what lies behind them closed; beside the Tigr-M at the game's size |
 | **B2** | hull and shadow in 32 directions, colours (T2), palette with the dust, empties, footprint |
 | **E1** | the truck in the game: body, type, profile, data, seats and cargo; the layers without a turret; schemas, tests |
 | **B3** | the rear wheels (512) and the steering front wheels (3584), checked wheel by wheel before the full render |
@@ -201,3 +201,21 @@ shoots from under the cover.
 - **The bows and mirror arms** are thin and may flicker when turning: looked at in B2, thickened or removed.
 - The soft edge (docs/downscale-standard.md, S1) is not decided yet; the truck is packed as the others, and packing it
   again later needs no new render.
+
+## 8. B1 results (2026-12-23)
+
+Work file `m923_work_b1c.blend` (from the trial's 700 000 face copy); scripts `b1_fit.py`, `b1_work.py`, `b1_close.py`,
+`b1_check.py`, `b1_view.py`, `b1_preview.py`, `b1_side.py`; pictures in `b1/`.
+
+- **Paint** matt as on the other vehicles (roughness 0.85, metallic 0).
+- **Axles**, fitted on the turned rim (x, z): FL -0.6835, -0.2222; FR -0.6838, -0.2222; ML 0.2683, -0.2217;
+  MR 0.2682, -0.2217; RL 0.5973, -0.2216; RR 0.5973, -0.2217. y+ is the truck's right side.
+- **Six wheels** `wheel_FL` ... `wheel_RR` cut out of `Hull`. The tyres' outlines ran 0.141-0.146 about the rims'
+  centres; all are now 0.1405 within 0.0012, which is about a tenth of a pixel.
+- **Steering:** `kingpin_FL`, `kingpin_FR` at y 0.19, turned by the property `steer` of the empty `running_gear`
+  (degrees, + = right); `phase` 0..1 is a whole turn. At 30 degrees the inner wheel turns 32.6, the outer one 27.7.
+- **Clearance:** between tyre and body at least 0.024 units (about 2 pixels) at full lock, 0.05 straight: nothing touches.
+- **Behind the wheels** the model has a real axle, springs and frame, so little had to be closed: the cut ends of the
+  axles and the wheels' inner sides, and one scrap of tyre removed.
+- **Size in the game:** 258 px long from the side, 96 px wide with the mirrors from the front; the Tigr-M beside it is
+  about 185 px long. Wheels straight, without marks; the colours are those of the model (B2 sets them).
