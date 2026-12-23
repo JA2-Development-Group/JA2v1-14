@@ -159,6 +159,23 @@ source .blend untouched):
 - Still to come: the own colours are dark, the rims hardly stand out from the tyres; R4's
   brighter version and the marks deal with that in B2 and B3.
 
+**B2 done 2026-12-23** (`tigr/`: `b2_split.py`, `b2_export.py`, `b2_run.sh`, `b2_pack.sh`,
+`b2_sheet.py`; the script's entry is `--model tigr`; nothing installed in the game yet):
+
+- **Cut:** the turret is the round plate (r 0.2075 round (0.227, -0.0008)) with the whole weapon
+  station, one piece of 70 607 faces; the hull keeps 528 293. The roof under the plate is closed by
+  a flat disc in the roof's colour. Nothing of the roof turns with the turret.
+- **Points:** `mg_tip`, `ring`, the four dust points at the tyres, the head and tail lamps with
+  their lenses. The model has no exhaust pipe: the point is set as the M1025's, on the right before
+  the rear wheel.
+- **Pictures:** hull, turret and both shadows in 32 directions, packed at 13/10; the hull at most
+  192 px wide, the turret 86 px. The wheels are still part of the hull until B3.
+- **Colours (R4):** matched to the reference photo (`--match-colours`), because the model's own
+  colour map came out grey; saturation 1.6. Two versions: `game_dark` (brightness 0.85) and
+  `game_bright` (1.0). Mean of the hull's side: photo 65, 69, 54; dark 59, 64, 49; bright
+  69, 75, 57.
+- **Footprint: 7 x 3** (`b2/TIGR.JSD`), byte for byte the M1025's.
+
 ## 6. Risks
 
 - Dark green on dark ground: checked by day and at night on previews (R4).

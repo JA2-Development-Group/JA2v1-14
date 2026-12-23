@@ -200,6 +200,26 @@ MODELS = {
         # unit, x 0.525 units
         'muzzle_reach': 1.2175,
     },
+    'tigr': {
+        # the AMN 233114 Tigr-M (docs/tigr-m-pipeline-plan.md, stage B2, 2026-12-23):
+        # tigr_hull.blend (Hull + lamp lenses + empties) and tigr_turret.blend (Turret:
+        # the round plate with the weapon station), cut by
+        # E:/ToBeMerged/Animations/VEHICLES/hummers/tigr/b2_split.py from the 600 k model
+        'hull_front_deg': 90,
+        'hull_middle': (-0.0077, 0.0),  # the bounding box: x -0.9528..0.9375
+        'hull_ring': (0.227, -0.0008),  # the plate, r 0.2075
+        'hull_ring_top': None,
+        'turret_front_deg': 90,
+        'turret_axis': (0.227, -0.0008),
+        'turret_barrel_tip_x': -0.4401, # the Kord's muzzle
+        # the round head lamps beside the grille (X, |Y|, Z; --lights)
+        'lamp_place': (-0.824, 0.26, -0.13),
+        'turret_to_hull': 1.0,
+        'mg_tip': (-0.4401, -0.0008, 0.4798),
+        # metres from the middle to the muzzle: 2.95 real metres a unit x 0.9025
+        # = 2.662 m a unit, x 0.4324 units
+        'muzzle_reach': 1.1512,
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -304,7 +324,7 @@ def args():
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
                         'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
                         'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
-                        'hummer = hummer_hull.blend / hummer_turret.blend, m109 = m109_hull.blend / m109_turret.blend')
+                        'hummer = hummer_hull.blend / hummer_turret.blend, tigr = tigr_hull.blend / tigr_turret.blend, m109 = m109_hull.blend / m109_turret.blend')
     p.add_argument('--muzzle-reach', type=float,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")
