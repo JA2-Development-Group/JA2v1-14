@@ -511,8 +511,8 @@
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_TIGR",
-        // two colour versions: the brighter tigr.sti + tigr_tur.sti, the darker
-        // tigr_dark.sti + tigr_dark_tur.sti (change both together)
+        // the wheels' four marks: stronger and weaker in turn tigr.sti, all alike tigr_equal.sti;
+        // in the darker colours tigr_dark.sti, tigr_dark_equal.sti, both with tigr_dark_tur.sti
         "hull": "anims/vehicles/tigr.sti",
         "turret": "anims/vehicles/tigr_tur.sti",
         "turretStepMs": 80, // its roof turret: half a turn in 1.3 s

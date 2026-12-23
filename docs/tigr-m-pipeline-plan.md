@@ -197,6 +197,23 @@ source .blend untouched):
 - not there yet: the turning wheels (B3; now a still part of the hull), the lamps' glow and the
   Blender flash (B4; now the original game's machine gun flash), its wreck (E2; now the M1025's).
 
+**B3 done 2026-12-23** (`b3_wheels.py`, `b3_run.sh`, `b3_palette.py`, `b3_pack.sh`, `b3_dust.py`,
+`b3_check.py`, `b3_axis.py` in the work folder):
+
+- the four wheels cut out, each turning about its own rim's fitted centre. The model's tyres lay
+  off those centres, the rear ones by 0.007 units (0.7 pixel), which would have shaken the outline
+  as the T-90's did: every tyre is now round about its rim's centre (radius 0.1925), the rim untouched;
+- 16 phases = half a turn, four marks a wheel, both versions of R2; 32 x 16 pictures each;
+- checked on the packed pictures: seen from the side and the corners a wheel's middle moves by at
+  most 0.4 pixel over all phases, an edge of the wheels' outline by 0 or 1 pixel (one edge of 128 by
+  2: a tread lug). Two phases (about one step of driving) change the wheels' picture by 79 (alternating) and 101
+  (identical), a whole quarter turn by 43 and 26;
+- the game shades the wheels with the hull's palette, which had no dust colour: 24 nearly equal
+  greens were joined (a colour changes by at most 3.5) and the places given to the dust. Hull,
+  turret and wheels share that palette, so B4's and E2's pictures have to use `b3/pal_*`;
+- installed: `tigr`, `tigr_equal`, `tigr_dark`, `tigr_dark_equal` with `_trk` and `_shd`,
+  chosen by `"hull"`; the turret pictures in the new palette.
+
 ## 6. Risks
 
 - Dark green on dark ground: checked by day and at night on previews (R4).
