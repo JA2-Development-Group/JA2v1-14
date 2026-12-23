@@ -273,9 +273,10 @@
         "tank": {
             "body": "TANK_PLAYER3",
             "graphics": "layers",
-            // the marks on its tracks: tnk4_rot.sti subtle, tnk4_strong_rot.sti stronger
-            "hull": "anims/vehicles/tnk4_rot.sti",
-            "turret": "anims/vehicles/tnk4_tur.sti",
+            // the common colours (docs/vehicle-colour-standard.md); the former ones: tnk4_rot.sti, tnk4_tur.sti
+            // the marks on its tracks (former colours): tnk4_rot.sti subtle, tnk4_strong_rot.sti stronger
+            "hull": "anims/vehicles/tnk4_b_rot.sti",
+            "turret": "anims/vehicles/tnk4_b_tur.sti",
             "structure": "anims/STRUCTDATA/TNK4_ROT.JSD",
             "wreck": "anims/corpses/m1a2_wreck.sti",
             "brightness": { "day": 0.85, "night": 0.3 }
@@ -315,12 +316,13 @@
         "tank": {
             "body": "TANK_PLAYER4",
             "graphics": "layers",
-            // the marks on its tracks: tnk5_rot.sti subtle, tnk5_strong_rot.sti stronger
-            "hull": "anims/vehicles/tnk5_rot.sti",
-            "turret": "anims/vehicles/tnk5_tur.sti",
+            // the common colours (docs/vehicle-colour-standard.md); the former ones: tnk5_rot.sti, tnk5_tur.sti
+            // the marks on its tracks (former colours): tnk5_rot.sti subtle, tnk5_strong_rot.sti stronger
+            "hull": "anims/vehicles/tnk5_b_rot.sti",
+            "turret": "anims/vehicles/tnk5_b_tur.sti",
             "structure": "anims/STRUCTDATA/TNK5_ROT.JSD",
             "wreck": "anims/corpses/t90_wreck.sti",
-            "brightness": { "day": 1.0, "night": 0.3 }
+            "brightness": { "day": 0.85, "night": 0.3 }
         },
         "effects": {
             // the T-72 family's exhaust on the left side above the last road wheels; points
@@ -461,15 +463,16 @@
         "tank": {
             "body": "TANK_PLAYER6",
             "graphics": "layers",
-            // two colour versions to choose from in the game (N5): these are the brighter one,
+            // the common colours (docs/vehicle-colour-standard.md); the two former versions (N5), the brighter:
+            // 2s19_rot.sti, 2s19_tur.sti, 2s19_gun.sti,
             // the darker one is "anims/vehicles/2s19_dark_rot.sti" with "anims/vehicles/2s19_dark_tur.sti"
             // and "anims/vehicles/2s19_dark_gun.sti" (change all three together).
             // Stronger marks on its wheels and tracks (B3): "2s19_strong_rot.sti", darker "2s19_dark_strong_rot.sti"
             // (the turret and the gun stay the ones of its colour)
-            "hull": "anims/vehicles/2s19_rot.sti",
-            "turret": "anims/vehicles/2s19_tur.sti",
+            "hull": "anims/vehicles/2s19_b_rot.sti",
+            "turret": "anims/vehicles/2s19_b_tur.sti",
             // the gun over the turret, its shots and sounds as the Paladin's (see there; N3, N8)
-            "gun": "anims/vehicles/2s19_gun.sti",
+            "gun": "anims/vehicles/2s19_b_gun.sti",
             "gunStepMs": 60,
             "gunRest": 0, // the travel lock holds it level
             "gunSound": "sounds/m109_gun_motor.wav",
@@ -484,7 +487,8 @@
             "structure": "anims/STRUCTDATA/2S19_ROT.JSD",
             "wreck": "anims/corpses/2s19_wreck.sti", // burnt grey; 2s19_wreck_green.sti: the same wreck dark green
             "cannon": "HOWITZER_152MM", // fires the HE_SHELL_152MM (its calibre)
-            "fireOnTheMove": false // a howitzer must stand, as the Paladin
+            "fireOnTheMove": false, // a howitzer must stand, as the Paladin
+            "brightness": { "day": 1.0, "night": 0.3 }
         },
         "effects": {
             // the exhaust louvres on the left side; points from the model's empties
@@ -518,11 +522,12 @@
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_TIGR",
-        // one side of each wheel dusty (docs/wheel-marks-standard.md); in the darker colours
+        // one side of each wheel dusty (docs/wheel-marks-standard.md); its colours and paint:
+        // docs/vehicle-colour-standard.md; the former ones tigr.sti with tigr_tur.sti, darker
         // tigr_dark.sti with tigr_dark_tur.sti; with soft edges tigr_soft.sti with tigr_soft_tur.sti
         // (docs/downscale-standard.md)
-        "hull": "anims/vehicles/tigr.sti",
-        "turret": "anims/vehicles/tigr_tur.sti",
+        "hull": "anims/vehicles/tigr_c.sti",
+        "turret": "anims/vehicles/tigr_c_tur.sti",
         "turretStepMs": 80, // its roof turret: half a turn in 1.3 s
         "brightness": { "day": 1.0, "night": 0.3 },
         // from the model's empties (tools/blender/vehicle_points.py); the exhaust (not on
@@ -553,9 +558,9 @@
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav",
         "profile": "PROF_M923",
-        // its own colours; the brighter ones: m923_bright.sti
-        "hull": "anims/vehicles/m923.sti",
-        "brightness": { "day": 1.0, "night": 0.3 },
+        // its colours and paint: docs/vehicle-colour-standard.md; the former ones m923.sti, brighter m923_bright.sti
+        "hull": "anims/vehicles/m923_c.sti",
+        "brightness": { "day": 0.85, "night": 0.3 },
         // from the model's empties (tools/blender/vehicle_points.py), the ground under the tyres
         "effects": {
             "exhaust": "diesel",

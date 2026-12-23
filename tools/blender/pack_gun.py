@@ -103,6 +103,7 @@ def main():
     p.add_argument('--match-colours', metavar='PICTURE', help="the hull's pack_frames.py --match-colours picture (then no --grade)")
     p.add_argument('--frames-from', metavar='RENDER_DIR', help="with --match-colours: pack_frames.py's RENDER_DIR")
     p.add_argument('--saturation', type=float, default=1.6, help='with --match-colours: as pack_frames.py')
+    p.add_argument('--highlights', type=int, metavar='K', help='with --match-colours: as pack_frames.py')
     p.add_argument('--brightness', type=float, default=1.0, help="as the hull's pack_frames.py --brightness")
     p.add_argument('--turret-render')
     p.add_argument('--turret')
@@ -131,7 +132,7 @@ def main():
             finfo = json.load(f)
         pack_frames.SCALE = scale
         parts = [pack_frames.load_frames(a.frames_from, part, finfo) for part in ('hull', 'turret')]
-        matched = pack_frames.matching_grade(parts, a.match_colours, a.saturation)
+        matched = pack_frames.matching_grade(parts, a.match_colours, a.saturation, highlights=a.highlights)
     cache = {}
 
     def index(r, g, b):

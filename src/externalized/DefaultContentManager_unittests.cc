@@ -168,7 +168,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	// stage 4: tanks 3 and 4 in layers, each its own body and files
 	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->body, TANK_PLAYER3);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
-	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_rot.sti");
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_b_rot.sti");
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
 	// docs/t90-pipeline-plan.md stage G3: the T-90's track link
 	VehicleEffects const& t90 = cm->getVehicle(TANK4_CAR)->effects;
@@ -220,8 +220,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	VehicleModel const& m1025 = *cm->getVehicle(M1025_CAR);
 	EXPECT_EQ(tigr.profile, 240);
 	EXPECT_FALSE(tigr.isTank());
-	EXPECT_EQ(tigr.hull, "anims/vehicles/tigr.sti");
-	EXPECT_EQ(tigr.turret, "anims/vehicles/tigr_tur.sti");
+	EXPECT_EQ(tigr.hull, "anims/vehicles/tigr_c.sti");
+	EXPECT_EQ(tigr.turret, "anims/vehicles/tigr_c_tur.sti");
 	EXPECT_EQ(tigr.armour_type, m1025.armour_type);
 	EXPECT_EQ(tigr.turret_step_ms, m1025.turret_step_ms);
 	EXPECT_DOUBLE_EQ(tigr.day_brightness, m1025.day_brightness);
@@ -234,12 +234,12 @@ TEST(ExternalizedData, tankVehicleKind)
 	VehicleModel const& truck = *cm->getVehicle(M923_CAR);
 	EXPECT_EQ(truck.profile, 241);
 	EXPECT_FALSE(truck.isTank());
-	EXPECT_EQ(truck.hull, "anims/vehicles/m923.sti");
+	EXPECT_EQ(truck.hull, "anims/vehicles/m923_c.sti");
 	EXPECT_TRUE(truck.turret.empty());
 	EXPECT_EQ(truck.seats, MAX_PASSENGERS_IN_VEHICLE);
 	EXPECT_EQ(truck.slot_limit_multiplier, 2 * m1025.slot_limit_multiplier);
 	EXPECT_EQ(truck.armour_type, cm->getVehicle(ICE_CREAM_TRUCK)->armour_type);
-	EXPECT_DOUBLE_EQ(truck.day_brightness, m1025.day_brightness);
+	EXPECT_DOUBLE_EQ(truck.day_brightness, 0.85);
 	EXPECT_DOUBLE_EQ(truck.effects.track_link, 3.27);
 	EXPECT_EQ(truck.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(truck.effects.track_points.size(), 2u);
@@ -273,14 +273,14 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(msta.profile, 239);
 	EXPECT_EQ(msta.tank_look->body, TANK_PLAYER6);
 	EXPECT_TRUE(msta.tank_look->layers);
-	EXPECT_EQ(msta.tank_look->hull, "anims/vehicles/2s19_rot.sti");
+	EXPECT_EQ(msta.tank_look->hull, "anims/vehicles/2s19_b_rot.sti");
 	EXPECT_EQ(msta.tank_look->structure, "anims/STRUCTDATA/2S19_ROT.JSD");
 	EXPECT_EQ(msta.tank_look->cannon, cm->getItemByName("HOWITZER_152MM")->getItemIndex());
 	EXPECT_FALSE(msta.tank_look->fires_moving);
 	EXPECT_EQ(msta.armour_type, m109.armour_type);
 	EXPECT_EQ(msta.turret_step_ms, m109.turret_step_ms);
 	// E2: its own gun, level in the travel lock, else the Paladin's shots
-	EXPECT_EQ(msta.tank_look->gun, "anims/vehicles/2s19_gun.sti");
+	EXPECT_EQ(msta.tank_look->gun, "anims/vehicles/2s19_b_gun.sti");
 	EXPECT_DOUBLE_EQ(msta.tank_look->gun_rest, 0);
 	EXPECT_TRUE(msta.tank_look->gun_lock);
 	EXPECT_DOUBLE_EQ(msta.tank_look->gun_lock_clear, 8);

@@ -247,6 +247,41 @@ def colour_stats(pixels):
     return mean, std
 
 
+# The vehicles' common colour standard (docs/vehicle-colour-standard.md), chosen by
+# --match-colours standard-a / -b / -c in every packing script instead of a picture:
+# black: the raw render's darkest 2 % times this becomes 0; white: its brightest 2 % come
+# to this luminance; then the saturation, the warm tint and the gamma, the same for all
+STANDARDS = {
+    'standard-a': {'black': 0.35, 'white': 145, 'gamma': 1.3, 'saturation': 1.15, 'tint': (1.035, 1.0, 0.935)},
+    'standard-b': {'black': 0.5, 'white': 152, 'gamma': 1.4, 'saturation': 1.35, 'tint': (1.045, 1.0, 0.915)},
+    # b with lighter middle tones, for big plain surfaces (the Tigr-M, the M923A2)
+    'standard-c': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.6, 'tint': (1.045, 1.0, 0.915)},
+}
+
+
+def standard_grade(parts, name, highlights=None):
+    """STANDARDS' grade for a vehicle: the levels from all its frames (parts), the rest fixed;
+    highlights as in matching_grade."""
+    s = STANDARDS[name]
+    lums = sorted(luminance(r, g, b) for frames in parts for im, _, _ in frames
+                  for r, g, b, a in im.getdata() if a)
+    lo, hi = lums[len(lums) * 2 // 100], lums[len(lums) * 98 // 100]
+    black = s['black'] * lo
+    k = (s['white'] / 255) ** (1 / s['gamma']) / (hi - black)
+
+    def grade(r, g, b):
+        v = [(c - black) * k for c in (r, g, b)]
+        lum = luminance(*v)
+        v = [255 * max(0.0, (lum + (c - lum) * s['saturation']) * t) ** s['gamma'] for c, t in zip(v, s['tint'])]
+        lum = luminance(*v)
+        if highlights is not None and lum > highlights:
+            f = (highlights + (lum - highlights) / 3) / lum
+            v = [c * f for c in v]
+        return tuple(min(255, int(round(c))) for c in v)
+    print(f'{name}: the render\'s luminance {lo:.0f}-{hi:.0f}, black {black:.0f}, white to {s["white"]}')
+    return grade
+
+
 def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     """A grade that gives the frames the colours of a reference picture
     (--match-colours): each channel's mean and spread moved to the
@@ -260,6 +295,8 @@ def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     light. highlights (--highlights K) softly compresses every luminance
     above K (a third of what is above it is kept), as the JA2 grade's darker
     light (the M1A2, T-55: their brightest pixels about 150-190)."""
+    if ref_path in STANDARDS:
+        return standard_grade(parts, ref_path, highlights)
     ref = Image.open(ref_path).convert('RGBA')
     mf, sf = colour_stats([(r, g, b) for r, g, b, a in ref.getdata()
                            if a > 128 and not (r > 245 and g > 245 and b > 245)])
@@ -456,7 +493,8 @@ def main():
                    help="palettised PNGs in a palette of the frames' own colours, graded to the game's look")
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
-                        "(each channel's mean and spread), e.g. the vehicle's concept art")
+                        "(each channel's mean and spread), e.g. the vehicle's concept art; standard-a, "
+                        "standard-b, standard-c: the vehicles' common colours (STANDARDS)")
     p.add_argument('--brightness', type=float, default=1.0,
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,

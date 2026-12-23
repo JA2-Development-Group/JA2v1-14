@@ -1,0 +1,114 @@
+# The vehicles' common colour standard
+
+Analysis and trial of 2026-12-23. Two versions, A and B, were made for the 2S19 Msta-S, the Tigr-M
+and the M923A2 and compared in the game. **The user's choice: B** (the Msta-S at `"brightness"` day
+1.0). The Tigr-M and the M923A2 stayed flat in it, so their paint was corrected too (section 4);
+the T-90 and the M1A2 follow in B. **Checked in the game by the user 2026-12-23.**
+
+## 1. Why three vehicles look washed out
+
+The user's screenshot: the Msta-S, the Tigr-M and the M923A2 are grey, cool and flat beside the
+T-55, T-90, M1A2, M1025 and Paladin. The cause is the last step, the colours given in packing:
+
+| Vehicle | Colours from | Result |
+|---|---|---|
+| M1A2, Paladin | `--grade ja2`: warm, darker shadows | fits |
+| T-55, T-90 | `--match-colours` a photograph in warm light | fits |
+| 2S19 Msta-S | `--match-colours` its own flat base colour texture | no real black: a grey haze |
+| Tigr-M, M923A2 | `--match-colours` a cool, grey preview picture | cool, pale |
+
+Direction 8 in the light of the screenshot (darkest 2 % / brightest 2 %; red / blue):
+
+| Vehicle | Dark / bright | Red / blue |
+|---|---|---|
+| 2S19 | 0.22 | 1.21 |
+| Tigr-M | 0.12 | 1.20 |
+| M923A2 | 0.14 | 1.24 |
+| T-90 | 0.07 | 1.51 |
+| M1A2 | 0.08 | 1.95 |
+
+Not the cause:
+
+- **textures**: T-55, T-90, 2S19, Tigr-M and M923A2 are alike (chroma 8-11), and so are their raw
+  renders (chroma 7-10, red / blue 1.07-1.12);
+- **light, camera, Color Management**: one script for all (white sun 4.0, grey world 0.35, Standard,
+  no look, exposure 0, gamma 1);
+- **downscaling**: the same for all;
+- **the game**: multiplies every palette alike (about 0.9 on the screenshot), then by `"brightness"`,
+  which darkens and does not change the hue.
+
+For the Tigr-M and the M923A2 the paint counts as well, more than first thought: their roughness was
+set to 0.85, matt, in place of the models' own maps (about 0.5, as the others'); no grade can bring
+back reflections that are not in the render (section 4).
+
+## 2. The standard
+
+- **One grade for every vehicle** in place of a picture each: `--match-colours standard-a` or
+  `standard-b` in `pack_frames.py`, `pack_gear.py`, `pack_gun.py`, `pack_fire.py`, `pack_wreck.py`
+  (`STANDARDS` in `pack_frames.py`). Black and white come from the vehicle's own frames; saturation,
+  tint and gamma are the same for all, so each keeps its camouflage.
+- `--brightness` = 1 / the vehicle's day brightness in the game.
+- **Blender's light stays.** A warmer, harder light was tried: the shaded sides became too dark.
+- **The model's own roughness map** (its middle about 0.5-0.6), never one matt value.
+- Before installing: dark / bright at most about 0.15; red / blue at least 1.3 for green paint,
+  about 1.7-2.0 for desert paint.
+
+| | A, gentle | B, full |
+|---|---|---|
+| black point (x darkest 2 %) | 0.35 | 0.5 |
+| white (brightest 2 %) | 145 | 152 |
+| gamma | 1.3 | 1.4 |
+| saturation | 1.15 | 1.35 |
+| tint | 1.035, 1, 0.935 | 1.045, 1, 0.915 |
+
+## 3. The files to compare
+
+Work files `E:/ToBeMerged/Animations/VEHICLES/colour_standard` (`pal.py`, `pack.sh`, `install.py`). The palette
+of a vehicle is made from its graded hull, turret, wheels, gun and lock together. vehicles.json chooses:
+
+| Vehicle | `"hull"` | `"turret"` | `"gun"` |
+|---|---|---|---|
+| 2S19 | `2s19_a_rot` / `2s19_b_rot` | `2s19_a_tur` / `2s19_b_tur` | `2s19_a_gun` / `2s19_b_gun` |
+| Tigr-M | `tigr_a` / `tigr_b` | `tigr_a_tur` / `tigr_b_tur` | |
+| M923A2 | `m923_a` / `m923_b` | | |
+
+Made for a day brightness of 0.75 (2S19) and 1.0 (Tigr-M, M923A2). Shadows, lamps and muzzle
+flashes are the present ones under the new names. **The wrecks** follow after the choice.
+
+The T-55, M1025 and Paladin stay as they are.
+
+## 4. The paint's finish, and the T-90 and the M1A2
+
+`tools/blender/paint_finish.py` on the Tigr-M's and the M923A2's models, before the render
+(`-- OUT.blend 0.56 1.4 3 0.7 1.4 0.9 2.0`):
+
+- the model's roughness map again, its middle at 0.56 (0.48 gave a white glare on the bonnet);
+- the normal map 3 times as strong, the texture's own contrast squared about its middle;
+- ambient occlusion and lighter edges / darker seams, made from the mesh, in the paint's colour.
+
+The clarity of the detail (mean difference from the 7 x 7 mean / brightness; directions 20 / 8), in the trial:
+
+| | before | with the finish |
+|---|---|---|
+| Tigr-M | 0.150 / 0.142 | 0.215 / 0.208 |
+| M923A2 | 0.097 / 0.084 | 0.188 / 0.169 |
+| T-90, 2S19 for comparison | 0.22-0.24 | |
+
+Only the hulls and the Tigr-M's turret are rendered again; the wheels' pictures stay. The grade is
+`standard-c`: B with lighter middle tones (white 178, gamma 1.25, saturation 1.6), as these two are
+large plain surfaces.
+
+The T-90 and the M1A2 are packed again from their present renders in `standard-b`: the M1A2 for its
+day brightness 0.85; the T-90 1.3 times as bright, as the user made the Msta-S, with
+`--highlights 115` against a white glare on its front armour. `pack_fire.py` got `--recoil-only`
+and `--brightness`, `pack_gun.py` `--highlights`.
+
+| Vehicle | `"hull"` | `"turret"` |
+|---|---|---|
+| Tigr-M | `tigr_c` | `tigr_c_tur` |
+| M923A2 | `m923_c` | |
+| T-90 | `tnk5_b_rot` | `tnk5_b_tur` |
+| M1A2 | `tnk4_b_rot` | `tnk4_b_tur` |
+
+Set in vehicles.json with the user's day brightness: 2S19 1.0, T-90 0.85, M923A2 0.85, M1A2 0.85,
+Tigr-M 1.0. The wrecks still have the former colours.

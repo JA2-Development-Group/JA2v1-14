@@ -69,6 +69,8 @@ def main():
     p.add_argument('--saturation', type=float, default=1.6, help='with --match-colours: as pack_frames.py')
     p.add_argument('--match-contrast', type=float, default=1.0, help='with --match-colours: as pack_frames.py')
     p.add_argument('--highlights', type=int, metavar='K', help='with --match-colours: as pack_frames.py')
+    p.add_argument('--brightness', type=float, default=1.0, help="as the turret's pack_frames.py --brightness")
+    p.add_argument('--recoil-only', action='store_true', help='pack the recoil only, not the flash')
     p.add_argument('--preview', help='an animated GIF of a few directions (turret + flash)')
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
@@ -106,6 +108,8 @@ def main():
 
     def index(r, g, b):
         c = matched(r, g, b) if matched else pack_frames.graded(r, g, b, grade) if grade else (r, g, b)
+        if a.brightness != 1:
+            c = tuple(min(255, v * a.brightness) for v in c)
         if c not in cache:
             cache[c] = min(range(1, 254), key=lambda i: (pal[i][0] - c[0]) ** 2 +
                            (pal[i][1] - c[1]) ** 2 + (pal[i][2] - c[2]) ** 2)
@@ -126,6 +130,9 @@ def main():
     rects = write_sheet(rcl, a.out_dir, a.turret + '_rcl', n_rcl, durations, pal)
     rcl_rgba = pack_frames.as_rgba(rcl, pal)
     print(f'{a.turret}_rcl.png: {len(rcl)} frames ({n_rcl} a direction), widest {max(r["w"] for r in rects)} px')
+
+    if a.recoil_only:
+        return
 
     # the flash: full colour, its soft alpha kept
     fla, durations = [], []
