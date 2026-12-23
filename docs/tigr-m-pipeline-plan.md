@@ -146,6 +146,19 @@ Every stage ends with previews; the game is checked by the user; commits on requ
 | **B4** | machine gun flash, lamps, exhaust and dust points |
 | **E2** | wreck, final data, docs |
 
+**B1 done 2026-12-23** (`tigr/`: `b1_decimate.py`, `b1_clean.py`, `b1_preview.py`; the
+source .blend untouched):
+
+- 4 355 970 -> 600 000 faces (80 s). At the game's size the picture differs from the
+  original's by 0.5-0.9 of 255 on average (4 directions).
+- The two antennas' masts removed from z 0.279 up (576 vertices), their round bases kept
+  and both holes closed; 598 852 faces.
+- The paint matt: roughness 0.85, metallic 0. The white patch on the bonnet is gone.
+- `tigr_work_b1.blend`; beside the M1025 at the game's size: `b1/sheet.png`. From the
+  corners 181 px wide against 164-165.
+- Still to come: the own colours are dark, the rims hardly stand out from the tyres; R4's
+  brighter version and the marks deal with that in B2 and B3.
+
 ## 6. Risks
 
 - Dark green on dark ground: checked by day and at night on previews (R4).
