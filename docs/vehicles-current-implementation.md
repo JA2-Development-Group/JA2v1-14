@@ -439,6 +439,9 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   only the hull's own layers) and without the Hummers' roles: `IsModelVehicleBody` / `IsModelVehicleType` hold for it and the
   two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Twenty seats, the Hummer's panel and cargo slots.
   The front wheels steer (`"steer"`, `m923_str`); its wreck is `M923_DEAD` / `M923_DIE` (`m923_wreck`, 8 directions).
+- **The second truck** (2026-12-24, docs/ural-4320-pipeline-plan.md): the Ural-4320, body `URAL4320`, profile 242
+  (`PROF_URAL`), type `URAL_CAR`, `ural*` pictures, footprint `URAL.JSD` (9 x 3), 30 seats, no steering wheels. Code
+  common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is the M923A2's until stage E2.
 
 ## 16. Later changes: the tanks' sight
 
@@ -609,7 +612,7 @@ eleventh vehicle read past the array of movement groups.
 ## 23. Later changes: up to 30 people in a vehicle instead of 10
 
 Since 2026-12-24 `MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is 30: the most `seats` in vehicles.json
-may say. The truck (M923A2) has 20, the others keep theirs.
+may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 - **Changing a vehicle's seats** up to 30 needs only vehicles.json, no new build.
 - **Getting out:** with no free place within 20 tiles the soldier stays inside, with a message. Where

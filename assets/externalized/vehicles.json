@@ -57,8 +57,8 @@
  *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4);
  *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
- * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, and the M923A2's
- *   hull (a tank's are in its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
+ * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, and the M923A2's and
+ *   the Ural-4320's hull (a tank's are in its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
@@ -583,6 +583,36 @@
         "moveSpeed": 0.8, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET_Y",
         "seats": 20, // the most any vehicle can have: 30
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 350,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
+    },
+    // Ural-4320: the Soviet truck, the M923A2's kind and values, but thirty people and wheels that
+    // only turn, no steering (docs/ural-4320-pipeline-plan.md)
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav",
+        "profile": "PROF_URAL",
+        // the common colours with the saturation 1.3; with the common 1.6: ural_warm.sti
+        "hull": "anims/vehicles/ural.sti",
+        "brightness": { "day": 0.85, "night": 0.3 },
+        // from the model's empties (tools/blender/vehicle_points.py), the ground under the tyres
+        "effects": {
+            "exhaust": "diesel",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-0.32, -0.94, 0.63]], // low on the left, between the fuel tank and the wheels
+            "trackPoints": [[-2.51, -0.89, 0], [-2.51, 0.89, 0]],
+            "trackFrontPoints": [[2.66, -0.89, 0], [2.66, 0.89, 0]],
+            "trackLink": 3.32, // a whole turn of a wheel: radius 0.151 x 3.495 m a unit x 2 pi
+            "lampPoints": [[3.06, -0.64, 1.16], [3.06, 0.64, 1.16]],
+            "sightPoint": [1.2, 0, 1.9] // everyone aboard looks from the cab, as in the M923A2
+        },
+        "movementType": "CAR",
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 30, // the most any vehicle can have
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,

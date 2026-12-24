@@ -578,6 +578,8 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	// the M923A2 truck (docs/m923a2-pipeline-plan.md, E1)
 	M(M923_BASIC,           ANIMSDIR "/vehicles/m923.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(M923_DIE,             ANIMSDIR "/corpses/m923_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the Ural-4320 truck (docs/ural-4320-pipeline-plan.md, E1)
+	M(URAL_BASIC,           ANIMSDIR "/vehicles/ural.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 };
 
 #undef M
@@ -678,7 +680,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER5 (from vehicles.json, as the other tanks)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER6 (from vehicles.json, as the other tanks)
 	AAAAAB("TIGR",      "M_CROUCH"),                                                // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
-	AAAAAB("M923",      "M_CROUCH")                                                 // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
+	AAAAAB("M923",      "M_CROUCH"),                                                // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
+	AAAAAB("URAL",      "M_CROUCH")                                                 // URAL4320 (9 x 3, docs/ural-4320-pipeline-plan.md)
 };
 
 #undef ABCCCD
@@ -760,12 +763,12 @@ void InitAnimationSystem()
 
 	// the 3D cars' hull and turret pictures (docs/m1025-separate-vehicle-plan.md,
 	// section 8, docs/tigr-m-pipeline-plan.md), the truck's hull (docs/m923a2-pipeline-plan.md)
-	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR })
+	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR })
 	{
 		VehicleModel const* const car = GCM->getVehicle(type);
-		UINT16 const hull = type == M923_CAR ? M923_BASIC : type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
+		UINT16 const hull = type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC : type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
 		if (!car->hull.empty())   std::strcpy(gAnimSurfaceDatabase[hull].Filename, car->hull.c_str());
-		// (the truck has none: VehicleModel::validateData())
+		// (the trucks have none: VehicleModel::validateData())
 		if (!car->turret.empty()) std::strcpy(gAnimSurfaceDatabase[TankTurretSurface(hull)].Filename, car->turret.c_str());
 	}
 
@@ -976,6 +979,7 @@ static TurretLayer const gTurretLayers[] =
 	{ M1025_BASIC,   M1025_TURRET,   M1025        },
 	{ TIGR_BASIC,    TIGR_TURRET,    TIGR_M       },
 	{ M923_BASIC,    INVALID_ANIMATION_SURFACE, M923A2 },
+	{ URAL_BASIC,    INVALID_ANIMATION_SURFACE, URAL4320 },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -2149,7 +2153,7 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 // docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model,
 // since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body; the Tigr-M
-// and the M923A2 truck too
+// and the 3D trucks too
 bool IsModelVehicle(SOLDIERTYPE const& s)
 {
 	return IsModelVehicleBody(s.ubBodyType);
@@ -2653,6 +2657,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TIGR_DIE:
 		case M923_BASIC:
 		case M923_DIE:
+		case URAL_BASIC:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3340,6 +3345,14 @@ TEST(AnimationData, HummerStructure)
 	EXPECT_FALSE(IsHummerBody(M923A2)); // no Hummer's roles, but a 3D model
 	EXPECT_FALSE(IsModelCarBody(M923A2));
 	EXPECT_TRUE(IsModelVehicleBody(M923A2));
+	EXPECT_STREQ(gAnimStructureDatabase[URAL4320][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/URAL.JSD");
+	EXPECT_FALSE(IsHummerBody(URAL4320));
+	EXPECT_FALSE(IsModelCarBody(URAL4320));
+	EXPECT_TRUE(IsModelVehicleBody(URAL4320));
+	EXPECT_TRUE(IsModelTruckBody(M923A2));
+	EXPECT_TRUE(IsModelTruckBody(URAL4320));
+	EXPECT_FALSE(IsModelTruckBody(ICECREAMTRUCK));
+	EXPECT_FALSE(IsModelTruckBody(TIGR_M));
 	EXPECT_TRUE(IsModelVehicleBody(M1025));
 	EXPECT_TRUE(IsModelVehicleBody(TIGR_M));
 	EXPECT_FALSE(IsModelVehicleBody(HUMVEE));
@@ -3391,6 +3404,22 @@ TEST(AnimationData, TigrFiles)
 	SOLDIERTYPE s{};
 	s.ubBodyType = TIGR_M;
 	EXPECT_TRUE(IsModelVehicle(s));
+}
+
+// docs/ural-4320-pipeline-plan.md E1: the second truck, as the M923A2
+TEST(AnimationData, UralFiles)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[URAL_BASIC].Filename, ANIMSDIR "/vehicles/ural.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[URAL_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(GetAnimationSurfaceColours(URAL_BASIC), AnimationColours::FullColour);
+	EXPECT_EQ(BodyHullSurface(URAL4320), URAL_BASIC);
+	EXPECT_EQ(BodyTurretSurface(URAL4320), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(URAL_BASIC));
+	SOLDIERTYPE s{};
+	s.ubBodyType = URAL4320;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, URAL_BASIC), INVALID_ANIMATION_SURFACE);
 }
 
 // docs/m923a2-pipeline-plan.md E1: the truck, a hull with its own layers and no turret
@@ -3480,6 +3509,12 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_FALSE(IsHummerVehicleType(M923_CAR));
 	EXPECT_FALSE(IsModelCarType(M923_CAR));
 	EXPECT_TRUE(IsModelVehicleType(M923_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(URAL_CAR));
+	EXPECT_FALSE(IsModelCarType(URAL_CAR));
+	EXPECT_TRUE(IsModelVehicleType(URAL_CAR));
+	EXPECT_TRUE(IsModelTruckType(M923_CAR));
+	EXPECT_TRUE(IsModelTruckType(URAL_CAR));
+	EXPECT_FALSE(IsModelTruckType(ICE_CREAM_TRUCK));
 	EXPECT_TRUE(IsModelVehicleType(TIGR_CAR));
 	EXPECT_FALSE(IsModelVehicleType(ICE_CREAM_TRUCK));
 }

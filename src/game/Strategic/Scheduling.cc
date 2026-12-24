@@ -943,7 +943,7 @@ void PostSchedules()
 				if( curr->pSoldier->ubBodyType != COW &&
 					curr->pSoldier->ubBodyType != BLOODCAT &&
 					!IsHummerBody(curr->pSoldier->ubBodyType) &&
-					curr->pSoldier->ubBodyType != M923A2 &&
+					!IsModelTruckBody(curr->pSoldier->ubBodyType) &&
 					curr->pSoldier->ubBodyType != ELDORADO &&
 					curr->pSoldier->ubBodyType != ICECREAMTRUCK &&
 					curr->pSoldier->ubBodyType != JEEP &&

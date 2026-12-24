@@ -148,7 +148,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
 		// stage 2; the truck slower (docs/m923a2-pipeline-plan.md, T6)
-		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, v == M923_CAR ? 0.8 : 1.0);
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) ? 0.8 : 1.0);
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
@@ -200,7 +200,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR || v == TIGR_CAR || v == M923_CAR) continue;
+		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v)) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -245,6 +245,21 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(truck.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(truck.effects.track_points.size(), 2u);
 	EXPECT_EQ(truck.effects.lamp_points.size(), 2u);
+	// docs/ural-4320-pipeline-plan.md E1: the M923A2's values, thirty seats
+	VehicleModel const& ural = *cm->getVehicle(URAL_CAR);
+	EXPECT_EQ(ural.profile, 242);
+	EXPECT_FALSE(ural.isTank());
+	EXPECT_EQ(ural.hull, "anims/vehicles/ural.sti");
+	EXPECT_TRUE(ural.turret.empty());
+	EXPECT_EQ(ural.seats, 30);
+	EXPECT_LE(ural.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(ural.slot_limit_multiplier, truck.slot_limit_multiplier);
+	EXPECT_EQ(ural.armour_type, truck.armour_type);
+	EXPECT_DOUBLE_EQ(ural.day_brightness, truck.day_brightness);
+	EXPECT_DOUBLE_EQ(ural.effects.track_link, 3.32);
+	EXPECT_EQ(ural.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(ural.effects.track_points.size(), 2u);
+	EXPECT_EQ(ural.effects.lamp_points.size(), 2u);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

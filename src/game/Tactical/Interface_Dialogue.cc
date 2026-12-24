@@ -4066,7 +4066,7 @@ add_log:
 					}
 				}
 				// the 3D cars and the truck too (docs/m1025-separate-vehicle-plan.md D5)
-				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR })
+				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR })
 				{
 					SOLDIERTYPE* const car = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(type)->profile);
 					if (car && (!pSoldier || (pSoldier->sBreathRed == 10000 && car->sBreathRed != 10000)))

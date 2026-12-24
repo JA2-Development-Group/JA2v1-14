@@ -41,6 +41,7 @@ enum{
 	TANK6_CAR,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
 	TIGR_CAR,    // the AMN 233114 Tigr-M (body TIGR_M, docs/tigr-m-pipeline-plan.md, E1)
 	M923_CAR,    // the M923A2 cargo truck (body M923A2, docs/m923a2-pipeline-plan.md, E1)
+	URAL_CAR,    // the Ural-4320 truck (body URAL4320, docs/ural-4320-pipeline-plan.md, E1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -238,8 +239,10 @@ bool TankCanFire(VEHICLETYPE const&); // all four
 enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
 // a car drawn from a 3D model with a roof turret: the M1025, the Tigr-M (docs/tigr-m-pipeline-plan.md)
 bool IsModelCarType(UINT8 vehicle_type);
-// any vehicle but a tank drawn from a 3D model: the cars above and the M923A2 truck,
-// which has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// a truck drawn from a 3D model: the M923A2, the Ural-4320 (docs/ural-4320-pipeline-plan.md)
+bool IsModelTruckType(UINT8 vehicle_type);
+// any vehicle but a tank drawn from a 3D model: the cars and the trucks above; a truck
+// has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
 bool IsModelVehicleType(UINT8 vehicle_type);
 // the classic Hummer or a 3D car, which follows its rules (docs/m1025-separate-vehicle-plan.md)
 bool IsHummerVehicleType(UINT8 vehicle_type);
@@ -359,7 +362,7 @@ bool IsHelicopterCargoSlot(INT8 slot);
 // The Hummer's soldier; the slots a vehicle may have: big pockets 1-8, small
 // pockets 1-16 and the fuel slots, small pockets 17-19 (gas cans only) -- which
 // of them each vehicle has: IsVehicleCargoSlot()
-// (the M923A2 truck too: the Hummer's inventory panel and cargo slots)
+// (the 3D trucks too: the Hummer's inventory panel and cargo slots)
 bool IsHummerSoldier(SOLDIERTYPE const&);
 // ... the ice cream truck's (the same slots, fuel too)
 bool IsIceTruckSoldier(SOLDIERTYPE const&);

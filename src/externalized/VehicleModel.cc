@@ -432,9 +432,9 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	for (size_t v = 0; v != vehicles.size(); ++v)
 	{
 		bool const car = v == M1025_CAR || v == TIGR_CAR;
-		if ((!car && v != M923_CAR && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
+		if ((!car && !IsModelTruckType(UINT8(v)) && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
 		{
-			throw DataError("vehicles.json: only the M1025, the Tigr-M and the M923A2 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
+			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2 and the Ural-4320 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
 		}
 	}
 	// each tank its own body

@@ -147,7 +147,7 @@ public:
 	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
 	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the
 	// code's (docs/m1025-separate-vehicle-plan.md, section 8; docs/tigr-m-pipeline-plan.md);
-	// the M923A2 truck's hull only (docs/m923a2-pipeline-plan.md)
+	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md)
 	ST::string hull;
 	ST::string turret;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default

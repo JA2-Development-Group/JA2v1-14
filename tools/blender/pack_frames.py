@@ -298,8 +298,9 @@ def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     light. highlights (--highlights K) softly compresses every luminance
     above K (a third of what is above it is kept), as the JA2 grade's darker
     light (the M1A2, T-55: their brightest pixels about 150-190)."""
-    if ref_path in STANDARDS:
-        return standard_grade(parts, ref_path, highlights)
+    standard, _, own = ref_path.partition('@')
+    if standard in STANDARDS:
+        return standard_grade(parts, standard, highlights, float(own) if own else None)
     ref = Image.open(ref_path).convert('RGBA')
     mf, sf = colour_stats([(r, g, b) for r, g, b, a in ref.getdata()
                            if a > 128 and not (r > 245 and g > 245 and b > 245)])
@@ -497,7 +498,8 @@ def main():
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
                         "(each channel's mean and spread), e.g. the vehicle's concept art; standard-a, "
-                        "standard-b, -c, -d: the vehicles' common colours (STANDARDS)")
+                        "standard-b, -c, -d: the vehicles' common colours (STANDARDS); "
+                        "standard-c@1.3: with this saturation in place of the standard's (the Ural-4320)")
     p.add_argument('--brightness', type=float, default=1.0,
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,

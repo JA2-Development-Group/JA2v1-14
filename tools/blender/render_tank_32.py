@@ -237,6 +237,17 @@ MODELS = {
         # 4.10 real metres a unit x 0.9025
         'metres_per_unit': 3.70,
     },
+    'ural': {
+        # the Ural-4320 truck (docs/ural-4320-pipeline-plan.md, stage B1, 2026-12-24):
+        # ural_wheels.blend (Hull + six wheels), then with lamp lenses and empties,
+        # made by trucks/ural/b1_*.py and b2_hull.py; no turret, no steering
+        'hull_front_deg': 90,
+        'hull_middle': (0.0008, 0.0),  # the bounding box: x -0.9501..0.9517
+        'lamp_place': (-0.878, 0.183, -0.037),
+        'tail_place': (0.9075, 0.252, -0.088),
+        # 3.873 real metres a unit x 0.9025
+        'metres_per_unit': 3.495,
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -335,13 +346,13 @@ MODELS = {
 def args():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     p = argparse.ArgumentParser()
-    p.add_argument('--turret', help='the turret .blend (not for a model without one: m923)')
+    p.add_argument('--turret', help='the turret .blend (not for a model without one: m923, ural)')
     p.add_argument('--out', required=True)
     p.add_argument('--model', choices=sorted(MODELS), default='parts',
                    help="the model's measured values (MODELS): parts = Tank_Hull/Tank_Turret, "
                         'entire = the halves of entire_tank.blend, realistic = of tank_realistic.blend, '
                         'm1a2 = m1a2_hull.blend / m1a2_turret.blend, t90 = t90_hull.blend / t90_turret.blend, '
-                        'hummer = hummer_hull.blend / hummer_turret.blend, tigr = tigr_hull.blend / tigr_turret.blend, m923 = m923_hull.blend, m109 = m109_hull.blend / m109_turret.blend')
+                        'hummer = hummer_hull.blend / hummer_turret.blend, tigr = tigr_hull.blend / tigr_turret.blend, m923 = m923_hull.blend, ural = ural_hull.blend, m109 = m109_hull.blend / m109_turret.blend')
     p.add_argument('--muzzle-reach', type=float,
                    help='metres from the vehicle middle to the muzzle, turret forward '
                         "(default: the model's own value, else 4.7 as the classic tank, TANK_MUZZLE_REACH 47)")

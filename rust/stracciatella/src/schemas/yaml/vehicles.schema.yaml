@@ -44,7 +44,7 @@ items:
       $ref: types/uint8.schema.yaml
     hull:
       title: Hull picture
-      description: Only for the M1025, the Tigr-M and the M923A2, their hull's picture; its wheels, lamps and shadow are found by its name (a tank's hull is in "tank").
+      description: Only for the M1025, the Tigr-M, the M923A2 and the Ural-4320, their hull's picture; its wheels, lamps and shadow are found by its name (a tank's hull is in "tank").
       $ref: types/resource-path.schema.yaml
     turret:
       title: Turret picture

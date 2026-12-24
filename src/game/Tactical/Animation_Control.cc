@@ -405,6 +405,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER6
 	{ -10, 3.0f },// TIGR_M (as M1025)
 	{ -10, 3.0f },// M923A2 (as M1025; slower by vehicles.json moveSpeed)
+	{ -10, 3.0f },// URAL4320 (the same)
 };
 
 
@@ -2588,6 +2589,12 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[M923A2][WALKING]     = M923_BASIC;
 	gubAnimSurfaceIndex[M923A2][VEHICLE_DIE] = M923_DIE;
 	gubAnimSurfaceCorpseID[M923A2][STANDING] = M923_DEAD;
+
+	// Ural-4320 (docs/ural-4320-pipeline-plan.md, E1); its wreck the M923A2's until E2
+	gubAnimSurfaceIndex[URAL4320][STANDING]    = URAL_BASIC;
+	gubAnimSurfaceIndex[URAL4320][WALKING]     = URAL_BASIC;
+	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = M923_DIE;
+	gubAnimSurfaceCorpseID[URAL4320][STANDING] = M923_DEAD;
 }
 
 
@@ -2863,6 +2870,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case M1025:
 		case TIGR_M:
 		case M923A2:
+		case URAL4320:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -3567,6 +3575,10 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[M923A2][WALKING], M923_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[M923A2][VEHICLE_DIE], M923_DIE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[M923A2][STANDING], M923_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][STANDING], URAL_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][WALKING], URAL_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE], M923_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], M923_DEAD);
 }
 
 #endif

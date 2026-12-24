@@ -81,6 +81,7 @@ enum SoldierBodyType
 	TANK_PLAYER6,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
 	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
 	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
+	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
 
 	TOTALBODYTYPES
 };
@@ -91,11 +92,17 @@ inline bool IsModelCarBody(UINT8 const body)
 	return body == M1025 || body == TIGR_M;
 }
 
-// Any vehicle but a tank drawn from a 3D model: the cars above and the M923A2
-// truck, which has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// A truck drawn from a 3D model (docs/ural-4320-pipeline-plan.md)
+inline bool IsModelTruckBody(UINT8 const body)
+{
+	return body == M923A2 || body == URAL4320;
+}
+
+// Any vehicle but a tank drawn from a 3D model: the cars and the trucks above;
+// a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
 inline bool IsModelVehicleBody(UINT8 const body)
 {
-	return IsModelCarBody(body) || body == M923A2;
+	return IsModelCarBody(body) || IsModelTruckBody(body);
 }
 
 // The classic Hummer's body or one of the 3D cars', which follow its rules
@@ -651,6 +658,8 @@ enum AnimationSurfaceTypes
 	// the M923A2 truck's hull (32 directions, no turret; docs/m923a2-pipeline-plan.md, E1)
 	M923_BASIC,
 	M923_DIE, // its burnt wreck while it dies (8 directions, the corpse M923_DEAD's picture, E3)
+	// the Ural-4320's hull (the same; docs/ural-4320-pipeline-plan.md, E1)
+	URAL_BASIC,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -744,7 +753,7 @@ struct TurretOffset
 // has none (a tank's shot and wreck are still whole pictures).
 UINT16 TankTurretSurface(UINT16 hull_surface);
 // A hull with layers of its own (shadow, running gear, lamps) but no turret:
-// the M923A2 truck's (docs/m923a2-pipeline-plan.md, E1).
+// the 3D trucks' (docs/m923a2-pipeline-plan.md, E1; docs/ural-4320-pipeline-plan.md).
 bool IsTurretlessHull(UINT16 hull_surface);
 // The turret surface drawn over this soldier's hull surface: the tank's for the
 // player's tank, the Hummer's roof turret for the player's Hummer

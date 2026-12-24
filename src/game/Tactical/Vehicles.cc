@@ -1204,14 +1204,14 @@ bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
 	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
 		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR ||
-		v.ubVehicleType == M923_CAR;
+		IsModelTruckType(v.ubVehicleType);
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
 	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || vs.ubBodyType == M923A2 || IsPlayerTank(vs);
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) || IsPlayerTank(vs);
 }
 
 
@@ -1414,9 +1414,15 @@ bool IsModelCarType(UINT8 const vehicle_type)
 }
 
 
+bool IsModelTruckType(UINT8 const vehicle_type)
+{
+	return vehicle_type == M923_CAR || vehicle_type == URAL_CAR;
+}
+
+
 bool IsModelVehicleType(UINT8 const vehicle_type)
 {
-	return IsModelCarType(vehicle_type) || vehicle_type == M923_CAR;
+	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type);
 }
 
 
@@ -2023,7 +2029,7 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type != -1 && (IsHummerVehicleType(UINT8(type)) || type == M923_CAR);
+	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)));
 }
 
 

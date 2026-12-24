@@ -335,7 +335,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER5
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER6
 	AP_MAXIMUM,         // TIGR_M (drives in tactical, as M1025)
-	AP_MAXIMUM          // M923A2 (the same)
+	AP_MAXIMUM,         // M923A2 (the same)
+	AP_MAXIMUM          // URAL4320 (the same)
 };
 
 

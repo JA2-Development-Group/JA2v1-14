@@ -183,6 +183,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case M1025:
 				case TIGR_M:
 				case M923A2:
+				case URAL4320:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -432,6 +433,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case M1025:
 		case TIGR_M:
 		case M923A2:
+		case URAL4320:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -468,6 +470,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case M923A2:
 					ubVehicleID = M923_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case URAL4320:
+					ubVehicleID = URAL_CAR;
 					s->bNeutral = TRUE;
 					break;
 
@@ -604,7 +611,7 @@ SOLDIERTYPE* TacticalCreateSoldierFromExisting(const SOLDIERTYPE* const existing
 		InitSoldierFace(s);
 	}
 
-	if (IsHummerBody(s.ubBodyType) || s.ubBodyType == M923A2 || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
+	if (IsHummerBody(s.ubBodyType) || IsModelTruckBody(s.ubBodyType) || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
 	{
 		s.bNeutral = TRUE;
 	}

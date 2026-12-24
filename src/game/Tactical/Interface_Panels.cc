@@ -4356,6 +4356,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case TIGR_CAR:        return 1;
 		case ICE_CREAM_TRUCK: return 2;
 		case M923_CAR:        return 2;
+		case URAL_CAR:        return 2;
 		default:              return 3;
 	}
 }
