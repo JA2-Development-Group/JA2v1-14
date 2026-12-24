@@ -2590,11 +2590,11 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[M923A2][VEHICLE_DIE] = M923_DIE;
 	gubAnimSurfaceCorpseID[M923A2][STANDING] = M923_DEAD;
 
-	// Ural-4320 (docs/ural-4320-pipeline-plan.md, E1); its wreck the M923A2's until E2
+	// Ural-4320 (docs/ural-4320-pipeline-plan.md, E1), its own wreck (E2)
 	gubAnimSurfaceIndex[URAL4320][STANDING]    = URAL_BASIC;
 	gubAnimSurfaceIndex[URAL4320][WALKING]     = URAL_BASIC;
-	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = M923_DIE;
-	gubAnimSurfaceCorpseID[URAL4320][STANDING] = M923_DEAD;
+	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = URAL_DIE;
+	gubAnimSurfaceCorpseID[URAL4320][STANDING] = URAL_DEAD;
 }
 
 
@@ -3577,8 +3577,8 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceCorpseID[M923A2][STANDING], M923_DEAD);
 	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][STANDING], URAL_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][WALKING], URAL_BASIC);
-	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE], M923_DIE);
-	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], M923_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE], URAL_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], URAL_DEAD);
 }
 
 #endif

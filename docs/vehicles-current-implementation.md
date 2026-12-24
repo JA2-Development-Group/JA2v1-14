@@ -441,7 +441,8 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   The front wheels steer (`"steer"`, `m923_str`); its wreck is `M923_DEAD` / `M923_DIE` (`m923_wreck`, 8 directions).
 - **The second truck** (2026-12-24, docs/ural-4320-pipeline-plan.md): the Ural-4320, body `URAL4320`, profile 242
   (`PROF_URAL`), type `URAL_CAR`, `ural*` pictures, footprint `URAL.JSD` (9 x 3), 30 seats, no steering wheels. Code
-  common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is the M923A2's until stage E2.
+  common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is `URAL_DEAD` /
+  `URAL_DIE` (`ural_wreck`, 8 directions).
 
 ## 16. Later changes: the tanks' sight
 

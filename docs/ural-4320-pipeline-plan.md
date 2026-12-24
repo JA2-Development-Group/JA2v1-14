@@ -152,5 +152,21 @@ Work folder `E:/ToBeMerged/Animations/VEHICLES/trucks/ural/`; the whole chain is
 - Body `URAL4320` (40), type `URAL_CAR`, profile 242 `PROF_URAL`, surface `URAL_BASIC`, footprint `URAL.JSD` (9 x 3, the
   M923A2's: 8.64 x 3.07 tiles). Thirty seats, the other values as the M923A2's; no `"steer"`.
 - New common questions `IsModelTruckBody` / `IsModelTruckType` for both trucks.
-- **Until stage E2** the wreck is the M923A2's (`M923_DIE`, `M923_DEAD`).
+- Until stage E2 the wreck was the M923A2's.
 - Built, 415 unit tests pass. Not checked in the game yet; a new game is needed (new profile).
+
+## Results of stage E2 (2026-12-24)
+
+Scripts `wreck/e2_wreck.py`, `wreck/run.sh`, `wreck/pack.sh`, `wreck/compare.py` in the work folder.
+
+- **The wreck (U6 A)**: the tyres burnt off, the body sunk onto the rims and tilted (2 degrees to the left, 0.8 to the
+  rear), the cover burnt away. The model is hollow under it: the bed got a floor, the boards an inner side; five bows
+  stand under the cover's seams, a little bent, the fourth sagging. New: the irons of three rows of benches, along both
+  sides and in the middle. The metal cab keeps its roof, its windows are black, the spare wheel stays, sooty.
+- **Colour**: the Tigr-M's burning with occlusion, light edges and dark seams from the mesh, as the M1025's; packed in
+  `standard-c`, saturation 1.3, brightness 1.2 (mean 37, lightest 114; the others 37-39, 111-127).
+- **One wreck** for both colour versions, 8 directions, widest 268 px. Installed: `Data/Anims/CORPSES/ural_wreck.png`
+  (+ `.json`), `Data/tilecache/URAL_WRECK.jsd` (= `URAL.JSD`).
+- **Code**: corpse `URAL_DEAD`, dying surface `URAL_DIE`; its brightness by day and night the live truck's. Built, 415 unit
+  tests pass. Not checked in the game yet.
+- **Data**: as set in E1, nothing changed. Still open: the saturation, 1.3 or 1.6.

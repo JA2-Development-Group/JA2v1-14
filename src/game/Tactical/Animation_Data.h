@@ -660,6 +660,7 @@ enum AnimationSurfaceTypes
 	M923_DIE, // its burnt wreck while it dies (8 directions, the corpse M923_DEAD's picture, E3)
 	// the Ural-4320's hull (the same; docs/ural-4320-pipeline-plan.md, E1)
 	URAL_BASIC,
+	URAL_DIE, // its burnt wreck while it dies (8 directions, the corpse URAL_DEAD's picture, E2)
 
 	NUMANIMATIONSURFACETYPES
 };
