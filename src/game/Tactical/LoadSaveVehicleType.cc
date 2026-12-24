@@ -9,6 +9,12 @@
 #include "Vehicles.h"
 
 
+// The passengers (a byte each), the headlights and the spare bytes of the record
+constexpr int PASSENGER_BLOCK_SIZE = 101;
+constexpr int SPARE_BYTES = PASSENGER_BLOCK_SIZE - MAX_PASSENGERS_IN_VEHICLE - 1;
+static_assert(SPARE_BYTES >= 0, "no room for the passengers in the saved vehicle");
+
+
 void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 const savegame_version)
 {
 	BYTE data[128];
@@ -30,7 +36,6 @@ void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 
 	{
 		ProfileID id;
 		EXTR_U8(d, id)
-		EXTR_SKIP(d, 3)
 		if (id == noone)
 		{
 			soldier = nullptr;
@@ -66,9 +71,8 @@ void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 
 			}
 		}
 	}
-	// the headlights in the first free byte (an older save: 0, off)
 	EXTR_BOOL(d, v->fHeadlights)
-	EXTR_SKIP(d, 60)
+	EXTR_SKIP(d, SPARE_BYTES)
 	EXTR_BOOL(d, v->fDestroyed)
 	EXTR_SKIP(d, 2)
 	EXTR_U32(d, v->uiMovementSoundID)
@@ -98,10 +102,9 @@ void InjectVehicleTypeIntoFile(HWFILE const file, VEHICLETYPE const* const v)
 	{
 		const ProfileID id = (*i == NULL ? NO_PROFILE : (*i)->ubProfile);
 		INJ_U8(d, id)
-		INJ_SKIP(d, 3)
 	}
 	INJ_BOOL(d, v->fHeadlights)
-	INJ_SKIP(d, 60)
+	INJ_SKIP(d, SPARE_BYTES)
 	INJ_BOOL(d, v->fDestroyed)
 	INJ_SKIP(d, 2)
 	INJ_U32(d, v->uiMovementSoundID)

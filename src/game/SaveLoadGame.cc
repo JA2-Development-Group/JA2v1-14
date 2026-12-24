@@ -747,6 +747,10 @@ void LoadSavedGame(const ST::string &saveName)
 	// no conversion, by design.
 	if (version < 119) throw std::runtime_error("Savegame too old (pre-27-vehicles)");
 
+	// 120: a passenger takes one byte in a vehicle's record, up to 30 of them --
+	// no conversion, by design.
+	if (version < 120) throw std::runtime_error("Savegame too old (pre-30-seats)");
+
 	//Store the loading screenID that was saved
 	gubLastLoadingScreenID = static_cast<LoadingScreenID>(SaveGameHeader.ubLoadScreenID);
 

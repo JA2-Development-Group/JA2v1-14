@@ -40,7 +40,7 @@ items:
       $ref: types/id.schema.yaml
     seats:
       title: Seats
-      description: Maximum number of soldiers allowed in the vehicle. Must not be greater than 10.
+      description: Maximum number of soldiers allowed in the vehicle. Must not be greater than 30.
       $ref: types/uint8.schema.yaml
     hull:
       title: Hull picture

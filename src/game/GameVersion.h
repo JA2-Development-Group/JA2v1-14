@@ -49,6 +49,7 @@ extern const char g_version_number[16];
 // 118: bursts of up to 250 shots (MAX_BURST_SHOTS): sSpreadLocations has 250 entries,
 // bBulletsLeft and bDoBurst two bytes (docs/burst-modes.md).
 // 119: up to 27 vehicles instead of 10 (MAX_VEHICLES), each with its movement group.
-constexpr UINT32 SAVE_GAME_VERSION = 119;
+// 120: up to 30 people in a vehicle instead of 10 (MAX_PASSENGERS_IN_VEHICLE), a byte each.
+constexpr UINT32 SAVE_GAME_VERSION = 120;
 
 #endif

@@ -230,13 +230,14 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(tigr.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(tigr.effects.track_points.size(), 2u);
 	EXPECT_EQ(tigr.effects.lamp_points.size(), 2u);
-	// docs/m923a2-pipeline-plan.md E1: the truck, ten seats, twice the Hummer's cargo, no turret
+	// docs/m923a2-pipeline-plan.md E1: the truck, twenty seats, twice the Hummer's cargo, no turret
 	VehicleModel const& truck = *cm->getVehicle(M923_CAR);
 	EXPECT_EQ(truck.profile, 241);
 	EXPECT_FALSE(truck.isTank());
 	EXPECT_EQ(truck.hull, "anims/vehicles/m923_c.sti");
 	EXPECT_TRUE(truck.turret.empty());
-	EXPECT_EQ(truck.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(truck.seats, 20);
+	EXPECT_LE(truck.seats, MAX_PASSENGERS_IN_VEHICLE);
 	EXPECT_EQ(truck.slot_limit_multiplier, 2 * m1025.slot_limit_multiplier);
 	EXPECT_EQ(truck.armour_type, cm->getVehicle(ICE_CREAM_TRUCK)->armour_type);
 	EXPECT_DOUBLE_EQ(truck.day_brightness, 0.85);

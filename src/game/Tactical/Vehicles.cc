@@ -633,7 +633,7 @@ BOOLEAN TakeSoldierOutOfVehicle(SOLDIERTYPE* const s)
 		s->bInSector &&
 		!InHelicopter(*s)) // helicopter isn't a soldiertype instance
 	{
-		return ExitVehicle(s);
+		return ExitVehicle(s, true);
 	}
 	else
 	{
@@ -707,7 +707,7 @@ bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 }
 
 
-BOOLEAN ExitVehicle(SOLDIERTYPE* const s)
+BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 {
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 
@@ -716,6 +716,15 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s)
 	{
 		// ATE: BUT we need a place, widen the search
 		sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 20, 3, &vs);
+	}
+	if (sGridNo == NOWHERE)
+	{
+		if (!forced)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "No free place to get out at.");
+			return FALSE;
+		}
+		sGridNo = vs.sGridNo;
 	}
 
 	RemoveSoldierFromVehicle(*s);

@@ -12,7 +12,7 @@
  * - profile: Profile associated to the vehicle.
  * - movementType: Determines if the vehicle can travel through map sectors and how fast. Must be one of FOOT, CAR, TRUCK, TRACKED or AIR.
  * - armourType: Determines the vehicle's protection against damage. Use the internal name of any armour items.
- * - seats: Maximum number of soldiers allowed in the vehicle. Must not be greater than 10.
+ * - seats: Maximum number of soldiers allowed in the vehicle. Must not be greater than 30.
  * - repairPointsDivisor: Repair points that restore one point of the vehicle's condition (1-100, default 10).
  * - slotLimitMultiplier: The vehicle's cargo pockets hold this many times a merc's limit of an item (1-100, default 1); not for weapons, brass knuckles or money.
  * - tacticalFuelPer100Tiles: Fuel (of 10000, a full tank) 100 tiles of driving on the tactical map cost on a road, twice that off the road (0-10000, default 200).
@@ -558,7 +558,7 @@
         "travelTimePerSector": 30,
         "fuelPerTravelMinute": 6
     },
-    // M923A2: the cargo truck, a 3D model without a turret: ten people, the Hummer's
+    // M923A2: the cargo truck, a 3D model without a turret: twenty people, the Hummer's
     // cargo slots holding twice as much, slow and weakly armoured (docs/m923a2-pipeline-plan.md)
     {
         "enterSound": "sounds/into vehicle.wav",
@@ -582,7 +582,7 @@
         "movementType": "CAR",
         "moveSpeed": 0.8, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET_Y",
-        "seats": 10, // the most a vehicle can have
+        "seats": 20, // the most any vehicle can have: 30
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,

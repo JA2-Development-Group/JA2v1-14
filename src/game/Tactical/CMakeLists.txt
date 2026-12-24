@@ -88,6 +88,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/Items_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveMercProfile_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/ShopSave_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/VehicleSave_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Weapons_unittest.cc
     )
 endif()

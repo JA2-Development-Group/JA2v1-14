@@ -249,8 +249,8 @@ A new game is needed. **Checked in the game by the user 2026-12-24.**
 - **The 3D car question split:** `IsModelCarBody` / `IsModelCarType` stay the two armed cars (roles, turret, gun);
   `IsModelVehicleBody` / `IsModelVehicleType` / `IsModelVehicle` (before: `IsModelCar`) add the truck: brightness, map light,
   footprint, the name in the panel.
-- **Seats (T4):** 10, no role but the Driver. The team panel shows seven windows and scrolls to the others, with a slot for each
-  of the ten while game.json `squad_size` is at least 10 (ours: 100); with less, those without a slot do not show.
+- **Seats (T4):** 10, since 2026-12-24 20 (docs/vehicles-current-implementation.md, section 23), no role but the Driver. The team panel shows seven windows and scrolls to the others, with a slot for each
+  of them while game.json `squad_size` is at least as many (ours: 100); with less, those without a slot do not show.
 - **Cargo (T5):** the Hummer's panel, 16 + 2 slots, `slotLimitMultiplier` 8.
 - **Drive (T6):** as decided; `repairPointsDivisor` 10 as the Hummer's; the sound as the Tigr-M's.
 - **Passengers (T8)** shoot by the ice cream truck's rule; everyone aboard looks from the cab, 2.1 m up.

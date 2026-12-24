@@ -4321,7 +4321,8 @@ static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 	INT8 squad = -1;
 	for (SOLDIERTYPE* const s : aboard)
 	{
-		if (!MayExitVehicleInTactical(*s, aboard.size() == 1) || !ExitVehicle(s)) continue;
+		if (!MayExitVehicleInTactical(*s, aboard.size() == 1)) continue;
+		if (!ExitVehicle(s)) break; // no place left around it: the rest stay inside
 		ChargeVehicleExit(*s);
 		if (squad == -1)
 		{

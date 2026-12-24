@@ -12,7 +12,7 @@
 // yet). One of the places is kept for the helicopter. At most 27: the team
 // list's INT8 entries (MAX_CHARACTER_COUNT).
 #define MAX_VEHICLES 27
-#define MAX_PASSENGERS_IN_VEHICLE 10
+#define MAX_PASSENGERS_IN_VEHICLE 30
 // the tank's capacity (sBreathRed); a gas can at 100% holds half of it
 #define VEHICLE_FULL_TANK 10000
 
@@ -124,7 +124,10 @@ INT32 GetNumberInVehicle(VEHICLETYPE const&);
 // grab # in vehicle skipping EPCs (who aren't allowed to drive :-)
 INT32 GetNumberOfNonEPCsInVehicle( INT32 iId );
 
-BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier );
+// out of the vehicle onto the map, beside it. With no free place around it he
+// stays inside (a message, FALSE); forced he gets out all the same, at the
+// vehicle's own place
+BOOLEAN ExitVehicle(SOLDIERTYPE*, bool forced = false);
 // one aboard the helicopter in the loaded sector gets out in tactical, at this
 // spot, onto a squad of his own (the checks: CanExitHelicopterInTactical())
 bool ExitHelicopterAt(SOLDIERTYPE&, GridNo);

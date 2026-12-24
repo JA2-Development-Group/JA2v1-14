@@ -69,7 +69,7 @@ this order (`VehicleModel::validateData`); HELICOPTER must be index 5.
 | `profile` | profile of the vehicle (must be type `VEHICLE` or `NOT_USED`); used for name/face, `OKUseVehicle` |
 | `movementType` | `FOOT`/`CAR`/`TRUCK`/`TRACKED`/`AIR` → `GROUP::ubTransportationMask` |
 | `armourType` | armour item used as the vehicle's protection against bullets |
-| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (10) |
+| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (30) |
 
 Current data: all 5 ground vehicles are `CAR` with 6 seats; Hummer and Tank use
 `SPECTRA_VEST` armour, the others `KEVLAR_VEST`; Jeep and Tank point to the
@@ -88,14 +88,14 @@ UINT8     ubVehicleType    // index into vehicles.json
 SGPSector sSector
 BOOLEAN   fBetweenSectors
 INT16     sGridNo          // tactical position (set at creation)
-SOLDIERTYPE* pPassengers[10]
+SOLDIERTYPE* pPassengers[30]
 BOOLEAN   fDestroyed
 UINT32    uiMovementSoundID
 BOOLEAN   fValid           // slot in use
 ```
 
 Limits: `MAX_VEHICLES` 27 (pre-created movement groups; section 22),
-`MAX_PASSENGERS_IN_VEHICLE` 10.
+`MAX_PASSENGERS_IN_VEHICLE` 30 (section 23).
 
 ### 3.4 Vehicle stats stored in `SOLDIERTYPE`
 
@@ -322,7 +322,7 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
 5. All ground vehicles are `CAR` → road-only travel; `TRUCK`/`TRACKED` exist but
    are unused.
 6. `MAX_VEHICLES` 27 (pre-made groups, team list rows; section 22) and
-   `MAX_PASSENGERS_IN_VEHICLE` 10 (struct array, save record).
+   `MAX_PASSENGERS_IN_VEHICLE` 30 (struct array, save record; section 23).
 7. Vehicles take player team slots (`PLAYER_TEAM_SIZE`).
 8. Tactical driving is blocked at one place (`HandleMoveModeInteractiveClick`);
    the old driving code behind it is untested.
@@ -437,7 +437,7 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
 - **The truck** (2026-12-23, docs/m923a2-pipeline-plan.md): the M923A2, body `M923A2`, profile 241 (`PROF_M923`), type
   `M923_CAR`, `m923*` pictures, footprint `M923.JSD` (9 x 3). A 3D model without a turret (`IsTurretlessHull`:
   only the hull's own layers) and without the Hummers' roles: `IsModelVehicleBody` / `IsModelVehicleType` hold for it and the
-  two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Ten seats, the Hummer's panel and cargo slots.
+  two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Twenty seats, the Hummer's panel and cargo slots.
   The front wheels steer (`"steer"`, `m923_str`); its wreck is `M923_DEAD` / `M923_DIE` (`m923_wreck`, 8 directions).
 
 ## 16. Later changes: the tanks' sight
@@ -605,3 +605,18 @@ eleventh vehicle read past the array of movement groups.
   (`MAX_CHARACTER_COUNT`, checked when compiling). The repair, vehicle and movement menus follow the
   constant, and a long repair or vehicle menu moves up to stay on the strategic screen.
 - **Saves:** version 119; older saves are refused, start a new game.
+
+## 23. Later changes: up to 30 people in a vehicle instead of 10
+
+Since 2026-12-24 `MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is 30: the most `seats` in vehicles.json
+may say. The truck (M923A2) has 20, the others keep theirs.
+
+- **Changing a vehicle's seats** up to 30 needs only vehicles.json, no new build.
+- **Getting out:** with no free place within 20 tiles the soldier stays inside, with a message. Where
+  the game itself takes him out (dismissed, captured, another assignment) he is put at the vehicle's
+  own place instead. Before, he was put at no place at all.
+- **The panels and the squad:** as many slots as game.json `squad_size` (ours: 100), seven windows
+  visible, the others scrolled to. With a `squad_size` below the seats, those without a slot do not show.
+- **A destroyed vehicle** kills everyone aboard, twenty as well as four.
+- **Saves:** version 120, a passenger takes one byte instead of four, the record is still 128 bytes;
+  older saves are refused, start a new game.
