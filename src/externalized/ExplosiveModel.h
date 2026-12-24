@@ -80,12 +80,14 @@ struct ExplosiveModel : ItemModel
 	uint8_t getNoise() const;
 	uint8_t getVolatility() const;
 	bool isPressureTriggered() const;
+	bool detonatesOnImpact() const { return impactFuse; }
 	const ExplosionAnimationModel* getAnimation() const;
 
 	bool isLaunchable() const;
 	const ExplosiveCalibreModel* getExplosiveCalibre() const;
 
 	protected:
+		bool impactFuse = false;
 		uint8_t noise;
 		uint8_t volatility;
 		bool pressureActivated;

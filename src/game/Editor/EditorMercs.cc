@@ -210,7 +210,7 @@ static cache_key_t const guiExclamation{ EDITORDIR "/exclamation.sti" };
 static SoldierBodyType const bEnemyArray[]    = { BODY_RANDOM, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, TANK_NW, TANK_NE };
 static SoldierBodyType const bCreatureArray[] = { BLOODCAT, LARVAE_MONSTER, INFANT_MONSTER, YAF_MONSTER, YAM_MONSTER, ADULTFEMALEMONSTER, AM_MONSTER, QUEENMONSTER };
 static SoldierBodyType const bRebelArray[]    = { BODY_RANDOM, FATCIV, MANCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE };
-static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
+static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, TIGR_M, M923A2, URAL4320, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
 static SoldierBodyType gbCurrCreature = BLOODCAT;
 
 constexpr UINT8 NO_PAL_REP = 0xff;
@@ -1432,6 +1432,9 @@ static void ChangeBodyType(CBT const direction)
 
 			case HUMVEE:
 			case M1025:
+			case TIGR_M:
+			case M923A2:
+			case URAL4320:
 			case ELDORADO:
 			case ICECREAMTRUCK:
 			case JEEP:
@@ -1441,6 +1444,8 @@ static void ChangeBodyType(CBT const direction)
 			case TANK_PLAYER2:
 			case TANK_PLAYER3:
 			case TANK_PLAYER4:
+			case TANK_PLAYER5:
+			case TANK_PLAYER6:
 			case CHOPPER_M:          s.uiStatusFlags |= SOLDIER_VEHICLE; break;
 			default:
 				break;
@@ -1781,8 +1786,13 @@ static void DisplayBodyTypeInfo(void)
 		case TANK_PLAYER2:        str = "Player Tank 2";  break;
 		case TANK_PLAYER3:        str = "Player Tank 3";  break;
 		case TANK_PLAYER4:        str = "Player Tank 4";  break;
+		case TANK_PLAYER5:        str = "Player Tank 5";  break;
+		case TANK_PLAYER6:        str = "Player Tank 6";  break;
 		case HEAVYGUNNER:         str = "Heavy Gunner";   break;
 		case M1025:               str = "M1025";          break;
+		case TIGR_M:              str = "Tigr-M";         break;
+		case M923A2:              str = "M923A2";         break;
+		case URAL4320:            str = "Ural-4320";      break;
 		case CHOPPER_M:           str = "Chopper";        break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;

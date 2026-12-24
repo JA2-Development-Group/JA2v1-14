@@ -170,6 +170,15 @@ bool GunHasSingleShot(OBJECTTYPE const&);
 // The mode a soldier takes with the item in hand: WM_NORMAL, for a burst-only
 // gun its first burst mode (Short, Long, Full).
 WeaponModes DefaultWeaponMode(SOLDIERTYPE const&);
+// A howitzer's high arc (docs/m109a6-paladin-indirect-fire-plan.md): can the weapon
+// in hand fire it (a player tank with vehicles.json "gunArc", its cannon in hand),
+// is it set to
+bool HasArcMode(SOLDIERTYPE const&);
+bool FiresArc(SOLDIERTYPE const&);
+// the distance to the middle of a tile, in tiles
+double TilesToTarget(SOLDIERTYPE const&, GridNo);
+// the arc's range is that of its table: -1 the target is too near, 1 too far, else 0
+int ArcRangeCheck(SOLDIERTYPE const&, GridNo);
 void EnsureConsistentWeaponMode(SOLDIERTYPE*);
 void SetWeaponMode(SOLDIERTYPE*, WeaponModes);
 bool IsBurstMode(WeaponModes);
@@ -209,7 +218,8 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* s, UINT16 usItem
  * (docs/throwing-items-plan.md, R3): its pair bloody first, as the original knife did,
  * or the item itself when it has no pair; never another kind. */
 std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 usThrown);
-extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
+// level: the target's, only for a howitzer's arc; -1: the soldier's bTargetLevel
+extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 level = -1 );
 
 extern void ChangeWeaponMode( SOLDIERTYPE * pSoldier );
 

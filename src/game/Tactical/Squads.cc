@@ -66,6 +66,17 @@ BOOLEAN IsThisSquadFull( INT8 bSquadValue )
 	return TRUE;
 }
 
+INT32 CountEmptySquads()
+{
+	INT32 n = 0;
+	for (INT8 i = 0; i != NUMBER_OF_SQUADS; ++i)
+	{
+		if (SquadIsEmpty(i)) ++n;
+	}
+	return n;
+}
+
+
 INT8 GetFirstEmptySquad( void )
 {
 	UINT8 ubCounter = 0;

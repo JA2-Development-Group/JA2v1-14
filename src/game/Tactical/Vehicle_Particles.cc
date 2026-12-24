@@ -4,6 +4,7 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
@@ -60,6 +61,14 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 }
 
 
+UINT16 VehicleParticleSpeed(VehicleParticle const kind)
+{
+	auto const& speed = gamepolicy(vehicle_particles_speed);
+	size_t const i = static_cast<size_t>(kind);
+	return i < speed.size() ? speed[i] : 100;
+}
+
+
 UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
 {
 	char const* const file = VehicleParticleFile(kind);
@@ -86,12 +95,18 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 		SLOGW("vehicle particle {}: {}", file, e.what());
 		return 0;
 	}
+	// drawn every frame over the restored background, as a moving thing: not
+	// into the static world (a full render would leave its frame there for
+	// good, a trail of puffs after the vehicle stops)
+	a->pLevelNode->uiFlags |= LEVELNODE_DYNAMIC;
+	// its pace (game.json vehicle_particles "animation_speed")
+	a->usSpeed = VehicleParticleSpeed(kind);
 	// its life: the frames' durations
 	UINT32 life = 0;
 	SGPVObject const* const vo = a->sCachedTileID >= 0 ? gpTileCache[a->sCachedTileID].pImagery->vo : NULL;
 	for (UINT16 i = 0; i != a->usNumFrames; ++i)
 	{
-		life += vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay);
+		life += AniTileDelayAtSpeed(vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay), a->usSpeed);
 	}
 	return std::max<UINT32>(life, 1);
 }
@@ -256,11 +271,23 @@ struct VehicleParticleState
 std::map<UINT16, VehicleParticleState> g_vehicle_particles;
 std::vector<UINT32> g_all_particle_ends;
 
-// a vehicle standing this long starts off with a burst
-constexpr UINT32 START_OFF_MS = 1500;
-constexpr UINT8  START_OFF_PUFFS = 3;
-// the tracks' dust: a puff at each end this often while driving
-constexpr UINT32 DUST_EVERY_MS = 240;
+// the exhaust's and the tracks' pace and puffs: game.json vehicle_particles
+// "exhaust_puffs", "track_puffs" (a vehicle standing start_after_ms starts
+// off with a burst of start_puffs)
+
+// the next puff's clock: every_ms on average, +-20 %
+UINT32 NextPuffClock(UINT32 const now, UINT32 const every_ms)
+{
+	return now + every_ms * 4 / 5 + Random(every_ms * 2 / 5 + 1);
+}
+
+// a point scattered by up to spread metres forward/back and to the sides
+VehiclePoint Scattered(VehiclePoint const& pt, double const spread)
+{
+	if (spread <= 0) return pt;
+	auto const off = [spread]() { return (double(Random(201)) - 100) / 100 * spread; };
+	return VehiclePoint{ pt.forward + off(), pt.right + off(), pt.up };
+}
 
 void DropEnded(std::vector<UINT32>& ends, UINT32 const now)
 {
@@ -334,7 +361,7 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 		st.x = s.dXPos;
 		st.y = s.dYPos;
 		st.direction = hull;
-		st.last_move = now - START_OFF_MS;
+		st.last_move = now - gamepolicy(vehicle_particles_drive).start_after_ms;
 	}
 	double const move_x = s.dXPos - st.x;
 	double const move_y = s.dYPos - st.y;
@@ -346,34 +373,37 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
 
-	bool const start_off = now - st.last_move >= START_OFF_MS;
+	GamePolicy::VehicleDrivePuffs const& p = gamepolicy(vehicle_particles_drive);
+	bool const start_off = now - st.last_move >= p.start_after_ms;
 	if (exhaust)
 	{
 		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
-		UINT32 const every = kind == VehicleParticle::TURBINE ? 200 : 150;
-		if (start_off)
+		UINT32 const every = kind == VehicleParticle::TURBINE ? p.turbine_every_ms : p.diesel_every_ms;
+		if (start_off || INT32(now - st.next_exhaust) >= 0)
 		{
-			for (UINT8 i = 0; i != START_OFF_PUFFS; ++i)
+			UINT8 const n = start_off ? p.start_puffs : p.exhaust_puffs;
+			for (UINT8 i = 0; i != n; ++i)
 			{
-				for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
+				for (VehiclePoint const& pt : fx.exhaust_points)
+				{
+					Puff(s, st, kind, Scattered(pt, p.exhaust_spread), fx.units_per_metre, now, hull);
+				}
 			}
-			st.next_exhaust = now + every;
-		}
-		else if (INT32(now - st.next_exhaust) >= 0)
-		{
-			for (VehiclePoint const& pt : fx.exhaust_points) Puff(s, st, kind, pt, fx.units_per_metre, now, hull);
-			st.next_exhaust = now + every * 4 / 5 + Random(every * 2 / 5);
+			st.next_exhaust = start_off ? now + every : NextPuffClock(now, every);
 		}
 	}
 	if (dust && (start_off || INT32(now - st.next_dust) >= 0))
 	{
 		// behind the tracks: their rear ends forward, their front ends backwards
 		bool const back = VehicleMovesBackwards(hull, move_x, move_y) && !fx.track_front_points.empty();
-		for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+		for (UINT8 i = 0; i != p.dust_puffs; ++i)
 		{
-			Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
+			for (VehiclePoint const& pt : back ? fx.track_front_points : fx.track_points)
+			{
+				Puff(s, st, VehicleParticle::DUST, Scattered(pt, p.dust_spread), fx.units_per_metre, now, hull);
+			}
 		}
-		st.next_dust = now + DUST_EVERY_MS * 4 / 5 + Random(DUST_EVERY_MS * 2 / 5);
+		st.next_dust = NextPuffClock(now, p.dust_every_ms);
 	}
 	st.last_move = now;
 }
@@ -450,6 +480,101 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const& s, UINT16 const phases)
 	if (it == g_vehicle_tracks.end() || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return 0;
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	return VehicleTrackPhaseOf(it->second.along, fx.track_link, phases);
+}
+
+
+namespace {
+struct VehicleSteerState
+{
+	UINT8  angle = 0;
+	UINT32 last  = 0; // the clock of its last position
+};
+std::map<UINT16, VehicleSteerState> g_vehicle_steer;
+}
+
+
+INT8 VehicleSteerTurn(INT8 const hull_turn, UINT8 const* const path, UINT8 const index, UINT8 const size,
+	UINT8 const ahead, bool const reverse)
+{
+	// in eighths of a circle; the turn being made counts whole until it is done
+	INT32 sum = (std::abs(INT32(hull_turn)) + 3) / 4;
+	if (hull_turn < 0) sum = -sum;
+	for (INT32 i = index + 1; i <= index + ahead && i < size; ++i)
+	{
+		INT32 const d = (path[i] - path[i - 1] + 8) % 8;
+		sum += d > 4 ? d - 8 : d;
+	}
+	if (reverse) sum = -sum;
+	return INT8(sum > 0 ? 1 : sum < 0 ? -1 : 0);
+}
+
+
+UINT8 VehicleSteerStep(UINT8 const angle, INT8 const turn, UINT8 const angles)
+{
+	UINT8 const middle = angles / 2;
+	UINT8 const target = UINT8(middle + turn * middle);
+	return UINT8(angle < target ? angle + 1 : angle > target ? angle - 1 : angle);
+}
+
+
+bool VehicleSteerFrame(UINT16 const direction, UINT8 const angle, UINT8 const angles, UINT8 const phase,
+	UINT16 const frames_per_dir, UINT32& frame)
+{
+	if (angles == 0 || angle >= angles || frames_per_dir == 0 || frames_per_dir % angles != 0) return false;
+	UINT32 const phases = frames_per_dir / angles;
+	if (phase >= phases) return false;
+	frame = UINT32(direction) * frames_per_dir + angle * phases + phase;
+	return true;
+}
+
+
+void UpdateVehicleSteering(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE) return;
+	VehicleSteer const& steer = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.steer;
+	if (steer.angles == 0) return;
+
+	UINT32 const now = GetJA2Clock();
+	auto const [it, fresh] = g_vehicle_steer.try_emplace(UINT16(s.ubID));
+	VehicleSteerState& st = it->second;
+	if (fresh)
+	{
+		st.angle = steer.angles / 2;
+		st.last  = now;
+	}
+
+	// the turn being made (half a circle: the way it turns)
+	INT32 turn = (s.bDesiredDirection * 4 - s.ubHiResDirection % 32 + 32) % 32;
+	if (turn > 16 || (turn == 16 && s.bTurningIncrement < 0)) turn -= 32;
+	// the path counts only while it drives
+	bool const drives = gAnimControl[s.usAnimState].uiFlags & ANIM_MOVING && !s.fNoAPToFinishMove;
+	UINT8 const size = drives ? std::min<UINT8>(s.ubPathDataSize, MAX_PATH_LIST_SIZE) : 0;
+	INT8 const way = VehicleSteerTurn(INT8(turn), s.ubPathingData, s.ubPathIndex, size, steer.ahead, s.bReverse);
+
+	// (turn-based the hull moves twice as fast)
+	UINT32 const ms = std::max<UINT32>(1, gTacticalStatus.uiFlags & INCOMBAT ? steer.step_ms / 2 : steer.step_ms);
+	while (now - st.last >= ms)
+	{
+		UINT8 const next = VehicleSteerStep(st.angle, way, steer.angles);
+		if (next == st.angle)
+		{
+			// there: the next change starts a full step later at most
+			st.last = now - ms;
+			break;
+		}
+		st.angle = next;
+		st.last += ms;
+	}
+}
+
+
+UINT8 VehicleSteerAngle(SOLDIERTYPE const& s, UINT8& angles)
+{
+	angles = 0;
+	if (!(s.uiStatusFlags & SOLDIER_VEHICLE)) return 0;
+	angles = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.steer.angles;
+	auto const it = g_vehicle_steer.find(UINT16(s.ubID));
+	return it != g_vehicle_steer.end() && it->second.angle < angles ? it->second.angle : UINT8(angles / 2);
 }
 
 
@@ -558,6 +683,33 @@ void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 }
 
 
+// a random angle within +-max_degrees of the gun's line, in radians
+static double ShotDustAngle(UINT8 const max_degrees)
+{
+	double const deg = double(Random(UINT32(max_degrees) * 2 + 1)) - max_degrees;
+	return deg * 3.14159265358979323846 / 180;
+}
+
+
+VehiclePoint TurretOffsetPoint(INT16 const offset_x, INT16 const offset_y, UINT8 const hires_direction, double const units_per_metre)
+{
+	// screen x = 2 (x - y), screen y = x + y
+	double const x = (offset_x / 2.0 + offset_y) / 2;
+	double const y = (offset_y - offset_x / 2.0) / 2;
+	// forward (sin a, -cos a), right (cos a, sin a), as VehiclePointPlace()
+	double const a = (hires_direction % 32) * (2 * 3.14159265358979323846 / 32);
+	return VehiclePoint{ (x * std::sin(a) - y * std::cos(a)) / units_per_metre,
+		(x * std::cos(a) + y * std::sin(a)) / units_per_metre, 0 };
+}
+
+
+UINT8 ShotDustPuffs(UINT8 const n, double const elevation_degrees)
+{
+	double const c = std::cos(elevation_degrees * 3.14159265358979323846 / 180);
+	return UINT8(std::lround(n * c * c));
+}
+
+
 void StartVehicleShotEffects(SOLDIERTYPE const& s)
 {
 	if (s.bLevel != 0 || s.sGridNo == NOWHERE || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return;
@@ -569,7 +721,24 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 	double const upm = fx.units_per_metre;
 	UINT8 const dir = s.ubTurretDirection % 32;
 	// the muzzle: the turret's reach along its direction (world units)
-	double const reach = GetTankMuzzleReach(VehicleTurretSurface(s, s.usAnimSurface)) / upm;
+	UINT16 const turret = VehicleTurretSurface(s, s.usAnimSurface);
+	double reach     = GetTankMuzzleReach(turret) / upm;
+	double muzzle_up = fx.muzzle_up;
+	double elevation = 0;
+	VehiclePoint axis{ 0, 0, 0 };
+	// an elevating gun's at its elevation (docs/m109a6-paladin-pipeline-plan.md, E4)
+	UINT16 const gun = ElevatingGunSurface(s);
+	double gun_reach, gun_up;
+	if (gun != INVALID_ANIMATION_SURFACE && GetTankGunMuzzle(gun, s.ubGunStep, gun_reach, gun_up))
+	{
+		reach     = gun_reach / upm;
+		muzzle_up = gun_up / (upm / 10 * 24.4949); // (VehiclePointPlace()'s pixels a metre)
+		elevation = GetTankGunElevation(gun, s.ubGunStep);
+		INT16 ox, oy;
+		GetTankTurretOffset(turret, s.usAniFrame, ox, oy);
+		axis = TurretOffsetPoint(ox, oy, dir, upm);
+	}
+	double const slope = elevation * 3.14159265358979323846 / 180;
 	UINT32 const now = GetJA2Clock();
 	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
 	DropEnded(st.ends, now);
@@ -577,23 +746,32 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 	if (dust)
 	{
 		// the smoke out of the barrel, the blast's dust on the ground in front of it
-		for (UINT8 i = 0; i != 3; ++i)
+		// (how many and how far: game.json vehicle_particles "shot")
+		GamePolicy::VehicleShotParticles const& p = gamepolicy(vehicle_particles_shot);
+		for (UINT8 i = 0; i != p.smoke_puffs; ++i)
 		{
-			Puff(s, st, VehicleParticle::MUZZLE_SMOKE, VehiclePoint{ reach + 0.3 * i, 0, fx.muzzle_up }, upm, now, dir, true);
+			Puff(s, st, VehicleParticle::MUZZLE_SMOKE,
+				VehiclePoint{ axis.forward + reach + p.smoke_step * i * std::cos(slope), axis.right, muzzle_up + p.smoke_step * i * std::sin(slope) }, upm, now, dir, true);
 		}
-		Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ reach + 1.0, 0, 0 }, upm, now, dir, true);
-		for (UINT8 i = 0; i != 5; ++i)
+		for (UINT8 i = 0; i != ShotDustPuffs(p.big_dust_puffs, elevation); ++i)
 		{
-			double const a = (Random(121) - 60.0) * 3.14159265358979323846 / 180; // +-60 degrees
-			double const d = reach + 0.5 + Random(150) / 100.0;
-			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ d * std::cos(a), d * std::sin(a), 0 }, upm, now, dir, true);
+			// the first straight ahead, the others within the fan
+			double const a = i == 0 ? 0 : ShotDustAngle(p.dust_angle);
+			double const d = reach + p.big_dust_at;
+			Puff(s, st, VehicleParticle::SHOT_DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
+		}
+		for (UINT8 i = 0; i != ShotDustPuffs(p.dust_puffs, elevation); ++i)
+		{
+			double const a = ShotDustAngle(p.dust_angle);
+			double const d = reach + p.dust_from + Random(UINT32(std::lround((p.dust_to - p.dust_from) * 100)) + 1) / 100.0;
+			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
 		}
 	}
 	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
 	{
 		double dx, dy;
 		INT16 height;
-		VehiclePointPlace(VehiclePoint{ reach, 0, 0 }, dir, upm, dx, dy, height);
+		VehiclePointPlace(VehiclePoint{ axis.forward + reach, axis.right, 0 }, dir, upm, dx, dy, height);
 		dx += fx.shift_x;
 		dy += fx.shift_y;
 		INT32 const x = INT32(std::lround(s.dXPos + dx));
@@ -629,6 +807,7 @@ void ResetVehicleParticles()
 	g_vehicle_particles.clear();
 	g_all_particle_ends.clear();
 	g_vehicle_tracks.clear();
+	g_vehicle_steer.clear();
 	for (auto& v : g_vehicle_lights) PutOut(v.second);
 	g_vehicle_lights.clear();
 }
@@ -695,6 +874,25 @@ TEST(VehicleParticles, pointPlace)
 	EXPECT_NEAR(dy, -36.45, 1e-9);
 }
 
+TEST(VehicleParticles, elevatedGun)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E4: the Paladin's ring is 0.7 m behind
+	// the hull's middle: 26 pixels left on the screen with the hull facing right
+	double const back = 26 / std::sqrt(8.0) / 13;
+	VehiclePoint const ahead = TurretOffsetPoint(-26, 0, 4, 13); // the turret facing right too
+	EXPECT_NEAR(ahead.forward, -back, 1e-9);
+	EXPECT_NEAR(ahead.right, 0, 1e-9);
+	VehiclePoint const left = TurretOffsetPoint(-26, 0, 20, 13);
+	EXPECT_NEAR(left.forward, back, 1e-9);
+	EXPECT_NEAR(left.right, 0, 1e-9);
+	EXPECT_NEAR(TurretOffsetPoint(-26, 0, 12, 13).right, back, 1e-9); // facing down: left is its right
+
+	EXPECT_EQ(ShotDustPuffs(6, 0), 6);
+	EXPECT_EQ(ShotDustPuffs(6, 45), 3);
+	EXPECT_EQ(ShotDustPuffs(6, 72), 1);
+	EXPECT_EQ(ShotDustPuffs(0, 0), 0);
+}
+
 TEST(VehicleParticles, dustByTerrain)
 {
 	// game.json vehicle_particles "dust": the defaults, a table, wrong names and values
@@ -720,6 +918,138 @@ TEST(VehicleParticles, dustByTerrain)
 	EXPECT_EQ(std::size(GamePolicy::TERRAIN_NAMES), size_t(NUM_TERRAIN_TYPES));
 }
 
+TEST(VehicleParticles, shotParticles)
+{
+	// game.json vehicle_particles "shot": the defaults (as before), values, wrong values
+	auto const shot = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_shot;
+	};
+	auto const d = shot("");
+	EXPECT_EQ(d.smoke_puffs, 3);
+	EXPECT_DOUBLE_EQ(d.smoke_step, 0.3);
+	EXPECT_EQ(d.big_dust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.big_dust_at, 1.0);
+	EXPECT_EQ(d.dust_puffs, 5);
+	EXPECT_EQ(d.dust_angle, 60);
+	EXPECT_DOUBLE_EQ(d.dust_from, 0.5);
+	EXPECT_DOUBLE_EQ(d.dust_to, 2.0);
+	auto const t = shot(R"(, "vehicle_particles": {"shot": {"dust_puffs": 12, "dust_angle": 90, "dust_to": 4.5, "big_dust_puffs": 3}})");
+	EXPECT_EQ(t.dust_puffs, 12);
+	EXPECT_EQ(t.dust_angle, 90);
+	EXPECT_DOUBLE_EQ(t.dust_to, 4.5);
+	EXPECT_EQ(t.big_dust_puffs, 3);
+	EXPECT_EQ(t.smoke_puffs, 3); // not named: its default
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_puffs": 21}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_angle": 181}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_to": 11}})"));
+	EXPECT_ANY_THROW(shot(R"(, "vehicle_particles": {"shot": {"dust_from": 3, "dust_to": 2}})"));
+	for (int i = 0; i != 50; ++i)
+	{
+		double const a = ShotDustAngle(60);
+		EXPECT_LE(std::abs(a), 60 * 3.14159265358979323846 / 180 + 1e-9);
+	}
+	EXPECT_DOUBLE_EQ(ShotDustAngle(0), 0);
+}
+
+TEST(VehicleParticles, framesKeepToTheClock)
+{
+	// 4 frames of 80 ms: a slow game loop (an update every 50 ms) does not
+	// make them longer, a long pause skips frames, the end after 320 ms
+	ANITILE a{};
+	a.sCachedTileID    = -1;
+	a.sDelay           = 80;
+	a.usNumFrames      = 4;
+	a.sCurrentFrame    = 0;
+	a.uiTimeLastUpdate = 1000;
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1050));
+	EXPECT_EQ(a.sCurrentFrame, 0);
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1100));
+	EXPECT_EQ(a.sCurrentFrame, 1);
+	EXPECT_EQ(a.uiTimeLastUpdate, 1080u); // the 20 ms over carried on
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1250));
+	EXPECT_EQ(a.sCurrentFrame, 3);
+	EXPECT_TRUE(AdvanceAniTileByClock(a, 1319));
+	EXPECT_FALSE(AdvanceAniTileByClock(a, 1320));
+}
+
+TEST(VehicleParticles, animationSpeed)
+{
+	// game.json vehicle_particles "animation_speed": 100 the pictures' own pace
+	auto const speed = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_speed;
+	};
+	auto const d = speed("");
+	for (uint16_t const v : d) EXPECT_EQ(v, 100);
+	auto const t = speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 200, "diesel": 50}})");
+	EXPECT_EQ(t[size_t(VehicleParticle::DIESEL)], 50);
+	EXPECT_EQ(t[size_t(VehicleParticle::DUST)], 200);
+	EXPECT_EQ(t[size_t(VehicleParticle::TURBINE)], 100);
+	EXPECT_ANY_THROW(speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 5}})"));
+	EXPECT_ANY_THROW(speed(R"(, "vehicle_particles": {"animation_speed": {"dust": 1001}})"));
+	// the frames twice as fast at 200, half as fast at 50
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 100), 80u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 0), 80u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 200), 40u);
+	EXPECT_EQ(AniTileDelayAtSpeed(80, 50), 160u);
+	EXPECT_EQ(AniTileDelayAtSpeed(1, 1000), 1u);
+	ANITILE a{};
+	a.sCachedTileID = -1;
+	a.sDelay        = 80;
+	a.usSpeed       = 200;
+	EXPECT_EQ(GetAniTileFrameDelay(a), 40u);
+}
+
+TEST(VehicleParticles, drivePuffs)
+{
+	// game.json vehicle_particles "exhaust_puffs", "track_puffs": the defaults (as before), values, wrong values
+	auto const drive = [](std::string const& extra)
+	{
+		std::string const json = "{\"ai\": {}, \"imp\": {}, \"progress\": {}, \"campaign\": {}" + extra + "}";
+		return DefaultGamePolicy(JsonValue::deserialize(json.c_str())).vehicle_particles_drive;
+	};
+	auto const d = drive("");
+	EXPECT_EQ(d.diesel_every_ms, 150);
+	EXPECT_EQ(d.turbine_every_ms, 200);
+	EXPECT_EQ(d.exhaust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.exhaust_spread, 0);
+	EXPECT_EQ(d.start_puffs, 3);
+	EXPECT_EQ(d.start_after_ms, 1500);
+	EXPECT_EQ(d.dust_every_ms, 240);
+	EXPECT_EQ(d.dust_puffs, 1);
+	EXPECT_DOUBLE_EQ(d.dust_spread, 0);
+	auto const t = drive(R"(, "vehicle_particles": {"exhaust_puffs": {"diesel_every_ms": 90, "puffs": 2, "spread": 0.4},)"
+		R"( "track_puffs": {"every_ms": 120, "puffs": 3, "spread": 1.5}})");
+	EXPECT_EQ(t.diesel_every_ms, 90);
+	EXPECT_EQ(t.turbine_every_ms, 200); // not named: its default
+	EXPECT_EQ(t.exhaust_puffs, 2);
+	EXPECT_DOUBLE_EQ(t.exhaust_spread, 0.4);
+	EXPECT_EQ(t.dust_every_ms, 120);
+	EXPECT_EQ(t.dust_puffs, 3);
+	EXPECT_DOUBLE_EQ(t.dust_spread, 1.5);
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"track_puffs": {"every_ms": 10}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"track_puffs": {"puffs": 11}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"exhaust_puffs": {"spread": 6}})"));
+	EXPECT_ANY_THROW(drive(R"(, "vehicle_particles": {"exhaust_puffs": {"start_after_ms": 70000}})"));
+
+	// the pace +-20 %, the scatter within the spread
+	for (int i = 0; i != 50; ++i)
+	{
+		UINT32 const c = NextPuffClock(1000, 240);
+		EXPECT_GE(c, 1000u + 192u);
+		EXPECT_LE(c, 1000u + 288u);
+		VehiclePoint const q = Scattered(VehiclePoint{ 1.0, -0.5, 0.2 }, 0.3);
+		EXPECT_LE(std::abs(q.forward - 1.0), 0.3 + 1e-9);
+		EXPECT_LE(std::abs(q.right + 0.5), 0.3 + 1e-9);
+		EXPECT_DOUBLE_EQ(q.up, 0.2);
+	}
+	VehiclePoint const same = Scattered(VehiclePoint{ 1.0, -0.5, 0.2 }, 0);
+	EXPECT_DOUBLE_EQ(same.forward, 1.0);
+}
+
 TEST(VehicleParticles, trackPhase)
 {
 	// one link of 0.15 m in 8 phases; forward on, backwards back, around
@@ -742,6 +1072,65 @@ TEST(VehicleParticles, headlightDirection)
 	EXPECT_EQ(VehicleHeadlightDirection(16), 8);
 	EXPECT_EQ(VehicleHeadlightDirection(31), 0);
 	EXPECT_EQ(VehicleHeadlightDirection(30), 15);
+}
+
+// docs/m923a2-pipeline-plan.md, section 3.2
+TEST(VehicleParticles, steering)
+{
+	// N N N NE NE E E E: straight, then right twice
+	UINT8 const right[] = { 0, 0, 0, 1, 1, 2, 2, 2 };
+	EXPECT_EQ(VehicleSteerTurn(0, right, 0, 8, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 2, false), 1); // two steps ahead
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 1, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 2, 8, 2, false), 1);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 5, 8, 2, false), 0); // done: back to straight
+	// held to the last 1/32 of the hull's turn, also without a path
+	EXPECT_EQ(VehicleSteerTurn(1, right, 5, 8, 2, false), 1);
+	EXPECT_EQ(VehicleSteerTurn(-3, NULL, 0, 0, 2, false), -1);
+	// left, over north
+	UINT8 const left[] = { 1, 0, 7, 7 };
+	EXPECT_EQ(VehicleSteerTurn(0, left, 0, 4, 2, false), -1);
+	EXPECT_EQ(VehicleSteerTurn(0, left, 1, 4, 2, false), -1);
+	// 90 degrees at once
+	UINT8 const square[] = { 0, 2 };
+	EXPECT_EQ(VehicleSteerTurn(0, square, 0, 2, 2, false), 1);
+	// a zigzag cancels out, also in the middle of its turn
+	UINT8 const zigzag[] = { 0, 1, 0, 1, 0 };
+	EXPECT_EQ(VehicleSteerTurn(0, zigzag, 0, 5, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(2, zigzag, 1, 5, 1, false), 0);
+	// backwards the other way
+	EXPECT_EQ(VehicleSteerTurn(0, right, 1, 8, 2, true), -1);
+	EXPECT_EQ(VehicleSteerTurn(-2, NULL, 0, 0, 2, true), 1);
+	// the path's end and after it
+	EXPECT_EQ(VehicleSteerTurn(0, right, 7, 8, 2, false), 0);
+	EXPECT_EQ(VehicleSteerTurn(0, right, 8, 8, 2, false), 0);
+
+	// straight to full right in three steps, held, and back
+	UINT8 a = 3;
+	for (UINT8 const want : { 4, 5, 6, 6 }) EXPECT_EQ(a = VehicleSteerStep(a, 1, 7), want);
+	for (UINT8 const want : { 5, 4, 3, 3 }) EXPECT_EQ(a = VehicleSteerStep(a, 0, 7), want);
+	for (UINT8 const want : { 2, 1, 0, 0 }) EXPECT_EQ(a = VehicleSteerStep(a, -1, 7), want);
+
+	UINT32 f = 0;
+	EXPECT_TRUE(VehicleSteerFrame(0, 3, 7, 0, 112, f));
+	EXPECT_EQ(f, 48u);
+	EXPECT_TRUE(VehicleSteerFrame(31, 6, 7, 15, 112, f));
+	EXPECT_EQ(f, 3583u);
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 7, 0, 0, f));   // no picture
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 0, 0, 112, f)); // no steering
+	EXPECT_FALSE(VehicleSteerFrame(0, 0, 5, 0, 112, f)); // another picture
+
+	VehicleSteer const none = ParseVehicleEffects(JsonObject()).steer;
+	EXPECT_EQ(none.angles, 0);
+	VehicleSteer const set = ParseVehicleEffects(JsonValue::deserialize(R"({"steer": {"angles": 5, "stepMs": 40, "ahead": 0}})").toObject()).steer;
+	EXPECT_EQ(set.angles, 5);
+	EXPECT_EQ(set.step_ms, 40);
+	EXPECT_EQ(set.ahead, 0);
+	EXPECT_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"steer": {}})").toObject()).steer.angles, 7);
+	for (char const* const bad : { R"({"steer": {"angles": 6}})", R"({"steer": {"stepMs": 0}})", R"({"steer": {"ahead": 6}})" })
+	{
+		EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(bad).toObject()));
+	}
 }
 
 TEST(VehicleParticles, backwards)
@@ -792,6 +1181,9 @@ TEST(VehicleParticles, effectsParsing)
 	EXPECT_DOUBLE_EQ(e.track_link, 0.15);
 	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0.153})").toObject()).track_link, 0.153);
 	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 0})").toObject()));
+	// a truck wheel's whole circumference (docs/wheel-marks-standard.md)
+	EXPECT_DOUBLE_EQ(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 3.7})").toObject()).track_link, 3.7);
+	EXPECT_ANY_THROW(ParseVehicleEffects(JsonValue::deserialize(R"({"trackLink": 6.1})").toObject()));
 	// the picture's shift (docs/m1025-separate-vehicle-plan.md M-3): 8 px right = 2 units east
 	// and 2 north; 10 px down = 5 east and 5 south
 	EXPECT_DOUBLE_EQ(e.shift_x, 0);

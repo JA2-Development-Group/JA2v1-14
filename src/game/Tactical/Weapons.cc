@@ -33,6 +33,7 @@
 #include "Physics.h"
 #include "Random.h"
 #include "Vehicles.h"
+#include "VehicleModel.h"
 #include "Bullets.h"
 #include "Morale.h"
 #include "Meanwhile.h"
@@ -1068,8 +1069,19 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	}
 
 
+	// a howitzer's arc (docs/m109a6-paladin-indirect-fire-plan.md): the shell from the
+	// cargo, before it is used up
+	bool const fArc = FiresArc( *pSoldier );
+	OBJECTTYPE arcShell{};
+	if ( fArc )
+	{
+		UINT16 const usShell = CannonShell( usItemNum );
+		INT8   const bShell  = FindObj( pSoldier, usShell );
+		CreateItem( usShell, bShell != NO_SLOT ? pSoldier->inv[ bShell ].bStatus[0] : 100, &arcShell );
+	}
+
 	// CALC CHANCE TO HIT
-	if ( GCM->getItem(usItemNum)->getItemClass() == IC_THROWING_KNIFE )
+	if ( fArc || GCM->getItem(usItemNum)->getItemClass() == IC_THROWING_KNIFE )
 	{
 		uiHitChance = CalcThrownChanceToHit( pSoldier, sTargetGridNo, pSoldier->bAimTime, pSoldier->bAimShotLocation );
 	}
@@ -1116,7 +1128,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 			gTacticalStatus.uiFlags & INCOMBAT)
 		{
 			const SOLDIERTYPE* const tgt = pSoldier->target;
-			if (SoldierToSoldierBodyPartChanceToGetThrough(pSoldier, tgt, pSoldier->bAimShotLocation) > 0)
+			if (fArc || SoldierToSoldierBodyPartChanceToGetThrough(pSoldier, tgt, pSoldier->bAimShotLocation) > 0)
 			{
 				if ( fGonnaHit )
 				{
@@ -1227,8 +1239,17 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 	}
 
-	FireBulletGivenTarget(pSoldier, dTargetX, dTargetY, dTargetZ, pSoldier->usAttackingWeapon,
+	if ( fArc )
+	{
+		// it flies as the mortar's shell, no bullet to wait for
+		pSoldier->bBulletsLeft = 0;
+		FireTankArc( *pSoldier, sTargetGridNo, pSoldier->bTargetLevel, arcShell, INT32( uiDiceRoll ) - INT32( uiHitChance ) );
+	}
+	else
+	{
+		FireBulletGivenTarget(pSoldier, dTargetX, dTargetY, dTargetZ, pSoldier->usAttackingWeapon,
 				(INT16) (uiHitChance - uiDiceRoll), fBuckshot, FALSE);
+	}
 
 	// GunAttackVolume() already accounts for a silencer attached in HANDPOS.
 	ubVolume = GunAttackVolume( pSoldier->inv[HANDPOS] );
@@ -4075,11 +4096,17 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 
 }
 
 
-UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
+UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
 {
 	INT32  iChance, iMaxRange, iRange;
 	UINT16 usHandItem;
 	INT8   bPenalty, bBandaged;
+
+	// a howitzer's arc: its Gunner aims it, as the direct shot
+	// (docs/m109a6-paladin-indirect-fire-plan.md, I6)
+	bool const fArc = FiresArc( *pSoldier );
+	SOLDIERTYPE const* const aimer = fArc ? GetVehicleGunner( *pSoldier ) : pSoldier;
+	if ( !aimer ) return( MINCHANCETOHIT );
 
 	if ( pSoldier->bWeaponMode == WM_ATTACHED)
 	{
@@ -4091,28 +4118,29 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 		usHandItem = pSoldier->inv[HANDPOS].usItem;
 	}
 
-	if ( GCM->getItem(usHandItem)->getItemClass() != IC_LAUNCHER && pSoldier->bWeaponMode != WM_ATTACHED )
+	bool const fMechanical = fArc || GCM->getItem(usHandItem)->getItemClass() == IC_LAUNCHER;
+	if ( !fMechanical && pSoldier->bWeaponMode != WM_ATTACHED )
 	{
 		// PHYSICALLY THROWN arced projectile (ie. grenade)
 		// for lack of anything better, base throwing accuracy on dex & marskmanship
-		iChance = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) ) / 2;
+		iChance = ( EffectiveDexterity( aimer ) + EffectiveMarksmanship( aimer ) ) / 2;
 		// throwing trait helps out
-		iChance += gbSkillTraitBonus[THROWING] * NUM_SKILL_TRAITS(pSoldier, THROWING);
+		iChance += gbSkillTraitBonus[THROWING] * NUM_SKILL_TRAITS(aimer, THROWING);
 	}
 	else
 	{
 		// MECHANICALLY FIRED arced projectile (ie. mortar), need brains & know-how
-		iChance = ( EffectiveDexterity( pSoldier ) + EffectiveMarksmanship( pSoldier ) + EffectiveWisdom( pSoldier ) + (10 * EffectiveExpLevel( pSoldier ) )) / 4;
+		iChance = ( EffectiveDexterity( aimer ) + EffectiveMarksmanship( aimer ) + EffectiveWisdom( aimer ) + (10 * EffectiveExpLevel( aimer ) )) / 4;
 
 		// heavy weapons trait helps out
-		iChance += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(pSoldier, HEAVY_WEAPS);
+		iChance += gbSkillTraitBonus[HEAVY_WEAPS] * NUM_SKILL_TRAITS(aimer, HEAVY_WEAPS);
 	}
 
 	// modify based on morale
-	iChance += GetMoraleModifier( pSoldier );
+	iChance += GetMoraleModifier( aimer );
 
 	// modify by fatigue
-	iChance -= GetSkillCheckPenaltyForFatigue( pSoldier, iChance );
+	iChance -= GetSkillCheckPenaltyForFatigue( aimer, iChance );
 
 	// if shooting same target from same position as the last shot
 	if (sGridNo == pSoldier->sLastTarget)
@@ -4127,27 +4155,27 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 	}
 
 	// if shooter is being affected by gas
-	if ( pSoldier->uiStatusFlags & SOLDIER_GASSED )
+	if ( aimer->uiStatusFlags & SOLDIER_GASSED )
 	{
 		iChance -= AIM_PENALTY_GASSED;
 	}
 
 	// if shooter is being bandaged at the same time, his concentration is off
-	if (pSoldier->ubServiceCount > 0)
+	if (aimer->ubServiceCount > 0)
 	{
 		iChance -= AIM_PENALTY_GETTINGAID;
 	}
 
 	// if shooter is still in shock
-	if (pSoldier->bShock)
+	if (aimer->bShock)
 	{
-		iChance -= (pSoldier->bShock * AIM_PENALTY_PER_SHOCK);
+		iChance -= (aimer->bShock * AIM_PENALTY_PER_SHOCK);
 	}
 
 	// calculate actual range (in world units)
 	iRange = (INT16)GetRangeInCellCoordsFromGridNoDiff( pSoldier->sGridNo, sGridNo );
 
-	if (IsWearingHeadGear(*pSoldier, SUNGOGGLES))
+	if (IsWearingHeadGear(*aimer, SUNGOGGLES))
 	{
 		// decrease effective range by 10% when using sungoggles (w or w/o scope)
 		iRange -= iRange / 10;	//basically, +1% to hit per every 2 squares
@@ -4179,43 +4207,51 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTi
 	}
 
 	// IF CHANCE EXISTS, BUT ATTACKER IS INJURED
-	if ((iChance > 0) && (pSoldier->bLife < pSoldier->bLifeMax))
+	if ((iChance > 0) && (aimer->bLife < aimer->bLifeMax))
 	{
 		// if bandaged, give 1/2 of the bandaged life points back into equation
-		bBandaged = pSoldier->bLifeMax - pSoldier->bLife - pSoldier->bBleeding;
+		bBandaged = aimer->bLifeMax - aimer->bLife - aimer->bBleeding;
 
 		// injury penalty is based on % damage taken (max 2/3rds iChance)
-		bPenalty = (2 * iChance * (pSoldier->bLifeMax - pSoldier->bLife + (bBandaged / 2))) /
-				(3 * pSoldier->bLifeMax);
+		bPenalty = (2 * iChance * (aimer->bLifeMax - aimer->bLife + (bBandaged / 2))) /
+				(3 * aimer->bLifeMax);
 
 		// for mechanically-fired projectiles, reduce penalty in half
-		if ( GCM->getItem(usHandItem)->getItemClass() == IC_LAUNCHER )
+		if ( fMechanical )
 		{
 			bPenalty /= 2;
 		}
 
 		// reduce injury penalty due to merc's experience level (he can take it!)
-		iChance -= (bPenalty * (100 - (10 * ( EffectiveExpLevel( pSoldier ) - 1)))) / 100;
+		iChance -= (bPenalty * (100 - (10 * ( EffectiveExpLevel( aimer ) - 1)))) / 100;
 	}
 
 	// IF CHANCE EXISTS, BUT ATTACKER IS LOW ON BREATH
-	if ((iChance > 0) && (pSoldier->bBreath < 100))
+	if ((iChance > 0) && (aimer->bBreath < 100))
 	{
 		// breath penalty is based on % breath missing (max 1/2 iChance)
-		bPenalty = (iChance * (100 - pSoldier->bBreath)) / 200;
+		bPenalty = (iChance * (100 - aimer->bBreath)) / 200;
 
 		// for mechanically-fired projectiles, reduce penalty in half
-		if ( GCM->getItem(usHandItem)->getItemClass() == IC_LAUNCHER )
+		if ( fMechanical )
 			bPenalty /= 2;
 
 		// reduce breath penalty due to merc's dexterity (he can compensate!)
-		iChance -= (bPenalty * (100 - ( EffectiveDexterity( pSoldier ) - 10))) / 100;
+		iChance -= (bPenalty * (100 - ( EffectiveDexterity( aimer ) - 10))) / 100;
 	}
 
 	// if iChance exists, but it's a mechanical item being used
-	if ((iChance > 0) && (GCM->getItem(usHandItem)->getItemClass() == IC_LAUNCHER ))
+	if ((iChance > 0) && (fMechanical ))
 		// reduce iChance to hit DIRECTLY by the item's working condition
 		iChance = (iChance * WEAPON_STATUS_MOD(pSoldier->inv[HANDPOS].bStatus[0])) / 100;
+
+	// a howitzer's arc to a tile none of the player's mercs sees
+	// (docs/m109a6-paladin-indirect-fire-plan.md, I7)
+	if (fArc && gamepolicy(howitzer_unseen_penalty) != 0 &&
+		!TileSeenByMercs(sGridNo, level >= 0 ? level : pSoldier->bTargetLevel))
+	{
+		iChance -= INT32(gamepolicy(howitzer_unseen_penalty));
+	}
 
 	// MAKE SURE CHANCE TO HIT IS WITHIN DEFINED LIMITS
 	if (iChance < MINCHANCETOHIT)
@@ -4245,6 +4281,37 @@ bool GunHasSingleShot(OBJECTTYPE const& o)
 }
 
 
+bool HasArcMode(SOLDIERTYPE const& s)
+{
+	if (!IsPlayerTank(s) || !IsTankCannon(s.inv[HANDPOS].usItem)) return false;
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	return look && !look->gun_arc.empty();
+}
+
+
+bool FiresArc(SOLDIERTYPE const& s)
+{
+	return s.bWeaponMode == WM_ARC && HasArcMode(s);
+}
+
+
+double TilesToTarget(SOLDIERTYPE const& s, GridNo const gridno)
+{
+	INT16 x;
+	INT16 y;
+	ConvertGridNoToCenterCellXY(gridno, &x, &y);
+	return std::hypot(x - s.dXPos, y - s.dYPos) / CELL_X_SIZE;
+}
+
+
+int ArcRangeCheck(SOLDIERTYPE const& s, GridNo const gridno)
+{
+	auto const& arc = PlayerTankLook(s.ubBodyType)->gun_arc;
+	double const tiles = TilesToTarget(s, gridno);
+	return tiles < arc.front().first ? -1 : tiles > arc.back().first ? 1 : 0;
+}
+
+
 // Can the main hand item be used in this weapon mode?
 static bool IsWeaponModeAvailable(SOLDIERTYPE const* const s, WeaponModes const mode)
 {
@@ -4252,6 +4319,7 @@ static bool IsWeaponModeAvailable(SOLDIERTYPE const* const s, WeaponModes const 
 	{
 		case WM_NORMAL:   return GunHasSingleShot(s->inv[HANDPOS]);
 		case WM_ATTACHED: return HasLauncher(s);
+		case WM_ARC:      return HasArcMode(*s);
 		default:          return GunShotsPerBurst(s->inv[HANDPOS], mode) > 0;
 	}
 }
@@ -4259,6 +4327,7 @@ static bool IsWeaponModeAvailable(SOLDIERTYPE const* const s, WeaponModes const 
 
 WeaponModes DefaultWeaponMode(SOLDIERTYPE const& s)
 {
+	if (HasArcMode(s)) return WM_ARC; // (I1)
 	if (IsWeaponModeAvailable(&s, WM_NORMAL)) return WM_NORMAL;
 	for (WeaponModes const mode : { WM_BURST_SHORT, WM_BURST_LONG, WM_BURST_FULL })
 	{
@@ -4300,13 +4369,14 @@ static WeaponModes NextWeaponMode(WeaponModes const mode)
 		case WM_BURST_SHORT: return WM_BURST_LONG;
 		case WM_BURST_LONG:  return WM_BURST_FULL;
 		case WM_BURST_FULL:  return WM_ATTACHED;
+		case WM_ATTACHED:    return WM_ARC;
 		default:             return WM_NORMAL;
 	}
 }
 
 
 // Change the soldier's weapon mode to the next possible in
-// the cycle NORMAL ➔ SHORT ➔ LONG ➔ FULL ➔ ATTACHED (a burst-only gun
+// the cycle NORMAL ➔ SHORT ➔ LONG ➔ FULL ➔ ATTACHED ➔ ARC (a burst-only gun
 // skips NORMAL, docs/burst-modes.md)
 void ChangeWeaponMode(SOLDIERTYPE* const s)
 {

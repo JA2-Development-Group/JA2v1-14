@@ -401,6 +401,11 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 1.0f },// TANK_PLAYER4
 	{ -10, 1.6f },// HEAVYGUNNER (a big male's for now, docs/heavy-gunner-engine-plan.md)
 	{ -10, 3.0f },// M1025 (as HUMVEE)
+	{ -10, 1.0f },// TANK_PLAYER5
+	{ -10, 1.0f },// TANK_PLAYER6
+	{ -10, 3.0f },// TIGR_M (as M1025)
+	{ -10, 3.0f },// M923A2 (as M1025; slower by vehicles.json moveSpeed)
+	{ -10, 3.0f },// URAL4320 (the same)
 };
 
 
@@ -2450,6 +2455,22 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[TANK_PLAYER4][VEHICLE_DIE] = TANKPL4_DIE;
 	gubAnimSurfaceCorpseID[TANK_PLAYER4][STANDING] = TANK2_DEAD;
 
+	// TANK_PLAYER5, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
+	gubAnimSurfaceIndex[TANK_PLAYER5][STANDING] = TANKPL5_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER5][WALKING] = TANKPL5_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER5][TANK_SHOOT] = TANKPL5_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER5][TANK_BURST] = TANKPL5_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER5][VEHICLE_DIE] = TANKPL5_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER5][STANDING] = TANK2_DEAD;
+
+	// TANK_PLAYER6, the 2S19 (docs/2s19-msta-pipeline-plan.md, E1)
+	gubAnimSurfaceIndex[TANK_PLAYER6][STANDING] = TANKPL6_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER6][WALKING] = TANKPL6_READY;
+	gubAnimSurfaceIndex[TANK_PLAYER6][TANK_SHOOT] = TANKPL6_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER6][TANK_BURST] = TANKPL6_SHOOT;
+	gubAnimSurfaceIndex[TANK_PLAYER6][VEHICLE_DIE] = TANKPL6_DIE;
+	gubAnimSurfaceCorpseID[TANK_PLAYER6][STANDING] = TANK2_DEAD;
+
 	// ELDORADO
 	gubAnimSurfaceIndex[ELDORADO][STANDING] = ELDORADO_BASIC;
 	gubAnimSurfaceIndex[ELDORADO][WALKING] = ELDORADO_BASIC;
@@ -2554,6 +2575,26 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[M1025][TANK_SHOOT]  = M1025_BASIC;
 	gubAnimSurfaceIndex[M1025][TANK_BURST]  = M1025_BASIC;
 	gubAnimSurfaceCorpseID[M1025][STANDING] = M1025_DEAD;
+
+	// TIGR_M (docs/tigr-m-pipeline-plan.md, E1): as the M1025, its own wreck (E2)
+	gubAnimSurfaceIndex[TIGR_M][STANDING]    = TIGR_BASIC;
+	gubAnimSurfaceIndex[TIGR_M][WALKING]     = TIGR_BASIC;
+	gubAnimSurfaceIndex[TIGR_M][VEHICLE_DIE] = TIGR_DIE;
+	gubAnimSurfaceIndex[TIGR_M][TANK_SHOOT]  = TIGR_BASIC;
+	gubAnimSurfaceIndex[TIGR_M][TANK_BURST]  = TIGR_BASIC;
+	gubAnimSurfaceCorpseID[TIGR_M][STANDING] = TIGR_DEAD;
+
+	// M923A2 (docs/m923a2-pipeline-plan.md, E1): no weapon of its own; its own wreck (E3)
+	gubAnimSurfaceIndex[M923A2][STANDING]    = M923_BASIC;
+	gubAnimSurfaceIndex[M923A2][WALKING]     = M923_BASIC;
+	gubAnimSurfaceIndex[M923A2][VEHICLE_DIE] = M923_DIE;
+	gubAnimSurfaceCorpseID[M923A2][STANDING] = M923_DEAD;
+
+	// Ural-4320 (docs/ural-4320-pipeline-plan.md, E1), its own wreck (E2)
+	gubAnimSurfaceIndex[URAL4320][STANDING]    = URAL_BASIC;
+	gubAnimSurfaceIndex[URAL4320][WALKING]     = URAL_BASIC;
+	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = URAL_DIE;
+	gubAnimSurfaceCorpseID[URAL4320][STANDING] = URAL_DEAD;
 }
 
 
@@ -2697,6 +2738,17 @@ bool IsAnimationValidForBodyType(SOLDIERTYPE const& s, UINT16 const new_state)
 }
 
 
+UINT16 ReverseMovementState(SOLDIERTYPE const& s, UINT16 const move_state, bool const sideways)
+{
+	UINT16 const state =
+		sideways                                               ? SIDE_STEP      :
+		gAnimControl[s.usAnimState].ubEndHeight == ANIM_CROUCH ? SWAT_BACKWARDS :
+		WALK_BACKWARDS;
+	// without a picture for it the soldier would vanish from the screen
+	return IsAnimationValidForBodyType(s, state) ? state : move_state;
+}
+
+
 UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* const s, const UINT16 anim_state)
 {
 	switch (s->ubBodyType)
@@ -2816,6 +2868,9 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case BLOODCAT:
 		case HUMVEE:
 		case M1025:
+		case TIGR_M:
+		case M923A2:
+		case URAL4320:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -2828,6 +2883,8 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case TANK_PLAYER2:
 		case TANK_PLAYER3:
 		case TANK_PLAYER4:
+		case TANK_PLAYER5:
+		case TANK_PLAYER6:
 		case HEAVYGUNNER: // full colour pictures
 			return "";
 
@@ -3509,6 +3566,19 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[M1025][TANK_BURST], M1025_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[M1025][VEHICLE_DIE], M1025_DIE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[M1025][STANDING], M1025_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][STANDING], TIGR_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][WALKING], TIGR_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][TANK_BURST], TIGR_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[TIGR_M][VEHICLE_DIE], TIGR_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[TIGR_M][STANDING], TIGR_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[M923A2][STANDING], M923_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M923A2][WALKING], M923_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[M923A2][VEHICLE_DIE], M923_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[M923A2][STANDING], M923_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][STANDING], URAL_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][WALKING], URAL_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE], URAL_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], URAL_DEAD);
 }
 
 #endif

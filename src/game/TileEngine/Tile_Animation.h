@@ -89,6 +89,8 @@ struct ANITILE
 
 	INT8           bFrameCountAfterStart;
 
+	UINT16         usSpeed; // its frames' pace in percent (shorter above 100), 0 = 100
+
 };
 
 
@@ -138,6 +140,13 @@ void UpdateAniTiles(void);
 // duration from a PNG (tile cache animations such as explosions, see
 // docs/png-images.md), else sDelay.
 UINT32 GetAniTileFrameDelay(ANITILE const&);
+// A frame's duration (ms) at a pace in percent (shorter above 100), 0 = 100;
+// at least 1.
+UINT32 AniTileDelayAtSpeed(UINT32 delay, UINT16 speed);
+// Moves a forward animation tile's frame on by the clock now: each frame its
+// own duration, the time over it carried to the next one, frames skipped
+// when more time has passed. False when its last frame is over.
+bool AdvanceAniTileByClock(ANITILE&, UINT32 now);
 void DeleteAniTiles(void);
 
 void HideAniTile( ANITILE *pAniTile, BOOLEAN fHide );

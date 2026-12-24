@@ -24,6 +24,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "ArmourModel.h"
+#include "ExplosiveModel.h"
 #include "Weapons.h"
 #include "MagazineModel.h"
 #include "WeaponModels.h"
@@ -1405,6 +1406,12 @@ static bool IsInMiscClass(const ItemModel* const item, UINT32 const cls)
 static bool IsInExplosivesClass(const ItemModel* const item, UINT32 const cls)
 {
 	if (!(item->getItemClass() & IC_EXPLOSV)) return false;
+	// shells: the mortar's, the howitzer's
+	ExplosiveModel const* const explosive = item->asExplosive();
+	if (explosive && explosive->detonatesOnImpact())
+	{
+		return cls == BOBBYR_EXPLOSIVES_ALL_ITEMS || cls == BOBBYR_EXPL_HEAVY_ITEMS;
+	}
 	switch (item->getItemIndex())
 	{
 		case TRIP_FLARE: case TRIP_KLAXON: case BREAK_LIGHT:
@@ -1415,7 +1422,7 @@ static bool IsInExplosivesClass(const ItemModel* const item, UINT32 const cls)
 			return cls == BOBBYR_EXPLOSIVES_ALL_ITEMS || cls == BOBBYR_EXPL_GRENADES_ITEMS;
 		case GL_HE_GRENADE: case GL_TEARGAS_GRENADE: case GL_STUN_GRENADE: case GL_SMOKE_GRENADE:
 			return cls == BOBBYR_EXPLOSIVES_ALL_ITEMS || cls == BOBBYR_EXPL_40MM_ITEMS;
-		case MORTAR_SHELL: case TANK_SHELL: case SHAPED_CHARGE: case MINE:
+		case TANK_SHELL: case SHAPED_CHARGE: case MINE:
 			return cls == BOBBYR_EXPLOSIVES_ALL_ITEMS || cls == BOBBYR_EXPL_HEAVY_ITEMS;
 		default:
 			return false;

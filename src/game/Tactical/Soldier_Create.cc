@@ -47,6 +47,7 @@
 #include <string_theory/string>
 
 #include <algorithm>
+#include <stdexcept>
 #include <iterator>
 #include <math.h>
 
@@ -180,6 +181,9 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case ELDORADO:
 				case HUMVEE:
 				case M1025:
+				case TIGR_M:
+				case M923A2:
+				case URAL4320:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -188,6 +192,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case TANK_PLAYER2:
 				case TANK_PLAYER3:
 				case TANK_PLAYER4:
+				case TANK_PLAYER5:
+				case TANK_PLAYER6:
 				case CHOPPER_M:
 				case HELICOPTERBODY:
 					vehicle = true;
@@ -425,6 +431,9 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 		case HUMVEE:
 		case M1025:
+		case TIGR_M:
+		case M923A2:
+		case URAL4320:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -434,6 +443,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case TANK_PLAYER2:
 		case TANK_PLAYER3:
 		case TANK_PLAYER4:
+		case TANK_PLAYER5:
+		case TANK_PLAYER6:
 		case CHOPPER_M:
 		case HELICOPTERBODY:
 		{
@@ -449,6 +460,21 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case M1025:
 					ubVehicleID = M1025_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case TIGR_M:
+					ubVehicleID = TIGR_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case M923A2:
+					ubVehicleID = M923_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case URAL4320:
+					ubVehicleID = URAL_CAR;
 					s->bNeutral = TRUE;
 					break;
 
@@ -481,6 +507,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case TANK_PLAYER2:
 				case TANK_PLAYER3:
 				case TANK_PLAYER4:
+				case TANK_PLAYER5:
+				case TANK_PLAYER6:
 					ubVehicleID = PlayerTankVehicleType(s->ubBodyType);
 					if (team_id != ENEMY_TEAM) s->bNeutral = TRUE;
 					break;
@@ -496,9 +524,12 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 					break;
 			}
 
-			s->bVehicleID =
+			INT32 const vid =
 				c.fUseGivenVehicle ? c.bUseGivenVehicleID :
-				(INT8) AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
+				AddVehicleToList(s->sSector, s->sGridNo, ubVehicleID);
+			// over MAX_VEHICLES: TacticalCreateSoldier() gives the soldier back
+			if (vid < 0) throw std::runtime_error("no free vehicle slot");
+			s->bVehicleID = static_cast<INT8>(vid);
 			SetVehicleValuesIntoSoldierType(s);
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
 			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)
@@ -580,7 +611,7 @@ SOLDIERTYPE* TacticalCreateSoldierFromExisting(const SOLDIERTYPE* const existing
 		InitSoldierFace(s);
 	}
 
-	if (IsHummerBody(s.ubBodyType) || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
+	if (IsHummerBody(s.ubBodyType) || IsModelTruckBody(s.ubBodyType) || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
 	{
 		s.bNeutral = TRUE;
 	}

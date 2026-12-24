@@ -1636,5 +1636,40 @@
     "nickname": "M1025",
     "biography": "",
     "additionalInfo": ""
+  },
+  {
+    "profileID": 238,
+    "fullName": "M109A6 Paladin",
+    "nickname": "Paladin",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 239,
+    "fullName": "2S19 Msta-S",
+    "nickname": "Msta-S",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 240,
+    "fullName": "AMN 233114 Tigr-M",
+    "nickname": "Tigr-M",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 241,
+    "fullName": "M923A2 Cargo Truck",
+    "nickname": "M923A2",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 242,
+    "fullName": "Ural-4320 Cargo Truck",
+    "nickname": "Ural-4320",
+    "biography": "",
+    "additionalInfo": ""
   }
 ]

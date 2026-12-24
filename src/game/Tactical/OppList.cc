@@ -643,6 +643,20 @@ static bool IsSoldierValidForSightings(SOLDIERTYPE const& s)
 }
 
 
+bool TileSeenByMercs(GridNo const gridno, INT8 const level)
+{
+	FOR_EACH_IN_TEAM(i, OUR_TEAM)
+	{
+		SOLDIERTYPE const& s = *i;
+		if (!IsSoldierValidForSightings(s) || s.bLife < OKLIFE || s.uiStatusFlags & SOLDIER_VEHICLE) continue;
+		INT16 const distance = DistanceVisible(&s, DIRECTION_IRRELEVANT, DIRECTION_IRRELEVANT, gridno, level);
+		if (PythSpacesAway(SightGridNo(s), gridno) > distance) continue;
+		if (SoldierTo3DLocationLineOfSightTest(&s, gridno, level, 0, UINT8(distance), TRUE)) return true;
+	}
+	return false;
+}
+
+
 void HandleSight(SOLDIERTYPE& s, SightFlags const sight_flags)
 {
 	if (!IsSoldierValidForSightings(s)) return;

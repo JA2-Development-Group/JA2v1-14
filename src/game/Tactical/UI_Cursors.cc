@@ -870,6 +870,15 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 		{
 			bad_ctgh = false;
 		}
+		else if (FiresArc(*s))
+		{
+			// out of the arc's range, or where the shell will come down
+			// (docs/m109a6-paladin-indirect-fire-plan.md)
+			final_grid_no = map_pos;
+			INT8 level = gsInterfaceLevel;
+			bad_ctgh = ArcRangeCheck(*s, map_pos) != 0 || !TankArcLanding(*s, map_pos, gsInterfaceLevel, final_grid_no, level);
+			BeginPhysicsTrajectoryUI(final_grid_no, level, bad_ctgh);
+		}
 		else
 		{
 			OBJECTTYPE const& o = s->inv[HANDPOS];
@@ -906,7 +915,8 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 			if (bad_ctgh)
 				giHitChance = 0;
 			else
-				giHitChance = CalcThrownChanceToHit(s, final_grid_no, s->bShownAimTime / 2, AIM_SHOT_TORSO);
+				// (a howitzer's arc: for the tile the shot will be aimed at)
+				giHitChance = CalcThrownChanceToHit(s, FiresArc(*s) ? map_pos : final_grid_no, s->bShownAimTime / 2, AIM_SHOT_TORSO, gsInterfaceLevel);
 		}
 	}
 
@@ -1231,8 +1241,8 @@ ItemCursor GetActionModeCursor(SOLDIERTYPE const* const pSoldier)
 
 	usInHand = pSoldier->inv[HANDPOS].usItem;
 
-	// Start off with what is in our hand
-	ItemCursor ubCursor = GCM->getItem(usInHand)->getCursor();
+	// Start off with what is in our hand (a howitzer's arc: as a mortar)
+	ItemCursor ubCursor = FiresArc( *pSoldier ) ? TRAJECTORYCURS : GCM->getItem(usInHand)->getCursor();
 
 	// OK, check if what is in our hands has a detonator attachment...
 	// Detonators can only be on invalidcurs things...

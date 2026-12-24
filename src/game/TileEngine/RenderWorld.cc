@@ -616,10 +616,17 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						// (docs/tank-hull-and-turret-layers-plan.md)
 						SGPVObject* turret_vo = NULL;
 						UINT16 turret_frame = 0;
+						SGPVObject* gun_vo = NULL;    // its elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2)
+						UINT16 gun_frame = 0;
 						SGPVObject* flash_vo = NULL;
 						UINT16 flash_frame = 0;
 						SGPVObject* tracks_vo = NULL; // a layered tank's running gear
 						UINT16 tracks_frame = 0;
+						SGPVObject* steer_vo = NULL; // a truck's steering front wheels
+						UINT16 steer_frame = 0;
+						SGPVObject* lock_vo = NULL;   // a howitzer's travel lock (E3)
+						UINT16 lock_frame = 0;
+						bool   lock_folded = false;
 						SGPVObject* lamps_vo = NULL;  // its lamps' glow while its headlights burn
 						UINT16 lamps_frame = 0;
 						SGPVObject* shtora_vo = NULL; // the T-90's Shtora glow over its turret
@@ -1350,14 +1357,9 @@ zlevel_topmost:
 								}
 
 								{ // the turret over the hull, as the hull (same place, shade and z-strips)
-									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
-									if (turret_surface != INVALID_ANIMATION_SURFACE)
+									// the hull's own layers, with or without a turret
+									auto const hull_layers = [&]
 									{
-										turret_vo    = GetTankTurretObject(turret_surface);
-										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
-										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
-										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
-
 										// the running gear over the hull, its phase by the distance driven
 										// (docs/m1a2-abrams-pipeline-plan.md, G3)
 										UINT16 trk_per_dir = 0;
@@ -1371,6 +1373,22 @@ zlevel_topmost:
 												tracks_frame = UINT16(f);
 											}
 										}
+										// the steering front wheels, rolling with the others
+										// (docs/m923a2-pipeline-plan.md, section 3)
+										UINT8 angles;
+										UINT8 const angle = VehicleSteerAngle(s, angles);
+										if (angles != 0)
+										{
+											UINT16 str_per_dir = 0;
+											SGPVObject* const str = GetVehicleHullSteer(usAnimSurface, str_per_dir);
+											UINT32 f;
+											if (str && VehicleSteerFrame(s.usAniFrame, angle, angles,
+												VehicleTrackPhase(s, str_per_dir / angles), str_per_dir, f) && f < str->SubregionCount())
+											{
+												steer_vo    = str;
+												steer_frame = UINT16(f);
+											}
+										}
 										// the lamps' glow (docs/m1a2-abrams-pipeline-plan.md, G4.2)
 										if (VehicleHeadlightsBurning(s))
 										{
@@ -1378,10 +1396,35 @@ zlevel_topmost:
 											if (lamps_vo && s.usAniFrame < lamps_vo->SubregionCount()) lamps_frame = s.usAniFrame;
 											else lamps_vo = NULL;
 										}
+									};
+
+									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
+									if (turret_surface != INVALID_ANIMATION_SURFACE)
+									{
+										turret_vo    = GetTankTurretObject(turret_surface);
+										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
+										if (turret_vo && turret_frame >= turret_vo->SubregionCount()) turret_vo = NULL;
+										GetTankTurretOffset(turret_surface, s.usAniFrame, turret_dx, turret_dy);
+										if (turret_vo)
+										{
+											gun_vo    = GetTankGunObject(turret_surface);
+											gun_frame = TankGunFrame(turret_surface, turret_frame, s.ubGunStep);
+											if (gun_vo && gun_frame >= gun_vo->SubregionCount()) gun_vo = NULL;
+											if (gun_vo && HasGunLock(s))
+											{
+												lock_vo     = GetTankHullLock(usAnimSurface);
+												lock_folded = s.ubGunLockPhase == GUN_LOCK_FOLDED;
+												UINT32 const f = UINT32(s.usAniFrame) * GUN_LOCK_PHASES + s.ubGunLockPhase;
+												if (lock_vo && f < lock_vo->SubregionCount()) lock_frame = UINT16(f);
+												else lock_vo = NULL;
+											}
+										}
+
+										hull_layers();
 										// the hull's and the turret's shadows joined (the turret's
 										// direction frame, also while the barrel recoils)
 										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
-											turret_surface, turret_frame, turret_dx, turret_dy);
+											turret_surface, turret_frame, turret_dx, turret_dy, gun_vo ? gun_frame : 0xFFFF);
 
 										// the T-90's Shtora glow, one frame a turret direction
 										// (game.json tank_shtora_glow, docs/t90-pipeline-plan.md)
@@ -1395,7 +1438,10 @@ zlevel_topmost:
 										bool machine_gun = false;
 										INT32 const ms = turret_vo ? TankTurretFlashTime(s, machine_gun) : -1;
 										UINT16 per_dir = 0;
-										if (ms >= 0) flash_vo = GetTankTurretFlash(turret_surface, machine_gun, per_dir);
+										// (an elevating gun's has its elevation's own pictures)
+										if (ms >= 0) flash_vo = gun_vo && !machine_gun ?
+											GetTankGunFlash(turret_surface, s.ubGunStep, per_dir) :
+											GetTankTurretFlash(turret_surface, machine_gun, per_dir);
 										if (flash_vo)
 										{
 											// the PNG's frame durations, else the fixed tempo
@@ -1407,6 +1453,7 @@ zlevel_topmost:
 											else flash_frame = UINT16(f);
 										}
 
+										UINT16 const turret_direction_frame = turret_frame;
 										// the barrel recoiling after a cannon shot: <turret>_rcl instead of the turret
 										UINT16 rcl_per_dir = 0;
 										SGPVObject* const rcl_vo = ms >= 0 && !machine_gun ?
@@ -1422,6 +1469,22 @@ zlevel_topmost:
 											}
 										}
 
+										// an elevating gun's tube sliding back along its bore: <gun>_rcl
+										// instead of the gun (docs/m109a6-paladin-pipeline-plan.md, E4)
+										if (gun_vo && ms >= 0 && !machine_gun)
+										{
+											UINT32 first;
+											UINT16 n;
+											SGPVObject* const gun_rcl = GetTankGunRecoil(turret_surface, s.ubGunStep, turret_direction_frame, first, n);
+											INT32 const f = !gun_rcl ? -1 : TankTurretFlashFrame(first, n, UINT32(ms),
+												[&](UINT32 const i) { return gun_rcl->FrameDurationOr(i, TURRET_RECOIL_MS); });
+											if (f >= 0)
+											{
+												gun_vo    = gun_rcl;
+												gun_frame = UINT16(f);
+											}
+										}
+
 										// the cannon's recoil: the whole tank drawn pushed back from the barrel
 										INT16 recoil_dx, recoil_dy;
 										if (turret_vo && TankRecoilOffset(s, recoil_dx, recoil_dy))
@@ -1429,6 +1492,13 @@ zlevel_topmost:
 											sXPos += recoil_dx;
 											sYPos += recoil_dy;
 										}
+									}
+									else if (IsTurretlessHull(usAnimSurface))
+									{
+										// the truck (docs/m923a2-pipeline-plan.md, E1)
+										hull_layers();
+										shadow = GetVehicleShadowMask(usAnimSurface, s.usAniFrame,
+											INVALID_ANIMATION_SURFACE, 0, 0, 0, 0xFFFF);
 									}
 									else if (IsTwoAxisTank(s))
 									{
@@ -1672,19 +1742,19 @@ zlevel_topmost:
 							{
 								// Full colour tile cache animations shaded by the ground's light
 								// (docs/vehicle-particles-plan.md): as the full colour objects below,
-								// with the shade
+								// with the shade, dithered (no green tint while fading out)
 								SGPRect const* const clip = &gClippingRect;
 								if (fPixelate)
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, true);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, true, true);
 								}
 								else if (fZBlitter)
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, false);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, gpZBuffer, sZLevel, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, fZWrite, false, false, true);
 								}
 								else
 								{
-									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, false, false, false);
+									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, lit_shade, NULL, false, false, false, true);
 								}
 							}
 							else if (hVObject->IsRGBA())
@@ -2000,23 +2070,45 @@ zlevel_topmost:
 						if (tracks_vo) RenderTankTurret(tracks_vo, tracks_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1);
+						// the steering front wheels (the hull and the other wheels in front of
+						// them are cut out of their pictures)
+						UINT16 const wheels = (tracks_vo ? 1 : 0) + (steer_vo ? 1 : 0);
+						if (steer_vo) RenderTankTurret(steer_vo, steer_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, wheels);
 						// the lamps' glow over the hull, unshaded (it shines), under the turret
-						UINT16 const lamps_z = tracks_vo ? 2 : 1;
+						UINT16 const lamps_z = wheels + 1;
 						if (lamps_vo) RenderTankTurret(lamps_vo, lamps_frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, lamps_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, lamps_z);
-						UINT16 const above = (tracks_vo ? 1 : 0) + (lamps_vo ? 1 : 0);
+						// the travel lock folded on the front plate, under the turret and the gun
+						bool const lock_under = lock_vo && lock_folded;
+						UINT16 const above = wheels + (lamps_vo ? 1 : 0) + (lock_under ? 1 : 0);
+						if (lock_under) RenderTankTurret(lock_vo, lock_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, above);
 						if (turret_vo) RenderTankTurret(turret_vo, turret_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+						// the elevating gun over the turret (the turret's parts in front of it
+						// are cut out of its pictures)
+						if (gun_vo) RenderTankTurret(gun_vo, gun_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 2 + above);
+						// the lock round the gun, over it (its hidden parts are cut out of its pictures)
+						bool const lock_over = lock_vo && !lock_folded;
+						if (lock_over) RenderTankTurret(lock_vo, lock_frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 3 + above);
+						UINT16 const above_gun = above + (gun_vo ? 1 : 0) + (lock_over ? 1 : 0);
 						// the Shtora's glow on the turret, unshaded (it shines)
 						if (shtora_vo) RenderTankTurret(shtora_vo, shtora_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, shtora_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, shtora_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above_gun);
 						// the flash over the turret, unshaded (it shines)
 						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above + (shtora_vo ? 1 : 0));
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above_gun + (shtora_vo ? 1 : 0));
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)

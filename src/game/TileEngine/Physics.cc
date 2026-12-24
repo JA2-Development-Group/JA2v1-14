@@ -17,12 +17,16 @@
 #include "Interface.h"
 #include "Interface_Items.h"
 #include "Explosion_Control.h"
+#include "ExplosiveModel.h"
 #include "Tile_Animation.h"
 #include "Message.h"
+#include "Vehicles.h"
+#include "VehicleModel.h"
 #include "Weapons.h"
 #include "Structure_Wrap.h"
 #include "Overhead.h"
 #include "Animation_Control.h"
+#include "Animation_Data.h"
 #include "Text.h"
 #include "Random.h"
 #include "LightEffects.h"
@@ -55,7 +59,14 @@
 #define GET_SOLDIER_THROW_HEIGHT( l )		(INT16)( ( l * 256 ) + STANDING_HEIGHT )
 
 #define GET_OBJECT_LEVEL( z )			( (INT8)( ( z + 10 ) / HEIGHT_UNITS ) )
-#define OBJECT_DETONATE_ON_IMPACT( o )		( ( o->Obj.usItem == MORTAR_SHELL ) ) // && ( o->ubActionCode == THROW_ARM_ITEM || pObject->fTestObject ) )
+
+// a mortar's or a howitzer's shell (explosives.json "detonatesOnImpact"): explodes on
+// the first thing it hits and flies unseen, with smoke and a whistle
+static bool IsImpactShell(OBJECTTYPE const& o)
+{
+	ExplosiveModel const* const explosive = GCM->getItem(o.usItem)->asExplosive();
+	return explosive && explosive->detonatesOnImpact();
+}
 
 
 #define MAX_INTEGRATIONS			8
@@ -472,7 +483,7 @@ static void PhysicsIntegrate(REAL_OBJECT * const pObject, float const DeltaTime)
 			pObject->OldPosition.z - pObject->Position.z);
 	}
 
-	if ( pObject->Obj.usItem == MORTAR_SHELL && !pObject->fTestObject && pObject->ubActionCode == THROW_ARM_ITEM )
+	if ( !pObject->fTestObject && pObject->ubActionCode == THROW_ARM_ITEM && IsImpactShell( pObject->Obj ) )
 	{
 		// Start soud if we have reached our max height
 		if ( pObject->OldVelocity.z >= 0 && pObject->Velocity.z < 0 )
@@ -823,7 +834,7 @@ static BOOLEAN PhysicsCheckForCollisions(REAL_OBJECT* pObject, INT32* piCollisio
 		}
 
 		// ATE: IF detonate on impact, stop now!
-		if ( OBJECT_DETONATE_ON_IMPACT( pObject ) )
+		if ( IsImpactShell( pObject->Obj ) )
 		{
 			pObject->fAlive = FALSE;
 			return( TRUE );
@@ -1088,7 +1099,7 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 		if ( pObject->fVisible )
 		{
 			// Add smoke trails...
-			if ( pObject->Obj.usItem == MORTAR_SHELL && pObject->uiNumTilesMoved > 2 && pObject->ubActionCode == THROW_ARM_ITEM )
+			if ( IsImpactShell( pObject->Obj ) && pObject->uiNumTilesMoved > 2 && pObject->ubActionCode == THROW_ARM_ITEM )
 			{
 				if ( sNewGridNo != pObject->sGridNo )
 				{
@@ -1180,7 +1191,7 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 
 	if ( pObject->fVisible )
 	{
-		if ( pObject->Obj.usItem != MORTAR_SHELL || pObject->ubActionCode != THROW_ARM_ITEM )
+		if ( !IsImpactShell( pObject->Obj ) || pObject->ubActionCode != THROW_ARM_ITEM )
 		{
 			if ( pObject->pNode != NULL )
 			{
@@ -1708,11 +1719,62 @@ static FLOAT CalculateSoldierMaxForce(const SOLDIERTYPE* pSoldier, const OBJECTT
 static UINT16 RandomGridFromRadius(INT16 sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius);
 
 
-void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
+// A tile round the target where a missed throw or shot goes, 1 to about 4 tiles off
+static INT16 MissGridNo(INT16 const sGridNo, INT16 const sSrcGridNo, INT32 iMissBy)
 {
 	constexpr INT8 MAX_MISS_BY = 30;
 	constexpr INT8 MIN_MISS_BY = 1;
+	INT8  bMinMissRadius, bMaxMissRadius, bMaxRadius;
+	FLOAT fScale;
 
+	// Min/Max the miss variance
+	INT8 const bMissBy = static_cast<INT8>( std::clamp<INT32>( iMissBy, MIN_MISS_BY, MAX_MISS_BY ) );
+
+	// Adjust position, force, angle
+	SLOGD("Throw miss by: {}", bMissBy);
+
+	// Default to max radius...
+	bMaxRadius = 5;
+
+	// scale if pyth spaces away is too far
+	if ( PythSpacesAway( sGridNo, sSrcGridNo ) < ( (float)bMaxRadius / (float)1.5 ) )
+	{
+		bMaxRadius = PythSpacesAway( sGridNo, sSrcGridNo ) / 2;
+	}
+
+
+	// Get radius
+	fScale = ( (float)bMissBy / (float) MAX_MISS_BY );
+
+	bMaxMissRadius = (INT8)( bMaxRadius * fScale );
+
+	// Limit max radius...
+	if ( bMaxMissRadius > 4 )
+	{
+		bMaxMissRadius = 4;
+	}
+
+
+	bMinMissRadius = bMaxMissRadius - 1;
+
+	if ( bMinMissRadius < 2 )
+	{
+		bMinMissRadius = 2;
+	}
+
+	if ( bMaxMissRadius < bMinMissRadius )
+	{
+		bMaxMissRadius = bMinMissRadius;
+	}
+
+	INT16 const sMiss = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
+	// (near the map's edge it may find none)
+	return sMiss != NOWHERE ? sMiss : sGridNo;
+}
+
+
+void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
+{
 	FLOAT    dForce, dDegrees;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
 	vector_3 vForce, vDirNormal;
@@ -1720,8 +1782,6 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridN
 	BOOLEAN  fArmed = FALSE;
 	UINT16   usLauncher;
 	INT16    sStartZ;
-	INT8     bMinMissRadius, bMaxMissRadius, bMaxRadius;
-	FLOAT    fScale;
 
 	// Set target if anyone
 	pSoldier->target = WhoIsThere2(sGridNo, ubLevel);
@@ -1739,47 +1799,7 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridN
 
 	if ( bMissBy > 0 )
 	{
-		// Min/Max the miss variance
-		bMissBy = std::clamp(bMissBy, MIN_MISS_BY, MAX_MISS_BY);
-
-		// Adjust position, force, angle
-		SLOGD("Throw miss by: {}", bMissBy);
-
-		// Default to max radius...
-		bMaxRadius = 5;
-
-		// scale if pyth spaces away is too far
-		if ( PythSpacesAway( sGridNo, pSoldier->sGridNo ) < ( (float)bMaxRadius / (float)1.5 ) )
-		{
-			bMaxRadius = PythSpacesAway( sGridNo, pSoldier->sGridNo ) / 2;
-		}
-
-
-		// Get radius
-		fScale = ( (float)bMissBy / (float) MAX_MISS_BY );
-
-		bMaxMissRadius = (INT8)( bMaxRadius * fScale );
-
-		// Limit max radius...
-		if ( bMaxMissRadius > 4 )
-		{
-			bMaxMissRadius = 4;
-		}
-
-
-		bMinMissRadius = bMaxMissRadius - 1;
-
-		if ( bMinMissRadius < 2 )
-		{
-			bMinMissRadius = 2;
-		}
-
-		if ( bMaxMissRadius < bMinMissRadius )
-		{
-			bMaxMissRadius = bMinMissRadius;
-		}
-
-		sGridNo = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
+		sGridNo = MissGridNo( sGridNo, pSoldier->sGridNo, bMissBy );
 	}
 
 	// Get basic launch params...
@@ -2003,6 +2023,154 @@ static BOOLEAN DoCatchObject(REAL_OBJECT* pObject)
 //#define TESTDUDEXPLOSIVES
 
 
+// SimulateObject()'s sub-steps in a tick: 11, not 10, as its float time adds up
+// to a little less than the tick after ten
+static int SubStepsPerTick()
+{
+	constexpr float deltaT = 1.0f * TIME_MULTI;
+	constexpr float DeltaTime = deltaT / 10.0f;
+	int n = 0;
+	for (float t = 0; t < deltaT; t += DeltaTime) ++n;
+	return n;
+}
+
+
+// Where an arc ends for this force: SimulateObject()'s own steps without collisions
+static double ArcRange(double const force, double const start_z, double const end_z, double const slope)
+{
+	static int const sub_steps = SubStepsPerTick();
+	constexpr double step = double(1.0f * TIME_MULTI / 10.0f);
+	double const f  = force * 1.5 / TIME_MULTI;
+	double const fx = f * CELL_X_SIZE / HEIGHT_UNITS;
+	double const fz = f * slope;
+	double x = 0, z = start_z, vx = 0, vz = 0;
+	for (int n = 0; n != 5000; ++n)
+	{
+		double const ax = n == 0 ? fx : 0;
+		double const az = (n == 0 ? fz : 0) - GRAVITY;
+		for (int i = 0; i != sub_steps; ++i)
+		{
+			double const old_z = z;
+			x  += vx * step;
+			z  += vz * step;
+			vx += ax * step / 60;
+			vz += az * step / 60;
+			if (z < end_z && z < old_z) return x;
+		}
+	}
+	return x;
+}
+
+
+double ForceForArc(double const range, double const start_z, double const end_z, double const slope)
+{
+	double low  = 0;
+	double high = 100;
+	while (high < 1e6 && ArcRange(high, start_z, end_z, slope) < range) high *= 2;
+	for (int i = 0; i != 30; ++i)
+	{
+		double const middle = (low + high) / 2;
+		(ArcRange(middle, start_z, end_z, slope) < range ? low : high) = middle;
+	}
+	return high;
+}
+
+
+struct TankArc
+{
+	vector_3 position; // the height above the ground there
+	vector_3 force;
+};
+
+
+// The arc to the middle of a tile, the gun at this elevation step
+static TankArc PlanTankArc(SOLDIERTYPE const& s, GridNo const target, INT8 const level, UINT8 const step, UINT8 const turret_direction)
+{
+	double x, y, z;
+	TankGunMuzzlePlace(s, step, turret_direction, x, y, z);
+	vector_3 position{ float(x), float(y), float(z) };
+	GridNo start = x < 0 || y < 0 ? GridNo(NOWHERE) : vector_3ToGridNo(position);
+	if (start == NOWHERE || !GridNoOnVisibleWorldTile(start))
+	{ // the barrel over the map's edge
+		position.x = s.dXPos;
+		position.y = s.dYPos;
+		start      = s.sGridNo;
+	}
+
+	INT16 tx, ty;
+	ConvertGridNoToCenterCellXY(target, &tx, &ty);
+	double const dx    = tx - position.x;
+	double const dy    = ty - position.y;
+	double const range = std::max(std::hypot(dx, dy), 1.0);
+	double const rise  = CONVERT_PIXELS_TO_HEIGHTUNITS(double(gpWorldLevelData[target].sHeight - gpWorldLevelData[start].sHeight));
+
+	UINT16 const gun = ElevatingGunSurface(s);
+	double const degrees = gun != INVALID_ANIMATION_SURFACE ? GetTankGunElevation(gun, step) :
+		GunElevationForDistance(PlayerTankLook(s.ubBodyType)->gun_arc, TilesToTarget(s, target));
+	double const slope = std::tan(degrees * PI / 180);
+	double const force = ForceForArc(range, position.z, level * HEIGHT_UNITS + rise, slope);
+	return TankArc{ position, vector_3{ float(force * dx / range), float(force * dy / range), float(force * slope) } };
+}
+
+
+bool TankArcLanding(SOLDIERTYPE const& s, GridNo const target, INT8 const level, INT16& landing, INT8& landing_level)
+{
+	OBJECTTYPE shell{};
+	CreateItem(CannonShell(s.inv[HANDPOS].usItem), 100, &shell);
+	TankArc arc = PlanTankArc(s, target, level, TankGunStepFor(s, target), TankTurretDirectionTo(s, target));
+	ChanceToGetThroughObjectTrajectory(level * HEIGHT_UNITS, &shell, &arc.position, &arc.force, &landing, &landing_level, TRUE);
+	if (landing == NOWHERE)
+	{
+		landing       = target;
+		landing_level = level;
+		return false;
+	}
+	return PythSpacesAway(landing, target) <= 1;
+}
+
+
+int HowitzerScatter(double const distance, INT32 const missed_by)
+{
+	int const lowest  = gamepolicy(howitzer_scatter_min);
+	int const highest = gamepolicy(howitzer_scatter_max);
+	int const reach   = std::clamp(int(std::lround(distance * gamepolicy(howitzer_scatter_percent) / 100)), lowest, highest);
+	// the whole of it for a miss by 30 and more, as the mortar's
+	return lowest + int(std::lround((reach - lowest) * std::clamp(missed_by, 0, 30) / 30.0));
+}
+
+
+std::vector<GridNo> TilesRound(GridNo const target, int const closest, int const farthest)
+{
+	std::vector<GridNo> tiles;
+	int const row = target / WORLD_COLS;
+	int const col = target % WORLD_COLS;
+	for (int y = std::max(row - farthest, 0); y <= std::min(row + farthest, WORLD_ROWS - 1); ++y)
+	{
+		for (int x = std::max(col - farthest, 0); x <= std::min(col + farthest, WORLD_COLS - 1); ++x)
+		{
+			int const away = int(std::lround(std::hypot(x - col, y - row)));
+			if (closest <= away && away <= farthest) tiles.push_back(GridNo(y * WORLD_COLS + x));
+		}
+	}
+	return tiles;
+}
+
+
+void FireTankArc(SOLDIERTYPE& s, GridNo target, INT8 const level, OBJECTTYPE const& shell, INT32 const missed_by)
+{
+	if (missed_by > 0)
+	{ // (docs/m109a6-paladin-indirect-fire-plan.md, I6); it stays on the map
+		std::vector<GridNo> tiles = TilesRound(target, gamepolicy(howitzer_scatter_min),
+			HowitzerScatter(TilesToTarget(s, target), missed_by));
+		tiles.erase(std::remove_if(tiles.begin(), tiles.end(), [](GridNo const g) { return !GridNoOnVisibleWorldTile(g); }), tiles.end());
+		if (!tiles.empty()) target = tiles[PreRandom(UINT32(tiles.size()))];
+	}
+	TankArc const arc = PlanTankArc(s, target, level, s.ubGunStep, s.ubTurretDirection % 32);
+	CreatePhysicalObject(&shell, -1, arc.position.x, arc.position.y, arc.position.z,
+		arc.force.x, arc.force.y, arc.force.z, &s, THROW_ARM_ITEM, NULL);
+}
+
+
 static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 {
 	INT16      sZ;
@@ -2023,7 +2191,7 @@ static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 	pObj->ubNumberOfObjects = 1;
 
 	auto item = GCM->getItem(pObj->usItem);
-	if (item->isGrenade()  || pObj->usItem == MORTAR_SHELL)
+	if (item->isGrenade() || IsImpactShell(*pObj))
 	{
 		fCheckForDuds = TRUE;
 	}
@@ -2114,7 +2282,7 @@ static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 		{
 			IgniteExplosionXY(pObject->owner, pObject->Position.x, pObject->Position.y, sZ, pObject->sGridNo, pObject->Obj.usItem, GET_OBJECT_LEVEL(pObject->Position.z - CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[pObject->sGridNo].sHeight)));
 		}
-		if (pObject->Obj.usItem == MORTAR_SHELL)
+		else if (explosive->detonatesOnImpact())
 		{
 			sZ = (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
 

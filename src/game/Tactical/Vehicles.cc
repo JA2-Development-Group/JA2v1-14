@@ -95,19 +95,39 @@ void SetVehicleValuesIntoSoldierType(SOLDIERTYPE* const vs)
 }
 
 
+INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const& vehicles, UINT8 const vehicle_type)
+{
+	INT32 const size       = static_cast<INT32>(vehicles.size());
+	INT32       first_free = size;
+	INT32       count      = 0;
+	bool        helicopter = vehicle_type == HELICOPTER;
+	for (INT32 i = size - 1; i >= 0; --i)
+	{
+		if (vehicles[i].fValid)
+		{
+			++count;
+			if (vehicles[i].ubVehicleType == HELICOPTER) helicopter = true;
+		}
+		else
+		{
+			first_free = i;
+		}
+	}
+	// the last place is kept for the helicopter: Skyrider comes in any game
+	INT32 const limit = helicopter ? MAX_VEHICLES : MAX_VEHICLES - 1;
+	return count < limit ? first_free : -1;
+}
+
+
 INT32 AddVehicleToList(const SGPSector& sMap, const INT16 sGridNo, const UINT8 ubType)
 {
-	INT32 vid;
-	for (vid = 0;; ++vid)
+	INT32 const vid = FreeVehicleSlot(pVehicleList, ubType);
+	if (vid == -1)
 	{
-		Assert(pVehicleList.size() <= INT32_MAX);
-		if (vid == static_cast<INT32>(pVehicleList.size()))
-		{
-			pVehicleList.push_back(VEHICLETYPE{});
-			break;
-		}
-		if (!pVehicleList[vid].fValid) break;
+		SLOGW("No place for a vehicle of type {}: there are {} already", ubType, MAX_VEHICLES);
+		return -1;
 	}
+	if (vid == static_cast<INT32>(pVehicleList.size())) pVehicleList.push_back(VEHICLETYPE{});
 	VEHICLETYPE* const v = &pVehicleList[vid];
 
 	// found a slot
@@ -175,6 +195,13 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 	if (!IsHelicopter(v))
 	{
 		vs = &GetSoldierStructureForVehicle(v);
+		// an empty vehicle needs a squad of its own, and one more stays free for
+		// those who get out
+		if (GetNumberInVehicle(v) == 0 && vs->bAssignment >= ON_DUTY && CountEmptySquads() < 2)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Not enough free squads for another vehicle.");
+			return false;
+		}
 		if (vs->bTeam != OUR_TEAM)
 		{
 			// Change sides
@@ -606,7 +633,7 @@ BOOLEAN TakeSoldierOutOfVehicle(SOLDIERTYPE* const s)
 		s->bInSector &&
 		!InHelicopter(*s)) // helicopter isn't a soldiertype instance
 	{
-		return ExitVehicle(s);
+		return ExitVehicle(s, true);
 	}
 	else
 	{
@@ -680,7 +707,7 @@ bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 }
 
 
-BOOLEAN ExitVehicle(SOLDIERTYPE* const s)
+BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 {
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 
@@ -689,6 +716,15 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s)
 	{
 		// ATE: BUT we need a place, widen the search
 		sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 20, 3, &vs);
+	}
+	if (sGridNo == NOWHERE)
+	{
+		if (!forced)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "No free place to get out at.");
+			return FALSE;
+		}
+		sGridNo = vs.sGridNo;
 	}
 
 	RemoveSoldierFromVehicle(*s);
@@ -1121,6 +1157,16 @@ void SpendVehicleFuelInTactical(SOLDIERTYPE& vs, INT16 const fuel)
 // turn and AP_ENTER_EXIT_VEHICLE (5); getting in, also the walk up to it
 bool MayExitVehicleInTactical(SOLDIERTYPE const& s, bool const explain)
 {
+	// he may need a new squad; the last one out of a car leaves the car's
+	if (CountEmptySquads() == 0 && s.iVehicleId != -1)
+	{
+		VEHICLETYPE const& v = GetVehicle(s.iVehicleId);
+		if (IsHelicopter(v) || GetNumberInVehicle(v) > 1)
+		{
+			if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "No free squad to get out into.");
+			return false;
+		}
+	}
 	if (!(gTacticalStatus.uiFlags & INCOMBAT)) return true;
 	if (gTacticalStatus.ubCurrentTeam != OUR_TEAM || !OK_INTERRUPT_MERC(&s)) return false;
 	return EnoughPoints(&s, AP_ENTER_EXIT_VEHICLE, 0, explain);
@@ -1157,14 +1203,15 @@ INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const 
 bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
 	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
-		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR;
+		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR ||
+		IsModelTruckType(v.ubVehicleType);
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
 	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsPlayerTank(vs);
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) || IsPlayerTank(vs);
 }
 
 
@@ -1223,14 +1270,18 @@ bool IsPlayerTank(SOLDIERTYPE const& s)
 
 void EquipPlayerTank(SOLDIERTYPE& s)
 {
-	CreateItem(TANK_CANNON, 100, &s.inv[HANDPOS]);
+	// its own cannon (vehicles.json tank "cannon", the M109A6's howitzer), else TANK_CANNON
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	CreateItem(look && look->cannon != NOTHING ? look->cannon : UINT16(TANK_CANNON), 100, &s.inv[HANDPOS]);
 	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	s.bWeaponMode = DefaultWeaponMode(s); // (a howitzer: its arc)
 	CreateItem(MINIMI, 100, &s.inv[SECONDHANDPOS]);
 	s.inv[SECONDHANDPOS].fFlags |= OBJECT_UNDROPPABLE;
 
 #if TANK_IN_A9_FOR_TESTING
 	// nothing sells shells yet (G6)
-	CreateItems(TANK_SHELL, 100, SoldierSlotLimit(s, TANK_SHELL, BIGPOCK1POS), &s.inv[BIGPOCK1POS]);
+	UINT16 const shell = CannonShell(s.inv[HANDPOS].usItem);
+	CreateItems(shell, 100, SoldierSlotLimit(s, shell, BIGPOCK1POS), &s.inv[BIGPOCK1POS]);
 	UINT16 const magazine = s.inv[SECONDHANDPOS].usGunAmmoItem;
 	CreateItems(magazine, 100, SoldierSlotLimit(s, magazine, BIGPOCK2POS), &s.inv[BIGPOCK2POS]);
 #endif
@@ -1357,9 +1408,27 @@ bool IsTankRoleManned(VEHICLETYPE const& v, TankRole const role)
 }
 
 
+bool IsModelCarType(UINT8 const vehicle_type)
+{
+	return vehicle_type == M1025_CAR || vehicle_type == TIGR_CAR;
+}
+
+
+bool IsModelTruckType(UINT8 const vehicle_type)
+{
+	return vehicle_type == M923_CAR || vehicle_type == URAL_CAR;
+}
+
+
+bool IsModelVehicleType(UINT8 const vehicle_type)
+{
+	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type);
+}
+
+
 bool IsHummerVehicleType(UINT8 const vehicle_type)
 {
-	return vehicle_type == HUMMER || vehicle_type == M1025_CAR;
+	return vehicle_type == HUMMER || IsModelCarType(vehicle_type);
 }
 
 
@@ -1535,8 +1604,11 @@ static UINT32 const TANK_MOVE_SHOT_RELOAD_MS = 3000;
 
 bool TankFiresOnTheMove(SOLDIERTYPE const& s, UINT16 const item)
 {
-	return IsPlayerTank(s) && IsTankCannon(item) && s.bInSector &&
-		!(gTacticalStatus.uiFlags & INCOMBAT);
+	if (!IsPlayerTank(s) || !IsTankCannon(item) || !s.bInSector ||
+		gTacticalStatus.uiFlags & INCOMBAT) return false;
+	// a howitzer must stand (docs/m109a6-paladin-pipeline-plan.md, H7)
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	return !look || look->fires_moving;
 }
 
 
@@ -1602,7 +1674,7 @@ void HandleTankShotOnTheMove(SOLDIERTYPE& s)
 	GridNo const gridno = s.sMoveShotGridNo;
 	if (gridno == s.sGridNo) { DropTankShotOnTheMove(s); return; }
 	s.ubTurretDesiredDirection = TankTurretDirectionTo(s, gridno);
-	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return; // the turret turns (G2)
+	if (!TankTurretOnTarget(s)) return; // the turret turns (G2)
 
 	// the shot, without an animation: the drive goes on (stage 3)
 	DropTankShotOnTheMove(s);
@@ -1956,7 +2028,8 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
-	return VehicleTypeOfSoldier(s) == HUMMER || VehicleTypeOfSoldier(s) == M1025_CAR;
+	INT32 const type = VehicleTypeOfSoldier(s);
+	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)));
 }
 
 
@@ -2091,3 +2164,39 @@ SOLDIERTYPE* GetHelicopterSoldier()
 	}
 	return nullptr;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+TEST(Vehicles, FreeVehicleSlot)
+{
+	auto const vehicle = [](UINT8 const type) {
+		VEHICLETYPE v{};
+		v.fValid        = TRUE;
+		v.ubVehicleType = type;
+		return v;
+	};
+
+	std::vector<VEHICLETYPE> list;
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), 0);
+
+	// the last place waits for the helicopter
+	list.assign(MAX_VEHICLES - 1, vehicle(TANK_CAR));
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
+	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), MAX_VEHICLES - 1);
+
+	// a removed vehicle's entry is used again
+	list[7].fValid = FALSE;
+	list[9].fValid = FALSE;
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), 7);
+
+	// with the helicopter on the list every place may be taken, no more
+	list.assign(MAX_VEHICLES - 1, vehicle(TANK_CAR));
+	list[3] = vehicle(HELICOPTER);
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), MAX_VEHICLES - 1);
+	list.push_back(vehicle(JEEP_CAR));
+	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
+	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), -1);
+}
+#endif

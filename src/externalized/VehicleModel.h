@@ -6,6 +6,7 @@
 #include "MercSystem.h"
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 class ItemSystem;
@@ -31,6 +32,32 @@ struct TankLook
 	// 0: game.json tank_brightness
 	double     day_brightness;
 	double     night_brightness;
+	// its cannon, an item of the weapon type CANNON; 0: TANK_CANNON; may it be
+	// fired while driving (docs/m109a6-paladin-pipeline-plan.md, E1, H7)
+	uint16_t   cannon = 0;
+	bool       fires_moving = true;
+	// layers, optional: its elevating gun, a layer of its own over the turret (32
+	// directions x elevations, <gun>.muzzle.json, <gun>_shd), the time of one
+	// elevation step and the elevation at rest in degrees
+	// (docs/m109a6-paladin-pipeline-plan.md, E2); empty: the gun is part of the turret
+	ST::string gun;
+	uint16_t   gun_step_ms = 60;
+	double     gun_rest = 0;
+	// its elevation by the target's distance when the cannon is aimed: [tiles,
+	// degrees], rising by the tiles, straight between them; empty: it stays (E4)
+	std::vector<std::pair<double, double>> gun_aim;
+	// the same for a howitzer's high arc, from its least to its greatest range
+	// (docs/m109a6-paladin-indirect-fire-plan.md); empty: it has none
+	std::vector<std::pair<double, double>> gun_arc;
+	// its travel lock (docs/m109a6-paladin-pipeline-plan.md, E3), pictures
+	// <hull>_lck: the gun, at gun_rest while locked, rises to this elevation out
+	// of the open clamp; the time of one of the lock's phases
+	bool       gun_lock = false;
+	double     gun_lock_clear = 0;
+	uint16_t   gun_lock_step_ms = 120;
+	// the elevation motor while the gun moves and the lock's clank; empty: silent (E6)
+	ST::string gun_sound;
+	ST::string gun_lock_sound;
 };
 
 // vehicles.json "effects" (docs/vehicle-particles-plan.md): the exhaust's
@@ -44,6 +71,15 @@ struct VehiclePoint
 	double forward, right, up;
 };
 
+// "steer": the front wheels' own picture layer <hull>_str turns ahead of a turn
+// (docs/m923a2-pipeline-plan.md, section 3); angles 0: none
+struct VehicleSteer
+{
+	uint8_t  angles  = 0;  // the picture's positions from full left to full right, odd
+	uint16_t step_ms = 55; // the time of one position (halved in turn-based combat)
+	uint8_t  ahead   = 2;  // tiles of the path looked at
+};
+
 struct VehicleEffects
 {
 	VehicleExhaust            exhaust = VehicleExhaust::NONE;
@@ -53,6 +89,7 @@ struct VehicleEffects
 	std::vector<VehiclePoint> track_front_points; // their front ends (dust when reversing)
 	double                    muzzle_up = 1.5;    // the cannon's muzzle above the ground, metres (shot smoke)
 	double                    track_link = 0.15;  // one track link, metres (the running gear layer's phases)
+	VehicleSteer              steer;
 	std::vector<VehiclePoint> lamp_points;        // the headlights (their middle: the light's origin)
 	// where the crew looks from (docs/tank-sight-plan.md, S4): the tile under
 	// the point and the eyes "up" metres above the ground; none: the vehicle's
@@ -107,6 +144,12 @@ public:
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
+	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
+	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the
+	// code's (docs/m1025-separate-vehicle-plan.md, section 8; docs/tigr-m-pipeline-plan.md);
+	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md)
+	ST::string hull;
+	ST::string turret;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default
 	VehicleEffects effects;
 	// its turret's step (1/32 of a turn) in ms; 0: game.json

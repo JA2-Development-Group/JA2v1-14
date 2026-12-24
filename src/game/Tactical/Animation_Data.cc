@@ -553,6 +553,34 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(T55_DIE,              ANIMSDIR "/corpses/t55_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(M1A2_DIE,             ANIMSDIR "/corpses/m1a2_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(T90_DIE,              ANIMSDIR "/corpses/t90_wreck.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(M109_DIE,             ANIMSDIR "/corpses/m109_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MSTA_DIE,             ANIMSDIR "/corpses/2s19_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the player's fifth tank, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
+	M(TANKPL5_READY,        ANIMSDIR "/vehicles/m109_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL5_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL5_TURRET,       ANIMSDIR "/vehicles/m109_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL5_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL5_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the player's sixth tank, the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, E1)
+	M(TANKPL6_READY,        ANIMSDIR "/vehicles/2s19_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_SHOOT,        ANIMSDIR "/vehicles/tnk2_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL6_DIE,          ANIMSDIR "/vehicles/tk2_wrek.sti",  S_STRUCT,  0,                        1, -1),
+	M(TANKPL6_TURRET,       ANIMSDIR "/vehicles/2s19_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_READY_NW,     ANIMSDIR "/vehicles/tank_rot.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TANKPL6_SHOOT_NW,     ANIMSDIR "/vehicles/tank_sht.sti",  S_STRUCT,  0,                        8, -1),
+	M(TANKPL6_DIE_NW,       ANIMSDIR "/vehicles/tk_wrek.sti",   S_STRUCT,  0,                        1, -1),
+	// the Tigr-M (docs/tigr-m-pipeline-plan.md, E1)
+	M(TIGR_BASIC,           ANIMSDIR "/vehicles/tigr.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TIGR_TURRET,          ANIMSDIR "/vehicles/tigr_tur.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(TIGR_DIE,             ANIMSDIR "/corpses/tigr_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the M923A2 truck (docs/m923a2-pipeline-plan.md, E1)
+	M(M923_BASIC,           ANIMSDIR "/vehicles/m923.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(M923_DIE,             ANIMSDIR "/corpses/m923_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	// the Ural-4320 truck (docs/ural-4320-pipeline-plan.md, E1)
+	M(URAL_BASIC,           ANIMSDIR "/vehicles/ural.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(URAL_DIE,             ANIMSDIR "/corpses/ural_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -570,6 +598,8 @@ static PlayerTankSurfaces const gPlayerTankSurfaces[] =
 	{ TANK_PLAYER2, TANKPL2_READY, TANKPL2_SHOOT, TANKPL2_DIE, TANKPL2_TURRET, TANKPL2_READY_NW, TANKPL2_SHOOT_NW, TANKPL2_DIE_NW },
 	{ TANK_PLAYER3, TANKPL3_READY, TANKPL3_SHOOT, TANKPL3_DIE, TANKPL3_TURRET, TANKPL3_READY_NW, TANKPL3_SHOOT_NW, TANKPL3_DIE_NW },
 	{ TANK_PLAYER4, TANKPL4_READY, TANKPL4_SHOOT, TANKPL4_DIE, TANKPL4_TURRET, TANKPL4_READY_NW, TANKPL4_SHOOT_NW, TANKPL4_DIE_NW },
+	{ TANK_PLAYER5, TANKPL5_READY, TANKPL5_SHOOT, TANKPL5_DIE, TANKPL5_TURRET, TANKPL5_READY_NW, TANKPL5_SHOOT_NW, TANKPL5_DIE_NW },
+	{ TANK_PLAYER6, TANKPL6_READY, TANKPL6_SHOOT, TANKPL6_DIE, TANKPL6_TURRET, TANKPL6_READY_NW, TANKPL6_SHOOT_NW, TANKPL6_DIE_NW },
 };
 
 
@@ -647,7 +677,12 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER3 (the same)
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER4 (the same)
 	ABCDEF("M_STAND",   "M_CROUCH", "M_PRONE", "M_FALL", "M_FALLBACK", "M_CROUCH"), // HEAVYGUNNER (a big male's)
-	AAAAAB("M1025",     "M_CROUCH")                                                 // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
+	AAAAAB("M1025",     "M_CROUCH"),                                                // M1025 (the 3D Hummer's 7 x 3, docs/m1025-separate-vehicle-plan.md)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER5 (from vehicles.json, as the other tanks)
+	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER6 (from vehicles.json, as the other tanks)
+	AAAAAB("TIGR",      "M_CROUCH"),                                                // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
+	AAAAAB("M923",      "M_CROUCH"),                                                // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
+	AAAAAB("URAL",      "M_CROUCH")                                                 // URAL4320 (9 x 3, docs/ural-4320-pipeline-plan.md)
 };
 
 #undef ABCCCD
@@ -678,6 +713,8 @@ UINT16 TankWreckDieSurface(UINT8 const body)
 		case T55_DEAD:  return T55_DIE;
 		case M1A2_DEAD: return M1A2_DIE;
 		case T90_DEAD:  return T90_DIE;
+		case M109_DEAD: return M109_DIE;
+		case MSTA_DEAD: return MSTA_DIE;
 		default:        return INVALID_ANIMATION_SURFACE;
 	}
 }
@@ -725,6 +762,17 @@ void InitAnimationSystem()
 		SetTankWreck(t.body, look);
 	}
 
+	// the 3D cars' hull and turret pictures (docs/m1025-separate-vehicle-plan.md,
+	// section 8, docs/tigr-m-pipeline-plan.md), the truck's hull (docs/m923a2-pipeline-plan.md)
+	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR })
+	{
+		VehicleModel const* const car = GCM->getVehicle(type);
+		UINT16 const hull = type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC : type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
+		if (!car->hull.empty())   std::strcpy(gAnimSurfaceDatabase[hull].Filename, car->hull.c_str());
+		// (the trucks have none: VehicleModel::validateData())
+		if (!car->turret.empty()) std::strcpy(gAnimSurfaceDatabase[TankTurretSurface(hull)].Filename, car->turret.c_str());
+	}
+
 	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
 	for (UINT16 const hg : { HG_IDLE, HG_WALK, HG_FIRE })
 	{
@@ -758,9 +806,9 @@ void InitAnimationSystem()
 			{
 				Filename = TANK_CLASSIC_NS_STRUCTURE;
 			}
-			// the M1025's 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2);
-			// without the file the classic Hummer's HMMV.JSD
-			if (cnt1 == M1025 && !GCM->doesGameResExists(Filename))
+			// the 3D cars' 7 x 3 footprint (docs/hummer-3d-pipeline-plan.md, H-B2),
+			// the truck's 9 x 3; without the file the classic Hummer's HMMV.JSD
+			if (IsModelVehicleBody(UINT8(cnt1)) && !GCM->doesGameResExists(Filename))
 			{
 				Filename = gAnimStructureDatabase[ELDORADO][cnt2].Filename;
 			}
@@ -911,7 +959,9 @@ bool GetAnimationMuzzle(UINT16 const surface, UINT16 const frame, INT16& x, INT1
 
 
 // The hull surfaces with a turret layer, and the body type whose structure
-// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1)
+// gives the turret's z-strips (docs/hummer-turret-plan.md 4.1). A hull without
+// a turret (INVALID_ANIMATION_SURFACE) has its own layers only: the shadow, the
+// running gear and the lamps (docs/m923a2-pipeline-plan.md, E1).
 struct TurretLayer
 {
 	UINT16 hull;
@@ -924,8 +974,13 @@ static TurretLayer const gTurretLayers[] =
 	{ TANKPL2_READY, TANKPL2_TURRET, TANK_PLAYER2 },
 	{ TANKPL3_READY, TANKPL3_TURRET, TANK_PLAYER3 },
 	{ TANKPL4_READY, TANKPL4_TURRET, TANK_PLAYER4 },
+	{ TANKPL5_READY, TANKPL5_TURRET, TANK_PLAYER5 },
+	{ TANKPL6_READY, TANKPL6_TURRET, TANK_PLAYER6 },
 	{ HUMVEE_BASIC,  HUMVEE_TURRET,  HUMVEE       },
 	{ M1025_BASIC,   M1025_TURRET,   M1025        },
+	{ TIGR_BASIC,    TIGR_TURRET,    TIGR_M       },
+	{ M923_BASIC,    INVALID_ANIMATION_SURFACE, M923A2 },
+	{ URAL_BASIC,    INVALID_ANIMATION_SURFACE, URAL4320 },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -934,11 +989,32 @@ static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStruct
 
 static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
 {
+	if (turret_surface == INVALID_ANIMATION_SURFACE) return NULL;
 	for (TurretLayer const& l : gTurretLayers)
 	{
 		if (l.turret == turret_surface) return gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
 	}
 	return NULL;
+}
+
+
+UINT16 BodyHullSurface(UINT8 const body)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.body == body) return l.hull;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
+
+
+UINT16 BodyTurretSurface(UINT8 const body)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.body == body) return l.turret;
+	}
+	return INVALID_ANIMATION_SURFACE;
 }
 
 
@@ -949,6 +1025,16 @@ UINT16 TankTurretSurface(UINT16 const hull_surface)
 		if (l.hull == hull_surface) return l.turret;
 	}
 	return INVALID_ANIMATION_SURFACE;
+}
+
+
+bool IsTurretlessHull(UINT16 const hull_surface)
+{
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.hull == hull_surface) return l.turret == INVALID_ANIMATION_SURFACE;
+	}
+	return false;
 }
 
 
@@ -976,6 +1062,8 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 
 UINT8 VehicleTurretDirection(SOLDIERTYPE const& s)
 {
+	// held by its travel lock it turns with the hull
+	if (IsTankTurretHeld(s)) return s.ubHiResDirection % 32;
 	return HasVehicleTurret(s) ? s.ubTurretDirection : s.ubHiResDirection % 32;
 }
 
@@ -1087,9 +1175,15 @@ static SGPVObject*               gTurretShtora[NUM_ANIMATION_SURFACES];  // <tur
 // <hull>_trk, the running gear over the hull (docs/m1a2-abrams-pipeline-plan.md, G3)
 static SGPVObject*               gHullTracks[NUM_ANIMATION_SURFACES];
 static bool                      gHullTracksTried[NUM_ANIMATION_SURFACES];
+// <hull>_str, the steering front wheels (docs/m923a2-pipeline-plan.md)
+static SGPVObject*               gHullSteer[NUM_ANIMATION_SURFACES];
+static bool                      gHullSteerTried[NUM_ANIMATION_SURFACES];
 // <hull>_lgt, the lamps' glow over the hull (G4.2)
 static SGPVObject*               gHullLights[NUM_ANIMATION_SURFACES];
 static bool                      gHullLightsTried[NUM_ANIMATION_SURFACES];
+// <hull>_lck, a howitzer's travel lock (docs/m109a6-paladin-pipeline-plan.md, E3)
+static SGPVObject*               gHullLock[NUM_ANIMATION_SURFACES];
+static bool                      gHullLockTried[NUM_ANIMATION_SURFACES];
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
 
 
@@ -1130,9 +1224,21 @@ ST::string HullTracksFileName(char const* const hull_file)
 }
 
 
+ST::string HullSteerFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_str");
+}
+
+
 ST::string HullLightsFileName(char const* const hull_file)
 {
 	return TurretLayerFileName(hull_file, "_lgt");
+}
+
+
+ST::string HullLockFileName(char const* const hull_file)
+{
+	return TurretLayerFileName(hull_file, "_lck");
 }
 
 
@@ -1181,8 +1287,8 @@ static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames
 
 static bool        gTurretShadowTried[NUM_ANIMATION_SURFACES];
 static SGPVObject* gTurretShadow[NUM_ANIMATION_SURFACES];
-// the joined shadows per hull surface, by hull frame << 16 | turret frame
-static std::map<UINT32, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
+// the joined shadows per hull surface, by hull frame << 32 | turret frame << 16 | gun frame
+static std::map<uint64_t, VehicleShadowMask> gVehicleShadowMasks[NUM_ANIMATION_SURFACES];
 // at most this many kept per hull surface (32 x 32 could be tens of MB)
 static size_t const MAX_VEHICLE_SHADOW_MASKS = 256;
 
@@ -1197,6 +1303,247 @@ SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
 	gTurretShadow[turret_surface] = LoadVehicleShadow(
 		VehicleShadowFileName(gAnimSurfaceDatabase[turret_surface].Filename), 32);
 	return gTurretShadow[turret_surface];
+}
+
+
+// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2)
+struct TankGunLayer
+{
+	SGPVObject*             vo = NULL;
+	SGPVObject*             shadow = NULL;
+	bool                    shadow_tried = false;
+	std::vector<double>     elevations; // degrees, one a step
+	std::map<UINT16, INT16> tops;       // GetTankGunTop() by frame
+	// its shot (E4)
+	ST::string               file;
+	STRUCTURE_FILE_REF const* sfr = NULL;
+	std::vector<MuzzlePoint> muzzle;       // by gun frame
+	SGPVObject*              recoil = NULL;
+	std::vector<INT16>       recoil_rows;  // by step, -1: no recoil frames
+	UINT16                   recoil_frames = 0; // of one shot
+	UINT32                   recoil_ms = 0;
+	std::vector<std::pair<UINT8, SGPVObject*>> flashes; // by step, the last used first
+	std::vector<UINT8>       no_flash;     // steps without a usable file
+};
+static TankGunLayer gTankGuns[NUM_ANIMATION_SURFACES];
+
+
+std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<JsonValue> const list = root["elevations"].toVec();
+	if (list.empty() || list.size() != steps)
+	{
+		throw std::runtime_error(ST::format("{} elevations, the gun has {} a direction", list.size(), steps).to_std_string());
+	}
+	std::vector<double> elevations;
+	for (JsonValue const& v : list)
+	{
+		if (!v.isDouble() && !v.isInt()) throw std::runtime_error("an elevation is not a number");
+		double const e = v.isDouble() ? v.toDouble() : v.toInt();
+		if (!(e >= -20 && e <= 90)) throw std::runtime_error(ST::format("elevation {} is not -20 to 90 degrees", e).to_std_string());
+		if (!elevations.empty() && e <= elevations.back()) throw std::runtime_error("the elevations must rise");
+		elevations.push_back(e);
+	}
+	return elevations;
+}
+
+
+std::vector<INT16> ParseGunRecoilRows(char const* const json, std::vector<double> const& elevations)
+{
+	JsonObject const root = JsonValue::deserialize(json).toObject();
+	std::vector<INT16> rows;
+	if (!root.has("recoilElevations")) return rows;
+	rows.assign(elevations.size(), -1);
+	INT16 row = 0;
+	for (JsonValue const& v : root["recoilElevations"].toVec())
+	{
+		if (!v.isDouble() && !v.isInt()) throw std::runtime_error("a recoil elevation is not a number");
+		double const e = v.isDouble() ? v.toDouble() : v.toInt();
+		auto const it = std::find(elevations.begin(), elevations.end(), e);
+		if (it == elevations.end()) throw std::runtime_error(ST::format("recoil elevation {} is no elevation of the gun", e).to_std_string());
+		INT16& r = rows[it - elevations.begin()];
+		if (r != -1) throw std::runtime_error(ST::format("recoil elevation {} twice", e).to_std_string());
+		r = row++;
+	}
+	if (row == 0) throw std::runtime_error("no recoil elevations");
+	return rows;
+}
+
+
+double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double const tiles)
+{
+	if (aim.empty()) return 0;
+	if (tiles <= aim.front().first) return aim.front().second;
+	for (size_t i = 1; i < aim.size(); ++i)
+	{
+		if (tiles > aim[i].first) continue;
+		double const t = (tiles - aim[i - 1].first) / (aim[i].first - aim[i - 1].first);
+		return aim[i - 1].second + t * (aim[i].second - aim[i - 1].second);
+	}
+	return aim.back().second;
+}
+
+
+UINT8 NearestGunStep(std::vector<double> const& elevations, double const degrees)
+{
+	size_t best = 0;
+	for (size_t i = 1; i < elevations.size(); ++i)
+	{
+		if (std::abs(elevations[i] - degrees) < std::abs(elevations[best] - degrees)) best = i;
+	}
+	return UINT8(best);
+}
+
+
+static TankGunLayer const* LoadedTankGun(UINT16 const turret_surface)
+{
+	if (turret_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	if (!GetTankTurretObject(turret_surface)) return NULL; // loads the gun too
+	TankGunLayer const& g = gTankGuns[turret_surface];
+	return g.vo ? &g : NULL;
+}
+
+
+SGPVObject* GetTankGunObject(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->vo : NULL;
+}
+
+
+UINT16 GetTankGunSteps(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? UINT16(g->elevations.size()) : 0;
+}
+
+
+UINT16 TankGunFrame(UINT16 const turret_surface, UINT16 const turret_frame, UINT8 const step)
+{
+	UINT16 const steps = GetTankGunSteps(turret_surface);
+	if (steps == 0) return 0;
+	return UINT16(turret_frame * steps + std::min<UINT16>(step, steps - 1));
+}
+
+
+double GetTankGunElevation(UINT16 const turret_surface, UINT8 const step)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->elevations[std::min<size_t>(step, g->elevations.size() - 1)] : 0;
+}
+
+
+UINT8 GetTankGunStepAt(UINT16 const turret_surface, double const degrees)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? NearestGunStep(g->elevations, degrees) : 0;
+}
+
+
+UINT8 GetTankGunFireStepAt(UINT16 const turret_surface, double const degrees)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g) return 0;
+	if (g->recoil_rows.empty()) return NearestGunStep(g->elevations, degrees);
+	INT32 best = -1;
+	for (size_t i = 0; i != g->elevations.size(); ++i)
+	{
+		if (g->recoil_rows[i] < 0) continue;
+		if (best < 0 || std::abs(g->elevations[i] - degrees) < std::abs(g->elevations[best] - degrees)) best = INT32(i);
+	}
+	return UINT8(std::max(best, 0));
+}
+
+
+SGPVObject* GetTankGunRecoil(UINT16 const turret_surface, UINT8 const step, UINT16 const turret_frame, UINT32& first, UINT16& frames)
+{
+	first  = 0;
+	frames = 0;
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g || !g->recoil || step >= g->recoil_rows.size() || g->recoil_rows[step] < 0) return NULL;
+	UINT32 const per_dir = g->recoil->SubregionCount() / 32;
+	first  = turret_frame * per_dir + UINT32(g->recoil_rows[step]) * g->recoil_frames;
+	frames = g->recoil_frames;
+	return first + frames <= g->recoil->SubregionCount() ? g->recoil : NULL;
+}
+
+
+UINT32 GetTankGunRecoilMs(UINT16 const turret_surface)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	return g ? g->recoil_ms : 0;
+}
+
+
+bool GetTankGunMuzzle(UINT16 const turret_surface, UINT8 const step, double& reach, double& up)
+{
+	TankGunLayer const* const g = LoadedTankGun(turret_surface);
+	if (!g || step >= g->elevations.size() || g->muzzle.size() != g->elevations.size() * 32) return false;
+	// turret frames 8 and 24: the barrel right and left on the screen, a world
+	// unit along it 2 x sqrt 2 pixels wide; turned round, only the height is left
+	size_t const steps = g->elevations.size();
+	reach = 0;
+	double y = 0;
+	for (size_t k = 0; k != 32; ++k)
+	{
+		MuzzlePoint const& p = g->muzzle[k * steps + step];
+		if (!p.valid) return false;
+		if (k == 8)  reach += p.x;
+		if (k == 24) reach -= p.x;
+		y += p.y;
+	}
+	reach /= 2 * std::sqrt(8.0);
+	up = -y / 32;
+	return true;
+}
+
+
+SGPVObject* GetTankGunShadow(UINT16 const turret_surface)
+{
+	if (!gamepolicy(vehicle_code_shadow) || !LoadedTankGun(turret_surface)) return NULL;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (!g.shadow_tried)
+	{
+		g.shadow_tried = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.turret != turret_surface) continue;
+			TankLook const* const look = PlayerTankLook(l.body);
+			if (look) g.shadow = LoadVehicleShadow(VehicleShadowFileName(look->gun.c_str()), g.vo->SubregionCount());
+			break;
+		}
+	}
+	return g.shadow;
+}
+
+
+INT16 GetTankGunTop(UINT16 const turret_surface, UINT16 const gun_frame)
+{
+	if (!LoadedTankGun(turret_surface)) return INT16_MAX;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (gun_frame >= g.vo->SubregionCount()) return INT16_MAX;
+	auto const it = g.tops.find(gun_frame);
+	if (it != g.tops.end()) return it->second;
+	ETRLEObject const& e = g.vo->SubregionProperties(gun_frame);
+	INT16 top = INT16_MAX;
+	try
+	{
+		// (a full colour gun: its whole rectangle)
+		std::vector<UINT8> const px = g.vo->IsRGBA() ? std::vector<UINT8>(size_t(e.usWidth) * e.usHeight, 1) :
+			DecodeShadowFrame(g.vo->PixData(e), e.uiDataLength, e.usWidth, e.usHeight);
+		for (UINT32 i = 0; i != px.size(); ++i)
+		{
+			if (!px[i] || std::abs(e.sOffsetX + INT32(i % e.usWidth)) > GUN_TOP_HALF_WIDTH) continue;
+			top = INT16(e.sOffsetY + i / e.usWidth);
+			break;
+		}
+	}
+	catch (std::exception const& ex)
+	{
+		SLOGE("Tank gun: frame {}: {}", gun_frame, ex.what());
+	}
+	return g.tops[gun_frame] = top;
 }
 
 
@@ -1278,13 +1625,14 @@ static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 cons
 
 
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
-	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy)
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame)
 {
 	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
 	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
 	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
-	UINT32 const key = UINT32(hull_frame) << 16 | (turret ? turret_frame : 0xFFFF);
-	std::map<UINT32, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
+	SGPVObject* const gun = turret && gun_frame != 0xFFFF ? GetTankGunShadow(turret_surface) : NULL;
+	uint64_t const key = uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
+	std::map<uint64_t, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
 	auto const it = cache.find(key);
 	if (it != cache.end()) return &it->second;
 	if (cache.size() >= MAX_VEHICLE_SHADOW_MASKS) cache.clear();
@@ -1292,6 +1640,7 @@ VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 
 	{
 		VehicleShadowMask m = JoinShadowMasks(FrameShadowMask(hull, hull_frame),
 			FrameShadowMask(turret, turret_frame), turret_dx, turret_dy);
+		if (gun) m = JoinShadowMasks(m, FrameShadowMask(gun, gun_frame), turret_dx, turret_dy);
 		return &(cache[key] = std::move(m));
 	}
 	catch (std::exception const& e)
@@ -1308,8 +1657,10 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 	if (!gamepolicy(vehicle_code_shadow)) return NULL;
 	// stage 2: the hulls with a turret layer switched on (the layered tanks
 	// and the 3D Hummer, docs/hummer-3d-pipeline-plan.md H-B2: its shadow file;
-	// without one, as the classic painted Hummer, none)
-	if (TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface)) return NULL;
+	// without one, as the classic painted Hummer, none), and the hulls without a
+	// turret (docs/m923a2-pipeline-plan.md, E1)
+	if (!IsTurretlessHull(hull_surface) &&
+		(TankTurretSurface(hull_surface) == INVALID_ANIMATION_SURFACE || !TurretLayerOn(hull_surface))) return NULL;
 	if (gVehicleShadowTried[hull_surface]) return gVehicleShadow[hull_surface];
 	SGPVObject const* const hull = gAnimSurfaceDatabase[hull_surface].hVideoObject;
 	if (!hull) return NULL; // tried again when the hull is loaded
@@ -1438,6 +1789,55 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 }
 
 
+ST::string TankGunFlashFileName(char const* const gun_file, double const degrees)
+{
+	return TurretLayerFileName(gun_file, ST::format("_fla_{02d}", int(std::lround(degrees))).c_str());
+}
+
+
+static void DeleteTankLayer(SGPVObject* const vo)
+{
+	if (!vo) return;
+	gTurretLayerStructure.erase(vo);
+	DeleteVideoObject(vo);
+}
+
+
+SGPVObject* GetTankGunFlash(UINT16 const turret_surface, UINT8 const step, UINT16& frames_per_dir)
+{
+	frames_per_dir = 0;
+	if (!LoadedTankGun(turret_surface)) return NULL;
+	TankGunLayer& g = gTankGuns[turret_surface];
+	if (step >= g.elevations.size() ||
+		std::find(g.no_flash.begin(), g.no_flash.end(), step) != g.no_flash.end()) return NULL;
+	auto it = std::find_if(g.flashes.begin(), g.flashes.end(),
+		[step](std::pair<UINT8, SGPVObject*> const& f) { return f.first == step; });
+	if (it == g.flashes.end())
+	{
+		// (the oldest goes first: the memory of only so many at a time)
+		while (g.flashes.size() >= TANK_GUN_FLASHES_KEPT)
+		{
+			DeleteTankLayer(g.flashes.back().second);
+			g.flashes.pop_back();
+		}
+		SGPVObject* const vo = LoadTankTurretFlash(TankGunFlashFileName(g.file.c_str(), g.elevations[step]), g.sfr);
+		if (!vo)
+		{
+			g.no_flash.push_back(step);
+			return NULL;
+		}
+		g.flashes.insert(g.flashes.begin(), { step, vo });
+	}
+	else if (it != g.flashes.begin())
+	{
+		std::rotate(g.flashes.begin(), it, it + 1);
+	}
+	SGPVObject* const vo = g.flashes.front().second;
+	frames_per_dir = UINT16(vo->SubregionCount() / 32);
+	return vo;
+}
+
+
 double TankRecoilShare(UINT32 const ms, UINT32 const back, UINT32 const hold, UINT32 const ret, UINT32 const bounce)
 {
 	if (ms < back)
@@ -1514,6 +1914,12 @@ SGPVObject* GetTankHullTracks(UINT16 const hull_surface, UINT16& frames_per_dir)
 }
 
 
+SGPVObject* GetVehicleHullSteer(UINT16 const hull_surface, UINT16& frames_per_dir)
+{
+	return GetHullLayer(hull_surface, gHullSteer, gHullSteerTried, HullSteerFileName, "steering wheels", frames_per_dir);
+}
+
+
 SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 {
 	// the classic tank's: loaded with its flashes
@@ -1521,6 +1927,14 @@ SGPVObject* GetTankHullLights(UINT16 const hull_surface)
 	UINT16 per_dir;
 	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLights, gHullLightsTried, HullLightsFileName, "lamps", per_dir);
 	return per_dir == 1 ? vo : NULL;
+}
+
+
+SGPVObject* GetTankHullLock(UINT16 const hull_surface)
+{
+	UINT16 per_dir;
+	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLock, gHullLockTried, HullLockFileName, "travel lock", per_dir);
+	return per_dir == GUN_LOCK_PHASES ? vo : NULL;
 }
 
 
@@ -1550,6 +1964,83 @@ bool GetTankTurretMuzzle(UINT16 const surface, UINT16 const turret_frame, INT16&
 	x = points[turret_frame].x;
 	y = points[turret_frame].y;
 	return true;
+}
+
+
+// The elevating gun's muzzle points and recoil; without them it fires without
+static void LoadTankGunShot(TankGunLayer& g, ST::string const& json, STRUCTURE_FILE_REF const* const sfr)
+{
+	try
+	{
+		g.muzzle = ParseMuzzlePoints(json.c_str(), UINT16(g.elevations.size()), g.vo->SubregionCount());
+	}
+	catch (std::exception const& e)
+	{
+		g.muzzle.clear();
+		SLOGW("Tank gun: {}: muzzle points not used: {}", g.file, e.what());
+	}
+	try
+	{
+		std::vector<INT16> const rows = ParseGunRecoilRows(json.c_str(), g.elevations);
+		if (rows.empty()) return;
+		SGPVObject* const vo = LoadTankTurretFlash(TurretRecoilFileName(g.file.c_str()), sfr, "gun recoil");
+		if (!vo) return;
+		UINT32 const n       = UINT32(std::count_if(rows.begin(), rows.end(), [](INT16 const r) { return r >= 0; }));
+		UINT32 const per_dir = vo->SubregionCount() / 32;
+		if (per_dir % n != 0)
+		{
+			DeleteTankLayer(vo);
+			throw std::runtime_error(ST::format("{} recoil frames a direction for {} elevations", per_dir, n).to_std_string());
+		}
+		g.recoil        = vo;
+		g.recoil_rows   = rows;
+		g.recoil_frames = UINT16(per_dir / n);
+		for (UINT16 i = 0; i != g.recoil_frames; ++i) g.recoil_ms += vo->FrameDurationOr(i, TURRET_RECOIL_MS);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank gun: {}: recoil not used: {}", g.file, e.what());
+	}
+}
+
+
+// The elevating gun of a turret surface, loaded with the turret (vehicles.json
+// tank "gun"); its elevations are in <gun>.muzzle.json
+static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sfr)
+{
+	TankLook const* look = NULL;
+	for (TurretLayer const& l : gTurretLayers)
+	{
+		if (l.turret == surface && IsPlayerTankBody(l.body)) look = PlayerTankLook(l.body);
+	}
+	if (!look || look->gun.empty()) return;
+	SGPVObject* const vo = LoadTankTurretFlash(look->gun, sfr, "gun");
+	if (!vo)
+	{
+		SLOGE("Tank gun: {} not loaded, the turret has no gun", look->gun);
+		return;
+	}
+	ST::string const file = MuzzleFileName(look->gun.c_str());
+	try
+	{
+		UINT32 const steps = vo->SubregionCount() / 32;
+		if (steps > 200) throw std::runtime_error("more than 200 elevations");
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		ST::string const json = f->readStringToEnd();
+		TankGunLayer& g = gTankGuns[surface];
+		g.elevations = ParseGunElevations(json.c_str(), steps);
+		g.vo   = vo;
+		g.file = look->gun;
+		g.sfr  = sfr;
+		SLOGI("Tank gun: {}, {} elevations", look->gun, steps);
+		LoadTankGunShot(g, json, sfr);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Tank gun: {} not used, the turret has no gun: {}", file, e.what());
+		gTurretLayerStructure.erase(vo);
+		DeleteVideoObject(vo);
+	}
 }
 
 
@@ -1619,6 +2110,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	}
 	gTurretRecoil[surface] = LoadTankTurretFlash(TurretRecoilFileName(a.Filename), sfr, "recoil");
 	gTurretShtora[surface] = LoadTankTurretFlash(TurretShtoraFileName(a.Filename), sfr, "Shtora glow");
+	LoadTankGun(surface, sfr);
 
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
@@ -1661,10 +2153,11 @@ bool IsNightHour(UINT32 const hour, UINT8 const from_hour, UINT8 const to_hour)
 
 
 // docs/hummer-3d-pipeline-plan.md, H-G2: the Hummer drawn from its 3D model,
-// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body
-bool IsModelHummer(SOLDIERTYPE const& s)
+// since docs/m1025-separate-vehicle-plan.md M-2 the M1025 by its body; the Tigr-M
+// and the 3D trucks too
+bool IsModelVehicle(SOLDIERTYPE const& s)
 {
-	return s.ubBodyType == M1025;
+	return IsModelVehicleBody(s.ubBodyType);
 }
 
 
@@ -1680,7 +2173,7 @@ double TankBrightness(SOLDIERTYPE const& s, UINT16 const hull_surface)
 		day   = l ? l->day_brightness : 0;
 		night = l ? l->night_brightness : 0;
 	}
-	else if (IsModelHummer(s))
+	else if (IsModelVehicle(s))
 	{
 		VehicleModel const* const v = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType);
 		day   = v->day_brightness;
@@ -1708,14 +2201,14 @@ double VehicleBrightnessAt(UINT32 const hour, double const day, double const nig
 double CorpseBrightness(UINT8 const corpse_type)
 {
 	// a new tank's wreck as the live tank's own brightness (docs/tank-wrecks-plan.md)
-	for (UINT8 const body : { TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4 })
+	for (UINT8 const body : { TANK_PLAYER, TANK_PLAYER3, TANK_PLAYER4, TANK_PLAYER5, TANK_PLAYER6 })
 	{
 		if (TankWreckCorpse(body) != corpse_type) continue;
 		TankLook const* const l = PlayerTankLook(body);
 		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
 	}
-	if (corpse_type != M1025_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(M1025_CAR);
+	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD && corpse_type != M923_DEAD && corpse_type != URAL_DEAD) return 1;
+	VehicleModel const* const v = GCM->getVehicle(corpse_type == URAL_DEAD ? URAL_CAR : corpse_type == M923_DEAD ? M923_CAR : corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -1723,7 +2216,7 @@ double CorpseBrightness(UINT8 const corpse_type)
 bool TankShadedByMapLight(SOLDIERTYPE const& s, UINT16 const hull_surface)
 {
 	if (gamepolicy(tank_night_mode) != GamePolicy::TANK_NIGHT_LIGHT) return false;
-	if (IsModelHummer(s)) return true;
+	if (IsModelVehicle(s)) return true;
 	return IsPlayerTankBody(s.ubBodyType) && VehicleTurretSurface(s, hull_surface) != INVALID_ANIMATION_SURFACE;
 }
 
@@ -1929,12 +2422,24 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gHullTracksTried), std::end(gHullTracksTried), false);
+	for (SGPVObject*& vo : gHullSteer)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullSteerTried), std::end(gHullSteerTried), false);
 	for (SGPVObject*& vo : gHullLights)
 	{
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
 	}
 	std::fill(std::begin(gHullLightsTried), std::end(gHullLightsTried), false);
+	for (SGPVObject*& vo : gHullLock)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHullLockTried), std::end(gHullLockTried), false);
 	for (SGPVObject*& vo : gVehicleShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -1947,6 +2452,14 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
+	for (TankGunLayer& g : gTankGuns)
+	{
+		if (g.vo)     DeleteVideoObject(g.vo);
+		if (g.shadow) DeleteVideoObject(g.shadow);
+		if (g.recoil) DeleteVideoObject(g.recoil);
+		for (auto const& f : g.flashes) DeleteVideoObject(f.second);
+		g = TankGunLayer{};
+	}
 	for (auto& masks : gVehicleShadowMasks) masks.clear();
 	gTurretLayerStructure.clear();
 
@@ -2117,6 +2630,20 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case TANKPL4_READY_NW:
 		case TANKPL4_SHOOT_NW:
 		case TANKPL4_DIE_NW:
+		case TANKPL5_READY:
+		case TANKPL5_SHOOT:
+		case TANKPL5_DIE:
+		case TANKPL5_TURRET:
+		case TANKPL5_READY_NW:
+		case TANKPL5_SHOOT_NW:
+		case TANKPL5_DIE_NW:
+		case TANKPL6_READY:
+		case TANKPL6_SHOOT:
+		case TANKPL6_DIE:
+		case TANKPL6_TURRET:
+		case TANKPL6_READY_NW:
+		case TANKPL6_SHOOT_NW:
+		case TANKPL6_DIE_NW:
 		case ELDORADO_BASIC:
 		case ELDORADO_DIE:
 		case ICECREAMTRUCK_BASIC:
@@ -2126,9 +2653,18 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case M1025_BASIC:
 		case M1025_TURRET:
 		case M1025_DIE:
+		case TIGR_BASIC:
+		case TIGR_TURRET:
+		case TIGR_DIE:
+		case M923_BASIC:
+		case M923_DIE:
+		case URAL_BASIC:
+		case URAL_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
+		case M109_DIE:
+		case MSTA_DIE:
 		case HELICOPTER_BASIC:
 		case CHOPPER_M_BASIC:
 			return AnimationColours::FullColour;
@@ -2528,6 +3064,31 @@ TEST_F(WeaponClassAnimations, choiceByWeaponClass)
 	EXPECT_EQ(BaseAnimationSurface(smgSurface), smgSurface);
 }
 
+// a vehicle has no picture for the side step and the walk backwards: it reverses
+// in the state of its move, else it would vanish
+TEST_F(WeaponClassAnimations, reverseMovementState)
+{
+	InitAnimationSurfacesPerBodytype();
+	InitWeaponClassAnimationSurfaces({}, [](UINT16, char const*, UINT8) { return true; });
+
+	SOLDIERTYPE s{};
+	s.bLife       = 100;
+	s.usAnimState = STANDING;
+	for (UINT8 const body : { TANK_NW, TANK_NE, HUMVEE })
+	{
+		s.ubBodyType = body;
+		EXPECT_EQ(ReverseMovementState(s, WALKING, false), WALKING);
+		EXPECT_EQ(ReverseMovementState(s, WALKING, true), WALKING);
+	}
+
+	s.ubBodyType = REGMALE;
+	EXPECT_EQ(ReverseMovementState(s, WALKING, false), WALK_BACKWARDS);
+	EXPECT_EQ(ReverseMovementState(s, WALKING, true), SIDE_STEP);
+	s.usAnimState = CROUCHING;
+	EXPECT_EQ(ReverseMovementState(s, SWATTING, false), SWAT_BACKWARDS);
+}
+
+
 // docs/rocket-launcher-animations-plan.md, stage 2
 TEST_F(WeaponClassAnimations, rocketLauncher)
 {
@@ -2778,8 +3339,25 @@ TEST(AnimationData, HummerStructure)
 	EXPECT_STREQ(gAnimStructureDatabase[ELDORADO][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/HMMV.JSD");
 	EXPECT_STREQ(gAnimStructureDatabase[M1025][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/M1025.JSD");
 	EXPECT_TRUE(IsHummerBody(HUMVEE));
+	EXPECT_STREQ(gAnimStructureDatabase[TIGR_M][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/TIGR.JSD");
 	EXPECT_TRUE(IsHummerBody(M1025));
+	EXPECT_TRUE(IsHummerBody(TIGR_M));
 	EXPECT_FALSE(IsHummerBody(ELDORADO));
+	EXPECT_STREQ(gAnimStructureDatabase[M923A2][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/M923.JSD");
+	EXPECT_FALSE(IsHummerBody(M923A2)); // no Hummer's roles, but a 3D model
+	EXPECT_FALSE(IsModelCarBody(M923A2));
+	EXPECT_TRUE(IsModelVehicleBody(M923A2));
+	EXPECT_STREQ(gAnimStructureDatabase[URAL4320][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/URAL.JSD");
+	EXPECT_FALSE(IsHummerBody(URAL4320));
+	EXPECT_FALSE(IsModelCarBody(URAL4320));
+	EXPECT_TRUE(IsModelVehicleBody(URAL4320));
+	EXPECT_TRUE(IsModelTruckBody(M923A2));
+	EXPECT_TRUE(IsModelTruckBody(URAL4320));
+	EXPECT_FALSE(IsModelTruckBody(ICECREAMTRUCK));
+	EXPECT_FALSE(IsModelTruckBody(TIGR_M));
+	EXPECT_TRUE(IsModelVehicleBody(M1025));
+	EXPECT_TRUE(IsModelVehicleBody(TIGR_M));
+	EXPECT_FALSE(IsModelVehicleBody(HUMVEE));
 }
 
 // docs/m1025-separate-vehicle-plan.md M-2: the M1025's own files, its turret
@@ -2800,10 +3378,85 @@ TEST(AnimationData, M1025Files)
 	}
 	SOLDIERTYPE s{};
 	s.ubBodyType = HUMVEE;
-	EXPECT_FALSE(IsModelHummer(s));
+	EXPECT_FALSE(IsModelVehicle(s));
 	s.ubBodyType = M1025;
-	EXPECT_TRUE(IsModelHummer(s));
+	EXPECT_TRUE(IsModelVehicle(s));
 	EXPECT_EQ(CorpseBrightness(HUMMER_DEAD), 1.0);
+}
+
+// docs/tigr-m-pipeline-plan.md E1: the Tigr-M, its own hull and turret layer
+TEST(AnimationData, TigrFiles)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[TIGR_BASIC].Filename, ANIMSDIR "/vehicles/tigr.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[TIGR_TURRET].Filename, ANIMSDIR "/vehicles/tigr_tur.sti");
+	EXPECT_EQ(TankTurretSurface(TIGR_BASIC), TIGR_TURRET);
+	EXPECT_EQ(BodyTurretSurface(TIGR_M), TIGR_TURRET);
+	EXPECT_EQ(BodyHullSurface(TIGR_M), TIGR_BASIC);
+	// E2: its wreck, 8 directions
+	EXPECT_STREQ(gAnimSurfaceDatabase[TIGR_DIE].Filename, ANIMSDIR "/corpses/tigr_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(TIGR_DEAD), ANIMSDIR "/corpses/tigr_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[TIGR_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(TIGR_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(TIGR_DEAD));
+	for (UINT16 const surface : { TIGR_BASIC, TIGR_TURRET })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	SOLDIERTYPE s{};
+	s.ubBodyType = TIGR_M;
+	EXPECT_TRUE(IsModelVehicle(s));
+}
+
+// docs/ural-4320-pipeline-plan.md E1: the second truck, as the M923A2
+TEST(AnimationData, UralFiles)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[URAL_BASIC].Filename, ANIMSDIR "/vehicles/ural.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[URAL_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(GetAnimationSurfaceColours(URAL_BASIC), AnimationColours::FullColour);
+	EXPECT_EQ(BodyHullSurface(URAL4320), URAL_BASIC);
+	// E2: its wreck, 8 directions
+	EXPECT_STREQ(gAnimSurfaceDatabase[URAL_DIE].Filename, ANIMSDIR "/corpses/ural_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(URAL_DEAD), ANIMSDIR "/corpses/ural_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[URAL_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(URAL_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(URAL_DEAD));
+	EXPECT_EQ(BodyTurretSurface(URAL4320), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(URAL_BASIC));
+	SOLDIERTYPE s{};
+	s.ubBodyType = URAL4320;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, URAL_BASIC), INVALID_ANIMATION_SURFACE);
+}
+
+// docs/m923a2-pipeline-plan.md E1: the truck, a hull with its own layers and no turret
+TEST(AnimationData, M923Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[M923_BASIC].Filename, ANIMSDIR "/vehicles/m923.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M923_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(GetAnimationSurfaceColours(M923_BASIC), AnimationColours::FullColour);
+	EXPECT_EQ(BodyHullSurface(M923A2), M923_BASIC);
+	// E3: its wreck, 8 directions
+	EXPECT_STREQ(gAnimSurfaceDatabase[M923_DIE].Filename, ANIMSDIR "/corpses/m923_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(M923_DEAD), ANIMSDIR "/corpses/m923_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[M923_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(M923_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(M923_DEAD));
+	EXPECT_EQ(BodyTurretSurface(M923A2), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(TankTurretSurface(M923_BASIC), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(M923_BASIC));
+	// the vehicles with a turret, and those without any layer, are drawn as before
+	for (UINT16 const surface : std::initializer_list<UINT16>{ TANKPL_READY, TANKPL6_READY, HUMVEE_BASIC, M1025_BASIC, TIGR_BASIC,
+		TIGR_TURRET, TANKNE_READY, ICECREAMTRUCK_BASIC, CHOPPER_M_BASIC, INVALID_ANIMATION_SURFACE })
+	{
+		EXPECT_FALSE(IsTurretlessHull(surface));
+	}
+	SOLDIERTYPE s{};
+	s.ubBodyType = M923A2;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, M923_BASIC), INVALID_ANIMATION_SURFACE);
 }
 
 // docs/tank-wrecks-plan.md: the new tanks' wrecks, their dying pictures and corpses
@@ -2812,7 +3465,7 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_STREQ(gAnimSurfaceDatabase[T55_DIE].Filename, ANIMSDIR "/corpses/t55_wreck.sti");
 	EXPECT_STREQ(gAnimSurfaceDatabase[M1A2_DIE].Filename, ANIMSDIR "/corpses/m1a2_wreck.sti");
 	EXPECT_STREQ(gAnimSurfaceDatabase[T90_DIE].Filename, ANIMSDIR "/corpses/t90_wreck.sti");
-	for (UINT16 const surface : { T55_DIE, M1A2_DIE, T90_DIE })
+	for (UINT16 const surface : { T55_DIE, M1A2_DIE, T90_DIE, M109_DIE, MSTA_DIE })
 	{
 		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 8u);
 		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
@@ -2821,15 +3474,21 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER2), NO_CORPSE);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER3), M1A2_DEAD);
 	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER4), T90_DEAD);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER5), M109_DEAD);
+	EXPECT_EQ(TankWreckCorpse(TANK_PLAYER6), MSTA_DEAD);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER), T55_DIE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER2), INVALID_ANIMATION_SURFACE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER3), M1A2_DIE);
 	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER4), T90_DIE);
-	for (UINT8 const c : { M1025_DEAD, T55_DEAD, M1A2_DEAD, T90_DEAD }) EXPECT_TRUE(IsModelWreck(c));
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER5), M109_DIE);
+	EXPECT_EQ(TankWreckDieSurface(TANK_PLAYER6), MSTA_DIE);
+	for (UINT8 const c : { M1025_DEAD, T55_DEAD, M1A2_DEAD, T90_DEAD, M109_DEAD, MSTA_DEAD }) EXPECT_TRUE(IsModelWreck(c));
 	for (UINT8 const c : { TANK1_DEAD, TANK2_DEAD, HUMMER_DEAD, HELI_DEAD }) EXPECT_FALSE(IsModelWreck(c));
 	EXPECT_STREQ(CorpseFileName(T55_DEAD), ANIMSDIR "/corpses/t55_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(M1A2_DEAD), ANIMSDIR "/corpses/m1a2_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(T90_DEAD), ANIMSDIR "/corpses/t90_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(M109_DEAD), ANIMSDIR "/corpses/m109_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(MSTA_DEAD), ANIMSDIR "/corpses/2s19_wreck.sti");
 
 	// a look with a wreck: the body dies as it and leaves its corpse; without one, the classic wreck
 	TankLook look{};
@@ -2852,7 +3511,20 @@ TEST(AnimationData, TankWrecks)
 	// M-3: both Hummers' rules (turret, roles, panel) by their type
 	EXPECT_TRUE(IsHummerVehicleType(HUMMER));
 	EXPECT_TRUE(IsHummerVehicleType(M1025_CAR));
+	EXPECT_TRUE(IsHummerVehicleType(TIGR_CAR));
+	EXPECT_FALSE(IsModelCarType(HUMMER));
 	EXPECT_FALSE(IsHummerVehicleType(JEEP_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(M923_CAR));
+	EXPECT_FALSE(IsModelCarType(M923_CAR));
+	EXPECT_TRUE(IsModelVehicleType(M923_CAR));
+	EXPECT_FALSE(IsHummerVehicleType(URAL_CAR));
+	EXPECT_FALSE(IsModelCarType(URAL_CAR));
+	EXPECT_TRUE(IsModelVehicleType(URAL_CAR));
+	EXPECT_TRUE(IsModelTruckType(M923_CAR));
+	EXPECT_TRUE(IsModelTruckType(URAL_CAR));
+	EXPECT_FALSE(IsModelTruckType(ICE_CREAM_TRUCK));
+	EXPECT_TRUE(IsModelVehicleType(TIGR_CAR));
+	EXPECT_FALSE(IsModelVehicleType(ICE_CREAM_TRUCK));
 }
 
 #endif
@@ -2898,6 +3570,136 @@ TEST(TankHullAxis, directions)
 }
 
 
+TEST(TankTurret, gunElevations)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E2
+	std::vector<double> const e = ParseGunElevations("{ \"elevations\": [0, 4.5, 8] }", 3);
+	ASSERT_EQ(e.size(), 3u);
+	EXPECT_DOUBLE_EQ(e[1], 4.5);
+	EXPECT_EQ(NearestGunStep(e, -5), 0);
+	EXPECT_EQ(NearestGunStep(e, 7), 2);
+	EXPECT_EQ(NearestGunStep(e, 90), 2);
+	EXPECT_EQ(NearestGunStep({}, 10), 0);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 4] }", 3), std::runtime_error);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 0] }", 2), std::runtime_error);
+	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 100] }", 2), std::runtime_error);
+	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER5), TANKPL5_TURRET);
+	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER6), TANKPL6_TURRET);
+	EXPECT_EQ(BodyTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
+	EXPECT_EQ(GetTankGunSteps(INVALID_ANIMATION_SURFACE), 0);
+	EXPECT_EQ(TankGunFrame(INVALID_ANIMATION_SURFACE, 5, 3), 0);
+	EXPECT_EQ(GetTankGunTop(INVALID_ANIMATION_SURFACE, 0), INT16_MAX);
+}
+
+
+TEST(TankTurret, gunShot)
+{
+	// docs/m109a6-paladin-pipeline-plan.md, E4
+	std::vector<double> const e = { 0, 4, 8, 12, 16 };
+	EXPECT_TRUE(ParseGunRecoilRows("{}", e).empty());
+	EXPECT_EQ(ParseGunRecoilRows("{ \"recoilElevations\": [0, 8, 16.0] }", e), (std::vector<INT16>{ 0, -1, 1, -1, 2 }));
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [0, 9] }", e), std::runtime_error);
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [0, 0] }", e), std::runtime_error);
+	EXPECT_THROW(ParseGunRecoilRows("{ \"recoilElevations\": [] }", e), std::runtime_error);
+
+	std::vector<std::pair<double, double>> const aim = { { 5, 0 }, { 25, 40 }, { 45, 72 } };
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 1), 0);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 15), 20);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 25), 40);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 35), 56);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance(aim, 100), 72);
+	EXPECT_DOUBLE_EQ(GunElevationForDistance({}, 10), 0);
+
+	EXPECT_EQ(TankGunFlashFileName("anims/vehicles/m109_gun.sti", 8), "anims/vehicles/m109_gun_fla_08.sti");
+	EXPECT_EQ(TankGunFlashFileName("anims/vehicles/m109_gun.sti", 72), "anims/vehicles/m109_gun_fla_72.sti");
+
+	// without a gun layer
+	UINT16 const none = INVALID_ANIMATION_SURFACE;
+	UINT32 first;
+	UINT16 frames;
+	double reach, up;
+	EXPECT_EQ(GetTankGunFireStepAt(none, 40), 0);
+	EXPECT_EQ(GetTankGunRecoil(none, 0, 0, first, frames), nullptr);
+	EXPECT_EQ(GetTankGunRecoilMs(none), 0u);
+	EXPECT_EQ(GetTankGunFlash(none, 0, frames), nullptr);
+	EXPECT_FALSE(GetTankGunMuzzle(none, 0, reach, up));
+}
+
+
+// the travel lock's whole way there or back, as RaiseTankGunOnItsOwn() plays it
+// (docs/m109a6-paladin-pipeline-plan.md, E3): the elevation steps of the Paladin
+static void PlayGunLock(UINT8& phase, bool const lock, UINT8& gun, UINT8 const wanted, int ticks, UINT8 const travel = 2, UINT8 const clear = 4)
+{
+	while (ticks-- > 0)
+	{
+		UINT8 const before = phase;
+		gun   = NextGunStep(gun, GunStepWithLock(phase, lock, wanted, travel, clear));
+		phase = NextGunLockPhase(phase, lock, true, gun, travel, clear);
+		ASSERT_LE(std::abs(phase - before), 1);
+		// the pictures' rule (B4): the clamp round the tube at 8 degrees, the frame
+		// folding below it at 16
+		if (phase < 2) { ASSERT_EQ(gun, travel); }
+		if (phase > 2 && phase < GUN_LOCK_FOLDED) { ASSERT_EQ(gun, clear); }
+	}
+}
+
+
+TEST(TankTurret, gunLock)
+{
+	UINT8 phase = 0;
+	UINT8 gun   = 2;
+	PlayGunLock(phase, true, gun, 10, 20); // locked: stays, whatever the gun wants
+	EXPECT_EQ(phase, 0);
+	EXPECT_EQ(gun, 2);
+	PlayGunLock(phase, false, gun, 10, 40); // unlocked, the gun goes where it should
+	EXPECT_EQ(phase, GUN_LOCK_FOLDED);
+	EXPECT_EQ(gun, 10);
+	// its sounds (E6): the clamp opening and closing, the frame on the deck
+	EXPECT_TRUE(GunLockPhaseSounds(0, 1));
+	EXPECT_FALSE(GunLockPhaseSounds(1, 2));
+	EXPECT_TRUE(GunLockPhaseSounds(GUN_LOCK_FOLDED - 1, GUN_LOCK_FOLDED));
+	EXPECT_FALSE(GunLockPhaseSounds(GUN_LOCK_FOLDED, GUN_LOCK_FOLDED - 1));
+	EXPECT_TRUE(GunLockPhaseSounds(1, 0));
+	PlayGunLock(phase, true, gun, 10, 40);  // and back
+	EXPECT_EQ(phase, 0);
+	EXPECT_EQ(gun, 2);
+	// turned round at any moment
+	for (int t = 0; t != 25; ++t)
+	{
+		PlayGunLock(phase, false, gun, 18, t);
+		PlayGunLock(phase, true, gun, 18, 60);
+		EXPECT_EQ(phase, 0) << t;
+		EXPECT_EQ(gun, 2) << t;
+		PlayGunLock(phase, false, gun, 0, 60);
+		PlayGunLock(phase, true, gun, 0, t);
+		PlayGunLock(phase, false, gun, 0, 60);
+		EXPECT_EQ(phase, GUN_LOCK_FOLDED) << t;
+		EXPECT_EQ(gun, 0) << t;
+		PlayGunLock(phase, true, gun, 0, 60);
+	}
+	// the 2S19's: level in its lock, out of the fork at 8 degrees
+	// (docs/2s19-msta-pipeline-plan.md, B4, E2)
+	phase = 0;
+	gun   = 0;
+	for (int t = 0; t != 25; ++t)
+	{
+		PlayGunLock(phase, false, gun, 18, t, 0, 2);
+		PlayGunLock(phase, true, gun, 18, 60, 0, 2);
+		EXPECT_EQ(phase, 0) << t;
+		EXPECT_EQ(gun, 0) << t;
+	}
+	PlayGunLock(phase, false, gun, 0, 60, 0, 2); // unlocked for a level shot
+	EXPECT_EQ(phase, GUN_LOCK_FOLDED);
+	EXPECT_EQ(gun, 0);
+	// the frame waits for the turret to face forward
+	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, false, 4, 2, 4), GUN_LOCK_FOLDED);
+	EXPECT_EQ(NextGunLockPhase(GUN_LOCK_FOLDED, true, true, 4, 2, 4), GUN_LOCK_FOLDED - 1);
+	EXPECT_EQ(HullLockFileName("anims/vehicles/m109_rot.sti"), "anims/vehicles/m109_rot_lck.sti");
+	EXPECT_EQ(BodyHullSurface(TANK_PLAYER5), TANKPL5_READY);
+	EXPECT_EQ(BodyHullSurface(TANK_PLAYER6), TANKPL6_READY);
+}
+
+
 TEST(TankTurret, offsets)
 {
 	EXPECT_EQ(TankTurretSurface(TANKPL_READY), TANKPL_TURRET);
@@ -2915,6 +3717,7 @@ TEST(TankTurret, offsets)
 	EXPECT_EQ(TurretRecoilFileName("anims/vehicles/tnk3_tur.sti"), "anims/vehicles/tnk3_tur_rcl.sti");
 	EXPECT_EQ(TurretShtoraFileName("anims/vehicles/tnk5_tur.sti"), "anims/vehicles/tnk5_tur_stg.sti");  // docs/t90-pipeline-plan.md
 	EXPECT_EQ(HullTracksFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_trk.sti");
+	EXPECT_EQ(HullSteerFileName("anims/vehicles/m923.sti"), "anims/vehicles/m923_str.sti");
 	EXPECT_EQ(HullLightsFileName("anims/vehicles/tnk4_rot.sti"), "anims/vehicles/tnk4_rot_lgt.sti");
 	// the classic tank's pictures (docs/classic-tank-effects-plan.md, stage 2)
 	EXPECT_EQ(HullLightsFileName("ANIMS/VEHICLES/TNK2_ROT.STI"), "ANIMS/VEHICLES/TNK2_ROT_lgt.STI");

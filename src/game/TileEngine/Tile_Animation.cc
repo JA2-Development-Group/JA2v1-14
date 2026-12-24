@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <stdexcept>
 
 #include "ItemModel.h"
@@ -242,14 +243,38 @@ void DeleteAniTile(ANITILE* const a)
 }
 
 
+UINT32 AniTileDelayAtSpeed(UINT32 const delay, UINT16 const speed)
+{
+	if (speed == 0 || speed == 100) return delay;
+	return std::max<UINT32>((delay * 100 + speed / 2) / speed, 1);
+}
+
+
 UINT32 GetAniTileFrameDelay(ANITILE const& a)
 {
 	UINT32 const delay = static_cast<UINT32>(a.sDelay);
-	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return delay;
+	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return AniTileDelayAtSpeed(delay, a.usSpeed);
 
 	TILE_IMAGERY const* const t = gpTileCache[a.sCachedTileID].pImagery;
-	if (t == NULL || t->vo == NULL) return delay;
-	return t->vo->FrameDurationOr(a.sCurrentFrame, delay);
+	if (t == NULL || t->vo == NULL) return AniTileDelayAtSpeed(delay, a.usSpeed);
+	return AniTileDelayAtSpeed(t->vo->FrameDurationOr(a.sCurrentFrame, delay), a.usSpeed);
+}
+
+
+bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
+{
+	UINT32 elapsed = now - a.uiTimeLastUpdate;
+	for (;;)
+	{
+		UINT32 const delay = GetAniTileFrameDelay(a);
+		if (elapsed < delay) break;
+		elapsed -= delay;
+		if (a.sCurrentFrame + 1 >= INT16(a.usNumFrames)) return false; // its last frame is over
+		++a.sCurrentFrame;
+	}
+	if (a.pLevelNode) a.pLevelNode->sCurrentFrame = a.sCurrentFrame;
+	a.uiTimeLastUpdate = now - elapsed;
+	return true;
 }
 
 
@@ -266,6 +291,20 @@ void UpdateAniTiles( )
 	{
 		pNode = pAniNode;
 		pAniNode = pAniNode->pNext;
+
+		if (pNode->uiFlags & ANITILE_LIT && !(pNode->uiFlags & ANITILE_PAUSED))
+		{
+			// a vehicle particle (docs/vehicle-particles-plan.md) keeps to the
+			// clock: each frame its own duration, the time over it carried to
+			// the next one and frames skipped when the game loop is slow (one
+			// frame an update, the time over dropped, made every frame longer)
+			if (!AdvanceAniTileByClock(*pNode, uiClock))
+			{
+				DeleteAniTile(pNode);
+				gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
+			}
+			continue;
+		}
 
 		if ( (uiClock - pNode->uiTimeLastUpdate ) > GetAniTileFrameDelay(*pNode) && !( pNode->uiFlags & ANITILE_PAUSED ) )
 		{

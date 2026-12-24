@@ -28,6 +28,7 @@
 #include "Interface.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
+#include "LOS.h"
 #include "Items.h"
 #include "JAScreens.h"
 #include "Keys.h"
@@ -330,7 +331,12 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER3
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER4
 	AP_MAXIMUM,         // HEAVYGUNNER (docs/heavy-gunner-engine-plan.md)
-	AP_MAXIMUM          // M1025 (drives in tactical, as a merc, as HUMVEE)
+	AP_MAXIMUM,         // M1025 (drives in tactical, as a merc, as HUMVEE)
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER5
+	AP_VEHICLE_MAXIMUM, // TANK_PLAYER6
+	AP_MAXIMUM,         // TIGR_M (drives in tactical, as M1025)
+	AP_MAXIMUM,         // M923A2 (the same)
+	AP_MAXIMUM          // URAL4320 (the same)
 };
 
 
@@ -1187,23 +1193,8 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			if ( usNewState == WALKING || usNewState == RUNNING || usNewState == SWATTING )
 			{
 				// CHECK FOR SIDEWAYS!
-				if ( pSoldier->bDirection == gPurpendicularDirection[ pSoldier->bDirection ][ pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ] )
-				{
-					// We are perpendicular!
-					usNewState = SIDE_STEP;
-				}
-				else
-				{
-					if ( gAnimControl[ pSoldier->usAnimState ].ubEndHeight == ANIM_CROUCH )
-					{
-						usNewState = SWAT_BACKWARDS;
-					}
-					else
-					{
-						// Here, change to  opposite direction
-						usNewState = WALK_BACKWARDS;
-					}
-				}
+				bool const sideways = pSoldier->bDirection == gPurpendicularDirection[ pSoldier->bDirection ][ pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ];
+				usNewState = ReverseMovementState( *pSoldier, usNewState, sideways );
 			}
 		}
 
@@ -2536,7 +2527,12 @@ BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, co
 	// the classic tank, docs/tank-firing-while-moving-plan.md, K3)
 	if (HasOwnTurretDirection(*pSoldier))
 	{
-		if (!fEndReady) pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
+		if (!fEndReady)
+		{
+			UnlockTankGun(*pSoldier);
+			pSoldier->ubTurretDesiredDirection = TankTurretDirectionTo(*pSoldier, tgt_pos);
+			if (IsTankCannon(pSoldier->inv[HANDPOS].usItem)) AimTankGun(*pSoldier, tgt_pos);
+		}
 		return FALSE;
 	}
 	const INT16 sFacingDir = GetDirectionFromGridNo(tgt_pos, pSoldier);
@@ -4411,13 +4407,13 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 	if (HasTankTurret(s)) return true;
 	// the player's Hummer, when its turret file exists (docs/hummer-turret-plan.md)
 	// and game.json hummer_turret is on (docs/tank-classic-graphics-switch-plan.md);
-	// the M1025 always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
+	// a 3D car always when its turret file exists (docs/m1025-separate-vehicle-plan.md)
 	if (s.ubBodyType == HUMVEE)
 	{
 		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
 			GetTankTurretObject(HUMVEE_TURRET) != NULL;
 	}
-	return s.ubBodyType == M1025 && GetTankTurretObject(M1025_TURRET) != NULL;
+	return IsModelCarBody(s.ubBodyType) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
 }
 
 
@@ -4449,10 +4445,221 @@ static UINT8  gTurretFlashKind[TOTAL_SOLDIERS];
 static INT8   gTurretFollowedHull[TOTAL_SOLDIERS];
 
 
+UINT16 ElevatingGunSurface(SOLDIERTYPE const& s)
+{
+	if (!HasTankTurret(s)) return INVALID_ANIMATION_SURFACE;
+	TankLook const* const look = PlayerTankLook(s.ubBodyType);
+	if (!look || look->gun.empty()) return INVALID_ANIMATION_SURFACE;
+	UINT16 const surface = BodyTurretSurface(s.ubBodyType);
+	return GetTankGunSteps(surface) != 0 ? surface : INVALID_ANIMATION_SURFACE;
+}
+
+
+void SetTankGunElevation(SOLDIERTYPE& s, double const degrees)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface != INVALID_ANIMATION_SURFACE) s.ubGunDesiredStep = GetTankGunStepAt(surface, degrees);
+}
+
+
+UINT8 TankGunStepFor(SOLDIERTYPE const& s, GridNo const target)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface == INVALID_ANIMATION_SURFACE) return 0;
+	TankLook const& look = *PlayerTankLook(s.ubBodyType);
+	auto const& aim = FiresArc(s) ? look.gun_arc : look.gun_aim;
+	double const degrees = aim.empty() ? GetTankGunElevation(surface, s.ubGunDesiredStep) :
+		GunElevationForDistance(aim, TilesToTarget(s, target));
+	return GetTankGunFireStepAt(surface, degrees);
+}
+
+
+void TankGunMuzzlePlace(SOLDIERTYPE const& s, UINT8 const step, UINT8 const turret_direction, double& x, double& y, double& z)
+{
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	double const upm = fx.units_per_metre;
+	x = s.dXPos + fx.shift_x;
+	y = s.dYPos + fx.shift_y;
+	z = CONVERT_PIXELS_TO_HEIGHTUNITS(fx.muzzle_up * upm / 10 * 24.4949);
+	UINT16 const gun = ElevatingGunSurface(s);
+	double reach, up;
+	if (gun == INVALID_ANIMATION_SURFACE || !GetTankGunMuzzle(gun, step, reach, up)) return;
+	INT16 ox, oy;
+	GetTankTurretOffset(VehicleTurretSurface(s, s.usAnimSurface), s.usAniFrame, ox, oy);
+	VehiclePoint const axis = TurretOffsetPoint(ox, oy, turret_direction, upm);
+	double dx, dy;
+	INT16 height;
+	VehiclePointPlace(VehiclePoint{ axis.forward + reach / upm, axis.right, 0 }, turret_direction, upm, dx, dy, height);
+	x += dx;
+	y += dy;
+	z  = CONVERT_PIXELS_TO_HEIGHTUNITS(up);
+}
+
+
+void AimTankGun(SOLDIERTYPE& s, GridNo const target)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface == INVALID_ANIMATION_SURFACE) return;
+	s.ubGunDesiredStep = TankGunStepFor(s, target);
+	// its flash's pictures now, not in the moment of the shot
+	UINT16 per_dir;
+	GetTankGunFlash(surface, s.ubGunDesiredStep, per_dir);
+}
+
+
+UINT8 NextGunStep(UINT8 const step, UINT8 const desired)
+{
+	return step < desired ? step + 1 : step > desired ? step - 1 : step;
+}
+
+
+bool HasGunLock(SOLDIERTYPE const& s)
+{
+	if (ElevatingGunSurface(s) == INVALID_ANIMATION_SURFACE) return false;
+	return PlayerTankLook(s.ubBodyType)->gun_lock && GetTankHullLock(BodyHullSurface(s.ubBodyType)) != NULL;
+}
+
+
+bool IsTankTurretHeld(SOLDIERTYPE const& s)
+{
+	return HasGunLock(s) && s.ubGunLockPhase != GUN_LOCK_FOLDED;
+}
+
+
+void UnlockTankGun(SOLDIERTYPE& s)
+{
+	s.fGunLockWanted = FALSE;
+}
+
+
+UINT8 NextGunLockPhase(UINT8 const phase, bool const lock, bool const turret_forward, UINT8 const gun_step, UINT8 const travel, UINT8 const clear)
+{
+	// phase 2: the clamp open, the gun going up or down through it
+	if (lock)
+	{
+		if (phase == 0) return 0;
+		if (phase >= GUN_LOCK_FOLDED) return turret_forward && gun_step == clear ? GUN_LOCK_FOLDED - 1 : GUN_LOCK_FOLDED;
+		return phase == 2 && gun_step != travel ? 2 : phase - 1;
+	}
+	if (phase >= GUN_LOCK_FOLDED) return GUN_LOCK_FOLDED;
+	return phase == 2 && gun_step != clear ? 2 : phase + 1;
+}
+
+
+UINT8 GunStepWithLock(UINT8 const phase, bool const lock, UINT8 const wanted, UINT8 const travel, UINT8 const clear)
+{
+	if (phase >= GUN_LOCK_FOLDED) return lock ? clear : wanted;
+	if (phase > 2)  return clear;
+	if (phase == 2) return lock ? travel : clear;
+	return travel;
+}
+
+
+// the time of each soldier's travel lock's last phase
+static UINT32 gGunLockTime[TOTAL_SOLDIERS];
+
+
+bool GunLockPhaseSounds(UINT8 const from, UINT8 const to)
+{
+	return from == 0 || to == 0 || to == GUN_LOCK_FOLDED;
+}
+
+
+static void HandleTankGunLock(SOLDIERTYPE& s, UINT8 const travel, UINT8 const clear)
+{
+	// driving locks it (H5), but a shot waiting for its turret goes first
+	if (IsVehicleMoving(s) && !s.fTurningToShoot) s.fGunLockWanted = TRUE;
+	UINT8 const hull = s.ubHiResDirection % 32;
+	if (s.fGunLockWanted) s.ubTurretDesiredDirection = hull;
+	if (s.ubGunLockPhase != GUN_LOCK_FOLDED) s.ubTurretDirection = hull;
+
+	UINT8 const next = NextGunLockPhase(s.ubGunLockPhase, s.fGunLockWanted, s.ubTurretDirection == hull, s.ubGunStep, travel, clear);
+	if (next == s.ubGunLockPhase) return;
+	UINT32 const now = GetJA2Clock();
+	UINT32& last = gGunLockTime[s.ubID];
+	if (now - last < PlayerTankLook(s.ubBodyType)->gun_lock_step_ms) return;
+	last = now;
+	ST::string const& sound = PlayerTankLook(s.ubBodyType)->gun_lock_sound;
+	if (!sound.empty() && GunLockPhaseSounds(s.ubGunLockPhase, next)) PlayLocationJA2Sample(s.sGridNo, sound, MIDVOLUME, 1);
+	s.ubGunLockPhase = next;
+}
+
+
+// the time of each soldier's gun's last elevation step
+static UINT32 gGunStepTime[TOTAL_SOLDIERS];
+
+
+// the elevation motor (vehicles.json tank "gunSound", docs/m109a6-paladin-pipeline-plan.md,
+// E6): one sample at a time while the gun moves, cut when it stops; not looped,
+// so it ends by itself if nobody stops it
+static UINT32 gGunMotorSound[TOTAL_SOLDIERS];
+
+
+static void TankGunMotorSound(SOLDIERTYPE const& s, ST::string const& sound, bool const on)
+{
+	UINT32& id = gGunMotorSound[s.ubID]; // sample + 1, 0: none
+	if (on)
+	{
+		if (sound.empty() || (id != 0 && SoundIsPlaying(id - 1))) return;
+		UINT32 const played = PlayLocationJA2Sample(s.sGridNo, sound, MIDVOLUME, 1);
+		id = played == SOUND_ERROR ? 0 : played + 1;
+	}
+	else if (id != 0)
+	{
+		if (SoundIsPlaying(id - 1)) SoundStop(id - 1);
+		id = 0;
+	}
+}
+
+
+void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
+{
+	UINT16 const surface = ElevatingGunSurface(s);
+	if (surface == INVALID_ANIMATION_SURFACE) return;
+	TankLook const& look = *PlayerTankLook(s.ubBodyType);
+	{ // the gun stays where it is while its tube recoils
+		bool machine_gun = false;
+		INT32 const ms = TankTurretFlashTime(s, machine_gun);
+		if (ms >= 0 && !machine_gun && UINT32(ms) < GetTankGunRecoilMs(surface)) return;
+	}
+	UINT8 desired = s.ubGunDesiredStep;
+	if (HasGunLock(s) && s.bLife > 0)
+	{
+		UINT8 const travel = GetTankGunStepAt(surface, look.gun_rest);
+		UINT8 const clear  = GetTankGunStepAt(surface, look.gun_lock_clear);
+		HandleTankGunLock(s, travel, clear);
+		desired = GunStepWithLock(s.ubGunLockPhase, s.fGunLockWanted, desired, travel, clear);
+	}
+	TankGunMotorSound(s, look.gun_sound, s.ubGunStep != desired);
+	if (s.ubGunStep == desired) return;
+	UINT32 const now = GetJA2Clock();
+	UINT32& last = gGunStepTime[s.ubID];
+	if (now - last < look.gun_step_ms) return;
+	last = now;
+	s.ubGunStep = NextGunStep(s.ubGunStep, desired);
+}
+
+
+bool TankTurretOnTarget(SOLDIERTYPE const& s)
+{
+	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return false;
+	return !IsTankCannon(s.inv[HANDPOS].usItem) ||
+		(s.ubGunStep == s.ubGunDesiredStep && !IsTankTurretHeld(s));
+}
+
+
 void ResetTankTurret(SOLDIERTYPE& s)
 {
 	s.ubTurretDirection        = s.ubHiResDirection % 32;
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
+	// an elevating gun at rest
+	UINT16 const gun = ElevatingGunSurface(s);
+	s.ubGunStep = gun != INVALID_ANIMATION_SURFACE ?
+		GetTankGunStepAt(gun, PlayerTankLook(s.ubBodyType)->gun_rest) : 0;
+	s.ubGunDesiredStep = s.ubGunStep;
+	// in its travel lock
+	s.fGunLockWanted = HasGunLock(s);
+	s.ubGunLockPhase = 0;
 	gTurretFlashKind[s.ubID]   = 0;
 	gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
 	s.fMoveShotPending          = FALSE; // (docs/tank-firing-while-moving-plan.md)
@@ -4519,8 +4726,11 @@ bool TankRecoilOffset(SOLDIERTYPE const& s, INT16& dx, INT16& dy)
 	UINT32 const ms = ScaledFlashTime(GetJA2Clock() - gTurretFlashStart[s.ubID], TankFlashSpeed(s));
 	// one curve for both parts: away from the barrel (distance) and up (lift,
 	// the far side rising reads as a rock), past the rest place at the bounce
-	double const share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
+	double share = TankRecoilShare(ms, gamepolicy(tank_recoil_back), gamepolicy(tank_recoil_hold),
 		gamepolicy(tank_recoil_return), gamepolicy(tank_recoil_bounce));
+	// a raised gun pushes the vehicle back less, more into the ground
+	UINT16 const gun = ElevatingGunSurface(s);
+	if (gun != INVALID_ANIMATION_SURFACE) share *= std::cos(GetTankGunElevation(gun, s.ubGunStep) * PI / 180);
 	if (share == 0) return false;
 	TankRecoilScreenOffset(s.ubTurretDirection, gamepolicy(tank_recoil_distance) * share, dx, dy);
 	dy -= INT16(std::lround(gamepolicy(tank_recoil_lift) * share));
@@ -4574,7 +4784,8 @@ void TurnTankTurret(SOLDIERTYPE& s)
 		gTurretFollowedHull[s.ubID] = s.bDesiredDirection;
 		if (!s.fMoveShotPending) s.ubTurretDesiredDirection = UINT8(s.bDesiredDirection * 4 % 32);
 	}
-	if (s.ubTurretDirection == s.ubTurretDesiredDirection)
+	// (held by its travel lock it doesn't turn on its own)
+	if (s.ubTurretDirection == s.ubTurretDesiredDirection || IsTankTurretHeld(s))
 	{
 		if (s.uiTuringSoundID != NO_SAMPLE)
 		{
@@ -4629,7 +4840,7 @@ void TurnSoldier( SOLDIERTYPE *pSoldier)
 	{
 		// (a tank with a turret of its own waits for its turret, the hull doesn't turn)
 		if ( HasOwnTurretDirection( *pSoldier ) ?
-			pSoldier->ubTurretDirection == pSoldier->ubTurretDesiredDirection :
+			TankTurretOnTarget( *pSoldier ) :
 			pSoldier->bDirection == pSoldier->bDesiredDirection )
 		{
 			if (((gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_FIREREADY ) &&

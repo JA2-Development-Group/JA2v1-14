@@ -7,8 +7,12 @@
 #include <vector>
 
 
-#define MAX_VEHICLES 10
-#define MAX_PASSENGERS_IN_VEHICLE 10
+// How many vehicles there may be at once: all of the player's, in any sector,
+// and those of the loaded sector (the enemy's tanks, the ones nobody has boarded
+// yet). One of the places is kept for the helicopter. At most 27: the team
+// list's INT8 entries (MAX_CHARACTER_COUNT).
+#define MAX_VEHICLES 27
+#define MAX_PASSENGERS_IN_VEHICLE 30
 // the tank's capacity (sBreathRed); a gas can at 100% holds half of it
 #define VEHICLE_FULL_TANK 10000
 
@@ -33,6 +37,11 @@ enum{
 	TANK3_CAR,   // ... third
 	TANK4_CAR,   // ... fourth
 	M1025_CAR,   // the M1025, the 3D Hummer (body M1025, docs/m1025-separate-vehicle-plan.md)
+	TANK5_CAR,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
+	TANK6_CAR,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
+	TIGR_CAR,    // the AMN 233114 Tigr-M (body TIGR_M, docs/tigr-m-pipeline-plan.md, E1)
+	M923_CAR,    // the M923A2 cargo truck (body M923A2, docs/m923a2-pipeline-plan.md, E1)
+	URAL_CAR,    // the Ural-4320 truck (body URAL4320, docs/ural-4320-pipeline-plan.md, E1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -75,7 +84,10 @@ extern std::vector<VEHICLETYPE> pVehicleList;
 
 void SetVehicleValuesIntoSoldierType( SOLDIERTYPE *pVehicle );
 
-// add vehicle to list and return id value
+// the entry of the list a new vehicle of the type gets, -1: the limit is reached
+INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const&, UINT8 vehicle_type);
+
+// add vehicle to list and return id value, -1: the limit (MAX_VEHICLES) is reached
 INT32 AddVehicleToList(const SGPSector& sMap, INT16 sGridNo, UINT8 ubType);
 
 // remove this vehicle from the list
@@ -113,7 +125,10 @@ INT32 GetNumberInVehicle(VEHICLETYPE const&);
 // grab # in vehicle skipping EPCs (who aren't allowed to drive :-)
 INT32 GetNumberOfNonEPCsInVehicle( INT32 iId );
 
-BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier );
+// out of the vehicle onto the map, beside it. With no free place around it he
+// stays inside (a message, FALSE); forced he gets out all the same, at the
+// vehicle's own place
+BOOLEAN ExitVehicle(SOLDIERTYPE*, bool forced = false);
 // one aboard the helicopter in the loaded sector gets out in tactical, at this
 // spot, onto a squad of his own (the checks: CanExitHelicopterInTactical())
 bool ExitHelicopterAt(SOLDIERTYPE&, GridNo);
@@ -222,7 +237,14 @@ bool TankCanFire(VEHICLETYPE const&); // all four
 // 3): seat 0 the Driver (as in any car), seat 1 the Gunner, the others
 // passengers without a role
 enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
-// the classic Hummer or the M1025 (docs/m1025-separate-vehicle-plan.md)
+// a car drawn from a 3D model with a roof turret: the M1025, the Tigr-M (docs/tigr-m-pipeline-plan.md)
+bool IsModelCarType(UINT8 vehicle_type);
+// a truck drawn from a 3D model: the M923A2, the Ural-4320 (docs/ural-4320-pipeline-plan.md)
+bool IsModelTruckType(UINT8 vehicle_type);
+// any vehicle but a tank drawn from a 3D model: the cars and the trucks above; a truck
+// has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+bool IsModelVehicleType(UINT8 vehicle_type);
+// the classic Hummer or a 3D car, which follows its rules (docs/m1025-separate-vehicle-plan.md)
 bool IsHummerVehicleType(UINT8 vehicle_type);
 bool IsTurretHummer(VEHICLETYPE const&);
 // Someone in the Gunner's seat who can do the job (awake, able, not an EPC or
@@ -340,6 +362,7 @@ bool IsHelicopterCargoSlot(INT8 slot);
 // The Hummer's soldier; the slots a vehicle may have: big pockets 1-8, small
 // pockets 1-16 and the fuel slots, small pockets 17-19 (gas cans only) -- which
 // of them each vehicle has: IsVehicleCargoSlot()
+// (the 3D trucks too: the Hummer's inventory panel and cargo slots)
 bool IsHummerSoldier(SOLDIERTYPE const&);
 // ... the ice cream truck's (the same slots, fuel too)
 bool IsIceTruckSoldier(SOLDIERTYPE const&);

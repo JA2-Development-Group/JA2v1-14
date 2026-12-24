@@ -130,6 +130,11 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/t55_wreck.sti",
 	ANIMSDIR "/corpses/m1a2_wreck.sti",
 	ANIMSDIR "/corpses/t90_wreck.sti",
+	ANIMSDIR "/corpses/m109_wreck.sti",
+	ANIMSDIR "/corpses/2s19_wreck.sti",
+	ANIMSDIR "/corpses/tigr_wreck.sti",
+	ANIMSDIR "/corpses/m923_wreck.sti",
+	ANIMSDIR "/corpses/ural_wreck.sti",
 };
 
 
@@ -203,6 +208,11 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/t55_wreck.sti",
 	ANIMSDIR "/corpses/m1a2_wreck.sti",
 	ANIMSDIR "/corpses/t90_wreck.sti",
+	ANIMSDIR "/corpses/m109_wreck.sti",
+	ANIMSDIR "/corpses/2s19_wreck.sti",
+	ANIMSDIR "/corpses/tigr_wreck.sti",
+	ANIMSDIR "/corpses/m923_wreck.sti",
+	ANIMSDIR "/corpses/ural_wreck.sti",
 };
 
 
@@ -226,7 +236,9 @@ void SetCorpseFileName(UINT8 const corpse_type, ST::string const& file)
 bool IsModelWreck(UINT8 const corpse_type)
 {
 	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
-		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD;
+		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
+		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD || corpse_type == M923_DEAD ||
+		corpse_type == URAL_DEAD;
 }
 
 
@@ -237,6 +249,8 @@ UINT8 TankWreckCorpse(UINT8 const body)
 		case TANK_PLAYER:  return T55_DEAD;
 		case TANK_PLAYER3: return M1A2_DEAD;
 		case TANK_PLAYER4: return T90_DEAD;
+		case TANK_PLAYER5: return M109_DEAD;
+		case TANK_PLAYER6: return MSTA_DEAD;
 		default:           return NO_CORPSE;
 	}
 }

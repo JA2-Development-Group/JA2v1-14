@@ -19,6 +19,7 @@
 #include "Points.h"
 #include "policy/GamePolicy.h"
 #include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "SmokeEffects.h"
 #include "TileDef.h"
 #include "WorldDef.h"
@@ -27,7 +28,10 @@
 #include "Exceptions.h"
 #include "Explosion_Control.h"
 #include "OppList.h"
+#include "Physics.h"
+#include "Vehicles.h"
 
+#include <cmath>
 #include <tuple>
 #include <vector>
 
@@ -1150,7 +1154,9 @@ TEST(WeaponsTest, TankCannons)
 	// (docs/explosives-plan.md E6)
 	for (auto const& [cannon, shell] : {
 		std::tuple("TANK_CANNON", "TANK_SHELL"),
-		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY") })
+		std::tuple("TANK_CANNON_ENEMY", "TANK_SHELL_ENEMY"),
+		std::tuple("HOWITZER_155MM", "HE_SHELL_155MM"), // docs/m109a6-paladin-indirect-fire-plan.md, I3
+		std::tuple("HOWITZER_152MM", "HE_SHELL_152MM") }) // docs/2s19-msta-pipeline-plan.md, N4
 	{
 		EXPECT_TRUE(IsTankCannon(idx(cannon))) << cannon;
 		EXPECT_TRUE(EXPLOSIVE_GUN(idx(cannon))) << cannon;
@@ -1159,6 +1165,33 @@ TEST(WeaponsTest, TankCannons)
 	}
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL"), idx("TANK_CANNON_ENEMY")));
 	EXPECT_FALSE(ValidLaunchable(idx("TANK_SHELL_ENEMY"), idx("TANK_CANNON")));
+	EXPECT_FALSE(ValidLaunchable(idx("HE_SHELL_155MM"), idx("HOWITZER_152MM")));
+	EXPECT_FALSE(ValidLaunchable(idx("HE_SHELL_152MM"), idx("HOWITZER_155MM")));
+	// what explodes on impact: the shells of the mortar and the howitzers, nothing else
+	for (auto const item : cm->getItems())
+	{
+		ExplosiveModel const* const explosive = item->asExplosive();
+		if (!explosive) continue;
+		ST::string const& name = item->getInternalName();
+		EXPECT_EQ(explosive->detonatesOnImpact(), name == "MORTAR_SHELL" || name == "HE_SHELL_155MM" ||
+			name == "HE_SHELL_152MM") << name.c_str();
+	}
+	ExplosiveModel const* const shell155 = cm->getItemByName("HE_SHELL_155MM")->asExplosive();
+	ASSERT_NE(shell155, nullptr);
+	EXPECT_EQ(shell155->getBlastEffect()->damage, 130);
+	EXPECT_EQ(shell155->getBlastEffect()->radius, 12);
+	EXPECT_EQ(GetLauncherFromLaunchable(idx("HE_SHELL_155MM")), idx("HOWITZER_155MM"));
+	// the Msta's shell as the Paladin's
+	ExplosiveModel const* const shell152 = cm->getItemByName("HE_SHELL_152MM")->asExplosive();
+	ASSERT_NE(shell152, nullptr);
+	EXPECT_EQ(shell152->getBlastEffect()->damage, shell155->getBlastEffect()->damage);
+	EXPECT_EQ(shell152->getBlastEffect()->radius, shell155->getBlastEffect()->radius);
+	EXPECT_EQ(GetLauncherFromLaunchable(idx("HE_SHELL_152MM")), idx("HOWITZER_152MM"));
+	EXPECT_FALSE(ValidLaunchable(idx("HE_SHELL_155MM"), MORTAR));
+	EXPECT_FALSE(ValidLaunchable(MORTAR_SHELL, idx("HOWITZER_155MM")));
+	// the howitzer is no mortar, and a mortar shell still belongs to the mortar
+	EXPECT_FALSE(IsMortar(idx("HOWITZER_155MM")));
+	EXPECT_EQ(GetLauncherFromLaunchable(MORTAR_SHELL), MORTAR);
 	for (char const* const other : { "RPG7", "ROCKET_LAUNCHER", "GLAUNCHER", "MINIMI", "TANK_SHELL" })
 	{
 		EXPECT_FALSE(IsTankCannon(idx(other))) << other;
@@ -1474,6 +1507,109 @@ TEST(WeaponsTest, ProneFirstAid)
 	s.usAnimState = PRONE;
 	s.ubBodyType = FATCIV;
 	EXPECT_EQ(AidAnimation(s, START_AID), START_AID);
+
+	delete cm;
+}
+
+// docs/m109a6-paladin-indirect-fire-plan.md, stage E5.2
+TEST(WeaponsTest, HowitzerArc)
+{
+	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
+	ASSERT_TRUE(cm->loadGameData());
+	GCM = cm;
+
+	// the force for the range: flown again with the game's own steps
+	// (SimulateObject() in Physics.cc: its float time makes 11 sub-steps a tick),
+	// the shell comes down within half a tile
+	int sub_steps = 0;
+	for (float t = 0; t < 1.8f; t += 1.8f / 10.0f) ++sub_steps;
+	EXPECT_EQ(sub_steps, 11);
+	for (int degrees = 8; degrees <= 72; degrees += 8)
+	{
+		double const slope = std::tan(degrees * 3.14159265358979 / 180);
+		for (int const tiles : { 15, 30, 50, 100 })
+		{
+			for (double const end : { 0.0, 256.0 })
+			{
+				double const start = 800;
+				double const force = ForceForArc(tiles * 10, start, end, slope) * 1.5 / 1.8;
+				float x = 0, z = float(start), vx = 0, vz = 0;
+				double first = -1; // the slope it leaves with
+				for (int n = 0; n != 5000 && (z >= end || vz > 0); ++n)
+				{
+					float const ax = n == 0 ? float(force * 10 / 256) : 0;
+					float const az = float((n == 0 ? force * slope : 0) - 9.8 * 2.5);
+					for (int i = 0; i != sub_steps; ++i)
+					{
+						x += vx * 0.18f;
+						z += vz * 0.18f;
+						vx += ax * 0.18f / 60;
+						vz += az * 0.18f / 60;
+						if (z < end && vz < 0) break;
+					}
+					if (n == 0) first = (vz + 9.8 * 2.5 * 0.18 * sub_steps / 60) / (vx * 25.6); // (without gravity)
+				}
+				EXPECT_NEAR(x, tiles * 10, 5) << degrees << " degrees, " << tiles << " tiles, to " << end;
+				EXPECT_NEAR(first, slope, 0.06) << degrees << " degrees, " << tiles << " tiles";
+			}
+		}
+	}
+
+	// a miss: 8% of the distance, 2 to 8 tiles, the more the worse the miss (I6)
+	EXPECT_EQ(gamepolicy(howitzer_unseen_penalty), 30u);
+	EXPECT_EQ(HowitzerScatter(15, 99), 2);
+	EXPECT_EQ(HowitzerScatter(50, 30), 4);
+	EXPECT_EQ(HowitzerScatter(100, 30), 8);
+	EXPECT_EQ(HowitzerScatter(100, 15), 5);
+	EXPECT_EQ(HowitzerScatter(100, 1), 2);
+	EXPECT_EQ(HowitzerScatter(150, 99), 8);
+	for (GridNo const target : { GridNo(80 * WORLD_COLS + 80), GridNo(0), GridNo(WORLD_MAX - 1), GridNo(80 * WORLD_COLS + 159) })
+	{
+		std::vector<GridNo> const tiles = TilesRound(target, 2, 8);
+		EXPECT_GT(tiles.size(), 40u);
+		for (GridNo const g : tiles)
+		{
+			ASSERT_TRUE(0 <= g && g < WORLD_MAX);
+			double const away = std::hypot(g % WORLD_COLS - target % WORLD_COLS, g / WORLD_COLS - target / WORLD_COLS);
+			EXPECT_TRUE(1.5 <= away && away < 8.5) << target << " " << g;
+		}
+	}
+
+	// the mode: only the Paladin's howitzer in hand, and it is its default (I1)
+	SOLDIERTYPE s{};
+	s.bTeam       = OUR_TEAM;
+	s.ubProfile   = 238; // the M109A6
+	s.ubBodyType  = TANK_PLAYER5;
+	s.uiStatusFlags = SOLDIER_VEHICLE;
+	s.usAnimState = STANDING;
+	s.sGridNo     = 80 * WORLD_COLS + 20;
+	s.dXPos       = 205;
+	s.dYPos       = 805;
+	CreateItem(cm->getItemByName("HOWITZER_155MM")->getItemIndex(), 100, &s.inv[HANDPOS]);
+	ASSERT_TRUE(IsPlayerTank(s));
+	EXPECT_TRUE(HasArcMode(s));
+	EXPECT_EQ(DefaultWeaponMode(s), WM_ARC);
+	EXPECT_FALSE(FiresArc(s));
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_ARC);
+	EXPECT_TRUE(FiresArc(s));
+	EXPECT_FALSE(s.bDoBurst);
+	// 15 to 100 tiles (I5)
+	EXPECT_EQ(ArcRangeCheck(s, s.sGridNo + 14), -1);
+	EXPECT_EQ(ArcRangeCheck(s, s.sGridNo + 15), 0);
+	EXPECT_EQ(ArcRangeCheck(s, s.sGridNo + 100), 0);
+	EXPECT_EQ(ArcRangeCheck(s, s.sGridNo + 101), 1);
+	ChangeWeaponMode(&s);
+	EXPECT_EQ(s.bWeaponMode, WM_NORMAL);
+	// the machine gun and the tanks' cannon have no arc
+	s.bWeaponMode = WM_ARC;
+	CreateItem(MINIMI, 100, &s.inv[HANDPOS]);
+	EnsureConsistentWeaponMode(&s);
+	EXPECT_NE(s.bWeaponMode, WM_ARC);
+	s.ubBodyType = TANK_PLAYER3;
+	CreateItem(TANK_CANNON, 100, &s.inv[HANDPOS]);
+	EXPECT_FALSE(HasArcMode(s));
+	EXPECT_EQ(DefaultWeaponMode(s), WM_NORMAL);
 
 	delete cm;
 }

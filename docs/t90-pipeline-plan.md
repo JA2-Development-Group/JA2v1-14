@@ -4,7 +4,7 @@ Date: 2026-12-14. Branch: `Additional_Animations`. Status: **plan, decisions
 T1-T9 all A** (user, 2026-12-14, section 3). Written in Remote Control mode (analysis and plan,
 no code).
 
-The road from the generated model `E:/ToBeMerged/Anims/VEHICLES/t90/t90.blend`
+The road from the generated model `K:/JA2v1-14_Data/VEHICLES/t90/t90.blend`
 to the T-90 in the game with every animation and effect made for the M1A2
 Abrams (docs/m1a2-abrams-pipeline-plan.md, all stages done and
 game-verified): the 32-direction hull and turret, the code shadow, the muzzle
@@ -140,7 +140,7 @@ number comes from the model it is measured on grid views first
 ### Stage B1: clean-up (half a day)
 
 **Done 2026-12-14 (from the mobile app, previews sent to the chat), scripts
-and files in `E:/ToBeMerged/Anims/VEHICLES/t90/` (b1_decimate.py,
+and files in `K:/JA2v1-14_Data/VEHICLES/t90/` (b1_decimate.py,
 b1_clean.py, b1_preview.py copied from the M1A2's folder):**
 
 - work copy `t90_work.blend` (equal to the generated file, cmp-checked);
@@ -212,7 +212,7 @@ stage B2**. **Stage B1 COMPLETE.**
 10. Installed under tank 4's names (T9), the T-55 placeholder files backed
     up; check in the game: size, colours, turning, the turret, the shadow.
 
-**Done 2026-12-14 (scripts in `E:/ToBeMerged/Anims/VEHICLES/t90/`, adapted
+**Done 2026-12-14 (scripts in `K:/JA2v1-14_Data/VEHICLES/t90/`, adapted
 from the M1A2's; previews sent to the chat):**
 
 - `b2_views/full`, `b2_views/zoom` (5 close orthographic views with a
@@ -280,7 +280,7 @@ checked in the game yet.**
    a loop, the road wheels' spokes, the sprocket's teeth).
 3. Previews: close-up and the game's size (gif).
 
-**Done 2026-12-14** (`E:/ToBeMerged/Anims/VEHICLES/t90/b3_running_gear.py`,
+**Done 2026-12-14** (`K:/JA2v1-14_Data/VEHICLES/t90/b3_running_gear.py`,
 adapted from the M1A2's; helpers b3_gear_view.py, b3_grid.py, b3_zoom.py
 (y range 0.20-0.44), b3_preview.py (4.06 m a unit, hull at -0.1505, z 0.42)):
 
@@ -604,3 +604,40 @@ The T-90's billowing cannon flash was rendered again without its turning
 (docs/tank-muzzle-flashes-plan.md, stage 3a), and it leaves its own burnt
 wreck, the turret blown off (docs/tank-wrecks-plan.md); both checked in the
 game by the user 2026-12-16.
+
+## Later: the wheels and tracks seen turning (2026-12-21)
+
+**Not checked in the game yet.** As the M1A2's (docs/m1a2-abrams-pipeline-plan.md,
+"The wheels and tracks seen turning"): the running gear's 8 phases are now
+four links, half a turn of a road wheel; vehicles.json `trackLink`
+0.138 -> 0.552 (metres a cycle), a step of the game (1/13 m) about one phase.
+The road wheel has 6 windows: half a turn (3 x 60 degrees) looks the same, the
+former 45 degrees did not, so the wheels jumped every cycle.
+
+- Worn patches on the wheels and idlers, weaker than the M1A2's (these wheels
+  are lighter), dusty and dark links on the tracks; the wheels' size kept.
+- Two variants of the tracks' marks, chosen by vehicles.json tank 4 `"hull"`
+  (restart the game): `tnk5_rot.sti` subtle (set), `tnk5_strong_rot.sti`
+  stronger; the same hull, lamps and shadow pictures under both names.
+- Made by `K:/JA2v1-14_Data/VEHICLES/t90/wheel_marks/wheel_marks.py` on
+  `b3/t90_hull_gear.blend` (LIGHT 0.3, DARK 0.6, TRACK 0.2 / 0.42),
+  `render_tank_32.py --gear 8`, pack_gear.py with the T90-Best colours
+  (variant I); the hull's picture came out the same. Installed (cmp-checked),
+  the former `_trk` in
+  `E:/JA2_Release1/backup_tnk5_trk_before_wheel_marks_2026-12-21`.
+- `ExternalizedData.tankVehicleKind` expects the new `trackLink`.
+
+## Later: the road wheels turned about their own centres (2026-12-21)
+
+**Checked in the game by the user 2026-12-21.** The user saw the road wheels bob about a pixel
+each cycle. The model's pivots lay off the wheels' centres: road wheels 0.0035
+units (1.5 cm) low, idlers 0.002, sprockets 0.001; with half a turn a cycle
+(the stage above) the wheels went round a small circle and jumped back at the
+cycle's start. `K:/JA2v1-14_Data/VEHICLES/t90/wheel_marks/centre_wheels.py`
+fits a circle to each wheel's outermost tenth of vertices and moves the mesh and
+the pivot there (left 0.0001 off), on `marks_subtle.blend` and
+`marks_strong.blend` -> `marks_*_centred.blend`; rendered again
+(`render_tank_32.py --model t90 --gear 8`) and packed with the same pack_gear.py
+command (it gave the installed files byte for byte from the former renders).
+Only `tnk5_rot_trk` and `tnk5_strong_rot_trk` changed, the hull came out the
+same; the former files in `E:/JA2_Release1/backup_tnk5_trk_before_wheel_centring_2026-12-21`.

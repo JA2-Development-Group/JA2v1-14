@@ -111,10 +111,7 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 {
 	UINT16 const surface = VehicleTurretSurface(s, GetSoldierAnimationSurface(&s));
 	if (surface == INVALID_ANIMATION_SURFACE) return false;
-	SGPVObject* const vo = GetTankTurretObject(surface);
-	if (!vo) return false;
 	UINT16 const frame = TankTurretFrame(VehicleTurretDirection(s));
-	if (frame >= vo->SubregionCount()) return false;
 
 	INT16 dx;
 	INT16 dy;
@@ -123,12 +120,19 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 	INT16 anchor_y;
 	GetSoldierTRUEScreenPos(&s, &anchor_x, &anchor_y);
 
-	// as the hull's test: x from the frame's left, y up from its bottom
-	ETRLEObject const& e = vo->SubregionProperties(frame);
-	INT32 const x = screen_x - (anchor_x + dx + e.sOffsetX);
-	INT32 const y = (anchor_y + dy + e.sOffsetY + e.usHeight) - screen_y;
-	if (x < 0 || x >= e.usWidth || y < 1 || y > e.usHeight) return false;
-	return CheckVideoObjectScreenCoordinateInData(vo, frame, x, y);
+	auto const on_layer = [&](SGPVObject* const vo, UINT16 const f)
+	{
+		if (!vo || f >= vo->SubregionCount()) return false;
+		// as the hull's test: x from the frame's left, y up from its bottom
+		ETRLEObject const& e = vo->SubregionProperties(f);
+		INT32 const x = screen_x - (anchor_x + dx + e.sOffsetX);
+		INT32 const y = (anchor_y + dy + e.sOffsetY + e.usHeight) - screen_y;
+		if (x < 0 || x >= e.usWidth || y < 1 || y > e.usHeight) return false;
+		return bool(CheckVideoObjectScreenCoordinateInData(vo, f, x, y));
+	};
+	// the turret, or its elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2)
+	return on_layer(GetTankTurretObject(surface), frame) ||
+		on_layer(GetTankGunObject(surface), TankGunFrame(surface, frame, s.ubGunStep));
 }
 
 

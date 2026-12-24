@@ -346,6 +346,34 @@ properties:
         minimum: 0
         maximum: 100
     additionalProperties: false
+  howitzer_scatter:
+    title: Howitzer scatter
+    description: |
+      A howitzer's indirect fire (docs/m109a6-paladin-indirect-fire-plan.md, I6, I7): a miss comes
+      down up to `percent` % of the distance off its target, at least `min` and at most `max` tiles;
+      `unseen_penalty` is taken from the chance to hit when none of the player's mercs sees the
+      target tile (0 none).
+
+      Vanilla setting: `{ "percent": 8, "min": 2, "max": 8, "unseen_penalty": 30 }`
+    type: object
+    properties:
+      percent:
+        type: number
+        minimum: 0
+        maximum: 50
+      min:
+        type: integer
+        minimum: 1
+        maximum: 30
+      max:
+        type: integer
+        minimum: 1
+        maximum: 30
+      unseen_penalty:
+        type: integer
+        minimum: 0
+        maximum: 100
+    additionalProperties: false
   tank_sight:
     title: Tank sight
     description: |
@@ -489,6 +517,108 @@ properties:
             type: integer
             minimum: 0
             maximum: 100
+        additionalProperties: false
+      shot:
+        description: >-
+          A cannon shot's puffs (distances in metres past the muzzle): smoke out of the barrel,
+          the blast's big dust and small dust in a fan on the ground.
+        type: object
+        properties:
+          smoke_puffs:
+            type: integer
+            minimum: 0
+            maximum: 20
+          smoke_step:
+            type: number
+            minimum: 0
+            maximum: 10
+          big_dust_puffs:
+            type: integer
+            minimum: 0
+            maximum: 20
+          big_dust_at:
+            type: number
+            minimum: 0
+            maximum: 10
+          dust_puffs:
+            type: integer
+            minimum: 0
+            maximum: 20
+          dust_angle:
+            type: integer
+            minimum: 0
+            maximum: 180
+          dust_from:
+            type: number
+            minimum: 0
+            maximum: 10
+          dust_to:
+            type: number
+            minimum: 0
+            maximum: 10
+        additionalProperties: false
+      exhaust_puffs:
+        description: >-
+          The exhaust's smoke while driving: the pace for a diesel and a turbine, the puffs
+          from each point at a time and their scatter (metres), the burst of a vehicle
+          starting off after standing.
+        type: object
+        properties:
+          diesel_every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          turbine_every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          spread:
+            type: number
+            minimum: 0
+            maximum: 5
+          start_puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          start_after_ms:
+            type: integer
+            minimum: 0
+            maximum: 60000
+        additionalProperties: false
+      animation_speed:
+        description: >-
+          Each particle's animation pace in percent: 100 the pictures' own frame durations,
+          200 twice as fast, 50 half as fast.
+        type: object
+        properties:
+          diesel: { type: integer, minimum: 10, maximum: 1000 }
+          turbine: { type: integer, minimum: 10, maximum: 1000 }
+          dust: { type: integer, minimum: 10, maximum: 1000 }
+          shot_dust: { type: integer, minimum: 10, maximum: 1000 }
+          muzzle_smoke: { type: integer, minimum: 10, maximum: 1000 }
+        additionalProperties: false
+      track_puffs:
+        description: >-
+          The tracks' dust while driving: the pace, the puffs from each point at a time and
+          their scatter (metres).
+        type: object
+        properties:
+          every_ms:
+            type: integer
+            minimum: 20
+            maximum: 5000
+          puffs:
+            type: integer
+            minimum: 0
+            maximum: 10
+          spread:
+            type: number
+            minimum: 0
+            maximum: 5
         additionalProperties: false
     additionalProperties: false
   vehicle_headlights:

@@ -626,6 +626,11 @@ const char* Internals::getBodyTypeName(enum SoldierBodyType type)
 		case TANK_PLAYER4:						return "TANK_PLAYER4";
 		case HEAVYGUNNER:						return "HEAVYGUNNER";
 		case M1025:								return "M1025";
+		case TANK_PLAYER5:						return "TANK_PLAYER5";
+		case TANK_PLAYER6:						return "TANK_PLAYER6";
+		case TIGR_M:							return "TIGR_M";
+		case M923A2:							return "M923A2";
+		case URAL4320:							return "URAL4320";
 		default:								return "???";
 	}
 }
@@ -669,6 +674,11 @@ SoldierBodyType Internals::getBodyTypeEnumFromString(const ST::string& s)
 	else if (s == "TANK_PLAYER4") return SoldierBodyType::TANK_PLAYER4;
 	else if (s == "HEAVYGUNNER") return SoldierBodyType::HEAVYGUNNER;
 	else if (s == "M1025") return SoldierBodyType::M1025;
+	else if (s == "TANK_PLAYER5") return SoldierBodyType::TANK_PLAYER5;
+	else if (s == "TANK_PLAYER6") return SoldierBodyType::TANK_PLAYER6;
+	else if (s == "TIGR_M") return SoldierBodyType::TIGR_M;
+	else if (s == "M923A2") return SoldierBodyType::M923A2;
+	else if (s == "URAL4320") return SoldierBodyType::URAL4320;
 	else throw DataError(ST::format("unknown body type value: {}", s));
 }
 

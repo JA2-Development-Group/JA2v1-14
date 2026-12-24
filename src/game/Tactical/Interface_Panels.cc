@@ -1195,8 +1195,8 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 		MPrint(x, y0 + dy + ly, value);
 	};
 	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
-	// (the M1025 too, docs/m1025-separate-vehicle-plan.md)
-	label_value(11, 136, tank || vehicle_type == M1025_CAR ? GetProfile(model->profile).zNickname :
+	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, tank || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
 		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
 	// (from the constant its travel uses)
 	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
@@ -1226,7 +1226,7 @@ static void BuildHummerSMPanelSurface()
 
 
 // the Hummer panel rebuilt for this Hummer when the other one was shown (the
-// classic Hummer or the M1025, docs/m1025-separate-vehicle-plan.md)
+// classic Hummer, the M1025, the Tigr-M or the M923A2 truck, docs/m1025-separate-vehicle-plan.md)
 static void UpdateHummerSMPanelSurface(SOLDIERTYPE const& s)
 {
 	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
@@ -1448,8 +1448,9 @@ void SwapTankWeapons(SOLDIERTYPE& s)
 	if (!GCM->getWeapon(s.inv[HANDPOS].usItem)->canBurst())
 	{
 		s.bDoBurst    = FALSE;
-		s.bWeaponMode = WM_NORMAL;
+		s.bWeaponMode = DefaultWeaponMode(s); // (a howitzer: its arc)
 	}
+	EnsureConsistentWeaponMode(&s); // (no arc for the machine gun)
 	if (gsCurInterfacePanel == SM_PANEL && gpSMCurrentMerc == &s) LayoutSMPanelSlots();
 	DirtyMercPanelInterface(&s, DIRTYLEVEL2);
 	fInterfacePanelDirty        = DIRTYLEVEL2;
@@ -2352,6 +2353,7 @@ void CreateSMPanelButtons(void)
 	iBurstButtonImages[WM_BURST_LONG]  = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    17, 17);
 	iBurstButtonImages[WM_BURST_FULL]  = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    17, 17);
 	iBurstButtonImages[WM_ATTACHED]   = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    26, 26);
+	iBurstButtonImages[WM_ARC]        = UseLoadedButtonImage(iSMPanelImages[STANCEUP_IMAGES],    26, 26);
 
 	iSMPanelImages[STANCE_IMAGES]     = LoadButtonImage(INTERFACEDIR "/invadd-ons.sti", 0, 0, -1, 2, -1);
 
@@ -2522,6 +2524,7 @@ void RemoveSMPanelButtons(void)
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_LONG]);
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_FULL]);
 	UnloadButtonImage(iBurstButtonImages[WM_ATTACHED]);
+	UnloadButtonImage(iBurstButtonImages[WM_ARC]);
 }
 
 
@@ -4318,7 +4321,8 @@ static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 	INT8 squad = -1;
 	for (SOLDIERTYPE* const s : aboard)
 	{
-		if (!MayExitVehicleInTactical(*s, aboard.size() == 1) || !ExitVehicle(s)) continue;
+		if (!MayExitVehicleInTactical(*s, aboard.size() == 1)) continue;
+		if (!ExitVehicle(s)) break; // no place left around it: the rest stay inside
 		ChargeVehicleExit(*s);
 		if (squad == -1)
 		{
@@ -4340,7 +4344,7 @@ static INT32 BigTeamPanelMercWindows()
 }
 
 
-// The vehicles' fixed order: helicopter, Hummer, ice cream truck, then the
+// The vehicles' fixed order: helicopter, Hummer, the trucks, then the
 // others (their windows; which one is shown entering a sector)
 static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 {
@@ -4349,7 +4353,10 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case HELICOPTER:      return 0;
 		case HUMMER:          return 1;
 		case M1025_CAR:       return 1;
+		case TIGR_CAR:        return 1;
 		case ICE_CREAM_TRUCK: return 2;
+		case M923_CAR:        return 2;
+		case URAL_CAR:        return 2;
 		default:              return 3;
 	}
 }
@@ -5369,6 +5376,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 				static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 				INVRenderItem(guiSAVEBUFFER, v, v->inv[HANDPOS], vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y,
 					BIG_TM_INV_WIDTH, BIG_TM_INV_HEIGHT, dirty_level, 0, SGP_TRANSPARENT, TRUE, &big_text);
+				// a howitzer: how it fires, in the top left corner; the B key changes it
+				// (docs/m109a6-paladin-indirect-fire-plan.md, I1)
+				if (HasArcMode(*v))
+				{
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
+					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, FiresArc(*v) ? "ARC" : "DIRECT");
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
 				// its headlights, in the top right corner (G4.3)
 				if (VehicleHasHeadlights(*v) && gamepolicy(vehicle_headlights))
 				{

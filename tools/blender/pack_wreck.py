@@ -5,7 +5,7 @@ corpse picture (docs/hummer-wreck-plan.md, stage W-B2).
 
 Usage: pack_wreck.py RENDER_DIR OUT_DIR --name m1025_wreck --scale 13/10
                      [--match-colours PICTURE --frames-from LIVE_RENDER_DIR
-                      [--saturation 1.0] | --grade ja2] [--brightness F] [--preview PNG]
+                      [--saturation 1.0] | --grade ja2] [--brightness F] [--black N] [--preview PNG]
 
 From RENDER_DIR (hull_KK.png, hull_shd_KK.png, render.json) writes to OUT_DIR
 <name>.png + <name>.png.json: 8 frames, one a direction in the order of a
@@ -68,6 +68,9 @@ def main():
     p.add_argument('--brightness', type=float, default=1.0,
                    help='the palette this many times as bright, e.g. 0.8 a fifth darker (the wrecks of one '
                         'family alike, docs/tank-wrecks-plan.md)')
+    p.add_argument('--black', type=int, default=0, metavar='N',
+                   help='the grade lifted the soot: grey N becomes black, 128 stays, the greys between and '
+                        'over them stretched (the Tigr-M, docs/tigr-m-pipeline-plan.md, E2)')
     p.add_argument('--preview')
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
@@ -85,10 +88,15 @@ def main():
             live_info = json.load(f)
         live = [pack_frames.load_frames(a.frames_from, part, live_info) for part in ('hull', 'turret')
                 if os.path.exists(os.path.join(a.frames_from, f'{part}_00.png'))]
-        fn = pack_frames.matching_grade(live, a.match_colours, a.saturation)
+        if a.match_colours in pack_frames.STANDARDS:   # docs/vehicle-colour-standard.md
+            fn = pack_frames.standard_grade(live, a.match_colours, saturation=a.saturation)
+        else:
+            fn = pack_frames.matching_grade(live, a.match_colours, a.saturation)
     pictures = [(im, ox, oy) for im, _, ox, oy in frames]
     pal, done = pack_frames.own_palette([pictures], None if fn else a.grade, grade_fn=fn)
     pal = pack_frames.brightened(pal, a.brightness)
+    if a.black:
+        pal = [tuple(max(0, min(255, round((v - a.black) * 128 / (128 - a.black)))) for v in c) for c in pal]
     out = []
     for (idx, ox, oy), (_, shadow, _, _) in zip(done[0], frames):
         idx = idx.copy()

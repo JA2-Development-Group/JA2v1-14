@@ -123,7 +123,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_TRUE(cm->loadGameData());
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR;
+		bool const tank = v == TANK_CAR || v == TANK2_CAR || v == TANK3_CAR || v == TANK4_CAR ||
+			v == TANK5_CAR || v == TANK6_CAR;
 		EXPECT_EQ(cm->getVehicle(v)->isTank(), tank);
 		EXPECT_EQ(cm->getVehicle(v)->tank_look.has_value(), tank);
 	}
@@ -131,8 +132,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	TankLook const& l = *cm->getVehicle(TANK_CAR)->tank_look;
 	EXPECT_EQ(l.body, TANK_PLAYER);
 	EXPECT_TRUE(l.layers);
-	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_rot.sti");
-	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_tur.sti");
+	EXPECT_EQ(l.hull, "anims/vehicles/tnk3_b_rot.sti");
+	EXPECT_EQ(l.turret, "anims/vehicles/tnk3_b_tur.sti");
 	EXPECT_EQ(l.structure, "anims/STRUCTDATA/TNK3_ROT.JSD");
 	// docs/tank-wrecks-plan.md: the new tanks' wrecks, the classic tank none
 	EXPECT_EQ(l.wreck, "anims/corpses/t55_wreck.sti");
@@ -140,11 +141,14 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->wreck, "anims/corpses/t90_wreck.sti");
 	EXPECT_TRUE(cm->getVehicle(TANK2_CAR)->tank_look->wreck.empty());
 	EXPECT_EQ(l.day_brightness, 0);
+	// its running gear (tnk3_rot_trk, 16 phases): a cycle is a whole turn of a road wheel
+	EXPECT_DOUBLE_EQ(cm->getVehicle(TANK_CAR)->effects.track_link, 2.33);
 	// docs/vehicle-flash-and-move-speed-plan.md stage 1: every vehicle's flashSpeed 1 as shipped
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
-		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, 1.0); // stage 2
+		// stage 2; the truck slower (docs/m923a2-pipeline-plan.md, T6)
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) ? 0.8 : 1.0);
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
@@ -164,11 +168,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	// stage 4: tanks 3 and 4 in layers, each its own body and files
 	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->body, TANK_PLAYER3);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->body, TANK_PLAYER4);
-	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_rot.sti");
+	EXPECT_EQ(cm->getVehicle(TANK3_CAR)->tank_look->hull, "anims/vehicles/tnk4_b_rot.sti");
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->tank_look->structure, "anims/STRUCTDATA/TNK5_ROT.JSD");
 	// docs/t90-pipeline-plan.md stage G3: the T-90's track link
 	VehicleEffects const& t90 = cm->getVehicle(TANK4_CAR)->effects;
-	EXPECT_DOUBLE_EQ(t90.track_link, 0.138);
+	EXPECT_DOUBLE_EQ(t90.track_link, 0.552); // four links a cycle
 	// stage G1 / G4 data: one exhaust on the left side, the lamps on the glacis
 	EXPECT_EQ(t90.exhaust, VehicleExhaust::DIESEL);
 	EXPECT_DOUBLE_EQ(t90.units_per_metre, 13);
@@ -178,10 +182,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(t90.track_front_points.size(), 2u);
 	EXPECT_EQ(t90.lamp_points.size(), 2u);
 	EXPECT_DOUBLE_EQ(t90.muzzle_up, 1.72);
-	// docs/hummer-3d-pipeline-plan.md H-B3: the 3D Hummer's wheels, a quarter turn a cycle;
+	// docs/wheel-marks-standard.md: the 3D Hummer's wheels, a whole turn a cycle;
 	// since docs/m1025-separate-vehicle-plan.md M-1 the M1025's (profile 237, its own type)
 	VehicleEffects const& hummer = cm->getVehicle(M1025_CAR)->effects;
-	EXPECT_DOUBLE_EQ(hummer.track_link, 0.645);
+	EXPECT_DOUBLE_EQ(hummer.track_link, 2.57);
 	EXPECT_DOUBLE_EQ(hummer.units_per_metre, 13);
 	// H-G1: its diesel on the right, the dust behind the tyres, the lamps in the grille
 	EXPECT_EQ(hummer.exhaust, VehicleExhaust::DIESEL);
@@ -196,7 +200,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR) continue;
+		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v)) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -207,6 +211,55 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(cm->getVehicle(M1025_CAR)->turret_step_ms, 80);
 	EXPECT_EQ(cm->getVehicle(HUMMER)->turret_step_ms, 80);
 	EXPECT_FALSE(cm->getVehicle(M1025_CAR)->isTank());
+	// section 8: the M1025's hull picture chosen in the data, the other cars' by the code
+	EXPECT_EQ(cm->getVehicle(M1025_CAR)->hull, "anims/vehicles/m1025_c.sti");
+	EXPECT_TRUE(cm->getVehicle(HUMMER)->hull.empty());
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->hull.empty());
+	// docs/tigr-m-pipeline-plan.md E1: the Tigr-M with the M1025's values, its own pictures and points
+	VehicleModel const& tigr = *cm->getVehicle(TIGR_CAR);
+	VehicleModel const& m1025 = *cm->getVehicle(M1025_CAR);
+	EXPECT_EQ(tigr.profile, 240);
+	EXPECT_FALSE(tigr.isTank());
+	EXPECT_EQ(tigr.hull, "anims/vehicles/tigr_c.sti");
+	EXPECT_EQ(tigr.turret, "anims/vehicles/tigr_c_tur.sti");
+	EXPECT_EQ(tigr.armour_type, m1025.armour_type);
+	EXPECT_EQ(tigr.turret_step_ms, m1025.turret_step_ms);
+	EXPECT_DOUBLE_EQ(tigr.day_brightness, m1025.day_brightness);
+	EXPECT_DOUBLE_EQ(tigr.night_brightness, m1025.night_brightness);
+	EXPECT_DOUBLE_EQ(tigr.effects.track_link, 3.22);
+	EXPECT_EQ(tigr.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(tigr.effects.track_points.size(), 2u);
+	EXPECT_EQ(tigr.effects.lamp_points.size(), 2u);
+	// docs/m923a2-pipeline-plan.md E1: the truck, twenty seats, twice the Hummer's cargo, no turret
+	VehicleModel const& truck = *cm->getVehicle(M923_CAR);
+	EXPECT_EQ(truck.profile, 241);
+	EXPECT_FALSE(truck.isTank());
+	EXPECT_EQ(truck.hull, "anims/vehicles/m923_c.sti");
+	EXPECT_TRUE(truck.turret.empty());
+	EXPECT_EQ(truck.seats, 20);
+	EXPECT_LE(truck.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(truck.slot_limit_multiplier, 2 * m1025.slot_limit_multiplier);
+	EXPECT_EQ(truck.armour_type, cm->getVehicle(ICE_CREAM_TRUCK)->armour_type);
+	EXPECT_DOUBLE_EQ(truck.day_brightness, 0.85);
+	EXPECT_DOUBLE_EQ(truck.effects.track_link, 3.27);
+	EXPECT_EQ(truck.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(truck.effects.track_points.size(), 2u);
+	EXPECT_EQ(truck.effects.lamp_points.size(), 2u);
+	// docs/ural-4320-pipeline-plan.md E1: the M923A2's values, thirty seats
+	VehicleModel const& ural = *cm->getVehicle(URAL_CAR);
+	EXPECT_EQ(ural.profile, 242);
+	EXPECT_FALSE(ural.isTank());
+	EXPECT_EQ(ural.hull, "anims/vehicles/ural.sti");
+	EXPECT_TRUE(ural.turret.empty());
+	EXPECT_EQ(ural.seats, 30);
+	EXPECT_LE(ural.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(ural.slot_limit_multiplier, truck.slot_limit_multiplier);
+	EXPECT_EQ(ural.armour_type, truck.armour_type);
+	EXPECT_DOUBLE_EQ(ural.day_brightness, truck.day_brightness);
+	EXPECT_DOUBLE_EQ(ural.effects.track_link, 3.32);
+	EXPECT_EQ(ural.effects.exhaust_points.size(), 1u);
+	EXPECT_EQ(ural.effects.track_points.size(), 2u);
+	EXPECT_EQ(ural.effects.lamp_points.size(), 2u);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;
@@ -221,6 +274,71 @@ TEST(ExternalizedData, tankVehicleKind)
 	// stage G5: between the T-55 and the M1A2
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->armour_type, SPECTRA_VEST_18);
 	EXPECT_EQ(cm->getVehicle(TANK4_CAR)->turret_step_ms, 100);
+	// docs/m109a6-paladin-pipeline-plan.md E1: the howitzer, its own cannon, no fire
+	// on the move (H7); the tanks keep TANK_CANNON and fire driving
+	VehicleModel const& m109 = *cm->getVehicle(TANK5_CAR);
+	EXPECT_EQ(m109.profile, 238);
+	EXPECT_EQ(m109.tank_look->body, TANK_PLAYER5);
+	EXPECT_TRUE(m109.tank_look->layers);
+	EXPECT_EQ(m109.tank_look->hull, "anims/vehicles/m109_b_rot.sti");
+	EXPECT_EQ(m109.tank_look->structure, "anims/STRUCTDATA/M109_ROT.JSD");
+	EXPECT_EQ(m109.tank_look->cannon, cm->getItemByName("HOWITZER_155MM")->getItemIndex());
+	EXPECT_FALSE(m109.tank_look->fires_moving);
+	// docs/2s19-msta-pipeline-plan.md E1: the second howitzer, with the Paladin's values
+	VehicleModel const& msta = *cm->getVehicle(TANK6_CAR);
+	EXPECT_EQ(msta.profile, 239);
+	EXPECT_EQ(msta.tank_look->body, TANK_PLAYER6);
+	EXPECT_TRUE(msta.tank_look->layers);
+	EXPECT_EQ(msta.tank_look->hull, "anims/vehicles/2s19_b_rot.sti");
+	EXPECT_EQ(msta.tank_look->structure, "anims/STRUCTDATA/2S19_ROT.JSD");
+	EXPECT_EQ(msta.tank_look->cannon, cm->getItemByName("HOWITZER_152MM")->getItemIndex());
+	EXPECT_FALSE(msta.tank_look->fires_moving);
+	EXPECT_EQ(msta.armour_type, m109.armour_type);
+	EXPECT_EQ(msta.turret_step_ms, m109.turret_step_ms);
+	// E2: its own gun, level in the travel lock, else the Paladin's shots
+	EXPECT_EQ(msta.tank_look->gun, "anims/vehicles/2s19_b_gun.sti");
+	EXPECT_DOUBLE_EQ(msta.tank_look->gun_rest, 0);
+	EXPECT_TRUE(msta.tank_look->gun_lock);
+	EXPECT_DOUBLE_EQ(msta.tank_look->gun_lock_clear, 8);
+	EXPECT_EQ(msta.tank_look->gun_step_ms, m109.tank_look->gun_step_ms);
+	EXPECT_EQ(msta.tank_look->gun_lock_step_ms, m109.tank_look->gun_lock_step_ms);
+	EXPECT_EQ(msta.tank_look->gun_aim, m109.tank_look->gun_aim);
+	EXPECT_EQ(msta.tank_look->gun_arc, m109.tank_look->gun_arc);
+	// E3: its wreck; the Paladin's sounds (N8)
+	EXPECT_EQ(msta.tank_look->wreck, "anims/corpses/2s19_wreck.sti");
+	EXPECT_EQ(msta.tank_look->gun_sound, m109.tank_look->gun_sound);
+	EXPECT_EQ(msta.tank_look->gun_lock_sound, m109.tank_look->gun_lock_sound);
+	EXPECT_LT(msta.effects.exhaust_points.at(0).right, 0); // on its left side
+	EXPECT_DOUBLE_EQ(msta.effects.track_link, 0.54); // B3: four links a cycle
+	// E2: its elevating gun, at rest at the travel lock's 8 degrees
+	EXPECT_EQ(m109.tank_look->gun, "anims/vehicles/m109_b_gun.sti");
+	EXPECT_EQ(m109.tank_look->gun_step_ms, 60);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_rest, 8);
+	EXPECT_EQ(m109.tank_look->gun_sound, "sounds/m109_gun_motor.wav");
+	EXPECT_EQ(m109.tank_look->gun_lock_sound, "sounds/m109_gun_lock.wav");
+	EXPECT_EQ(m109.tank_look->wreck, "anims/corpses/m109_wreck_brown.sti"); // the user's choice
+	ASSERT_EQ(m109.tank_look->gun_aim.size(), 2u);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[0].first, 40);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_aim[1].second, 8);
+	// its arc (docs/m109a6-paladin-indirect-fire-plan.md, I2, I5)
+	ASSERT_EQ(m109.tank_look->gun_arc.size(), 3u);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.front().first, 15);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.front().second, 72);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_arc.back().first, 100);
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->tank_look->gun_arc.empty());
+	// E3: its travel lock
+	EXPECT_TRUE(m109.tank_look->gun_lock);
+	EXPECT_DOUBLE_EQ(m109.tank_look->gun_lock_clear, 16);
+	EXPECT_EQ(m109.tank_look->gun_lock_step_ms, 120);
+	EXPECT_FALSE(cm->getVehicle(TANK3_CAR)->tank_look->gun_lock);
+	EXPECT_TRUE(cm->getVehicle(TANK3_CAR)->tank_look->gun.empty());
+	EXPECT_GT(m109.effects.exhaust_points.at(0).right, 0);
+	EXPECT_DOUBLE_EQ(m109.effects.track_link, 0.554); // B3: four links a cycle
+	for (UINT8 const v : { TANK_CAR, TANK2_CAR, TANK3_CAR, TANK4_CAR })
+	{
+		EXPECT_EQ(cm->getVehicle(v)->tank_look->cannon, NOTHING);
+		EXPECT_TRUE(cm->getVehicle(v)->tank_look->fires_moving);
+	}
 	delete cm;
 }
 

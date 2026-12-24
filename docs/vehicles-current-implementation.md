@@ -69,7 +69,7 @@ this order (`VehicleModel::validateData`); HELICOPTER must be index 5.
 | `profile` | profile of the vehicle (must be type `VEHICLE` or `NOT_USED`); used for name/face, `OKUseVehicle` |
 | `movementType` | `FOOT`/`CAR`/`TRUCK`/`TRACKED`/`AIR` → `GROUP::ubTransportationMask` |
 | `armourType` | armour item used as the vehicle's protection against bullets |
-| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (10) |
+| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (30) |
 
 Current data: all 5 ground vehicles are `CAR` with 6 seats; Hummer and Tank use
 `SPECTRA_VEST` armour, the others `KEVLAR_VEST`; Jeep and Tank point to the
@@ -88,14 +88,14 @@ UINT8     ubVehicleType    // index into vehicles.json
 SGPSector sSector
 BOOLEAN   fBetweenSectors
 INT16     sGridNo          // tactical position (set at creation)
-SOLDIERTYPE* pPassengers[10]
+SOLDIERTYPE* pPassengers[30]
 BOOLEAN   fDestroyed
 UINT32    uiMovementSoundID
 BOOLEAN   fValid           // slot in use
 ```
 
-Limits: `MAX_VEHICLES` 10 (pre-created movement groups),
-`MAX_PASSENGERS_IN_VEHICLE` 10.
+Limits: `MAX_VEHICLES` 27 (pre-created movement groups; section 22),
+`MAX_PASSENGERS_IN_VEHICLE` 30 (section 23).
 
 ### 3.4 Vehicle stats stored in `SOLDIERTYPE`
 
@@ -110,7 +110,7 @@ Limits: `MAX_VEHICLES` 10 (pre-created movement groups),
 
 ### 4.1 Creation
 
-- **New game:** `InitVehicles()` creates 10 persistent vehicle movement groups
+- **New game:** `InitVehicles()` creates 27 (`MAX_VEHICLES`) persistent vehicle movement groups
   (`gubVehicleMovementGroups`), all with `ubTransportationMask = CAR`.
 - **Ground vehicles come from maps:** a vehicle is placed in a sector map as a
   soldier with a vehicle body type (civilian team). When that soldier is created
@@ -321,8 +321,8 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
    `SOLDIER_VEHICLE`).
 5. All ground vehicles are `CAR` → road-only travel; `TRUCK`/`TRACKED` exist but
    are unused.
-6. `MAX_VEHICLES` 10 (pre-made groups, team list rows) and
-   `MAX_PASSENGERS_IN_VEHICLE` 10 (struct array, save record).
+6. `MAX_VEHICLES` 27 (pre-made groups, team list rows; section 22) and
+   `MAX_PASSENGERS_IN_VEHICLE` 30 (struct array, save record; section 23).
 7. Vehicles take player team slots (`PLAYER_TEAM_SIZE`).
 8. Tactical driving is blocked at one place (`HandleMoveModeInteractiveClick`);
    the old driving code behind it is untested.
@@ -423,12 +423,26 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   classic turret still follows game.json `hummer_turret`; the M1025's is
   there whenever its turret pictures load.
 - **Look:** brightness, the map-light rule and the wreck's shade by
-  `IsModelHummer` (body `M1025`), as the 3D tanks'.
+  `IsModelVehicle` (`IsModelHummer`, then `IsModelCar` until the M923A2), as the 3D tanks'.
 - **Effects:** both by vehicles.json "effects"; the classic Hummer's
   points sit on its 2D pictures through `pictureShift` (screen pixels the
   picture's ground middle lies off the vehicle's place).
 - **Quests:** `FACT_VEHICLE_PRESENT` and `NPC_ACTION_FILL_UP_CAR` count the
   M1025 too.
+- **The second 3D car** (2026-12-23, docs/tigr-m-pipeline-plan.md): the AMN 233114 Tigr-M, body
+  `TIGR_M`, profile 240 (`PROF_TIGR`), type `TIGR_CAR`, `tigr*` pictures, footprint `TIGR.JSD`, wreck
+  `TIGR_DEAD` / `TIGR_DIE` (`tigr_wreck`, 8 directions), by the M1025's rules. `IsModelCarBody` / `IsModelCarType` name the two; `IsHummerBody` and
+  `IsHummerVehicleType` hold for both and the classic Hummer. vehicles.json `"hull"` and `"turret"`
+  choose the pictures of either.
+- **The truck** (2026-12-23, docs/m923a2-pipeline-plan.md): the M923A2, body `M923A2`, profile 241 (`PROF_M923`), type
+  `M923_CAR`, `m923*` pictures, footprint `M923.JSD` (9 x 3). A 3D model without a turret (`IsTurretlessHull`:
+  only the hull's own layers) and without the Hummers' roles: `IsModelVehicleBody` / `IsModelVehicleType` hold for it and the
+  two 3D cars, `IsModelCarBody` and `IsHummerBody` do not. Twenty seats, the Hummer's panel and cargo slots.
+  The front wheels steer (`"steer"`, `m923_str`); its wreck is `M923_DEAD` / `M923_DIE` (`m923_wreck`, 8 directions).
+- **The second truck** (2026-12-24, docs/ural-4320-pipeline-plan.md): the Ural-4320, body `URAL4320`, profile 242
+  (`PROF_URAL`), type `URAL_CAR`, `ural*` pictures, footprint `URAL.JSD` (9 x 3), 30 seats, no steering wheels. Code
+  common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is `URAL_DEAD` /
+  `URAL_DIE` (`ural_wreck`, 8 directions).
 
 ## 16. Later changes: the tanks' sight
 
@@ -549,7 +563,64 @@ wrecks of their own, made from their 3D models as the M1025's:
 - **Unchanged:** the classic tank (`TANK_PLAYER2`, both hull axes) and the enemy tanks keep
   `TANK1_DEAD` / `TANK2_DEAD`.
 - **Tools:** the wreck models are scripts beside the art (`k_b1_t55_wreck.py`,
-  `k_b2_t90_wreck.py`, `k_b3_m1a2_wreck.py` in `E:/ToBeMerged/Anims/VEHICLES/<tank>/wreck`);
+  `k_b2_t90_wreck.py`, `k_b3_m1a2_wreck.py` in `K:/JA2v1-14_Data/VEHICLES/<tank>/wreck`);
   `render_tank_32.py --only hull --frames 0,4,...,28` and `--shadow`, then `pack_wreck.py`
   (`--brightness` since 2026-12-16).
 - **Saves:** a save holding such a wreck needs this build (no save compatibility).
+
+## 21. Later changes: the M109A6 Paladin
+
+Since 2026-12-21 (docs/m109a6-paladin-pipeline-plan.md) the player's fifth tank, a 155 mm
+self-propelled howitzer: body `TANK_PLAYER5`, profile 238 (`PROF_M109A6`), vehicle type
+`TANK5_CAR`, vehicles.json tank block; its cannon item 2210 `HOWITZER_155MM`.
+
+- **The elevating gun:** a layer of its own (`"gun"`: 32 directions x 19 elevations) over a
+  turret without one; the state `ubGunStep` / `ubGunDesiredStep`, moved by
+  `RaiseTankGunOnItsOwn` (`"gunStepMs"`, sound `"gunSound"`).
+- **The travel lock** (`"gunLock"`, `<hull>_lck`): driving locks it, aiming or turning the turret
+  unlocks it; until it is folded the turret turns with the hull.
+- **The shot:** `AimTankGun` sets the elevation by the target's distance (`"gunAim"`), the shot
+  waits for the turret, the gun and the lock; `<gun>_rcl` is the tube's recoil, `<gun>_fla_EE` the
+  flash at an elevation (the last two kept in memory), the smoke starts at the raised muzzle.
+  The shell flies straight; indirect fire is stage E5. It does not fire on the move
+  (`"fireOnTheMove": false`).
+- **The wreck:** `M109_DEAD`, `M109_DIE`, as the other tanks' (section 20).
+- **The second howitzer** (2026-12-22, docs/2s19-msta-pipeline-plan.md): the 2S19 Msta-S, body
+  `TANK_PLAYER6`, profile 239 (`PROF_2S19`), `TANK6_CAR`, item 2211 `HOWITZER_152MM`, by the same keys;
+  its lock holds the gun level (`"gunRest"` 0, `"clear"` 8), its wreck is `MSTA_DEAD`, `MSTA_DIE`.
+- **Without these keys** a tank is as before.
+
+## 22. Later changes: 27 vehicles instead of 10
+
+Since 2026-12-22 `MAX_VEHICLES` (Vehicles.h) is 27. Before, nothing checked the limit of 10: the
+eleventh vehicle read past the array of movement groups.
+
+- **What counts:** one list for the whole game: every vehicle of the player in any sector (the
+  helicopter too), and the loaded sector's others (the enemy's tanks, vehicles nobody has boarded
+  yet), those only while the sector is loaded. There is no limit of its own for a sector.
+- **The helicopter's place:** until it is on the list one place is kept for it, so the others get 26
+  (`FreeVehicleSlot`).
+- **Over the limit:** `AddVehicleToList` returns -1 and logs a warning; the vehicle is not put into
+  the sector (`TacticalCreateSoldier` returns null), the rest of the sector's soldiers are.
+- **Squads:** there are 20, and a manned vehicle takes one. Boarding an empty vehicle needs two free
+  ones (one stays for those who get out); getting out with no free squad is refused unless the
+  vehicle's own becomes free. Both give a message.
+- **Why 27:** the team list's entries are INT8, 100 people + 27 vehicles = 127
+  (`MAX_CHARACTER_COUNT`, checked when compiling). The repair, vehicle and movement menus follow the
+  constant, and a long repair or vehicle menu moves up to stay on the strategic screen.
+- **Saves:** version 119; older saves are refused, start a new game.
+
+## 23. Later changes: up to 30 people in a vehicle instead of 10
+
+Since 2026-12-24 `MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is 30: the most `seats` in vehicles.json
+may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
+
+- **Changing a vehicle's seats** up to 30 needs only vehicles.json, no new build.
+- **Getting out:** with no free place within 20 tiles the soldier stays inside, with a message. Where
+  the game itself takes him out (dismissed, captured, another assignment) he is put at the vehicle's
+  own place instead. Before, he was put at no place at all.
+- **The panels and the squad:** as many slots as game.json `squad_size` (ours: 100), seven windows
+  visible, the others scrolled to. With a `squad_size` below the seats, those without a slot do not show.
+- **A destroyed vehicle** kills everyone aboard, twenty as well as four.
+- **Saves:** version 120, a passenger takes one byte instead of four, the record is still 128 bytes;
+  older saves are refused, start a new game.

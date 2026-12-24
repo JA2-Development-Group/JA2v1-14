@@ -4,6 +4,7 @@
 #include "ItemSystem.h"
 #include "Vehicles.h"
 #include "Animation_Data.h"
+#include "WeaponModels.h"
 #include "internals/enums.h"
 #include <utility>
 
@@ -101,7 +102,18 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 	}
 	e.muzzle_up = o.getOptionalDouble("muzzleUp", 1.5);
 	e.track_link = o.getOptionalDouble("trackLink", 0.15);
-	if (!(e.track_link >= 0.01 && e.track_link <= 2)) throw DataError(ST::format("trackLink must be 0.01-2 metres, not {}", e.track_link));
+	if (!(e.track_link >= 0.01 && e.track_link <= 6)) throw DataError(ST::format("trackLink must be 0.01-6 metres, not {}", e.track_link));
+	if (o.has("steer"))
+	{
+		JsonObject const t = o["steer"].toObject();
+		unsigned const angles  = t.getOptionalUInt("angles", 7);
+		unsigned const step_ms = t.getOptionalUInt("stepMs", 55);
+		unsigned const ahead   = t.getOptionalUInt("ahead", 2);
+		if (angles < 3 || angles > 15 || angles % 2 == 0) throw DataError(ST::format("steer: angles must be odd, 3-15, not {}", angles));
+		if (step_ms < 1 || step_ms > 1000) throw DataError(ST::format("steer: stepMs must be 1-1000, not {}", step_ms));
+		if (ahead > 5) throw DataError(ST::format("steer: ahead must be 0-5 tiles, not {}", ahead));
+		e.steer = VehicleSteer{ uint8_t(angles), uint16_t(step_ms), uint8_t(ahead) };
+	}
 	if (!(e.muzzle_up >= 0 && e.muzzle_up <= 10)) throw DataError(ST::format("muzzleUp must be 0-10 metres, not {}", e.muzzle_up));
 	if (o.has("pictureShift"))
 	{
@@ -119,6 +131,34 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 		throw DataError("an exhaust needs its exhaustPoints");
 	}
 	return e;
+}
+
+
+// a tank's "gunAim" or "gunArc": [[tiles, degrees], ...], the tiles rising
+static void ParseGunElevationTable(JsonObject const& t, char const* const key, double const lowest, ST::string const& profile, std::vector<std::pair<double, double>>& table)
+{
+	if (!t.has(key)) return;
+	double const highest = lowest > 0 ? 85 : 90; // (an arc needs some way forward)
+	for (JsonValue const& v : t[key].toVec())
+	{
+		std::vector<JsonValue> const p = v.toVec();
+		auto const number = [](JsonValue const& n) { return n.isDouble() || n.isInt(); };
+		if (p.size() != 2 || !number(p[0]) || !number(p[1]))
+		{
+			throw DataError(ST::format("vehicle '{}': {} must be a list of [tiles, degrees]", profile, key));
+		}
+		double const tiles   = p[0].isDouble() ? p[0].toDouble() : p[0].toInt();
+		double const degrees = p[1].isDouble() ? p[1].toDouble() : p[1].toInt();
+		if (!(tiles >= 0) || (!table.empty() && tiles <= table.back().first))
+		{
+			throw DataError(ST::format("vehicle '{}': the tiles of {} must rise from 0, not {}", profile, key, tiles));
+		}
+		if (!(degrees >= lowest && degrees <= highest))
+		{
+			throw DataError(ST::format("vehicle '{}': {} must be {} to {} degrees, not {}", profile, key, lowest, highest, degrees));
+		}
+		table.emplace_back(tiles, degrees);
+	}
 }
 
 
@@ -236,20 +276,68 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 			l.wreck     = t.getOptionalString("wreck", "");
 			if (!l.wreck.empty() && l.body == TANK_PLAYER2)
 			{
-				throw DataError(ST::format("vehicle '{}': the tank with body TANK_PLAYER2 has no wreck of its own", profile));
+				throw DataError(ST::format("vehicle '{}': the tank with body {} has no wreck of its own", profile, t.GetString("body")));
 			}
-			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck })
+			l.gun       = t.getOptionalString("gun", "");
+			if (l.gun.empty() && (t.has("gunStepMs") || t.has("gunRest") || t.has("gunAim") || t.has("gunSound")))
+			{
+				throw DataError(ST::format("vehicle '{}': gunStepMs, gunRest, gunAim and gunSound need a \"gun\"", profile));
+			}
+			unsigned int const gunStepMs = t.getOptionalUInt("gunStepMs", 60);
+			if (gunStepMs < 1 || gunStepMs > 2000)
+			{
+				throw DataError(ST::format("vehicle '{}': gunStepMs must be 1-2000, not {}", profile, gunStepMs));
+			}
+			l.gun_step_ms = uint16_t(gunStepMs);
+			l.gun_rest    = t.getOptionalDouble("gunRest", 0);
+			if (!(l.gun_rest >= -20 && l.gun_rest <= 90))
+			{
+				throw DataError(ST::format("vehicle '{}': gunRest must be -20 to 90 degrees, not {}", profile, l.gun_rest));
+			}
+			l.gun_sound = t.getOptionalString("gunSound");
+			ParseGunElevationTable(t, "gunAim", -20, profile, l.gun_aim);
+			ParseGunElevationTable(t, "gunArc", 5, profile, l.gun_arc);
+			if (t.has("gunLock"))
+			{
+				if (l.gun.empty()) throw DataError(ST::format("vehicle '{}': a gunLock needs a \"gun\"", profile));
+				JsonObject const k = t["gunLock"].toObject();
+				l.gun_lock       = true;
+				l.gun_lock_clear = k.getOptionalDouble("clear", l.gun_rest);
+				if (!(l.gun_lock_clear >= l.gun_rest && l.gun_lock_clear <= 90))
+				{
+					throw DataError(ST::format("vehicle '{}': gunLock clear must be gunRest to 90 degrees, not {}", profile, l.gun_lock_clear));
+				}
+				unsigned int const lockStepMs = k.getOptionalUInt("stepMs", 120);
+				if (lockStepMs < 1 || lockStepMs > 2000)
+				{
+					throw DataError(ST::format("vehicle '{}': gunLock stepMs must be 1-2000, not {}", profile, lockStepMs));
+				}
+				l.gun_lock_step_ms = uint16_t(lockStepMs);
+				l.gun_lock_sound   = k.getOptionalString("sound");
+			}
+			for (ST::string const* const f : { &l.hull, &l.turret, &l.wreck, &l.gun })
 			{
 				if (f->size() > 49) throw DataError(ST::format("vehicle '{}': tank file name {} longer than 49 characters", profile, *f));
 			}
 		}
-		else if (t.has("hull") || t.has("turret") || t.has("structure") || t.has("wreck"))
+		else if (t.has("hull") || t.has("turret") || t.has("structure") || t.has("wreck") || t.has("gun") || t.has("gunLock"))
 		{
-			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret, structure or wreck", profile));
+			throw DataError(ST::format("vehicle '{}': the classic tank takes no hull, turret, structure, wreck or gun", profile));
 		}
 		l.day_brightness   = 0;
 		l.night_brightness = 0;
 		if (t.has("brightness")) ParseBrightness(t["brightness"].toObject(), profile, l.day_brightness, l.night_brightness);
+		if (t.has("cannon"))
+		{
+			ST::string const cannonName = t.GetString("cannon");
+			ItemModel const* const cannon = itemSystem->getItemByName(cannonName);
+			if (!cannon || !cannon->asWeapon() || cannon->asWeapon()->internalType != "CANNON")
+			{
+				throw DataError(ST::format("vehicle '{}': '{}' does not refer to a CANNON", profile, cannonName));
+			}
+			l.cannon = cannon->getItemIndex();
+		}
+		l.fires_moving = t.getOptionalBool("fireOnTheMove", true);
 		tankLook = l;
 	}
 	else if (obj.has("tank"))
@@ -274,6 +362,15 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	model->hull   = obj.getOptionalString("hull", "");
+	model->turret = obj.getOptionalString("turret", "");
+	for (ST::string const* const f : { &model->hull, &model->turret })
+	{
+		if (f->size() > 49)
+		{
+			throw DataError(ST::format("vehicle '{}': file name {} longer than 49 characters", profile, *f));
+		}
+	}
 	unsigned int const turretStepMs = obj.getOptionalUInt("turretStepMs", 0);
 	if (turretStepMs > 2000)
 	{
@@ -330,6 +427,15 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	if (vehicles[TANK_CAR]->tank_look->body != TANK_PLAYER)
 	{
 		throw DataError("vehicles.json: the tank (the 5th vehicle) must have the body TANK_PLAYER");
+	}
+	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
+	for (size_t v = 0; v != vehicles.size(); ++v)
+	{
+		bool const car = v == M1025_CAR || v == TIGR_CAR;
+		if ((!car && !IsModelTruckType(UINT8(v)) && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
+		{
+			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2 and the Ural-4320 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
+		}
 	}
 	// each tank its own body
 	for (size_t a = 0; a != vehicles.size(); ++a)

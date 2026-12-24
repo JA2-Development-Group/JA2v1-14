@@ -17,6 +17,8 @@ OUT_DIR:
   the turret's place on the hull stays the existing <turret>.offsets.json);
 - with --turret '' only the hull: a vehicle of one layer
   (render_vehicle_32.py, e.g. the chopper);
+- with --soft-edge the PNGs in full colour, their edges softened (soft_edge below,
+  docs/downscale-standard.md), the colours still the palette's;
 - with --sti REF_TURRET.STI also <turret>.sti: the turret's frames on one
   canvas in the palette of the reference STI, for the game's fallback (the PNG
   wins) and for tools/tank_placeholders/turret_flashes.py (flashes, muzzle).
@@ -70,6 +72,36 @@ def load_frames(render_dir, part, info, masks=None):
             m = m.resize((round(m.width / ss), round(m.height / ss)), Image.LANCZOS).getchannel('A')
             masks.append(m.point(lambda v: 255 if v >= 128 else 0).crop(box))
     return out
+
+
+SOFT_LO, SOFT_HI = 24, 232        # --soft-edge: below gone, from it on solid
+
+
+def soft_edge(path, ss, anchor):
+    """A frame scaled down with its edge half transparent instead of cut at 128: the alpha
+    SOFT_LO .. SOFT_HI stretched to 0 .. 255 (docs/downscale-standard.md, the gentle variant)."""
+    im = Image.open(path).convert('RGBA')
+    im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)   # premultiplied by Pillow
+    alpha = im.getchannel('A').point(lambda v: min(255, max(0, round((v - SOFT_LO) * 255 / (SOFT_HI - SOFT_LO)))))
+    im.putalpha(alpha)
+    box = alpha.getbbox()
+    if box is None:
+        return Image.new('RGBA', (1, 1), (0, 0, 0, 0)), 0, 0
+    return im.crop(box), box[0] - round(anchor[0] / ss), box[1] - round(anchor[1] / ss)
+
+
+def soft_colours(frame, index, pal):
+    """The soft frame's pixels in the palette's colours, index(r, g, b) naming the slot, so that it
+    differs from the palette picture in its edge only. A half transparent black would be a shadow
+    to the game: it gets the darkest grey the 16 bit screen can tell from black."""
+    im, ox, oy = frame
+    out = []
+    for r, g, b, al in im.getdata():
+        c = pal[index(r, g, b)] if al else (0, 0, 0)
+        out.append((*(c if al in (0, 255) or max(c) >= 8 else (8, 8, 8)), al))
+    im = im.copy()
+    im.putdata(out)
+    return im, ox, oy
 
 
 SCALE = 1                         # --scale: the frames' size against the game's
@@ -215,6 +247,44 @@ def colour_stats(pixels):
     return mean, std
 
 
+# The vehicles' common colour standard (docs/vehicle-colour-standard.md), chosen by
+# --match-colours standard-a / -b / -c in every packing script instead of a picture:
+# black: the raw render's darkest 2 % times this becomes 0; white: its brightest 2 % come
+# to this luminance; then the saturation, the warm tint and the gamma, the same for all
+STANDARDS = {
+    'standard-a': {'black': 0.35, 'white': 145, 'gamma': 1.3, 'saturation': 1.15, 'tint': (1.035, 1.0, 0.935)},
+    'standard-b': {'black': 0.5, 'white': 152, 'gamma': 1.4, 'saturation': 1.35, 'tint': (1.045, 1.0, 0.915)},
+    # b with lighter middle tones, for big plain surfaces (the Tigr-M, the M923A2)
+    'standard-c': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.6, 'tint': (1.045, 1.0, 0.915)},
+    # b with a yellower tint and more contrast, for a paint whose render is a pinkish sand (the Paladin)
+    'standard-d': {'black': 0.5, 'white': 165, 'gamma': 1.45, 'saturation': 1.35, 'tint': (1.015, 1.0, 0.865)},
+}
+
+
+def standard_grade(parts, name, highlights=None, saturation=None):
+    """STANDARDS' grade for a vehicle: the levels from all its frames (parts), the rest fixed;
+    highlights as in matching_grade; saturation in place of the standard's own (a wreck's, pack_wreck.py)."""
+    s = STANDARDS[name]
+    sat = s['saturation'] if saturation is None else saturation
+    lums = sorted(luminance(r, g, b) for frames in parts for im, _, _ in frames
+                  for r, g, b, a in im.getdata() if a)
+    lo, hi = lums[len(lums) * 2 // 100], lums[len(lums) * 98 // 100]
+    black = s['black'] * lo
+    k = (s['white'] / 255) ** (1 / s['gamma']) / (hi - black)
+
+    def grade(r, g, b):
+        v = [(c - black) * k for c in (r, g, b)]
+        lum = luminance(*v)
+        v = [255 * max(0.0, (lum + (c - lum) * sat) * t) ** s['gamma'] for c, t in zip(v, s['tint'])]
+        lum = luminance(*v)
+        if highlights is not None and lum > highlights:
+            f = (highlights + (lum - highlights) / 3) / lum
+            v = [c * f for c in v]
+        return tuple(min(255, int(round(c))) for c in v)
+    print(f'{name}: the render\'s luminance {lo:.0f}-{hi:.0f}, black {black:.0f}, white to {s["white"]}')
+    return grade
+
+
 def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     """A grade that gives the frames the colours of a reference picture
     (--match-colours): each channel's mean and spread moved to the
@@ -228,6 +298,9 @@ def matching_grade(parts, ref_path, saturation, contrast=1.0, highlights=None):
     light. highlights (--highlights K) softly compresses every luminance
     above K (a third of what is above it is kept), as the JA2 grade's darker
     light (the M1A2, T-55: their brightest pixels about 150-190)."""
+    standard, _, own = ref_path.partition('@')
+    if standard in STANDARDS:
+        return standard_grade(parts, standard, highlights, float(own) if own else None)
     ref = Image.open(ref_path).convert('RGBA')
     mf, sf = colour_stats([(r, g, b) for r, g, b, a in ref.getdata()
                            if a > 128 and not (r > 245 and g > 245 and b > 245)])
@@ -378,6 +451,23 @@ def write_sti(frames, ref, path, pal=None):
     print(f'{path}: {FRAMES} frames {w}x{h} in the palette of {os.path.basename(ref)}')
 
 
+def write_soft(a, info, pal, fn):
+    """--soft-edge: the sheets of the own palette written again with soft edges, full colour."""
+    fn = fn or (lambda r, g, b: graded(r, g, b, GRADE[a.own_palette]))
+    cache = {}
+
+    def index(r, g, b):
+        if (r, g, b) not in cache:
+            c = [v * a.brightness for v in fn(r, g, b)]
+            cache[r, g, b] = min(range(1, 254), key=lambda i: sum((x - y) ** 2 for x, y in zip(pal[i], c)))
+        return cache[r, g, b]
+    for part, name in (('hull', a.hull), ('turret', a.turret)):
+        if name:
+            write_sheet([soft_colours(soft_edge(os.path.join(a.render_dir, f'{part}_{k:02d}.png'),
+                                                info['supersample'] / SCALE, info['anchor']), index, pal)
+                         for k in range(FRAMES)], a.out_dir, name)
+
+
 def preview(hull, turret, offsets, path):
     cell = 300
     out = Image.new('RGBA', (8 * cell, 4 * cell), (90, 100, 70, 255))
@@ -407,7 +497,9 @@ def main():
                    help="palettised PNGs in a palette of the frames' own colours, graded to the game's look")
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
-                        "(each channel's mean and spread), e.g. the vehicle's concept art")
+                        "(each channel's mean and spread), e.g. the vehicle's concept art; standard-a, "
+                        "standard-b, -c, -d: the vehicles' common colours (STANDARDS); "
+                        "standard-c@1.3: with this saturation in place of the standard's (the Ural-4320)")
     p.add_argument('--brightness', type=float, default=1.0,
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
     p.add_argument('--saturation', type=float, default=1.6,
@@ -424,8 +516,12 @@ def main():
                    help=f'the greys of --black-mask, default {BLACK_DARKEST},{BLACK_LIGHTEST} (blacks); e.g. 50,160 greys')
     p.add_argument('--scale', default='1',
                    help="the frames this many times the game's size, e.g. 2 or 4/3 (a 4x render divided by 3)")
+    p.add_argument('--soft-edge', action='store_true',
+                   help='with --own-palette and a turret: full colour PNGs with softened edges')
     p.add_argument('--preview')
     a = p.parse_args()
+    if a.soft_edge and not (a.own_palette and a.turret and not a.palette):
+        raise SystemExit('--soft-edge needs --own-palette and a turret')
     num, _, den = a.scale.partition('/')
     SCALE = float(num) / float(den or 1)
     if a.black_range:
@@ -474,6 +570,8 @@ def main():
         write_sheet(done[-1], a.out_dir, a.turret, pal)
         sti_turret = done[-1]
         turret = as_rgba(done[-1], pal)
+        if a.soft_edge:
+            write_soft(a, info, pal, fn)
     elif a.palette:
         pal, done = palettise(parts, a.palette)
         turret_p = done[-1]

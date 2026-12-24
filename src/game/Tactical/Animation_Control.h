@@ -598,6 +598,10 @@ bool EvenLastBurstShot(UINT16* script);
 // The pair frames per direction a dual shot class file has after its base file's ones
 #define DUAL_BURST_PAIR_FRAMES        2
 bool IsAnimationValidForBodyType(SOLDIERTYPE const&, UINT16 new_state);
+/** The state in which a soldier in reverse makes the given move: the side step,
+ * the walk or the crouched walk backwards. A body without that animation, such
+ * as a vehicle, keeps the state of the move and goes backwards in it. */
+UINT16 ReverseMovementState(SOLDIERTYPE const&, UINT16 move_state, bool sideways);
 UINT16 SubstituteBodyTypeAnimation(const SOLDIERTYPE* s, UINT16 anim_state);
 char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const*, UINT8 ubBodyType);
 

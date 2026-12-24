@@ -95,7 +95,7 @@ Each of the four player tanks gets its own cannon flash:
 5. **Docs**: the pipeline plans and `docs/vehicles-current-implementation.md`.
 
 Progress: stage 1 done 2026-12-15: `tank_realistic_turret_gun.blend` (gun_split.py in
-`E:/ToBeMerged/Anims/VEHICLES/tank_realistic/flash`: Gun x -0.952..-0.198, origin at the
+`E:/ToBeMerged/Animations/VEHICLES/tank_realistic/flash`: Gun x -0.952..-0.198, origin at the
 mantlet (-0.200, 0, 0.0655), the muzzle empty at -0.952); `MODELS['realistic']` gun_axis
 (0, 0.0655), gun_recoil 0.068, flash 'billow', flash_scale 0.8, muzzle_reach 4.70;
 render_fire scales the flash by flash_scale.

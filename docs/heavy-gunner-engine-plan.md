@@ -3,7 +3,7 @@
 Date: 2026-12-13. Branch: `Additional_Animations`. Status: **COMPLETE** (stages 1-6, game-verified,
 2026-12-13; size 1.3), decisions D1-D8 all A (user, 2026-12-13). Follows docs/heavy-gunner-character-analysis.md (stage 1: the
 engine skeleton) now that the art exists (tools/blender/heavy_gunner_*.py,
-packed files in `E:\ToBeMerged\Anims\HEAVY_GUNNER\game\x1_3 .. x2`).
+packed files in `K:\JA2v1-14_Data\Heavy Gunner\game\x1_3 .. x2`).
 
 Goal of stage 1: the character in the game as an **enemy, called up by a
 cheat key**, standing, walking, firing its minigun, hit as one "Body" zone,

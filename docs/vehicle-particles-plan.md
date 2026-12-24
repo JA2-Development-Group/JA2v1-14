@@ -219,3 +219,70 @@ pipeline, as the M1A2's), with its points from `vehicle_points.py`.
 - Still only with Blender: the running gear layer (`_trk`, the wheels and
   tracks must be separated first), the lamp glow (`_lgt`) and a rendered
   muzzle flash.
+
+## Later: the shot's puffs from game.json (2026-12-20)
+
+The number and the spread of a cannon shot's puffs, fixed in the code until
+then, are game.json `vehicle_particles` `"shot"` (the defaults as before):
+`smoke_puffs` 3 out of the barrel `smoke_step` 0.3 m apart; `big_dust_puffs`
+1 of the blast's big dust (`vp_shot_dust`) `big_dust_at` 1.0 m past the
+muzzle, the first straight ahead, the others within the fan; `dust_puffs` 5 of
+small dust (`vp_dust`) `dust_from` 0.5 - `dust_to` 2.0 m past the muzzle
+within `dust_angle` 60 degrees to each side of the gun's line. Counts 0-20,
+distances 0-10 m (a metre is vehicles.json `unitsPerMetre` world units, a
+tile 10), the angle 0-180. Each dust puff still by its terrain's `dust`
+chance and within `max_total`. The tank's recoil raises no dust of its own.
+Unit test `VehicleParticles.shotParticles`.
+
+## Later: the exhaust's and the tracks' puffs from game.json (2026-12-21)
+
+The pace and the puffs of the exhaust's smoke and of the tracks' dust while
+driving, fixed in the code until then, are game.json `vehicle_particles`
+(the defaults as before): `"exhaust_puffs"` - a puff from each
+`exhaustPoints` point every `diesel_every_ms` 150 / `turbine_every_ms` 200
+(20-5000, +-20 %), `puffs` 1 at a time (0-10) scattered up to `spread` 0 m
+(0-5); a vehicle standing `start_after_ms` 1500 (0-60000) starts off with
+`start_puffs` 3 (0-10), its tracks' dust at once too; `"track_puffs"` - from
+each `trackPoints` point (backwards `trackFrontPoints`) every `every_ms` 240,
+`puffs` 1, `spread` 0 m. The dust still by its terrain's `dust` chance, all
+within `max_per_vehicle` and `max_total`. Unit test
+`VehicleParticles.drivePuffs`. Checked in the game by the user 2026-12-21.
+
+## Later: no green tint while the puffs fade out (2026-12-21)
+
+A puff fading out (alpha 5-20 of 255) blended into the 16 bit RGB565 screen
+and rounded down changed only the 6 bit green channel of the ground under it,
+the 5 bit red and blue not at all: the end of every exhaust and dust puff
+looked a little green, the more puffs the more visible. The vehicle
+particles (`ANITILE_LIT`) are now blended by `DitheredBlend16()`
+(`sgp/VObject_Blitters.cc`): each channel's change rounded up or down by a
+4x4 ordered dither, so on average every channel changes by its true amount.
+Only these particles; every other picture is drawn as before. Unit test
+`PNG.ditheredBlendKeepsTheColour`. Checked in the game by the user
+2026-12-21.
+
+## Later: no trail of puffs, and on time (2026-12-21)
+
+The particles' level nodes had no `LEVELNODE_DYNAMIC`: drawn as static
+world, a full render (each step of a moving vehicle) left their frame in the
+background, and after the vehicle stopped a trail of puffs stayed until the
+next full render. They are now `LEVELNODE_DYNAMIC`, drawn every frame over
+the restored background. And `UpdateAniTiles()` moved a tile one frame an
+update, the time over the frame's duration dropped: with a slow game loop
+every frame lasted longer and the puffs faded out too slowly (and more lived
+at once than the caps count). The vehicle particles (`ANITILE_LIT`) now keep
+to the clock, `AdvanceAniTileByClock()`: the time over carried to the next
+frame, frames skipped when the loop is late. Unit test
+`VehicleParticles.framesKeepToTheClock`. Checked in the game by the user
+2026-12-21.
+
+## Later: the particles' animation pace from game.json (2026-12-21)
+
+game.json `vehicle_particles` `"animation_speed"`: each particle's pace in
+percent (10-1000, default 100 = the pictures' own frame durations), keys
+`diesel`, `turbine`, `dust`, `shot_dust`, `muzzle_smoke`; 200 twice as fast
+(fades out in half the time), 50 half as fast. Kept in the tile's
+`ANITILE::usSpeed`, applied by `GetAniTileFrameDelay()` /
+`AniTileDelayAtSpeed()`; the particle's life for the caps counted at the same
+pace. Unit test `VehicleParticles.animationSpeed`. Checked in the game by
+the user 2026-12-21.

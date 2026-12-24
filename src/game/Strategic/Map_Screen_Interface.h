@@ -2,6 +2,7 @@
 #define MAP_SCREEN_INTERFACE_H
 
 #include "MessageBoxScreen.h"
+#include "Vehicles.h"
 #include "MouseSystem.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
@@ -36,8 +37,9 @@
 
 // max number of characters
 //Character List Length: the player's team (PLAYER_TEAM_SIZE) -- people from
-// entry 0, vehicles from FIRST_VEHICLE (at most MAX_VEHICLES = 10 of them)
-#define MAX_CHARACTER_COUNT (PLAYER_TEAM_SIZE + 10)
+// entry 0, vehicles from FIRST_VEHICLE (at most MAX_VEHICLES of them)
+#define MAX_CHARACTER_COUNT (PLAYER_TEAM_SIZE + MAX_VEHICLES)
+static_assert(MAX_CHARACTER_COUNT <= 127, "the entries of the team list are INT8");
 
 // map screen font
 // (team list, green popup menus and their placement): FONT_STRATEGIC_GENERAL

@@ -22,6 +22,8 @@ enum class VehicleParticle : UINT8
 // The particle's picture: tilecache/vp_<kind>.png (tools/vehicle_particles/make_puffs.py)
 char const* VehicleParticleFile(VehicleParticle);
 char const* VehicleParticleName(VehicleParticle);
+// its animation pace in percent: game.json vehicle_particles "animation_speed"
+UINT16 VehicleParticleSpeed(VehicleParticle);
 
 // A particle at the world position (world units, as a character's dXPos /
 // dYPos) height pixels above the ground, on the ground floor: how long it
@@ -80,6 +82,24 @@ UINT8 VehicleTrackPhase(SOLDIERTYPE const&, UINT16 phases);
 double VehicleTrackAdvance(double along, double metres, double link);
 UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);
 
+// Steering front wheels (vehicles.json "effects" "steer", <hull>_str;
+// docs/m923a2-pipeline-plan.md, section 3): each frame they move at their own
+// pace towards the next turn of the path, hold while the hull turns and go back
+// to straight, also when the vehicle stands; not saved.
+void UpdateVehicleSteering(SOLDIERTYPE const&);
+// their position (0 full left ... the last full right, the middle straight) and
+// how many there are (0: no steering wheels)
+UINT8 VehicleSteerAngle(SOLDIERTYPE const&, UINT8& angles);
+// Which way they turn: -1 left, 0 straight, 1 right. hull_turn: the turn being
+// made, 1/32 of a circle, clockwise positive; path [index] the step being made
+// (8 directions), the turns of the next ahead steps are added; reversing: the
+// other way.
+INT8 VehicleSteerTurn(INT8 hull_turn, UINT8 const* path, UINT8 index, UINT8 size, UINT8 ahead, bool reverse);
+// one position nearer to it
+UINT8 VehicleSteerStep(UINT8 angle, INT8 turn, UINT8 angles);
+// the layer's frame, false if the picture does not have it
+bool VehicleSteerFrame(UINT16 direction, UINT8 angle, UINT8 angles, UINT8 phase, UINT16 frames_per_dir, UINT32& frame);
+
 // A player vehicle's headlights (vehicles.json "effects" "lampPoints",
 // game.json vehicle_headlights; docs/m1a2-abrams-pipeline-plan.md, G4): SHIFT+H
 // switches them; in the dark a cone of light from the lamps' middle along the
@@ -90,6 +110,12 @@ bool VehicleHeadlightsOn(SOLDIERTYPE const&);
 // on and lit now (in the dark): its cone burns, its lamps glow
 bool VehicleHeadlightsBurning(SOLDIERTYPE const&);
 // on / off; whether they are on now
+// The place of a turret's axis (its offset from the vehicle's middle on the
+// screen, pixels) seen from the turret's direction, metres: forward and right
+VehiclePoint TurretOffsetPoint(INT16 offset_x, INT16 offset_y, UINT8 hires_direction, double units_per_metre);
+// How many of n dust puffs a gun at this elevation blows up: all level, none
+// upright (n x cos squared)
+UINT8 ShotDustPuffs(UINT8 n, double elevation_degrees);
 bool ToggleVehicleHeadlights(SOLDIERTYPE const&);
 // each tactical update: the cone follows the vehicle, burns only in the dark
 void UpdateVehicleHeadlights(SOLDIERTYPE const&);

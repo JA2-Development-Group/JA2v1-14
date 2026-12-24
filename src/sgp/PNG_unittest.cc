@@ -2265,6 +2265,36 @@ TEST(PNG, rgbaShadeBlitterRecolours)
 }
 
 
+TEST(PNG, ditheredBlendKeepsTheColour)
+{
+	// a faint sand-coloured puff over grass: rounded down only the green
+	// changed; dithered every channel changes by its true amount on average
+	RGB565Format const format;
+	UINT16 const grass = (100 >> 3) << 11 | (120 >> 2) << 5 | (60 >> 3); // 96, 120, 56
+	UINT32 const alpha = 16;
+	double sum[3] = { 0, 0, 0 };
+	for (UINT32 y = 0; y != 4; ++y)
+	{
+		for (UINT32 x = 0; x != 4; ++x)
+		{
+			UINT16 const px = DitheredBlend16(grass, 158, 137, 105, alpha, x, y);
+			sum[0] += (px >> 11) << 3;
+			sum[1] += ((px >> 5) & 63) << 2;
+			sum[2] += (px & 31) << 3;
+		}
+	}
+	double const want[3] = {
+		96 + (158 - 96) * alpha / 255.0, 120 + (137 - 120) * alpha / 255.0, 56 + (105 - 56) * alpha / 255.0 };
+	for (int i = 0; i != 3; ++i) EXPECT_NEAR(sum[i] / 16, want[i], 1.0) << "channel " << i;
+	// the red and blue do change now, not only the green
+	EXPECT_GT(sum[0] / 16, 96.5);
+	EXPECT_GT(sum[2] / 16, 56.5);
+
+	// fully transparent-ish but no change wanted: the same colour stays
+	for (UINT32 i = 0; i != 16; ++i) EXPECT_EQ(DitheredBlend16(grass, 96, 120, 56, 100, i & 3, i >> 2), grass);
+}
+
+
 TEST_F(PNGLoadTest, characterNeedsColourMask)
 {
 	UINT16 const flags = IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA | IMAGE_COLOUR_MASK;

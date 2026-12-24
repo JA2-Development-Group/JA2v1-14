@@ -96,6 +96,13 @@ public:
 	// none) and the bounce past the rest place in % of the recoil (0: none)
 	uint32_t tank_recoil_lift;
 	uint32_t tank_recoil_bounce;
+	// docs/m109a6-paladin-indirect-fire-plan.md, I6, I7: a missed arc shot lands up
+	// to this % of the distance off its target, within the limits in tiles; the
+	// chance lost when no merc sees the target
+	double   howitzer_scatter_percent;
+	uint32_t howitzer_scatter_min;
+	uint32_t howitzer_scatter_max;
+	uint32_t howitzer_unseen_penalty;
 	// docs/tank-sight-plan.md, S1: tiles added to a looker's sight range when
 	// the target is a player tank, and the range never below the minimum
 	uint32_t tank_sight_seen_bonus;
@@ -117,6 +124,39 @@ public:
 	bool     vehicle_particles_shot_light;
 	uint32_t vehicle_particles_max_per_vehicle;
 	uint32_t vehicle_particles_max_total;
+	// a cannon shot's particles (game.json vehicle_particles "shot";
+	// distances in metres past the muzzle, docs/vehicle-particles-plan.md)
+	struct VehicleShotParticles
+	{
+		uint8_t smoke_puffs;    // out of the barrel, one after another along it
+		double  smoke_step;     // metres between them
+		uint8_t big_dust_puffs; // the blast's big dust on the ground (vp_shot_dust)
+		double  big_dust_at;    // the first straight ahead, the others within dust_angle
+		uint8_t dust_puffs;     // small dust (vp_dust) scattered on the ground
+		uint8_t dust_angle;     // degrees to each side of the gun's line
+		double  dust_from;      // their distance from-to
+		double  dust_to;
+	};
+	VehicleShotParticles vehicle_particles_shot;
+	// the exhaust's and the tracks' puffs while driving (game.json
+	// vehicle_particles "exhaust_puffs", "track_puffs"; spreads in metres)
+	struct VehicleDrivePuffs
+	{
+		uint16_t diesel_every_ms;  // the exhaust: a puff from each point this often
+		uint16_t turbine_every_ms;
+		uint8_t  exhaust_puffs;    // puffs from each point at a time
+		double   exhaust_spread;   // scattered this far around the point
+		uint8_t  start_puffs;      // a vehicle starting off: this many at once
+		uint16_t start_after_ms;   // after standing this long (the tracks' dust starts at once too)
+		uint16_t dust_every_ms;    // the tracks: a puff from each point this often
+		uint8_t  dust_puffs;
+		double   dust_spread;
+	};
+	VehicleDrivePuffs vehicle_particles_drive;
+	// the particles' animation pace in percent (game.json vehicle_particles
+	// "animation_speed"; above 100 faster, they fade out sooner), in the order
+	// diesel, turbine, dust, shot_dust, muzzle_smoke
+	std::array<uint16_t, 5> vehicle_particles_speed;
 	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark

@@ -970,7 +970,8 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 	*psY = sMercScreenY - sTextBodyTypeYOffset + sStanceOffset;
 
 	// A vehicle with a turret layer (the tank, the Hummer's roof gun): the name
-	// and the bars always above the turret's top, not over it
+	// and the bars always above the turret's top, not over it; the tall truck's
+	// above its cover (docs/m923a2-pipeline-plan.md, E1)
 	if (s->uiStatusFlags & SOLDIER_VEHICLE)
 	{
 		UINT16 const hull_surface = GetSoldierAnimationSurface(s);
@@ -979,14 +980,21 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 		SGPVObject const* const turret = turret_surface == INVALID_ANIMATION_SURFACE ?
 			NULL : GetTankTurretObject(turret_surface);
 		UINT16 const frame = TankTurretFrame(VehicleTurretDirection(*s));
+		INT16 const ABOVE_TURRET = 22; // the name, then the bars' box (11 px) below it: about 20 px
+		SGPVObject const* const hull = IsTurretlessHull(hull_surface) ? gAnimSurfaceDatabase[hull_surface].hVideoObject : NULL;
+		if (hull && s->usAniFrame < hull->SubregionCount())
+		{
+			INT16 const top = sMercScreenY + hull->SubregionProperties(s->usAniFrame).sOffsetY;
+			if (*psY > top - ABOVE_TURRET) *psY = top - ABOVE_TURRET;
+		}
 		if (turret && frame < turret->SubregionCount())
 		{
 			INT16 dx = 0;
 			INT16 dy = 0;
 			GetTankTurretOffset(turret_surface, s->usAniFrame, dx, dy);
-			INT16 const top = sMercScreenY + dy + turret->SubregionProperties(frame).sOffsetY;
-			// the name, then the bars' box (11 px) below it: about 20 px
-			INT16 const ABOVE_TURRET = 22;
+			// (its elevating gun too, where it stands behind the name's box)
+			INT16 const top = sMercScreenY + dy + std::min<INT16>(turret->SubregionProperties(frame).sOffsetY,
+				GetTankGunTop(turret_surface, TankGunFrame(turret_surface, frame, s->ubGunStep)));
 			if (*psY > top - ABOVE_TURRET) *psY = top - ABOVE_TURRET;
 		}
 	}

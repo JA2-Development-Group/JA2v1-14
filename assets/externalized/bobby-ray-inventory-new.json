@@ -309,6 +309,8 @@
         "MINI_GRENADE": 5,
         "HAND_GRENADE": 4,
         "MORTAR_SHELL": 3,
+        "HE_SHELL_155MM": 3,
+        "HE_SHELL_152MM": 3,
         "GL_HE_GRENADE": 3,
         "GL_TEARGAS_GRENADE": 3,
         "GL_STUN_GRENADE": 3,

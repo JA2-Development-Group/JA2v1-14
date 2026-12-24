@@ -77,20 +77,46 @@ enum SoldierBodyType
 	TANK_PLAYER4,   // ... fourth
 	HEAVYGUNNER,    // the heavy minigunner (docs/heavy-gunner-engine-plan.md), as a big male but its own pictures
 	M1025,          // the M1025, the 3D Hummer beside the classic one (docs/m1025-separate-vehicle-plan.md)
+	TANK_PLAYER5,   // the player's fifth tank, the M109A6 howitzer (docs/m109a6-paladin-pipeline-plan.md, E1)
+	TANK_PLAYER6,   // ... sixth, the 2S19 Msta-S howitzer (docs/2s19-msta-pipeline-plan.md, E1)
+	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
+	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
+	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
 
 	TOTALBODYTYPES
 };
 
-// The classic Hummer's or the M1025's body (docs/m1025-separate-vehicle-plan.md)
+// A car drawn from a 3D model with a roof turret: the M1025, the Tigr-M (docs/tigr-m-pipeline-plan.md)
+inline bool IsModelCarBody(UINT8 const body)
+{
+	return body == M1025 || body == TIGR_M;
+}
+
+// A truck drawn from a 3D model (docs/ural-4320-pipeline-plan.md)
+inline bool IsModelTruckBody(UINT8 const body)
+{
+	return body == M923A2 || body == URAL4320;
+}
+
+// Any vehicle but a tank drawn from a 3D model: the cars and the trucks above;
+// a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+inline bool IsModelVehicleBody(UINT8 const body)
+{
+	return IsModelCarBody(body) || IsModelTruckBody(body);
+}
+
+// The classic Hummer's body or one of the 3D cars', which follow its rules
+// (docs/m1025-separate-vehicle-plan.md)
 inline bool IsHummerBody(UINT8 const body)
 {
-	return body == HUMVEE || body == M1025;
+	return body == HUMVEE || IsModelCarBody(body);
 }
 
 // The body of a player's tank (docs/four-tanks-plan.md: each tank its own)
 inline bool IsPlayerTankBody(UINT8 const body)
 {
-	return body == TANK_PLAYER || body == TANK_PLAYER2 || body == TANK_PLAYER3 || body == TANK_PLAYER4;
+	return body == TANK_PLAYER || body == TANK_PLAYER2 || body == TANK_PLAYER3 || body == TANK_PLAYER4 ||
+		body == TANK_PLAYER5 || body == TANK_PLAYER6;
 }
 
 
@@ -607,6 +633,34 @@ enum AnimationSurfaceTypes
 	T55_DIE,
 	M1A2_DIE,
 	T90_DIE,
+	M109_DIE,
+	MSTA_DIE,
+	// the player's fifth tank, the M109A6 (docs/m109a6-paladin-pipeline-plan.md, E1)
+	TANKPL5_READY,
+	TANKPL5_SHOOT,
+	TANKPL5_DIE,
+	TANKPL5_TURRET,
+	TANKPL5_READY_NW,
+	TANKPL5_SHOOT_NW,
+	TANKPL5_DIE_NW,
+	// ... sixth, the 2S19 Msta-S (docs/2s19-msta-pipeline-plan.md, E1)
+	TANKPL6_READY,
+	TANKPL6_SHOOT,
+	TANKPL6_DIE,
+	TANKPL6_TURRET,
+	TANKPL6_READY_NW,
+	TANKPL6_SHOOT_NW,
+	TANKPL6_DIE_NW,
+	// the Tigr-M's hull and roof turret (32 directions, docs/tigr-m-pipeline-plan.md, E1)
+	TIGR_BASIC,
+	TIGR_TURRET,
+	TIGR_DIE, // its burnt wreck while it dies (8 directions, the corpse TIGR_DEAD's picture, E2)
+	// the M923A2 truck's hull (32 directions, no turret; docs/m923a2-pipeline-plan.md, E1)
+	M923_BASIC,
+	M923_DIE, // its burnt wreck while it dies (8 directions, the corpse M923_DEAD's picture, E3)
+	// the Ural-4320's hull (the same; docs/ural-4320-pipeline-plan.md, E1)
+	URAL_BASIC,
+	URAL_DIE, // its burnt wreck while it dies (8 directions, the corpse URAL_DEAD's picture, E2)
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -699,6 +753,9 @@ struct TurretOffset
 // The turret surface drawn over a hull surface, INVALID_ANIMATION_SURFACE if it
 // has none (a tank's shot and wreck are still whole pictures).
 UINT16 TankTurretSurface(UINT16 hull_surface);
+// A hull with layers of its own (shadow, running gear, lamps) but no turret:
+// the 3D trucks' (docs/m923a2-pipeline-plan.md, E1; docs/ural-4320-pipeline-plan.md).
+bool IsTurretlessHull(UINT16 hull_surface);
 // The turret surface drawn over this soldier's hull surface: the tank's for the
 // player's tank, the Hummer's roof turret for the player's Hummer
 // (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
@@ -750,11 +807,11 @@ double TankBrightness(SOLDIERTYPE const&, UINT16 hull_surface);
 // night value, 0 for game.json tank_brightness's
 double VehicleBrightnessAt(UINT32 hour, double day, double night);
 
-// The M1025, the 3D Hummer (docs/m1025-separate-vehicle-plan.md,
-// docs/hummer-3d-pipeline-plan.md), drawn as the layered tanks by day and
-// night; its wreck's brightness by the hour as the live one's (1 for any
+// A vehicle but a tank drawn from a 3D model: the M1025 (docs/m1025-separate-vehicle-plan.md,
+// docs/hummer-3d-pipeline-plan.md), the Tigr-M (docs/tigr-m-pipeline-plan.md) or the M923A2
+// truck (docs/m923a2-pipeline-plan.md), drawn as the layered tanks by day and night; its wreck's brightness by the hour as the live one's (1 for any
 // other corpse, docs/hummer-wreck-plan.md).
-bool IsModelHummer(SOLDIERTYPE const&);
+bool IsModelVehicle(SOLDIERTYPE const&);
 double CorpseBrightness(UINT8 corpse_type);
 
 // docs/tank-wrecks-plan.md: the new tank's wreck while it dies (INVALID_ANIMATION_SURFACE:
@@ -824,6 +881,8 @@ ST::string TurretRecoilFileName(char const* turret_file);
 ST::string TurretShtoraFileName(char const* turret_file);
 // <hull>_trk: the hull's running gear (docs/m1a2-abrams-pipeline-plan.md, G3)
 ST::string HullTracksFileName(char const* hull_file);
+// <hull>_str: its steering front wheels
+ST::string HullSteerFileName(char const* hull_file);
 // <hull>_lgt: the hull's lamps' glow (G4.2)
 ST::string HullLightsFileName(char const* hull_file);
 // docs/vehicle-code-shadow-plan.md: <name>_shd.png for the picture <name>.sti /
@@ -837,6 +896,54 @@ SGPVObject* GetVehicleHullShadow(UINT16 hull_surface);
 // The turret's shadow picture (<turret>_shd, 32 frames, one per turret frame),
 // loaded with the turret; NULL without it or with vehicle_code_shadow false.
 SGPVObject* GetVehicleTurretShadow(UINT16 turret_surface);
+// A tank's elevating gun, a layer of its own over the turret (vehicles.json tank
+// "gun", docs/m109a6-paladin-pipeline-plan.md, E2): 32 turret directions x
+// elevation steps, loaded with the turret; NULL without one.
+SGPVObject* GetTankGunObject(UINT16 turret_surface);
+// how many elevation steps it has; 0 without a gun layer
+UINT16 GetTankGunSteps(UINT16 turret_surface);
+// its frame for a turret frame and a step (a step too high: the highest)
+UINT16 TankGunFrame(UINT16 turret_surface, UINT16 turret_frame, UINT8 step);
+// a step's elevation in degrees, and the step nearest to an elevation
+double GetTankGunElevation(UINT16 turret_surface, UINT8 step);
+UINT8  GetTankGunStepAt(UINT16 turret_surface, double degrees);
+UINT8  NearestGunStep(std::vector<double> const& elevations, double degrees);
+// its shadow (<gun>_shd, a frame per gun frame), as the turret's
+SGPVObject* GetTankGunShadow(UINT16 turret_surface);
+// the highest pixel (y from the anchor, without the turret's offset) of a gun
+// frame within half_width pixels of the anchor's column; 32767 without one
+INT16 GetTankGunTop(UINT16 turret_surface, UINT16 gun_frame);
+// Its shot (docs/m109a6-paladin-pipeline-plan.md, E4). The elevations it fires
+// at: those with recoil frames ("recoilElevations" of <gun>.muzzle.json), all
+// without them; the step of the one nearest to an elevation.
+UINT8 GetTankGunFireStepAt(UINT16 turret_surface, double degrees);
+// <gun>_rcl, the tube sliding back: 32 directions x firing elevations x
+// frames; the first frame for a turret frame and step and how many follow. NULL
+// without the file or at an elevation without recoil frames.
+SGPVObject* GetTankGunRecoil(UINT16 turret_surface, UINT8 step, UINT16 turret_frame, UINT32& first, UINT16& frames);
+// how long it lasts (ms); 0 without one
+UINT32 GetTankGunRecoilMs(UINT16 turret_surface);
+// <gun>_fla_EE, the flash at a step's elevation of EE degrees, 32 directions x N
+// frames. These sheets are big: loaded when wanted (as the gun is aimed), only
+// the last TANK_GUN_FLASHES_KEPT stay. NULL without the file.
+SGPVObject* GetTankGunFlash(UINT16 turret_surface, UINT8 step, UINT16& frames_per_dir);
+constexpr size_t TANK_GUN_FLASHES_KEPT = 2;
+ST::string TankGunFlashFileName(char const* gun_file, double degrees);
+// the muzzle at a step's elevation: from the turret's axis along the barrel
+// (world units) and above the anchor (pixels); false without its points
+bool GetTankGunMuzzle(UINT16 turret_surface, UINT8 step, double& reach, double& up);
+// per elevation step its row of recoil frames, -1 for none; empty without
+// "recoilElevations"; std::runtime_error if one is no elevation of the gun
+std::vector<INT16> ParseGunRecoilRows(char const* json, std::vector<double> const& elevations);
+// the elevation for a target's distance: [tiles, degrees] rising by the tiles,
+// straight between them, the ends' beyond them (vehicles.json tank "gunAim")
+double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double tiles);
+constexpr INT16 GUN_TOP_HALF_WIDTH = 40; // the name's box above the vehicle
+// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees;
+// std::runtime_error if they don't fit
+std::vector<double> ParseGunElevations(char const* json, UINT32 steps);
+// the turret surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
+UINT16 BodyTurretSurface(UINT8 body);
 // A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from
 // the vehicle's anchor
 struct VehicleShadowMask
@@ -859,9 +966,10 @@ VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask 
 // turret_dx, turret_dy): the hull's and the turret's shadows joined, made at
 // the first use and kept (per hull surface, hull frame and turret frame);
 // NULL when the hull has no shadow picture. turret_surface may be
-// INVALID_ANIMATION_SURFACE (the hull's shadow alone).
+// INVALID_ANIMATION_SURFACE (the hull's shadow alone). gun_frame: the elevating
+// gun's frame, its shadow joined too (0xFFFF: none).
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
-	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy);
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or
@@ -874,12 +982,25 @@ SGPVObject* GetTankTurretShtora(UINT16 turret_surface);
 // wanted with the hull's z-strips; NULL without the file
 // (docs/m1a2-abrams-pipeline-plan.md, stage G3).
 SGPVObject* GetTankHullTracks(UINT16 hull_surface, UINT16& frames_per_dir);
+// Steering front wheels over the hull: <hull>_str, 32 hull directions x their
+// positions (left to right) x the running gear's phases, as <hull>_trk; NULL
+// without the file (docs/m923a2-pipeline-plan.md, section 3)
+SGPVObject* GetVehicleHullSteer(UINT16 hull_surface, UINT16& frames_per_dir);
 // A layered tank's lamps' glow: <hull>_lgt (STI or PNG), one frame a hull
 // direction, full colour, drawn unshaded while its headlights burn; NULL
 // without the file (docs/m1a2-abrams-pipeline-plan.md, stage G4.2). The
 // classic tank's: one frame a frame of its picture (TNK2_ROT / TANK_ROT,
 // tools/tank_placeholders/classic_lamp_glow.py, docs/classic-tank-effects-plan.md).
 SGPVObject* GetTankHullLights(UINT16 hull_surface);
+// A howitzer's travel lock on its hull: <hull>_lck (STI or PNG), 32 hull
+// directions x GUN_LOCK_PHASES, phase 0 locked ... the last one folded; NULL
+// without the file (docs/m109a6-paladin-pipeline-plan.md, B4, E3)
+constexpr UINT8 GUN_LOCK_PHASES = 8;
+constexpr UINT8 GUN_LOCK_FOLDED = GUN_LOCK_PHASES - 1;
+ST::string HullLockFileName(char const* hull_file);
+SGPVObject* GetTankHullLock(UINT16 hull_surface);
+// the hull surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
+UINT16 BodyHullSurface(UINT8 body);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,
 // 32 points, relative to the anchor without the turret's offset); false without.
 bool GetTankTurretMuzzle(UINT16 turret_surface, UINT16 turret_frame, INT16& x, INT16& y);

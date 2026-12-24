@@ -177,8 +177,8 @@ static INT32 iSquadMovingList[NUMBER_OF_SQUADS];
 static INT32 fSquadIsMoving[NUMBER_OF_SQUADS];
 
 // the vehicles thata re moving
-static INT32 iVehicleMovingList[NUMBER_OF_SQUADS];
-static INT32 fVehicleIsMoving[NUMBER_OF_SQUADS];
+static INT32 iVehicleMovingList[MAX_VEHICLES];
+static INT32 fVehicleIsMoving[MAX_VEHICLES];
 
 static MOUSE_REGION gMoveBoxScreenMask;
 
@@ -2228,7 +2228,7 @@ static void AddVehicleToMovingLists(INT32 const vehicle_id)
 {
 	if (vehicle_id == -1) return;
 
-	for (INT32 i = 0; i != NUMBER_OF_SQUADS; ++i)
+	for (INT32 i = 0; i != MAX_VEHICLES; ++i)
 	{
 		INT32& slot = iVehicleMovingList[i];
 		if (slot == vehicle_id) return;
@@ -2265,7 +2265,7 @@ static void InitializeMovingLists()
 	}
 
 	// Init the vehicles
-	for (INT32 i = 0; i != NUMBER_OF_SQUADS; ++i)
+	for (INT32 i = 0; i != MAX_VEHICLES; ++i)
 	{
 		iVehicleMovingList[i] = -1;
 		fVehicleIsMoving[i]   = FALSE;
@@ -2289,7 +2289,7 @@ static bool IsAnythingSelectedForMoving()
 		return true;
 	}
 
-	for (INT32 i = 0; i != NUMBER_OF_SQUADS; ++i)
+	for (INT32 i = 0; i != MAX_VEHICLES; ++i)
 	{
 		if (iVehicleMovingList[i] == -1) continue;
 		if (!fVehicleIsMoving[i])        continue;

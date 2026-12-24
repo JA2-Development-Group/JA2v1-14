@@ -400,6 +400,20 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		}
 	}
 
+	// docs/m109a6-paladin-indirect-fire-plan.md, I6, I7
+	{
+		JsonObject const h = gp.has("howitzer_scatter") ? gp["howitzer_scatter"].toObject() : JsonObject();
+		howitzer_scatter_percent = h.getOptionalDouble("percent", 8);
+		howitzer_scatter_min     = h.getOptionalUInt("min", 2);
+		howitzer_scatter_max     = h.getOptionalUInt("max", 8);
+		howitzer_unseen_penalty  = h.getOptionalUInt("unseen_penalty", 30);
+		if (!(howitzer_scatter_percent >= 0 && howitzer_scatter_percent <= 50) || howitzer_scatter_min < 1 ||
+			howitzer_scatter_min > howitzer_scatter_max || howitzer_scatter_max > 30 || howitzer_unseen_penalty > 100)
+		{
+			throw DataError("game.json: howitzer_scatter percent must be 0-50, min and max 1-30 with min not above max, unseen_penalty 0-100");
+		}
+	}
+
 	// docs/vehicle-particles-plan.md
 	{
 		JsonObject const vp = gp.has("vehicle_particles") ? gp["vehicle_particles"].toObject() : JsonObject();
@@ -414,6 +428,86 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 			vehicle_particles_max_total < 1 || vehicle_particles_max_total > 500)
 		{
 			throw DataError("game.json: vehicle_particles max_per_vehicle must be 1-100, max_total 1-500");
+		}
+		// a cannon shot's particles: how many and how far (metres past the muzzle)
+		{
+			JsonObject const sh = vp.has("shot") ? vp["shot"].toObject() : JsonObject();
+			auto const count = [&sh](char const* const key, unsigned int const def)
+			{
+				unsigned int const v = sh.getOptionalUInt(key, def);
+				if (v > 20) throw DataError(ST::format("game.json: vehicle_particles shot {} must be 0-20, not {}", key, v));
+				return uint8_t(v);
+			};
+			auto const metres = [&sh](char const* const key, double const def)
+			{
+				double const v = sh.getOptionalDouble(key, def);
+				if (!(v >= 0 && v <= 10)) throw DataError(ST::format("game.json: vehicle_particles shot {} must be 0-10 m, not {}", key, v));
+				return v;
+			};
+			VehicleShotParticles& p = vehicle_particles_shot;
+			p.smoke_puffs    = count("smoke_puffs", 3);
+			p.smoke_step     = metres("smoke_step", 0.3);
+			p.big_dust_puffs = count("big_dust_puffs", 1);
+			p.big_dust_at    = metres("big_dust_at", 1.0);
+			p.dust_puffs     = count("dust_puffs", 5);
+			unsigned int const angle = sh.getOptionalUInt("dust_angle", 60);
+			if (angle > 180) throw DataError(ST::format("game.json: vehicle_particles shot dust_angle must be 0-180, not {}", angle));
+			p.dust_angle     = uint8_t(angle);
+			p.dust_from      = metres("dust_from", 0.5);
+			p.dust_to        = metres("dust_to", 2.0);
+			if (p.dust_to < p.dust_from)
+			{
+				throw DataError(ST::format("game.json: vehicle_particles shot dust_to ({}) is less than dust_from ({})", p.dust_to, p.dust_from));
+			}
+		}
+		// the exhaust's and the tracks' puffs while driving
+		{
+			auto const object = [&vp](char const* const key)
+			{
+				return vp.has(key) ? vp[key].toObject() : JsonObject();
+			};
+			auto const uint = [](JsonObject const& o, char const* const block, char const* const key,
+				unsigned int const def, unsigned int const lo, unsigned int const hi)
+			{
+				unsigned int const v = o.getOptionalUInt(key, def);
+				if (v < lo || v > hi)
+				{
+					throw DataError(ST::format("game.json: vehicle_particles {} {} must be {}-{}, not {}", block, key, lo, hi, v));
+				}
+				return v;
+			};
+			auto const spread = [](JsonObject const& o, char const* const block)
+			{
+				double const v = o.getOptionalDouble("spread", 0);
+				if (!(v >= 0 && v <= 5)) throw DataError(ST::format("game.json: vehicle_particles {} spread must be 0-5 m, not {}", block, v));
+				return v;
+			};
+			JsonObject const ex = object("exhaust_puffs");
+			JsonObject const tr = object("track_puffs");
+			VehicleDrivePuffs& p = vehicle_particles_drive;
+			p.diesel_every_ms  = uint16_t(uint(ex, "exhaust_puffs", "diesel_every_ms", 150, 20, 5000));
+			p.turbine_every_ms = uint16_t(uint(ex, "exhaust_puffs", "turbine_every_ms", 200, 20, 5000));
+			p.exhaust_puffs    = uint8_t(uint(ex, "exhaust_puffs", "puffs", 1, 0, 10));
+			p.exhaust_spread   = spread(ex, "exhaust_puffs");
+			p.start_puffs      = uint8_t(uint(ex, "exhaust_puffs", "start_puffs", 3, 0, 10));
+			p.start_after_ms   = uint16_t(uint(ex, "exhaust_puffs", "start_after_ms", 1500, 0, 60000));
+			p.dust_every_ms    = uint16_t(uint(tr, "track_puffs", "every_ms", 240, 20, 5000));
+			p.dust_puffs       = uint8_t(uint(tr, "track_puffs", "puffs", 1, 0, 10));
+			p.dust_spread      = spread(tr, "track_puffs");
+		}
+		// the particles' animation pace in percent
+		{
+			JsonObject const sp = vp.has("animation_speed") ? vp["animation_speed"].toObject() : JsonObject();
+			char const* const kinds[] = { "diesel", "turbine", "dust", "shot_dust", "muzzle_smoke" };
+			for (size_t i = 0; i != vehicle_particles_speed.size(); ++i)
+			{
+				unsigned int const v = sp.getOptionalUInt(kinds[i], 100);
+				if (v < 10 || v > 1000)
+				{
+					throw DataError(ST::format("game.json: vehicle_particles animation_speed {} must be 10-1000, not {}", kinds[i], v));
+				}
+				vehicle_particles_speed[i] = uint16_t(v);
+			}
 		}
 		// the dust by terrain: soft ground full, grass a little, hard and wet none
 		vehicle_particles_dust = {};

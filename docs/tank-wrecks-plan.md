@@ -118,7 +118,7 @@ tracks, no wheels), C a mix.
 
 ## 5. Stages
 
-Scripts in `E:/ToBeMerged/Anims/VEHICLES/<tank>/wreck/`, previews to the chat; installed
+Scripts in `K:/JA2v1-14_Data/VEHICLES/<tank>/wreck/`, previews to the chat; installed
 early in `E:/JA2_Release1/Data` (new files, nothing replaced).
 
 ### K-B1: the T-55's wreck model (half a day - 1 day)

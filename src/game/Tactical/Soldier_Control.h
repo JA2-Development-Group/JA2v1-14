@@ -377,6 +377,7 @@ enum WeaponModes : INT8
 	WM_ATTACHED,
 	WM_BURST_LONG,
 	WM_BURST_FULL,
+	WM_ARC, // a howitzer's high arc (docs/m109a6-paladin-indirect-fire-plan.md, I1)
 	NUM_WEAPON_MODES
 };
 
@@ -793,6 +794,15 @@ struct SOLDIERTYPE
 	// the spare byte after it), and the direction it turns to (not saved)
 	UINT8 ubTurretDirection;
 	UINT8 ubTurretDesiredDirection;
+	// a tank with an elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2):
+	// its elevation step (saved in the spare byte after bMovementDirection) and
+	// the one it moves to (not saved)
+	UINT8 ubGunStep;
+	UINT8 ubGunDesiredStep;
+	// its travel lock (E3): the phase (GUN_LOCK_PHASES) and whether it locks or
+	// unlocks (both saved in the spare byte after bAIScheduleProgress)
+	UINT8 ubGunLockPhase;
+	BOOLEAN fGunLockWanted;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,
@@ -1054,6 +1064,44 @@ void TurnTankTurret(SOLDIERTYPE&);
 // a turret's own pace, called every overhead pass (docs/turret-turn-speed.md)
 UINT32 TankTurretStepMs(SOLDIERTYPE const&);
 void TurnTankTurretOnItsOwn(SOLDIERTYPE&);
+// The turret surface of a tank whose gun is a layer of its own and elevates
+// (vehicles.json tank "gun", docs/m109a6-paladin-pipeline-plan.md, E2), else
+// INVALID_ANIMATION_SURFACE
+UINT16 ElevatingGunSurface(SOLDIERTYPE const&);
+// the gun moves to the elevation nearest to this one, in degrees
+void SetTankGunElevation(SOLDIERTYPE&, double degrees);
+// the cannon aimed at a target: to the firing elevation for its distance
+// (vehicles.json tank "gunAim", docs/m109a6-paladin-pipeline-plan.md, E4; "gunArc"
+// for the arc)
+void AimTankGun(SOLDIERTYPE&, GridNo target);
+// the firing elevation step for this target in the weapon mode set now
+UINT8 TankGunStepFor(SOLDIERTYPE const&, GridNo target);
+// Where a tank's shell leaves its gun at this elevation step and turret direction:
+// world units, the height above the ground in height units. The turret's middle at
+// the muzzle's height when the pictures say nothing
+void TankGunMuzzlePlace(SOLDIERTYPE const&, UINT8 step, UINT8 turret_direction, double& x, double& y, double& z);
+// the gun's own clock (vehicles.json "gunStepMs"), called every overhead pass
+void RaiseTankGunOnItsOwn(SOLDIERTYPE&);
+// does the lock sound going from one phase to another (E6): its clamp opening
+// or closing, its frame coming down on the deck
+bool GunLockPhaseSounds(UINT8 from, UINT8 to);
+// A howitzer's travel lock (vehicles.json tank "gunLock", docs/m109a6-paladin-
+// pipeline-plan.md, E3): it locks by itself when the vehicle drives, with the
+// turret forward; aiming and turning the turret unlock it first.
+bool HasGunLock(SOLDIERTYPE const&);
+// the turret can't turn: not yet unlocked; it turns with the hull
+bool IsTankTurretHeld(SOLDIERTYPE const&);
+void UnlockTankGun(SOLDIERTYPE&);
+// The lock's next phase: locking, once the turret is forward and the gun at
+// "clear", the frame rises (phases 7 to 2), the gun lowers to "travel" and the
+// clamp closes (to 0); unlocking the other way round.
+UINT8 NextGunLockPhase(UINT8 phase, bool lock, bool turret_forward, UINT8 gun_step, UINT8 travel, UINT8 clear);
+// the gun's step the lock asks for, else (folded, not locking) the wanted one
+UINT8 GunStepWithLock(UINT8 phase, bool lock, UINT8 wanted, UINT8 travel, UINT8 clear);
+// one step from the current elevation towards the wanted one
+UINT8 NextGunStep(UINT8 step, UINT8 desired);
+// the turret points where it should and, for the cannon, the gun is at its elevation
+bool TankTurretOnTarget(SOLDIERTYPE const&);
 // the turret's muzzle flash starts: a shot of the cannon or the machine gun
 // (the weapon in the tank's hand)
 void StartTankTurretFlash(SOLDIERTYPE const&);

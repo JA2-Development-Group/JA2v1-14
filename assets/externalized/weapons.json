@@ -5982,6 +5982,80 @@
             "subIndex": 1209
         }
     },
+	// the M109A6 Paladin's gun (docs/m109a6-paladin-pipeline-plan.md, E1), a
+	// tank cannon by its type; its shell is HE_SHELL_155MM (its calibre, explosives.json)
+    {
+        "itemIndex": 2210,
+        "internalName": "HOWITZER_155MM",
+        "internalType": "CANNON",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/mdguns.sti",
+                "subImageIndex": 37
+            },
+            "big": {
+                "path": "bigitems/gun37.png"
+            }
+        },
+        "ubWeight": 26,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 0,
+        "bRepairEase": 0,
+        "ubReadyTime": 0,
+        "calibre": "HOWITZER_155MM",
+        "ubAPCostPerSingleShot": 15,
+        "ubBulletSpeed": 30,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/howitzer_155mm.wav",
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "GUNS",
+            "subIndex": 38
+        }
+    },
+	// the 2S19 Msta-S's gun (docs/2s19-msta-pipeline-plan.md, E1), a
+	// tank cannon by its type; its shell is HE_SHELL_152MM (its calibre, explosives.json)
+    {
+        "itemIndex": 2211,
+        "internalName": "HOWITZER_152MM",
+        "internalType": "CANNON",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/mdguns.sti",
+                "subImageIndex": 37
+            },
+            "big": {
+                "path": "bigitems/gun37.png"
+            }
+        },
+        "ubWeight": 26,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 0,
+        "bRepairEase": 0,
+        "ubReadyTime": 0,
+        "calibre": "HOWITZER_152MM",
+        "ubAPCostPerSingleShot": 15,
+        "ubBulletSpeed": 30,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/howitzer_155mm.wav",
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "GUNS",
+            "subIndex": 38
+        }
+    },
 	
 	
 	

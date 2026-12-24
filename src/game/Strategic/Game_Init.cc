@@ -176,6 +176,8 @@ void InitStrategicLayer( void )
 	GetProfile(GCM->getVehicle(TANK2_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(TANK3_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(TANK4_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK5_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TANK6_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
 #endif
 #if CARS_IN_A9_FOR_TESTING
 	GetProfile(GCM->getVehicle(ELDORADO_CAR)->profile).sSector = SGPSector(9, MAP_ROW_A);
@@ -183,6 +185,9 @@ void InitStrategicLayer( void )
 	GetProfile(GCM->getVehicle(HUMMER)->profile).sSector       = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(CHOPPER_CAR)->profile).sSector  = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(M1025_CAR)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(TIGR_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(M923_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(URAL_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
 	SetFactTrue(FACT_OK_USE_HUMMER); // mercs may get in at once (normally after a quest)
 #endif
 
