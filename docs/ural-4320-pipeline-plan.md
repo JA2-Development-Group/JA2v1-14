@@ -139,7 +139,8 @@ Work folder `E:/ToBeMerged/Animations/VEHICLES/trucks/ural/`; the whole chain is
 
 - **Two colour versions** at the user's wish, to compare in the game: `ural` with the saturation 1.3
   (`--match-colours standard-c@1.3`) and `ural_warm` with the common 1.6 (`standard-c`). Each has its hull (32 pictures),
-  `_trk` (32 x 16), `_lgt` and `_shd`; `"hull"` in `vehicles.json` chooses. Not chosen yet.
+  `_trk` (32 x 16), `_lgt` and `_shd`; `"hull"` in `vehicles.json` chooses. **The user chose 1.3 (`ural`)** after comparing
+  them in the game (2026-12-24); `ural_warm` stays as a spare.
 - **Chain**: `b2_hull.py` (empties, lamp lenses) -> `b2_run.sh` (render) -> `b2_pack.sh` -> `b2_check.py`.
 - **Checked** over all directions and phases: a wheel layer's box moves by 1 px at most, its middle too; the wheels turn
   forwards; the white light lies within 2.6 px of the lamps' points. The widest hull is 255 px.
@@ -153,7 +154,7 @@ Work folder `E:/ToBeMerged/Animations/VEHICLES/trucks/ural/`; the whole chain is
   M923A2's: 8.64 x 3.07 tiles). Thirty seats, the other values as the M923A2's; no `"steer"`.
 - New common questions `IsModelTruckBody` / `IsModelTruckType` for both trucks.
 - Until stage E2 the wreck was the M923A2's.
-- Built, 415 unit tests pass. Not checked in the game yet; a new game is needed (new profile).
+- Built, 415 unit tests pass. Checked in the game by the user 2026-12-24; a new game is needed (new profile).
 
 ## Results of stage E2 (2026-12-24)
 
@@ -168,5 +169,5 @@ Scripts `wreck/e2_wreck.py`, `wreck/run.sh`, `wreck/pack.sh`, `wreck/compare.py`
 - **One wreck** for both colour versions, 8 directions, widest 268 px. Installed: `Data/Anims/CORPSES/ural_wreck.png`
   (+ `.json`), `Data/tilecache/URAL_WRECK.jsd` (= `URAL.JSD`).
 - **Code**: corpse `URAL_DEAD`, dying surface `URAL_DIE`; its brightness by day and night the live truck's. Built, 415 unit
-  tests pass. Not checked in the game yet.
-- **Data**: as set in E1, nothing changed. Still open: the saturation, 1.3 or 1.6.
+  tests pass. Checked in the game by the user 2026-12-24.
+- **Data**: as set in E1, nothing changed. **All stages are done.**
