@@ -21,7 +21,8 @@
  * - gunStackBigPocket: Guns of one kind in one big cargo pocket, never more than the gun's own stack size (weapons.json stackSize,
  *   else game.json gun_stack_size); 0-94, default 0 = the gun's stack size.
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
- * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).
+ * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter
+ *   (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), else "vehicle" (default).
  * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
  *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER6), each tank its own;
  *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
@@ -45,6 +46,24 @@
  *     fires), default TANK_CANNON;
  *   - fireOnTheMove: optional, may the cannon be fired while the tank drives outside the turn-based combat (default
  *     true; docs/m109a6-paladin-pipeline-plan.md, H7).
+ * - helicopter: only and always for a "kind": "helicopter", its rotors and flight (docs/ah-64d-apache-pipeline-plan.md):
+ *   - rotor: the main one: "blades" how many (2-8), "hub" [forward, right, up] metres from the vehicle's middle on the ground,
+ *     "radius" metres (0-20; it blows up dust in a ring there, 0 or missing: none), "degreesPerSecond" HOW FAST ITS PICTURE TURNS at
+ *     full speed (1-7200, default 760; about 300-1000 looks natural, more flickers), "smear" the degrees each blade is blurred
+ *     over at full speed (0-180 / blades, default 22): the picture nearest to it of 5.6, 11, 22 and 45 is drawn, 0 = always sharp;
+ *   - tailRotor: "repeatsAfter" the degrees after which it looks the same (180 for two crossed pairs, 120 for three
+ *     blades), "degreesPerSecond" its own speed at the main rotor's full speed (1-7200, default 1350);
+ *   - spinUpMs, spinDownMs: the time the engines take to bring both rotors to full speed and to a stop (100-60000, default 4500);
+ *   - climbMs: the time of a climb from the ground to the lowest flight height (100-60000, default 2600), the other
+ *     heights at the same speed;
+ *   - flightHeights: 1 to 8 rising heights above the ground in screen pixels (60-400; a storey is 50): Page Up takes off and
+ *     climbs from one to the next, Page Down goes down and lands from the lowest;
+ *   - hoverSway: how far it sways up and down while it hovers, in screen pixels (0-10, default 1.6);
+ *   - engineAp, takeOffAp, landingAp: turn-based AP of the Pilot for starting or stopping the engines, for taking off or
+ *     climbing to the next height, for landing or going down one (0-100, default 10);
+ *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent).
+ *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
+ *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -57,8 +76,9 @@
  *   "lampPoints" the headlights (SHIFT+H; the light's cone starts at their middle, docs/m1a2-abrams-pipeline-plan.md G4);
  *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
- * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, and the M923A2's and
- *   the Ural-4320's hull (a tank's are in its "tank"); the wheels, lamps, shadows, flash, muzzle and offsets files are found by these names.
+ * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, the M923A2's and
+ *   the Ural-4320's hull, and a helicopter's hull and the gun under its nose (a tank's are in its "tank"); the wheels, lamps, shadows,
+ *   flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
@@ -613,6 +633,62 @@
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 30, // the most any vehicle can have
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 350,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
+    },
+    // AH-64D Apache Longbow, the first helicopter (docs/ah-64d-apache-pipeline-plan.md): a Pilot and a Gunner. It drives on
+    // its wheels only with the engines off and the rotors still; Page Up starts the engines, takes off and climbs, Page Down
+    // goes down, lands and stops them
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav", // on its wheels
+        "profile": "PROF_AH64",
+        "kind": "helicopter",
+        "hull": "anims/vehicles/ah64.sti",
+        // the gun under the nose, its barrel, the barrel's mount and the muzzle brake twice as big (chosen in the
+        // game); in ah64_gun.sti they are as on the model
+        "turret": "anims/vehicles/ah64_gun_x2.sti",
+        "helicopter": {
+            "rotor": {
+                "blades": 4,
+                "hub": [2.05, 0, 3.74],
+                "radius": 6.6,
+                "degreesPerSecond": 760, // how fast its picture turns
+                "smear": 45 // the blades' blur at full speed in degrees, chosen in the game (22, 11, 5.6 and 0 = sharp too)
+            },
+            "tailRotor": { "repeatsAfter": 180, "degreesPerSecond": 1350 },
+            "spinUpMs": 4500,
+            "spinDownMs": 4500,
+            "climbMs": 5200,
+            // the flight height in pixels, chosen in the game out of 100, 130, 160 and 200; with more numbers in the
+            // list Page Up and Page Down go from one to the next
+            "flightHeights": [200],
+            "hoverSway": 1.6,
+            "engineAp": 10,
+            "takeOffAp": 10,
+            "landingAp": 10,
+            "rotorSound": "sounds/heli1.wav"
+        },
+        "brightness": { "day": 1.05, "night": 0.35 },
+        // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres
+        "effects": {
+            "exhaust": "turbine", // while the engines run, on the ground and in the air
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-0.47, -0.99, 2.53], [-0.47, 0.99, 2.53]], // the two engines' outlets behind the wings
+            "trackPoints": [[2.95, -1, 0], [2.95, 1, 0]], // behind the two main wheels
+            "trackFrontPoints": [[3.57, -1, 0], [3.57, 1, 0]],
+            "trackLink": 2.054, // a whole turn of a main wheel: radius 0.0398 x 8.213 m a unit x 2 pi
+            "lampPoints": [[5.77, 0, 1.22]], // the landing light under the nose
+            "sightPoint": [4.4, 0, 2.4], // both look from the cabin; in the air its height is added
+            "nightSight": 8 // the thermal sights in the nose, as the M1A2's, for both of them
+        },
+        "movementType": "CAR", // on the strategic map by road until it flies there (stage G9)
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 2,
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,

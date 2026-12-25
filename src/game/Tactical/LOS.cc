@@ -1505,6 +1505,8 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 		// on a roof
 		*pdZPos += WALL_HEIGHT_UNITS;
 	}
+	// a helicopter in the air (docs/ah-64d-apache-pipeline-plan.md)
+	*pdZPos += HelicopterHeightUnits(*pSoldier);
 
 	// IF this is a plane, strafe!
 	// ATE: Don;t panic - this is temp - to be changed to a status flag....

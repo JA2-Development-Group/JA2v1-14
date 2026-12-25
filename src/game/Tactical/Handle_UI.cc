@@ -3878,6 +3878,13 @@ static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 		return FALSE;
 	}
 
+	// a helicopter on the ground turns on its wheels: not while its rotors turn
+	if (!HelicopterMayTurn(*pSoldier))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The helicopter turns with its engines off and its rotors still, or in the air.");
+		return FALSE;
+	}
+
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, pSoldier);
 
@@ -5003,8 +5010,8 @@ static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldie
 			// grab number of occupants in vehicles
 			if (!fItemsOnlyIfOnIntTiles)
 			{
-				// a full vehicle: nobody more can get in
-				if (!IsEnoughSpaceInVehicle(GetVehicle(tgt->bVehicleID)))
+				// a full vehicle: nobody more can get in; nor into a helicopter in the air
+				if (!IsEnoughSpaceInVehicle(GetVehicle(tgt->bVehicleID)) || !HelicopterOnGround(*tgt))
 				{
 					guiNewUICursor = CANNOT_MOVE_UICURSOR;
 					return true;
@@ -5229,6 +5236,12 @@ void ClimbUpOrDown()
 
 void GotoHigherStance(SOLDIERTYPE* const s)
 {
+	// a helicopter's engines and height (docs/ah-64d-apache-pipeline-plan.md, L8)
+	if (IsModelHelicopterBody(s->ubBodyType))
+	{
+		HelicopterUp(*s);
+		return;
+	}
 	switch (gAnimControl[s->usAnimState].ubEndHeight)
 	{
 		case ANIM_STAND:
@@ -5247,6 +5260,11 @@ void GotoHigherStance(SOLDIERTYPE* const s)
 
 void GotoLowerStance(SOLDIERTYPE* const s)
 {
+	if (IsModelHelicopterBody(s->ubBodyType))
+	{
+		HelicopterDown(*s);
+		return;
+	}
 	switch (gAnimControl[s->usAnimState].ubEndHeight)
 	{
 		case ANIM_STAND:

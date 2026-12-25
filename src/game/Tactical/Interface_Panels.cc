@@ -1648,6 +1648,21 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 		}
 	}
 
+	// A helicopter: the stance buttons are its engines and its height, as the Page Up
+	// and Page Down keys; Look turns it on the spot
+	// (docs/ah-64d-apache-pipeline-plan.md, L8)
+	if (IsModelHelicopterBody(v.ubBodyType))
+	{
+		bool const ours = &v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM && !gfSMDisableForItems;
+		if (iSMPanelButtons[STANCEUP_BUTTON])   EnableButton(iSMPanelButtons[STANCEUP_BUTTON],   ours && HelicopterCanGoUp(v));
+		if (iSMPanelButtons[STANCEDOWN_BUTTON]) EnableButton(iSMPanelButtons[STANCEDOWN_BUTTON], ours && HelicopterCanGoDown(v));
+		if (iSMPanelButtons[LOOK_BUTTON])
+		{
+			EnableButton(iSMPanelButtons[LOOK_BUTTON], ours && HelicopterMayTurn(v) && CarCanMove(GetVehicle(v.bVehicleID)));
+			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
+		}
+	}
+
 	// Previous / Next merc: back to the merc, or with an item on the cursor
 	// on to the merc before / after him (SMPanelPrevNextMerc())
 	EnableButton(iSMPanelButtons[PREVMERC_BUTTON]);
@@ -3881,6 +3896,11 @@ static void BtnStanceUpCallback(GUI_BUTTON* btn, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
+		if (IsModelHelicopterBody(gpSMCurrentMerc->ubBodyType))
+		{
+			HelicopterUp(*gpSMCurrentMerc);
+			return;
+		}
 		INT8 bNewStance = gAnimControl[gpSMCurrentMerc->usAnimState].ubEndHeight;
 		switch (bNewStance)
 		{
@@ -3931,6 +3951,11 @@ static void BtnStanceDownCallback(GUI_BUTTON* btn, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
+		if (IsModelHelicopterBody(gpSMCurrentMerc->ubBodyType))
+		{
+			HelicopterDown(*gpSMCurrentMerc);
+			return;
+		}
 		INT8 bNewStance = gAnimControl[gpSMCurrentMerc->usAnimState].ubEndHeight;
 		switch (bNewStance)
 		{
@@ -4357,6 +4382,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case ICE_CREAM_TRUCK: return 2;
 		case M923_CAR:        return 2;
 		case URAL_CAR:        return 2;
+		case AH64_HELI:       return 0;
 		default:              return 3;
 	}
 }
@@ -5048,8 +5074,9 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLeve
 
 // The current squad is a tank's or the turret Hummer's: its first slots are
 // its crew's roles, whoever sits there or nobody (crew plan, R4;
-// docs/hummer-turret-plan.md, stage 3). The roles' names per slot, none for
-// another squad.
+// docs/hummer-turret-plan.md, stage 3); the same for a 3D helicopter's Pilot and
+// Gunner (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
+// none for another squad.
 static std::vector<ST::string> TeamPanelRoles()
 {
 	if (gfHelicopterPassengersView) return {};
@@ -5068,6 +5095,11 @@ static std::vector<ST::string> TeamPanelRoles()
 			s.bVehicleID < static_cast<INT32>(pVehicleList.size()) && IsTurretHummer(pVehicleList[s.bVehicleID]))
 		{
 			return { pTankCrewStrings[TANK_DRIVER], pTankCrewStrings[TANK_GUNNER] };
+		}
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsModelHelicopterBody(s.ubBodyType))
+		{
+			// (the Pilot's name comes after the tank's four)
+			return { pTankCrewStrings[NUM_TANK_ROLES], pTankCrewStrings[TANK_GUNNER] };
 		}
 		// every other vehicle that drives: its Driver on the first seat
 		// (docs/vehicle-driver-ap-plan.md, D2)
@@ -5597,7 +5629,9 @@ static INT32 TeamPanelMoveRange(SOLDIERTYPE const& s)
 		if (gTeamPanel[i].merc == &s) shown = true;
 	}
 	if (!shown) return 0;
-	// the tank: always its roles, even empty ones; else up to the last one shown
+	// the tank and the 3D helicopter: always their roles, even empty ones; else up to
+	// the last one shown
+	if (HasHelicopterRole(s)) return std::min<INT32>(NUM_HELICOPTER_ROLES, size);
 	return IsTankCrewMember(s) ? std::min<INT32>(NUM_TANK_ROLES, size) : last + 1;
 }
 
@@ -6225,7 +6259,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const& s, INT16 const x, INT16 y, D
 		static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 		text = &big_text;
 	}
-	if (IsTankCrewMember(s) || HasHummerRole(s))
+	if (IsTankCrewMember(s) || HasHummerRole(s) || HasHelicopterRole(s))
 	{
 		// (the window holds his role, RenderTEAMPanel())
 	}
@@ -6273,7 +6307,7 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 	{
 		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
-	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s)) // (crew plan, R7: the window holds his role)
+	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s) && !HasHelicopterRole(*s)) // (crew plan, R7: the window holds his role)
 	{
 		const UINT16 usOldHandItem = s->inv[HANDPOS].usItem;
 		SwapHandItems(s);

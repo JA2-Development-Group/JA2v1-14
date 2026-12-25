@@ -1,6 +1,7 @@
 #include "Directories.h"
 #include "Viewport_Layers.h"
 #include "Font.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "ItemModel.h"
 #include "Local.h"
@@ -977,11 +978,13 @@ void GetSoldierAboveGuyPositions(SOLDIERTYPE const* const s, INT16* const psX, I
 		UINT16 const hull_surface = GetSoldierAnimationSurface(s);
 		UINT16 const turret_surface = hull_surface == INVALID_ANIMATION_SURFACE ?
 			INVALID_ANIMATION_SURFACE : VehicleTurretSurface(*s, hull_surface);
-		SGPVObject const* const turret = turret_surface == INVALID_ANIMATION_SURFACE ?
+		// (a helicopter: above its hull, wherever its rotor reaches; its gun hangs below)
+		bool const helicopter = IsModelHelicopterBody(s->ubBodyType) && hull_surface != INVALID_ANIMATION_SURFACE;
+		SGPVObject const* const turret = turret_surface == INVALID_ANIMATION_SURFACE || helicopter ?
 			NULL : GetTankTurretObject(turret_surface);
 		UINT16 const frame = TankTurretFrame(VehicleTurretDirection(*s));
 		INT16 const ABOVE_TURRET = 22; // the name, then the bars' box (11 px) below it: about 20 px
-		SGPVObject const* const hull = IsTurretlessHull(hull_surface) ? gAnimSurfaceDatabase[hull_surface].hVideoObject : NULL;
+		SGPVObject const* const hull = IsTurretlessHull(hull_surface) || helicopter ? gAnimSurfaceDatabase[hull_surface].hVideoObject : NULL;
 		if (hull && s->usAniFrame < hull->SubregionCount())
 		{
 			INT16 const top = sMercScreenY + hull->SubregionProperties(s->usAniFrame).sOffsetY;

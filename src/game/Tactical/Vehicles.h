@@ -22,7 +22,7 @@
 // TEMPORARY FOR TESTING: the same for the Eldorado, the Jeep and the Hummer
 // and the chopper motorbike (civilians, profiles 161, 231, 160 and 233, in that
 // map file; the Hummer may be used at once, FACT_OK_USE_HUMMER)
-#define CARS_IN_A9_FOR_TESTING 0
+#define CARS_IN_A9_FOR_TESTING 1
 
 // type of vehicles
 enum{
@@ -42,6 +42,7 @@ enum{
 	TIGR_CAR,    // the AMN 233114 Tigr-M (body TIGR_M, docs/tigr-m-pipeline-plan.md, E1)
 	M923_CAR,    // the M923A2 cargo truck (body M923A2, docs/m923a2-pipeline-plan.md, E1)
 	URAL_CAR,    // the Ural-4320 truck (body URAL4320, docs/ural-4320-pipeline-plan.md, E1)
+	AH64_HELI,   // the AH-64D Apache Longbow (body AH64D, docs/ah-64d-apache-pipeline-plan.md, G1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -241,8 +242,11 @@ enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
 bool IsModelCarType(UINT8 vehicle_type);
 // a truck drawn from a 3D model: the M923A2, the Ural-4320 (docs/ural-4320-pipeline-plan.md)
 bool IsModelTruckType(UINT8 vehicle_type);
-// any vehicle but a tank drawn from a 3D model: the cars and the trucks above; a truck
-// has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// a helicopter drawn from a 3D model: the AH-64D (docs/ah-64d-apache-pipeline-plan.md);
+// not Skyrider's HELICOPTER
+bool IsModelHelicopterType(UINT8 vehicle_type);
+// any vehicle but a tank drawn from a 3D model: the cars, the trucks and the helicopters
+// above; a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
 bool IsModelVehicleType(UINT8 vehicle_type);
 // the classic Hummer or a 3D car, which follows its rules (docs/m1025-separate-vehicle-plan.md)
 bool IsHummerVehicleType(UINT8 vehicle_type);
@@ -252,6 +256,13 @@ bool IsTurretHummer(VEHICLETYPE const&);
 SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
 // In the turret Hummer's Driver's or Gunner's seat
 bool HasHummerRole(SOLDIERTYPE const&);
+// The crew of a 3D helicopter (docs/ah-64d-apache-pipeline-plan.md, L12): seat 0 the
+// Pilot, who is its Driver by the cars' rules, seat 1 the Gunner, further ones
+// passengers without a role
+enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES };
+bool IsModelHelicopter(VEHICLETYPE const&);
+// In its Pilot's or Gunner's seat
+bool HasHelicopterRole(SOLDIERTYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives

@@ -5739,25 +5739,59 @@ UINT32 DitheredChannel(Channel16 const& ch, UINT32 const d8, UINT32 const src, U
 	INT32  const step  = 1 << (8 - ch.bits);
 	UINT32 const d0    = d8 & ~UINT32(step - 1);
 	UINT32 const v     = Blend(src, d0, alpha);
-	INT32 const den   = 16 * step;
 	INT32 const num   = (INT32(v) - INT32(d0)) * 16 + INT32(t) * step;
-	INT32 const moved = num >= 0 ? num / den : -((-num + den - 1) / den); // rounded down
+	INT32 const moved = num >> (12 - ch.bits); // / (16 * step), rounded down
 	INT32 const level = std::clamp(INT32(d0 >> (8 - ch.bits)) + moved, 0, (1 << ch.bits) - 1);
 	return UINT32(level) << (8 - ch.bits);
 }
 
-}
-
-UINT16 DitheredBlend16(UINT16 const dst, UINT8 const r, UINT8 const g, UINT8 const b, UINT32 const alpha, UINT32 const x, UINT32 const y)
+// DitheredBlend16() for many pixels of one format
+UINT16 DitheredPixel(Format16 const& f, UINT16 const dst, UINT32 const r, UINT32 const g, UINT32 const b, UINT32 const alpha, UINT32 const x, UINT32 const y)
 {
 	static UINT8 const BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-	Format16 const f;
 	UINT32   const t = BAYER[y & 3][x & 3];
 	UINT32   const dr = f.r.Unpack(dst), dg = f.g.Unpack(dst), db = f.b.Unpack(dst);
 	return f.Pack(
 		DitheredChannel(f.r, dr, r, alpha, t),
 		DitheredChannel(f.g, dg, g, alpha, t),
 		DitheredChannel(f.b, db, b, alpha, t));
+}
+
+}
+
+UINT16 DitheredBlend16(UINT16 const dst, UINT8 const r, UINT8 const g, UINT8 const b, UINT32 const alpha, UINT32 const x, UINT32 const y)
+{
+	return DitheredPixel(Format16{}, dst, r, g, b, alpha, x, y);
+}
+
+
+void Blt16BPPBufferSoftShadow(UINT16* const buf, UINT32 const uiDestPitchBYTES, UINT16 const* const pZBuffer, UINT16 const usZValue, UINT8 const* const shares, INT32 const w, INT32 const h, INT32 const iX, INT32 const iY, SGPRect const* const clipregion)
+{
+	Assert(buf);
+	Assert(shares);
+
+	SGPRect const& clip = clipregion ? *clipregion : ClippingRect;
+	INT32 const x0 = std::max<INT32>(iX, clip.iLeft);
+	INT32 const y0 = std::max<INT32>(iY, clip.iTop);
+	INT32 const x1 = std::min<INT32>(iX + w, clip.iRight);
+	INT32 const y1 = std::min<INT32>(iY + h, clip.iBottom);
+	UINT32   const pitch = uiDestPitchBYTES / 2;
+	Format16 const f;
+	for (INT32 y = y0; y < y1; ++y)
+	{
+		UINT8  const* const share = shares + static_cast<size_t>(y - iY) * w;
+		UINT16*       const dst   = buf + static_cast<size_t>(y) * pitch;
+		UINT16 const* const z     = pZBuffer ? pZBuffer + static_cast<size_t>(y) * pitch : nullptr;
+		for (INT32 x = x0; x < x1; ++x)
+		{
+			UINT32 const s = share[x - iX];
+			if (s == 0 || (z && z[x] >= usZValue)) continue;
+			UINT16 const d    = dst[x];
+			UINT16 const dark = ShadeTable[d];
+			dst[x] = s == 255 ? dark :
+				DitheredPixel(f, d, f.r.Unpack(dark), f.g.Unpack(dark), f.b.Unpack(dark), s, UINT32(x), UINT32(y));
+		}
+	}
 }
 
 void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* const buf, UINT32 const uiDestPitchBYTES, UINT16* const pZBuffer, UINT16 const usZValue, SGPVObject const* const hSrcVObject, INT32 const iX, INT32 const iY, UINT16 const usIndex, SGPRect const* const clipregion, RGBAShade const& shade, RGBARecolour const* const recolour, bool const writeZ, bool const obscured, bool const translucent, bool const dither)
@@ -5811,7 +5845,7 @@ void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* const buf, UINT32 const uiDestPitch
 			}
 			else if (dither)
 			{
-				*dst = DitheredBlend16(*dst, r, g, b, alpha, UINT32(c.left + x), UINT32(c.top + y));
+				*dst = DitheredPixel(f, *dst, r, g, b, alpha, UINT32(c.left + x), UINT32(c.top + y));
 			}
 			else
 			{

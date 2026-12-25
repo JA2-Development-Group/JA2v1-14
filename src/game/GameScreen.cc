@@ -32,6 +32,7 @@
 #include "Cursor_Control.h"
 #include "Strategic_Turns.h"
 #include "Merc_Entering.h"
+#include "Helicopter.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Information.h"
 #include "Squads.h"
@@ -223,6 +224,7 @@ void InternalLeaveTacticalScreen(ScreenID const uiNewScreen)
 	}
 
 	SetPositionSndsInActive( );
+	StopHelicopterSounds();
 
 	fFirstTimeInGameScreen = TRUE;
 

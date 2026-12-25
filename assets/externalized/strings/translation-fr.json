@@ -1941,7 +1941,8 @@
         "COMMANDER",
         "DRIVER",
         "GUNNER",
-        "LOADER"
+        "LOADER",
+        "PILOT"
     ],
     "pMilitiaConfirmStrings": [
         "L'entraînement de la milice vous coûtera $",

@@ -147,8 +147,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
-		// stage 2; the truck slower (docs/m923a2-pipeline-plan.md, T6)
-		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) ? 0.8 : 1.0);
+		// stage 2; the trucks (docs/m923a2-pipeline-plan.md, T6) and the helicopter slower
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) || IsModelHelicopterType(v) ? 0.8 : 1.0);
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
@@ -200,7 +200,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v)) continue;
+		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v) || IsModelHelicopterType(v)) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -260,6 +260,31 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(ural.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(ural.effects.track_points.size(), 2u);
 	EXPECT_EQ(ural.effects.lamp_points.size(), 2u);
+	// docs/ah-64d-apache-pipeline-plan.md: the only one of its kind, a Pilot and a Gunner, the
+	// flight height chosen in the game; Skyrider's helicopter is not of this kind
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), v == AH64_HELI);
+		EXPECT_EQ(cm->getVehicle(v)->helicopter_look.has_value(), v == AH64_HELI);
+	}
+	VehicleModel const& apache = *cm->getVehicle(AH64_HELI);
+	EXPECT_EQ(apache.profile, 243);
+	EXPECT_FALSE(apache.isTank());
+	EXPECT_EQ(apache.hull, "anims/vehicles/ah64.sti");
+	EXPECT_FALSE(apache.turret.empty());
+	EXPECT_EQ(apache.seats, NUM_HELICOPTER_ROLES);
+	EXPECT_DOUBLE_EQ(apache.effects.track_link, 2.054);
+	EXPECT_EQ(apache.effects.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_EQ(apache.effects.exhaust_points.size(), 2u);
+	EXPECT_EQ(apache.effects.track_points.size(), 2u);
+	EXPECT_EQ(apache.effects.lamp_points.size(), 1u);
+	HelicopterLook const& flight = *apache.helicopter_look;
+	EXPECT_EQ(flight.blades, 4);
+	EXPECT_DOUBLE_EQ(flight.hub.up, 3.74);
+	EXPECT_LE(flight.rotor_smear, 45);
+	EXPECT_GT(flight.rotor_speed, 0);
+	EXPECT_EQ(flight.flight_heights, (std::vector<uint16_t>{ 200 }));
+	EXPECT_FALSE(flight.rotor_sound.empty());
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

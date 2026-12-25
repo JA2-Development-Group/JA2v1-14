@@ -151,7 +151,8 @@ bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
 	if (grid == 0xffff) return false;
 	grid_no = GridNo(grid);
 	// one metre = 100 height units (a standing man's eyes: 175)
-	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight);
+	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight) +
+		HelicopterHeightUnits(vs);
 	return true;
 }
 
@@ -184,6 +185,12 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 		else if (v.pPassengers[HUMMER_GUNNER] == &s) hull = false;
 		else return -1;
 	}
+	else if (IsModelHelicopter(v))
+	{
+		// both the hull's way (the Gunner the gun's from the armed stage on)
+		if (!HasHelicopterRole(s)) return -1;
+		hull = true;
+	}
 	else
 	{
 		return -1;
@@ -197,10 +204,15 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 
 UINT8 CrewNightSight(SOLDIERTYPE const& s)
 {
-	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return 0;
-	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
-	if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
-	return GCM->getVehicle(v.ubVehicleType)->effects.night_sight;
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return 0;
+	if (IsTankCrewMember(s))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+		if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
+	}
+	// (a helicopter's Pilot and Gunner both have theirs)
+	else if (!HasHelicopterRole(s)) return 0;
+	return GCM->getVehicle(pVehicleList[s.iVehicleId].ubVehicleType)->effects.night_sight;
 }
 
 
@@ -217,6 +229,7 @@ void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
 	INT32 roles;
 	if (IsTankVehicle(v)) roles = NUM_TANK_ROLES;
 	else if (IsHummerVehicleType(v.ubVehicleType)) roles = NUM_HUMMER_ROLES;
+	else if (IsModelHelicopter(v)) roles = NUM_HELICOPTER_ROLES;
 	else return;
 	roles = std::min<INT32>(roles, GetVehicleSeats(v));
 	for (INT32 role = 0; role != roles; ++role)
@@ -305,6 +318,8 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	double dx, dy;
 	INT16 height;
 	VehiclePointPlace(pt, direction, units_per_metre, dx, dy, height);
+	// (a helicopter's own in the air; dust is always the ground's)
+	if (kind != VehicleParticle::DUST && kind != VehicleParticle::SHOT_DUST) height = INT16(height + s.sHeightAdjustment);
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	dx += fx.shift_x;
 	dy += fx.shift_y;
@@ -321,6 +336,41 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	if (life == 0) return;
 	st.ends.push_back(now + life);
 	g_all_particle_ends.push_back(now + life);
+}
+
+// a helicopter's engines and rotor (docs/ah-64d-apache-pipeline-plan.md, G3): the
+// haze from its exhausts as long as the engines run, standing or in the air; the
+// main rotor blows the dust up in a ring round it, less the higher it is
+void HelicopterParticles(SOLDIERTYPE const& s, VehicleParticleState& st, HelicopterLook const& look, UINT32 const now, UINT8 const hull)
+{
+	// not seen: no particles
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	GamePolicy::VehicleDrivePuffs const& p = gamepolicy(vehicle_particles_drive);
+
+	if (s.helicopter.order != HELI_ENGINES_OFF && fx.exhaust != VehicleExhaust::NONE &&
+		gamepolicy(vehicle_particles_exhaust) && INT32(now - st.next_exhaust) >= 0)
+	{
+		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
+		for (VehiclePoint const& pt : fx.exhaust_points)
+		{
+			Puff(s, st, kind, Scattered(pt, p.exhaust_spread), fx.units_per_metre, now, hull);
+		}
+		st.next_exhaust = NextPuffClock(now, kind == VehicleParticle::TURBINE ? p.turbine_every_ms : p.diesel_every_ms);
+	}
+
+	double const share = HelicopterRotorShareOf(s);
+	if (look.rotor_radius <= 0 || share < 0.5 || !gamepolicy(vehicle_particles_track_dust) || INT32(now - st.next_dust) < 0) return;
+	// all of it on the ground, less with the height, none from four storeys on
+	double const low = 1 - s.helicopter.height / (4 * HelicopterClearHeight(look));
+	if (Random(1000) < share * low * 1000)
+	{
+		double const angle    = Random(3600) * (2 * 3.14159265358979323846 / 3600);
+		double const distance = look.rotor_radius * (0.6 + Random(61) / 100.0);
+		VehiclePoint const pt{ look.hub.forward + std::cos(angle) * distance, look.hub.right + std::sin(angle) * distance, 0 };
+		Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
+	}
+	st.next_dust = NextPuffClock(now, std::max<UINT32>(p.dust_every_ms / 2, 1));
 }
 
 }
@@ -346,9 +396,11 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
 	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
-	bool const exhaust = fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
+	// (a helicopter's exhaust is not its driving's: HelicopterParticles)
+	HelicopterLook const* const helicopter = HelicopterLookOf(s);
+	bool const exhaust = !helicopter && fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
 	bool const dust    = !fx.track_points.empty() && gamepolicy(vehicle_particles_track_dust);
-	if (!exhaust && !dust) return;
+	if (!exhaust && !dust && !helicopter) return;
 
 	UINT32 const now = GetJA2Clock();
 	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
@@ -369,7 +421,9 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	st.x = s.dXPos;
 	st.y = s.dYPos;
 	st.direction = hull;
-	if (!moved) return;
+	if (helicopter) HelicopterParticles(s, st, *helicopter, now, hull);
+	// (in the air its wheels blow up no dust)
+	if (!moved || !HelicopterOnGround(s)) return;
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
 
@@ -460,6 +514,7 @@ void UpdateVehicleTrack(SOLDIERTYPE const& s)
 	t.direction = hull;
 	double const moved = std::hypot(dx, dy);
 	if (moved > 50) return; // put elsewhere, not driven
+	if (!HelicopterOnGround(s)) return; // (its wheels hang in the air)
 	// driving: the distance, backwards against; turning in place: the
 	// tracks' arc (half their distance apart x the angle)
 	double metres = moved / fx.units_per_metre;

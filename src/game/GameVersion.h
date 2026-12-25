@@ -50,6 +50,8 @@ extern const char g_version_number[16];
 // bBulletsLeft and bDoBurst two bytes (docs/burst-modes.md).
 // 119: up to 27 vehicles instead of 10 (MAX_VEHICLES), each with its movement group.
 // 120: up to 30 people in a vehicle instead of 10 (MAX_PASSENGERS_IN_VEHICLE), a byte each.
-constexpr UINT32 SAVE_GAME_VERSION = 120;
+// 121: a 3D helicopter's engines, rotors and height (HelicopterState) with its soldier,
+// a new vehicle type and body (docs/ah-64d-apache-pipeline-plan.md).
+constexpr UINT32 SAVE_GAME_VERSION = 121;
 
 #endif

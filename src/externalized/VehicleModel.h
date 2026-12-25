@@ -12,8 +12,10 @@
 class ItemSystem;
 
 // vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
-// rules (crew of 4 with roles, Armament box, cannon), any other vehicle not
-enum class VehicleKind : uint8_t { VEHICLE, TANK };
+// rules (crew of 4 with roles, Armament box, cannon), a helicopter its Pilot,
+// Gunner, rotors and flight (docs/ah-64d-apache-pipeline-plan.md), any other
+// vehicle neither
+enum class VehicleKind : uint8_t { VEHICLE, TANK, HELICOPTER };
 
 // vehicles.json "tank" (docs/four-tanks-plan.md, stage 2): a tank's body and
 // look
@@ -109,6 +111,43 @@ struct VehicleEffects
 // "effects" of vehicles.json; std::runtime_error (DataError) when wrong
 VehicleEffects ParseVehicleEffects(JsonObject const&);
 
+// vehicles.json "helicopter" (docs/ah-64d-apache-pipeline-plan.md, section 8):
+// the rotors and the flight of a "kind": "helicopter"
+struct HelicopterLook
+{
+	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
+	// its radius in metres (it blows up dust in a ring there; 0: none), its full
+	// speed in degrees a second and the arc in degrees each blade is smeared over
+	// at full speed (0: drawn sharp at any speed)
+	uint8_t      blades       = 4;
+	VehiclePoint hub{ 0, 0, 0 };
+	double       rotor_radius = 0;
+	double       rotor_speed  = 760;
+	double       rotor_smear  = 22;
+	// "tailRotor": the degrees after which its picture repeats, its full speed
+	double       tail_repeat  = 180;
+	double       tail_speed   = 1350;
+	// the engines' start and stop; the climb to the lowest flight height
+	uint16_t     spin_up_ms   = 4500;
+	uint16_t     spin_down_ms = 4500;
+	uint16_t     climb_ms     = 2600;
+	// "flightHeights": screen pixels above the ground, rising; Page Up and Page
+	// Down go from one to the next
+	std::vector<uint16_t> flight_heights;
+	// how far it sways up and down while it hovers, in screen pixels
+	double       hover_sway = 1.6;
+	// turn-based: AP the Pilot pays for starting or stopping the engines, for
+	// taking off or climbing to the next height, for landing or going down
+	uint8_t      engine_ap   = 10;
+	uint8_t      take_off_ap = 10;
+	uint8_t      landing_ap  = 10;
+	// the rotor's sound, repeated while it turns; empty: silent
+	ST::string   rotor_sound;
+};
+
+// "helicopter" of vehicles.json; std::runtime_error (DataError) when wrong
+HelicopterLook ParseHelicopterLook(JsonObject const&);
+
 class VehicleModel
 {
 public:
@@ -140,14 +179,18 @@ public:
 	const uint8_t   gun_stack_small_pocket;
 	const VehicleKind kind;
 
-	bool isTank() const { return kind == VehicleKind::TANK; }
+	bool isTank()       const { return kind == VehicleKind::TANK; }
+	bool isHelicopter() const { return kind == VehicleKind::HELICOPTER; }
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
+	// a helicopter's rotors and flight (only for "kind": "helicopter")
+	std::optional<HelicopterLook> helicopter_look;
 	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
 	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the
 	// code's (docs/m1025-separate-vehicle-plan.md, section 8; docs/tigr-m-pipeline-plan.md);
-	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md)
+	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md);
+	// a helicopter's hull and the gun under its nose (docs/ah-64d-apache-pipeline-plan.md)
 	ST::string hull;
 	ST::string turret;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default

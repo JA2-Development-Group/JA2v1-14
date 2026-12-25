@@ -2648,6 +2648,7 @@ void TrashWorld(void)
 	RemoveCorpses();
 	DeleteAniTiles();
 	ResetVehicleParticles(); // (docs/vehicle-particles-plan.md)
+	StopHelicopterSounds();
 
 	// Kill both soldier init lists.
 	UseEditorAlternateList();

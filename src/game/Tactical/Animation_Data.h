@@ -82,6 +82,7 @@ enum SoldierBodyType
 	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
 	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
 	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
+	AH64D,          // the AH-64D Apache Longbow, a helicopter (docs/ah-64d-apache-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -98,11 +99,19 @@ inline bool IsModelTruckBody(UINT8 const body)
 	return body == M923A2 || body == URAL4320;
 }
 
-// Any vehicle but a tank drawn from a 3D model: the cars and the trucks above;
-// a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// A helicopter drawn from a 3D model, with its own rotors and flight height
+// (docs/ah-64d-apache-pipeline-plan.md); Skyrider's HELICOPTERBODY is none
+inline bool IsModelHelicopterBody(UINT8 const body)
+{
+	return body == AH64D;
+}
+
+// Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
+// helicopters above; a truck has no turret and not the Hummers' roles
+// (docs/m923a2-pipeline-plan.md)
 inline bool IsModelVehicleBody(UINT8 const body)
 {
-	return IsModelCarBody(body) || IsModelTruckBody(body);
+	return IsModelCarBody(body) || IsModelTruckBody(body) || IsModelHelicopterBody(body);
 }
 
 // The classic Hummer's body or one of the 3D cars', which follow its rules
@@ -661,6 +670,11 @@ enum AnimationSurfaceTypes
 	// the Ural-4320's hull (the same; docs/ural-4320-pipeline-plan.md, E1)
 	URAL_BASIC,
 	URAL_DIE, // its burnt wreck while it dies (8 directions, the corpse URAL_DEAD's picture, E2)
+	// the AH-64D's hull and the gun under its nose, drawn below the hull (32
+	// directions; its rotors and missiles by the hull's file name;
+	// docs/ah-64d-apache-pipeline-plan.md, G1)
+	AH64_BASIC,
+	AH64_GUN,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -758,7 +772,9 @@ UINT16 TankTurretSurface(UINT16 hull_surface);
 bool IsTurretlessHull(UINT16 hull_surface);
 // The turret surface drawn over this soldier's hull surface: the tank's for the
 // player's tank, the Hummer's roof turret for the player's Hummer
-// (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
+// (docs/hummer-turret-plan.md, H5), a helicopter's gun under its nose (drawn
+// below the hull, docs/ah-64d-apache-pipeline-plan.md, G1);
+// INVALID_ANIMATION_SURFACE for others.
 UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
 
 // docs/tank-two-axis-driving-plan.md: the classic player's tank (vehicles.json
@@ -999,6 +1015,45 @@ constexpr UINT8 GUN_LOCK_PHASES = 8;
 constexpr UINT8 GUN_LOCK_FOLDED = GUN_LOCK_PHASES - 1;
 ST::string HullLockFileName(char const* hull_file);
 SGPVObject* GetTankHullLock(UINT16 hull_surface);
+// A helicopter's further layers by its hull's file name (docs/ah-64d-apache-pipeline-plan.md,
+// section 3; tools/blender/pack_helicopter.py), STI or PNG, loaded when first
+// wanted; NULL without the file or with a wrong number of frames.
+enum class HelicopterLayer
+{
+	// <hull>_mro, the main rotor, sharp: HELI_ROTOR_PHASES frames over the pitch
+	// between two of its blades, from the world's right anticlockwise (seen from
+	// above), the anchor at its hub: the same for every direction of the hull
+	ROTOR,
+	// <hull>_mrs, the main rotor smeared by its speed, full colour with real
+	// alpha: levels x HELI_SMEAR_PHASES frames; the last level smears half a
+	// pitch, each one before it half as much
+	ROTOR_SMEARED,
+	// <hull>_tro, the tail rotor, sharp, on the hull's canvas: 32 hull directions
+	// x its phases over "repeatsAfter" degrees
+	TAIL_ROTOR,
+	// <hull>_trs, the same smeared, full colour with real alpha
+	TAIL_ROTOR_SMEARED,
+	// <hull>_msl, the missiles on its rails: 32 hull directions x how many are
+	// left (one ... all)
+	MISSILES,
+	NUM
+};
+constexpr UINT16 HELI_ROTOR_PHASES = 64;
+constexpr UINT16 HELI_SMEAR_PHASES = 16;
+SGPVObject* GetHelicopterLayer(UINT16 hull_surface, HelicopterLayer layer);
+// How dark a rotor's frame makes the ground below it: w x h shares (0-255) of the
+// full shadow, their top left x, y from the picture's anchor. A sharp picture's
+// pixels give 255, a smeared one's their alpha. Only the last asked for is kept:
+// not valid after the next call. NULL if the frame doesn't exist.
+struct RotorShadowMask
+{
+	INT16  x = 0;
+	INT16  y = 0;
+	UINT16 w = 0;
+	UINT16 h = 0;
+	std::vector<UINT8> share;
+};
+RotorShadowMask const* GetRotorShadowMask(SGPVObject const* vo, UINT16 frame);
 // the hull surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
 UINT16 BodyHullSurface(UINT8 body);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,

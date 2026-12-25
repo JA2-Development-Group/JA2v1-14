@@ -10,6 +10,8 @@ with its origin on its axle (along Y), turned about Y by the property 'phase' (0
   own starting angle (any older marks are gone);
 - one cycle of the phase becomes a WHOLE turn: render with --gear 16 and give vehicles.json
   "trackLink" the tyre's circumference in metres;
+- --size T,0.0117,0.0217,2: a wheel of another size (wheel_T: its rim and tyre), here with two whole turns in one
+  cycle: a helicopter's small tail wheel rolls faster than the main ones, yet must end the cycle as it began;
 - --dust: another dust colour (linear), for a vehicle whose palette darkens it (the M1025's halves it);
 - --round: the tyres made round about their axles (a tyre off its axle shakes while it turns).
 """
@@ -21,7 +23,7 @@ import bpy
 import numpy as np
 
 DUST, SOOT = (0.46, 0.36, 0.22), (0.030, 0.026, 0.020)       # linear
-START = {'FL': 0.6, 'FR': 2.1, 'RL': 3.9, 'RR': 5.3, 'ML': 1.4, 'MR': 4.6}   # the wheels' starting angles
+START = {'FL': 0.6, 'FR': 2.1, 'RL': 3.9, 'RR': 5.3, 'ML': 1.4, 'MR': 4.6, 'T': 3.0}   # the wheels' starting angles
 D = math.pi / 180
 W, H = 2048, 256                                             # the marks' maps: the angle x the radius or the width
 R_MAX, U_MAX = 1.1, 1.3
@@ -103,32 +105,37 @@ def main():
     p.add_argument('--rim', type=float, required=True)
     p.add_argument('--radius', type=float, required=True)
     p.add_argument('--round', action='store_true')
+    p.add_argument('--size', action='append', default=[], metavar='NAME,RIM,RADIUS,TURNS')
     p.add_argument('--dust', type=lambda t: tuple(float(v) for v in t.split(',')), default=DUST, metavar='R,G,B')
     a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
     ang = (np.arange(W) + .5) / W * 2 * math.pi - math.pi
     v = (np.arange(H) + .5) / H
     A, V = np.meshgrid(ang, v)
-    on_side = image('marks_side', *side(A, V * R_MAX, a.rim / a.radius))
     on_tread = image('marks_tread', tread(A, (V * 2 - 1) * U_MAX))
     hull = bpy.data.objects['Hull']
     wheels = [o for o in bpy.data.objects if o.name.startswith('wheel_')]
     assert wheels, 'no wheel_* objects'
+    own = {n: (float(rim), float(r), int(k)) for n, rim, r, k in (t.split(',') for t in a.size)}
+    on_side = {}
     for w in wheels:
+        rim, radius, turns = own.get(w.name[6:], (a.rim, a.radius, 1))
+        if rim / radius not in on_side:
+            on_side[rim / radius] = image('marks_side', *side(A, V * R_MAX, rim / radius))
         for d in w.animation_data.drivers:
             assert d.data_path == 'rotation_euler' and d.array_index == 1
-            d.driver.expression = f'-phase * {2 * math.pi:.9f}'          # forward (to -X)
+            d.driver.expression = f'-phase * {turns * 2 * math.pi:.9f}'  # forward (to -X)
         if a.round:
-            make_round(w, a.rim, a.radius)
-        paint(w, hull.data.materials[0].copy(), a, on_side, on_tread)
+            make_round(w, rim, radius)
+        paint(w, hull.data.materials[0].copy(), radius, a.dust, on_side[rim / radius], on_tread)
     bpy.ops.wm.save_as_mainfile(filepath=a.out, copy=True, compress=False)
     print('SAVED', a.out, len(wheels), 'wheels', flush=True)
 
 
-def paint(w, m, a, on_side, on_tread):
+def paint(w, m, radius, dust, on_side, on_tread):
     p = np.empty(len(w.data.vertices) * 3)
     w.data.vertices.foreach_get('co', p)
     p = p.reshape(-1, 3)
-    y = p[np.hypot(p[:, 0], p[:, 2]) > .95 * a.radius][:, 1]
+    y = p[np.hypot(p[:, 0], p[:, 2]) > .95 * radius][:, 1]
     lo, hi = np.percentile(y, [1, 99])
     outer = 1 if (w.matrix_world.translation.y + (lo + hi) / 2) > 0 else -1
     m.name = 'marks_' + w.name
@@ -176,14 +183,14 @@ def paint(w, m, a, on_side, on_tread):
     sep = N.new('ShaderNodeSeparateXYZ')
     L.new(N.new('ShaderNodeTexCoord').outputs['Object'], sep.inputs[0])
     x, yy, z = sep.outputs
-    r = f('DIVIDE', f('SQRT', f('ADD', f('MULTIPLY', x, x), f('MULTIPLY', z, z))), a.radius)
+    r = f('DIVIDE', f('SQRT', f('ADD', f('MULTIPLY', x, x), f('MULTIPLY', z, z))), radius)
     turn = f('FRACT', f('ADD', f('DIVIDE', f('ARCTAN2', z, x), 2 * math.pi), .5 + START[w.name[6:8]] / (2 * math.pi)))
     u = f('MULTIPLY', f('SUBTRACT', yy, float(lo + hi) / 2), outer * 2 / float(hi - lo))
     s = look(on_side, turn, f('MINIMUM', f('DIVIDE', r, R_MAX), .995))
     t = look(on_tread, turn, f('MINIMUM', f('MAXIMUM', f('ADD', f('DIVIDE', u, 2 * U_MAX), .5), .005), .995))
     mud = f('MULTIPLY', f('MULTIPLY', t[0], ramp(r, .925, .945)), ramp(r, .965, .99, .45, .18))   # the grooves, the worn tops
     col = mix(s[1], base, SOOT)
-    col = mix(f('MAXIMUM', s[0], mud), col, a.dust)
+    col = mix(f('MAXIMUM', s[0], mud), col, dust)
     L.new(col, bsdf.inputs['Base Color'])
     w.data.materials.clear()
     w.data.materials.append(m)

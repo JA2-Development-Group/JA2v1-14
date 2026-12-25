@@ -1153,10 +1153,23 @@ void SpendVehicleFuelInTactical(SOLDIERTYPE& vs, INT16 const fuel)
 }
 
 
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const& v);
+
+
 // D15 (changed 2026-10-29): in combat getting in or out takes the merc's own
 // turn and AP_ENTER_EXIT_VEHICLE (5); getting in, also the walk up to it
 bool MayExitVehicleInTactical(SOLDIERTYPE const& s, bool const explain)
 {
+	// nobody jumps out of a helicopter (docs/ah-64d-apache-pipeline-plan.md)
+	if (s.iVehicleId != -1)
+	{
+		SOLDIERTYPE const* const vs = VehicleSoldierOrNull(GetVehicle(s.iVehicleId));
+		if (vs && !HelicopterOnGround(*vs))
+		{
+			if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Nobody gets out while the helicopter is in the air.");
+			return false;
+		}
+	}
 	// he may need a new squad; the last one out of a car leaves the car's
 	if (CountEmptySquads() == 0 && s.iVehicleId != -1)
 	{
@@ -1187,7 +1200,9 @@ void ChargeVehicleEntry(SOLDIERTYPE& s)
 
 INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const action_pos)
 {
-	GridNo const pos = FindGridNoFromSweetSpotWithStructDataFromSoldier(&s, s.usUIMovementMode, 5, 0, &vs);
+	// (a helicopter in the air can't be got into)
+	GridNo const pos = HelicopterOnGround(vs) ?
+		FindGridNoFromSweetSpotWithStructDataFromSoldier(&s, s.usUIMovementMode, 5, 0, &vs) : NOWHERE;
 	if (action_pos) *action_pos = pos;
 	if (pos == NOWHERE) return -1;
 	INT16 walk = 0;
@@ -1204,14 +1219,15 @@ bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
 	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
 		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR ||
-		IsModelTruckType(v.ubVehicleType);
+		IsModelTruckType(v.ubVehicleType) || IsModelHelicopterType(v.ubVehicleType);
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
 	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) || IsPlayerTank(vs);
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) ||
+		IsModelHelicopterBody(vs.ubBodyType) || IsPlayerTank(vs);
 }
 
 
@@ -1420,9 +1436,15 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 }
 
 
+bool IsModelHelicopterType(UINT8 const vehicle_type)
+{
+	return vehicle_type == AH64_HELI;
+}
+
+
 bool IsModelVehicleType(UINT8 const vehicle_type)
 {
-	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type);
+	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type) || IsModelHelicopterType(vehicle_type);
 }
 
 
@@ -1450,6 +1472,22 @@ bool HasHummerRole(SOLDIERTYPE const& s)
 	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
 	if (!IsTurretHummer(v)) return false;
 	return v.pPassengers[HUMMER_DRIVER] == &s || v.pPassengers[HUMMER_GUNNER] == &s;
+}
+
+
+bool IsModelHelicopter(VEHICLETYPE const& v)
+{
+	return v.fValid && IsModelHelicopterType(v.ubVehicleType);
+}
+
+
+bool HasHelicopterRole(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!IsModelHelicopter(v)) return false;
+	return v.pPassengers[HELICOPTER_PILOT] == &s || v.pPassengers[HELICOPTER_GUNNER] == &s;
 }
 
 
@@ -1835,6 +1873,9 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs)
 	if (v.fDestroyed || !OKUseVehicle(GCM->getVehicle(v.ubVehicleType)->profile)) return false;
 	if (vs.sBreathRed <= 0) return false; // (no fuel)
 
+	// a helicopter only with its engines off and its rotors still
+	if (!HelicopterIsParked(vs)) return false;
+
 	return IsTankVehicle(v) ? TankCanMove(v) : CarCanMove(v);
 }
 
@@ -2029,7 +2070,7 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)));
+	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)) || IsModelHelicopterType(UINT8(type)));
 }
 
 
@@ -2113,6 +2154,8 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 	if (IsTankVehicle(v) && GetTankCrewMember(v, TANK_GUNNER) == &s) return false;
 	// the turret Hummer's Gunner too: he fires the turret only (H2 A)
 	if (IsTurretHummer(v) && v.pPassengers[HUMMER_GUNNER] == &s) return false;
+	// and a helicopter's (docs/ah-64d-apache-pipeline-plan.md, L12)
+	if (IsModelHelicopter(v) && v.pPassengers[HELICOPTER_GUNNER] == &s) return false;
 	return v.ubVehicleType != HELICOPTER;
 }
 
@@ -2126,6 +2169,7 @@ bool SelectsTankAsGunner(SOLDIERTYPE const& s)
 bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
 {
 	if (SelectsTankAsGunner(s)) return true;
+	if (HasHelicopterRole(s)) return pVehicleList[s.iVehicleId].pPassengers[HELICOPTER_GUNNER] == &s;
 	if (!HasHummerRole(s)) return false;
 	return pVehicleList[s.iVehicleId].pPassengers[HUMMER_GUNNER] == &s;
 }

@@ -3065,6 +3065,7 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 	if (tgt->bVisible == -1)           return false;
 	if (!OKUseVehicle(tgt->ubProfile)) return false;
 	if (IsVehicleMoving(*tgt))         return false; // (D13: not while it drives)
+	if (!HelicopterOnGround(*tgt))     return false; // (nor into a helicopter in the air)
 
 	VEHICLETYPE& v = GetVehicle(tgt->bVehicleID);
 	if (GetNumberInVehicle(v) != 0 && fMovementMode) return false;
@@ -3239,6 +3240,13 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 			if (!out_of_fuel && !IsTankVehicle(v) && IsDrivingVehicleBody(*sel) && !CarCanMove(v))
 			{
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
+				return -3;
+			}
+			if (!out_of_fuel && !HelicopterIsParked(*sel))
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, HelicopterOnGround(*sel) ?
+					"The helicopter drives only with its engines off and its rotors still." :
+					"The helicopter can't fly to another place yet.");
 				return -3;
 			}
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,

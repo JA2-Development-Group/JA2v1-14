@@ -1,7 +1,7 @@
 """The paint's finish (paint_finish.py) for a vehicle of three materials: metal, canvas and rubber, each with its own
 roughness, normal map strength and contrast (docs/ural-4320-pipeline-plan.md, stage B1).
 
-  blender -b IN.blend -P paint_materials.py -- OUT.blend METAL CANVAS RUBBER [AO EDGE CAVITY]
+  blender -b IN.blend -P paint_materials.py -- OUT.blend METAL CANVAS RUBBER [AO EDGE CAVITY] [--parts]
 
 METAL, CANVAS, RUBBER: ROUGH,SPREAD,NORMAL,CONTRAST: the middle of the model's own roughness map, how much of its
 variation stays, the normal map's strength and the power of the texture's contrast about the material's own middle.
@@ -9,6 +9,8 @@ The generated maps give all three nearly the same finish. The place of each come
 'mat' (red: canvas, green: rubber, neither: metal), painted by the vehicle's own script; without it all is metal.
 AO EDGE CAVITY (0.7 1.4 0.9): occlusion, lighter ridges and darker grooves, from the mesh, into the point
 attribute 'ao'; the wheels' (wheel_*) from the wheel alone, since it turns.
+--parts: every other mesh of the hull's material as well (a helicopter's rotors, gun and missiles), each shaded alone;
+red is then any dull surface, such as the rotor blades (docs/ah-64d-apache-pipeline-plan.md, stage B1).
 """
 import sys
 
@@ -16,14 +18,17 @@ import bpy
 import numpy as np
 
 A = sys.argv[sys.argv.index('--') + 1:]
+PARTS = '--parts' in A
+A = [v for v in A if v != '--parts']
 OUT = A[0]
 SETS = [tuple(float(v) for v in t.split(',')) for t in A[1:4]]
 AO, EDGE, CAVITY = [float(v) for v in A[4:7]] or (0.7, 1.4, 0.9)
 LUM = np.array((.2126, .7152, .0722))
 
 sc = bpy.context.scene
-obs = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name == 'Hull' or o.name.startswith('wheel_'))]
-mat = next(o for o in obs if o.name == 'Hull').data.materials[0]
+mat = bpy.data.objects['Hull'].data.materials[0]
+obs = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name == 'Hull' or o.name.startswith('wheel_')
+                                                            or PARTS and o.data.materials[:1] == [mat])]
 tree = mat.node_tree
 bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
 base = bsdf.inputs['Base Color'].links[0].from_socket
@@ -55,6 +60,7 @@ def shade(o):
     me.color_attributes.active_color = at
     others = [q for q in bpy.data.objects if q.type == 'MESH' and q is not o]
     was = [q.hide_render for q in others]
+    hidden = o.hide_render
     for q in others:
         q.hide_render = o.name != 'Hull' or not q.name.startswith('wheel_')
         q.select_set(False)
@@ -64,6 +70,7 @@ def shade(o):
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
     for q, h in zip(others, was):
         q.hide_render = h
+    o.hide_render = hidden
     v = np.empty(n * 4, np.float32)
     at.data.foreach_get('color', v)
     ao = np.clip(avg(v.reshape(-1, 4)[:, :1])[:, 0], 0, 1)

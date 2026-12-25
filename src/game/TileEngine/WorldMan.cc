@@ -2,6 +2,7 @@
 #include "Animation_Data.h"
 #include "Environment.h"
 #include "Font.h"
+#include "Helicopter.h"
 #include "Structure.h"
 #include "TileDef.h"
 #include "WorldDef.h"
@@ -1051,7 +1052,7 @@ LEVELNODE* AddMercToHead(UINT32 const iMapIndex, SOLDIERTYPE& s, BOOLEAN const f
 
 	gpWorldLevelData[iMapIndex].pMercHead = pNextMerc;
 
-	ResetSpecificLayerOptimizing(TILES_DYNAMIC_MERCS | TILES_DYNAMIC_STRUCT_MERCS | TILES_DYNAMIC_HIGHMERCS);
+	ResetSpecificLayerOptimizing(TILES_DYNAMIC_MERCS | TILES_DYNAMIC_STRUCT_MERCS | TILES_DYNAMIC_HIGHMERCS | TILES_DYNAMIC_AIR);
 	return pNextMerc;
 }
 
@@ -1073,6 +1074,9 @@ BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* co
 	// Remove existing structs
 	DeleteStructureFromWorld(n->pStructureData);
 	n->pStructureData = NULL;
+
+	// a helicopter in the air stands in nobody's way
+	if (!HasGroundFootprint(*s)) return TRUE;
 
 	const STRUCTURE_FILE_REF* const sfr = GetAnimationStructureRef(s, usAnimSurface, usAnimState);
 	if (sfr == NULL) return TRUE; // XXX why TRUE?
@@ -1098,6 +1102,9 @@ BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* co
 
 BOOLEAN OKToAddMercToWorld( SOLDIERTYPE *pSoldier, INT8 bDirection )
 {
+	// a helicopter in the air turns over whatever is there
+	if (!HasGroundFootprint(*pSoldier)) return TRUE;
+
 	//if (pSoldier->uiStatusFlags & SOLDIER_MULTITILE)
 	{
 		// Get surface data

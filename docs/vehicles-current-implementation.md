@@ -443,6 +443,7 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   (`PROF_URAL`), type `URAL_CAR`, `ural*` pictures, footprint `URAL.JSD` (9 x 3), 30 seats, no steering wheels. Code
   common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is `URAL_DEAD` /
   `URAL_DIE` (`ural_wreck`, 8 directions).
+- **The helicopter** (2026-12-25): section 24.
 
 ## 16. Later changes: the tanks' sight
 
@@ -467,7 +468,8 @@ on equal terms with a man:
   makes the crew look again when one of these changes among the 8.
 - **At night:** vehicles.json `nightSight` tiles for the Commander and the
   Gunner (`CrewNightSight`), the better of it and their own goggles:
-  T-55 3, M1A2 and T-90 8, the classic tank none.
+  T-55 3, M1A2 and T-90 8, the classic tank none. A 3D helicopter's Pilot
+  and Gunner both have it (the Apache 8).
 - **Unchanged:** the engine's noise (25 a step) and other vehicles' crews.
 
 ## 17. Later changes: the vehicles' action points
@@ -624,3 +626,37 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 - **A destroyed vehicle** kills everyone aboard, twenty as well as four.
 - **Saves:** version 120, a passenger takes one byte instead of four, the record is still 128 bytes;
   older saves are refused, start a new game.
+
+## 24. Later changes: the first 3D helicopter
+
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B3 and G1-G3) the player may have an
+AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
+type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
+Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
+new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsModelHelicopterBody`.
+
+- **The module** `src/game/Tactical/Helicopter.h/.cc`: the state is an order (engines off, engines on,
+  in the air) and two numbers that follow it with the clock, `spin` (0-1) and `height` (screen pixels),
+  saved with the soldier. All else is asked from them (`HelicopterIsParked`, `HasGroundFootprint`,
+  `HelicopterDrawnInAir`, `HelicopterHeightUnits` ...). `bLevel` stays 0.
+- **Orders:** Page Up / the stance button up: engines on, take-off, the next of the `"flightHeights"` (the
+  Apache has one, 200 pixels, chosen in the game). Page Down / the button down: the height below, landing,
+  engines off. In combat for the Pilot's AP
+  (`"engineAp"`, `"takeOffAp"`, `"landingAp"`). It lands only where its footprint is free, level and dry.
+  Without anybody able to fly it lands by itself as soon as the place allows.
+- **On the ground** it drives like a car (`"movementType": "CAR"` until stage G9), but only with its engines off and
+  its rotors still. People get in and out on the ground, also with turning rotors.
+- **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it, and nobody can
+  hit it (until stage G7). It turns on the spot; flying to another place is stage G4.
+- **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the Gunner, whose click selects the
+  machine. Both see from `"sightPoint"` plus the flight height, and see further by night. The gun does not fire until stage G5.
+- **Pictures by name** next to the hull's: `_mro` / `_mrs` the main rotor sharp (64 phases) and smeared (levels of 16), `_tro` /
+  `_trs` the tail rotor (32 directions), `_msl` the missiles left on the wings; `_shd`, `_trk`, `_lgt` as every 3D vehicle's. The gun is
+  the turret layer, drawn under the hull. A missing file is not drawn.
+- **Drawing:** the main rotor on the ground and the whole machine in the air come in a pass of their own, `RENDER_DYNAMIC_AIR`,
+  after the roofs and the people on them. The shadow moves along the sun's rays with the height; the rotor's is its own
+  picture, as dark as it is dense (`Blt16BPPBufferSoftShadow`).
+- **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
+  heights, sway, AP, sound. The file's head describes every key.
+- **Its wreck** is the Ural's until stage G8.
+- **Saves:** version 121; older saves are refused, start a new game.

@@ -134,6 +134,73 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 }
 
 
+// a number of the "helicopter" block within its limits
+static double HelicopterNumber(JsonObject const& o, char const* const name, double const by_default, double const lowest, double const highest)
+{
+	double const v = o.getOptionalDouble(name, by_default);
+	if (!(v >= lowest && v <= highest)) throw DataError(ST::format("{} must be {} to {}, not {}", name, lowest, highest, v));
+	return v;
+}
+
+
+HelicopterLook ParseHelicopterLook(JsonObject const& o)
+{
+	HelicopterLook h;
+	{
+		JsonObject const r = o["rotor"].toObject();
+		unsigned const blades = r.GetUInt("blades");
+		if (blades < 2 || blades > 8) throw DataError(ST::format("rotor: blades must be 2-8, not {}", blades));
+		h.blades = uint8_t(blades);
+		std::vector<JsonValue> const v = r["hub"].toVec();
+		if (v.size() != 3) throw DataError("rotor: hub is [forward, right, up]");
+		h.hub = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(h.hub.forward >= -20 && h.hub.forward <= 20 && h.hub.right >= -20 && h.hub.right <= 20 && h.hub.up >= 0 && h.hub.up <= 20))
+		{
+			throw DataError("rotor: the hub is more than 20 metres away or in the ground");
+		}
+		h.rotor_radius = HelicopterNumber(r, "radius", h.rotor_radius, 0, 20);
+		h.rotor_speed = HelicopterNumber(r, "degreesPerSecond", h.rotor_speed, 1, 7200);
+		// half of the pitch between two blades at most: a whole one would be an even disc
+		h.rotor_smear = HelicopterNumber(r, "smear", h.rotor_smear, 0, 180.0 / blades);
+	}
+	{
+		JsonObject const t = o["tailRotor"].toObject();
+		h.tail_repeat = HelicopterNumber(t, "repeatsAfter", h.tail_repeat, 10, 360);
+		h.tail_speed  = HelicopterNumber(t, "degreesPerSecond", h.tail_speed, 1, 7200);
+	}
+	auto const ms = [&](char const* const name, unsigned const by_default)
+	{
+		unsigned const v = o.getOptionalUInt(name, by_default);
+		if (v < 100 || v > 60000) throw DataError(ST::format("{} must be 100-60000, not {}", name, v));
+		return uint16_t(v);
+	};
+	h.spin_up_ms   = ms("spinUpMs",   h.spin_up_ms);
+	h.spin_down_ms = ms("spinDownMs", h.spin_down_ms);
+	h.climb_ms     = ms("climbMs",    h.climb_ms);
+	for (JsonValue const& v : o["flightHeights"].toVec())
+	{
+		double const px = JsonNumber(v);
+		// over a wall and its roof; below 0x7fff units
+		if (!(px >= 60 && px <= 400)) throw DataError(ST::format("flightHeights must be 60-400 pixels, not {}", px));
+		if (!h.flight_heights.empty() && px <= h.flight_heights.back()) throw DataError("flightHeights must rise");
+		h.flight_heights.push_back(uint16_t(px));
+	}
+	if (h.flight_heights.empty() || h.flight_heights.size() > 8) throw DataError("flightHeights: 1 to 8 heights");
+	h.hover_sway = HelicopterNumber(o, "hoverSway", h.hover_sway, 0, 10);
+	auto const ap = [&](char const* const name, unsigned const by_default)
+	{
+		unsigned const v = o.getOptionalUInt(name, by_default);
+		if (v > 100) throw DataError(ST::format("{} must be 0-100, not {}", name, v));
+		return uint8_t(v);
+	};
+	h.engine_ap   = ap("engineAp",  h.engine_ap);
+	h.take_off_ap = ap("takeOffAp", h.take_off_ap);
+	h.landing_ap  = ap("landingAp", h.landing_ap);
+	h.rotor_sound = o.getOptionalString("rotorSound", "");
+	return h;
+}
+
+
 // a tank's "gunAim" or "gunArc": [[tiles, degrees], ...], the tiles rising
 static void ParseGunElevationTable(JsonObject const& t, char const* const key, double const lowest, ST::string const& profile, std::vector<std::pair<double, double>>& table)
 {
@@ -248,9 +315,10 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 	// docs/four-tanks-plan.md
 	ST::string const kindName = obj.getOptionalString("kind", "vehicle");
 	VehicleKind kind;
-	if (kindName == "vehicle")   kind = VehicleKind::VEHICLE;
-	else if (kindName == "tank") kind = VehicleKind::TANK;
-	else throw DataError(ST::format("vehicle kind must be \"vehicle\" or \"tank\", not \"{}\"", kindName));
+	if (kindName == "vehicle")         kind = VehicleKind::VEHICLE;
+	else if (kindName == "tank")       kind = VehicleKind::TANK;
+	else if (kindName == "helicopter") kind = VehicleKind::HELICOPTER;
+	else throw DataError(ST::format("vehicle kind must be \"vehicle\", \"tank\" or \"helicopter\", not \"{}\"", kindName));
 
 	// the tank's body and look (docs/four-tanks-plan.md, stage 2)
 	std::optional<TankLook> tankLook;
@@ -345,6 +413,24 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("vehicle '{}': only a \"kind\": \"tank\" has a \"tank\" block", profile));
 	}
 
+	// a helicopter's rotors and flight (docs/ah-64d-apache-pipeline-plan.md)
+	std::optional<HelicopterLook> helicopterLook;
+	if ((kind == VehicleKind::HELICOPTER) != obj.has("helicopter"))
+	{
+		throw DataError(ST::format("vehicle '{}': a \"kind\": \"helicopter\", and nothing else, has a \"helicopter\" block", profile));
+	}
+	if (kind == VehicleKind::HELICOPTER)
+	{
+		try
+		{
+			helicopterLook = ParseHelicopterLook(obj["helicopter"].toObject());
+		}
+		catch (std::exception const& e)
+		{
+			throw DataError(ST::format("vehicle '{}' helicopter: {}", profile, e.what()));
+		}
+	}
+
 	auto* const model = new VehicleModel(
 		obj.GetString("enterSound"),
 		obj.GetString("moveSound"),
@@ -362,6 +448,7 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	model->helicopter_look = helicopterLook;
 	model->hull   = obj.getOptionalString("hull", "");
 	model->turret = obj.getOptionalString("turret", "");
 	for (ST::string const* const f : { &model->hull, &model->turret })
@@ -431,10 +518,16 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
 	for (size_t v = 0; v != vehicles.size(); ++v)
 	{
-		bool const car = v == M1025_CAR || v == TIGR_CAR;
+		// the code's helicopters (docs/ah-64d-apache-pipeline-plan.md) and no others: a new
+		// one needs its place in the code's lists
+		if (vehicles[v]->isHelicopter() != IsModelHelicopterType(UINT8(v)))
+		{
+			throw DataError(ST::format("vehicles.json: vehicle {} {} \"kind\": \"helicopter\"", v + 1, vehicles[v]->isHelicopter() ? "can't be of the" : "must be of the"));
+		}
+		bool const car = v == M1025_CAR || v == TIGR_CAR || vehicles[v]->isHelicopter();
 		if ((!car && !IsModelTruckType(UINT8(v)) && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
 		{
-			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2 and the Ural-4320 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
+			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2, the Ural-4320 and the helicopters take a \"hull\" of their own, the two cars and the helicopters a \"turret\" (a tank's go in its \"tank\" block)");
 		}
 	}
 	// each tank its own body

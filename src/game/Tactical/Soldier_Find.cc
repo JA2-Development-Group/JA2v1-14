@@ -216,6 +216,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 				}
 			}
 
+			// (a helicopter in the air is drawn over everybody)
+			INT16 const bottom = HelicopterDrawnInAir(s) ? 32000 : soldier_rect.iBottom;
+
 			// Only break here if we're not creating a stack of these fellas
 			if (flags & FIND_SOLDIER_BEGINSTACK)
 			{
@@ -225,9 +228,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 				gSoldierStack.mercs[gSoldierStack.bNum++] = &s;
 
 				// Determine if it's the current
-				if (heighest_merc_screen_y < soldier_rect.iBottom)
+				if (heighest_merc_screen_y < bottom)
 				{
-					heighest_merc_screen_y = soldier_rect.iBottom;
+					heighest_merc_screen_y = bottom;
 					gSoldierStack.bCur     = gSoldierStack.bNum - 1;
 				}
 			}
@@ -247,9 +250,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			else
 			{
 				// Determine if it's the best one
-				if (heighest_merc_screen_y < soldier_rect.iBottom)
+				if (heighest_merc_screen_y < bottom)
 				{
-					heighest_merc_screen_y = soldier_rect.iBottom;
+					heighest_merc_screen_y = bottom;
 					best_merc              = &s;
 				}
 				// Don't break here, find the rest

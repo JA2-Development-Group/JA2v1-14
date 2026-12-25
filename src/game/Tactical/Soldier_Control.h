@@ -7,6 +7,7 @@
 #define MAXPATROLGRIDS  10  // *** THIS IS A DUPLICATION - MUST BE MOVED !
 
 #include "Animation_Cache.h"
+#include "Helicopter.h"
 #include "JA2Types.h"
 #include "Keys.h"
 #include "Overhead_Types.h"
@@ -803,6 +804,9 @@ struct SOLDIERTYPE
 	// unlocks (both saved in the spare byte after bAIScheduleProgress)
 	UINT8 ubGunLockPhase;
 	BOOLEAN fGunLockWanted;
+	// a 3D helicopter's engines, rotors and height (Helicopter.h; saved in the
+	// spare bytes at the end)
+	HelicopterState helicopter;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,

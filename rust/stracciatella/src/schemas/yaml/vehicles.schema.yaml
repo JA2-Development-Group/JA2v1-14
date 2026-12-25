@@ -44,11 +44,11 @@ items:
       $ref: types/uint8.schema.yaml
     hull:
       title: Hull picture
-      description: Only for the M1025, the Tigr-M, the M923A2 and the Ural-4320, their hull's picture; its wheels, lamps and shadow are found by its name (a tank's hull is in "tank").
+      description: Only for the M1025, the Tigr-M, the M923A2, the Ural-4320 and a helicopter, their hull's picture; its wheels, lamps and shadow, a helicopter's rotors and missiles too, are found by its name (a tank's hull is in "tank").
       $ref: types/resource-path.schema.yaml
     turret:
       title: Turret picture
-      description: Only for the M1025 and the Tigr-M, their roof turret's picture; its flash, shadow, muzzle and offsets are found by its name.
+      description: Only for the M1025 and the Tigr-M, their roof turret's picture, and for a helicopter, the gun under its nose; its flash, shadow, muzzle and offsets are found by its name.
       $ref: types/resource-path.schema.yaml
     gunStackBigPocket:
       title: Guns per big cargo pocket
@@ -58,11 +58,120 @@ items:
       maximum: 94
     kind:
       title: Kind
-      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).'
+      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), else "vehicle" (default).'
       type: string
       enum:
       - vehicle
       - tank
+      - helicopter
+    helicopter:
+      title: Helicopter's rotors and flight
+      description: 'Only and always for a "kind": "helicopter" (docs/ah-64d-apache-pipeline-plan.md).'
+      type: object
+      properties:
+        rotor:
+          description: The main rotor.
+          type: object
+          properties:
+            blades:
+              type: integer
+              minimum: 2
+              maximum: 8
+            hub:
+              description: Its middle, [forward, right, up] metres from the vehicle's middle on the ground.
+              type: array
+              items:
+                type: number
+                minimum: -20
+                maximum: 20
+              minItems: 3
+              maxItems: 3
+            radius:
+              description: Its radius in metres; it blows up dust in a ring there (0 or none - no dust).
+              type: number
+              minimum: 0
+              maximum: 20
+            degreesPerSecond:
+              description: How fast its picture turns at full speed (default 760; about 300-1000 looks natural).
+              type: number
+              minimum: 1
+              maximum: 7200
+            smear:
+              description: Degrees each blade is blurred over at full speed, at most 180 / blades (default 22; 0 - always sharp).
+              type: number
+              minimum: 0
+              maximum: 90
+          required:
+          - blades
+          - hub
+          additionalProperties: false
+        tailRotor:
+          description: The tail rotor.
+          type: object
+          properties:
+            repeatsAfter:
+              description: Degrees after which its picture repeats (default 180).
+              type: number
+              minimum: 10
+              maximum: 360
+            degreesPerSecond:
+              description: Its speed while the main rotor turns at full speed (default 1350).
+              type: number
+              minimum: 1
+              maximum: 7200
+          additionalProperties: false
+        spinUpMs:
+          description: The time the engines take to bring the rotors to full speed (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        spinDownMs:
+          description: The time the rotors take to stop (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        climbMs:
+          description: The time of a climb from the ground to the lowest flight height (default 2600).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        flightHeights:
+          description: The flight heights above the ground in screen pixels (a storey is 50), rising; Page Up and Page Down go from one to the next.
+          type: array
+          items:
+            type: number
+            minimum: 60
+            maximum: 400
+          minItems: 1
+          maxItems: 8
+        hoverSway:
+          description: How far it sways up and down while it hovers, screen pixels (default 1.6).
+          type: number
+          minimum: 0
+          maximum: 10
+        engineAp:
+          description: AP of the Pilot for starting or stopping the engines in turn-based combat (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        takeOffAp:
+          description: AP of the Pilot for taking off or climbing to the next height (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        landingAp:
+          description: AP of the Pilot for landing or going down one height (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        rotorSound:
+          description: The rotor's sound, repeated while it turns (none - silent).
+          type: string
+      required:
+      - rotor
+      - tailRotor
+      - flightHeights
+      additionalProperties: false
     tank:
       title: Tank's body and look
       description: 'Only and always for a "kind": "tank" (docs/four-tanks-plan.md): its body, "layers" or "classic" graphics, for layers the hull, turret and structure files, an optional brightness (default game.json tank_brightness).'
@@ -218,7 +327,7 @@ items:
           minItems: 3
           maxItems: 3
         nightSight:
-          description: Tiles a tank's Commander and Gunner see further in the dark through its night sights (docs/tank-sight-plan.md, S7), at the light level where night goggles start to help; not added to their own goggles, the better of the two counts. 0 or none - no night sights.
+          description: Tiles a tank's Commander and Gunner and a helicopter's Pilot and Gunner see further in the dark through its night sights (docs/tank-sight-plan.md, S7), at the light level where night goggles start to help; not added to their own goggles, the better of the two counts. 0 or none - no night sights.
           type: integer
           minimum: 0
           maximum: 20

@@ -32,3 +32,21 @@ python tools/structure_jsd/shift_jsd.py <...>/STRUCTDATA/TNK2_ROT.JSD TNKPL_NS.J
 
 The result goes to `Data\Anims\STRUCTDATA\TNKPL_NS.JSD`; without it the game
 uses `TNK2_ROT.JSD` itself.
+
+## make_shape_jsd.py
+
+`make_shape_jsd.py` makes a footprint by the vehicle's own shape instead of a
+rectangle: `AH64.JSD`, the Apache with its wide nose, wings and thin tail
+(docs/ah-64d-apache-pipeline-plan.md, stage B2). First
+`tools/blender/vehicle_plan.py` measures the model from above in cells of a fifth
+of a tile, then:
+
+```
+python tools/structure_jsd/make_shape_jsd.py PLAN.json <...>/STRUCTDATA/TNK2_ROT.JSD AH64.JSD --preview
+```
+
+A tile belongs to the vehicle when 30 % of it (`--share`) lies under the vehicle.
+Where the vehicle's lowest point is less than 1.2 m (`--solid-under`) above the
+ground the tile is solid down to the ground, under a higher part one shoots
+through. The result goes to `Data\Anims\STRUCTDATA\AH64.JSD`; without it the game
+uses the Eldorado's.

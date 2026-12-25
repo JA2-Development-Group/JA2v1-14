@@ -39,12 +39,12 @@ SHADOW_DARKNESS = 0.5   # the preview's shadow: the ground's colour times this
 GROUND = (112, 128, 84)
 
 
-def load_shadows(render_dir, part, info, scale, frames):
+def load_shadows(render_dir, part, info, scale, frames, angle=''):
     ss = info['supersample'] / scale
     ax, ay = info['anchor']
     out = []
     for k in range(FRAMES):
-        path = os.path.join(render_dir, f'{part}_shd_{k:02d}.png')
+        path = os.path.join(render_dir, f'{part}_shd_{k:02d}{angle}.png')
         if k not in frames or not os.path.exists(path):
             out.append(None)
             continue

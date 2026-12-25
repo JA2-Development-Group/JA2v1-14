@@ -22,6 +22,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Doors.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Items.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_UI.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface_Control.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface_Cursors.cc

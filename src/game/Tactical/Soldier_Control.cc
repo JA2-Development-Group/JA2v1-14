@@ -336,7 +336,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER6
 	AP_MAXIMUM,         // TIGR_M (drives in tactical, as M1025)
 	AP_MAXIMUM,         // M923A2 (the same)
-	AP_MAXIMUM          // URAL4320 (the same)
+	AP_MAXIMUM,         // URAL4320 (the same)
+	AP_MAXIMUM          // AH64D (the same)
 };
 
 
@@ -7725,8 +7726,8 @@ void EVENT_SoldierEnterVehicle(SOLDIERTYPE& s, GridNo const gridno)
 	UnSetUIBusy(&s);
 
 	SOLDIERTYPE const* const tgt = FindSoldier(gridno, FIND_SOLDIER_GRIDNO);
-	// (D13: nobody gets in while it drives)
-	if (tgt && tgt->uiStatusFlags & SOLDIER_VEHICLE && !IsVehicleMoving(*tgt))
+	// (D13: nobody gets in while it drives; nor into a helicopter in the air)
+	if (tgt && tgt->uiStatusFlags & SOLDIER_VEHICLE && !IsVehicleMoving(*tgt) && HelicopterOnGround(*tgt))
 	{
 		VEHICLETYPE& v = GetVehicle(tgt->bVehicleID);
 		if (PutSoldierInVehicle(s, v)) ChargeVehicleEntry(s);
