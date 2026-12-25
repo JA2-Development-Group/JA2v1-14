@@ -279,8 +279,9 @@ under it freely.
 
 ## 6. The look
 
-**Colours:** `standard-c`, saturation 1.8 (1.6 came out greyish on this model), no picture to match: it keeps its own
-dark olive green. Brightness by day and by night in vehicles.json, as the others.
+**Colours:** `standard-e` since 2026-12-25, American drab: an ash grey olive (docs/vehicle-colour-standard.md, section 8).
+Planned and first packed was `standard-c`, saturation 1.8, which ran into green in the game.
+Brightness by day and by night in vehicles.json, as the others.
 
 **Materials.** The generated map gives paint, glass, rubber and metal nearly one finish. In B1 they are told apart:
 
@@ -492,8 +493,9 @@ blades, the straight path's tiles, the gun's arc, the height bands, the data's l
   SHIFT+H as in every vehicle.
 - **The panes** are part of the hull, dark, with a material of their own. Pockets behind the tail rotor's gearbox and in the
   fuselage, found when the parts were cut, are closed.
-- **Colours** `standard-c`, saturation 1.8. The packed hull is darker than the other vehicles (mean 62 of 255, the
-  trucks 82-89), so its `"brightness"` is 1.05 by day and 0.35 by night.
+- **Colours** `standard-c`, saturation 1.8, at first; `standard-e` since 2026-12-25, the user's choice of three
+  (docs/vehicle-colour-standard.md, section 8). The packed hull is darker than the other vehicles (mean 62 of 255,
+  58 in `standard-e`, the trucks 82-89), so its `"brightness"` is 1.05 by day and 0.35 by night.
 - **The footprint** has 62 tiles straight and 60 across the corners. The belly of the tail boom hangs under 1.2 m, so
   it is solid to the ground: nobody walks under it.
 

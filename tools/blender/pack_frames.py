@@ -248,7 +248,7 @@ def colour_stats(pixels):
 
 
 # The vehicles' common colour standard (docs/vehicle-colour-standard.md), chosen by
-# --match-colours standard-a / -b / -c in every packing script instead of a picture:
+# --match-colours standard-a / -b / -c / -d / -e in every packing script instead of a picture:
 # black: the raw render's darkest 2 % times this becomes 0; white: its brightest 2 % come
 # to this luminance; then the saturation, the warm tint and the gamma, the same for all
 STANDARDS = {
@@ -258,13 +258,34 @@ STANDARDS = {
     'standard-c': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.6, 'tint': (1.045, 1.0, 0.915)},
     # b with a yellower tint and more contrast, for a paint whose render is a pinkish sand (the Paladin)
     'standard-d': {'black': 0.5, 'white': 165, 'gamma': 1.45, 'saturation': 1.35, 'tint': (1.015, 1.0, 0.865)},
+    # c in American drab, an ash grey olive without a green cast in the game's 16-bit colours (the AH-64D)
+    'standard-e': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.3, 'tint': (1, 1, 1),
+                   'highlights': 115, 'lift': (2, 0, 2),
+                   'by_light': ((30, 1.075, 0.87), (75, 1.065, 0.881), (130, 1.044, 0.953))},
 }
 
 
 def standard_grade(parts, name, highlights=None, saturation=None):
     """STANDARDS' grade for a vehicle: the levels from all its frames (parts), the rest fixed;
-    highlights as in matching_grade; saturation in place of the standard's own (a wreck's, pack_wreck.py)."""
+    highlights as in matching_grade; saturation in place of the standard's own (a wreck's, pack_wreck.py).
+    A standard with 'by_light' has a tint of its own for shadows, middle tones and lights: (luminance,
+    red, blue) rows, green 1, straight lines between them, the luminance kept; 'lift' is added at the end.
+    It is the paint's: what is blue in the render itself (the glass) keeps its own hue."""
     s = STANDARDS[name]
+    rows = s.get('by_light')
+    if highlights is None:
+        highlights = s.get('highlights')
+
+    def tinted(v, glass):
+        lum = luminance(*v)
+        low = [q for q in rows if q[0] <= lum] or rows[:1]
+        high = [q for q in rows if q[0] > lum] or rows[-1:]
+        (la, ra, ba), (lb, rb, bb) = low[-1], high[0]
+        f = (lum - la) / (lb - la) if lb > la else 0
+        red, blue = (1 + (t - 1) * (1 - glass) for t in (ra + (rb - ra) * f, ba + (bb - ba) * f))
+        w = [v[0] * red, v[1], v[2] * blue]
+        k = lum / max(luminance(*w), 0.001)
+        return [c * k + min(up, c) * (1 - glass) for c, up in zip(w, s['lift'])]
     sat = s['saturation'] if saturation is None else saturation
     lums = sorted(luminance(r, g, b) for frames in parts for im, _, _ in frames
                   for r, g, b, a in im.getdata() if a)
@@ -280,6 +301,8 @@ def standard_grade(parts, name, highlights=None, saturation=None):
         if highlights is not None and lum > highlights:
             f = (highlights + (lum - highlights) / 3) / lum
             v = [c * f for c in v]
+        if rows:
+            v = tinted(v, min(1.0, max(0.0, (b - 1.03 * r - 1) / 4)))
         return tuple(min(255, int(round(c))) for c in v)
     print(f'{name}: the render\'s luminance {lo:.0f}-{hi:.0f}, black {black:.0f}, white to {s["white"]}')
     return grade
@@ -498,7 +521,7 @@ def main():
     p.add_argument('--match-colours', metavar='PICTURE',
                    help="with --own-palette: the colours of this picture instead of the grade "
                         "(each channel's mean and spread), e.g. the vehicle's concept art; standard-a, "
-                        "standard-b, -c, -d: the vehicles' common colours (STANDARDS); "
+                        "standard-b, -c, -d, -e: the vehicles' common colours (STANDARDS); "
                         "standard-c@1.3: with this saturation in place of the standard's (the Ural-4320)")
     p.add_argument('--brightness', type=float, default=1.0,
                    help='with --own-palette: the palette this many times as bright, e.g. 0.75 a quarter darker')
