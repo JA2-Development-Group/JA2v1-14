@@ -178,3 +178,41 @@ Other categories keep the base data. Checks with the mod:
 5. No enemy carries a gun, vest, helmet, leggings or hand grenade outside the table above.
 6. (`enemy_equipment.by_progress` was removed on 2026-12-02, docs/item-unlock-progress-plan.md section 9.)
 
+## 8. The load of a generated soldier (2026-12-25)
+
+**What was seen:** in A9, soon after a new game began, one or several enemies ran a few tiles towards the player, fell and
+never got up.
+
+**Why:** they carried the AH-64D's cannon. The M230 had come into weapons.json that day with
+`"enemyUseUnlockAtProgress": 0`, which means "for enemies from progress 0" and not "never" (that is the missing field).
+At progress 0 the lowest tier holds only two other guns, so a third of those who drew from it got the cannon: 164 kg
+loaded and 1 to 4 spare belts of 105 kg, up to 24 times what the man can carry. The cost of a step grows with the load
+(`BreathPointAdjustmentForCarriedWeight()`), so his breath was gone after one short run. The same factor divides what he
+gets back (`UnusedAPsToBreath()`): a point or two a turn, while 1000 are needed to stand up. It could happen in every
+sector at a low game progress, to the militia too. The number of vehicles in the sector has no part in it.
+
+**The same illness late in a campaign:** the M134 (53 kg, from progress 60) came with up to 4 spare belts of 33 kg, and
+could come with a mortar or a rocket launcher too: up to 531 %. Three of its carriers, made to run, fell after 18 or 19 tiles.
+
+**The rules now** (`Inventory_Choosing.cc`):
+
+1. The M230 has no `enemyUseUnlockAtProgress`, like the howitzers' guns. A vehicle's gun never gets the field.
+2. If it does get it one day, a gun that weighs more, with its lightest magazine, than the strongest man carries (60 kg) is
+   not in the soldiers' pool (`IsTooHeavyForASoldier()`).
+3. A generated soldier over 100 % of his load gives up what is beside his gun (`LimitLoadToStrength()`): first the spare
+   magazines, the heaviest first, then the second heavy weapon (mortar, rocket or grenade launcher) with its ammunition.
+   The loaded gun stays, and so does everything the map gives him. It holds for the enemies and for the militia.
+
+Generated soldiers over 100 % of their load, all classes and difficulties together:
+
+| Game progress | 0 | 5 | 10 | 15 | 20 | 35-65 | 75 | 85 | 100 |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 22 % | 17 % | 14 % | 10 % | 7 % | ~0 | 3 % | 9 % | 26 % |
+| now | 0 | 0 | 0 | 0 | 0 | 0 | 2 % | 8 % | 27 % |
+
+Those left are the M134's carriers alone, at 114 to 184 %: the gun itself with its belt is that heavy. Made to run without a
+pause, they went 117 tiles (163 %) and over 215 (114 and 122 %, still on their feet), and at 163 % a man gets about 100 of
+the 1000 points back in a turn, so he stands up after some ten turns.
+
+Enemies made before the change keep what they carry: a new game, or a sector not entered yet.
+Tests: `EnemyEquipment.vehicleGunsNeverChosen`, `EnemyEquipment.loadWithinTheStrength`.

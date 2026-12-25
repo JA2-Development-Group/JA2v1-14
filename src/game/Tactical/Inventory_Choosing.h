@@ -49,6 +49,8 @@ void InitArmyGunTypes(void);
 //Chooses equipment based on the equipment level (1-11) with best being 11.  It allocates a range
 //of equipment to choose from.
 void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8 bEquipmentRating);
+// what he carries in percent of what his strength allows, counted as CalculateCarriedWeight()
+UINT32 CarriedLoadPercent(SOLDIERCREATE_STRUCT const&);
 
 void AssignCreatureInventory( SOLDIERTYPE *pSoldier );
 

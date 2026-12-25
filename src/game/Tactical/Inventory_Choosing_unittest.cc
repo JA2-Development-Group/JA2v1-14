@@ -13,6 +13,8 @@
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
 #include "StrategicMap.h"
+#include "Campaign_Types.h"
+#include "strategic/TownModel.h"
 #include "Items.h"
 #include "MagazineModel.h"
 #include "AmmoTypeModel.h"
@@ -709,6 +711,63 @@ TEST_F(EnemyEquipment, loadedAndSpareMagazinesOfOneType)
 		}
 	}
 	EXPECT_GT(checked, 0);
+}
+
+
+// docs/enemy-equipment-progress-plan.md, section 8: the guns of vehicles are no soldiers' weapons
+TEST_F(EnemyEquipment, vehicleGunsNeverChosen)
+{
+	UINT16 constexpr M230 = 2212; // the AH-64D's, 59 kg and 105 kg of belt
+	auto* const gun = const_cast<ItemModel*>(GCM->getItem(M230));
+	ASSERT_STREQ(gun->getInternalName().c_str(), "M230");
+	EXPECT_FALSE(gun->hasEnemyUseUnlock());
+
+	// not even when the data allow it, which is how the enemies of A9 got it
+	gun->setEnemyUseUnlockAtProgress(0);
+	for (int i = 0; i < 300; ++i) EXPECT_NE(SelectEnemyGunByProgress(0), M230);
+	std::vector<UINT16> const lowest = LowestEnemyGunTier();
+	EXPECT_EQ(std::count(lowest.begin(), lowest.end(), M230), 0);
+	gun->setEnemyUseUnlockAtProgress(ItemModel::NO_ENEMY_USE_UNLOCK);
+}
+
+
+// ... and nobody gets spare magazines or a second heavy weapon beyond what his strength carries
+TEST_F(EnemyEquipment, loadWithinTheStrength)
+{
+	std::map<UINT8, UINT32> flags;
+	for (auto const& town : GCM->getTowns())
+	{
+		for (UINT8 const id : town.second->sectorIDs) flags[id] = SectorInfo[id].uiFlags;
+	}
+	int miniguns = 0;
+	for (bool const late : { false, true }) // progress 0 and the highest, with the M134
+	{
+		for (auto const& f : flags)
+		{
+			if (late) SectorInfo[f.first].uiFlags |=  SF_PROGRESS_VISITED;
+			else      SectorInfo[f.first].uiFlags &= ~SF_PROGRESS_VISITED;
+		}
+		for (INT8 const cls : { SOLDIER_CLASS_ADMINISTRATOR, SOLDIER_CLASS_ARMY, SOLDIER_CLASS_ELITE, SOLDIER_CLASS_ELITE_MILITIA })
+		{
+			for (int i = 0; i < 300; ++i)
+			{
+				SOLDIERCREATE_STRUCT pp{};
+				pp.bExpLevel = 6;
+				pp.bStrength = static_cast<INT8>(50 + Random(50));
+				GenerateRandomEquipment(&pp, cls, late ? 4 : 0);
+				UINT16 const gun = pp.Inv[HANDPOS].usItem;
+				if (gun != NOTHING && GCM->getItem(gun)->getInternalName() == "M134") ++miniguns;
+				bool const spare = std::any_of(std::begin(pp.Inv), std::end(pp.Inv),
+					[](OBJECTTYPE const& o) { return o.usItem != NOTHING && GCM->getItem(o.usItem)->isAmmo(); });
+				bool const launcher = std::any_of(std::begin(pp.Inv), std::end(pp.Inv),
+					[&pp](OBJECTTYPE const& o) { return &o != &pp.Inv[HANDPOS] && (IsMortar(o.usItem) || IsRocketLauncher(o.usItem) || IsGrenadeLauncher(o.usItem)); });
+				if (spare || launcher) EXPECT_LE(CarriedLoadPercent(pp), 100u) << GCM->getItem(gun)->getInternalName().c_str();
+				EXPECT_LE(CarriedLoadPercent(pp), 270u); // the M134 and Spectra on the weakest here
+			}
+		}
+	}
+	EXPECT_GT(miniguns, 0);
+	for (auto const& f : flags) SectorInfo[f.first].uiFlags = f.second;
 }
 
 #endif

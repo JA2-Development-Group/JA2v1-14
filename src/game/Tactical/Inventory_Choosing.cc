@@ -71,6 +71,7 @@ static void ChooseMiscGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 
 static void ChooseSpecialWeaponsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKnifeClass, UINT16 usLauncher, UINT16 usRocketLauncher, int iProgress, INT8 bProgressClass);
 static void ChooseWeaponForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bWeaponClass, INT8 bAmmoClips, INT8 bAttachClass, BOOLEAN fAttachment, int iProgress, INT8 bProgressClass);
 static void EquipTank(SOLDIERCREATE_STRUCT* pp);
+static void LimitLoadToStrength(SOLDIERCREATE_STRUCT& pp);
 static void RandomlyChooseWhichItemsAreDroppable(SOLDIERCREATE_STRUCT* pp, INT8 bSoldierClass);
 static UINT8 RollEnemyEquipmentProgress(INT8 bSoldierClass, INT8 bEquipmentLevel);
 static int CategoryProgress(int iProgress, INT8 bCategoryClass, INT8 bProgressClass);
@@ -511,6 +512,7 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 	ChooseMiscGearForSoldierCreateStruct( pp, bMiscClass, iProgress, bProgressClass );
 	ChooseBombsForSoldierCreateStruct( pp, bBombClass, iProgress, bProgressClass );
 	ChooseLocationSpecificGearForSoldierCreateStruct( pp );
+	LimitLoadToStrength( *pp );
 	RandomlyChooseWhichItemsAreDroppable( pp, bSoldierClass );
 }
 
@@ -541,12 +543,74 @@ static grams CarriedWeight(SOLDIERCREATE_STRUCT const* const pp)
 	return total;
 }
 
-// The weight limit for this soldier's strength, the same formula as CalculateCarriedWeight() uses
+// The weight limit for this strength, the same formula as CalculateCarriedWeight() uses
+static grams MaxLoadOfStrength(UINT32 strength)
+{
+	if (strength > 80) strength += strength - 80;
+	return (grams)(strength * 500);
+}
+
 static grams MaxLoad(SOLDIERCREATE_STRUCT const* const pp, UINT32 const percent)
 {
-	UINT32 strength = pp->bStrength;
-	if (strength > 80) strength += strength - 80;
-	return (grams)(strength * 500 * percent / 100);
+	return MaxLoadOfStrength(pp->bStrength) * percent / 100;
+}
+
+UINT32 CarriedLoadPercent(SOLDIERCREATE_STRUCT const& pp)
+{
+	return (UINT32)(100 * CarriedWeight(&pp) / std::max<UINT32>(MaxLoad(&pp, 100), 1));
+}
+
+
+// What a generated soldier gets beside his gun only as far as his strength carries it
+// (100%, no penalty): an overloaded man runs out of breath after a few tiles and hardly
+// gets it back (docs/enemy-equipment-progress-plan.md, section 8). First go the spare
+// magazines, the heaviest first (the M134's belts of 33 kg took him to 5 times his load),
+// then the second heavy weapon with its ammunition (a mortar beside a minigun). The loaded
+// gun stays, and so does everything the map gives him.
+static void LimitLoadToStrength(SOLDIERCREATE_STRUCT& pp)
+{
+	if (pp.bStrength <= 0) return; // not known
+
+	auto const heaviest = [&pp](auto const& wanted) -> OBJECTTYPE*
+	{
+		OBJECTTYPE* found = nullptr;
+		for (OBJECTTYPE& o : pp.Inv)
+		{
+			if (&o == &pp.Inv[HANDPOS] || o.usItem == NOTHING || o.fFlags & OBJECT_NO_OVERWRITE || !wanted(o)) continue;
+			if (!found || Weight(o) > Weight(*found)) found = &o;
+		}
+		return found;
+	};
+	auto const remove = [](OBJECTTYPE& o, int const left)
+	{
+		if (left > 0)
+		{
+			RemoveObjFrom(&o, static_cast<UINT8>(left));
+			return;
+		}
+		DeleteObj(&o);
+		o.fFlags |= OBJECT_UNDROPPABLE; // as every empty slot
+	};
+
+	while (CarriedLoadPercent(pp) > 100)
+	{
+		OBJECTTYPE* const magazines = heaviest([](OBJECTTYPE const& o) { return GCM->getItem(o.usItem)->isAmmo(); });
+		if (!magazines) break;
+		remove(*magazines, magazines->ubNumberOfObjects - 1);
+	}
+
+	while (CarriedLoadPercent(pp) > 100)
+	{
+		OBJECTTYPE* const launcher = heaviest([](OBJECTTYPE const& o)
+			{ return IsMortar(o.usItem) || IsRocketLauncher(o.usItem) || IsGrenadeLauncher(o.usItem); });
+		if (!launcher) break;
+		UINT16 const usLauncher = launcher->usItem;
+		remove(*launcher, 0);
+		while (OBJECTTYPE* const shells = heaviest([usLauncher](OBJECTTYPE const& o) { return ValidLaunchable(o.usItem, usLauncher); }))
+		{
+			remove(*shells, 0);
+		}
+	}
 }
 
 // ELITE_HEAVY militia: Spectra helmet and vest (both treated with Compound 18, ceramic plates on
@@ -1814,14 +1878,29 @@ static UINT8 RollEnemyEquipmentProgress(INT8 const bSoldierClass, INT8 const bEq
 }
 
 
+// A gun that weighs more, with the lightest magazine it takes, than the strongest man
+// carries is mounted on a vehicle (the AH-64D's M230: 164 kg): no soldier's weapon,
+// whatever its enemyUseUnlockAtProgress says
+static bool IsTooHeavyForASoldier(ItemModel const* const gun)
+{
+	int lightest = -1;
+	for (MagazineModel const* const mag : GCM->getMagazines())
+	{
+		if (!gun->asWeapon()->matches(mag)) continue;
+		if (lightest < 0 || mag->getWeight() < lightest) lightest = mag->getWeight();
+	}
+	return 100 * (gun->getWeight() + std::max(lightest, 0)) > static_cast<int>(MaxLoadOfStrength(100));
+}
+
+
 // the main gun pool: guns with enemyUseUnlockAtProgress, but never a heavy weapon that
 // has its own roll (rocket launchers), a tank cannon or a flame gun (docs/explosives-plan.md
-// E8, stage 8)
+// E8, stage 8), nor one that no man can carry
 static bool InEnemyGunPool(ItemModel const* const item)
 {
 	if (item->getItemClass() != IC_GUN || !item->hasEnemyUseUnlock()) return false;
 	UINT16 const idx = item->getItemIndex();
-	return !IsRocketLauncher(idx) && !IsTankCannon(idx) && !IsFlameGun(idx);
+	return !IsRocketLauncher(idx) && !IsTankCannon(idx) && !IsFlameGun(idx) && !IsTooHeavyForASoldier(item);
 }
 
 

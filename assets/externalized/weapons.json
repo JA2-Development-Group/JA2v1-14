@@ -6057,7 +6057,8 @@
         }
     },
 	// the AH-64D Apache's chain gun under the nose (docs/ah-64d-apache-pipeline-plan.md,
-	// G5): vehicles.json "gunItem"; its magazines are 3086 and 3087 (magazines.json)
+	// G5): vehicles.json "gunItem"; its magazines are 3086 and 3087 (magazines.json).
+	// Never "enemyUseUnlockAtProgress" here: with it soldiers carry the gun on foot
     {
         "itemIndex": 2212,
         "internalName": "M230",
@@ -6074,7 +6075,6 @@
         "ubWeight": 590,
         "ubPerPocket": 0,
         "usPrice": 0,
-        "enemyUseUnlockAtProgress": 0,
         "enemyDropUnlockAtProgress": 0,
         "shopStockUnlockAtProgress": 0,
         "bReliability": 5,

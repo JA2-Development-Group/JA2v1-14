@@ -581,6 +581,9 @@ check into the sources, `off.py` takes it out, `go.ps1` builds and runs a calm a
 - **The M230** is a weapon of weapons.json (2212), calibre 30x113 mm, belts of 300 rounds, explosive (3086) and
   armour-piercing (3087): single shots and bursts of 5, 10 and 20. It has no pictures of its own among the items yet: it borrows a
   machine gun's, its belts the 7.62 mm boxes'. Its numbers are first values, to be balanced in the game.
+- **A vehicle's gun never gets `"enemyUseUnlockAtProgress"`.** The M230 had it at 0 for some hours, which put the cannon
+  (164 kg) into the hands of enemies on foot: they fell from exhaustion after a short run and stayed lying. Cured the
+  same day, with a guard in the code (docs/enemy-equipment-progress-plan.md, section 8).
 - **Given as the turret Hummer's gun:** at creation and on boarding, not to be taken out or dropped. The Gunner's
   Marksmanship and experience count. While the cars stand in A9 for testing, a spare belt of each kind lies in the cargo.
 - **It turns at its own pace** (`"turretStepMs"` 90 for each of the 32 steps) with the helicopter's clock, 90 degrees to each
