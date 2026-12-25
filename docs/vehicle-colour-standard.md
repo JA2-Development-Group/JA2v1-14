@@ -204,7 +204,7 @@ Three causes:
 
 `standard-e` is `standard-c` with saturation 1.3 and a tint by light (`'by_light'`: rows of luminance, red, blue; the
 luminance is kept), warm in the shadows and nearly neutral in the lights. `'lift'` adds 2 to red and blue
-against the cut to 16 bits; `'highlights'` 115 softens the lights, which the first pictures lacked.
+against the cut to 16 bits.
 
 - **The numbers are a little warmer than the photograph's:** taken exactly from it the machine looks plain grey on
   the warm ground of the game.
@@ -213,3 +213,17 @@ against the cut to 16 bits; `'highlights'` 115 softens the lights, which the fir
   Without it the panes were green, violet or grey from one direction to the next.
 
 Only colours changed: outlines, frames, shadows and lamps are the same, under the same names (`ah64*`).
+
+**The gloss.** The first pictures in `standard-e` had `--highlights 115` against a glare: a third of the light above
+luminance 115 was kept. The user found the colours the best so far but missed the shine of the first version. Two
+strengths were compared in the game on 2026-12-25, and the user chose the weaker one: `'gloss': (115, 2 / 3)`, two
+thirds are kept. Luminance of the hull in the game, direction 12:
+
+| | Middle | Brightest 10 % | 5 % | 2 % |
+|---|---|---|---|---|
+| the first version, `standard-c`, saturation 1.8 | 46 | 139 | 161 | 184 |
+| `standard-e`, a third kept: too matt | 46 | 123 | 131 | 139 |
+| **`standard-e` now, two thirds kept** | 46 | 131 | 147 | 162 |
+| `standard-e`, all kept: as shiny as the first version | 46 | 139 | 162 | 184 |
+
+Hue, middle tones, shadows and glass are the same in all three. `--highlights K` replaces the standard's own gloss.

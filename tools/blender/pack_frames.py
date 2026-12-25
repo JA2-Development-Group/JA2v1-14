@@ -260,7 +260,7 @@ STANDARDS = {
     'standard-d': {'black': 0.5, 'white': 165, 'gamma': 1.45, 'saturation': 1.35, 'tint': (1.015, 1.0, 0.865)},
     # c in American drab, an ash grey olive without a green cast in the game's 16-bit colours (the AH-64D)
     'standard-e': {'black': 0.5, 'white': 178, 'gamma': 1.25, 'saturation': 1.3, 'tint': (1, 1, 1),
-                   'highlights': 115, 'lift': (2, 0, 2),
+                   'lift': (2, 0, 2), 'gloss': (115, 2 / 3),
                    'by_light': ((30, 1.075, 0.87), (75, 1.065, 0.881), (130, 1.044, 0.953))},
 }
 
@@ -270,11 +270,11 @@ def standard_grade(parts, name, highlights=None, saturation=None):
     highlights as in matching_grade; saturation in place of the standard's own (a wreck's, pack_wreck.py).
     A standard with 'by_light' has a tint of its own for shadows, middle tones and lights: (luminance,
     red, blue) rows, green 1, straight lines between them, the luminance kept; 'lift' is added at the end.
-    It is the paint's: what is blue in the render itself (the glass) keeps its own hue."""
+    It is the paint's: what is blue in the render itself (the glass) keeps its own hue.
+    'gloss' (K, share) keeps that share of every luminance above K; highlights is used in its place."""
     s = STANDARDS[name]
     rows = s.get('by_light')
-    if highlights is None:
-        highlights = s.get('highlights')
+    gloss = s.get('gloss') if highlights is None else None
 
     def tinted(v, glass):
         lum = luminance(*v)
@@ -303,7 +303,12 @@ def standard_grade(parts, name, highlights=None, saturation=None):
             v = [c * f for c in v]
         if rows:
             v = tinted(v, min(1.0, max(0.0, (b - 1.03 * r - 1) / 4)))
-        return tuple(min(255, int(round(c))) for c in v)
+        v = [min(255, int(round(c))) for c in v]
+        lum = luminance(*v)
+        if gloss and lum > gloss[0]:
+            f = (gloss[0] + (lum - gloss[0]) * gloss[1]) / lum
+            v = [min(255, int(round(c * f))) for c in v]
+        return tuple(v)
     print(f'{name}: the render\'s luminance {lo:.0f}-{hi:.0f}, black {black:.0f}, white to {s["white"]}')
     return grade
 

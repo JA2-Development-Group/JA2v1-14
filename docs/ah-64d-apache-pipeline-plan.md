@@ -301,7 +301,7 @@ Brightness by day and by night in vehicles.json, as the others.
 | T-90 | a wheel jumped by a few pixels | pivots on fitted centres, checked over all phases; the same for both rotors |
 | Tigr-M, M1025 | wheel marks like a propeller | one-sided dust, a whole turn in 16 phases |
 | M1025 | dust lost on rims of the hull's colour | the rims' contrast checked at the game's size first |
-| T-90, M1A2 | white glare on flat plates | `--highlights` 115, the stub wings looked at |
+| T-90, M1A2 | white glare on flat plates | looked at on the stub wings; `standard-e` softens the lights by a third only, the round hull needs its shine |
 | T-55, T-90 | the flash rolled about the barrel | no roll, it only grows and fades |
 | M923A2 | exhaust and dust too low by the tyres' depth | the ground is taken from the tyres |
 | tank parts | hull and turret from two models never matched | everything from this one model, one light |
@@ -495,7 +495,7 @@ blades, the straight path's tiles, the gun's arc, the height bands, the data's l
   fuselage, found when the parts were cut, are closed.
 - **Colours** `standard-c`, saturation 1.8, at first; `standard-e` since 2026-12-25, the user's choice of three
   (docs/vehicle-colour-standard.md, section 8). The packed hull is darker than the other vehicles (mean 62 of 255,
-  58 in `standard-e`, the trucks 82-89), so its `"brightness"` is 1.05 by day and 0.35 by night.
+  60 in `standard-e`, the trucks 82-89), so its `"brightness"` is 1.05 by day and 0.35 by night.
 - **The footprint** has 62 tiles straight and 60 across the corners. The belly of the tail boom hangs under 1.2 m, so
   it is solid to the ground: nobody walks under it.
 
