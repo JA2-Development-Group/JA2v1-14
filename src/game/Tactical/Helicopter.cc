@@ -5,6 +5,8 @@
 #include "ContentManager.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
+#include "GameSettings.h"
+#include "Handle_UI.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
@@ -18,6 +20,7 @@
 #include "SoundMan.h"
 #include "Structure.h"
 #include "Structure_Internals.h"
+#include "TeamTurns.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
 #include "VehicleModel.h"
@@ -43,6 +46,25 @@ constexpr UINT32 HELI_LONGEST_STEP_MS   = 100;
 // the tail rotor's smeared picture from this share of its full speed on
 constexpr double HELI_TAIL_SMEAR_SHARE  = 0.25;
 
+// ---- its flight to another place, in world cells (10 a tile)
+// how fast it speeds up and brakes, cells a second in a second; the same when it is
+// stopped on its way
+constexpr double HELI_FLIGHT_GAIN = 80;
+constexpr double HELI_BRAKE_GAIN  = 240;
+// it brakes with this share of them, the rest keeps it on its course
+constexpr double HELI_BRAKE_SHARE = 0.7;
+// so near to its target it slides there, its hull keeps its direction
+constexpr double HELI_SLIDE_CELLS = 15;
+// one of the 32 steps of the hull's turn; it flies when its hull is so near to the course
+constexpr double HELI_HULL_STEP_SECONDS = 0.07;
+constexpr double HELI_COURSE_STEPS      = 2;
+// how far it is heard on each tile, as a driving vehicle
+constexpr UINT8  HELI_FLIGHT_NOISE = 25;
+// out of combat its crew looks around that often on its way
+constexpr UINT32 HELI_LOOK_MS = 150;
+// the fuel is taken from the tank in such portions (each redraws the panel)
+constexpr double HELI_FUEL_PORTION = 25;
+
 // what only the picture and the sound need, by the soldier's id; not saved
 struct HelicopterClock
 {
@@ -50,7 +72,12 @@ struct HelicopterClock
 	double sway       = 0; // how much of the sway shows, 0-1
 	double sway_time  = 0; // seconds into it
 	INT32  storey     = 0; // the storey its crew last looked from
-	UINT32 landing_try = 0; // the clock of the last try to land without a Pilot
+	UINT32 landing_next = 0; // the clock of its next try to land by itself
+	bool   landing_said = false; // that it looks for a place to land
+	double turn       = 0; // seconds into the hull's next step
+	double fuel       = 0; // spent, but not taken from the tank yet
+	GridNo resume     = NOWHERE; // where an interrupt stopped its flight to
+	UINT32 looked     = 0; // the clock its crew last looked around on its way
 	UINT32 footprint_try = 0; // the clock its place on the map was last put right
 	UINT32 sound      = NO_SAMPLE;
 	UINT32 sound_time = 0; // the clock its volume was last set
@@ -154,6 +181,141 @@ ST::string FlightHeightText(HelicopterLook const& look, UINT8 const step)
 }
 
 
+// ---- the flight to another place, without the game around it
+
+namespace {
+
+double CellOfColumn(GridNo const g) { return g % WORLD_COLS * CELL_X_SIZE + CELL_X_SIZE / 2.0; }
+double CellOfRow(GridNo const g)    { return g / WORLD_COLS * CELL_Y_SIZE + CELL_Y_SIZE / 2.0; }
+
+// clockwise from the hull to the course, in steps of the 32 directions, -16 to 16
+double StepsToCourse(double const dx, double const dy, UINT8 const hull)
+{
+	return std::remainder(std::atan2(dx, -dy) / HELI_TWO_PI * 32 - hull, 32.0);
+}
+
+// from tile to tile
+double TilesBetween(GridNo const from, GridNo const to)
+{
+	return std::hypot(from % WORLD_COLS - to % WORLD_COLS, from / WORLD_COLS - to / WORLD_COLS);
+}
+
+}
+
+
+UINT8 HelicopterCourse(double const dx, double const dy)
+{
+	return UINT8(INT32(std::lround(std::atan2(dx, -dy) / HELI_TWO_PI * 32) + 32) % 32);
+}
+
+
+UINT8 HelicopterGameDirection(UINT8 const hull)
+{
+	return (hull + 2) / 4 % NUM_WORLD_DIRECTIONS;
+}
+
+
+bool AdvanceHelicopterFlight(HelicopterState& h, HelicopterLook const& look, HelicopterPlace& p, double seconds)
+{
+	bool   const brakes = h.flags & HELI_BRAKES;
+	double const gain   = brakes ? HELI_BRAKE_GAIN : HELI_FLIGHT_GAIN;
+	double const top    = look.flight_speed * CELL_X_SIZE;
+	double const x      = CellOfColumn(h.target);
+	double const y      = CellOfRow(h.target);
+	// always the same short steps: its course does not depend on the frame rate
+	while (seconds > 1e-9)
+	{
+		double const dt = std::min(seconds, 0.005);
+		seconds -= dt;
+
+		double const dx   = x - p.x;
+		double const dy   = y - p.y;
+		double const left = std::hypot(dx, dy);
+		if (left < 0.25 && std::hypot(h.vx, h.vy) < 10)
+		{
+			p.x  = x;
+			p.y  = y;
+			h.vx = 0;
+			h.vy = 0;
+			return true;
+		}
+
+		bool flies = true;
+		if (!brakes && left > HELI_SLIDE_CELLS)
+		{
+			double const off = StepsToCourse(dx, dy, p.hull);
+			if (std::fabs(off) > 0.6) // (not to and fro on the border of two)
+			{
+				p.turn += dt;
+				if (p.turn >= HELI_HULL_STEP_SECONDS)
+				{
+					p.turn -= HELI_HULL_STEP_SECONDS;
+					p.hull  = UINT8((p.hull + (off > 0 ? 1 : 31)) % 32);
+				}
+			}
+			else
+			{
+				p.turn = 0;
+			}
+			flies = std::fabs(off) <= HELI_COURSE_STEPS;
+		}
+
+		// as fast as it can still stop there
+		double const speed = flies && left > 1e-6 ? std::min(top, std::sqrt(2 * HELI_BRAKE_SHARE * gain * left)) : 0;
+		double const wx = speed != 0 ? dx / left * speed : 0;
+		double const wy = speed != 0 ? dy / left * speed : 0;
+		// harder when it is too fast to stop there, its place changed on the way
+		double const closing = left > 1e-6 ? (h.vx * dx + h.vy * dy) / left : 0;
+		double const most    = closing > 0 ? std::clamp(1.1 * closing * closing / (2 * left), gain, HELI_BRAKE_GAIN) : gain;
+		double const change  = std::hypot(wx - h.vx, wy - h.vy);
+		double const share   = change > most * dt ? most * dt / change : 1;
+		h.vx = FLOAT(h.vx + (wx - h.vx) * share);
+		h.vy = FLOAT(h.vy + (wy - h.vy) * share);
+		p.x += h.vx * dt;
+		p.y += h.vy * dt;
+	}
+	return false;
+}
+
+
+GridNo HelicopterBrakingTile(HelicopterState const& h, HelicopterPlace const& p)
+{
+	double const speed = std::hypot(h.vx, h.vy);
+	double const way   = speed * speed / (2 * HELI_BRAKE_SHARE * HELI_BRAKE_GAIN);
+	if (h.flags & HELI_ON_ITS_WAY && way >= std::hypot(CellOfColumn(h.target) - p.x, CellOfRow(h.target) - p.y)) return h.target;
+	double const x = speed > 1e-3 ? p.x + h.vx / speed * way : p.x;
+	double const y = speed > 1e-3 ? p.y + h.vy / speed * way : p.y;
+	INT32 const column = std::clamp(INT32(x / CELL_X_SIZE), 0, WORLD_COLS - 1);
+	INT32 const row    = std::clamp(INT32(y / CELL_Y_SIZE), 0, WORLD_ROWS - 1);
+	return GridNo(row * WORLD_COLS + column);
+}
+
+
+std::vector<GridNo> HelicopterLineTiles(GridNo const from, GridNo const to)
+{
+	std::vector<GridNo> tiles;
+	INT32 const x0 = from % WORLD_COLS;
+	INT32 const y0 = from / WORLD_COLS;
+	INT32 const dx = to % WORLD_COLS - x0;
+	INT32 const dy = to / WORLD_COLS - y0;
+	INT32 const n  = std::max(std::abs(dx), std::abs(dy));
+	for (INT32 i = 1; i <= n; ++i)
+	{
+		INT32 const x = x0 + INT32(std::lround(double(dx) * i / n));
+		INT32 const y = y0 + INT32(std::lround(double(dy) * i / n));
+		tiles.push_back(GridNo(y * WORLD_COLS + x));
+	}
+	return tiles;
+}
+
+
+INT16 HelicopterWayAP(HelicopterLook const& look, GridNo const from, GridNo const to)
+{
+	// (a hair over a whole number is not the next one)
+	return INT16(std::ceil(std::max(0.0, TilesBetween(from, to) * look.flight_ap_per_tile - 0.01)));
+}
+
+
 double HelicopterRotorShare(double const spin)
 {
 	double const u = std::clamp(spin, 0.0, 1.0);
@@ -238,6 +400,19 @@ void CheckHelicopterState(HelicopterState& h)
 	within(h.climb, -2000, 2000);
 	within(h.rotor,     0,  360);
 	within(h.tail,      0,  360);
+	within(h.vx,    -1000, 1000);
+	within(h.vy,    -1000, 1000);
+	within(h.unpaid,    0,  100);
+	h.flags &= HELI_FLIGHT_FLAGS;
+	if (h.target < 0 || WORLD_MAX <= h.target || h.order != HELI_FLYING) h.flags = 0;
+	if (!(h.flags & HELI_ON_ITS_WAY))
+	{
+		h.flags  = 0;
+		h.target = 0;
+		h.vx     = 0;
+		h.vy     = 0;
+		h.unpaid = 0;
+	}
 }
 
 
@@ -333,20 +508,141 @@ double HelicopterRotorShareOf(SOLDIERTYPE const& s)
 }
 
 
-bool HelicopterMayLandHere(SOLDIERTYPE const& s)
+bool HelicopterMayLandAt(SOLDIERTYPE const& s, GridNo const grid, UINT8 const direction)
 {
+	if (grid < 0 || WORLD_MAX <= grid || !GridNoOnVisibleWorldTile(grid)) return false;
 	UINT16 const surface = GetSoldierAnimationSurface(&s);
 	if (surface == INVALID_ANIMATION_SURFACE) return false;
 	STRUCTURE_FILE_REF const* const file = GetAnimationStructureRef(&s, surface, s.usAnimState);
-	if (!file) return !Water(s.sGridNo);
-	DB_STRUCTURE_REF const& footprint = file->pDBStructureRef[OneCDirection(s.bDirection)];
+	if (!file) return !Water(grid);
+	DB_STRUCTURE_REF const& footprint = file->pDBStructureRef[OneCDirection(direction)];
 	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
 	{
-		GridNo const g = GridNo(s.sGridNo + footprint.ppTile[i]->sPosRelToBase);
-		if (g < 0 || WORLD_MAX <= g || Water(g)) return false;
+		INT32 const g = grid + footprint.ppTile[i]->sPosRelToBase;
+		if (g < 0 || WORLD_MAX <= g || Water(GridNo(g))) return false;
 	}
 	// (nothing and nobody there, and all of it on one level)
-	return OkayToAddStructureToWorld(s.sGridNo, 0, &footprint, GetStructureID(&s));
+	return OkayToAddStructureToWorld(grid, 0, &footprint, GetStructureID(&s));
+}
+
+
+bool HelicopterMayLandHere(SOLDIERTYPE const& s)
+{
+	return HelicopterMayLandAt(s, s.sGridNo, s.bDirection);
+}
+
+
+bool HelicopterFlies(SOLDIERTYPE const& s)
+{
+	return !HasGroundFootprint(s);
+}
+
+
+bool HelicopterIsOnItsWay(SOLDIERTYPE const& s)
+{
+	return IsModelHelicopterBody(s.ubBodyType) && s.helicopter.flags & HELI_ON_ITS_WAY;
+}
+
+
+bool HelicopterMayFly(SOLDIERTYPE const& s)
+{
+	return HelicopterFlies(s) && s.sBreathRed > 0 && HelicopterObeys(s, false);
+}
+
+
+SOLDIERTYPE* FlyingHelicopterWith(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return NULL;
+	if (s.iVehicleId < 0 || s.iVehicleId >= INT32(pVehicleList.size())) return NULL;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!v.fValid || !IsModelHelicopter(v)) return NULL;
+	FOR_EACH_IN_TEAM(vs, OUR_TEAM)
+	{
+		if (vs->uiStatusFlags & SOLDIER_VEHICLE && vs->bVehicleID == s.iVehicleId) return HelicopterFlies(*vs) ? vs : NULL;
+	}
+	return NULL;
+}
+
+
+INT16 HelicopterFlightAP(SOLDIERTYPE const& s, GridNo const to)
+{
+	HelicopterLook const* const look = HelicopterLookOf(s);
+	return look ? HelicopterWayAP(*look, s.sGridNo, to) : INT16(0);
+}
+
+
+bool HelicopterFlyTo(SOLDIERTYPE& s, GridNo const to)
+{
+	if (!HelicopterLookOf(s)) return false;
+	if (!HelicopterFlies(s))
+	{
+		HelicopterSays("The helicopter flies to another place when it is up in the air.");
+		return false;
+	}
+	if (!HelicopterObeys(s, true)) return false;
+	if (s.sBreathRed <= 0)
+	{
+		HelicopterSays("The helicopter has no fuel.");
+		return false;
+	}
+	bool const on_its_way = HelicopterIsOnItsWay(s);
+	if (to < 0 || WORLD_MAX <= to || !GridNoOnVisibleWorldTile(to) || (to == s.sGridNo && !on_its_way)) return false;
+	bool const combat = gTacticalStatus.uiFlags & INCOMBAT;
+	if (combat && !EnoughPoints(&s, HelicopterFlightAP(s, to), 0, TRUE)) return false;
+
+	HelicopterState& h = s.helicopter;
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	if (!on_its_way)
+	{
+		h.vx     = 0;
+		h.vy     = 0;
+		h.unpaid = 0;
+		c.turn   = 0;
+	}
+	h.target = to;
+	h.flags  = UINT8(combat ? HELI_ON_ITS_WAY | HELI_PAYS : HELI_ON_ITS_WAY);
+	c.resume       = NOWHERE;
+	c.landing_said = false;
+	// (a turn on the spot goes over into the flight's own)
+	s.bDesiredDirection = s.bDirection;
+	fInterfacePanelDirty = DIRTYLEVEL2;
+	SetUIBusy(&s);
+	return true;
+}
+
+
+void StopHelicopterFlight(SOLDIERTYPE& s, bool const by_interrupt)
+{
+	if (!HelicopterIsOnItsWay(s)) return;
+	HelicopterState& h = s.helicopter;
+	if (h.flags & HELI_LANDS_ITSELF) return; // nobody there to stop it
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	if (h.flags & HELI_BRAKES)
+	{
+		// (an enemy came in sight: it doesn't fly on when the interrupt is over)
+		if (!by_interrupt) c.resume = NOWHERE;
+		return;
+	}
+	c.resume = by_interrupt ? h.target : GridNo(NOWHERE);
+	GridNo const tile = HelicopterBrakingTile(h, HelicopterPlace{ s.dXPos, s.dYPos, s.ubHiResDirection, 0 });
+	h.target = GridNoOnVisibleWorldTile(tile) ? tile : s.sGridNo;
+	h.flags |= HELI_BRAKES;
+}
+
+
+bool ResumeHelicopterFlight(SOLDIERTYPE& soldier)
+{
+	// (the interrupted one may be somebody of its crew: he saw the enemy)
+	SOLDIERTYPE* const aboard = FlyingHelicopterWith(soldier);
+	SOLDIERTYPE&       s      = aboard ? *aboard : soldier;
+	if (!HelicopterLookOf(s) || !HelicopterMayFly(s)) return false;
+	HelicopterClock& c  = g_helicopter_clocks[s.ubID];
+	GridNo const     to = c.resume;
+	c.resume = NOWHERE;
+	if (to == NOWHERE || (to == s.sGridNo && !HelicopterIsOnItsWay(s))) return false;
+	if (!EnoughPoints(&s, HelicopterFlightAP(s, to), 0, FALSE)) return false;
+	if (GetSelectedMan() != &s) SelectSoldier(&s, SELSOLDIER_NONE);
+	return HelicopterFlyTo(s, to);
 }
 
 
@@ -437,6 +733,11 @@ void HelicopterDown(SOLDIERTYPE& s)
 			}
 			else
 			{
+				if (HelicopterIsOnItsWay(s))
+				{
+					HelicopterSays("The helicopter lands when it hovers over its place.");
+					return;
+				}
 				if (!HasGroundFootprint(s) && !HelicopterMayLandHere(s))
 				{
 					HelicopterSays("The helicopter can't land here: the ground must be free, level and dry.");
@@ -463,6 +764,243 @@ void HelicopterDown(SOLDIERTYPE& s)
 }
 
 
+namespace {
+
+// its hull points another way in the air: its picture, and the game's direction with it
+void TurnHelicopterHull(SOLDIERTYPE& s, UINT8 const hull)
+{
+	UINT8 const direction = HelicopterGameDirection(hull);
+	if (s.ubHiResDirection == hull && s.bDirection == direction) return;
+	if (s.bDirection != direction) EVENT_SetSoldierDirection(&s, direction);
+	s.bDesiredDirection = direction;
+	s.ubHiResDirection  = hull;
+	ConvertAniCodeToAniFrame(&s, 0);
+}
+
+
+// each tile of its way: it is heard, its crew looks around, an enemy's interrupt
+// stops it, as a driving vehicle (HandleAtNewGridNo()); what lies on the ground --
+// mines, water, smoke, fences -- doesn't reach it
+void HelicopterFliesOverTile(SOLDIERTYPE& s, HelicopterClock& c, UINT32 const now, bool const last)
+{
+	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+	bool const combat = gTacticalStatus.uiFlags & INCOMBAT;
+	if (combat)
+	{
+		if (gGameSettings.fOptions[TOPTION_TRACKING_MODE]) LocateSoldier(&s, FALSE);
+		if (s.bTilesMoved < 100) ++s.bTilesMoved; // (harder to hit)
+	}
+	else if (gGameSettings.fOptions[TOPTION_ALWAYS_SHOW_MOVEMENT_PATH])
+	{
+		gfPlotNewMovement = TRUE;
+	}
+
+	MakeNoise(&s, s.sGridNo, s.bLevel, HELI_FLIGHT_NOISE, NOISE_MOVEMENT);
+	if (!combat && !last && now - c.looked < HELI_LOOK_MS) return;
+	c.looked = now;
+
+	// it brakes already, or nobody flies it: nothing more to stop
+	bool const goes_on = !(s.helicopter.flags & (HELI_BRAKES | HELI_LANDS_ITSELF));
+	SightFlags const looks = combat && goes_on ? SIGHT_LOOK | SIGHT_RADIO | SIGHT_INTERRUPT : SIGHT_LOOK | SIGHT_RADIO;
+	gTacticalStatus.fInterruptOccurred = FALSE;
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	CFOR_EACH_PASSENGER(v, i)
+	{
+		SOLDIERTYPE& p = **i;
+		if (p.bLife < OKLIFE || !p.bInSector) continue;
+		p.bDirection        = s.bDirection;
+		p.bDesiredDirection = s.bDirection;
+		HandleSight(p, looks);
+	}
+	if (!gTacticalStatus.fInterruptOccurred) HandleSight(s, looks);
+	if (goes_on && gTacticalStatus.fInterruptOccurred)
+	{
+		StopHelicopterFlight(s, true);
+		if (gTacticalStatus.fEnemySightingOnTheirTurn && gTacticalStatus.enemy_sighting_on_their_turn_enemy == &s)
+		{
+			s.fPauseAllAnimation = FALSE;
+			gTacticalStatus.fEnemySightingOnTheirTurn = FALSE;
+		}
+	}
+	// this flag is only for the one that moves now
+	gTacticalStatus.fInterruptOccurred = FALSE;
+	HandleSystemNewAISituation(&s);
+}
+
+
+void EndHelicopterFlight(SOLDIERTYPE& s, HelicopterClock& c)
+{
+	HelicopterState& h = s.helicopter;
+	UINT8 const flags = h.flags;
+	if (flags & HELI_PAYS && h.unpaid > 0.01f && gTacticalStatus.uiFlags & INCOMBAT) DeductPoints(&s, 1, 0); // (the rest of one)
+	h.flags  = 0;
+	h.vx     = 0;
+	h.vy     = 0;
+	h.unpaid = 0;
+	c.turn   = 0;
+	if (flags & HELI_LANDS_ITSELF) c.landing_next = 0; // now
+	gfPlotNewMovement    = TRUE;
+	fInterfacePanelDirty = DIRTYLEVEL2;
+	// ordered in combat it locked the interface (an interrupt may have selected
+	// somebody of its crew since)
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	UnSetUIBusy(flags & HELI_PAYS && sel ? sel : &s);
+}
+
+
+void MoveHelicopter(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock& c, double const passed, UINT32 const now)
+{
+	HelicopterState& h = s.helicopter;
+	if (!(h.flags & HELI_ON_ITS_WAY))
+	{
+		// on its way down its hull comes round to one of the 8 directions its place on
+		// the ground is known in
+		UINT8 const hull = UINT8(s.bDirection * 4);
+		if (h.order == HELI_FLYING || h.height <= 0 || s.bDirection != s.bDesiredDirection || s.ubHiResDirection == hull)
+		{
+			c.turn = 0;
+			return;
+		}
+		c.turn += passed;
+		if (c.turn < HELI_HULL_STEP_SECONDS) return;
+		c.turn = 0;
+		TurnHelicopterHull(s, UINT8((s.ubHiResDirection + ((hull - s.ubHiResDirection + 32) % 32 <= 16 ? 1 : 31)) % 32));
+		return;
+	}
+
+	// not our turn any more: it hovers
+	if (gTacticalStatus.uiFlags & INCOMBAT && gTacticalStatus.ubCurrentTeam != OUR_TEAM) StopHelicopterFlight(s, true);
+
+	HelicopterPlace p{ s.dXPos, s.dYPos, s.ubHiResDirection, c.turn };
+	bool const there = AdvanceHelicopterFlight(h, look, p, passed);
+	c.turn = p.turn;
+	double const tiles = std::hypot(p.x - s.dXPos, p.y - s.dYPos) / CELL_X_SIZE;
+	TurnHelicopterHull(s, p.hull);
+
+	GridNo const from = s.sGridNo;
+	GridNo const tile = GETWORLDINDEXFROMWORLDCOORDS(p.y, p.x);
+	if (tile != from && !GridNoOnVisibleWorldTile(tile))
+	{
+		// (never out of the map: it stays where it is and goes back to its tile)
+		h.vx     = 0;
+		h.vy     = 0;
+		h.target = from;
+		return;
+	}
+	EVENT_SetSoldierPositionXY(&s, FLOAT(p.x), FLOAT(p.y), SSP_NONE);
+
+	c.fuel += tiles * look.flight_fuel_per_100_tiles / 100;
+	if (h.flags & HELI_PAYS && gTacticalStatus.uiFlags & INCOMBAT)
+	{
+		h.unpaid = FLOAT(h.unpaid + tiles * look.flight_ap_per_tile);
+		INT16 const whole = INT16(h.unpaid);
+		if (whole > 0)
+		{
+			h.unpaid -= whole;
+			DeductPoints(&s, whole, 0);
+		}
+	}
+
+	if (tile != from)
+	{
+		// the ground is higher or lower there: it isn't thrown up or down with it,
+		// but comes to its height again softly
+		INT32 const rise = gpWorldLevelData[tile].sHeight - gpWorldLevelData[from].sHeight;
+		if (rise != 0) h.height = FLOAT(std::clamp<double>(h.height - rise, HelicopterClearHeight(look), 400));
+		HelicopterFliesOverTile(s, c, now, there);
+	}
+	if (there && h.flags & HELI_ON_ITS_WAY) EndHelicopterFlight(s, c);
+}
+
+
+// The nearest tile it can land on, its hull turned the way it would come there
+GridNo HelicopterLandingPlace(SOLDIERTYPE const& s)
+{
+	INT32 const x0 = s.sGridNo % WORLD_COLS;
+	INT32 const y0 = s.sGridNo / WORLD_COLS;
+	GridNo best      = NOWHERE;
+	double best_away = 1e9;
+	for (INT32 r = 1; r < WORLD_COLS && r < best_away; ++r) // the squares around it, one after another
+	{
+		for (INT32 i = 0; i != 8 * r; ++i)
+		{
+			INT32 const along = i % (2 * r) - r;
+			INT32 const side  = i / (2 * r);
+			INT32 const dx = side == 0 ? along : side == 1 ? r : side == 2 ? -along : -r;
+			INT32 const dy = side == 0 ? -r : side == 1 ? along : side == 2 ? r : -along;
+			if (x0 + dx < 0 || WORLD_COLS <= x0 + dx || y0 + dy < 0 || WORLD_ROWS <= y0 + dy) continue;
+			double const away = std::hypot(dx, dy);
+			if (away >= best_away) continue;
+			GridNo const g = GridNo((y0 + dy) * WORLD_COLS + x0 + dx);
+			// (the last tile and a half it slides without turning)
+			UINT8 const direction = away * CELL_X_SIZE <= HELI_SLIDE_CELLS ? s.bDirection : HelicopterGameDirection(HelicopterCourse(dx, dy));
+			if (!HelicopterMayLandAt(s, g, direction)) continue;
+			best      = g;
+			best_away = away;
+		}
+	}
+	return best;
+}
+
+
+// Nobody able to fly it any more, or no fuel: it goes down where it is; over a house,
+// water or people it looks for the nearest free place first
+void HelicopterLandsByItself(SOLDIERTYPE& s, HelicopterClock& c, UINT32 const now, ST::string const& why)
+{
+	c.landing_next = now + 1000;
+	HelicopterState& h = s.helicopter;
+	if (HasGroundFootprint(s) || (!HelicopterIsOnItsWay(s) && HelicopterMayLandHere(s)))
+	{
+		h.order = HELI_ENGINES_ON;
+		c.landing_said = false;
+		UpdateMercStructureInfo(&s);
+		HelicopterSays(ST::format("{}: it lands.", why));
+		fInterfacePanelDirty = DIRTYLEVEL2;
+		return;
+	}
+	if (HelicopterIsOnItsWay(s))
+	{
+		StopHelicopterFlight(s); // (first it stops, unless it looks for its place already)
+		return;
+	}
+	GridNo const place = HelicopterLandingPlace(s);
+	if (place == NOWHERE)
+	{
+		c.landing_next = now + 5000;
+		return;
+	}
+	h.target = place;
+	h.flags  = HELI_ON_ITS_WAY | HELI_LANDS_ITSELF;
+	c.turn   = 0;
+	s.bDesiredDirection = s.bDirection;
+	if (!c.landing_said) HelicopterSays(ST::format("{}: it looks for a place to land.", why));
+	c.landing_said = true;
+}
+
+
+// The fuel of its engines in the air, taken from the tank in whole portions
+void SpendHelicopterFuel(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock& c, double const passed)
+{
+	if (s.helicopter.height <= 0) return;
+	if (!(gTacticalStatus.uiFlags & INCOMBAT)) c.fuel += passed * look.hover_fuel_per_minute / 60;
+	if (c.fuel < HELI_FUEL_PORTION) return;
+	INT16 const whole = INT16(std::min(c.fuel, 10000.0));
+	c.fuel -= whole;
+	if (s.sBreathRed > 0) SpendVehicleFuelInTactical(s, whole);
+}
+
+
+// Down on the ground: the vehicle and its crew stand on what is there
+void HelicopterTouchesDown(SOLDIERTYPE& s)
+{
+	s.bOverTerrainType = GetTerrainType(s.sGridNo);
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	CFOR_EACH_PASSENGER(v, i) (*i)->bOverTerrainType = s.bOverTerrainType;
+}
+
+}
+
+
 void UpdateHelicopter(SOLDIERTYPE& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
@@ -482,17 +1020,29 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		return;
 	}
 
-	// nobody able to fly it any more: it goes down where it is, as soon as it can
-	if (h.order == HELI_FLYING && now - c.landing_try >= 1000 && !CarCanMove(GetVehicle(s.bVehicleID)))
+	// the interrupt that stopped it is over and it was not sent on (EndInterrupt())
+	if (c.resume != NOWHERE && !gfHiddenInterrupt &&
+		(!(gTacticalStatus.uiFlags & INCOMBAT) || gTacticalStatus.ubCurrentTeam == OUR_TEAM)) c.resume = NOWHERE;
+
+	SpendHelicopterFuel(s, *look, c, passed);
+	if (h.order == HELI_FLYING && now >= c.landing_next)
 	{
-		c.landing_try = now;
-		if (HasGroundFootprint(s) || HelicopterMayLandHere(s))
+		if (!CarCanMove(GetVehicle(s.bVehicleID)))
 		{
-			h.order = HELI_ENGINES_ON;
-			UpdateMercStructureInfo(&s);
-			HelicopterSays("Nobody flies the helicopter: it lands.");
+			HelicopterLandsByItself(s, c, now, "Nobody flies the helicopter");
+		}
+		else if (s.sBreathRed <= 0)
+		{
+			HelicopterLandsByItself(s, c, now, "The helicopter has no fuel");
 		}
 	}
+	else if (h.order == HELI_ENGINES_ON && h.height <= 0 && s.sBreathRed <= 0)
+	{
+		h.order = HELI_ENGINES_OFF;
+		HelicopterSays("The helicopter has no fuel: its engines stop.");
+		fInterfacePanelDirty = DIRTYLEVEL2;
+	}
+	MoveHelicopter(s, *look, c, passed, now);
 
 	bool const in_the_way = HasGroundFootprint(s);
 	bool const on_ground  = HelicopterOnGround(s);
@@ -507,9 +1057,10 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		UpdateMercStructureInfo(&s);
 	}
 	if (HelicopterOnGround(s) != on_ground || HelicopterIsParked(s) != parked) fInterfacePanelDirty = DIRTYLEVEL2;
+	if (HelicopterOnGround(s) && !on_ground) HelicopterTouchesDown(s);
 
 	// at rest in the air it sways a little
-	bool const hovers = h.height > 0 && h.climb == 0;
+	bool const hovers = h.height > 0 && h.climb == 0 && !(h.flags & HELI_ON_ITS_WAY);
 	double const fade = passed / HELI_SWAY_FADE_SECONDS;
 	c.sway      = std::clamp(c.sway + (hovers ? fade : -fade), 0.0, 1.0);
 	c.sway_time = c.sway > 0 ? std::fmod(c.sway_time + passed, HELI_SWAY_SECONDS) : 0;
@@ -678,6 +1229,199 @@ TEST(Helicopter, CourseDoesNotDependOnFrameRate)
 }
 
 
+// ---- its flight to another place
+
+namespace {
+
+HelicopterState FlyingState(GridNo const target, UINT8 const flags = HELI_ON_ITS_WAY)
+{
+	HelicopterState h;
+	h.order  = HELI_FLYING;
+	h.spin   = 1;
+	h.height = 200;
+	h.target = target;
+	h.flags  = flags;
+	return h;
+}
+
+HelicopterPlace OverTile(GridNo const g, UINT8 const hull) { return HelicopterPlace{ CellOfColumn(g), CellOfRow(g), hull, 0 }; }
+
+constexpr GridNo TileAt(INT32 const x, INT32 const y) { return GridNo(y * WORLD_COLS + x); }
+
+// until it is there; the seconds, -1: not in a minute
+double FlyThere(HelicopterState& h, HelicopterLook const& look, HelicopterPlace& p, double const per_second = 40)
+{
+	for (INT32 i = 1; i <= INT32(60 * per_second); ++i)
+	{
+		if (AdvanceHelicopterFlight(h, look, p, 1 / per_second)) return i / per_second;
+	}
+	return -1;
+}
+
+}
+
+
+TEST(Helicopter, FliesStraightToItsTarget)
+{
+	HelicopterLook const look = TestHelicopter();
+	GridNo const from = TileAt(50, 50);
+	GridNo const to   = TileAt(80, 50);
+	HelicopterState h = FlyingState(to);
+	HelicopterPlace p = OverTile(from, 0);
+	double fastest = 0, hardest = 0, last = 0, seconds = 0;
+	for (; seconds < 30; seconds += 0.025)
+	{
+		bool const there = AdvanceHelicopterFlight(h, look, p, 0.025);
+		// first its hull turns to the course, then it flies
+		if (p.hull < 6) { EXPECT_EQ(h.vx, 0); }
+		EXPECT_NEAR(p.y, 505, 1e-3);
+		EXPECT_LE(p.x, 805.3);
+		double const speed = std::hypot(h.vx, h.vy);
+		fastest = std::max(fastest, speed);
+		if (!there) hardest = std::max(hardest, std::fabs(speed - last));
+		last = speed;
+		if (there) break;
+	}
+	EXPECT_NEAR(fastest, 100, 0.5);   // 10 tiles a second
+	EXPECT_LT(hardest, 80 * 0.025 * 1.6); // it speeds up and brakes softly
+	EXPECT_GT(seconds, 4);
+	EXPECT_LT(seconds, 7);
+	EXPECT_EQ(p.hull, 8);
+	EXPECT_EQ(p.x, 805);
+	EXPECT_EQ(p.y, 505);
+	EXPECT_EQ(h.vx, 0);
+	EXPECT_EQ(h.vy, 0);
+
+	// the same at another frame rate
+	HelicopterState a = FlyingState(TileAt(20, 90)), b = a;
+	HelicopterPlace pa = OverTile(from, 20), pb = pa;
+	AdvanceHelicopterFlight(a, look, pa, 0); // (nothing)
+	EXPECT_EQ(pa.x, pb.x);
+	for (INT32 i = 0; i != 40; ++i)  AdvanceHelicopterFlight(a, look, pa, 0.05);
+	for (INT32 i = 0; i != 200; ++i) AdvanceHelicopterFlight(b, look, pb, 0.01);
+	EXPECT_NEAR(pa.x, pb.x, 0.05);
+	EXPECT_NEAR(pa.y, pb.y, 0.05);
+	EXPECT_EQ(pa.hull, pb.hull);
+	EXPECT_NEAR(FlyThere(a, look, pa, 20), FlyThere(b, look, pb, 100), 0.11);
+	EXPECT_EQ(pa.x, 205);
+	EXPECT_EQ(pb.y, 905);
+}
+
+
+TEST(Helicopter, SlidesToTheNextTile)
+{
+	// the last tile and a half: its hull keeps its direction, also between two of the 8
+	HelicopterLook const look = TestHelicopter();
+	HelicopterState h = FlyingState(TileAt(51, 51));
+	HelicopterPlace p = OverTile(TileAt(50, 50), 19);
+	double const seconds = FlyThere(h, look, p);
+	EXPECT_GT(seconds, 0.3);
+	EXPECT_LT(seconds, 2.5);
+	EXPECT_EQ(p.hull, 19);
+	EXPECT_EQ(p.x, 515);
+	EXPECT_EQ(p.y, 515);
+}
+
+
+TEST(Helicopter, SentElsewhereOnItsWay)
+{
+	HelicopterLook const look = TestHelicopter();
+	for (double const at : { 1.0, 2.0, 2.9, 3.4 })
+	{
+		HelicopterState h = FlyingState(TileAt(80, 50));
+		HelicopterPlace p = OverTile(TileAt(50, 50), 8);
+		for (double t = 0; t < at; t += 0.025) AdvanceHelicopterFlight(h, look, p, 0.025);
+		EXPECT_GT(std::hypot(h.vx, h.vy), 40);
+		h.target = TileAt(50, 40);
+		double farthest = p.x;
+		double seconds  = -1;
+		for (double t = 0; t < 30; t += 0.025)
+		{
+			bool const there = AdvanceHelicopterFlight(h, look, p, 0.025);
+			farthest = std::max(farthest, p.x);
+			if (there) { seconds = t; break; }
+		}
+		EXPECT_LE(farthest, 806); // never past the place it was sent to first
+		EXPECT_GT(seconds, 0);
+		EXPECT_EQ(p.x, 505);
+		EXPECT_EQ(p.y, 405);
+	}
+}
+
+
+TEST(Helicopter, BrakesNearby)
+{
+	HelicopterLook const look = TestHelicopter();
+	for (double const at : { 0.1, 1.0, 2.0, 3.0, 3.8 })
+	{
+		HelicopterState h = FlyingState(TileAt(80, 65));
+		HelicopterPlace p = OverTile(TileAt(50, 50), 10);
+		for (double t = 0; t < at; t += 0.025) AdvanceHelicopterFlight(h, look, p, 0.025);
+		double const x = p.x, y = p.y;
+		h.target = HelicopterBrakingTile(h, p);
+		h.flags |= HELI_BRAKES;
+		EXPECT_LE(std::hypot(CellOfColumn(h.target) - x, CellOfRow(h.target) - y), 40) << at; // 4 tiles at most
+		EXPECT_LE(CellOfColumn(h.target), 805);
+		UINT8  const hull    = p.hull;
+		double const seconds = FlyThere(h, look, p);
+		EXPECT_GT(seconds, 0);
+		EXPECT_LT(seconds, 2) << at;
+		EXPECT_EQ(p.hull, hull);
+	}
+	// hardly before its target it goes on to it; at rest it stays
+	HelicopterState h = FlyingState(TileAt(52, 50));
+	h.vx = 90;
+	EXPECT_EQ(HelicopterBrakingTile(h, OverTile(TileAt(50, 50), 8)), TileAt(52, 50));
+	h.vx = 0;
+	EXPECT_EQ(HelicopterBrakingTile(h, OverTile(TileAt(50, 50), 8)), TileAt(50, 50));
+}
+
+
+TEST(Helicopter, WayAndDirections)
+{
+	EXPECT_EQ(HelicopterCourse( 0, -1),  0);
+	EXPECT_EQ(HelicopterCourse( 1, -1),  4);
+	EXPECT_EQ(HelicopterCourse( 1,  0),  8);
+	EXPECT_EQ(HelicopterCourse( 0,  1), 16);
+	EXPECT_EQ(HelicopterCourse(-1,  0), 24);
+	EXPECT_EQ(HelicopterCourse(-0.01, -1), 0);
+	EXPECT_EQ(HelicopterGameDirection(0),  NORTH);
+	EXPECT_EQ(HelicopterGameDirection(1),  NORTH);
+	EXPECT_EQ(HelicopterGameDirection(2),  NORTHEAST);
+	EXPECT_EQ(HelicopterGameDirection(5),  NORTHEAST);
+	EXPECT_EQ(HelicopterGameDirection(8),  EAST);
+	EXPECT_EQ(HelicopterGameDirection(29), NORTHWEST);
+	EXPECT_EQ(HelicopterGameDirection(30), NORTH);
+
+	EXPECT_TRUE(HelicopterLineTiles(TileAt(5, 5), TileAt(5, 5)).empty());
+	GridNo const from = TileAt(70, 80);
+	for (GridNo const to : { TileAt(71, 80), TileAt(40, 95), TileAt(90, 81), TileAt(70, 20), TileAt(60, 70), TileAt(155, 3) })
+	{
+		std::vector<GridNo> const way = HelicopterLineTiles(from, to);
+		ASSERT_EQ(INT32(way.size()), std::max(std::abs(to % WORLD_COLS - 70), std::abs(to / WORLD_COLS - 80)));
+		EXPECT_EQ(way.back(), to);
+		GridNo last = from;
+		for (GridNo const g : way) // each one beside the one before
+		{
+			EXPECT_LE(std::abs(g % WORLD_COLS - last % WORLD_COLS), 1);
+			EXPECT_LE(std::abs(g / WORLD_COLS - last / WORLD_COLS), 1);
+			EXPECT_NE(g, last);
+			last = g;
+		}
+	}
+
+	HelicopterLook look = TestHelicopter();
+	EXPECT_EQ(HelicopterWayAP(look, from, from), 0);
+	EXPECT_EQ(HelicopterWayAP(look, from, TileAt(71, 80)), 1);  // 0.5, a whole one
+	EXPECT_EQ(HelicopterWayAP(look, from, TileAt(90, 80)), 10);
+	EXPECT_EQ(HelicopterWayAP(look, from, TileAt(80, 90)), 8);  // 14.1 tiles
+	look.flight_ap_per_tile = 0;
+	EXPECT_EQ(HelicopterWayAP(look, from, TileAt(90, 80)), 0);
+	look.flight_ap_per_tile = 20;
+	EXPECT_EQ(HelicopterWayAP(look, TileAt(0, 0), TileAt(159, 159)), 4498);
+}
+
+
 TEST(Helicopter, RotorPictures)
 {
 	HelicopterLook look = TestHelicopter();
@@ -783,6 +1527,22 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_ANY_THROW(parse(least + R"(, "engineAp": 101)"));
 	EXPECT_ANY_THROW(parse(least + R"(, "hoverSway": 11)"));
 	EXPECT_EQ(parse(least + R"(, "takeOffAp": 0)").take_off_ap, 0);
+
+	// the flight to another place
+	EXPECT_DOUBLE_EQ(h.flight_speed, 10);
+	EXPECT_DOUBLE_EQ(h.flight_ap_per_tile, 0.5);
+	EXPECT_EQ(h.flight_fuel_per_100_tiles, 600);
+	EXPECT_EQ(h.hover_fuel_per_minute, 60);
+	HelicopterLook const f = parse(least + R"(, "flightSpeed": 12.5, "flightApPerTile": 1, "flightFuelPer100Tiles": 0, "hoverFuelPerMinute": 10000)");
+	EXPECT_DOUBLE_EQ(f.flight_speed, 12.5);
+	EXPECT_DOUBLE_EQ(f.flight_ap_per_tile, 1);
+	EXPECT_EQ(f.flight_fuel_per_100_tiles, 0);
+	EXPECT_EQ(f.hover_fuel_per_minute, 10000);
+	EXPECT_ANY_THROW(parse(least + R"(, "flightSpeed": 0.5)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "flightSpeed": 31)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "flightApPerTile": -1)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "flightFuelPer100Tiles": 10001)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "hoverFuelPerMinute": 10001)"));
 }
 
 
@@ -808,6 +1568,37 @@ TEST(Helicopter, SavedStateIsChecked)
 	CheckHelicopterState(h);
 	EXPECT_EQ(h.height, 130);
 	EXPECT_EQ(h.climb, -30);
+
+	// on its way it goes on; a wrong target, or on the ground: no flight
+	auto const on_its_way = []
+	{
+		HelicopterState f = FlyingState(TileAt(80, 50), HELI_ON_ITS_WAY | HELI_PAYS);
+		f.vx     = 55;
+		f.vy     = -20;
+		f.unpaid = 0.5f;
+		return f;
+	};
+	h = on_its_way();
+	h.flags |= 0x80;
+	CheckHelicopterState(h);
+	EXPECT_EQ(h.target, TileAt(80, 50));
+	EXPECT_EQ(h.flags, HELI_ON_ITS_WAY | HELI_PAYS);
+	EXPECT_EQ(h.vx, 55);
+	EXPECT_EQ(h.vy, -20);
+	EXPECT_EQ(h.unpaid, 0.5f);
+	for (INT32 i = 0; i != 3; ++i)
+	{
+		h = on_its_way();
+		if (i == 0) h.target = -1;
+		if (i == 1) h.order  = HELI_ENGINES_ON;
+		if (i == 2) h.flags  = HELI_PAYS;
+		CheckHelicopterState(h);
+		EXPECT_EQ(h.flags, 0);
+		EXPECT_EQ(h.target, 0);
+		EXPECT_EQ(h.vx, 0);
+		EXPECT_EQ(h.vy, 0);
+		EXPECT_EQ(h.unpaid, 0);
+	}
 }
 
 
@@ -820,6 +1611,12 @@ TEST(Helicopter, OthersAreOnTheGround)
 	EXPECT_TRUE(HasGroundFootprint(s));
 	EXPECT_TRUE(HelicopterMayTurn(s));
 	EXPECT_FALSE(HelicopterDrawnInAir(s));
+	EXPECT_FALSE(HelicopterFlies(s));
+	EXPECT_FALSE(HelicopterIsOnItsWay(s));
+	EXPECT_FALSE(HelicopterMayFly(s));
+	EXPECT_EQ(FlyingHelicopterWith(s), nullptr);
+	EXPECT_FALSE(HelicopterFlyTo(s, 1000));
+	EXPECT_FALSE(ResumeHelicopterFlight(s));
 	EXPECT_EQ(HelicopterHeightUnits(s), 0);
 	s.ubBodyType = AH64D;
 	EXPECT_TRUE(HelicopterIsParked(s));

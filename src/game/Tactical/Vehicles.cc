@@ -1854,6 +1854,8 @@ UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s)
 bool IsVehicleMoving(SOLDIERTYPE const& vs)
 {
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || !vs.bInSector) return false;
+	// (a helicopter flies to another place without a moving animation)
+	if (HelicopterIsOnItsWay(vs)) return true;
 	// only while it is in its moving animation: stopped short of its final
 	// destination -- no APs left in combat (it keeps the rest of its path for
 	// the next turn), blocked, out of fuel -- it isn't moving
@@ -1873,7 +1875,8 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs)
 	if (v.fDestroyed || !OKUseVehicle(GCM->getVehicle(v.ubVehicleType)->profile)) return false;
 	if (vs.sBreathRed <= 0) return false; // (no fuel)
 
-	// a helicopter only with its engines off and its rotors still
+	// a helicopter only with its engines off and its rotors still, or it flies there
+	if (HelicopterFlies(vs)) return HelicopterMayFly(vs);
 	if (!HelicopterIsParked(vs)) return false;
 
 	return IsTankVehicle(v) ? TankCanMove(v) : CarCanMove(v);

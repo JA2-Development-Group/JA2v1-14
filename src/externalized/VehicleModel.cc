@@ -196,6 +196,17 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	h.engine_ap   = ap("engineAp",  h.engine_ap);
 	h.take_off_ap = ap("takeOffAp", h.take_off_ap);
 	h.landing_ap  = ap("landingAp", h.landing_ap);
+	// (faster it could not be followed, nor brake within a screen)
+	h.flight_speed       = HelicopterNumber(o, "flightSpeed",     h.flight_speed,       1, 30);
+	h.flight_ap_per_tile = HelicopterNumber(o, "flightApPerTile", h.flight_ap_per_tile, 0, 20);
+	auto const fuel = [&](char const* const name, unsigned const by_default)
+	{
+		unsigned const v = o.getOptionalUInt(name, by_default);
+		if (v > 10000) throw DataError(ST::format("{} must be 0-10000, not {}", name, v));
+		return uint16_t(v);
+	};
+	h.flight_fuel_per_100_tiles = fuel("flightFuelPer100Tiles", h.flight_fuel_per_100_tiles);
+	h.hover_fuel_per_minute     = fuel("hoverFuelPerMinute",    h.hover_fuel_per_minute);
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	return h;
 }

@@ -6,8 +6,13 @@
 // is. Everything else is asked from them: may it drive, does it stand in the way,
 // where is it drawn, which picture do the rotors show. The height is its own; the
 // game's level (bLevel) stays 0.
+// In the air it flies to any tile of the map in a straight line, over everything
+// (stage G4): not along a path with the walking animations, but by the same clock.
 
+#include "JA2Types.h"
 #include "Types.h"
+
+#include <vector>
 
 struct HelicopterLook;
 struct SOLDIERTYPE;
@@ -22,6 +27,15 @@ enum HelicopterOrder : UINT8
 	NUM_HELICOPTER_ORDERS
 };
 
+enum HelicopterFlightFlags : UINT8
+{
+	HELI_ON_ITS_WAY   = 0x01, // it flies to HelicopterState::target
+	HELI_BRAKES       = 0x02, // hard, to the target near it
+	HELI_LANDS_ITSELF = 0x04, // to a place where it can land, nobody flies it
+	HELI_PAYS         = 0x08, // for the Pilot's AP: the order was given in combat
+	HELI_FLIGHT_FLAGS = 0x0f
+};
+
 
 // Part of the vehicle's soldier and saved with it (LoadSaveSoldierType.cc)
 struct HelicopterState
@@ -33,6 +47,20 @@ struct HelicopterState
 	FLOAT climb       = 0; // how fast that changes, pixels a second, upwards positive
 	FLOAT rotor       = 0; // where the main rotor is, degrees, anticlockwise from above
 	FLOAT tail        = 0; // where the tail rotor is, degrees
+	// its flight to another place
+	GridNo target     = 0;
+	UINT8  flags      = 0; // HelicopterFlightFlags
+	FLOAT  vx         = 0; // how fast it moves over the ground, world cells a second (10 a tile)
+	FLOAT  vy         = 0;
+	FLOAT  unpaid     = 0; // AP of its way so far that are not deducted yet
+};
+
+// Where it is over the world
+struct HelicopterPlace
+{
+	double x, y; // world cells
+	UINT8  hull; // the way its hull points, 32 steps clockwise, 0 north
+	double turn; // seconds into the hull's next step
 };
 
 
@@ -52,6 +80,21 @@ double HelicopterWantedHeight(HelicopterState const&, HelicopterLook const&);
 double HelicopterClearHeight(HelicopterLook const&);
 // What a saved game says, made sane
 void CheckHelicopterState(HelicopterState&);
+
+// Seconds later on its way to the target: first its hull turns there, then it speeds
+// up, flies straight and brakes softly (the last tile and a half it slides, its hull
+// doesn't turn any more). True when it is there: over the middle of the tile, at rest.
+bool AdvanceHelicopterFlight(HelicopterState&, HelicopterLook const&, HelicopterPlace&, double seconds);
+// The tile it comes to rest over when it brakes now, never farther than its target
+GridNo HelicopterBrakingTile(HelicopterState const&, HelicopterPlace const&);
+// The hull's direction (32) from one place to another; the game's direction (8)
+// nearest to a hull's
+UINT8 HelicopterCourse(double dx, double dy);
+UINT8 HelicopterGameDirection(UINT8 hull);
+// The tiles of a straight way, without the first one
+std::vector<GridNo> HelicopterLineTiles(GridNo from, GridNo to);
+// The Pilot's AP for it
+INT16 HelicopterWayAP(HelicopterLook const&, GridNo from, GridNo to);
 
 struct RotorPicture
 {
@@ -89,8 +132,29 @@ bool HelicopterMayTurn(SOLDIERTYPE const&);
 FLOAT HelicopterHeightUnits(SOLDIERTYPE const&);
 // how fast its rotors turn now, 0-1
 double HelicopterRotorShareOf(SOLDIERTYPE const&);
-// is there room under it to land: free, level and dry
+// is there room under it to land: free, level and dry; the same for a tile it would
+// stand on in one of the 8 directions
 bool HelicopterMayLandHere(SOLDIERTYPE const&);
+bool HelicopterMayLandAt(SOLDIERTYPE const&, GridNo, UINT8 direction);
+
+// it is off the ground and takes orders for a flight, not for a drive: over the
+// first storey of its way up or higher, not landing
+bool HelicopterFlies(SOLDIERTYPE const&);
+// it is flying to another place
+bool HelicopterIsOnItsWay(SOLDIERTYPE const&);
+// the same with somebody of our team and the fuel to fly it, and in combat our turn
+bool HelicopterMayFly(SOLDIERTYPE const&);
+// somebody aboard a helicopter that flies: his vehicle's soldier, otherwise NULL
+SOLDIERTYPE* FlyingHelicopterWith(SOLDIERTYPE const&);
+// the Pilot's AP for the flight to there
+INT16 HelicopterFlightAP(SOLDIERTYPE const&, GridNo);
+
+// The order to fly there, in combat for the Pilot's AP. False (and says why): it can't.
+bool HelicopterFlyTo(SOLDIERTYPE&, GridNo);
+// It brakes and hovers over the next tiles. By an interrupt: its way may be resumed.
+void StopHelicopterFlight(SOLDIERTYPE&, bool by_interrupt = false);
+// The interrupt that stopped it came to nothing: it flies on. False: it wasn't on its way.
+bool ResumeHelicopterFlight(SOLDIERTYPE&);
 
 // Page Up / the stance button up: starts the engines, takes off, climbs to the next
 // flight height; Page Down / the button down: one height down, lands, stops the

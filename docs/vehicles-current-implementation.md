@@ -629,7 +629,7 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 ## 24. Later changes: the first 3D helicopter
 
-Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B3 and G1-G3) the player may have an
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B3 and G1-G4) the player may have an
 AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
 type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
 Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
@@ -643,11 +643,19 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   Apache has one, 200 pixels, chosen in the game). Page Down / the button down: the height below, landing,
   engines off. In combat for the Pilot's AP
   (`"engineAp"`, `"takeOffAp"`, `"landingAp"`). It lands only where its footprint is free, level and dry.
-  Without anybody able to fly it lands by itself as soon as the place allows.
+  Without anybody able to fly, or without fuel, it lands by itself; where it can't, it flies to the nearest free place
+  first.
 - **On the ground** it drives like a car (`"movementType": "CAR"` until stage G9), but only with its engines off and
   its rotors still. People get in and out on the ground, also with turning rotors.
 - **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it, and nobody can
-  hit it (until stage G7). It turns on the spot; flying to another place is stage G4.
+  hit it (until stage G7). It turns on the spot.
+- **Flying to another place** (`HelicopterFlyTo()`): a click on the map sends it there in a straight line, over
+  everything. No path and no moving animation: `UpdateHelicopter()` moves the standing soldier with the clock
+  (`AdvanceHelicopterFlight()`), and `HelicopterIsOnItsWay()` says that it moves. The engine's common functions
+  ask `HelicopterFlies()` first and hand over: `EVENT_InternalGetNewSoldierPath()`, `EVENT_StopMerc()`,
+  `AdjustNoAPToFinishMove()`, `UIOKMoveDestination()`, `UIPlotPath()`, `SelectedMercCanAffordMove()`,
+  `EndInterrupt()` (it flies on), `SetSoldierGridNo()` (no mines, water, smoke, smell), `SoldierOKForSectorExit()`.
+  AP by the straight distance, fuel by tiles and minutes.
 - **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the Gunner, whose click selects the
   machine. Both see from `"sightPoint"` plus the flight height, and see further by night. The gun does not fire until stage G5.
 - **Pictures by name** next to the hull's: `_mro` / `_mrs` the main rotor sharp (64 phases) and smeared (levels of 16), `_tro` /
@@ -657,9 +665,9 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   after the roofs and the people on them. The shadow moves along the sun's rays with the height; the rotor's is its own
   picture, as dark as it is dense (`Blt16BPPBufferSoftShadow`).
 - **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
-  heights, sway, AP, sound. The file's head describes every key.
+  heights, sway, AP, sound, the flight's speed, AP and fuel. The file's head describes every key.
 - **Its wreck** is the Ural's until stage G8.
-- **Saves:** version 121; older saves are refused, start a new game.
+- **Saves:** version 122; older saves are refused, start a new game.
 
 ## 25. Later changes: no pieces of a vehicle left behind
 

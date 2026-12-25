@@ -562,8 +562,13 @@ void ExtractSoldierType(const BYTE* const data, SOLDIERTYPE* const s, bool strac
 	EXTR_FLOAT(d, s->helicopter.climb)
 	EXTR_FLOAT(d, s->helicopter.rotor)
 	EXTR_FLOAT(d, s->helicopter.tail)
+	EXTR_I16(d, s->helicopter.target)
+	EXTR_U8(d, s->helicopter.flags)
+	EXTR_FLOAT(d, s->helicopter.vx)
+	EXTR_FLOAT(d, s->helicopter.vy)
+	EXTR_FLOAT(d, s->helicopter.unpaid)
 	CheckHelicopterState(s->helicopter);
-	EXTR_SKIP(d, 17)
+	EXTR_SKIP(d, 2)
 	// 19->39 slot inventory expansion: bumped from 3240/3264 by +1728 (not the
 	// naively-computed +1720 -- empirically measured via temporary checkpoint
 	// diagnostics; see InjectSoldierType() below for the equivalent, more
@@ -1091,7 +1096,12 @@ void InjectSoldierType(BYTE* const data, const SOLDIERTYPE* const s)
 	INJ_FLOAT(d, s->helicopter.climb)
 	INJ_FLOAT(d, s->helicopter.rotor)
 	INJ_FLOAT(d, s->helicopter.tail)
-	INJ_SKIP(d, 17)
+	INJ_I16(d, s->helicopter.target)
+	INJ_U8(d, s->helicopter.flags)
+	INJ_FLOAT(d, s->helicopter.vx)
+	INJ_FLOAT(d, s->helicopter.vy)
+	INJ_FLOAT(d, s->helicopter.unpaid)
+	INJ_SKIP(d, 2)
 	// 19->39 slot inventory expansion: bumped from 3240 by +1728 bytes, not
 	// the naively-computed +1720 (84 bytes/slot * 20 new slots for inv[],
 	// plus 1 byte/slot * 20 each for bNewItemCount[]/bNewItemCycleCount[]).

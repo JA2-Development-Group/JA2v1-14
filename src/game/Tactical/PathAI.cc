@@ -2444,8 +2444,59 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 }
 
 
+// One of the two footprints of a tile of a flight, on the roof where one is seen
+static void AddFlightFootprint(GridNo const grid, UINT16 const number, UINT16 const colour)
+{
+	UINT16 const idx = GetTileIndexFromTypeSubIndex(FOOTPRINTS, number) + colour;
+	LEVELNODE const* roof = gpWorldLevelData[grid].pRoofHead;
+	while (roof && roof->uiFlags & LEVELNODE_HIDDEN) roof = roof->pNext;
+	LEVELNODE* const n = roof ? AddOnRoofToTail(grid, idx) : AddObjectToTail(grid, idx);
+	n->ubShadeLevel        = DEFAULT_SHADE_LEVEL;
+	n->ubNaturalShadeLevel = DEFAULT_SHADE_LEVEL;
+}
+
+
+// A helicopter in the air has no path: the straight way over everything, marked as the
+// others' (docs/ah-64d-apache-pipeline-plan.md, G4). Its AP, at least 1 (0: no way).
+static INT16 PlotFlight(SOLDIERTYPE const& s, GridNo const to, bool const plot, INT16 const ap_budget)
+{
+	if (to == s.sGridNo || !GridNoOnVisibleWorldTile(to)) return 0;
+	INT16 const cost = std::max<INT16>(HelicopterFlightAP(s, to), 1);
+	if (!plot) return cost;
+
+	if (gusPathShown) ErasePath();
+	gusAPtsToMove = cost;
+	giPlotCnt     = 0;
+	UINT16 const colour = !(gTacticalStatus.uiFlags & INCOMBAT) || cost > ap_budget ? REDSTEPSTART : ORANGESTEPSTART;
+	// a footprint's number by its direction; those that leave a tile come 8 later
+	auto const number = [](GridNo const from, GridNo const next) -> UINT16
+	{
+		// (this function counts from its first tile to its second, whatever its name says)
+		UINT16 const n = GetDirectionToGridNoFromGridNo(from, next) + 2;
+		return n > 8 ? 1 : n;
+	};
+	std::vector<GridNo> const tiles = HelicopterLineTiles(s.sGridNo, to);
+	GridNo last = s.sGridNo;
+	for (size_t i = 0; i + 1 < tiles.size() && giPlotCnt < INT32(lengthof(guiPlottedPath)); ++i)
+	{
+		GridNo const g = tiles[i];
+		guiPlottedPath[giPlotCnt++] = g;
+		AddFlightFootprint(g, number(last, g), colour);
+		AddFlightFootprint(g, number(g, tiles[i + 1]) + 8, colour);
+		last = g;
+	}
+	gusPathShown = TRUE;
+	return cost;
+}
+
+
 INT16 UIPlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
+	if (HelicopterFlies(*pSold))
+	{
+		return PlotFlight(*pSold, sDestGridno, bPlot || gGameSettings.fOptions[TOPTION_ALWAYS_SHOW_MOVEMENT_PATH], sAPBudget);
+	}
+
 	// This function is specifically for UI calls to the pathing routine, to
 	// check whether the shift key is pressed, etc.
 

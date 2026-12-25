@@ -141,6 +141,13 @@ struct HelicopterLook
 	uint8_t      engine_ap   = 10;
 	uint8_t      take_off_ap = 10;
 	uint8_t      landing_ap  = 10;
+	// to another place in the air: its speed in tiles a second, the Pilot's AP a tile
+	// (turn-based), the fuel of 100 tiles and of a minute in the air (real time), both
+	// of a tank of 10000
+	double       flight_speed              = 10;
+	double       flight_ap_per_tile        = 0.5;
+	uint16_t     flight_fuel_per_100_tiles = 600;
+	uint16_t     hover_fuel_per_minute     = 60;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 };

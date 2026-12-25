@@ -4001,6 +4001,9 @@ INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTY
 
 BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, UINT16 usMapPos)
 {
+	// a helicopter in the air flies over anything, whichever level is shown
+	if (HelicopterFlies(*pSoldier)) return GridNoOnVisibleWorldTile(usMapPos);
+
 	if ( !NewOKDestination( pSoldier, usMapPos, FALSE, (INT8) gsInterfaceLevel ) )
 	{
 		return( FALSE );

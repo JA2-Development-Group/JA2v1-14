@@ -3245,13 +3245,14 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 			{
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, HelicopterOnGround(*sel) ?
 					"The helicopter drives only with its engines off and its rotors still." :
-					"The helicopter can't fly to another place yet.");
+					"The helicopter flies to another place when it is up in the air.");
 				return -3;
 			}
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
 				out_of_fuel ? gzLateLocalizedString[STR_LATE_62] : TacticalStr[VEHICLE_CANT_MOVE_IN_TACTICAL]);
 			return -3;
 		}
+		if (HelicopterFlies(*sel)) return 0; // (over cliffs too)
 		if (gpWorldLevelData[usMapPos].sHeight != gpWorldLevelData[sel->sGridNo].sHeight)
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[CANT_GET_THERE]);

@@ -3,8 +3,9 @@
 Date: 2026-12-24. Branch: `Additional_Animations_Airplanes`. Status: **decided by the user on
 2026-12-24 (section 10): as recommended, but dark glass, the rotor's smear of 22 and of 45 degrees both, and four flight
 heights to compare in the game.** Stages B1-B3 and G1-G3 are written. **The user compared them in the game on 2026-12-25
-and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks natural.** What came out otherwise than
-planned is in section 13; the flight, G4, is next.
+and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks natural.** The flight to another
+place, G4, is done too, checked in the game by the user on 2026-12-25. What came out otherwise than planned is in section 13;
+the gun, B4 and G5, is next.
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -345,8 +346,9 @@ body, type).
 }
 ```
 
-Each later stage brings its own keys: G4 `"flightSpeed"`, `"flightApPerTile"`, `"flightFuelPer100Tiles"`,
-`"hoverFuelPerMinute"`; G5 `"gunArc"`, `"gunItem"`; G6 `"rocketItem"`, `"rocketPoints"`.
+Each later stage brings its own keys. G4: `"flightSpeed"` 10 (tiles a second), `"flightApPerTile"` 0.5,
+`"flightFuelPer100Tiles"` 600, `"hoverFuelPerMinute"` 60 (the tank holds 10000); without them these values hold. G5
+`"gunArc"`, `"gunItem"`; G6 `"rocketItem"`, `"rocketPoints"`.
 
 Points are metres [forward, right, up] from the vehicle's middle, as today. With one height in the list there is one
 flight height. AP, fuel and flight speed are first values, to be balanced in the game.
@@ -522,5 +524,43 @@ blades, the straight path's tiles, the gun's arc, the height bands, the data's l
 - **The wider range at the edges** (made for this machine in G1) now serves every vehicle and every wreck of one, each
   as far as it needs (`FarTiles` in RenderWorld.cc).
 
-**Not there yet:** it cannot fly to another place (G4), fire (G5, G6) or be hit in the air (G7); its wreck is the
-Ural's (G8); on the strategic map it drives (G9).
+**The flight to another place (G4, 2026-12-25)**
+
+- **The order** is the one every vehicle knows: a click on the map. In the air the whole map is only ground under it:
+  no doors, items, exits or cliffs under the cursor, any visible tile will do. The way is marked with the
+  usual footprints, on the roofs where a roof is seen.
+- **Straight at any angle:** the hull turns to the course first (0.07 s for each of the 32 steps), then it speeds up,
+  brakes softly and stops over the tile's middle. The last tile and a half it slides without turning. Sent elsewhere
+  on its way it comes round in a curve.
+- **It does not walk:** the soldier stays in his standing animation and the helicopter's own clock moves him
+  (`AdvanceHelicopterFlight()`), always in steps of 5 ms, so the way does not depend on the frame rate. The path
+  finder and the 8 directions are left out altogether.
+- **AP** by the straight distance, rounded up, from the Pilot's: 20 tiles for 10 AP. In combat an order it has not
+  enough AP for is refused as a whole, so it never hangs half way until the next turn. Each point is taken on its way.
+- **Fuel** for each tile flown, and for each minute in the air out of combat.
+- **Seen and heard:** each tile makes the noise of a driving vehicle (25) and its crew looks around. An enemy in sight
+  stops it, as a merc on foot; it brakes within 3 tiles or so. An interrupt stops it too, and it flies on by itself
+  when the interrupt was hidden.
+- **What lies on the ground** does not reach it: mines, water, smoke, fences, smells.
+- **Higher and lower ground** under it is evened out softly, the picture does not jump.
+- **By itself:** nobody able to fly it, or no fuel: it lands where it is or, over a house, water or people, flies to
+  the nearest free place first. On the ground without fuel its engines stop.
+- **It lands** in one of the 8 directions its footprint is known in: the hull comes round to it on the way down.
+- **Under the cursor** people and vehicles come before a helicopter in the air, and the selected one is not in its own
+  way: its picture hides up to 500 x 300 px of the ground, a click there sends it there.
+- **It stays in the sector:** no way out by air until G9.
+- **Saves:** version 122 keeps the target, the speed and the AP not yet taken, so it flies on after a load.
+
+Checked in the game by the user on 2026-12-25, and before that by a script inside the running game (sector A9, new game):
+an order by the mouse, 33 tiles over the houses, sent elsewhere at full speed, saved and loaded in the middle of a
+flight, stopped by an enemy in sight and by an interrupt and flown on after it, turns ended in combat (12 tiles took
+7 AP of 25; a target too far refused), no landing on a roof, the Pilot fainted (it flew to a free place and landed),
+fuel run out, driving again after the engines stopped. Found by it and cured: an order given on the ground with
+the engines running made it drive; now it is refused until it is up in the air. In combat the first click shows the
+way and its AP and the second one sends it, as for every merc; out of combat one click is enough.
+
+The scripts are kept in `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/flight_check/` (`on.py` puts the
+check into the sources, `off.py` takes it out, `go.ps1` builds and runs a calm and a combat scene side by side).
+
+**Not there yet:** it cannot fire (G5, G6) or be hit in the air (G7); its wreck is the Ural's (G8); on the strategic
+map it drives (G9).

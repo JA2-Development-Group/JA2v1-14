@@ -52,6 +52,7 @@ extern const char g_version_number[16];
 // 120: up to 30 people in a vehicle instead of 10 (MAX_PASSENGERS_IN_VEHICLE), a byte each.
 // 121: a 3D helicopter's engines, rotors and height (HelicopterState) with its soldier,
 // a new vehicle type and body (docs/ah-64d-apache-pipeline-plan.md).
-constexpr UINT32 SAVE_GAME_VERSION = 121;
+// 122: its flight to another place (its target, speed and the AP not yet deducted).
+constexpr UINT32 SAVE_GAME_VERSION = 122;
 
 #endif

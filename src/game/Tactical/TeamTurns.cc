@@ -798,7 +798,11 @@ static void EndInterrupt(BOOLEAN fMarkInterruptOccurred)
 
 				// If we can continue a move, do so!
 				SOLDIERTYPE* const sel = GetSelectedMan();
-				if (sel->fNoAPToFinishMove && interrupted->ubReasonCantFinishMove != REASON_STOPPED_SIGHT)
+				if (ResumeHelicopterFlight(*sel))
+				{
+					// (a helicopter flies on)
+				}
+				else if (sel->fNoAPToFinishMove && interrupted->ubReasonCantFinishMove != REASON_STOPPED_SIGHT)
 				{
 					// Continue
 					AdjustNoAPToFinishMove(sel, FALSE);

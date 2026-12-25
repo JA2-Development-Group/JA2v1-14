@@ -307,9 +307,9 @@ void LogMouseOverInteractiveTile(INT16 const sGridNo)
 	// OK, for now, don't allow any interactive tiles on higher interface level!
 	if (gsInterfaceLevel > 0) return;
 
-	// Also, don't allow for mercs who are on upper level
+	// Also, don't allow for mercs who are on upper level, nor for a helicopter in the air
 	SOLDIERTYPE const* const sel = GetSelectedMan();
-	if (sel && sel->bLevel == 1) return;
+	if (sel && (sel->bLevel == 1 || HelicopterFlies(*sel))) return;
 
 	// Get World XY From gridno
 	INT16 sXMapPos;
@@ -358,6 +358,9 @@ static LEVELNODE* InternalGetCurInteractiveTile(const BOOLEAN fRejectItemsOnTop)
 {
 	if (_KeyDown(SHIFT)) return NULL;
 	if (!gfOverIntTile)  return NULL;
+	// (a helicopter in the air reaches nothing on the ground)
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (sel && HelicopterFlies(*sel)) return NULL;
 
 	LEVELNODE* n = gpWorldLevelData[gCurIntTile.sGridNo].pStructHead;
 	for (; n != NULL; n = n->pNext)

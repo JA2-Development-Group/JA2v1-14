@@ -1954,6 +1954,10 @@ static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection
 	if ( pSoldier->bLevel > 0 )
 		return( FALSE );
 
+	// a helicopter leaves by the road; in the air, and its crew, with stage G9
+	if (HelicopterFlies(*pSoldier) || FlyingHelicopterWith(*pSoldier))
+		return FALSE;
+
 	// Get screen coordinates for current position of soldier
 	GetAbsoluteScreenXYFromMapPos(pSoldier->sGridNo, &sWorldX, &sWorldY);
 

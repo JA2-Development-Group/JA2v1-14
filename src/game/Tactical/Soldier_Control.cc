@@ -205,6 +205,16 @@ void AdjustNoAPToFinishMove( SOLDIERTYPE *pSoldier, BOOLEAN fSet )
 		return;
 	}
 
+	// a helicopter in the air has its own flight, no path to finish: stopped, it brakes
+	// and hovers (also when it is somebody of its crew who is stopped)
+	SOLDIERTYPE* const helicopter = HelicopterFlies(*pSoldier) ? pSoldier : FlyingHelicopterWith(*pSoldier);
+	if (helicopter)
+	{
+		if (fSet) StopHelicopterFlight(*helicopter, true);
+		pSoldier->fNoAPToFinishMove = FALSE;
+		return;
+	}
+
 	// Check if we are a vehicle first....
 	if ( pSoldier->uiStatusFlags & SOLDIER_VEHICLE )
 	{
@@ -1988,13 +1998,16 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 		++gpWorldLevelData[new_grid_no + DirIncrementer[dir]].ubAdjacentSoldierCnt;
 	}
 
-	if (!in_vehicle) DropSmell(s);
+	// a helicopter high in the air, and the people in it: the things on the ground
+	// don't reach them (docs/ah-64d-apache-pipeline-plan.md, G4)
+	bool const flies = in_vehicle ? FlyingHelicopterWith(s) != NULL : HelicopterFlies(s);
+	if (!in_vehicle && !flies) DropSmell(s);
 
 	// Handle any special rendering situations
 	s.sZLevelOverride = -1;
 
 	// If we are over a fence (hopping), make us higher!
-	if (IsJumpableFencePresentAtGridno(new_grid_no))
+	if (!flies && IsJumpableFencePresentAtGridno(new_grid_no))
 	{
 		s.sZLevelOverride = TOPMOST_Z_LEVEL;
 	}
@@ -2035,7 +2048,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 	}
 
 	INT8 const old_over_terrain_type = s.bOverTerrainType;
-	s.bOverTerrainType = GetTerrainType(new_grid_no);
+	s.bOverTerrainType = flies ? FLAT_GROUND : GetTerrainType(new_grid_no);
 
 	// Check that our animation is up to date!
 	if (!in_vehicle)
@@ -2097,7 +2110,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 	}
 
 	// Are we now standing in tear gas without a decently working gas mask?
-	if (GetSmokeEffectOnTile(new_grid_no, s.bLevel) != SmokeEffectID::NOTHING)
+	if (!flies && GetSmokeEffectOnTile(new_grid_no, s.bLevel) != SmokeEffectID::NOTHING)
 	{
 		bool fHasWorkingGasMask = false;
 		for (INT8 headSlot = HEAD1POS; headSlot <= HEAD4POS; ++headSlot)
@@ -2116,6 +2129,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 
 	// Merc got to a new tile by "sneaking". Did we theoretically sneak past an enemy?
 	if (s.bTeam == OUR_TEAM &&
+		!flies &&
 		s.bStealthMode &&
 		s.bOppCnt > 0) // opponents in sight
 	{
@@ -3569,6 +3583,10 @@ BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGrid
 	//UINT8 ubPathingMaxDirection;
 	BOOLEAN fAdvancePath = TRUE;
 	UINT8 fFlags = 0;
+
+	// a helicopter in the air flies there, over everything; on the ground it drives only
+	// with its rotors still
+	if (!HelicopterIsParked(*pSoldier)) return HelicopterFlyTo(*pSoldier, sDestGridNo);
 
 	// Ifd this code, make true if a player
 	if ( fFromUI == 3 )
@@ -8019,6 +8037,9 @@ void HaultSoldierFromSighting( SOLDIERTYPE *pSoldier, BOOLEAN fFromSightingEnemy
 		return;
 	}
 
+	// somebody aboard a helicopter in the air sees an enemy: it brakes and hovers
+	if (SOLDIERTYPE* const helicopter = FlyingHelicopterWith(*pSoldier)) StopHelicopterFlight(*helicopter);
+
 	// Whether or not we are about to throw an object
 	bool fIsThrowing = (pSoldier->pTempObject != NULL);
 
@@ -8122,6 +8143,15 @@ void EVENT_StopMerc(SOLDIERTYPE* const s)
 // Halt event is used to stop a merc - networking should check / adjust to gridno?
 void EVENT_StopMerc(SOLDIERTYPE* const s, GridNo const grid_no, INT8 const direction)
 {
+	// a helicopter in the air brakes and hovers; its hull may point between two of
+	// the 8 directions
+	if (HelicopterFlies(*s))
+	{
+		StopHelicopterFlight(*s);
+		if (!HelicopterIsOnItsWay(*s)) UnSetUIBusy(s);
+		return;
+	}
+
 	if (!s->fDelayedMovement)
 	{
 		Soldier{s}.removePendingAnimation();

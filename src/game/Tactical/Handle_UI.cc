@@ -1241,6 +1241,22 @@ static ScreenID UIHandleMOnTerrain(UI_EVENT* pUIEvent)
 		}
 	}
 
+	// a helicopter in the air: the whole map is only ground under it, no items, doors,
+	// exits or cliffs (docs/ah-64d-apache-pipeline-plan.md, G4)
+	if (sel != NULL && HelicopterFlies(*sel))
+	{
+		fOverItems = FALSE;
+		if (UIHandleOnMerc(TRUE)) return GAME_SCREEN;
+		if (UIOKMoveDestination(sel, usMapPos) != 1)
+		{
+			ErasePath();
+			guiNewUICursor = CANNOT_MOVE_UICURSOR;
+			return GAME_SCREEN;
+		}
+		if (HandleUIMovementCursor(sel, GetCursorMovementFlags(), usMapPos, MOVEUI_TARGET_NONE)) SetMovementModeCursor(sel);
+		return GAME_SCREEN;
+	}
+
 	// CHECK IF WE'RE ON A GUY ( EITHER SELECTED, OURS, OR THEIRS
 	if ( !UIHandleOnMerc( TRUE ) )
 	{
@@ -2506,6 +2522,9 @@ BOOLEAN SelectedMercCanAffordMove(  )
 
 	const GridNo usMapPos = guiCurrentCursorGridNo;
 	if (usMapPos == NOWHERE) return GAME_SCREEN;
+
+	// a flight is paid as a whole: it doesn't stop on its way for the next turn
+	if (HelicopterFlies(*sel)) return EnoughPoints(sel, HelicopterFlightAP(*sel, usMapPos), 0, TRUE);
 
 	// IF WE ARE OVER AN INTERACTIVE TILE, GIVE GRIDNO OF POSITION
 	if (GetCurInteractiveTile() != NULL)
@@ -3882,6 +3901,9 @@ static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The helicopter turns with its engines off and its rotors still, or in the air.");
 		return FALSE;
 	}
+
+	// (on its way it points where it flies)
+	if (HelicopterIsOnItsWay(*pSoldier)) return FALSE;
 
 	// Get direction from mouse pos
 	const INT16 sFacingDir = GetDirectionFromGridNo(pos, pSoldier);

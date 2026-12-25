@@ -61,6 +61,10 @@
  *   - hoverSway: how far it sways up and down while it hovers, in screen pixels (0-10, default 1.6);
  *   - engineAp, takeOffAp, landingAp: turn-based AP of the Pilot for starting or stopping the engines, for taking off or
  *     climbing to the next height, for landing or going down one (0-100, default 10);
+ *   - flightSpeed: how fast it flies to another place, tiles a second (1-30, default 10; it speeds up and brakes softly);
+ *   - flightApPerTile: turn-based AP of the Pilot for each tile of a flight, in a straight line (0-20, default 0.5);
+ *   - flightFuelPer100Tiles, hoverFuelPerMinute: the fuel of 100 tiles in the air, and of each minute there in real time (0-10000
+ *     of a tank of 10000, default 600 and 60; without fuel it lands by itself);
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent).
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings.
@@ -641,7 +645,7 @@
     },
     // AH-64D Apache Longbow, the first helicopter (docs/ah-64d-apache-pipeline-plan.md): a Pilot and a Gunner. It drives on
     // its wheels only with the engines off and the rotors still; Page Up starts the engines, takes off and climbs, Page Down
-    // goes down, lands and stops them
+    // goes down, lands and stops them; in the air a click on the map sends it there, over everything
     {
         "enterSound": "sounds/into vehicle.wav",
         "moveSound": "sounds/driving 01.wav", // on its wheels
@@ -670,6 +674,10 @@
             "engineAp": 10,
             "takeOffAp": 10,
             "landingAp": 10,
+            "flightSpeed": 10, // tiles a second
+            "flightApPerTile": 0.5,
+            "flightFuelPer100Tiles": 600,
+            "hoverFuelPerMinute": 60,
             "rotorSound": "sounds/heli1.wav"
         },
         "brightness": { "day": 1.05, "night": 0.35 },

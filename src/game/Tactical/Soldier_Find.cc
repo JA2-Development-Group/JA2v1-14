@@ -167,6 +167,10 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 
 		if (!(flags & FIND_SOLDIER_GRIDNO))
 		{
+			// the picture of the selected helicopter hides much of the ground: it is not
+			// in the way of its own flight there (docs/ah-64d-apache-pipeline-plan.md, G4)
+			if (&s == GetSelectedMan() && HelicopterFlies(s)) continue;
+
 			SGPRect soldier_rect;
 			GetSoldierScreenRect(&s, &soldier_rect);
 
@@ -216,8 +220,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 				}
 			}
 
-			// (a helicopter in the air is drawn over everybody)
-			INT16 const bottom = HelicopterDrawnInAir(s) ? 32000 : soldier_rect.iBottom;
+			// (a helicopter in the air is drawn over everybody, but people and vehicles
+			// under it come first)
+			INT16 const bottom = HelicopterDrawnInAir(s) ? -31999 : soldier_rect.iBottom;
 
 			// Only break here if we're not creating a stack of these fellas
 			if (flags & FIND_SOLDIER_BEGINSTACK)
