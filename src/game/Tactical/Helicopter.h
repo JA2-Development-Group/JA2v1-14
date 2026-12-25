@@ -89,9 +89,6 @@ bool HelicopterMayTurn(SOLDIERTYPE const&);
 FLOAT HelicopterHeightUnits(SOLDIERTYPE const&);
 // how fast its rotors turn now, 0-1
 double HelicopterRotorShareOf(SOLDIERTYPE const&);
-// The highest 3D helicopter in this sector: pixels above the ground, 0 for one that
-// stands there, -1 without any
-INT32 HighestHelicopter();
 // is there room under it to land: free, level and dry
 bool HelicopterMayLandHere(SOLDIERTYPE const&);
 

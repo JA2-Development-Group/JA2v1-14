@@ -515,6 +515,10 @@ blades, the straight path's tiles, the gun's arc, the height bands, the data's l
 - **Night sight** 8 tiles for both of the crew.
 - **The mast:** only its tube and the radar dome stand still (`mast_top`, from 0.0275 units above the hub); the four arms
   of the rotor's head below them turn with the blades (`main_rotor`). The first cut had left the arms with the dome.
+- **Pieces of the machine left on the ground** showed in the game check. It was an old fault of the engine that every
+  vehicle had, the largest most of all; docs/vehicles-current-implementation.md, section 25, has the cause and the cure.
+- **The wider range at the edges** (made for this machine in G1) now serves every vehicle and every wreck of one, each
+  as far as it needs (`FarTiles` in RenderWorld.cc).
 
 **Not there yet:** it cannot fly to another place (G4), fire (G5, G6) or be hit in the air (G7); its wreck is the
 Ural's (G8); on the strategic map it drives (G9).

@@ -1470,10 +1470,6 @@ void HandleHelicopterOnGround(BOOLEAN handleGraphicToo)
 				if (s && s->bTeam != OUR_TEAM) TacticalRemoveSoldier(*s);
 			}
 		}
-		if(handleGraphicToo)
-		{
-			InvalidateWorldRedundency();
-		}
 		break;
 	}
 }
@@ -2421,7 +2417,6 @@ static void AddHelicopterToMaps(bool const add, RefuelSite const& r)
 		RemoveStruct(grid_no,       ostruct + 4);
 		RemoveStruct(grid_no - 800, ostruct + 5);
 	}
-	InvalidateWorldRedundency();
 	SetRenderFlags(RENDER_FLAG_FULL);
 }
 

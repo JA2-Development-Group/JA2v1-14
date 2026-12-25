@@ -168,7 +168,6 @@ void ExamineGridNoForSlantRoofExtraGraphic(GridNo const check_grid_no)
 
 	if (changed)
 	{ // Dirty the world
-		InvalidateWorldRedundency();
 		SetRenderFlags(RENDER_FLAG_FULL);
 	}
 }
@@ -219,7 +218,6 @@ void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 	//}
 
 	// DIRTY THE WORLD!
-	InvalidateWorldRedundency();
 	SetRenderFlags(RENDER_FLAG_FULL );
 
 	CalculateWorldWireFrameTiles( FALSE );

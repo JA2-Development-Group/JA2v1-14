@@ -124,7 +124,6 @@ void StartPlayerTeamTurn( BOOLEAN fDoBattleSnd, BOOLEAN fEnteringCombatMode )
 				if ( gsInterfaceLevel == 1 )
 				{
 					gTacticalStatus.uiFlags |= SHOW_ALL_ROOFS;
-					InvalidateWorldRedundency( );
 					SetRenderFlags(RENDER_FLAG_FULL);
 					ErasePath();
 				}
@@ -844,7 +843,6 @@ static void EndInterrupt(BOOLEAN fMarkInterruptOccurred)
 					if ( gsInterfaceLevel == 1 )
 					{
 						gTacticalStatus.uiFlags |= SHOW_ALL_ROOFS;
-						InvalidateWorldRedundency( );
 						SetRenderFlags(RENDER_FLAG_FULL);
 						ErasePath();
 					}

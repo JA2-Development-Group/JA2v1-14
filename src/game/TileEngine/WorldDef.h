@@ -66,8 +66,8 @@ ENUM_BITSET(LevelnodeFlags)
 
 
 // THE FIRST FEW ( 4 ) bits are flags which are saved in the world
-#define MAPELEMENT_REDUNDENT			0x0001
-#define MAPELEMENT_REEVALUATE_REDUNDENCY	0x0002
+// 0x0001 and 0x0002 marked the ground tiles hidden by something, which were not drawn; the
+// maps still have them (now all are drawn: docs/vehicles-current-implementation.md, section 25)
 #define MAPELEMENT_ENEMY_MINE_PRESENT		0x0004
 #define MAPELEMENT_PLAYER_MINE_PRESENT		0x0008
 #define MAPELEMENT_STRUCTURE_DAMAGED		0x0010

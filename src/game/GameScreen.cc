@@ -648,8 +648,19 @@ void EnterModalTactical( INT8 bMode )
 		}
 	}
 
-	UpdateSaveBuffer();
-
+	if (bMode == TACTICAL_MODAL_NOMOUSE && !gfInSectorExitMenu)
+	{
+		// The next frame still moves everybody one step. With the picture as it is
+		// now for the background the people and the vehicles on the move would stand
+		// in it twice, and every shadow, until the quote ends.
+		SetRenderFlags(RENDER_FLAG_FULL);
+	}
+	else
+	{
+		// The exit menu puts the background back after the people and the vehicles are
+		// drawn (RenderSectorExitMenu()), so they have to be part of it.
+		UpdateSaveBuffer();
+	}
 }
 
 void EndModalTactical( )

@@ -2435,7 +2435,6 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 							HideStructOfGivenType(x, usType, !fShowRoofs);
 						}
 					}
-					InvalidateWorldRedundency();
 					SetRenderFlags( RENDER_FLAG_FULL );
 				}
 

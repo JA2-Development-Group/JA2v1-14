@@ -2248,6 +2248,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			AddLandToHead(cnt, usTileIndex);
 		}
 	}
+	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt) CompleteLand(cnt);
 
 	SetRelativeStartAndEndPercentage(0, 43, 46, "Loading object layer...");
 	RenderProgressBar(0, 100);
@@ -2570,8 +2571,6 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	}
 
 	RenderProgressBar(0, 60);
-
-	InvalidateWorldRedundency();
 
 	RenderProgressBar(0, 80);
 

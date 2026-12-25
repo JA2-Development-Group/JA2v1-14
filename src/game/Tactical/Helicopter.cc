@@ -333,19 +333,6 @@ double HelicopterRotorShareOf(SOLDIERTYPE const& s)
 }
 
 
-INT32 HighestHelicopter()
-{
-	INT32 highest = -1;
-	for (VEHICLETYPE const& v : pVehicleList)
-	{
-		if (!v.fValid || !IsModelHelicopter(v)) continue;
-		SOLDIERTYPE const& s = GetSoldierStructureForVehicle(v);
-		if (s.bInSector) highest = std::max<INT32>(highest, s.sHeightAdjustment);
-	}
-	return highest;
-}
-
-
 bool HelicopterMayLandHere(SOLDIERTYPE const& s)
 {
 	UINT16 const surface = GetSoldierAnimationSurface(&s);

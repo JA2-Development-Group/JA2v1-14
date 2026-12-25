@@ -298,11 +298,7 @@ void UpdateAniTiles( )
 			// clock: each frame its own duration, the time over it carried to
 			// the next one and frames skipped when the game loop is slow (one
 			// frame an update, the time over dropped, made every frame longer)
-			if (!AdvanceAniTileByClock(*pNode, uiClock))
-			{
-				DeleteAniTile(pNode);
-				gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
-			}
+			if (!AdvanceAniTileByClock(*pNode, uiClock)) DeleteAniTile(pNode);
 			continue;
 		}
 
@@ -405,9 +401,6 @@ void UpdateAniTiles( )
 					{
 						// Delete from world!
 						DeleteAniTile( pNode );
-
-						// Turn back on redunency checks!
-						gTacticalStatus.uiFlags &= (~NOHIDE_REDUNDENCY);
 
 						return;
 					}

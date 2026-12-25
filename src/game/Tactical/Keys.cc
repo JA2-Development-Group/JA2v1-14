@@ -1133,11 +1133,7 @@ static void InternalUpdateDoorGraphicFromStatus(DOOR_STATUS const& d, bool const
 	}
 
 dirty_end:
-	if (dirty)
-	{
-		InvalidateWorldRedundency();
-		SetRenderFlags(RENDER_FLAG_FULL);
-	}
+	if (dirty) SetRenderFlags(RENDER_FLAG_FULL);
 }
 
 

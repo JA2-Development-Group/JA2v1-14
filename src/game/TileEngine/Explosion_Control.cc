@@ -590,10 +590,6 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		}
 
 		// Rerender world!
-		// Reevaluate world movement costs, redundancy!
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-		// For the next render loop, re-evaluate redundent tiles
-		InvalidateWorldRedundency();
 		SetRenderFlags(RENDER_FLAG_FULL);
 		// Movement costs!
 		*pfRecompileMovementCosts = TRUE;

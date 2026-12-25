@@ -378,6 +378,27 @@ static BOOLEAN AdjustForFullTile(UINT32 iMapIndex)
 }
 
 
+// A tile with partial ground pictures only gets the full one of a neighbour below
+// them (a basic one if there is none): in the rest of the tile nothing would be drawn,
+// and there the last frame's picture stays, with the people and vehicles in it.
+void CompleteLand(UINT32 const map_idx)
+{
+	MAP_ELEMENT& e = gpWorldLevelData[map_idx];
+	if (e.pLandStart) return;
+
+	for (WorldDirections const dir : { NORTH, EAST, SOUTH, WEST })
+	{
+		GridNo           const next = NewGridNo(map_idx, DirectionInc(dir));
+		LEVELNODE const* const land = next != map_idx ? gpWorldLevelData[next].pLandStart : nullptr;
+		if (!land) continue;
+		e.pLandStart = AddLandToTail(map_idx, land->usIndex);
+		return;
+	}
+
+	AdjustForFullTile(map_idx);
+}
+
+
 void ReplaceLandIndex(UINT32 const iMapIndex, UINT16 const usOldIndex, UINT16 const usNewIndex)
 {
 	// Look through all Lands and remove index if found
@@ -1678,14 +1699,9 @@ void SetTreeTopStateForMap(void)
 	if (!gGameSettings.fOptions[TOPTION_TOGGLE_TREE_TOPS])
 	{
 		WorldHideTrees();
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
 	}
 	else
 	{
 		WorldShowTrees();
-		gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
 	}
-
-	// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
-	InvalidateWorldRedundency();
 }

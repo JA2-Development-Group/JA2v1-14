@@ -1153,13 +1153,11 @@ void ChangeInterfaceLevel( INT16 sLevel )
 	{
 		gsRenderHeight += ROOF_LEVEL_HEIGHT;
 		gTacticalStatus.uiFlags |= SHOW_ALL_ROOFS;
-		InvalidateWorldRedundency( );
 	}
 	else if ( gsInterfaceLevel == 0 )
 	{
 		gsRenderHeight -= ROOF_LEVEL_HEIGHT;
 		gTacticalStatus.uiFlags &= (~SHOW_ALL_ROOFS );
-		InvalidateWorldRedundency( );
 	}
 
 	SetRenderFlags(RENDER_FLAG_FULL);

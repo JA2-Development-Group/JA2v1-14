@@ -15,7 +15,6 @@ enum RenderFlags
 	RENDER_FLAG_SAVEOFF  = 0x00000008,
 	RENDER_FLAG_NOZ      = 0x00000010,
 	RENDER_FLAG_ROOMIDS  = 0x00000020,
-	RENDER_FLAG_CHECKZ   = 0x00000040,
 	RENDER_FLAG_FOVDEBUG = 0x00000200
 };
 ENUM_BITSET(RenderFlags)
@@ -148,8 +147,6 @@ extern bool    g_scroll_inertia;
 extern BOOLEAN gfScrollPending;
 
 void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom, BOOLEAN fDynamicsToo);
-
-void InvalidateWorldRedundency(void);
 
 void SetRenderCenter(INT16 sNewX, INT16 sNewY);
 

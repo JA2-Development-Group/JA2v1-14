@@ -126,16 +126,20 @@ static INT16 gsCurrentItemGlowFrame = 0;
 // NOTE: THESE VALUES MUST BE MULTIPLES OF TILE SIZES!
 #define VIEWPORT_XOFFSET_S        (WORLD_TILE_X * 1)
 #define VIEWPORT_YOFFSET_S        (WORLD_TILE_Y * 2)
-#define LARGER_VIEWPORT_XOFFSET_S (VIEWPORT_XOFFSET_S * 3)
-#define LARGER_VIEWPORT_YOFFSET_S (VIEWPORT_YOFFSET_S * 5)
+// How far the static pictures may reach from their tile's 40 x 20 pixels, these taken at
+// the height of the low ground (up: a cliff). So far around what is drawn their tiles are
+// looked for.
+#define STATIC_REACH_X            (WORLD_TILE_X * 4)
+#define STATIC_REACH_UP           (WORLD_TILE_Y * 18)
+#define STATIC_REACH_DOWN         (WORLD_TILE_Y * 6)
 
 enum RenderTilesFlags
 {
 	TILES_NONE                      = 0,
 	TILES_DYNAMIC_CHECKFOR_INT_TILE = 0x00000400,
 	TILES_DIRTY                     = 0x80000000,
-	TILES_MARKED                    = 0x10000000,
-	TILES_OBSCURED                  = 0x01000000
+	TILES_OBSCURED                  = 0x01000000,
+	TILES_BASE                      = 0x02000000  // the raised tiles only, at the height of the low ground
 };
 
 
@@ -657,32 +661,31 @@ class RenderTiles
 		bool fShadowBlitter;
 		bool fLinkedListDirection;
 		bool fMerc;
-		bool fCheckForRedundency;
 		bool fObscured;
 		MAP_ELEMENT::NodeIndex startIndex;
 	};
 
 	static constexpr RenderFXType RenderFX[]
 	{
-		//                            Dynamc ZWrite ZBlit  Shadow LLDir  Merc   ChkRd  Obscrd
-		{ TILES_STATIC_LAND,          false, false, false, false, false, false, true,  false, MAP_ELEMENT::LAND_START_INDEX    },
-		{ TILES_STATIC_OBJECTS,       false, true,  true,  false, true,  false, true,  false, MAP_ELEMENT::OBJECT_START_INDEX  },
-		{ TILES_STATIC_SHADOWS,       false, true,  true,  true,  true,  false, false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
-		{ TILES_STATIC_STRUCTURES,    false, true,  true,  false, true,  false, false, true , MAP_ELEMENT::STRUCT_START_INDEX  },
-		{ TILES_STATIC_ROOF,          false, true,  true,  false, true,  false, false, false, MAP_ELEMENT::ROOF_START_INDEX    },
-		{ TILES_STATIC_ONROOF,        false, true,  true,  false, true,  false, false, true , MAP_ELEMENT::ONROOF_START_INDEX  },
-		{ TILES_STATIC_TOPMOST,       false, true,  true,  false, true,  false, false, false, MAP_ELEMENT::TOPMOST_START_INDEX },
-		{ TILES_DYNAMIC_LAND,         true,  false, true,  false, false, false, true,  false, MAP_ELEMENT::LAND_START_INDEX    },
-		{ TILES_DYNAMIC_OBJECTS,      true,  false, true,  false, true,  false, true,  false, MAP_ELEMENT::OBJECT_START_INDEX  },
-		{ TILES_DYNAMIC_SHADOWS,      true,  false, false, true,  true,  false, false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
-		{ TILES_DYNAMIC_STRUCT_MERCS, true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_MERCS,        true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_STRUCTURES,   true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::STRUCT_START_INDEX  },
-		{ TILES_DYNAMIC_ROOF,         true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::ROOF_START_INDEX    },
-		{ TILES_DYNAMIC_HIGHMERCS,    true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_ONROOF,       true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::ONROOF_START_INDEX  },
-		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_TOPMOST,      true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::TOPMOST_START_INDEX }
+		//                            Dynamc ZWrite ZBlit  Shadow LLDir  Merc   Obscrd
+		{ TILES_STATIC_LAND,          false, false, false, false, false, false, false, MAP_ELEMENT::LAND_START_INDEX    },
+		{ TILES_STATIC_OBJECTS,       false, true,  true,  false, true,  false, false, MAP_ELEMENT::OBJECT_START_INDEX  },
+		{ TILES_STATIC_SHADOWS,       false, true,  true,  true,  true,  false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
+		{ TILES_STATIC_STRUCTURES,    false, true,  true,  false, true,  false, true , MAP_ELEMENT::STRUCT_START_INDEX  },
+		{ TILES_STATIC_ROOF,          false, true,  true,  false, true,  false, false, MAP_ELEMENT::ROOF_START_INDEX    },
+		{ TILES_STATIC_ONROOF,        false, true,  true,  false, true,  false, true , MAP_ELEMENT::ONROOF_START_INDEX  },
+		{ TILES_STATIC_TOPMOST,       false, true,  true,  false, true,  false, false, MAP_ELEMENT::TOPMOST_START_INDEX },
+		{ TILES_DYNAMIC_LAND,         true,  false, true,  false, false, false, false, MAP_ELEMENT::LAND_START_INDEX    },
+		{ TILES_DYNAMIC_OBJECTS,      true,  false, true,  false, true,  false, false, MAP_ELEMENT::OBJECT_START_INDEX  },
+		{ TILES_DYNAMIC_SHADOWS,      true,  false, false, true,  true,  false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
+		{ TILES_DYNAMIC_STRUCT_MERCS, true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_MERCS,        true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_STRUCTURES,   true,  false, true,  false, true,  false, false, MAP_ELEMENT::STRUCT_START_INDEX  },
+		{ TILES_DYNAMIC_ROOF,         true,  false, true,  false, true,  false, false, MAP_ELEMENT::ROOF_START_INDEX    },
+		{ TILES_DYNAMIC_HIGHMERCS,    true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_ONROOF,       true,  false, true,  false, true,  false, false, MAP_ELEMENT::ONROOF_START_INDEX  },
+		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_TOPMOST,      true,  false, true,  false, true,  false, false, MAP_ELEMENT::TOPMOST_START_INDEX }
 	};
 	static_assert(std::size(RenderFX) == NUM_RENDER_FX_TYPES);
 
@@ -694,20 +697,17 @@ class RenderTiles
 	INT32 iStartPointY_S;
 	INT32 iEndXS;
 	INT32 iEndYS;
-	bool  fBeyondMap; // may reach over the map's edges: those tiles are left out
 
 public:
 	constexpr RenderTiles(INT32 iStartPointX_M_, INT32 iStartPointY_M_,
 	                      INT32 iStartPointX_S_, INT32 iStartPointY_S_,
-	                      INT32 iEndXS_,         INT32 iEndYS_,
-	                      bool  fBeyondMap_ = false)	noexcept :
+	                      INT32 iEndXS_,         INT32 iEndYS_)	noexcept :
 		iStartPointX_M{ iStartPointX_M_ },
 		iStartPointY_M{ iStartPointY_M_ },
 		iStartPointX_S{ iStartPointX_S_ },
 		iStartPointY_S{ iStartPointY_S_ },
 		iEndXS{ iEndXS_ },
-		iEndYS{ iEndYS_ },
-		fBeyondMap{ fBeyondMap_ }
+		iEndYS{ iEndYS_ }
 	{
 	}
 
@@ -773,12 +773,15 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 			INT32 iTempPosX_S = iAnchorPosX_S;
 			UINT32 uiMapPosIndex = 0;
 
-			// Build tile index list
+			// Build tile index list. The view's corners reach over the map's edges: a place
+			// there is kept as -1 - the nearest tile of the map, whose full ground picture
+			// goes on (nothing else is drawn there)
 			do
 			{
-				iTileMapPos[uiMapPosIndex] =
-					fBeyondMap && (iTempPosX_M < 0 || iTempPosX_M >= WORLD_COLS || iTempPosY_M < 0 || iTempPosY_M >= WORLD_ROWS) ? -1 :
-					FASTMAPROWCOLTOPOS(iTempPosY_M, iTempPosX_M);
+				INT32 const iMapX = std::clamp<INT32>(iTempPosX_M, 0, WORLD_COLS - 1);
+				INT32 const iMapY = std::clamp<INT32>(iTempPosY_M, 0, WORLD_ROWS - 1);
+				INT32 const iTile = FASTMAPROWCOLTOPOS(iMapY, iMapX);
+				iTileMapPos[uiMapPosIndex] = iMapX == iTempPosX_M && iMapY == iTempPosY_M ? iTile : -1 - iTile;
 
 				iTempPosX_S += 40;
 				iTempPosX_M++;
@@ -807,7 +810,9 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 
 			do
 			{
-				const UINT32 uiTileIndex = iTileMapPos[uiMapPosIndex];
+				INT32 const iMapPos = iTileMapPos[uiMapPosIndex];
+				bool const fBeyondMap = iMapPos < 0;
+				const UINT32 uiTileIndex = fBeyondMap && psLevelIDs[cnt] == RENDER_STATIC_LAND ? -1 - iMapPos : iMapPos;
 				uiMapPosIndex++;
 
 				if (uiTileIndex < GRIDSIZE)
@@ -821,7 +826,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						LogMouseOverInteractiveTile(uiTileIndex);
 					}
 
-					if (uiFlags & TILES_MARKED && !(me.uiFlags & MAPELEMENT_REDRAW)) goto next_tile;
+					if (uiFlags & TILES_BASE && me.sHeight == 0) goto next_tile;
 
 					INT8             n_visible_items = 0;
 					ITEM_POOL const* item_pool       = 0;
@@ -873,19 +878,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 
 						const UINT32 uiLevelNodeFlags = pNode->uiFlags;
 
-						if (RenderingFX.fCheckForRedundency                      &&
-								me.uiFlags & MAPELEMENT_REDUNDENT                &&
-								!(me.uiFlags & MAPELEMENT_REEVALUATE_REDUNDENCY) && // If we donot want to re-evaluate first
-								!(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY))
-						{
-							break;
-						}
-
-						// Force z-buffer blitting for marked tiles (even ground!)
-						if (uiFlags & TILES_MARKED) fZBlitter = TRUE;
-
 						//Looking up height every time here is alot better than doing it above!
-						INT16 const sTileHeight = me.sHeight;
+						INT16 const sTileHeight = uiFlags & TILES_BASE ? 0 : me.sHeight;
 
 						INT16 sModifiedTileHeight = (sTileHeight / 80 - 1) * 80;
 						if (sModifiedTileHeight < 0) sModifiedTileHeight = 0;
@@ -1089,7 +1083,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 
 									if (!(uiFlags & TILES_DIRTY))
 									{
-										hVObject->CurrentShade(pNode->ubShadeLevel);
+										// no lamp lights the ground past the map's edge
+										hVObject->CurrentShade(fBeyondMap ? pNode->ubNaturalShadeLevel : pNode->ubShadeLevel);
 									}
 								}
 
@@ -2394,7 +2389,7 @@ next_node:
 						}
 						else
 						{
-							pNode = pNode->pPrevNode;
+							pNode = fBeyondMap ? nullptr : pNode->pPrevNode;
 						}
 					}
 				}
@@ -2447,16 +2442,16 @@ next_tile:
 // memcpy's the background to the new scroll position, and renders the missing strip
 // via the RenderStaticWorldRect. Dynamic stuff will be updated on the next frame
 // by the normal render cycle
-// Renders a part of the world anew after a shift (its z-buffer cleared as
-// the video manager's scroll strips do).
-static void RenderWorldStrip(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
+// Renders a part of the world anew, after a shift or in a new light (its z-buffer
+// cleared as the video manager's scroll strips do).
+static void RenderWorldPart(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom, BOOLEAN const fDynamicsToo)
 {
 	if (left >= right || top >= bottom) return;
 	for (INT32 y = top; y != bottom; ++y)
 	{
-		std::fill_n(gpZBuffer + y * ZBufferWidth() + left, right - left, 0);
+		std::fill_n(gpZBuffer + y * ZBufferWidth() + left, right - left, LAND_Z_LEVEL);
 	}
-	RenderStaticWorldRect(left, top, right, bottom, TRUE);
+	RenderStaticWorldRect(left, top, right, bottom, fDynamicsToo);
 }
 
 
@@ -2503,10 +2498,10 @@ static void ShiftWorldLayer(INT16 const dx, INT16 const dy)
 		}
 	}
 
-	if (dx > 0) RenderWorldStrip(WorldLayerRight() - dx, top, WorldLayerRight(), bottom);
-	if (dx < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, gsVIEWPORT_START_X + adx, bottom);
-	if (dy > 0) RenderWorldStrip(gsVIEWPORT_START_X, bottom - dy, WorldLayerRight(), bottom);
-	if (dy < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, WorldLayerRight(), top + ady);
+	if (dx > 0) RenderWorldPart(WorldLayerRight() - dx, top, WorldLayerRight(), bottom, TRUE);
+	if (dx < 0) RenderWorldPart(gsVIEWPORT_START_X, top, gsVIEWPORT_START_X + adx, bottom, TRUE);
+	if (dy > 0) RenderWorldPart(gsVIEWPORT_START_X, bottom - dy, WorldLayerRight(), bottom, TRUE);
+	if (dy < 0) RenderWorldPart(gsVIEWPORT_START_X, top, WorldLayerRight(), top + ady, TRUE);
 
 	// all of the world's zone moved
 	WorldDrawScope const world;
@@ -2553,7 +2548,6 @@ enum ScrollType {
 static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY, BOOLEAN fForceAdjust, BOOLEAN fCheckOnly,
 				ScrollType scrollType=ScrollType_Undefined);
 static void ClearMarkedTiles(void);
-static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom);
 static void RenderDynamicWorld(void);
 static void RenderMarkedWorld(void);
 static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
@@ -2669,12 +2663,7 @@ void RenderWorld(void)
 
 	if (gRenderFlags & RENDER_FLAG_MARKED) ClearMarkedTiles();
 
-	if (gRenderFlags & RENDER_FLAG_CHECKZ && !(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY))
-	{
-		ExamineZBufferRect(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom());
-	}
-
-	gRenderFlags &= ~(RENDER_FLAG_FULL | RENDER_FLAG_MARKED | RENDER_FLAG_ROOMIDS | RENDER_FLAG_CHECKZ);
+	gRenderFlags &= ~(RENDER_FLAG_FULL | RENDER_FLAG_MARKED | RENDER_FLAG_ROOMIDS);
 
 	if (gTacticalStatus.uiFlags & SHOW_Z_BUFFER)
 	{
@@ -2693,15 +2682,26 @@ void RenderWorld(void)
 static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom);
 static void ResetRenderParameters(void);
 
-// The tiles the moving things are looked for on when a 3D helicopter is in the sector
-// (CalcRenderParameters() reckons them): it is drawn from its tile on the ground, and
-// what is seen of it may be far away from there
-struct AirTiles
+// The tiles the moving things are looked for on when something of a vehicle, a wreck or
+// a 3D helicopter in the air may be seen though its tile is well beyond the edges
+// (CalcRenderParameters() reckons them)
+struct FarTiles
 {
 	bool  wanted = false;
 	INT32 start_x_m, start_y_m, start_x_s, start_y_s, end_x_s, end_y_s;
 };
-static AirTiles g_air_tiles;
+static FarTiles g_far_tiles;
+
+
+// Where RenderTiles draws a tile's 40 x 20 pixels, were it as high as the low ground
+static void TilePlace(INT32 const grid, INT32& x, INT32& y)
+{
+	INT16 dx;
+	INT16 dy;
+	FromCellToScreenCoordinates((grid % WORLD_COLS - 1) * CELL_X_SIZE - gsRenderCenterX, grid / WORLD_COLS * CELL_Y_SIZE - gsRenderCenterY, &dx, &dy);
+	x = g_ui.m_tacticalMapCenterX + dx;
+	y = g_ui.m_tacticalMapCenterY + dy;
+}
 
 
 // Start with a center X,Y,Z world coordinate and render direction
@@ -2723,6 +2723,7 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 	RenderTiles const RenderTiles(gsLStartPointX_M, gsLStartPointY_M, gsLStartPointX_S, gsLStartPointY_S, gsLEndXS, gsLEndYS);
 
 	// STATICS
+	RenderTiles(TILES_BASE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_OBJECTS);
 
@@ -2743,9 +2744,9 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 	if (fDynamicsToo)
 	{
 		// DYNAMICS
-		AirTiles const& a = g_air_tiles;
-		class RenderTiles const RenderMoving = a.wanted ?
-			::RenderTiles(a.start_x_m, a.start_y_m, a.start_x_s, a.start_y_s, a.end_x_s, a.end_y_s, true) : RenderTiles;
+		FarTiles const& f = g_far_tiles;
+		class RenderTiles const RenderMoving = f.wanted ?
+			::RenderTiles(f.start_x_m, f.start_y_m, f.start_x_s, f.start_y_s, f.end_x_s, f.end_y_s) : RenderTiles;
 		RenderMoving(TILES_NONE,
 			RENDER_DYNAMIC_LAND,
 			RENDER_DYNAMIC_OBJECTS,
@@ -2780,6 +2781,13 @@ static void RenderStaticWorld(void)
 
 	RenderTiles const RenderTiles(gsLStartPointX_M, gsLStartPointY_M, gsLStartPointX_S, gsLStartPointY_S, gsLEndXS, gsLEndYS);
 
+	// Every ground tile, always: where nothing is drawn here the last frame's picture
+	// stays, and UpdateSaveBuffer() makes it the background. (Once the tiles wholly
+	// hidden by something were left out, found by the Z buffer after the moving things
+	// were drawn: a vehicle hid some too, and there pieces of it and of its shadow
+	// stayed behind; docs/vehicles-current-implementation.md, section 25)
+	// First the ground below the raised tiles: the cliffs' pictures leave gaps.
+	RenderTiles(TILES_BASE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_OBJECTS);
 
@@ -2802,33 +2810,80 @@ static void RenderStaticWorld(void)
 }
 
 
+struct ViewPart
+{
+	INT32 left, top, right, bottom;
+	INT32 Area() const { return (right - left) * (bottom - top); }
+};
+
+
+// The parts of the view the pictures on the marked tiles may reach into. Tiles near
+// one another share a part.
+static std::vector<ViewPart> PartsOfMarkedTiles(void)
+{
+	ViewPart const view = { gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom() };
+	std::vector<ViewPart> parts;
+	for (INT32 i = 0; i != WORLD_MAX; ++i)
+	{
+		MAP_ELEMENT const& me = gpWorldLevelData[i];
+		if (!(me.uiFlags & MAPELEMENT_REDRAW)) continue;
+
+		INT32 x;
+		INT32 y;
+		TilePlace(i, x, y);
+		y += gsRenderHeight - me.sHeight;
+		INT32 const down = std::max<INT32>(STATIC_REACH_DOWN, me.sHeight); // its ground lies on the low ground too
+		ViewPart p =
+		{
+			std::max<INT32>(x - STATIC_REACH_X,                view.left),
+			std::max<INT32>(y - WORLD_TILE_Y * 11,             view.top),
+			std::min<INT32>(x + WORLD_TILE_X + STATIC_REACH_X, view.right),
+			std::min<INT32>(y + WORLD_TILE_Y + down,           view.bottom)
+		};
+		if (p.left >= p.right || p.top >= p.bottom) continue;
+
+		// joined with another part where this makes less to draw
+		for (size_t k = 0; k < parts.size();)
+		{
+			ViewPart const& q = parts[k];
+			ViewPart const both = { std::min(p.left, q.left), std::min(p.top, q.top), std::max(p.right, q.right), std::max(p.bottom, q.bottom) };
+			if (both.Area() > p.Area() + q.Area())
+			{
+				++k;
+				continue;
+			}
+			p = both;
+			parts.erase(parts.begin() + k);
+			k = 0;
+		}
+		parts.push_back(p);
+	}
+
+	// parts lying partly over one another may come to more than the view itself
+	INT32 area = 0;
+	for (ViewPart const& p : parts) area += p.Area();
+	if (area > view.Area()) parts.assign(1, view);
+	return parts;
+}
+
+
+// Draws anew the parts of the view where the marked tiles are (their light has changed,
+// an item has gone), all that is there and with the z-buffer cleared: the picture is that
+// of a full redraw. (Once only the pictures on the marked tiles were drawn, over the old
+// ones: bushes and rubble kept their old light, the z-buffer held them already, and what
+// is seen through a wall vanished behind it.)
 static void RenderMarkedWorld(void)
 {
-	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, WorldLayerRight(), WorldRenderBottom());
-
 	RestoreBackgroundRects();
 	FreeBackgroundRectType(BGND_FLAG_ANIMATED);
 	InvalidateBackgroundRects();
 
-	ResetLayerOptimizing();
-
-	RenderTiles const RenderTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
-
-	RenderTiles(TILES_MARKED, RENDER_STATIC_LAND, RENDER_STATIC_OBJECTS);
-
-	if (gRenderFlags & RENDER_FLAG_SHADOWS)
+	for (ViewPart const& p : PartsOfMarkedTiles())
 	{
-		RenderTiles(TILES_MARKED, RENDER_STATIC_SHADOWS);
+		RenderWorldPart(p.left, p.top, p.right, p.bottom, FALSE);
+		// (the world's own layer has been told of it there)
+		if (!WorldLayerOn()) InvalidateRegionEx(p.left, p.top, p.right, p.bottom);
 	}
-
-	RenderTiles(TILES_MARKED, RENDER_STATIC_STRUCTS);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_ROOF);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_ONROOF);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_TOPMOST);
-
-	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom());
-
-	ResetRenderParameters();
 }
 
 
@@ -2839,9 +2894,9 @@ static void RenderDynamicWorld(void)
 	RestoreBackgroundRects();
 
 	RenderTiles const RenderView(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
-	AirTiles const& a = g_air_tiles;
-	RenderTiles const RenderTiles = a.wanted ?
-		::RenderTiles(a.start_x_m, a.start_y_m, a.start_x_s, a.start_y_s, a.end_x_s, a.end_y_s, true) : RenderView;
+	FarTiles const& f = g_far_tiles;
+	RenderTiles const RenderTiles = f.wanted ?
+		::RenderTiles(f.start_x_m, f.start_y_m, f.start_x_s, f.start_y_s, f.end_x_s, f.end_y_s) : RenderView;
 
 	RenderTiles(TILES_DIRTY,
 		RENDER_DYNAMIC_OBJECTS,
@@ -3158,7 +3213,7 @@ void ScrollWorld(void)
 		// Check if we have just stopped scrolling!
 		if (g_scroll_inertia)
 		{
-			SetRenderFlags(RENDER_FLAG_FULL | RENDER_FLAG_CHECKZ);
+			SetRenderFlags(RENDER_FLAG_FULL);
 
 			// Restore Interface!
 			RestoreInterface();
@@ -3388,16 +3443,6 @@ static void ClearMarkedTiles(void)
 	FOR_EACH_WORLD_TILE(i)
 	{
 		i->uiFlags &= ~MAPELEMENT_REDRAW;
-	}
-}
-
-
-void InvalidateWorldRedundency(void)
-{
-	SetRenderFlags(RENDER_FLAG_CHECKZ);
-	FOR_EACH_WORLD_TILE(i)
-	{
-		i->uiFlags |= MAPELEMENT_REEVALUATE_REDUNDENCY;
 	}
 }
 
@@ -5032,111 +5077,6 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 #endif
 
 
-static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
-
-
-static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
-{
-	CalcRenderParameters(sLeft, sTop, sRight, sBottom);
-	ExamineZBufferForHiddenTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
-}
-
-
-static BOOLEAN IsTileRedundant(UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex);
-
-
-static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS)
-{
-	// Begin Render Loop
-	INT16 sAnchorPosX_M = sStartPointX_M;
-	INT16 sAnchorPosY_M = sStartPointY_M;
-	INT16 sAnchorPosX_S = sStartPointX_S;
-	INT16 sAnchorPosY_S = sStartPointY_S;
-
-	// Get VObject for firt land peice!
-	const TILE_ELEMENT* const TileElem = &gTileDatabase[FIRSTTEXTURE1];
-
-	BOOLEAN bXOddFlag = FALSE;
-	do
-	{
-		INT16       sTempPosX_M = sAnchorPosX_M;
-		INT16       sTempPosY_M = sAnchorPosY_M;
-		INT16       sTempPosX_S = sAnchorPosX_S;
-		const INT16 sTempPosY_S = sAnchorPosY_S;
-
-		if (bXOddFlag) sTempPosX_S += 20;
-
-		do
-		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
-			if (usTileIndex < GRIDSIZE)
-			{
-				// ATE: Don;t let any vehicle sit here....
-				if (FindStructure(usTileIndex, STRUCTURE_MOBILE))
-				{
-					// Continue...
-					goto ENDOFLOOP;
-				}
-
-				const INT16 sX = sTempPosX_S;
-				INT16       sY = sTempPosY_S - gpWorldLevelData[usTileIndex].sHeight;
-
-				// Adjust for interface level
-				sY += gsRenderHeight;
-
-				// Caluluate zvalue
-				// Look for anything less than struct layer!
-				INT16 sWorldX;
-				INT16 sZLevel;
-				GetAbsoluteScreenXYFromMapPos(usTileIndex, &sWorldX, &sZLevel);
-
-				sZLevel += gsRenderHeight;
-				sZLevel  = sZLevel * Z_SUBLAYERS + STRUCT_Z_LEVEL;
-
-				if (gpWorldLevelData[usTileIndex].uiFlags & MAPELEMENT_REEVALUATE_REDUNDENCY)
-				{
-					const INT8 bBlitClipVal = BltIsClippedOrOffScreen(TileElem->hTileSurface, sX, sY, TileElem->usRegionIndex, &gClippingRect);
-					if (bBlitClipVal == FALSE)
-					{
-						// Set flag to not evaluate again!
-						gpWorldLevelData[usTileIndex].uiFlags &= ~MAPELEMENT_REEVALUATE_REDUNDENCY;
-
-						if (IsTileRedundant(gpZBuffer, sZLevel, TileElem->hTileSurface, sX, sY, TileElem->usRegionIndex))
-						{
-							// Mark in the world!
-							gpWorldLevelData[usTileIndex].uiFlags |= MAPELEMENT_REDUNDENT;
-						}
-						else
-						{
-							// Un Mark in the world!
-							gpWorldLevelData[usTileIndex].uiFlags &= ~MAPELEMENT_REDUNDENT;
-						}
-					}
-				}
-			}
-
-ENDOFLOOP:
-			sTempPosX_S += 40;
-			sTempPosX_M++;
-			sTempPosY_M--;
-		} while (sTempPosX_S < sEndXS);
-
-		if (bXOddFlag)
-		{
-			++sAnchorPosY_M;
-		}
-		else
-		{
-			++sAnchorPosX_M;
-		}
-
-		bXOddFlag = !bXOddFlag;
-		sAnchorPosY_S += 10;
-	}
-	while (sAnchorPosY_S < sEndYS);
-}
-
-
 static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
 {
 	INT16 sTempPosX_W, sTempPosY_W;
@@ -5190,13 +5130,16 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 
 	/////////////////////////////////////////
 	//ATE: CALCULATE LARGER OFFSET VALUES
-	gsLEndXS = sRight  + LARGER_VIEWPORT_XOFFSET_S;
-	gsLEndYS = sBottom + LARGER_VIEWPORT_YOFFSET_S;
+	// Everything is drawn gsRenderHeight lower (the ground's height below the view's
+	// centre, a level more on the roofs)
+	INT16 const sDown = (gsRenderHeight + WORLD_TILE_Y - 1) / WORLD_TILE_Y * WORLD_TILE_Y;
+	gsLEndXS = sRight  + STATIC_REACH_X;
+	gsLEndYS = sBottom + STATIC_REACH_UP - gsRenderHeight;
 
 	// STEP THREE - determine starting point in world coords
 	// a) Determine where in screen coords to start rendering
-	gsLStartPointX_S = g_ui.m_tacticalMapCenterX - (sLeft - LARGER_VIEWPORT_XOFFSET_S);
-	gsLStartPointY_S = g_ui.m_tacticalMapCenterY - (sTop  - LARGER_VIEWPORT_YOFFSET_S);
+	gsLStartPointX_S = g_ui.m_tacticalMapCenterX - (sLeft - STATIC_REACH_X);
+	gsLStartPointY_S = g_ui.m_tacticalMapCenterY - (sTop  - STATIC_REACH_DOWN - sDown);
 
 	// b) Convert these distances into world distances
 	FromScreenToCellCoordinates(gsLStartPointX_S, gsLStartPointY_S, &sTempPosX_W, &sTempPosY_W);
@@ -5206,8 +5149,8 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	const INT16 sLStartPointY_W = sRenderCenterY_W - sTempPosY_W;
 
 	// d) screen start point is screen distances minus screen center
-	gsLStartPointX_S = sLeft - LARGER_VIEWPORT_XOFFSET_S;
-	gsLStartPointY_S = sTop  - LARGER_VIEWPORT_YOFFSET_S;
+	gsLStartPointX_S = sLeft - STATIC_REACH_X;
+	gsLStartPointY_S = sTop  - STATIC_REACH_DOWN - sDown;
 
 	// STEP FOUR - Determine Start block
 	// a) Find start block
@@ -5219,24 +5162,50 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	gsLStartPointY_S -= sOffsetY_S;
 
 	/////////////////////////////////////////
-	// the same for a 3D helicopter in the sector: as far beyond the edges as its tile
-	// may be while something of it, of its rotor or of their shadows is seen (the
-	// layers are at most 600 pixels wide; the higher it is, the farther away is its
-	// tile below the view and its shadow to the left)
-	INT32 const height = HighestHelicopter();
-	AirTiles& a = g_air_tiles;
-	a.wanted = height >= 0;
-	if (!a.wanted) return;
-	INT32 const side  = (400 + INT32((120 + height) * -SUN_SHADOW_X) + WORLD_TILE_X - 1) / WORLD_TILE_X * WORLD_TILE_X;
-	INT32 const above = WORLD_TILE_Y * 10;
-	INT32 const below = (300 + height + WORLD_TILE_Y - 1) / WORLD_TILE_Y * WORLD_TILE_Y;
+	// The moving things are looked for farther away where a vehicle, a wreck or a 3D
+	// helicopter needs it: its tile is beyond the first offsets, but something of it, of its
+	// gun, flash or rotor or of their shadows may be seen (the layers are at most 600 pixels
+	// wide; the higher it flies, the farther away is its tile below the view and its shadow
+	// to the left)
+	INT32 side  = STATIC_REACH_X;
+	INT32 above = STATIC_REACH_DOWN + sDown;
+	INT32 below = STATIC_REACH_UP - gsRenderHeight;
+	FarTiles& f = g_far_tiles;
+	f.wanted = false;
+	auto const reach = [&](INT16 const grid, INT32 const flight)
+	{
+		if (grid == NOWHERE) return;
+		INT32 x;
+		INT32 y;
+		TilePlace(grid, x, y);
+		INT32 const beside = std::max(sLeft - x, x - sRight);
+		INT32 const over   = sTop - y;
+		INT32 const under  = y - sBottom;
+		if (beside < VIEWPORT_XOFFSET_S && over < VIEWPORT_YOFFSET_S && under < VIEWPORT_YOFFSET_S) return; // found anyway
+		if (beside > 400 + INT32((120 + flight) * -SUN_SHADOW_X)) return;
+		if (over   > 200 + gsRenderHeight) return;
+		if (under  > 300 + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
+		f.wanted = true;
+		side  = std::max(side,  beside / WORLD_TILE_X * WORLD_TILE_X + WORLD_TILE_X);
+		above = std::max(above, over   / WORLD_TILE_Y * WORLD_TILE_Y + WORLD_TILE_Y);
+		below = std::max(below, under  + 1);
+	};
+	CFOR_EACH_SOLDIER(s)
+	{
+		if (s->uiStatusFlags & SOLDIER_VEHICLE && s->bInSector) reach(s->sGridNo, s->sHeightAdjustment);
+	}
+	CFOR_EACH_ROTTING_CORPSE(c)
+	{
+		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE) reach(c->def.sGridNo, 0);
+	}
+	if (!f.wanted) return;
 	FromScreenToCellCoordinates(INT16(g_ui.m_tacticalMapCenterX - (sLeft - side)), INT16(g_ui.m_tacticalMapCenterY - (sTop - above)), &sTempPosX_W, &sTempPosY_W);
-	a.start_x_m = INT32(floor(DOUBLE(sRenderCenterX_W - sTempPosX_W + CELL_X_SIZE) / CELL_X_SIZE));
-	a.start_y_m = INT32(floor(DOUBLE(sRenderCenterY_W - sTempPosY_W) / CELL_Y_SIZE));
-	a.start_x_s = sLeft - side - sOffsetX_S;
-	a.start_y_s = sTop - above - sOffsetY_S;
-	a.end_x_s   = sRight + side;
-	a.end_y_s   = sBottom + below;
+	f.start_x_m = INT32(floor(DOUBLE(sRenderCenterX_W - sTempPosX_W + CELL_X_SIZE) / CELL_X_SIZE));
+	f.start_y_m = INT32(floor(DOUBLE(sRenderCenterY_W - sTempPosY_W) / CELL_Y_SIZE));
+	f.start_x_s = sLeft - side - sOffsetX_S;
+	f.start_y_s = sTop - above - sOffsetY_S;
+	f.end_x_s   = sRight + side;
+	f.end_y_s   = sBottom + below;
 }
 
 
@@ -5244,58 +5213,6 @@ static void ResetRenderParameters(void)
 {
 	// Restore clipping rect
 	gClippingRect = gOldClipRect;
-}
-
-
-static BOOLEAN IsTileRedundant(UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex)
-{
-	BOOLEAN fHidden = TRUE;
-
-	Assert(hSrcVObject != NULL);
-
-	// Get Offsets from Index into structure
-	ETRLEObject const& pTrav    = hSrcVObject->SubregionProperties(usIndex);
-	UINT32             usHeight = pTrav.usHeight;
-	UINT32      const  usWidth  = pTrav.usWidth;
-
-	// Add to start position of dest buffer
-	INT32 const iTempX = iX + pTrav.sOffsetX;
-	INT32 const iTempY = iY + pTrav.sOffsetY;
-
-	CHECKF(iTempX >= 0);
-	CHECKF(iTempY >= 0);
-
-	UINT8 const* SrcPtr   = hSrcVObject->PixData(pTrav);
-	const UINT8* ZPtr     = (const UINT8*)(pZBuffer + iTempY * ZBufferWidth() + iTempX);
-	const UINT32 LineSkip = (ZBufferWidth() - usWidth) * 2;
-
-	do
-	{
-		for (;;)
-		{
-			UINT8 data = *SrcPtr++;
-
-			if (data == 0) break;
-			if (data & 0x80)
-			{
-				data &= 0x7F;
-				ZPtr += 2 * data;
-			}
-			else
-			{
-				SrcPtr += data;
-				do
-				{
-					if (*(const UINT16*)ZPtr < usZValue) return FALSE;
-					ZPtr += 2;
-				}
-				while (--data > 0);
-			}
-		}
-		ZPtr += LineSkip;
-	}
-	while (--usHeight > 0);
-	return fHidden;
 }
 
 

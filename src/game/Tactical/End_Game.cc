@@ -107,9 +107,6 @@ void ChangeO3SectorStatue( BOOLEAN fFromExplosion )
 	}
 
 	// Re-render the world!
-	gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-	// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
-	InvalidateWorldRedundency( );
 	SetRenderFlags(RENDER_FLAG_FULL);
 
 	RecompileLocalMovementCostsFromRadius( 13830, 5 );

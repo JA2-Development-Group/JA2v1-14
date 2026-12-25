@@ -258,9 +258,6 @@ static void EditModeInit(void)
 	fDontUseRandom = FALSE;
 	fSelectionWindow = FALSE;
 
-	// Set renderer to ignore redundency
-	gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-
 	fHelpScreen = FALSE;
 
 	gfEditMode = TRUE;
@@ -388,12 +385,9 @@ static BOOLEAN EditModeShutdown(void)
 
 	fHelpScreen = FALSE;
 	// Set render back to normal mode
-	gTacticalStatus.uiFlags &= ~(NOHIDE_REDUNDENCY | SHOW_ALL_ITEMS);
+	gTacticalStatus.uiFlags &= ~SHOW_ALL_ITEMS;
 	UpdateRoofsView( );
 	UpdateWallsView( );
-	// Invalidate all redundency checks
-	InvalidateWorldRedundency();
-
 
 	// If false lighting is on in the editor, turn it off!
 	if ( gfFakeLights )

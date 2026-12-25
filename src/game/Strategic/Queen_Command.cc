@@ -30,7 +30,6 @@
 #include "Animation_Data.h"
 #include "Game_Event_Hook.h"
 #include "Game_Clock.h"
-#include "RenderWorld.h"
 #include "Campaign_Init.h"
 #include "Meanwhile.h"
 #include "Soldier_Macros.h"
@@ -933,9 +932,6 @@ void ProcessQueenCmdImplicationsOfDeath(const SOLDIERTYPE* const pSoldier)
 
 					if (pSoldier->ubBodyType == QUEENMONSTER)
 					{
-						//Need to call this, as the queen is really big, and killing her leaves a bunch
-						//of bad tiles in behind her.  Calling this function cleans it up.
-						InvalidateWorldRedundency();
 						//Now that the queen is dead, turn off the creature quest.
 						EndCreatureQuest();
 						EndQuest(QUEST_CREATURES, gWorldSector);

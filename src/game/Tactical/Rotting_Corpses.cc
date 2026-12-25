@@ -585,8 +585,6 @@ try
 		ani->uiFlags &= ~ANITILE_PAUSED;
 	}
 
-	InvalidateWorldRedundency();
-
 	// OK, loop through gridnos for corpse and remove blood.....
 
 	// Get root filename... this removes path and extension

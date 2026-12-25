@@ -333,7 +333,7 @@ Goal: the UI layer is transparent where there is no UI.
   the `scrolling` special case of `RefreshScreen()` run only on the old path.
 - Scroll steps happen only during scroll inertia, when the world's dynamic
   part is not drawn and the background rects are dropped; the full render
-  when the scrolling stops (`RENDER_FLAG_FULL | RENDER_FLAG_CHECKZ`) puts
+  when the scrolling stops (`RENDER_FLAG_FULL`) puts
   the save buffer and the z-buffer right again -- as with the old shift.
 - The UI layer is not shifted: each step clears its world zone (stage 3),
   the video overlays keep their frame-side handling (drawn by

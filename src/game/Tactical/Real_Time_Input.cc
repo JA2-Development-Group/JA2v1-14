@@ -314,7 +314,7 @@ static void QueryRTLeftButton(UIEventKind* const puiNewEvent)
 										// ATE: If we have stopped scrolling.....
 										if (g_scroll_inertia)
 										{
-											SetRenderFlags( RENDER_FLAG_FULL | RENDER_FLAG_CHECKZ );
+											SetRenderFlags( RENDER_FLAG_FULL );
 
 											// Restore Interface!
 											RestoreInterface( );

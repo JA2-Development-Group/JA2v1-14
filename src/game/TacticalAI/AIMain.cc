@@ -552,7 +552,6 @@ void EndAIGuysTurn(SOLDIERTYPE& s)
 	{
 		ts.uiFlags &= ~SHOW_ALL_ROOFS;
 		SetRenderFlags(RENDER_FLAG_FULL);
-		InvalidateWorldRedundency();
 	}
 
 	// End this NPC's control, move to next dude
@@ -633,7 +632,6 @@ void StartNPCAI(SOLDIERTYPE& s)
 			{
 				ts.uiFlags |= SHOW_ALL_ROOFS;
 				SetRenderFlags(RENDER_FLAG_FULL);
-				InvalidateWorldRedundency();
 			}
 
 			// Skip locator for green friendly militia.

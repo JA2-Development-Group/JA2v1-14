@@ -1009,10 +1009,6 @@ try
 
 	if ( fDoAnimation )
 	{
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-		// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
-		InvalidateWorldRedundency( );
-
 		if ( GridNoOnScreen( sGridNo ) )
 		{
 			SetRenderFlags(RENDER_FLAG_FULL);

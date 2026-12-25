@@ -660,3 +660,55 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   heights, sway, AP, sound. The file's head describes every key.
 - **Its wreck** is the Ural's until stage G8.
 - **Saves:** version 121; older saves are refused, start a new game.
+
+## 25. Later changes: no pieces of a vehicle left behind
+
+Since 2026-12-25 a full redraw of the view draws every ground tile (`RenderStaticWorld()`). Before, a vehicle that
+moved on now and then left a piece of its picture, with the shadow, at its last place, cut along the tiles' diamonds.
+
+- **Why:** the original engine looked for the ground tiles wholly hidden by something and left them out of the full
+  redraws that followed. It looked (at the end of a scroll, after a door, an explosion, a new corpse ...) by the depth in the
+  Z buffer after the moving things were drawn, and a vehicle writes its depth there: the tiles beside its footprint that
+  its picture covers were marked too, up to 13 for the T-55, 26 for the Ural, 44 for the AH-64D (calculated).
+- **When it showed:** at the next full redraw with the vehicle or its shadow over such a tile (a light, a door, a revealed
+  room ...). The tile was not drawn, so the last frame's picture stayed there, and `UpdateSaveBuffer()` made it the
+  background. It stayed until the engine looked again.
+- **What is gone:** the look (`ExamineZBufferRect()`), `InvalidateWorldRedundency()`, `RENDER_FLAG_CHECKZ`,
+  `NOHIDE_REDUNDENCY` and the tiles' two marks. It saved nothing that can be measured (a full redraw of A9 took 34.45 ms
+  either way). Whatever hid a tile may now go away (a corpse, a door, a dead queen monster) without leaving a hole.
+- **New code** that changes something still in the world asks for `SetRenderFlags(RENDER_FLAG_FULL)`, nothing more.
+- **Right as it was:** every layer of a vehicle reports the area it draws, shadow, wheels, flash and rotors as well as the
+  hull, and all the old places are put back before each frame. Too many areas at once mean the whole view, none is
+  lost. The processor draws the world, so the graphics card has no part in it.
+- **Stopped time:** a quote that stops the time (a mine, a booby trap: `EnterModalTactical()`) asks for a full redraw.
+  Before, it saved the picture with the people and vehicles in it as the background, and those on the move stood
+  in it twice until the quote ended. The sector exit menu still does so: it shows that saved picture.
+- **Places where nothing was drawn** kept old pieces too: a full redraw does not clear the view first. All are closed:
+  - tiles with partial ground pictures only (the edge of a road or a meadow with nothing below it), 1 to 17 on 16 maps,
+    A9 and D8 among them: `CompleteLand()` puts the full picture of a neighbour below them when a map is loaded;
+  - the view past the map's edge, in the lower left corner of every map: the full ground of the edge's tiles goes on there;
+  - gaps beside and above the pictures of the cliffs on 20 maps: a pass of its own (`TILES_BASE`) draws the raised tiles'
+    ground at the height of the low ground first.
+- **Single dots may stay:** four ground pictures have one open pixel each, on 27 maps. A new ground picture marked as full
+  (`gFullBaseTileValues` or its auxiliary data) must cover the whole diamond.
+- **Light that moves** (a turning vehicle's headlights) marks the tiles it changes, and once only the pictures on these
+  tiles were drawn again, over the old ones with their depth still in the Z buffer. Bushes, rubble and other pictures of
+  several tiles kept their old light so (spots of up to 8677 pixels beside a turning M923A2), and what is seen through
+  a wall vanished behind it. `RenderMarkedWorld()` now draws the parts of the view such pictures may reach into
+  (`PartsOfMarkedTiles()`) just as a full redraw does. It takes about half of a full redraw's time, as before, and only
+  these parts go to the graphics card, not the whole view.
+- **At the edges of the view:** the moving things were looked for only up to 40 pixels beyond them, so a vehicle vanished
+  as a whole when its middle was farther out. `CalcRenderParameters()` now looks as far as a vehicle, its wreck or
+  a helicopter in the air needs it, and only while there is one (`FarTiles`). Pictures on the map itself are looked for
+  `STATIC_REACH_X`, `_UP` and `_DOWN` pixels around the view: a larger picture in a tileset needs larger numbers.
+- **Checked** by a test inside the game, not kept in the sources: every type but Skyrider's helicopter turned, driven and
+  scrolled past in A9, the AH-64D flown too. What the game showed was compared with the same view drawn anew:
+
+  | | Now | Before |
+  |---|---|---|
+  | By day: pictures with a difference | 0 of 2719 | 61 of 529 with a piece of a vehicle (T-55 54, T-90 7, Ural 0) |
+  | At night (T-55, M1025, M923A2, Ural, AH-64D) | 0 of 1006 | 268 of 688 with the wrong light, from single pixels to large spots |
+  | Views with a vehicle or a wreck at an edge, something missing | 0 of 640 | 576 of 640 (without a 3D helicopter in the sector) |
+  | Views of all 263 maps with a picture cut off at an edge | 0 of 12302 | 10, on A6, D13, F4 and G5 |
+
+  All 19698 transfers to the graphics card were complete. On all 263 maps nothing larger than the single dots is open.
