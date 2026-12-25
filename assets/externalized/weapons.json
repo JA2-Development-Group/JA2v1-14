@@ -6056,6 +6056,59 @@
             "subIndex": 38
         }
     },
+	// the AH-64D Apache's chain gun under the nose (docs/ah-64d-apache-pipeline-plan.md,
+	// G5): vehicles.json "gunItem"; its magazines are 3086 and 3087 (magazines.json)
+    {
+        "itemIndex": 2212,
+        "internalName": "M230",
+        "internalType": "LMG",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/mdguns.sti",
+                "subImageIndex": 37
+            },
+            "big": {
+                "path": "bigitems/gun37.png"
+            }
+        },
+        "ubWeight": 590,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyUseUnlockAtProgress": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "AMMO30_113",
+        "ubReadyTime": 0,
+        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerShortBurst": 10,
+        "ubAPCostPerLongBurst": 13,
+        "ubAPCostPerFullBurst": 18,
+        "ubShotsPerShortBurst": 5,
+        "ubShotsPerLongBurst": 10,
+        "ubShotsPerFullBurst": 20,
+        "ubBurstPenalty": 50,
+        "ubBulletSpeed": 20,
+        "ubImpact": 60,
+        "ubDeadliness": 100,
+        "ubMagSize": 300,
+        "usRange": 800,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "GUNS",
+            "subIndex": 38
+        }
+    },
 	
 	
 	

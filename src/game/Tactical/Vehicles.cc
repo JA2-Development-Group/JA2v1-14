@@ -214,6 +214,7 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 		// sides above copies the old soldier's inventory over the new one
 		// (docs/hummer-turret-plan.md, H4)
 		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
+		if (IsPlayerArmedHelicopter(*vs)) EquipPlayerHelicopter(*vs);
 
 		// with a crew, the player's tank can fire and be fought (G5)
 		if (IsPlayerTank(*vs) && vs->bNeutral)
@@ -1499,6 +1500,14 @@ SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
 }
 
 
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const& v)
+{
+	if (!IsModelHelicopter(v) || !IsCrewSeatAble(v, HELICOPTER_GUNNER, false)) return NULL;
+	SOLDIERTYPE* const s = v.pPassengers[HELICOPTER_GUNNER];
+	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
 bool TankCanMove(VEHICLETYPE const& v)
 {
 	return IsTankRoleManned(v, TANK_COMMANDER) && IsTankRoleManned(v, TANK_DRIVER);
@@ -1621,18 +1630,48 @@ void EquipPlayerHummer(SOLDIERTYPE& s)
 }
 
 
+bool IsPlayerArmedHelicopter(SOLDIERTYPE const& s)
+{
+	return HasHelicopterGun(s) && HasVehicleTurret(s);
+}
+
+
+void EquipPlayerHelicopter(SOLDIERTYPE& s)
+{
+	UINT16 const gun = HelicopterLookOf(s)->gun_item;
+	if (s.inv[HANDPOS].usItem != gun)
+	{
+		CreateItem(gun, 100, &s.inv[HANDPOS]);
+	}
+	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+#if CARS_IN_A9_FOR_TESTING
+	// a magazine of each kind for it, from the last pocket back
+	INT8 pocket = BIGPOCK8POS;
+	for (UINT16 i = 0; i != MAXITEMS && pocket >= BIGPOCK5POS; ++i)
+	{
+		ItemModel const* const item = GCM->getItem(i, ItemSystem::nothrow);
+		if (!item || !item->asAmmo() || !GCM->getWeapon(gun)->matches(item->asAmmo()->calibre)) continue;
+		if (s.inv[pocket].usItem == NOTHING) CreateItems(i, 100, SoldierSlotLimit(s, i, pocket), &s.inv[pocket]);
+		--pocket;
+	}
+#endif
+}
+
+
 bool IsPlayerArmedVehicle(SOLDIERTYPE const& s)
 {
-	return IsPlayerTank(s) || IsPlayerTurretHummer(s);
+	return IsPlayerTank(s) || IsPlayerTurretHummer(s) || IsPlayerArmedHelicopter(s);
 }
 
 
 SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
 {
 	if (IsPlayerTank(vs)) return GetTankGunner(vs);
-	if (!IsPlayerTurretHummer(vs)) return NULL;
+	bool const helicopter = IsPlayerArmedHelicopter(vs);
+	if (!helicopter && !IsPlayerTurretHummer(vs)) return NULL;
 	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
-	return GetHummerGunner(pVehicleList[vs.bVehicleID]);
+	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
+	return helicopter ? GetHelicopterGunner(v) : GetHummerGunner(v);
 }
 
 
@@ -1745,7 +1784,7 @@ bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
 bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
 {
 	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
-	if (!IsPlayerTurretHummer(s) || slot != HANDPOS) return false;
+	if ((!IsPlayerTurretHummer(s) && !IsPlayerArmedHelicopter(s)) || slot != HANDPOS) return false;
 	UINT16 const gun = s.inv[slot].usItem;
 	return GCM->getItem(gun)->getItemClass() == IC_GUN && GCM->getItem(ammo.usItem)->getItemClass() == IC_AMMO &&
 		GCM->getWeapon(gun)->matches(GCM->getItem(ammo.usItem)->asAmmo()->calibre);

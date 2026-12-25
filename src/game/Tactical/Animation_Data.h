@@ -8,7 +8,10 @@
 #include <functional>
 #include <vector>
 
+struct DB_STRUCTURE;
+struct ETRLEObject;
 struct WeaponClassAnimationModel;
+struct ZStripInfo;
 
 
 // DEFINES FOR ANIMATION PROFILES
@@ -874,7 +877,12 @@ INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::functio
 // hull's anchor as the hull's own, so that they line up with the hull's on the
 // screen (else the turret falls behind the hull in narrow bands, drawn
 // pixelated when the tank is obscured).
-void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0);
+// under_hull: the layer lies under the hull (a helicopter's gun): then also a frame
+// wholly to one side of the vehicle's middle is as far away as the hull there
+// (FillZStripsAtDistance()), else it would come out through it. The layers over the
+// hull begin with the middle's own depth, as the game always did.
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0, bool under_hull = false);
+void FillZStripsAtDistance(DB_STRUCTURE const&, ETRLEObject const&, ZStripInfo&);
 // docs/tank-recoil-plan.md: the share (0-1) of the layered tank's recoil ms
 // after a cannon shot: out to 1 in back ms (eased out), held hold ms, back to
 // 0 in ret ms (eased in and out); then (docs/m1a2-abrams-pipeline-plan.md,
@@ -920,6 +928,9 @@ SGPVObject* GetTankGunObject(UINT16 turret_surface);
 UINT16 GetTankGunSteps(UINT16 turret_surface);
 // its frame for a turret frame and a step (a step too high: the highest)
 UINT16 TankGunFrame(UINT16 turret_surface, UINT16 turret_frame, UINT8 step);
+// The frame of a vehicle's turret surface: its direction's; of a helicopter's gun,
+// which is the turret itself, that of its direction and its angle below the horizon
+UINT16 VehicleTurretFrame(SOLDIERTYPE const&, UINT16 turret_surface);
 // a step's elevation in degrees, and the step nearest to an elevation
 double GetTankGunElevation(UINT16 turret_surface, UINT8 step);
 UINT8  GetTankGunStepAt(UINT16 turret_surface, double degrees);
@@ -941,7 +952,8 @@ SGPVObject* GetTankGunRecoil(UINT16 turret_surface, UINT8 step, UINT16 turret_fr
 UINT32 GetTankGunRecoilMs(UINT16 turret_surface);
 // <gun>_fla_EE, the flash at a step's elevation of EE degrees, 32 directions x N
 // frames. These sheets are big: loaded when wanted (as the gun is aimed), only
-// the last TANK_GUN_FLASHES_KEPT stay. NULL without the file.
+// the last TANK_GUN_FLASHES_KEPT stay (a helicopter's gun's are small, all of them
+// do). NULL without the file.
 SGPVObject* GetTankGunFlash(UINT16 turret_surface, UINT8 step, UINT16& frames_per_dir);
 constexpr size_t TANK_GUN_FLASHES_KEPT = 2;
 ST::string TankGunFlashFileName(char const* gun_file, double degrees);
@@ -955,9 +967,9 @@ std::vector<INT16> ParseGunRecoilRows(char const* json, std::vector<double> cons
 // straight between them, the ends' beyond them (vehicles.json tank "gunAim")
 double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double tiles);
 constexpr INT16 GUN_TOP_HALF_WIDTH = 40; // the name's box above the vehicle
-// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees;
-// std::runtime_error if they don't fit
-std::vector<double> ParseGunElevations(char const* json, UINT32 steps);
+// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees (a helicopter's
+// "angles": below the horizon); std::runtime_error if they don't fit
+std::vector<double> ParseGunElevations(char const* json, UINT32 steps, char const* key = "elevations");
 // the turret surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
 UINT16 BodyTurretSurface(UINT8 body);
 // A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from

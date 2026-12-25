@@ -461,7 +461,8 @@ INT8 GunRoofBonus(SOLDIERTYPE const* const s)
 	// simplification already used for the other stance/attachment display
 	// bonuses. Deliberately excludes the separate, target-independent
 	// ONROOF skill trait bonus also applied there.
-	return s->bLevel > 0 ? AIM_BONUS_FIRING_DOWN : 0;
+	// (a helicopter in the air fires down on both storeys)
+	return s->bLevel > 0 || !HelicopterOnGround(*s) ? AIM_BONUS_FIRING_DOWN : 0;
 }
 
 
@@ -2794,7 +2795,13 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	}
 
 	// adjust for roof/not on roof
-	if ( pSoldier->bLevel == 0 )
+	if ( !HelicopterOnGround( *pSoldier ) )
+	{
+		// a helicopter in the air is above the roofs too
+		// (docs/ah-64d-apache-pipeline-plan.md, 5.4)
+		iChance += AIM_BONUS_FIRING_DOWN;
+	}
+	else if ( pSoldier->bLevel == 0 )
 	{
 		if ( pSoldier->bTargetLevel > 0 )
 		{

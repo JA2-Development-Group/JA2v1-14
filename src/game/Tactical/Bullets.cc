@@ -82,9 +82,10 @@ void SetBulletMuzzle(BULLET* const b, SOLDIERTYPE const& firer, FLOAT const star
 	if (HasVehicleTurret(firer))
 	{
 		// the machine gun in the turret (docs/tank-hull-and-turret-layers-plan.md),
-		// the turret Hummer's roof gun too (docs/hummer-turret-plan.md)
+		// the turret Hummer's roof gun too (docs/hummer-turret-plan.md), and a
+		// helicopter's gun at its angle (docs/ah-64d-apache-pipeline-plan.md, G5)
 		UINT16 const turret = VehicleTurretSurface(firer, firer.usAnimSurface);
-		if (!GetTankTurretMuzzle(turret, TankTurretFrame(VehicleTurretDirection(firer)), mx, my)) return;
+		if (!GetTankTurretMuzzle(turret, VehicleTurretFrame(firer, turret), mx, my)) return;
 		INT16 dx;
 		INT16 dy;
 		GetTankTurretOffset(turret, firer.usAniFrame, dx, dy);

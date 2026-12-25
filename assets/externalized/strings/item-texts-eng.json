@@ -3158,6 +3158,33 @@
         "bobbyRayName": "152 mm Howitzer",
         "bobbyRayDescription": "Not for sale through BR."
     },
+    // 2212
+    {
+        "internalName": "M230",
+        "shortName": "M230",
+        "name": "30 mm M230 Chain Gun",
+        "description": "The AH-64D Apache's automatic cannon, 625 rounds a minute. It stays in its mount under the helicopter's nose.",
+        "bobbyRayName": "30 mm M230 Chain Gun",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3086
+    {
+        "internalName": "CLIP30_113_300_HE",
+        "shortName": "30mm HE",
+        "name": "30x113mm Belt, HE",
+        "description": "300 high explosive rounds for the AH-64D Apache's M230 chain gun. Each one bursts where it hits.",
+        "bobbyRayName": "30x113mm Belt, HE",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3087
+    {
+        "internalName": "CLIP30_113_300_AP",
+        "shortName": "30mm AP",
+        "name": "30x113mm Belt, AP",
+        "description": "300 armor piercing rounds for the AH-64D Apache's M230 chain gun.",
+        "bobbyRayName": "30x113mm Belt, AP",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
     // 4017
     {
         "internalName": "HE_SHELL_152MM",

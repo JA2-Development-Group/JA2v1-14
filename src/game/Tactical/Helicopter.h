@@ -12,6 +12,8 @@
 #include "JA2Types.h"
 #include "Types.h"
 
+#include <string_theory/string>
+
 #include <vector>
 
 struct HelicopterLook;
@@ -164,6 +166,35 @@ void HelicopterDown(SOLDIERTYPE&);
 // whether these orders are possible at all now (the buttons)
 bool HelicopterCanGoUp(SOLDIERTYPE const&);
 bool HelicopterCanGoDown(SOLDIERTYPE const&);
+
+// ---- the gun under its nose (stage G5): the turret layer before the hull, in 32
+// directions and at the angles of its pictures. It points ahead and level, turns
+// with the hull and, when it fires, on its own: to the target's side as far as
+// vehicles.json "gunArc", never through the tail, and down to it. Ones beyond the
+// arc the hull turns to first, where it may (HelicopterMayTurn()).
+
+// How far a direction is to the side of the hull's, in steps of the 32, clockwise:
+// -16 to 15
+INT32 HelicopterGunSide(UINT8 direction, UINT8 hull);
+// The angle below the horizon, in degrees, of a target tiles away from a gun so many
+// screen pixels above it; 0 at its height or below
+double HelicopterGunAngle(double height, double tiles);
+// The gun's next direction and that towards which it turns: one step to the side
+UINT8 NextHelicopterGunDirection(UINT8 gun, UINT8 wanted, UINT8 hull);
+
+// it has one: vehicles.json "gunItem"
+bool HasHelicopterGun(SOLDIERTYPE const&);
+// its gun reaches a target there without a turn of the hull
+bool HelicopterGunReaches(SOLDIERTYPE const&, GridNo target);
+// Why it can't fire at a target there now, for the player; empty: it can
+ST::string HelicopterCannotFire(SOLDIERTYPE const&, GridNo target);
+// The gun turns to the target, on the storey the shot is aimed at (bTargetLevel);
+// some seconds after the shot it points ahead again
+void AimHelicopterGun(SOLDIERTYPE&, GridNo target);
+// it points at what it was aimed at last (or can't get any nearer): fire
+bool HelicopterGunOnTarget(SOLDIERTYPE const&);
+// it is about to fire, or fires: no order for the flight meanwhile
+bool HelicopterFires(SOLDIERTYPE const&);
 
 // Each tactical pass: the clock moves it on
 void UpdateHelicopter(SOLDIERTYPE&);

@@ -208,6 +208,8 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	h.flight_fuel_per_100_tiles = fuel("flightFuelPer100Tiles", h.flight_fuel_per_100_tiles);
 	h.hover_fuel_per_minute     = fuel("hoverFuelPerMinute",    h.hover_fuel_per_minute);
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
+	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
+	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);
 	return h;
 }
 
@@ -434,7 +436,18 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 	{
 		try
 		{
-			helicopterLook = ParseHelicopterLook(obj["helicopter"].toObject());
+			JsonObject const h = obj["helicopter"].toObject();
+			helicopterLook = ParseHelicopterLook(h);
+			if (h.has("gunItem"))
+			{
+				ST::string const name = h.GetString("gunItem");
+				ItemModel const* const gun = itemSystem->getItemByName(name);
+				if (!gun || !gun->isGun())
+				{
+					throw DataError(ST::format("gunItem: '{}' does not refer to a gun", name));
+				}
+				helicopterLook->gun_item = gun->getItemIndex();
+			}
 		}
 		catch (std::exception const& e)
 		{

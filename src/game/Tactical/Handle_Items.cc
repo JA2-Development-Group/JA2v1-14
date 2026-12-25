@@ -205,6 +205,13 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		}
 		// the cursor's X and the click's message already say so
 		if (!PlayerVehicleCanFire(*s)) return ITEM_HANDLE_REFUSAL;
+		// a helicopter neither on its way nor climbing, and where its gun reaches
+		// (docs/ah-64d-apache-pipeline-plan.md, G5)
+		if (ST::string const why = HelicopterCannotFire(*s, usGridNo); !why.empty())
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, why);
+			return ITEM_HANDLE_REFUSAL;
+		}
 		// (the tank's cannon fires on the move in real time,
 		// docs/tank-firing-while-moving-plan.md, stage 3)
 		if (IsVehicleMoving(*s) && !TankFiresOnTheMove(*s, usHandItem))

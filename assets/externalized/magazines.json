@@ -4165,6 +4165,68 @@
             "type": "NEW_ITEMS",
             "subIndex": 385
         }
+    },
+	// the AH-64D's M230 (docs/ah-64d-apache-pipeline-plan.md, G5), with the pictures of
+	// the 7.62 mm crates
+    {
+        "itemIndex": 3086,
+        "internalName": "CLIP30_113_300_HE",
+        "calibre": "AMMO30_113",
+        "capacity": 300,
+        "ammoType": "AMMO_HE",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 374
+            },
+            "big": {
+                "path": "bigitems/new_item3074.png"
+            }
+        },
+        "ubWeight": 1050,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 374
+        }
+    },
+    {
+        "itemIndex": 3087,
+        "internalName": "CLIP30_113_300_AP",
+        "calibre": "AMMO30_113",
+        "capacity": 300,
+        "ammoType": "AMMO_AP",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 375
+            },
+            "big": {
+                "path": "bigitems/new_item3075.png"
+            }
+        },
+        "ubWeight": 1050,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 375
+        }
     }
 	
 	

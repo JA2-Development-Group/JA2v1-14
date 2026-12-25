@@ -131,7 +131,7 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 		return bool(CheckVideoObjectScreenCoordinateInData(vo, f, x, y));
 	};
 	// the turret, or its elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2)
-	return on_layer(GetTankTurretObject(surface), frame) ||
+	return on_layer(GetTankTurretObject(surface), VehicleTurretFrame(s, surface)) ||
 		on_layer(GetTankGunObject(surface), TankGunFrame(surface, frame, s.ubGunStep));
 }
 

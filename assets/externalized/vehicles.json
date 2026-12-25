@@ -65,7 +65,10 @@
  *   - flightApPerTile: turn-based AP of the Pilot for each tile of a flight, in a straight line (0-20, default 0.5);
  *   - flightFuelPer100Tiles, hoverFuelPerMinute: the fuel of 100 tiles in the air, and of each minute there in real time (0-10000
  *     of a tank of 10000, default 600 and 60; without fuel it lands by itself);
- *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent).
+ *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
+ *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
+ *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
+ *     whole helicopter turns first. The barrel goes down to the target by itself, as far as its pictures show it.
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
@@ -84,7 +87,7 @@
  *   the Ural-4320's hull, and a helicopter's hull and the gun under its nose (a tank's are in its "tank"); the wheels, lamps, shadows,
  *   flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
- *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md).
+ *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md); a helicopter's gun: also a step of its barrel down or up.
  * - flashSpeed: optional, how fast a tank's cannon shot plays on the screen: the muzzle flash, the gun's recoil frames
  *   and the picture's recoil push together (0.1-10, default 1; 2 = twice as fast, 0.5 = twice as slow; the roof
  *   machine gun's flash not; docs/vehicle-flash-and-move-speed-plan.md).
@@ -652,9 +655,10 @@
         "profile": "PROF_AH64",
         "kind": "helicopter",
         "hull": "anims/vehicles/ah64.sti",
-        // the gun under the nose, its barrel, the barrel's mount and the muzzle brake twice as big (chosen in the
-        // game); in ah64_gun.sti they are as on the model
-        "turret": "anims/vehicles/ah64_gun_x2.sti",
+        // the gun under the nose, its barrel, the barrel's mount and the muzzle brake twice as big; its flash has two
+        // side jets from the muzzle brake (both chosen in the game)
+        "turret": "anims/vehicles/ah64_gun_b.sti",
+        "turretStepMs": 90, // the gun from one side to the other in 1.4 s
         "helicopter": {
             "rotor": {
                 "blades": 4,
@@ -678,7 +682,9 @@
             "flightApPerTile": 0.5,
             "flightFuelPer100Tiles": 600,
             "hoverFuelPerMinute": 60,
-            "rotorSound": "sounds/heli1.wav"
+            "rotorSound": "sounds/heli1.wav",
+            "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
+            "gunArc": 90
         },
         "brightness": { "day": 1.05, "night": 0.35 },
         // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres

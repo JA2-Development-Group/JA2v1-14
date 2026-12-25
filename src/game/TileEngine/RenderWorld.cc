@@ -374,7 +374,7 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
-	SetTankLayerZStrips(vo, frame, z_index, dx); // the strips of this frame's own rectangle, from the hull's anchor
+	SetTankLayerZStrips(vo, frame, z_index, dx, z_above == 0); // the strips of this frame's own rectangle, from the hull's anchor
 	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
@@ -444,6 +444,7 @@ struct HelicopterPictures
 		INT16       dy;
 	};
 	Layer gun;      // hangs under the nose: the hull is drawn over it
+	Layer flash;    // the gun's, while it fires
 	Layer hull;
 	Layer wheels;
 	Layer lamps;
@@ -451,6 +452,7 @@ struct HelicopterPictures
 	Layer tail;     // the tail rotor
 	Layer rotor;    // the main rotor
 	bool  tail_in_front; // nearer to the viewer than the main rotor
+	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
 	INT32 hub_height;    // the main rotor's, pixels above the ground it stands on
 	VehicleShadowMask const* shadow; // the hull's and the gun's
 };
@@ -462,11 +464,26 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	UINT8 const hull = UINT8(s.usAniFrame % 32);
 
 	UINT16 const gun_surface = VehicleTurretSurface(s, hull_surface);
+	UINT16 const turn = TankTurretFrame(VehicleTurretDirection(s));
 	p.gun.vo    = GetTankTurretObject(gun_surface);
-	p.gun.frame = TankTurretFrame(VehicleTurretDirection(s));
+	p.gun.frame = VehicleTurretFrame(s, gun_surface); // (at its angle)
 	if (p.gun.vo && p.gun.frame >= p.gun.vo->SubregionCount()) p.gun.vo = NULL;
 	GetTankTurretOffset(gun_surface, s.usAniFrame, p.gun.dx, p.gun.dy);
-	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, p.gun.frame, p.gun.dx, p.gun.dy);
+	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, turn, p.gun.dx, p.gun.dy);
+
+	// its flash, a few frames after each shot, has its angle's own pictures
+	bool machine_gun = false;
+	INT32 const ms = p.gun.vo ? TankTurretFlashTime(s, machine_gun) : -1;
+	UINT16 per_dir = 0;
+	SGPVObject* const flash = ms >= 0 ? GetTankGunFlash(gun_surface, s.ubGunStep, per_dir) : NULL;
+	if (flash)
+	{
+		INT32 const f = TankTurretFlashFrame(UINT32(turn) * per_dir, per_dir, UINT32(ms),
+			[&](UINT32 const i) { return flash->FrameDurationOr(i, TURRET_FLASH_MG_MS); });
+		if (f >= 0) p.flash = { flash, UINT16(f), p.gun.dx, p.gun.dy };
+	}
+	// (frame 0 points up on the screen, 8 to the right, 16 down)
+	p.flash_over_hull = turn >= 8 && turn <= 24;
 
 	// (all the files at the first look, not one by one while the engines run up)
 	SGPVObject* const missiles      = GetHelicopterLayer(hull_surface, HelicopterLayer::MISSILES);
@@ -612,7 +629,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[7];
+	HelicopterPictures::Layer const* layers[8];
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
 	{
@@ -620,7 +637,10 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	};
 	if (in_air)
 	{
-		for (HelicopterPictures::Layer const* const l : { &p.gun, &p.hull, &p.wheels, &p.lamps, &p.missiles }) add(*l);
+		add(p.gun);
+		if (!p.flash_over_hull) add(p.flash);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.wheels, &p.lamps, &p.missiles }) add(*l);
+		if (p.flash_over_hull) add(p.flash);
 		if (!p.tail_in_front) add(p.tail);
 	}
 	add(p.rotor);
@@ -636,7 +656,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	for (size_t i = 0; i != n; ++i)
 	{
 		HelicopterPictures::Layer const& l = *layers[i];
-		bool const shines = &l == &p.lamps; // (not shaded)
+		bool const shines = &l == &p.lamps || &l == &p.flash; // (not shaded)
 		if (l.vo->IsRGBA())
 		{
 			RGBAShade const& shade = pRGBAShade && !shines ? *pRGBAShade : RGBA_SHADE_NONE;
@@ -1642,6 +1662,16 @@ zlevel_topmost:
 										heli.hull   = { hVObject, s.usAniFrame, 0, 0 };
 										heli.wheels = { tracks_vo, tracks_frame, 0, 0 };
 										heli.lamps  = { lamps_vo, lamps_frame, 0, 0 };
+										// (on the ground: with a turret's over the hull, else
+										// between the gun and the hull)
+										if (heli.flash.vo && heli.flash.frame >= heli.flash.vo->SubregionCount()) heli.flash.vo = NULL;
+										if (heli.flash_over_hull)
+										{
+											flash_vo    = heli.flash.vo;
+											flash_frame = heli.flash.frame;
+											turret_dx   = heli.flash.dx;
+											turret_dy   = heli.flash.dy;
+										}
 									}
 									else if (turret_surface != INVALID_ANIMATION_SURFACE)
 									{
@@ -1847,6 +1877,9 @@ zlevel_topmost:
 							if (heli.gun.vo) RenderTankTurret(heli.gun.vo, heli.gun.frame, layer_x + heli.gun.dx, layer_y + heli.gun.dy, heli.gun.dx,
 								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0);
+							if (heli.flash.vo && !heli.flash_over_hull) RenderTankTurret(heli.flash.vo, heli.flash.frame, layer_x + heli.flash.dx, layer_y + heli.flash.dy, heli.flash.dx,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.flash.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 0);
 							sZLevel += 1;
 						}
 

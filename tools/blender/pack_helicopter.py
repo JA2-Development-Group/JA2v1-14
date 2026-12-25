@@ -41,6 +41,11 @@ With --level-gun only the first angle: 32 frames, a turret's file.
 With gun_shd_KK_00.png there (--belly-gun --shadow into the same folder):
 - <gun>_shd.png + .png.json: the level gun's shadow, 32 directions, palette index 254.
 
+flash_angles (fla_KK_EE_FF.png, --belly-fire), with --gun NAME:
+- <gun>_fla_EE.png + .png.json: the muzzle flash at EE degrees below the horizon, 32
+  directions x its frames with their times, in full colour with its soft alpha, the
+  offsets as the gun's (as pack_gun.py's --gun-flash).
+
 The sharp frames are cut at half alpha and in the palette of the hull
 (--palette-from), graded as the hull (as pack_gear.py); the smeared ones have the
 same grade without the palette.
@@ -55,6 +60,7 @@ from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pack_frames  # noqa: E402
+import pack_gun  # noqa: E402
 import pack_shadows  # noqa: E402
 
 DIRECTIONS = 32
@@ -254,6 +260,12 @@ def main():
         if os.path.exists(os.path.join(a.render_dir, 'gun_shd_00_00.png')):
             pack_shadows.write_sheet(pack_shadows.load_shadows(a.render_dir, 'gun', info, scale, range(DIRECTIONS), '_00'),
                                      a.out_dir, a.gun + '_shd')
+    if 'flash_angles' in info and a.gun:
+        ms = info['flash_ms']
+        for i, deg in enumerate(info['flash_angles']):
+            got = [pack_gun.flash_frame(os.path.join(a.render_dir, f'fla_{k:02d}_{i:02d}_{f:02d}.png'), ss, anchor)
+                   for k in range(DIRECTIONS) for f in range(len(ms))]
+            pack_gun.write_rows(got, len(ms), a.out_dir, f'{a.gun}_fla_{round(deg):02d}', None, ms * DIRECTIONS)
 
 
 if __name__ == '__main__':

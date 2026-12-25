@@ -4,6 +4,10 @@
 #include "FileMan.h"
 #include "TestUtils.h"
 #include "Animation_Data.h"
+#include "ItemModel.h"
+#include "ItemSystem.h"
+#include "MagazineModel.h"
+#include "WeaponModels.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 
@@ -285,6 +289,18 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_GT(flight.rotor_speed, 0);
 	EXPECT_EQ(flight.flight_heights, (std::vector<uint16_t>{ 200 }));
 	EXPECT_FALSE(flight.rotor_sound.empty());
+	// stage G5: the gun under its nose, with ammunition of its calibre
+	EXPECT_EQ(flight.gun_item, cm->getItemByName("M230")->getItemIndex());
+	EXPECT_DOUBLE_EQ(flight.gun_arc, 90);
+	EXPECT_EQ(apache.turret_step_ms, 90);
+	int belts = 0;
+	for (MagazineModel const* const mag : cm->getMagazines())
+	{
+		if (mag->calibre != cm->getWeapon(flight.gun_item)->calibre) continue;
+		EXPECT_EQ(mag->capacity, cm->getWeapon(flight.gun_item)->ubMagSize);
+		++belts;
+	}
+	EXPECT_EQ(belts, 2);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

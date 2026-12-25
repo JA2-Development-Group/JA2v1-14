@@ -263,6 +263,8 @@ enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES 
 bool IsModelHelicopter(VEHICLETYPE const&);
 // In its Pilot's or Gunner's seat
 bool HasHelicopterRole(SOLDIERTYPE const&);
+// Someone in its Gunner's seat who can do the job, as GetHummerGunner(), or NULL
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives
@@ -298,11 +300,16 @@ bool VehicleCantFireDriving(SOLDIERTYPE const& vs);
 // turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
 bool IsPlayerTurretHummer(SOLDIERTYPE const&);
 void EquipPlayerHummer(SOLDIERTYPE&);
-// The player's armed vehicles: the tank, the turret Hummer
+// docs/ah-64d-apache-pipeline-plan.md, G5: the player's 3D helicopter with a gun
+// (vehicles.json "gunItem"), mounted in HANDPOS
+bool IsPlayerArmedHelicopter(SOLDIERTYPE const&);
+void EquipPlayerHelicopter(SOLDIERTYPE&);
+// The player's armed vehicles: the tank, the turret Hummer, the helicopter
 bool IsPlayerArmedVehicle(SOLDIERTYPE const&);
-// Their Gunner (the tank's or the Hummer's seat), NULL if he isn't able
+// Their Gunner (the tank's, the Hummer's or the helicopter's seat), NULL if he isn't
+// able
 SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs);
-// The tank with its whole crew, the Hummer with its Gunner
+// The tank with its whole crew, the Hummer and the helicopter with their Gunner
 bool PlayerVehicleCanFire(SOLDIERTYPE const& vs);
 // A click on him selects the vehicle: the tank's or the Hummer's Gunner
 bool SelectsVehicleAsGunner(SOLDIERTYPE const&);

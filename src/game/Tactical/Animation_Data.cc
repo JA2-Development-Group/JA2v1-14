@@ -994,6 +994,13 @@ static TurretLayer const gTurretLayers[] =
 static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStructure;
 
 
+static bool IsHelicopterGunSurface(UINT16 const turret_surface)
+{
+	return std::any_of(std::begin(gTurretLayers), std::end(gTurretLayers),
+		[&](TurretLayer const& l) { return l.turret == turret_surface && IsModelHelicopterBody(l.body); });
+}
+
+
 static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
 {
 	if (turret_surface == INVALID_ANIMATION_SURFACE) return NULL;
@@ -1318,10 +1325,12 @@ SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
 }
 
 
-// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2)
+// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2);
+// a helicopter's, whose turret is the gun itself (docs/ah-64d-apache-pipeline-plan.md, G5)
 struct TankGunLayer
 {
 	SGPVObject*             vo = NULL;
+	bool                    is_turret = false; // vo is the turret surface's own
 	SGPVObject*             shadow = NULL;
 	bool                    shadow_tried = false;
 	std::vector<double>     elevations; // degrees, one a step
@@ -1335,15 +1344,16 @@ struct TankGunLayer
 	UINT16                   recoil_frames = 0; // of one shot
 	UINT32                   recoil_ms = 0;
 	std::vector<std::pair<UINT8, SGPVObject*>> flashes; // by step, the last used first
+	size_t                   flashes_kept = TANK_GUN_FLASHES_KEPT;
 	std::vector<UINT8>       no_flash;     // steps without a usable file
 };
 static TankGunLayer gTankGuns[NUM_ANIMATION_SURFACES];
 
 
-std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps)
+std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps, char const* const key)
 {
 	JsonObject const root = JsonValue::deserialize(json).toObject();
-	std::vector<JsonValue> const list = root["elevations"].toVec();
+	std::vector<JsonValue> const list = root[key].toVec();
 	if (list.empty() || list.size() != steps)
 	{
 		throw std::runtime_error(ST::format("{} elevations, the gun has {} a direction", list.size(), steps).to_std_string());
@@ -1436,6 +1446,15 @@ UINT16 TankGunFrame(UINT16 const turret_surface, UINT16 const turret_frame, UINT
 	UINT16 const steps = GetTankGunSteps(turret_surface);
 	if (steps == 0) return 0;
 	return UINT16(turret_frame * steps + std::min<UINT16>(step, steps - 1));
+}
+
+
+UINT16 VehicleTurretFrame(SOLDIERTYPE const& s, UINT16 const turret_surface)
+{
+	UINT16 const frame = TankTurretFrame(VehicleTurretDirection(s));
+	// (a tank's gun is a layer of its own, its turret has one frame a direction)
+	return IsModelHelicopterBody(s.ubBodyType) && GetTankGunSteps(turret_surface) != 0 ?
+		TankGunFrame(turret_surface, frame, s.ubGunStep) : frame;
 }
 
 
@@ -1783,7 +1802,28 @@ INT32 TankTurretFlashFrame(UINT32 const first, UINT16 const per_dir, UINT32 cons
 }
 
 
-void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx)
+void FillZStripsAtDistance(DB_STRUCTURE const& s, ETRLEObject const& e, ZStripInfo& z)
+{
+	FillZStripInfo(s, e, z);
+	INT32 constexpr strip = WORLD_TILE_X / 2;
+	// the frame's edges from the vehicle's middle, as FillZStripInfo() counts them
+	INT32 left = e.sOffsetX;
+	if (s.fFlags & (STRUCTURE_MOBILE | STRUCTURE_CORPSE)) left += strip * (1 - s.bZTileOffsetX + s.bZTileOffsetY);
+	left -= strip;
+	INT32 const right = left + e.usWidth;
+	if (right <= 0) // wholly to the left: its last strip is not the nearest one
+	{
+		z.bInitialZChange -= INT8(-right / strip);
+	}
+	else if (left >= 0) // wholly to the right: each strip farther than the one before
+	{
+		z.bInitialZChange = INT8(-(left / strip));
+		std::fill_n(z.pbZChange, z.ubNumberOfZChanges, INT8(-1));
+	}
+}
+
+
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx, bool const under_hull)
 {
 	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
 	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
@@ -1797,7 +1837,8 @@ void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z
 	// the frame's rectangle from the hull's anchor
 	ETRLEObject e = vo->SubregionProperties(frame);
 	e.sOffsetX += dx;
-	FillZStripInfo(*db, e, *zi);
+	if (under_hull) FillZStripsAtDistance(*db, e, *zi);
+	else FillZStripInfo(*db, e, *zi);
 }
 
 
@@ -1827,7 +1868,7 @@ SGPVObject* GetTankGunFlash(UINT16 const turret_surface, UINT8 const step, UINT1
 	if (it == g.flashes.end())
 	{
 		// (the oldest goes first: the memory of only so many at a time)
-		while (g.flashes.size() >= TANK_GUN_FLASHES_KEPT)
+		while (g.flashes.size() >= g.flashes_kept)
 		{
 			DeleteTankLayer(g.flashes.back().second);
 			g.flashes.pop_back();
@@ -2132,6 +2173,37 @@ static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sf
 }
 
 
+// A helicopter's gun, the turret surface itself: 32 directions x angles below the
+// horizon ("angles" of <turret>.muzzle.json), its muzzle on each of these frames
+// and its flash at each angle (docs/ah-64d-apache-pipeline-plan.md, G5)
+static void LoadHelicopterGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sfr)
+{
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+	UINT32 const steps = a.uiNumFramesPerDir;
+	ST::string const file = MuzzleFileName(a.Filename);
+	try
+	{
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		ST::string const json = f->readStringToEnd();
+		std::vector<double> const angles = ParseGunElevations(json.c_str(), steps, "angles");
+		if (angles.front() < 0) throw std::runtime_error("an angle above the horizon");
+		gTurretMuzzle[surface] = ParseMuzzlePoints(json.c_str(), UINT16(steps), a.hVideoObject->SubregionCount());
+		TankGunLayer& g = gTankGuns[surface];
+		g.vo           = a.hVideoObject;
+		g.is_turret    = true;
+		g.elevations   = angles;
+		g.file         = a.Filename;
+		g.sfr          = sfr;
+		g.flashes_kept = steps; // (small pictures, and the gun follows its target)
+		SLOGI("Helicopter gun: {}, {} angles", a.Filename, steps);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("Helicopter gun: {} not used, the gun stays level: {}", file, e.what());
+	}
+}
+
+
 SGPVObject* GetTankTurretObject(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
@@ -2139,6 +2211,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	if (a.hVideoObject || gTurretTried[surface]) return a.hVideoObject;
 	gTurretTried[surface] = true;
 	STRUCTURE_FILE_REF const* const sfr = TurretStructure(surface);
+	bool const helicopter = IsHelicopterGunSurface(surface);
 	{ // a vehicle without its turret file has no turret (no error)
 		ST::string const png = ST::string(a.Filename).substr(0, std::strlen(a.Filename) - 4) + ".png";
 		if (!GCM->doesGameResExists(a.Filename) && !GCM->doesGameResExists(png)) return NULL;
@@ -2148,11 +2221,13 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 		AutoSGPImage hImage(CreateImage(a.Filename, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
 		hImage->fFlags |= IMAGE_NO_OUTLINE;
 		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
-		if (hVObject->SubregionCount() != 32)
+		UINT32 const steps = hVObject->SubregionCount() / 32;
+		if (hVObject->SubregionCount() != steps * 32 || steps == 0 || steps > (helicopter ? 90 : 1))
 		{
-			throw std::runtime_error(ST::format("{} frames, a turret has 32", hVObject->SubregionCount()).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, a turret has 32{}", hVObject->SubregionCount(),
+				helicopter ? " for each angle of the gun" : "").to_std_string());
 		}
-		a.uiNumFramesPerDir = 1;
+		a.uiNumFramesPerDir = steps;
 		a.uiNumDirections   = 32;
 
 		// the z-strips of the hull's footprint: the turret lies on the hull
@@ -2203,7 +2278,8 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
 	ST::string const muzzle_file = MuzzleFileName(a.Filename);
-	if (GCM->doesGameResExists(muzzle_file))
+	if (helicopter) LoadHelicopterGun(surface, sfr);
+	else if (GCM->doesGameResExists(muzzle_file))
 	{
 		try
 		{
@@ -2551,7 +2627,7 @@ void DeInitAnimationSystem()
 	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
 	for (TankGunLayer& g : gTankGuns)
 	{
-		if (g.vo)     DeleteVideoObject(g.vo);
+		if (g.vo && !g.is_turret) DeleteVideoObject(g.vo);
 		if (g.shadow) DeleteVideoObject(g.shadow);
 		if (g.recoil) DeleteVideoObject(g.recoil);
 		for (auto const& f : g.flashes) DeleteVideoObject(f.second);
@@ -3554,7 +3630,7 @@ TEST(AnimationData, Ah64Files)
 	SOLDIERTYPE s{};
 	s.ubBodyType = AH64D;
 	EXPECT_TRUE(IsModelVehicle(s));
-	// the gun follows the hull until it is armed (G5)
+	// without a gun ("gunItem", G5) the hull's way
 	EXPECT_FALSE(HasVehicleTurret(s));
 	EXPECT_EQ(VehicleTurretSurface(s, AH64_BASIC), AH64_GUN);
 	s.ubHiResDirection = 9;
@@ -3729,6 +3805,11 @@ TEST(TankTurret, gunElevations)
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 4] }", 3), std::runtime_error);
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 0] }", 2), std::runtime_error);
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 100] }", 2), std::runtime_error);
+	// a helicopter's gun, degrees below the horizon (docs/ah-64d-apache-pipeline-plan.md, G5)
+	std::vector<double> const down = ParseGunElevations("{ \"angles\": [0.0, 11.0, 22.0] }", 3, "angles");
+	ASSERT_EQ(down.size(), 3u);
+	EXPECT_EQ(NearestGunStep(down, 17), 2);
+	EXPECT_EQ(NearestGunStep(down, 16), 1);
 	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER5), TANKPL5_TURRET);
 	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER6), TANKPL6_TURRET);
 	EXPECT_EQ(BodyTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
@@ -3843,6 +3924,38 @@ TEST(TankTurret, gunLock)
 	EXPECT_EQ(HullLockFileName("anims/vehicles/m109_rot.sti"), "anims/vehicles/m109_rot_lck.sti");
 	EXPECT_EQ(BodyHullSurface(TANK_PLAYER5), TANKPL5_READY);
 	EXPECT_EQ(BodyHullSurface(TANK_PLAYER6), TANKPL6_READY);
+}
+
+
+// docs/ah-64d-apache-pipeline-plan.md, G5: a layer under the hull is behind it everywhere
+TEST(TankTurret, stripsUnderTheHull)
+{
+	DB_STRUCTURE s{};
+	s.fFlags = STRUCTURE_MOBILE;
+	// the depth of a frame's column, in strips below the vehicle's middle
+	auto const depth = [](ZStripInfo const& z, INT32 const column)
+	{
+		INT32 at = z.bInitialZChange;
+		for (INT32 i = 0, end = z.ubFirstZStripWidth; column >= end; ++i, end += WORLD_TILE_X / 2) at += z.pbZChange[i];
+		return at;
+	};
+	ETRLEObject hull{};
+	hull.sOffsetX = -233;
+	hull.usWidth  = 470;
+	ZStripInfo below{};
+	FillZStripInfo(s, hull, below);
+	for (INT16 const width : { 30, 47, 60, 95 })
+	{
+		for (INT16 x = -230; x + width <= 230; ++x)
+		{
+			ETRLEObject layer{};
+			layer.sOffsetX = x;
+			layer.usWidth  = width;
+			ZStripInfo z{};
+			FillZStripsAtDistance(s, layer, z);
+			for (INT32 c = 0; c != width; ++c) ASSERT_EQ(depth(z, c), depth(below, x + 233 + c)) << x << " " << width << " " << c;
+		}
+	}
 }
 
 

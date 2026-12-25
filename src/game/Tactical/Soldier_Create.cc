@@ -541,6 +541,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
 			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)
 			if (IsPlayerTurretHummer(*s) && !gfEditMode) EquipPlayerHummer(*s);
+			// a helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G5)
+			if (IsPlayerArmedHelicopter(*s) && !gfEditMode) EquipPlayerHelicopter(*s);
 			break;
 		}
 

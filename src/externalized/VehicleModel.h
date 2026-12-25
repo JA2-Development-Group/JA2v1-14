@@ -150,6 +150,10 @@ struct HelicopterLook
 	uint16_t     hover_fuel_per_minute     = 60;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
+	// "gunItem": the gun under its nose (the "turret" picture), an item of the class
+	// gun; 0: unarmed. "gunArc": the degrees it turns to each side of the nose (G5)
+	uint16_t     gun_item = 0;
+	double       gun_arc  = 90;
 };
 
 // "helicopter" of vehicles.json; std::runtime_error (DataError) when wrong

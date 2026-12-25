@@ -629,7 +629,7 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 ## 24. Later changes: the first 3D helicopter
 
-Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B3 and G1-G4) the player may have an
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G5) the player may have an
 AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
 type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
 Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
@@ -657,13 +657,23 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   `EndInterrupt()` (it flies on), `SetSoldierGridNo()` (no mines, water, smoke, smell), `SoldierOKForSectorExit()`.
   AP by the straight distance, fuel by tiles and minutes.
 - **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the Gunner, whose click selects the
-  machine. Both see from `"sightPoint"` plus the flight height, and see further by night. The gun does not fire until stage G5.
+  machine and whose Marksmanship aims the gun. Both see from `"sightPoint"` plus the flight height, and see further by night.
+- **The gun** (`"gunItem"`, the M230): a weapon of weapons.json in the first hand, given at creation and on boarding
+  as the turret Hummer's roof gun, single shots and bursts, reloaded with a magazine dropped on it. It turns
+  `"gunArc"` degrees to each side of the nose, always past the nose, in the time of `"turretStepMs"`; to a target beyond
+  the arc the hull turns first (`UpdateHelicopterGun()` in Helicopter.cc; the tanks' `TurnTankTurret()` leaves it
+  alone). The barrel looks down at its target: six steps of 11 degrees (`"angles"` of the gun's `.muzzle.json`), chosen by the
+  height and the distance. `HelicopterCannotFire()` says when it may not: on its way, climbing, landing, and beyond the arc
+  on the ground with the engines on. No other order while it fires (`HelicopterFires()`). In the air it has the bonus for
+  firing down at both storeys (TAB).
 - **Pictures by name** next to the hull's: `_mro` / `_mrs` the main rotor sharp (64 phases) and smeared (levels of 16), `_tro` /
   `_trs` the tail rotor (32 directions), `_msl` the missiles left on the wings; `_shd`, `_trk`, `_lgt` as every 3D vehicle's. The gun is
-  the turret layer, drawn under the hull. A missing file is not drawn.
+  the turret layer with its flash `_fla_00` to `_fla_55`, one file for each step of the barrel. The hull covers it, but for the
+  directions towards the viewer, where the flash lies over the hull. A missing file is not drawn.
 - **Drawing:** the main rotor on the ground and the whole machine in the air come in a pass of their own, `RENDER_DYNAMIC_AIR`,
   after the roofs and the people on them. The shadow moves along the sun's rays with the height; the rotor's is its own
-  picture, as dark as it is dense (`Blt16BPPBufferSoftShadow`).
+  picture, as dark as it is dense (`Blt16BPPBufferSoftShadow`). Only `UpdateHelicopter()` sets its height; the rule that a
+  vehicle at rest is at height 0 (`EVENT_InitNewSoldierAnim()`) leaves a helicopter alone.
 - **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
   heights, sway, AP, sound, the flight's speed, AP and fuel. The file's head describes every key.
 - **Its wreck** is the Ural's until stage G8.

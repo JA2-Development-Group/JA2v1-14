@@ -187,6 +187,14 @@ items:
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string
+        gunItem:
+          description: The gun under its nose, a gun of weapons.json (none - unarmed).
+          type: string
+        gunArc:
+          description: The degrees that gun turns to each side of the nose (default 90); to a target further round the helicopter turns first.
+          type: number
+          minimum: 30
+          maximum: 180
       required:
       - rotor
       - tailRotor

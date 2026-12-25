@@ -187,9 +187,9 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 	}
 	else if (IsModelHelicopter(v))
 	{
-		// both the hull's way (the Gunner the gun's from the armed stage on)
+		// the Pilot the hull's way, the Gunner the gun's (G5)
 		if (!HasHelicopterRole(s)) return -1;
-		hull = true;
+		hull = v.pPassengers[HELICOPTER_PILOT] == &s;
 	}
 	else
 	{

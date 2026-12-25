@@ -3338,8 +3338,8 @@ BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[6]);
 		return TRUE;
 	}
-	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md)
-	if (IsPlayerTurretHummer(*pSoldier) && !PlayerVehicleCanFire(*pSoldier))
+	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md), or the helicopter
+	if ((IsPlayerTurretHummer(*pSoldier) || IsPlayerArmedHelicopter(*pSoldier)) && !PlayerVehicleCanFire(*pSoldier))
 	{
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], pSoldier->name));
 		return TRUE;
@@ -3561,6 +3561,11 @@ void HandleTBSwapHands()
 	if (pSoldier && IsPlayerTank(*pSoldier))
 	{
 		SwapTankWeapons(*pSoldier);
+	}
+	else if (pSoldier && IsPlayerArmedHelicopter(*pSoldier))
+	{
+		// (its gun stays in its mount; docs/ah-64d-apache-pipeline-plan.md, G6: the
+		// missiles)
 	}
 	else if (pSoldier && !AM_A_ROBOT(pSoldier))
 	{

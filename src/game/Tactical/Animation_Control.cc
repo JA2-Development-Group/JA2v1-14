@@ -2601,6 +2601,8 @@ void InitAnimationSurfacesPerBodytype( )
 	// leaves the Ural's
 	gubAnimSurfaceIndex[AH64D][STANDING]    = AH64_BASIC;
 	gubAnimSurfaceIndex[AH64D][WALKING]     = AH64_BASIC;
+	gubAnimSurfaceIndex[AH64D][TANK_SHOOT]  = AH64_BASIC; // (G5)
+	gubAnimSurfaceIndex[AH64D][TANK_BURST]  = AH64_BASIC;
 	gubAnimSurfaceIndex[AH64D][VEHICLE_DIE] = URAL_DIE;
 	gubAnimSurfaceCorpseID[AH64D][STANDING] = URAL_DEAD;
 }
@@ -3014,7 +3016,8 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	// tank the tank stays as it stands, the animation only times the shots; a tank
 	// with a turret layer stays for the cannon too, its turret fires with a flash
 	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5); the same for
-	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4); and the
+	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4) and a
+	// helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G5); and the
 	// classic tank's cannon, its picture's turret aimed, with a flash over it
 	// (docs/tank-firing-while-moving-plan.md, K3)
 	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerArmedVehicle( *pSoldier ) &&
@@ -3590,6 +3593,8 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], URAL_DEAD);
 	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][STANDING], AH64_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][WALKING], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_SHOOT], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_BURST], AH64_BASIC);
 }
 
 #endif

@@ -227,5 +227,16 @@
         "silencedBurstSound": "sounds/weapons/silencer burst %d.wav",
         "showInHelpText": true,
         "monsterWeapon": false
+    },
+    // the AH-64D's M230 chain gun (docs/ah-64d-apache-pipeline-plan.md, G5)
+    {
+        "index": 25,
+        "internalName": "AMMO30_113",
+        "sound": "sounds/weapons/TANK_CANNON.WAV",
+        "burstSound": "sounds/weapons/7,62 nato burst %d.wav",
+        "silencedSound": "sounds/weapons/silencer 03.wav",
+        "silencedBurstSound": "sounds/weapons/silencer burst %d.wav",
+        "showInHelpText": true,
+        "monsterWeapon": false
     }
 ]

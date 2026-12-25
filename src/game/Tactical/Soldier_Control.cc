@@ -1338,8 +1338,9 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			{
 				HandleVehicleMovementSound( pSoldier, FALSE );
 
-				// If a vehicle, set hewight to 0
-				SetSoldierHeight( pSoldier, (FLOAT)( 0 ) );
+				// If a vehicle, set hewight to 0; a helicopter in the air stays
+				// there (UpdateHelicopter() alone moves it up and down)
+				if (!IsModelHelicopterBody(pSoldier->ubBodyType)) SetSoldierHeight(pSoldier, 0);
 			}
 
 		}
@@ -2540,6 +2541,12 @@ BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, co
 	// a vehicle with a turret layer aims its turret, the hull stays
 	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md;
 	// the classic tank, docs/tank-firing-while-moving-plan.md, K3)
+	// (a helicopter's gun, docs/ah-64d-apache-pipeline-plan.md, G5)
+	if (HasHelicopterGun(*pSoldier))
+	{
+		if (!fEndReady) AimHelicopterGun(*pSoldier, tgt_pos);
+		return FALSE;
+	}
 	if (HasOwnTurretDirection(*pSoldier))
 	{
 		if (!fEndReady)
@@ -4432,7 +4439,8 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
 			GetTankTurretObject(HUMVEE_TURRET) != NULL;
 	}
-	return IsModelCarBody(s.ubBodyType) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
+	// and a helicopter with a gun (docs/ah-64d-apache-pipeline-plan.md, G5)
+	return (IsModelCarBody(s.ubBodyType) || HasHelicopterGun(s)) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
 }
 
 
@@ -4661,6 +4669,7 @@ void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
 
 bool TankTurretOnTarget(SOLDIERTYPE const& s)
 {
+	if (HasHelicopterGun(s)) return HelicopterGunOnTarget(s);
 	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return false;
 	return !IsTankCannon(s.inv[HANDPOS].usItem) ||
 		(s.ubGunStep == s.ubGunDesiredStep && !IsTankTurretHeld(s));
@@ -4781,7 +4790,7 @@ static UINT32 gTurretStepTime[TOTAL_SOLDIERS];
 
 void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
 {
-	if (!HasOwnTurretDirection(s)) return;
+	if (!HasOwnTurretDirection(s) || HasHelicopterGun(s)) return; // (UpdateHelicopter())
 	UINT32 const ms = TankTurretStepMs(s);
 	if (ms == 0) return; // with the animation (Overhead)
 	UINT32 const now = GetJA2Clock();
@@ -4794,7 +4803,7 @@ void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
 
 void TurnTankTurret(SOLDIERTYPE& s)
 {
-	if (!HasOwnTurretDirection(s)) return;
+	if (!HasOwnTurretDirection(s) || HasHelicopterGun(s)) return;
 	// the classic tank's turret follows each new direction the hull turns to
 	// (driving); aiming sets it alone (docs/tank-firing-while-moving-plan.md, K1, K3)
 	// (a shot on the move waiting for the turret aims it alone)

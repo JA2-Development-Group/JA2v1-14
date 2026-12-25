@@ -4,8 +4,9 @@ Date: 2026-12-24. Branch: `Additional_Animations_Airplanes`. Status: **decided b
 2026-12-24 (section 10): as recommended, but dark glass, the rotor's smear of 22 and of 45 degrees both, and four flight
 heights to compare in the game.** Stages B1-B3 and G1-G3 are written. **The user compared them in the game on 2026-12-25
 and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks natural.** The flight to another
-place, G4, is done too, checked in the game by the user on 2026-12-25. What came out otherwise than planned is in section 13;
-the gun, B4 and G5, is next.
+place, G4, and the gun, B4 and G5, are done too, checked in the game by the user on 2026-12-25; of its two flashes the
+user chose B, the flame with two side jets. What came out otherwise than planned is in section 13; the Hellfires, G6,
+are next.
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -254,7 +255,9 @@ where they hit) and armour-piercing ones.
 
 **5.2 Hellfires** in the second hand, switched as a tank's weapons. The present rocket launcher gives the missile, its
 smoke trail and the explosion. New: more than one round (the grenade launchers' drum, made wider), the missile starts
-at the pylon, the hull turns to the target, a fired missile vanishes from its pylon.
+at the pylon, the hull turns to the target, a fired missile vanishes from its pylon. For the flash of the launch the
+user proposed the ball of fire, the third of the gun's previews (2026-12-25): `render_tank_32.py --flash billow2` at half
+size.
 
 **5.3 On the ground with turning rotors:** allowed.
 
@@ -348,7 +351,8 @@ body, type).
 
 Each later stage brings its own keys. G4: `"flightSpeed"` 10 (tiles a second), `"flightApPerTile"` 0.5,
 `"flightFuelPer100Tiles"` 600, `"hoverFuelPerMinute"` 60 (the tank holds 10000); without them these values hold. G5
-`"gunArc"`, `"gunItem"`; G6 `"rocketItem"`, `"rocketPoints"`.
+`"gunItem"` (a gun of weapons.json; without it the machine is unarmed), `"gunArc"` 90 (degrees to each side); G6
+`"rocketItem"`, `"rocketPoints"`.
 
 Points are metres [forward, right, up] from the vehicle's middle, as today. With one height in the list there is one
 flight height. AP, fuel and flight speed are first values, to be balanced in the game.
@@ -562,5 +566,47 @@ way and its AP and the second one sends it, as for every merc; out of combat one
 The scripts are kept in `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/flight_check/` (`on.py` puts the
 check into the sources, `off.py` takes it out, `go.ps1` builds and runs a calm and a combat scene side by side).
 
-**Not there yet:** it cannot fire (G5, G6) or be hit in the air (G7); its wreck is the Ural's (G8); on the strategic
+**The gun's pictures (B4, 2026-12-25)**
+
+- **Six steps of the barrel** instead of four: 0, 11, 22, 33, 44 and 55 degrees down. From 200 px a target 7 tiles away
+  lies 49 degrees below, one 12 tiles away 34, one 30 tiles away 15. So the barrel lies on the bullet's line.
+- **Its flash** is a picture of its own for each step, 32 directions of 4 frames, 110 ms. The barrel hides what is
+  behind it. `render_tank_32.py --belly-fire` renders it.
+- **Its shape, chosen by the user in the game on 2026-12-25:** `ah64_gun_b.sti`, a flame ahead and one out of each side of
+  the muzzle brake (`--flash jets`). Version A, one long flame, is out of the game's data. The third of the previews, a
+  ball of fire, is kept in mind for the Hellfires (5.2).
+
+**The gun in the game (G5, 2026-12-25)**
+
+- **The M230** is a weapon of weapons.json (2212), calibre 30x113 mm, belts of 300 rounds, explosive (3086) and
+  armour-piercing (3087): single shots and bursts of 5, 10 and 20. It has no pictures of its own among the items yet: it borrows a
+  machine gun's, its belts the 7.62 mm boxes'. Its numbers are first values, to be balanced in the game.
+- **Given as the turret Hummer's gun:** at creation and on boarding, not to be taken out or dropped. The Gunner's
+  Marksmanship and experience count. While the cars stand in A9 for testing, a spare belt of each kind lies in the cargo.
+- **It turns at its own pace** (`"turretStepMs"` 90 for each of the 32 steps) with the helicopter's clock, 90 degrees to each
+  side, and never through the tail. To a target further round the hull turns first. After the last shot it stays on its
+  target for 4 seconds, then it goes back ahead and level.
+- **When it fires:** hovering or on the ground, there also with turning rotors. Not on its way, nor climbing or landing,
+  and not beyond the arc on the ground with the engines on, where the hull cannot turn; a message says so.
+- **On the ground the barrel stays level** (the target is as high as the gun), so it never touches the ground.
+- **From the air** it fires down at both storeys, with the bonus for it and without the penalty for firing up at a roof.
+- **The flash** is drawn under the hull or, turned to the viewer's side, over it.
+- **The gun's mount** showed as dots through the hull on the ground: a layer that lies wholly beside the vehicle's middle
+  began its depth with the middle's own. A layer under the hull now has the depth of its real distance
+  (`FillZStripsAtDistance()`); the layers over a hull stay as they were.
+- **The machine jumped down at each shot** (the user's film, 2026-12-25): for one to three pictures it was drawn on the
+  ground, 200 px lower. Every vehicle that begins an animation without moving was put at height 0
+  (`EVENT_InitNewSoldierAnim()`), and `UpdateHelicopter()` lifted it back later. A helicopter's height is now left alone there.
+
+Checked by the user in the game on 2026-12-25 ("it works"). By a script inside the running game (sector A9): shots and bursts ahead, to both
+sides, behind (the hull turned first), at 5 to 50 tiles and at a roof, on the ground with the engines off and on, and
+from the air; two shots by the mouse and the Look key; the refusals (nobody aboard, climbing, on its way, beyond the arc
+with the engines on); a burst with an order to fly given in the same moment; the reload; both flashes. In combat its
+bursts hit, the AP came from the Gunner, and the turns ended and came back. The drawn height, compared with the
+machine's own in every picture: 22 jumps before the cure above, none after it in the same shots and in ten fights. In 42
+bursts at people the attack counter came back to 0 each time; in one fight before them it had stayed at 1 after a burst,
+which did not come again and is not explained. The scripts are kept in
+`E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/gun_check/`.
+
+**Not there yet:** no Hellfires (G6); it cannot be hit in the air (G7); its wreck is the Ural's (G8); on the strategic
 map it drives (G9).

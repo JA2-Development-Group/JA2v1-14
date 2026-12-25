@@ -73,7 +73,10 @@ its shadow (with the missiles) and its wheels are rendered as any vehicle's, and
   hull and the wheels as holdouts;
 - --belly-gun 0,11,22: the gun alone (--gun-object: another object of the file)
   at these angles below the horizon (gun_KK_EE.png), the ground under its
-  trunnion on the anchor as a turret; with --shadow its shadow, gun_shd_KK_EE.png.
+  trunnion on the anchor as a turret; with --shadow its shadow, gun_shd_KK_EE.png;
+- --belly-fire 0,11,22: that gun's muzzle flash alone at these angles, the gun as
+  holdout (fla_KK_EE_FF.png); --flash: its shape (BELLY_JETS or a cannon's), else
+  the model's belly_flash.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -275,6 +278,7 @@ MODELS = {
         'metres_per_unit': 8.213,
         'rotor_blades': 4,
         'tail_rotor_repeat': 180,      # degrees: two pairs of blades crossed like scissors
+        'belly_flash': 'jets',         # version B, chosen by the user in the game, 2026-12-25
         'lens_scale': 0.43,            # LENS is for vehicles of about 3.5 metres a unit
     },
     'm109': {
@@ -395,8 +399,9 @@ def args():
                         'middle stay, a bigger frame only has more room (--fire: 1920, a flash ahead of a '
                         'long barrel leaves 1280 at the sides)')
     p.add_argument('--flash-scale', type=float, help="with --fire: this flash size instead of the model's flash_scale")
-    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'abrams', 'ball'),
-                   help="with --fire: this flash instead of the model's (ball = make_flash)")
+    p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'abrams', 'ball', 'flame', 'jets'),
+                   help="with --fire: this flash instead of the model's (ball = make_flash); with --belly-fire "
+                        "flame, jets or a cannon's")
     p.add_argument('--flash-frames', type=int,
                    help="with --fire: this many flash frames instead of the style's (8; 'abrams' 12), "
                         "its tables resampled (docs/tank-muzzle-flashes-plan.md, F9)")
@@ -451,7 +456,9 @@ def args():
                    help='its missiles by how many are left (SS + 1), the hull and wheels as holdouts: msl_KK_SS.png')
     p.add_argument('--belly-gun', metavar='DEG,DEG,...',
                    help='its gun alone at these angles below the horizon: gun_KK_EE.png; with --shadow gun_shd_KK_EE.png')
-    p.add_argument('--gun-object', default='gun', help='with --belly-gun: another object of the file')
+    p.add_argument('--belly-fire', metavar='DEG,DEG,...',
+                   help="its gun's muzzle flash alone at these angles: fla_KK_EE_FF.png, the gun as holdout")
+    p.add_argument('--gun-object', default='gun', help='with --belly-gun, --belly-fire: another object of the file')
     p.add_argument('--flat-shadow', action='store_true',
                    help='with --shadow: the parts flattened onto the ground instead of Cycles: the same outline, much faster')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
@@ -610,23 +617,13 @@ def render_belly_gun(scene, a, m, pivot, frames, metres):
     in metres from the vehicle's middle."""
     gun = scene.objects[a.gun_object]
     show_only(scene, [gun])
-    gun.rotation_mode = 'XYZ'
     angles = [float(v) for v in a.belly_gun.split(',')]
-    tip = min(v.co.x for v in gun.data.vertices)
-    end = [v.co for v in gun.data.vertices if v.co.x < tip + .01 * abs(tip)]
-    tip = mathutils.Vector((tip, (min(c.y for c in end) + max(c.y for c in end)) / 2, (min(c.z for c in end) + max(c.z for c in end)) / 2))
-    pivot.rotation_euler = (0, 0, 0)
-    bpy.context.view_layer.update()
-    at = gun.matrix_world.translation
-    trunnion = [round(at.y, 3), round(at.x, 3), round(at.z, 3)]      # the front along +Y at rotation 0
+    tip, trunnion = belly_gun_points(gun, pivot)
     muzzles = []
     if a.shadow:
         flatten_to_shadow(scene, a, [pivot])
     for k in frames:
-        z = math.radians(45 - k * 11.25)
-        pivot.rotation_euler = (0, 0, z)
-        ground = mathutils.Matrix.Rotation(z, 3, 'Z') @ mathutils.Vector((trunnion[1], trunnion[0], 0))
-        pivot.location = -ground
+        z = turn_belly_gun(pivot, k, trunnion)
         row = []
         for e, deg in enumerate(angles):
             gun.rotation_euler = (0, math.radians(-deg), 0)
@@ -640,6 +637,113 @@ def render_belly_gun(scene, a, m, pivot, frames, metres):
     gun.rotation_euler = (0, 0, 0)
     print('gun', a.gun_object, len(frames), 'directions, angles', angles, 'trunnion', trunnion, flush=True)
     return muzzles, trunnion
+
+
+def belly_gun_points(gun, pivot):
+    """The muzzle in the gun's own coordinates (its origin the trunnion) and the
+    trunnion [forward, right, up] in metres from the vehicle's middle."""
+    gun.rotation_mode = 'XYZ'
+    tip = min(v.co.x for v in gun.data.vertices)
+    end = [v.co for v in gun.data.vertices if v.co.x < tip + .01 * abs(tip)]
+    tip = mathutils.Vector((tip, (min(c.y for c in end) + max(c.y for c in end)) / 2, (min(c.z for c in end) + max(c.z for c in end)) / 2))
+    pivot.rotation_euler = (0, 0, 0)
+    bpy.context.view_layer.update()
+    at = gun.matrix_world.translation
+    return tip, [round(at.y, 3), round(at.x, 3), round(at.z, 3)]      # the front along +Y at rotation 0
+
+
+def turn_belly_gun(pivot, k, trunnion):
+    """The vehicle in direction k with the ground under the gun's trunnion on the anchor."""
+    z = math.radians(45 - k * 11.25)
+    pivot.rotation_euler = (0, 0, z)
+    pivot.location = -(mathutils.Matrix.Rotation(z, 3, 'Z') @ mathutils.Vector((trunnion[1], trunnion[0], 0)))
+    return z
+
+
+# The 30 mm chain gun's flash (docs/ah-64d-apache-pipeline-plan.md, stage B4): flames
+# as the machine gun's, longer and yellower: (degrees from the bore to the side, metres
+# behind the muzzle, length and radius in metres).
+BELLY_JETS = {
+    'flame': [(0, 0.0, 1.55, 0.19)],                                            # the machine gun's flame, larger
+    'jets': [(0, 0.0, 1.45, 0.17), (66, 0.12, 0.80, 0.13), (-66, 0.12, 0.80, 0.13)],   # and one out of each side of the muzzle brake
+}
+BELLY_FLASH_MS = [25, 30, 30, 25]
+BELLY_OUTER = (1.0, 0.68, 0.36)
+BELLY_CORE = (1.0, 0.94, 0.78)
+BELLY_HALO = (1.0, 0.48, 0.20)
+
+
+def render_belly_fire(scene, a, m, pivot, frames, metres):
+    """32 directions x the angles below the horizon x the flash's frames of a helicopter's
+    gun, the gun as holdout. No roll about the bore: it grows and fades. Returns the
+    frames' times (ms)."""
+    gun = scene.objects[a.gun_object]
+    show_only(scene, [], [gun])
+    angles = [float(v) for v in a.belly_fire.split(',')]
+    tip, trunnion = belly_gun_points(gun, pivot)
+    style = a.flash or m.get('belly_flash', 'flame')
+    size = a.flash_scale or m.get('belly_flash_scale', 1.0)
+    if style in BELLY_JETS:
+        ms = BELLY_FLASH_MS
+        root = bpy.data.objects.new('belly_flash', None)
+        scene.collection.objects.link(root)
+        flames = []
+        for f, (ls, ws, glow, fade, seed, _) in enumerate(MG_FLASH):
+            parts = []
+            for j, (side, back, length, radius) in enumerate(BELLY_JETS[style]):
+                for kind, lf, rf, colour, g in (('halo', 1.08, 1.6, BELLY_HALO, glow * 0.45),
+                                                ('outer', 1.0, 1.0, BELLY_OUTER, glow * 0.65),
+                                                ('core', 0.72, 0.55, BELLY_CORE, glow * 1.4)):
+                    o = make_mg_flame(f'fla_{f}_{j}_{kind}', root, length * ls * lf / metres, radius * ws * rf / metres,
+                                      seed + 5 * j + {'halo': 20, 'outer': 0, 'core': 10}[kind], colour)
+                    o.rotation_euler = (0, 0, math.radians(side))
+                    o.location = (back / metres, 0, 0)
+                    nt = o.data.materials[0].node_tree
+                    nt.nodes['glow'].outputs[0].default_value = g
+                    nt.nodes['fade'].outputs[0].default_value = fade * (0.55 if kind == 'halo' else 1.0)
+                    nt.nodes['noise'].inputs['W'].default_value = seed * 0.61 + j * 1.7
+                    parts.append(o)
+            flames.append(parts)
+
+        def show(f):
+            for g, parts in enumerate(flames):
+                for o in parts:
+                    o.hide_render = g != f
+            return flames[f]
+    else:
+        prof = flash_profile(style, len(BELLY_FLASH_MS), BELLY_FLASH_MS)
+        ms = prof['ms']
+        root, puffs, _ = make_billow_flash(scene, None, 0, 0, 0, style=style)
+        size *= 4.43 / metres              # (the cannons' flashes are in the T-55's units)
+
+        def show(f):
+            update_billow_flash(root, puffs, f, prof)
+            return puffs
+    root.parent = gun
+    root.location = tip
+    root.scale = (size,) * 3
+    # the fire only glows: no lamp, no shadows
+    for o in scene.objects:
+        if o.type == 'LIGHT':
+            o.hide_render = True
+        o.visible_shadow = False
+    try:
+        scene.eevee.use_shadows = False
+    except AttributeError:
+        pass
+    for k in frames:
+        turn_belly_gun(pivot, k, trunnion)
+        for e, deg in enumerate(angles):
+            gun.rotation_euler = (0, math.radians(-deg), 0)
+            for f in range(len(ms)):
+                frame_border(scene, show(f), 48)
+                scene.render.filepath = os.path.join(a.out, f'fla_{k:02d}_{e:02d}_{f:02d}.png')
+                bpy.ops.render.render(write_still=True)
+        print('gun flash frames of direction', k, flush=True)
+    scene.render.use_border = False
+    pivot.location = (0, 0, 0)
+    gun.rotation_euler = (0, 0, 0)
+    return ms
 
 
 def render_steered(scene, a, pivot, frames, gear, steered):
@@ -1852,9 +1956,9 @@ def main():
     apart = [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(APART)]
     for o in apart:   # a helicopter's parts have layers of their own; its shadow holds the missiles
         o.hide_render = not (a.shadow and o.name.startswith('missile_'))
-    layers = a.rotor or a.tail_rotor or a.missiles or a.belly_gun
+    layers = a.rotor or a.tail_rotor or a.missiles or a.belly_gun or a.belly_fire
     if layers and not apart:
-        raise SystemExit("--rotor, --tail-rotor, --missiles, --belly-gun: the Hull has no such parts (a helicopter's)")
+        raise SystemExit("--rotor, --tail-rotor, --missiles, --belly-gun, --belly-fire: the Hull has no such parts (a helicopter's)")
     # standing on its lowest point, its running gear's included (stage B3's
     # wheels and tracks are the Hull's children)
     hull_zmin = min(bounds_z(o)[0] for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH'
@@ -2028,6 +2132,8 @@ def main():
         render_tail_rotor(scene, a, m, hull, pivot, frames)
     if a.belly_gun:
         muzzles, trunnion = render_belly_gun(scene, a, m, pivot, frames, metres)
+    if a.belly_fire:
+        belly_ms = render_belly_fire(scene, a, m, pivot, frames, metres)
     if a.lights:
         for o in gear:
             o.hide_render = False
@@ -2096,6 +2202,9 @@ def main():
         info['gun_trunnion'] = trunnion
         info['turret_offsets'] = [[round((x + y) * 20, 2), round((x - y) * 10, 2)] for k in range(32) for x, y, _ in
                                   (mathutils.Matrix.Rotation(math.radians(45 - k * 11.25), 3, 'Z') @ mathutils.Vector((trunnion[1], trunnion[0], 0)),)]
+    if a.belly_fire:
+        info['flash_angles'] = [float(v) for v in a.belly_fire.split(',')]
+        info['flash_ms'] = belly_ms
     if a.steer:
         info['steer_angles'] = [float(v) for v in a.steer.split(',')]
     if a.gun:
