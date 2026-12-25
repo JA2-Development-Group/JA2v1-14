@@ -13,6 +13,7 @@
 #include "Animation_Data.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "Helicopter_Rockets.h"
 #include "Isometric_Utils.h"
 #include "Soldier_Control.h"
 #include <cmath>
@@ -256,6 +257,7 @@ void RemoveBullet(BULLET* b)
 	{
 		// set to be deleted at next update
 		b->fToDelete = TRUE;
+		if (b->usFlags & BULLET_FLAG_HELICOPTER_MISSILE) EndHelicopterRocket(*b);
 
 		// decrement reference to bullet in the firer
 		b->pFirer->bBulletsLeft--;
@@ -344,7 +346,8 @@ void UpdateBullets(void)
 					}
 				}
 
-				MoveBullet(b);
+				if (b->usFlags & BULLET_FLAG_HELICOPTER_MISSILE) MoveHelicopterRocket(*b);
+				else MoveBullet(b);
 				if (b->fToDelete)
 				{
 					// Remove from old position
@@ -459,7 +462,8 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 	// removed 2026-12-12, it did not suit the new tanks' look; the muzzle's
 	// own smoke is docs/vehicle-particles-plan.md stage 4)
 	if ( pBullet->usFlags & ( BULLET_FLAG_TANK_CANNON ) ) return;
-
+	// a helicopter's missile: its own trail (MoveHelicopterRocket())
+	if ( pBullet->usFlags & ( BULLET_FLAG_HELICOPTER_MISSILE ) ) return;
 
 	AniParams = ANITILE_PARAMS{};
 	AniParams.sGridNo = (INT16)pBullet->sGridNo;
@@ -531,6 +535,7 @@ void SaveBulletStructureToSaveGameFile(HWFILE const hFile)
 void LoadBulletStructureFromSavedGameFile(HWFILE const hFile)
 {
 	//make sure the bullets are not allocated
+	ResetHelicopterRockets();
 	std::fill(std::begin(gBullets), std::end(gBullets), BULLET{});
 
 	//Load the number of Bullets in the array
@@ -553,6 +558,7 @@ void LoadBulletStructureFromSavedGameFile(HWFILE const hFile)
 void StopBullet(BULLET* b)
 {
 	b->usFlags |= BULLET_STOPPED;
+	if (b->usFlags & BULLET_FLAG_HELICOPTER_MISSILE) EndHelicopterRocket(*b);
 
 	RemoveStruct(b->sGridNo, BULLETTILE1);
 	RemoveStruct(b->sGridNo, BULLETTILE2);

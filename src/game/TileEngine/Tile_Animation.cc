@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 #include "ItemModel.h"
@@ -278,6 +279,35 @@ bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
 }
 
 
+double AniTileDriftShare(double const seconds)
+{
+	return seconds <= 0 ? 0 : 1 - std::exp(-5 * seconds);
+}
+
+
+void DriftAniTile(ANITILE& a, FLOAT const cells_x, FLOAT const cells_y, FLOAT const pixels_up_a_second)
+{
+	a.dDriftX      = cells_x;
+	a.dDriftY      = cells_y;
+	a.dDriftZ      = pixels_up_a_second;
+	a.sDriftFromX  = a.sRelativeX;
+	a.sDriftFromY  = a.sRelativeY;
+	a.sDriftFromZ  = a.pLevelNode->sRelativeZ;
+	a.uiDriftStart = GetJA2Clock();
+}
+
+
+static void MoveDriftingAniTile(ANITILE& a, UINT32 const now)
+{
+	if (a.dDriftX == 0 && a.dDriftY == 0 && a.dDriftZ == 0) return;
+	double const seconds = (now - a.uiDriftStart) / 1000.0;
+	double const share   = AniTileDriftShare(seconds);
+	a.sRelativeX = INT16(std::lround(a.sDriftFromX + a.dDriftX * share));
+	a.sRelativeY = INT16(std::lround(a.sDriftFromY + a.dDriftY * share));
+	a.pLevelNode->sRelativeZ = INT16(std::max(0L, std::lround(a.sDriftFromZ + a.dDriftZ * seconds)));
+}
+
+
 void UpdateAniTiles( )
 {
 	ANITILE *pAniNode			= NULL;
@@ -299,6 +329,7 @@ void UpdateAniTiles( )
 			// the next one and frames skipped when the game loop is slow (one
 			// frame an update, the time over dropped, made every frame longer)
 			if (!AdvanceAniTileByClock(*pNode, uiClock)) DeleteAniTile(pNode);
+			else MoveDriftingAniTile(*pNode, uiClock);
 			continue;
 		}
 

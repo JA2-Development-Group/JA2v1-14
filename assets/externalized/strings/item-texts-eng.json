@@ -3167,6 +3167,15 @@
         "bobbyRayName": "30 mm M230 Chain Gun",
         "bobbyRayDescription": "Not for sale through BR."
     },
+    // 2213
+    {
+        "internalName": "HELLFIRE_LAUNCHER",
+        "shortName": "Hellfire",
+        "name": "AGM-114 Hellfire Launcher",
+        "description": "The AH-64D Apache's rails under the wings, eight missiles in all. They take new ones only on the ground, with the engines off.",
+        "bobbyRayName": "AGM-114 Hellfire Launcher",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
     // 3086
     {
         "internalName": "CLIP30_113_300_HE",
@@ -3193,6 +3202,15 @@
         "description": "High-explosive shell of the 2S19 Msta-S's howitzer.",
         "bobbyRayName": "152 mm HE Shell",
         "bobbyRayDescription": "High explosive, 43 kilograms, Russian calibre. It does not fit the 155 mm gun, so please don't ask."
+    },
+    // 4018
+    {
+        "internalName": "AGM114_HELLFIRE",
+        "shortName": "Hellfire",
+        "name": "AGM-114 Hellfire Missile",
+        "description": "The AH-64D Apache's laser guided anti-tank missile, 45 kilograms.",
+        "bobbyRayName": "AGM-114 Hellfire Missile",
+        "bobbyRayDescription": "Not for sale through BR."
     },
 
 

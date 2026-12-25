@@ -3,10 +3,12 @@
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
+#include "ExplosiveModel.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "Helicopter_Rockets.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
@@ -71,6 +73,20 @@ constexpr double HELI_TILE_HEIGHT = 24.4949;
 // so long it points at its target after the last shot; a shot waits no longer for it
 constexpr UINT32 HELI_GUN_AIMED_MS = 4000;
 constexpr UINT32 HELI_GUN_WAIT_MS  = 6000;
+
+// ---- its missiles (Helicopter_Rockets.h): the hull points at their target
+// from the air no nearer than so many tiles: they would have to dive too steeply
+constexpr double HELI_ROCKET_NEAREST_TILES = 5;
+// on the ground the hull knows 8 directions only: so many steps of the 32 to each side
+constexpr INT32  HELI_ROCKET_ARC = 2;
+
+// whether a blast of this radius reaches a tile so far away: as SpreadEffect()
+// counts, a step aside costs one and a half
+bool BlastReachesTile(INT32 const dx, INT32 const dy, INT32 const radius)
+{
+	INT32 const far = std::max(std::abs(dx), std::abs(dy)), aslant = std::min(std::abs(dx), std::abs(dy));
+	return 2 * far + aslant <= 2 * radius;
+}
 
 // what only the picture and the sound need, by the soldier's id; not saved
 struct HelicopterClock
@@ -524,14 +540,23 @@ double HelicopterRotorShareOf(SOLDIERTYPE const& s)
 }
 
 
+// its footprint on the ground when it points there; null: it has none
+static DB_STRUCTURE_REF const* HelicopterFootprint(SOLDIERTYPE const& s, UINT8 const direction)
+{
+	UINT16 const surface = GetSoldierAnimationSurface(&s);
+	if (surface == INVALID_ANIMATION_SURFACE) return nullptr;
+	STRUCTURE_FILE_REF const* const file = GetAnimationStructureRef(&s, surface, s.usAnimState);
+	return file ? &file->pDBStructureRef[OneCDirection(direction)] : nullptr;
+}
+
+
 bool HelicopterMayLandAt(SOLDIERTYPE const& s, GridNo const grid, UINT8 const direction)
 {
 	if (grid < 0 || WORLD_MAX <= grid || !GridNoOnVisibleWorldTile(grid)) return false;
-	UINT16 const surface = GetSoldierAnimationSurface(&s);
-	if (surface == INVALID_ANIMATION_SURFACE) return false;
-	STRUCTURE_FILE_REF const* const file = GetAnimationStructureRef(&s, surface, s.usAnimState);
+	if (GetSoldierAnimationSurface(&s) == INVALID_ANIMATION_SURFACE) return false;
+	DB_STRUCTURE_REF const* const file = HelicopterFootprint(s, direction);
 	if (!file) return !Water(grid);
-	DB_STRUCTURE_REF const& footprint = file->pDBStructureRef[OneCDirection(direction)];
+	DB_STRUCTURE_REF const& footprint = *file;
 	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
 	{
 		INT32 const g = grid + footprint.ppTile[i]->sPosRelToBase;
@@ -837,7 +862,7 @@ bool HelicopterIsSteady(SOLDIERTYPE const& s, HelicopterLook const& look)
 void PointHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock const& c)
 {
 	UINT8 const hull = s.ubHiResDirection % 32;
-	if (c.gun_target == NOWHERE)
+	if (c.gun_target == NOWHERE || HelicopterRocketsReady(s))
 	{
 		s.ubTurretDesiredDirection = hull;
 		s.ubGunDesiredStep         = 0;
@@ -865,8 +890,10 @@ void UpdateHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterC
 	if (fires) c.gun_aimed = now;
 	else if (now - c.gun_aimed > HELI_GUN_AIMED_MS || !HelicopterIsSteady(s, look) || IsVehicleMoving(s)) c.gun_target = NOWHERE;
 	// a target too far to the side or behind it: the hull turns there first
+	// (in the air with its missiles MoveHelicopter() turns it)
 	if (s.fTurningToShoot && c.gun_target != NOWHERE && s.bDirection == s.bDesiredDirection &&
-		!HelicopterGunReaches(s, c.gun_target) && HelicopterMayTurn(s) && !HelicopterIsOnItsWay(s))
+		!HelicopterGunReaches(s, c.gun_target) && HelicopterMayTurn(s) && !HelicopterIsOnItsWay(s) &&
+		!(HelicopterRocketsReady(s) && HelicopterDrawnInAir(s)))
 	{
 		EVENT_SetSoldierDesiredDirection(&s, GetDirectionFromGridNo(c.gun_target, &s));
 	}
@@ -884,7 +911,33 @@ void UpdateHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterC
 bool HelicopterGunReaches(SOLDIERTYPE const& s, GridNo const target)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	return look && std::abs(HelicopterGunSide(TankTurretDirectionTo(s, target), s.ubHiResDirection)) <= HelicopterGunArc(*look);
+	if (!look) return false;
+	INT32 const side = std::abs(HelicopterGunSide(TankTurretDirectionTo(s, target), s.ubHiResDirection));
+	if (!HelicopterRocketsReady(s)) return side <= HelicopterGunArc(*look);
+	// its missiles leave the way the hull points: the nearest of its directions
+	return side <= HELI_ROCKET_ARC ||
+		(s.ubHiResDirection % 32 == s.bDirection * 4 && s.bDirection == GetDirectionFromGridNo(target, &s));
+}
+
+
+// whether its own missile's blast there would reach it on the ground, once its
+// nose points at the target
+static bool HelicopterHurtsItself(SOLDIERTYPE const& s, GridNo const target)
+{
+	UINT16 const missile = HelicopterMissileItem(s.inv[HANDPOS].usItem);
+	ExplosiveModel const* const explosive = missile != NOTHING ? GCM->getItem(missile)->asExplosive() : nullptr;
+	ExplosiveBlastEffect const* const blast = explosive ? explosive->getBlastEffect() : nullptr;
+	if (!blast || target < 0 || WORLD_MAX <= target) return false;
+	UINT8 const direction = HelicopterMayTurn(s) && !HelicopterGunReaches(s, target) ? UINT8(GetDirectionFromGridNo(target, &s)) : s.bDirection;
+	DB_STRUCTURE_REF const* const footprint = HelicopterFootprint(s, direction);
+	if (!footprint) return false;
+	for (UINT8 i = 0; i != footprint->pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const g = s.sGridNo + footprint->ppTile[i]->sPosRelToBase;
+		if (g < 0 || WORLD_MAX <= g) continue;
+		if (BlastReachesTile(target % WORLD_COLS - g % WORLD_COLS, target / WORLD_COLS - g / WORLD_COLS, blast->radius)) return true;
+	}
+	return false;
 }
 
 
@@ -893,7 +946,18 @@ ST::string HelicopterCannotFire(SOLDIERTYPE const& s, GridNo const target)
 	HelicopterLook const* const look = HelicopterLookOf(s);
 	if (!look) return ST::string();
 	if (!HelicopterIsSteady(s, *look)) return "The helicopter fires when it hovers or stands on the ground.";
+	bool const rockets = HelicopterRocketsReady(s);
+	if (rockets && !HelicopterOnGround(s) && 0 <= target && target < WORLD_MAX &&
+		TilesBetween(s.sGridNo, target) < HELI_ROCKET_NEAREST_TILES)
+	{
+		return ST::format("The target is too near: from the air the missiles need at least {} tiles.", INT32(HELI_ROCKET_NEAREST_TILES));
+	}
+	if (rockets && HelicopterOnGround(s) && HelicopterHurtsItself(s, target))
+	{
+		return "The target is too near: on the ground the missile's blast would reach the helicopter.";
+	}
 	if (HelicopterGunReaches(s, target) || HelicopterMayTurn(s)) return ST::string();
+	if (rockets) return "The missiles need the target ahead, and on the ground with its engines on the helicopter can't turn.";
 	return ST::format("The helicopter's gun turns {} degrees to each side, and on the ground with its engines on the helicopter can't turn.",
 		INT32(std::lround(look->gun_arc)));
 }
@@ -916,7 +980,14 @@ bool HelicopterGunOnTarget(SOLDIERTYPE const& s)
 {
 	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
 	if (c.gun_target == NOWHERE || GetJA2Clock() - c.gun_order > HELI_GUN_WAIT_MS) return true;
-	return s.bDirection == s.bDesiredDirection && HelicopterGunReaches(s, c.gun_target) &&
+	if (s.bDirection != s.bDesiredDirection) return false;
+	if (HelicopterRocketsReady(s))
+	{
+		// (in the air its nose comes round all the way)
+		return HelicopterDrawnInAir(s) ? TankTurretDirectionTo(s, c.gun_target) == s.ubHiResDirection % 32 :
+			HelicopterGunReaches(s, c.gun_target);
+	}
+	return HelicopterGunReaches(s, c.gun_target) &&
 		s.ubTurretDirection == s.ubTurretDesiredDirection && s.ubGunStep == s.ubGunDesiredStep;
 }
 
@@ -1018,9 +1089,11 @@ void MoveHelicopter(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock&
 	if (!(h.flags & HELI_ON_ITS_WAY))
 	{
 		// on its way down its hull comes round to one of the 8 directions its place on
-		// the ground is known in
-		UINT8 const hull = UINT8(s.bDirection * 4);
-		if (h.order == HELI_FLYING || h.height <= 0 || s.bDirection != s.bDesiredDirection || s.ubHiResDirection == hull)
+		// the ground is known in; in the air to the target of its missiles
+		bool  const aims = h.order == HELI_FLYING && s.fTurningToShoot && c.gun_target != NOWHERE &&
+			HelicopterRocketsReady(s) && HelicopterDrawnInAir(s);
+		UINT8 const hull = aims ? TankTurretDirectionTo(s, c.gun_target) : UINT8(s.bDirection * 4);
+		if ((h.order == HELI_FLYING && !aims) || h.height <= 0 || s.bDirection != s.bDesiredDirection || s.ubHiResDirection == hull)
 		{
 			c.turn = 0;
 			return;
@@ -1708,6 +1781,28 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_ANY_THROW(parse(least + R"(, "flightApPerTile": -1)"));
 	EXPECT_ANY_THROW(parse(least + R"(, "flightFuelPer100Tiles": 10001)"));
 	EXPECT_ANY_THROW(parse(least + R"(, "hoverFuelPerMinute": 10001)"));
+
+	// its missiles: none without them, else a place for each and the pictures' angles from 0
+	EXPECT_TRUE(h.rockets.points.empty());
+	auto const rockets = [&](ST::string const& points, ST::string const& angles, ST::string const& rest = "")
+	{
+		return parse(least + R"(, "rockets": { "item": "X", "picture": "p.sti", "points": )" + points + R"(, "angles": )" + angles + rest + " }").rockets;
+	};
+	HelicopterRockets const m = rockets("[[2, -2.4, 0.8], [2, 2.4, 0.8]]", "[0, 11, 22.5]");
+	ASSERT_EQ(m.points.size(), 2u);
+	EXPECT_DOUBLE_EQ(m.points[0].right, -2.4);
+	EXPECT_EQ(m.picture, "p.sti");
+	EXPECT_TRUE(m.flash.empty());
+	EXPECT_EQ(m.angles, (std::vector<double>{ 0, 11, 22.5 }));
+	EXPECT_DOUBLE_EQ(m.start_speed, 8);
+	EXPECT_DOUBLE_EQ(m.acceleration, 32);
+	EXPECT_DOUBLE_EQ(rockets("[[2, 0, 1]]", "[0]", R"(, "startSpeed": 12, "acceleration": 0)").acceleration, 0);
+	EXPECT_ANY_THROW(rockets("[]", "[0]"));
+	EXPECT_ANY_THROW(rockets("[[2, 0, 1]]", "[]"));
+	EXPECT_ANY_THROW(rockets("[[2, 0, 1]]", "[5, 10]"));
+	EXPECT_ANY_THROW(rockets("[[2, 0, 1]]", "[0, 10, 10]"));
+	EXPECT_ANY_THROW(rockets("[[2, 0, 1]]", "[0, 91]"));
+	EXPECT_ANY_THROW(rockets("[[2, 0, 1]]", "[0]", R"(, "startSpeed": 0)"));
 }
 
 
@@ -1805,6 +1900,47 @@ TEST(Helicopter, GunLooksDownAtItsTarget)
 	EXPECT_NEAR(HelicopterGunAngle(200, 40), 11.5, 0.1);
 	EXPECT_GT(HelicopterGunAngle(200, 0), 80);
 	EXPECT_LT(HelicopterGunAngle(150, 10), HelicopterGunAngle(200, 10));
+}
+
+
+TEST(Helicopter, BlastReachesAsItSpreads)
+{
+	EXPECT_TRUE(BlastReachesTile(0, 8, 8));
+	EXPECT_TRUE(BlastReachesTile(-8, 0, 8));
+	EXPECT_FALSE(BlastReachesTile(0, 9, 8));
+	// aslant each step counts one and a half
+	EXPECT_TRUE(BlastReachesTile(5, -5, 8));
+	EXPECT_FALSE(BlastReachesTile(6, 6, 8));
+	EXPECT_FALSE(BlastReachesTile(8, 1, 8));
+	EXPECT_TRUE(BlastReachesTile(7, 2, 8));
+	EXPECT_FALSE(BlastReachesTile(1, 0, 0));
+}
+
+
+TEST(Helicopter, ShotsStartWhereTheirNumbersReach)
+{
+	SOLDIERTYPE s{};
+	s.ubBodyType  = AH64D;
+	s.usAnimState = STANDING;
+	s.sGridNo     = 1000;
+	FLOAT ground = 0, air = 0;
+	ASSERT_TRUE(CalculateSoldierZPos(&s, FIRING_POS, &ground));
+	s.helicopter.height = 200;
+	ASSERT_TRUE(CalculateSoldierZPos(&s, FIRING_POS, &air));
+	EXPECT_EQ(air, ground + HelicopterHeightUnits(s));
+
+	// as high as vehicles.json lets it fly, above raised ground too
+	s.helicopter.height = 400;
+	MAP_ELEMENT& tile = gpWorldLevelData[s.sGridNo];
+	auto const   was  = tile.sHeight;
+	for (INT32 const raised : { 0, 50, 100 })
+	{
+		tile.sHeight = raised;
+		ASSERT_TRUE(CalculateSoldierZPos(&s, FIRING_POS, &air));
+		EXPECT_GT(air, 1900);
+		EXPECT_LT(air, INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
+	}
+	tile.sHeight = was;
 }
 
 

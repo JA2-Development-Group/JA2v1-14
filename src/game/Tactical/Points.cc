@@ -1169,7 +1169,7 @@ UINT8 MinAPsToShootOrStab(SOLDIERTYPE& s, GridNo gridno, bool const add_turning_
 		// Do we need to stand up?
 		ap_cost += GetAPsToChangeStance(&s, ANIM_STAND);
 	}
-	else if (IsRocketLauncher(item))
+	else if (IsRocketLauncher(item) && !IsPlayerArmedVehicle(s))
 	{
 		// a crouched or prone merc fires crouched: no stand-up cost
 		// (docs/additional-animations-plan.md, D5)

@@ -131,5 +131,18 @@
         ],
         "transparentKeyframe": 1,
         "waterAnimation": "WATER_BLAST"
+    },
+    // the largest one, for the AH-64D's Hellfires (docs/ah-64d-apache-pipeline-plan.md, G6)
+    {
+        "id": 12,
+        "name": "BLAST_4",
+        "blastSpeed": 80,
+        "damageKeyframe": 5,
+        "graphics": "tilecache/zgrav_a.sti",
+        "sounds": [
+            "sounds/explosion 12.wav"
+        ],
+        "transparentKeyframe": 28,
+        "waterAnimation": "WATER_BLAST"
     }
 ]

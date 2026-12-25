@@ -13,6 +13,7 @@
 #include "Handle_Items.h"
 #include "Handle_UI.h"
 #include "Helicopter.h"
+#include "Helicopter_Rockets.h"
 #include "Interactive_Tiles.h"
 #include "Interface.h"
 #include "Interface_Control.h"
@@ -449,10 +450,12 @@ struct HelicopterPictures
 	Layer wheels;
 	Layer lamps;
 	Layer missiles; // those left on the wings
+	Layer launch;   // the flash behind the one that leaves
 	Layer tail;     // the tail rotor
 	Layer rotor;    // the main rotor
 	bool  tail_in_front; // nearer to the viewer than the main rotor
 	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
+	bool  launch_over_missiles; // the tails of its missiles point to the viewer's side
 	INT32 hub_height;    // the main rotor's, pixels above the ground it stands on
 	VehicleShadowMask const* shadow; // the hull's and the gun's
 };
@@ -492,20 +495,53 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	SGPVObject* const tail          = GetHelicopterLayer(hull_surface, HelicopterLayer::TAIL_ROTOR);
 	SGPVObject* const tail_smeared  = GetHelicopterLayer(hull_surface, HelicopterLayer::TAIL_ROTOR_SMEARED);
 
-	// the frames count those left, from one; all are there until they can be fired
+	// the frames count those left, from one; without a launcher for them all are there
 	UINT16 const most = missiles ? UINT16(missiles->SubregionCount() / 32) : 0;
-	if (most != 0) p.missiles = { missiles, UINT16(hull * most + most - 1), 0, 0 };
+	UINT16 const left = HelicopterRocketLauncher(s) ? std::min<UINT16>(HelicopterRocketsLeft(s), most) : most;
+	if (left != 0) p.missiles = { missiles, UINT16(hull * most + left - 1), 0, 0 };
+
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	// where a point of the model is on the screen, from the hull's anchor; its height
+	auto const place = [&](VehiclePoint const& pt, HelicopterPictures::Layer& l) -> INT16
+	{
+		double dx, dy;
+		INT16  up;
+		VehiclePointPlace(pt, UINT8((hull + 28) % 32), fx.units_per_metre, dx, dy, up); // (frame 0: north-west)
+		dx += fx.shift_x;
+		dy += fx.shift_y;
+		l.dx = INT16(std::lround(2 * (dx - dy)));
+		l.dy = INT16(std::lround(dx + dy) - up);
+		return up;
+	};
+
+	if (HelicopterRockets const* const rockets = HelicopterRocketsOf(s))
+	{
+		// where a missile left: the flash of its motor (docs/ah-64d-apache-pipeline-plan.md, G6)
+		LoadHelicopterRocketPictures(*rockets);
+		UINT16 per_side;
+		SGPVObject* const launch = GetHelicopterLaunchFlash(hull_surface, rockets->flash, per_side);
+		UINT8 rail = 0;
+		INT32 const launch_ms = launch ? HelicopterLaunchTime(s, rail) : -1;
+		if (launch_ms >= 0)
+		{
+			VehiclePoint const& pt = rockets->points[std::min<size_t>(rail, rockets->points.size() - 1)];
+			INT32 const f = TankTurretFlashFrame(UINT32(hull * 2 + (pt.right > 0 ? 1 : 0)) * per_side, per_side, UINT32(launch_ms),
+				[&](UINT32 const i) { return launch->FrameDurationOr(i, TURRET_FLASH_MG_MS); });
+			if (f >= 0)
+			{
+				p.launch.vo    = launch;
+				p.launch.frame = UINT16(f);
+				place(pt, p.launch);
+			}
+		}
+	}
+	p.launch_over_missiles = hull < 8 || hull > 24;
 
 	RotorPicture const m = MainRotorPicture(s.helicopter, look, hull,
 		rotor_smeared ? UINT16(rotor_smeared->SubregionCount() / HELI_SMEAR_PHASES) : 0);
-	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
-	double dx, dy;
-	INT16  up;
-	VehiclePointPlace(look.hub, UINT8((hull + 28) % 32), fx.units_per_metre, dx, dy, up); // (frame 0: north-west)
-	dx += fx.shift_x;
-	dy += fx.shift_y;
-	p.rotor = { m.smeared ? rotor_smeared : rotor, m.frame, INT16(std::lround(2 * (dx - dy))), INT16(std::lround(dx + dy) - up) };
-	p.hub_height = up;
+	p.rotor.vo    = m.smeared ? rotor_smeared : rotor;
+	p.rotor.frame = m.frame;
+	p.hub_height  = place(look.hub, p.rotor);
 
 	RotorPicture t = TailRotorPicture(s.helicopter, look, hull, tail ? UINT16(tail->SubregionCount() / 32) : 0);
 	p.tail.vo = tail;
@@ -629,7 +665,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[8];
+	HelicopterPictures::Layer const* layers[9];
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
 	{
@@ -639,7 +675,10 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	{
 		add(p.gun);
 		if (!p.flash_over_hull) add(p.flash);
-		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.wheels, &p.lamps, &p.missiles }) add(*l);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.wheels, &p.lamps }) add(*l);
+		if (!p.launch_over_missiles) add(p.launch);
+		add(p.missiles);
+		if (p.launch_over_missiles) add(p.launch);
 		if (p.flash_over_hull) add(p.flash);
 		if (!p.tail_in_front) add(p.tail);
 	}
@@ -656,7 +695,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	for (size_t i = 0; i != n; ++i)
 	{
 		HelicopterPictures::Layer const& l = *layers[i];
-		bool const shines = &l == &p.lamps || &l == &p.flash; // (not shaded)
+		bool const shines = &l == &p.lamps || &l == &p.flash || &l == &p.launch; // (not shaded)
 		if (l.vo->IsRGBA())
 		{
 			RGBAShade const& shade = pRGBAShade && !shines ? *pRGBAShade : RGBA_SHADE_NONE;
@@ -1030,7 +1069,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 									hVObject         = gpTileCache[a.sCachedTileID].pImagery->vo;
 									usImageIndex     = a.sCurrentFrame;
 									uiAniTileFlags   = a.uiFlags;
-									if (uiAniTileFlags & ANITILE_LIT)
+									if (uiAniTileFlags & ANITILE_LIT && !(uiAniTileFlags & ANITILE_SHINES))
 									{
 										// the light of the ground under it (docs/vehicle-particles-plan.md)
 										LEVELNODE const* const ground = a.sGridNo != NOWHERE ? gpWorldLevelData[a.sGridNo].pLandHead : NULL;
@@ -2407,9 +2446,21 @@ zlevel_topmost:
 						// a helicopter's missiles and its tail rotor (the hull's parts in front
 						// of them are cut out of their pictures); its main rotor turns over
 						// everything (TILES_DYNAMIC_AIR)
-						if (helicopter && heli.missiles.vo) RenderTankTurret(heli.missiles.vo, heli.missiles.frame, layer_x, layer_y, 0,
-							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
-							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+						// and the flash of the one that leaves, unshaded, on their far or near side
+						if (helicopter)
+						{
+							auto const launch_flash = [&]()
+							{
+								if (heli.launch.vo) RenderTankTurret(heli.launch.vo, heli.launch.frame, layer_x + heli.launch.dx, layer_y + heli.launch.dy, heli.launch.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.launch.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 1 + above);
+							};
+							if (!heli.launch_over_missiles) launch_flash();
+							if (heli.missiles.vo) RenderTankTurret(heli.missiles.vo, heli.missiles.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+							if (heli.launch_over_missiles) launch_flash();
+						}
 						if (helicopter && heli.tail.vo && heli.tail.frame < heli.tail.vo->SubregionCount()) RenderTankTurret(heli.tail.vo, heli.tail.frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 2 + above);
@@ -5231,6 +5282,7 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	{
 		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE) reach(c->def.sGridNo, 0);
 	}
+	ForEachHelicopterRocket(reach);
 	if (!f.wanted) return;
 	FromScreenToCellCoordinates(INT16(g_ui.m_tacticalMapCenterX - (sLeft - side)), INT16(g_ui.m_tacticalMapCenterY - (sTop - above)), &sTempPosX_W, &sTempPosY_W);
 	f.start_x_m = INT32(floor(DOUBLE(sRenderCenterX_W - sTempPosX_W + CELL_X_SIZE) / CELL_X_SIZE));

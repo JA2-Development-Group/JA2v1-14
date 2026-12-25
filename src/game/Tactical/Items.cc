@@ -39,6 +39,7 @@
 #include "GameInstance.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Helicopter_Rockets.h"
 #include "ItemModel.h"
 #include "MagazineModel.h"
 #include "WeaponAttachmentFamilyModel.h"
@@ -676,6 +677,9 @@ bool IsMortar(UINT16 const usItem)
 UINT16 LauncherDrumSize(UINT16 const usItem)
 {
 	ItemModel const* const item = GCM->getItem(usItem, ItemSystem::nothrow);
+	// a rocket launcher for several of them, the helicopter's
+	// (docs/ah-64d-apache-pipeline-plan.md, G6); those for one have no drum
+	if (item && IsReloadableRocketLauncher(usItem) && item->asWeapon()->ubMagSize > 1) return item->asWeapon()->ubMagSize;
 	if (!item || item->getItemClass() != IC_LAUNCHER) return 0;
 	return std::max<UINT16>(1, item->asWeapon()->ubMagSize);
 }
@@ -829,6 +833,9 @@ void DischargeRocketLauncher(OBJECTTYPE& o)
 // the launcher's reload AP, so only as many as the soldier's AP pay for.
 static bool LoadLauncherDrum(SOLDIERTYPE* const s, OBJECTTYPE& launcher, OBJECTTYPE& grenades, INT8 const bRequestedAttachPos)
 {
+	// the helicopter's missiles: on the ground, its engines off
+	if (s && IsHelicopterRocketLauncher(*s, launcher.usItem) && !HelicopterMayTakeRockets(*s, true)) return false;
+
 	UINT16 const drum   = LauncherDrumSize(launcher.usItem);
 	UINT16 const inDrum = LaunchablesInLauncher(launcher);
 	UINT16 freeSlots = 0;

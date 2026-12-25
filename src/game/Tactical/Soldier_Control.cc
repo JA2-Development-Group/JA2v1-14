@@ -82,6 +82,7 @@
 #include "VObject.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Helicopter_Rockets.h"
 #include "Vehicle_Particles.h"
 #include "WCheck.h"
 #include "WeaponModels.h"
@@ -2359,8 +2360,8 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 		}
 	}
 
-	// Check for rocket laucncher....
-	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
+	// Check for rocket laucncher.... (the helicopter's: as any vehicle's weapon, below)
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) && !IsPlayerArmedVehicle( *pSoldier ) )
 	{
 		// crouched or prone: from the crouched position, prone gets up to it
 		// first (docs/additional-animations-plan.md, D2)
@@ -4697,6 +4698,8 @@ void ResetTankTurret(SOLDIERTYPE& s)
 
 void StartTankTurretFlash(SOLDIERTYPE const& s)
 {
+	// (a helicopter's missile has its own flash where it leaves: StartHelicopterLaunch())
+	if (HelicopterRocketsReady(s)) return;
 	gTurretFlashStart[s.ubID] = GetJA2Clock();
 	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
 	// the cannon's dust, smoke and light (docs/vehicle-particles-plan.md, stage 4)
@@ -9448,6 +9451,7 @@ BOOLEAN PlayerSoldierStartTalking( SOLDIERTYPE *pSoldier, UINT8 ubTargetID, BOOL
 
 bool IsValidSecondHandShot(SOLDIERTYPE const* const s)
 {
+	if (HasTwoVehicleWeapons(*s)) return false; // (one of them fires)
 	OBJECTTYPE const& o = s->inv[SECONDHANDPOS];
 	return GCM->getItem(o.usItem)->getItemClass() == IC_GUN &&
 		!(GCM->getItem(o.usItem)->isTwoHanded()) &&
@@ -9470,7 +9474,7 @@ bool IsValidDualBurst(SOLDIERTYPE const& s)
 // to burst, D9)
 bool CanDualBurst(SOLDIERTYPE const& s)
 {
-	if (IsPlayerTank(s)) return false;
+	if (HasTwoVehicleWeapons(s)) return false;
 	WeaponModes const mode = GetActiveBurstMode(s);
 	for (OBJECTTYPE const* const o : { &s.inv[HANDPOS], &s.inv[SECONDHANDPOS] })
 	{
@@ -9520,7 +9524,7 @@ bool IsValidSecondHandShotForReloadingPurposes(SOLDIERTYPE const* const s)
 	// Should be maintained as same as function above with line about ammo taken
 	// out! (the player's tank: its other weapon is no second hand's). Also in
 	// burst mode: a dual burst fires both guns (docs/dual-burst-plan.md).
-	if (IsPlayerTank(*s)) return false;
+	if (HasTwoVehicleWeapons(*s)) return false;
 	OBJECTTYPE const& o = s->inv[SECONDHANDPOS];
 	return GCM->getItem(o.usItem)->getItemClass() == IC_GUN &&
 		GCM->getItem(s->inv[HANDPOS].usItem)->getItemClass() == IC_GUN &&

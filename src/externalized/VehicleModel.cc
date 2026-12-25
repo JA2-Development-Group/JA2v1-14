@@ -143,6 +143,28 @@ static double HelicopterNumber(JsonObject const& o, char const* const name, doub
 }
 
 
+// "rockets" but its "item", which needs the items
+static HelicopterRockets ParseHelicopterRockets(JsonObject const& o)
+{
+	HelicopterRockets r;
+	r.points = ParseVehiclePoints(o, "points");
+	if (r.points.empty() || r.points.size() > 20) throw DataError(ST::format("rockets: 1 to 20 points, not {}", r.points.size()));
+	r.picture = o.GetString("picture");
+	r.flash   = o.getOptionalString("flash", "");
+	for (JsonValue const& v : o["angles"].toVec())
+	{
+		double const degrees = JsonNumber(v);
+		if (!(degrees >= 0 && degrees <= 90)) throw DataError(ST::format("rockets: angles must be 0-90 degrees, not {}", degrees));
+		if (r.angles.empty() ? degrees != 0 : degrees <= r.angles.back()) throw DataError("rockets: the angles must rise from 0");
+		r.angles.push_back(degrees);
+	}
+	if (r.angles.empty() || r.angles.size() > 16) throw DataError("rockets: 1 to 16 angles");
+	r.start_speed  = HelicopterNumber(o, "startSpeed",   r.start_speed,  1, 60);
+	r.acceleration = HelicopterNumber(o, "acceleration", r.acceleration, 0, 200);
+	return r;
+}
+
+
 HelicopterLook ParseHelicopterLook(JsonObject const& o)
 {
 	HelicopterLook h;
@@ -210,6 +232,7 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);
+	if (o.has("rockets")) h.rockets = ParseHelicopterRockets(o["rockets"].toObject());
 	return h;
 }
 
@@ -447,6 +470,23 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 					throw DataError(ST::format("gunItem: '{}' does not refer to a gun", name));
 				}
 				helicopterLook->gun_item = gun->getItemIndex();
+			}
+			if (h.has("rockets"))
+			{
+				ST::string const name = h["rockets"].toObject().GetString("item");
+				ItemModel const* const item = itemSystem->getItemByName(name);
+				WeaponModel const* const launcher = item ? item->asWeapon() : nullptr;
+				if (!launcher || launcher->internalType != "LAW" || !launcher->shootsExplosiveCalibre())
+				{
+					throw DataError(ST::format("rockets: '{}' does not refer to a rocket launcher with a calibre", name));
+				}
+				if (launcher->ubMagSize != helicopterLook->rockets.points.size())
+				{
+					throw DataError(ST::format("rockets: {} points for the {} missiles of '{}'",
+						helicopterLook->rockets.points.size(), launcher->ubMagSize, name));
+				}
+				if (helicopterLook->gun_item == 0) throw DataError("rockets need a gunItem, they are the second weapon");
+				helicopterLook->rockets.item = item->getItemIndex();
 			}
 		}
 		catch (std::exception const& e)

@@ -301,6 +301,17 @@ TEST(ExternalizedData, tankVehicleKind)
 		++belts;
 	}
 	EXPECT_EQ(belts, 2);
+	// stage G6: eight missiles, each shown at its own place under the wings, items of their own
+	ASSERT_NE(flight.rockets.item, 0);
+	WeaponModel const& launcher = *cm->getWeapon(flight.rockets.item);
+	EXPECT_EQ(launcher.getInternalName(), "HELLFIRE_LAUNCHER");
+	EXPECT_EQ(launcher.ubMagSize, 8);
+	EXPECT_EQ(flight.rockets.points.size(), size_t(launcher.ubMagSize));
+	EXPECT_EQ(flight.rockets.angles.size(), 7u);
+	EXPECT_FALSE(flight.rockets.picture.empty());
+	EXPECT_FALSE(flight.rockets.flash.empty());
+	EXPECT_TRUE(launcher.shootsExplosiveCalibre());
+	EXPECT_EQ(cm->getItemByName("AGM114_HELLFIRE")->getItemIndex(), 4018);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

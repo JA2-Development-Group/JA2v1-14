@@ -76,7 +76,13 @@ its shadow (with the missiles) and its wheels are rendered as any vehicle's, and
   trunnion on the anchor as a turret; with --shadow its shadow, gun_shd_KK_EE.png;
 - --belly-fire 0,11,22: that gun's muzzle flash alone at these angles, the gun as
   holdout (fla_KK_EE_FF.png); --flash: its shape (BELLY_JETS or a cannon's), else
-  the model's belly_flash.
+  the model's belly_flash;
+- --missile-fly 0,11,22: a missile in flight, its motor burning, at these angles
+  below the horizon (fly_KK_EE_FF.png), its middle on the anchor;
+- --missile-fire: the flash of a missile's launch (mfl_KK_S_FF.png; S 0: from the
+  left wing, 1: from the right one), the hull and the wheels as holdouts, the middle
+  of that wing's missiles on the anchor; --flash: its shape (flame or a cannon's),
+  else the model's missile_flash.
 
 Frame k: rotation Z = 45 - k * 11.25 degrees of a vehicle whose front points
 along Blender's +Y (the game's north): frame 0 straight up on the screen,
@@ -101,6 +107,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import mathutils
 from bpy_extras.object_utils import world_to_camera_view
@@ -279,6 +286,7 @@ MODELS = {
         'rotor_blades': 4,
         'tail_rotor_repeat': 180,      # degrees: two pairs of blades crossed like scissors
         'belly_flash': 'jets',         # version B, chosen by the user in the game, 2026-12-25
+        'missile_flash': 'flame',      # version B, chosen by the user in the game, 2026-12-26
         'lens_scale': 0.43,            # LENS is for vehicles of about 3.5 metres a unit
     },
     'm109': {
@@ -401,7 +409,7 @@ def args():
     p.add_argument('--flash-scale', type=float, help="with --fire: this flash size instead of the model's flash_scale")
     p.add_argument('--flash', choices=('billow', 'billow2', 'fireball', 'abrams', 'ball', 'flame', 'jets'),
                    help="with --fire: this flash instead of the model's (ball = make_flash); with --belly-fire "
-                        "flame, jets or a cannon's")
+                        "flame, jets or a cannon's; with --missile-fire flame or a cannon's")
     p.add_argument('--flash-frames', type=int,
                    help="with --fire: this many flash frames instead of the style's (8; 'abrams' 12), "
                         "its tables resampled (docs/tank-muzzle-flashes-plan.md, F9)")
@@ -459,6 +467,10 @@ def args():
     p.add_argument('--belly-fire', metavar='DEG,DEG,...',
                    help="its gun's muzzle flash alone at these angles: fla_KK_EE_FF.png, the gun as holdout")
     p.add_argument('--gun-object', default='gun', help='with --belly-gun, --belly-fire: another object of the file')
+    p.add_argument('--missile-fly', metavar='DEG,DEG,...',
+                   help='a missile in flight at these angles below the horizon: fly_KK_EE_FF.png')
+    p.add_argument('--missile-fire', action='store_true',
+                   help="the flash of a missile's launch from the left and the right wing: mfl_KK_S_FF.png")
     p.add_argument('--flat-shadow', action='store_true',
                    help='with --shadow: the parts flattened onto the ground instead of Cycles: the same outline, much faster')
     p.add_argument('--shadow-vector', default='-9,1', metavar='SX,SY',
@@ -743,6 +755,181 @@ def render_belly_fire(scene, a, m, pivot, frames, metres):
     scene.render.use_border = False
     pivot.location = (0, 0, 0)
     gun.rotation_euler = (0, 0, 0)
+    return ms
+
+
+# The helicopter's missiles (docs/ah-64d-apache-pipeline-plan.md, stage G6): the motor's
+# flame of one in flight, three flickering frames of (length and radius in metres, seed,
+# glow) of MISSILE_FLY_MS each, and the flash of its launch: --flash flame, the motor's
+# flame blown back (length and width of MISSILE_FLAME_M, glow, fade, seed), or a cannon's.
+MISSILE_FLY = [(1.15, 0.13, 3, 1.6), (0.95, 0.14, 8, 1.7), (1.30, 0.12, 5, 1.5)]
+MISSILE_FLY_MS = 30
+MISSILE_FLAME = [(0.7, 0.8, 1.7, 1.0, 1), (1.0, 1.0, 1.6, 1.0, 2), (1.05, 1.05, 1.5, 1.0, 3),
+                 (0.95, 1.1, 1.3, 0.9, 4), (0.75, 1.0, 1.1, 0.7, 5), (0.5, 0.8, 0.9, 0.45, 6)]
+MISSILE_FLAME_M = (2.5, 0.26)
+MISSILE_FLASH_MS = [25, 30, 35, 40, 45, 50]
+MISSILE_FLASH_SCALE = 0.85
+MISSILE_OUTER = (1.0, 0.62, 0.30)
+MISSILE_CORE = (1.0, 0.94, 0.80)
+MISSILE_HALO = (1.0, 0.45, 0.16)
+
+
+def missile_flame(name, root, length, radius, seed, glow, fade, metres):
+    """A rocket motor's flame along the root's -X: a halo, the flame and its core."""
+    parts = []
+    for kind, lf, rf, colour, g in (('halo', 1.08, 1.6, MISSILE_HALO, glow * 0.45),
+                                    ('outer', 1.0, 1.0, MISSILE_OUTER, glow * 0.65),
+                                    ('core', 0.72, 0.55, MISSILE_CORE, glow * 1.4)):
+        o = make_mg_flame(f'{name}_{kind}', root, length * lf / metres, radius * rf / metres,
+                          seed + {'halo': 20, 'outer': 0, 'core': 10}[kind], colour)
+        nt = o.data.materials[0].node_tree
+        nt.nodes['glow'].outputs[0].default_value = g
+        nt.nodes['fade'].outputs[0].default_value = fade * (0.55 if kind == 'halo' else 1.0)
+        nt.nodes['noise'].inputs['W'].default_value = seed * 0.61
+        o.visible_shadow = False
+        parts.append(o)
+    return parts
+
+
+def missile_axis(o):
+    """A missile on its rail (front -X, the rail has cut its top away): its middle, how much
+    its axis leans to +Y and to +Z per unit of X, and its length, from the lower halves of
+    18 slices."""
+    v = [q.co for q in o.data.vertices]
+    lo, hi = min(q.x for q in v), max(q.x for q in v)
+    n = hi - lo
+    radius = (max(q.y for q in v if lo + 0.05 * n <= q.x < lo + 0.45 * n) - min(q.y for q in v if lo + 0.05 * n <= q.x < lo + 0.45 * n)) / 2
+    pts = []
+    for i in range(1, 9):
+        s = [q for q in v if lo + n * i / 20 <= q.x < lo + n * (i + 1) / 20]
+        pts.append((lo + n * (i + 0.5) / 20, (min(q.y for q in s) + max(q.y for q in s)) / 2, min(q.z for q in s) + radius))
+    mx, my, mz = (sum(p[i] for p in pts) / len(pts) for i in range(3))
+    d = sum((p[0] - mx) ** 2 for p in pts)
+    sy = sum((p[0] - mx) * (p[1] - my) for p in pts) / d
+    sz = sum((p[0] - mx) * (p[2] - mz) for p in pts) / d
+    x = (lo + hi) / 2
+    return mathutils.Vector((x, my + sy * (x - mx), mz + sz * (x - mx))), sy, sz, n
+
+
+def missile_points(hull, metres):
+    """The middle of each missile on its rail, in the order they are fired: [forward,
+    right, up] in metres from the vehicle's middle (vehicles.json "rocketPoints")."""
+    out = []
+    for o in missiles_of(hull):
+        at = hull.location + missile_axis(o)[0]
+        out.append([round(-at.x * metres, 3), round(at.y * metres, 3), round(at.z * metres, 3)])
+    return out
+
+
+def render_missile_fly(scene, a, hull, pivot, frames, metres):
+    """32 directions x the angles below the horizon x MISSILE_FLY's frames of one missile in
+    flight, its middle on the anchor."""
+    src = missiles_of(hull)[0]
+    middle, sy, sz, n = missile_axis(src)
+    fly = bpy.data.objects.new('fly', None)
+    scene.collection.objects.link(fly)
+    fly.parent = hull.parent
+    fly.rotation_mode = 'XYZ'
+    # straight on its own axis; the half the rail has cut is the lower one turned over
+    level = (mathutils.Matrix.Rotation(-math.atan(sy), 4, 'Z') @ mathutils.Matrix.Rotation(math.atan(sz), 4, 'Y')
+             @ mathutils.Matrix.Translation(-middle))
+    lower = src.data.copy()
+    lower.transform(level)
+    bm = bmesh.new()
+    bm.from_mesh(lower)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.002),
+                           plane_no=(0, 0, 1), clear_outer=True)
+    bm.to_mesh(lower)
+    bm.free()
+    upper = lower.copy()
+    upper.transform(mathutils.Matrix.Rotation(math.pi, 4, 'X'))
+    body = []
+    for mesh in (lower, upper):
+        o = src.copy()
+        o.data = mesh
+        scene.collection.objects.link(o)
+        o.parent = fly
+        o.matrix_parent_inverse.identity()
+        o.location = (0, 0, 0)
+        body.append(o)
+    motor = bpy.data.objects.new('motor', None)
+    scene.collection.objects.link(motor)
+    motor.parent = fly
+    motor.location = (n / 2 * 0.97, 0, 0)
+    motor.rotation_euler = (0, 0, math.pi)
+    flames = [missile_flame(f'fly_{i}', motor, *v, 1.0, metres) for i, v in enumerate(MISSILE_FLY)]
+    angles = [float(v) for v in a.missile_fly.split(',')]
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for e, deg in enumerate(angles):
+            fly.rotation_euler = (0, math.radians(-deg), 0)
+            for f, flame in enumerate(flames):
+                show_only(scene, body + flame)
+                frame_border(scene, body + flame, 24)
+                scene.render.filepath = os.path.join(a.out, f'fly_{k:02d}_{e:02d}_{f:02d}.png')
+                bpy.ops.render.render(write_still=True)
+        print('missile in flight, direction', k, flush=True)
+    scene.render.use_border = False
+    return angles
+
+
+def render_missile_fire(scene, a, m, hull, gear, pivot, frames, metres):
+    """32 directions x the left and the right wing x the frames of a launch's flash, the
+    middle of the wing's missiles on the anchor (the game puts it on the one launched).
+    Returns the frames' times (ms)."""
+    style = a.flash or m.get('missile_flash', 'flame')
+    ms = MISSILE_FLASH_MS
+    root = bpy.data.objects.new('launch', None)
+    scene.collection.objects.link(root)
+    if style == 'flame':
+        size = a.flash_scale or 1.0
+        flames = [missile_flame(f'mfl_{i}', root, MISSILE_FLAME_M[0] * l, MISSILE_FLAME_M[1] * w, seed, glow, fade, metres)
+                  for i, (l, w, glow, fade, seed) in enumerate(MISSILE_FLAME)]
+
+        def show(f):
+            return flames[f]
+    else:
+        prof = flash_profile(style, len(ms), ms)
+        bpy.data.objects.remove(root)
+        root, puffs, _ = make_billow_flash(scene, None, 0, 0, 0, style=style)
+        size = (a.flash_scale or MISSILE_FLASH_SCALE) * 4.43 / metres   # (the cannons' flashes are in the T-55's units)
+        for o in puffs:
+            o.visible_shadow = False
+
+        def show(f):
+            update_billow_flash(root, puffs, f, prof)
+            return puffs
+    # backwards out of the missile (update_billow_flash() sets its root's own turn to 0)
+    rear = bpy.data.objects.new('rear', None)
+    scene.collection.objects.link(rear)
+    rear.parent = hull
+    rear.rotation_euler = (0, 0, math.pi)
+    root.parent = rear
+    root.matrix_parent_inverse.identity()
+    root.location = (0, 0, 0)
+    root.scale = (size,) * 3
+    sides = []
+    for side in (-1, 1):                   # the left wing is y < 0
+        axes = [v for v in map(missile_axis, missiles_of(hull)) if v[0].y * side > 0]
+        middle = sum((v[0] for v in axes), mathutils.Vector()) / len(axes)
+        tail = sum((v[0] + mathutils.Vector((v[3] / 2, v[1] * v[3] / 2, v[2] * v[3] / 2)) for v in axes), mathutils.Vector()) / len(axes)
+        sides.append((middle, tail))
+    for k in frames:
+        z = math.radians(45 - k * 11.25)
+        pivot.rotation_euler = (0, 0, z)
+        for side, (middle, tail) in enumerate(sides):
+            at = (hull.location + middle) * metres          # forward -X, right +Y
+            pivot.location = -(mathutils.Matrix.Rotation(z, 3, 'Z') @ mathutils.Vector((at.y, -at.x, at.z)))
+            rear.location = tail
+            for f in range(len(ms)):
+                parts = show(f)
+                show_only(scene, parts, [hull] + gear)
+                frame_border(scene, parts, 48)
+                scene.render.filepath = os.path.join(a.out, f'mfl_{k:02d}_{side}_{f:02d}.png')
+                bpy.ops.render.render(write_still=True)
+        print('launch flash frames of direction', k, flush=True)
+    scene.render.use_border = False
+    pivot.location = (0, 0, 0)
     return ms
 
 
@@ -1956,9 +2143,10 @@ def main():
     apart = [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(APART)]
     for o in apart:   # a helicopter's parts have layers of their own; its shadow holds the missiles
         o.hide_render = not (a.shadow and o.name.startswith('missile_'))
-    layers = a.rotor or a.tail_rotor or a.missiles or a.belly_gun or a.belly_fire
+    layers = a.rotor or a.tail_rotor or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire
     if layers and not apart:
-        raise SystemExit("--rotor, --tail-rotor, --missiles, --belly-gun, --belly-fire: the Hull has no such parts (a helicopter's)")
+        raise SystemExit("--rotor, --tail-rotor, --missiles, --belly-gun, --belly-fire, --missile-fly, --missile-fire: "
+                         "the Hull has no such parts (a helicopter's)")
     # standing on its lowest point, its running gear's included (stage B3's
     # wheels and tracks are the Hull's children)
     hull_zmin = min(bounds_z(o)[0] for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH'
@@ -2134,6 +2322,10 @@ def main():
         muzzles, trunnion = render_belly_gun(scene, a, m, pivot, frames, metres)
     if a.belly_fire:
         belly_ms = render_belly_fire(scene, a, m, pivot, frames, metres)
+    if a.missile_fly:
+        fly_angles = render_missile_fly(scene, a, hull, pivot, frames, metres)
+    if a.missile_fire:
+        launch_ms = render_missile_fire(scene, a, m, hull, gear, pivot, frames, metres)
     if a.lights:
         for o in gear:
             o.hide_render = False
@@ -2205,6 +2397,13 @@ def main():
     if a.belly_fire:
         info['flash_angles'] = [float(v) for v in a.belly_fire.split(',')]
         info['flash_ms'] = belly_ms
+    if a.missile_fly or a.missile_fire:
+        info['missile_points'] = missile_points(hull, metres)
+    if a.missile_fly:
+        info['fly_angles'] = fly_angles
+        info['fly_ms'] = [MISSILE_FLY_MS] * len(MISSILE_FLY)
+    if a.missile_fire:
+        info['launch_ms'] = launch_ms
     if a.steer:
         info['steer_angles'] = [float(v) for v in a.steer.split(',')]
     if a.gun:

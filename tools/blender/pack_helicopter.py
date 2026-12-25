@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Pack a helicopter's own layers rendered by render_tank_32.py --rotor, --tail-rotor,
---missiles and --belly-gun into the game's files (docs/ah-64d-apache-pipeline-plan.md,
-stages B2 to B4). Its hull, wheels, lamps and shadow are any vehicle's: pack_gear.py
-and pack_shadows.py.
+--missiles, --belly-gun, --missile-fly and --missile-fire into the game's files
+(docs/ah-64d-apache-pipeline-plan.md, stages B2 to B4, G6). Its hull, wheels, lamps and
+shadow are any vehicle's: pack_gear.py and pack_shadows.py.
 
 Usage: pack_helicopter.py RENDER_DIR OUT_DIR --hull ah64_rot --palette-from HULL.png
                      --match-colours PICTURE --frames-from RENDER_DIR
                      [--saturation 1.6] [--highlights K] [--brightness 1.0] [--scale 13/10]
                      [--smears 4,8,16,32] [--strength 1.05,1.2,1.7,2.8] [--smear-phases 16]
                      [--tail-smears 8] [--tail-strength 1.7] [--gun ah64_gun] [--level-gun]
+                     [--missile ah64_hf]
 
 What RENDER_DIR's render.json names is packed.
 
@@ -45,6 +46,14 @@ flash_angles (fla_KK_EE_FF.png, --belly-fire), with --gun NAME:
 - <gun>_fla_EE.png + .png.json: the muzzle flash at EE degrees below the horizon, 32
   directions x its frames with their times, in full colour with its soft alpha, the
   offsets as the gun's (as pack_gun.py's --gun-flash).
+
+fly_angles (fly_KK_EE_FF.png, --missile-fly), with --missile NAME:
+- <missile>.png + .png.json: the missile in flight, 32 directions x angles below the
+  horizon x the pictures of its flame, the offsets from its middle, in full colour: its
+  body as the hull, its flame as rendered.
+launch_ms (mfl_KK_S_FF.png, --missile-fire), with --missile NAME:
+- <missile>.png + .png.json: the launch flash, 32 directions x 2 wings (left, right) x
+  its frames with their times, the offsets from the missile's rail.
 
 The sharp frames are cut at half alpha and in the palette of the hull
 (--palette-from), graded as the hull (as pack_gear.py); the smeared ones have the
@@ -163,6 +172,7 @@ def main():
     p.add_argument('--tail-strength', default='1.7')
     p.add_argument('--gun', metavar='NAME', help="the gun's file name, e.g. ah64_gun")
     p.add_argument('--level-gun', action='store_true', help='only its first angle')
+    p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
     scale = float(num) / float(den or 1)
@@ -210,6 +220,19 @@ def main():
         idx = Image.new('P', im.size, 0)
         idx.putdata([index(q[:3]) if q[3] else 0 for q in im.getdata()])
         return idx, ox, oy
+
+    def in_flight(im, ax, ay):
+        """In full colour with its soft alpha: the body in the vehicle's colours, the
+        flame's bright pixels as they are."""
+        def pixel(r, g, b, alpha):
+            if alpha < 8:
+                return 0, 0, 0, 0
+            burns = (r > b + 35 and r > 110) or min(r, g, b) > 200
+            return (r, g, b, alpha) if burns else (*colour((r, g, b)), alpha)
+
+        im = im.convert('RGBA')
+        im.putdata([pixel(*q) for q in im.getdata()])
+        return cropped(im, ax, ay, 8)
 
     def levels(phases, smears, strengths, count):
         """The smeared frames of one direction: each level's count phases."""
@@ -266,6 +289,16 @@ def main():
             got = [pack_gun.flash_frame(os.path.join(a.render_dir, f'fla_{k:02d}_{i:02d}_{f:02d}.png'), ss, anchor)
                    for k in range(DIRECTIONS) for f in range(len(ms))]
             pack_gun.write_rows(got, len(ms), a.out_dir, f'{a.gun}_fla_{round(deg):02d}', None, ms * DIRECTIONS)
+    if 'fly_angles' in info and a.missile:
+        n, ms = len(info['fly_angles']), info['fly_ms']
+        got = [in_flight(*scaled(os.path.join(a.render_dir, f'fly_{k:02d}_{i:02d}_{f:02d}.png'), ss, anchor))
+               for k in range(DIRECTIONS) for i in range(n) for f in range(len(ms))]
+        pack_gun.write_rows(got, n * len(ms), a.out_dir, a.missile, None, ms * n * DIRECTIONS)
+    if 'launch_ms' in info and a.missile:
+        ms = info['launch_ms']
+        got = [pack_gun.flash_frame(os.path.join(a.render_dir, f'mfl_{k:02d}_{s}_{f:02d}.png'), ss, anchor)
+               for k in range(DIRECTIONS) for s in range(2) for f in range(len(ms))]
+        pack_gun.write_rows(got, 2 * len(ms), a.out_dir, a.missile, None, ms * 2 * DIRECTIONS)
 
 
 if __name__ == '__main__':

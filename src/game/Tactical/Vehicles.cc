@@ -6,6 +6,7 @@
 #include "Map_Screen_Interface_Map.h"
 #include "SaveLoadGame.h"
 #include "Vehicles.h"
+#include "Helicopter_Rockets.h"
 #include "Strategic_Pathing.h"
 #include "Assignments.h"
 #include "Strategic_Movement.h"
@@ -1638,13 +1639,50 @@ bool IsPlayerArmedHelicopter(SOLDIERTYPE const& s)
 
 void EquipPlayerHelicopter(SOLDIERTYPE& s)
 {
-	UINT16 const gun = HelicopterLookOf(s)->gun_item;
-	if (s.inv[HANDPOS].usItem != gun)
+	HelicopterLook const& look = *HelicopterLookOf(s);
+	UINT16 const gun      = look.gun_item;
+	UINT16 const launcher = look.rockets.item;
+	// (also again on boarding: either of them may be in either hand, and the launcher
+	// stays as empty as it is)
+	if (s.inv[HANDPOS].usItem != gun && (launcher == 0 || s.inv[HANDPOS].usItem != launcher))
 	{
 		CreateItem(gun, 100, &s.inv[HANDPOS]);
 	}
 	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	if (launcher != 0)
+	{
+		// its missiles (docs/ah-64d-apache-pipeline-plan.md, G6)
+		OBJECTTYPE& other = s.inv[SECONDHANDPOS];
+		if (s.inv[HANDPOS].usItem == launcher)
+		{
+			if (other.usItem != gun) CreateItem(gun, 100, &other);
+		}
+		else if (other.usItem != launcher)
+		{
+			CreateItem(launcher, 100, &other);
+			UINT16 const missile = HelicopterMissileItem(launcher);
+			if (missile != NOTHING)
+			{
+				UINT16 const most = LauncherDrumSize(launcher);
+				for (UINT16 i = 0; i != most; ++i)
+				{
+					other.usAttachItem[i]  = missile;
+					other.bAttachStatus[i] = 100;
+				}
+				other.ubGunShotsLeft = LaunchablesInLauncher(other);
+			}
+		}
+		other.fFlags |= OBJECT_UNDROPPABLE;
+	}
 #if CARS_IN_A9_FOR_TESTING
+	// a missile in each of the first four pockets, to hang up on the ground
+	if (UINT16 const missile = launcher != 0 ? HelicopterMissileItem(launcher) : UINT16(NOTHING); missile != NOTHING)
+	{
+		for (INT8 i = BIGPOCK1POS; i <= BIGPOCK4POS; ++i)
+		{
+			if (s.inv[i].usItem == NOTHING) CreateItems(missile, 100, SoldierSlotLimit(s, missile, i), &s.inv[i]);
+		}
+	}
 	// a magazine of each kind for it, from the last pocket back
 	INT8 pocket = BIGPOCK8POS;
 	for (UINT16 i = 0; i != MAXITEMS && pocket >= BIGPOCK5POS; ++i)
@@ -1655,6 +1693,12 @@ void EquipPlayerHelicopter(SOLDIERTYPE& s)
 		--pocket;
 	}
 #endif
+}
+
+
+bool HasTwoVehicleWeapons(SOLDIERTYPE const& s)
+{
+	return IsPlayerTank(s) || (IsPlayerArmedHelicopter(s) && HelicopterRocketLauncher(s) != NULL);
 }
 
 
@@ -1784,8 +1828,11 @@ bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
 bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
 {
 	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
-	if ((!IsPlayerTurretHummer(s) && !IsPlayerArmedHelicopter(s)) || slot != HANDPOS) return false;
+	bool const two = HasTwoVehicleWeapons(s);
+	if ((!IsPlayerTurretHummer(s) && !IsPlayerArmedHelicopter(s)) || (slot != HANDPOS && (!two || slot != SECONDHANDPOS))) return false;
 	UINT16 const gun = s.inv[slot].usItem;
+	// (a missile, one a click takes as many as hang free)
+	if (two && IsHelicopterRocketLauncher(s, gun)) return ValidLaunchable(ammo.usItem, gun);
 	return GCM->getItem(gun)->getItemClass() == IC_GUN && GCM->getItem(ammo.usItem)->getItemClass() == IC_AMMO &&
 		GCM->getWeapon(gun)->matches(GCM->getItem(ammo.usItem)->asAmmo()->calibre);
 }
@@ -2109,10 +2156,19 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 }
 
 
+bool HasTankPanel(UINT8 const vehicle_type)
+{
+	if (IsTankVehicleType(vehicle_type)) return true;
+	auto const& look = GCM->getVehicle(vehicle_type)->helicopter_look;
+	return look && look->rockets.item != 0;
+}
+
+
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)) || IsModelHelicopterType(UINT8(type)));
+	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)) ||
+		(IsModelHelicopterType(UINT8(type)) && !HasTankPanel(UINT8(type))));
 }
 
 
@@ -2137,7 +2193,7 @@ bool IsJeepSoldier(SOLDIERTYPE const& s)
 bool IsTankSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type >= 0 && IsTankVehicleType(UINT8(type));
+	return type >= 0 && HasTankPanel(UINT8(type));
 }
 
 

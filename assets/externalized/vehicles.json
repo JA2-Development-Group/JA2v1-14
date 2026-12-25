@@ -69,6 +69,17 @@
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
  *     whole helicopter turns first. The barrel goes down to the target by itself, as far as its pictures show it.
+ *   - rockets: the missiles under its wings, its second weapon (needs a gunItem; CTRL+Q or the weapon's box changes over;
+ *     none: without them). The whole helicopter turns to the target, one missile leaves a shot, and new ones are put on
+ *     only on the ground with the engines off:
+ *     - item: their launcher, a rocket launcher of weapons.json with a "calibre"; its ubMagSize says how many it carries;
+ *     - points: the middle of each missile on its rail, [forward, right, up] metres from the vehicle's middle, in the order
+ *       they leave (render_tank_32.py --missile-fire prints them into render.json);
+ *     - picture: the flying missile, 32 directions x "angles" (degrees it dives, rising from 0, as in its pictures) x the
+ *       flicker of its flame, full colour;
+ *     - flash: the launch flash, 32 directions x 2 sides (the left wing, the right one) x its frames; none: no flash;
+ *     - startSpeed, acceleration: its flight, tiles a second (1-60, default 8) and tiles a second gained each second
+ *       (0-200, default 32: 12 tiles take 0.65 s, 50 tiles 1.5 s).
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
@@ -684,7 +695,18 @@
             "hoverFuelPerMinute": 60,
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
-            "gunArc": 90
+            "gunArc": 90,
+            // the AGM-114 Hellfires, four under each wing, the lower ones first, left and right in turn
+            "rockets": {
+                "item": "HELLFIRE_LAUNCHER", // its missiles: AGM114_HELLFIRE of explosives.json
+                "points": [[2.287, -2.424, 0.769], [2.287, 2.439, 0.76], [2.286, -2.145, 0.768], [2.286, 2.156, 0.768],
+                    [2.261, -2.431, 1.074], [2.263, 2.436, 1.078], [2.263, -2.141, 1.077], [2.261, 2.149, 1.077]],
+                "picture": "anims/vehicles/ah64_hf.sti",
+                "angles": [0, 11, 22, 33, 44, 55, 66],
+                "flash": "anims/vehicles/ah64_hf_b.sti", // the motor's long flame, chosen in the game
+                "startSpeed": 8,
+                "acceleration": 32
+            }
         },
         "brightness": { "day": 1.05, "night": 0.35 },
         // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres

@@ -43,6 +43,7 @@
 #include "WeaponModels.h"
 #include "Logger.h"
 #include "Vehicle_Particles.h"
+#include "Helicopter_Rockets.h"
 #include "Render_Fun.h"
 
 #define STEPS_FOR_BULLET_MOVE_TRAILS				10
@@ -51,6 +52,12 @@
 
 #define ALWAYS_CONSIDER_HIT					(STRUCTURE_WALLSTUFF | STRUCTURE_CAVEWALL | STRUCTURE_FENCE)
 
+
+// The highest point of a line of sight or fire, in height units: a FIXEDPT holds
+// no more than 2047, and a helicopter 400 pixels up is at 2048
+// (docs/ah-64d-apache-pipeline-plan.md, G6)
+constexpr FLOAT HIGHEST_LOS_Z = 2000;
+static_assert(HIGHEST_LOS_Z < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
 
 static const FIXEDPT gqStandardWallHeight         = INT32_TO_FIXEDPT(WALL_HEIGHT_UNITS);
 static const FIXEDPT gqStandardWindowBottomHeight = INT32_TO_FIXEDPT(WINDOW_BOTTOM_HEIGHT_UNITS);
@@ -1524,6 +1531,7 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 		FLOAT  sight_z;
 		if (CrewSightPoint(*pSoldier, sight_grid_no, sight_z)) *pdZPos = sight_z;
 	}
+	*pdZPos = std::min(*pdZPos, HIGHEST_LOS_Z);
 	return( TRUE );
 }
 
@@ -3310,6 +3318,8 @@ static INT8 FireBullet(BULLET* pBullet, BOOLEAN fFake)
 		{
 			pBullet->usClockTicksPerUpdate = GCM->getWeapon( pBullet->usWeapon )->ubBulletSpeed / 10;
 		}
+		// (a helicopter's missile speeds up on its way: MoveHelicopterRocket() moves it)
+		if (pBullet->usFlags & BULLET_FLAG_HELICOPTER_MISSILE) pBullet->usClockTicksPerUpdate = 0;
 
 		HandleBulletSpecialFlags(pBullet);
 
@@ -3386,6 +3396,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	else if (IsRocketLauncher(usHandItem))
 	{
 		usBulletFlags |= BULLET_FLAG_MISSILE;
+		if (!fFake && IsHelicopterRocketLauncher(*pFirer, usHandItem)) usBulletFlags |= BULLET_FLAG_HELICOPTER_MISSILE;
 	}
 	else if (IsTankCannon(usHandItem))
 	{
@@ -3532,6 +3543,8 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 
 		// the picture from the muzzle (docs/bullet-muzzle-start-plan.md)
 		if (!fFake) SetBulletMuzzle(pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
+		// a helicopter's missile from its rail
+		if (usBulletFlags & BULLET_FLAG_HELICOPTER_MISSILE) StartHelicopterRocket(*pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
 
 		// NB we can only apply correction for leftovers if the bullet is going to hit
 		// because otherwise the increments are not right for the calculations!

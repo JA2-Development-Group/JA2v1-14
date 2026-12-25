@@ -2034,6 +2034,37 @@ SGPVObject* GetHelicopterLayer(UINT16 const hull_surface, HelicopterLayer const 
 }
 
 
+static SGPVObject* gHelicopterLaunchFlash[NUM_ANIMATION_SURFACES];
+static bool        gHelicopterLaunchFlashTried[NUM_ANIMATION_SURFACES];
+
+
+SGPVObject* GetHelicopterLaunchFlash(UINT16 const hull_surface, ST::string const& file, UINT16& frames_per_side)
+{
+	frames_per_side = 0;
+	if (hull_surface >= NUMANIMATIONSURFACETYPES || file.empty()) return NULL;
+	SGPVObject*& vo = gHelicopterLaunchFlash[hull_surface];
+	if (!gHelicopterLaunchFlashTried[hull_surface])
+	{
+		gHelicopterLaunchFlashTried[hull_surface] = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.hull != hull_surface) continue;
+			vo = LoadTankTurretFlash(file, gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef, "launch flash");
+			break;
+		}
+		if (vo && vo->SubregionCount() % 64 != 0)
+		{
+			SLOGE("Helicopter: launch flash {}: {} frames, not 32 x 2 wings x N, not used", file, vo->SubregionCount());
+			gTurretLayerStructure.erase(vo);
+			DeleteVideoObject(vo);
+			vo = NULL;
+		}
+	}
+	if (vo) frames_per_side = UINT16(vo->SubregionCount() / 64);
+	return vo;
+}
+
+
 RotorShadowMask const* GetRotorShadowMask(SGPVObject const* const vo, UINT16 const frame)
 {
 	static RotorShadowMask m;
@@ -2613,6 +2644,12 @@ void DeInitAnimationSystem()
 		}
 		std::fill(std::begin(gHelicopterLayersTried[i]), std::end(gHelicopterLayersTried[i]), false);
 	}
+	for (SGPVObject*& vo : gHelicopterLaunchFlash)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHelicopterLaunchFlashTried), std::end(gHelicopterLaunchFlashTried), false);
 	for (SGPVObject*& vo : gVehicleShadow)
 	{
 		if (vo) DeleteVideoObject(vo);

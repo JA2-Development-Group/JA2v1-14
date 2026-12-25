@@ -301,9 +301,12 @@ bool VehicleCantFireDriving(SOLDIERTYPE const& vs);
 bool IsPlayerTurretHummer(SOLDIERTYPE const&);
 void EquipPlayerHummer(SOLDIERTYPE&);
 // docs/ah-64d-apache-pipeline-plan.md, G5: the player's 3D helicopter with a gun
-// (vehicles.json "gunItem"), mounted in HANDPOS
+// (vehicles.json "gunItem"), mounted in HANDPOS; with "rockets" (G6) their launcher in
+// SECONDHANDPOS: SwapTankWeapons() changes them over
 bool IsPlayerArmedHelicopter(SOLDIERTYPE const&);
 void EquipPlayerHelicopter(SOLDIERTYPE&);
+// A weapon in each hand, one of them fires: the tank, the helicopter with missiles
+bool HasTwoVehicleWeapons(SOLDIERTYPE const&);
 // The player's armed vehicles: the tank, the turret Hummer, the helicopter
 bool IsPlayerArmedVehicle(SOLDIERTYPE const&);
 // Their Gunner (the tank's, the Hummer's or the helicopter's seat), NULL if he isn't
@@ -313,7 +316,8 @@ SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs);
 bool PlayerVehicleCanFire(SOLDIERTYPE const& vs);
 // A click on him selects the vehicle: the tank's or the Hummer's Gunner
 bool SelectsVehicleAsGunner(SOLDIERTYPE const&);
-// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS)
+// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS), or
+// a missile for the helicopter's launcher
 bool IsVehicleGunReload(SOLDIERTYPE const&, OBJECTTYPE const& ammo, INT8 slot);
 // Who gets the credit for a shot: the gunner for the player's armed vehicles
 // (or the vehicle if nobody is able), everyone else himself
@@ -390,8 +394,10 @@ bool IsEldoradoSoldier(SOLDIERTYPE const&);
 // ... the Jeep's (6 cargo slots: big pockets 1-2, small pockets 1-4, and 2 fuel
 // slots)
 bool IsJeepSoldier(SOLDIERTYPE const&);
-// ... the tank's (8 cargo slots: big pockets 1-8, and 2 fuel slots)
+// ... the tank's (8 cargo slots: big pockets 1-8, and 2 fuel slots); the helicopter's
+// with missiles too: its panel has places for two weapons
 bool IsTankSoldier(SOLDIERTYPE const&);
+bool HasTankPanel(UINT8 vehicle_type);
 // any of them: the vehicles with cargo and fuel slots
 bool HasVehicleCargoSlots(SOLDIERTYPE const&);
 // a slot the vehicle can hold items in

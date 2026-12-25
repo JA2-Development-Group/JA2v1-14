@@ -6109,6 +6109,54 @@
             "subIndex": 38
         }
     },
+	// the AH-64D's rails under the wings (docs/ah-64d-apache-pipeline-plan.md, G6):
+	// vehicles.json "rockets"; ubMagSize missiles of its calibre, each one an item of its
+	// own (AGM114_HELLFIRE, explosives.json). With the Javelin's pictures. Never
+	// "enemyUseUnlockAtProgress" here, as above
+    {
+        "itemIndex": 2213,
+        "internalName": "HELLFIRE_LAUNCHER",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1205
+            },
+            "big": {
+                "path": "bigitems/gun2205.sti"
+            }
+        },
+        "ubWeight": 1300,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "AGM114_HELLFIRE",
+        "ubMagSize": 8,
+        "ubReadyTime": 0,
+        "ubAPCostPerSingleShot": 15,
+        "ubAPCostPerReload": 15,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1205
+        }
+    },
 	
 	
 	

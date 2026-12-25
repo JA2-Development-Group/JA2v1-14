@@ -113,6 +113,26 @@ VehicleEffects ParseVehicleEffects(JsonObject const&);
 
 // vehicles.json "helicopter" (docs/ah-64d-apache-pipeline-plan.md, section 8):
 // the rotors and the flight of a "kind": "helicopter"
+// "rockets" of a helicopter: the missiles under its wings, its second weapon
+// (docs/ah-64d-apache-pipeline-plan.md, stage G6)
+struct HelicopterRockets
+{
+	// "item": their launcher, a reloadable rocket launcher of weapons.json; as many
+	// missiles as its ubMagSize; 0: none
+	uint16_t                  item = 0;
+	// "points": the middle of each missile on its rail, in the order they leave
+	std::vector<VehiclePoint> points;
+	// "picture": the flying missile, 32 directions x "angles" (degrees it dives,
+	// rising from 0) x the flicker of its flame
+	ST::string                picture;
+	std::vector<double>       angles;
+	// "flash": the launch flash, 32 directions x 2 sides (left, right) x its frames
+	ST::string                flash;
+	// the flight: tiles a second, and tiles a second gained in each second
+	double                    start_speed  = 8;
+	double                    acceleration = 32;
+};
+
 struct HelicopterLook
 {
 	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
@@ -154,6 +174,7 @@ struct HelicopterLook
 	// gun; 0: unarmed. "gunArc": the degrees it turns to each side of the nose (G5)
 	uint16_t     gun_item = 0;
 	double       gun_arc  = 90;
+	HelicopterRockets rockets;
 };
 
 // "helicopter" of vehicles.json; std::runtime_error (DataError) when wrong

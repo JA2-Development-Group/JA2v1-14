@@ -5,8 +5,9 @@ Date: 2026-12-24. Branch: `Additional_Animations_Airplanes`. Status: **decided b
 heights to compare in the game.** Stages B1-B3 and G1-G3 are written. **The user compared them in the game on 2026-12-25
 and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks natural.** The flight to another
 place, G4, and the gun, B4 and G5, are done too, checked in the game by the user on 2026-12-25; of its two flashes the
-user chose B, the flame with two side jets. What came out otherwise than planned is in section 13; the Hellfires, G6,
-are next.
+user chose B, the flame with two side jets. The Hellfires, G6, are done and checked in the game by the user on
+2026-12-26; of their two launch flashes the user chose B, the motor's long flame. What came out otherwise than planned
+is in section 13; the hits in the air, G7, are next.
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -256,8 +257,13 @@ where they hit) and armour-piercing ones.
 **5.2 Hellfires** in the second hand, switched as a tank's weapons. The present rocket launcher gives the missile, its
 smoke trail and the explosion. New: more than one round (the grenade launchers' drum, made wider), the missile starts
 at the pylon, the hull turns to the target, a fired missile vanishes from its pylon. For the flash of the launch the
-user proposed the ball of fire, the third of the gun's previews (2026-12-25): `render_tank_32.py --flash billow2` at half
-size.
+user proposed the ball of fire, the third of the gun's previews (2026-12-25).
+
+Decided by the user on 2026-12-25 from previews: **R1** both launch flashes, A the ball of fire and B the motor's long
+flame, to compare in the game (B chosen there on 2026-12-26); **R2** the missile in flight as large as on its pylon;
+**R3** a light, unbroken trail of its own; **R4** it speeds up, 12 tiles in about 0.6 s; **R5** the largest blast,
+`ZGRAV_A.sti` (in the game's data, used by nothing before); **R6** damage 120, radius 8; **R7** loaded on the ground
+with the engines off, each missile an item. Range as the Javelin, AP of a shot as a tank's cannon.
 
 **5.3 On the ground with turning rotors:** allowed.
 
@@ -351,14 +357,17 @@ body, type).
 
 Each later stage brings its own keys. G4: `"flightSpeed"` 10 (tiles a second), `"flightApPerTile"` 0.5,
 `"flightFuelPer100Tiles"` 600, `"hoverFuelPerMinute"` 60 (the tank holds 10000); without them these values hold. G5
-`"gunItem"` (a gun of weapons.json; without it the machine is unarmed), `"gunArc"` 90 (degrees to each side); G6
-`"rocketItem"`, `"rocketPoints"`.
+`"gunItem"` (a gun of weapons.json; without it the machine is unarmed), `"gunArc"` 90 (degrees to each side). G6 one
+block, `"rockets"`: `"item"` (their launcher in weapons.json, whose calibre names the missile), `"points"` (one for each
+missile, in the order they leave), `"picture"` and `"angles"` (the missile in flight, and the degrees down it is
+rendered at), `"flash"`, `"startSpeed"` and `"acceleration"` (tiles a second, and that a second); without it the machine
+has none.
 
 Points are metres [forward, right, up] from the vehicle's middle, as today. With one height in the list there is one
 flight height. AP, fuel and flight speed are first values, to be balanced in the game.
 
 **Pictures by name**, next to the hull: `_shd`, `_trk` (all wheels), `_lgt` as now; new `_mro` and `_mrs`, the main
-rotor sharp and smeared, `_tro` and `_trs`, the tail rotor sharp and smeared, `_msl` missiles left; later the optional
+rotor sharp and smeared, `_tro` and `_trs`, the tail rotor sharp and smeared, `_msl` the missiles still on their pylons; later the optional
 `_crw`, a crew behind clear glass, and `_air`, another hull for the flight. A missing one is simply not drawn.
 
 **Rules:** 64 sharp phases to a blade pitch (a hull step is twice as many of them as there are blades); four smears of 16 phases, 1/16, 1/8, 1/4 and 1/2 of the pitch, 1.05, 1.2,
@@ -374,7 +383,7 @@ hull; one model for all parts; pivots on fitted axes.
 | tail rotor of three blades | `repeatsAfter` 120 |
 | wheels fold in the air | `_air` |
 | gun in a turret under the nose | the gun layer |
-| rocket pods and missiles under the wings | `rocketItem`, `rocketPoints`, `_msl` |
+| rocket pods and missiles under the wings | `"rockets"`, `_msl` |
 | camouflage; clear cabin with crew | nothing new; `_crw` |
 
 **Tools:** `render_tank_32.py` has the passes for rotors, missiles and the gun under the belly, `pack_helicopter.py` makes
@@ -611,5 +620,43 @@ bursts at people the attack counter came back to 0 each time; in one fight befor
 which did not come again and is not explained. The scripts are kept in
 `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/gun_check/`.
 
-**Not there yet:** no Hellfires (G6); it cannot be hit in the air (G7); its wreck is the Ural's (G8); on the strategic
-map it drives (G9).
+**The Hellfires (G6, 2026-12-26)**
+
+- **Two items:** the launcher `HELLFIRE_LAUNCHER` (weapons.json 2213) in the second hand and the missile `AGM114_HELLFIRE`
+  (explosives.json 4018), eight of them on the pylons, each a thing of its own as in the drums of the grenade
+  launchers. They borrow the Javelin's and the Carl-Gustaf warhead's pictures. No dealer sells them yet.
+- **Switched** as a tank's weapons: CTRL+Q or the weapon's box. With the missiles in hand the gun goes back ahead.
+- **The panel is the tanks'** (`HasTankPanel()`): both weapons and eight big cargo pockets, one missile each, in place of
+  sixteen small ones.
+- **They leave one by one,** the lower ones first, left and right in turn, and vanish from their pylons (`_msl`).
+- **The hull points at the target:** exactly in the air, to the nearest of its 8 directions on the ground. There with
+  the engines on it cannot turn; a message says so.
+- **The flight** is a bullet's, which hits what stands in its way, but `MoveHelicopterRocket()` moves it: 8 tiles a second
+  at first and 32 more each second, 12 tiles in 0.73 s, 20 in 0.93 s. Its picture has 32 directions and 7 angles down, the
+  nearest of them is shown, with the motor's flame. The trail's puffs are laid by the length of the way, not by the
+  pictures a second, so it has no gaps; `game.json` `"particles"` sets it (`rocket_trail`, `rocket_launch`).
+- **The trail looks pink at seven in the morning:** the game's own dawn light (231, 199, 199). By day it is light grey.
+- **No nearer than 5 tiles from the air:** it would have to dive too steeply.
+- **On the ground no target whose blast would reach the machine itself** (`HelicopterHurtsItself()`: the blast's radius
+  counted from its own footprint, about 15 tiles ahead of its middle). Without this rule a missile 14 tiles away took 48
+  of its 100 points once and destroyed it another time: the nose is 6 tiles ahead of the middle, and the old rule
+  doubles wounds over 50 from explosions for vehicles that are no tanks.
+- **From 400 pixels a missile burst under the machine instead of flying**, at most targets nearer than 15 tiles. The
+  bullets count in numbers that end at 2047 height units, and 400 pixels, the most `flightHeights` allows, are 2048. The
+  height of every line of sight and fire now ends at 2000 units (`HIGHEST_LOS_Z` in LOS.cc); the picture still leaves the
+  rail. The gun and the crew's sight use the same height. From 200 pixels nothing changes.
+- **One missile can destroy a parked vehicle** for the same reason, and that vehicle explodes in its turn: in the check a
+  destroyed Paladin 14 tiles away took the standing Apache with it.
+- **Two launch flashes** were compared in the game: A, a ball of fire (`--flash billow2`), and B, the motor's long flame.
+  The user chose B on 2026-12-26: `ah64_hf_b.sti`, `'missile_flash': 'flame'` in render_tank_32.py.
+
+Checked in the game by the user on 2026-12-26, flying at 300 pixels; the flight height here stays at 200, the user's
+choice. Checked before by a script inside the running game (sector A9): eight shots from the air ahead, to both
+sides, behind, at 6 to 30 tiles and at a roof; shots on the ground, with the engines off and on, and one by the mouse; the
+refusals (too near from the air and on the ground, target not ahead with the engines on, no missile left); loading up to
+eight, the ninth refused, refused with the engines on and in the air; both flashes in 8 directions; both weapons on the
+panel. In combat three enemies died of one missile each, the 15 AP came from the Gunner, and the attack counter came
+back to 0. From 400 pixels the same shots, three in combat and the gun's bursts. The scripts are kept in
+`E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/rocket_check/`.
+
+**Not there yet:** it cannot be hit in the air (G7); its wreck is the Ural's (G8); on the strategic map it drives (G9).

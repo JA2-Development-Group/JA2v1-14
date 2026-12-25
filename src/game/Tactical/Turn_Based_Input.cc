@@ -3558,14 +3558,13 @@ void HandleTBReload( void )
 void HandleTBSwapHands()
 {
 	SOLDIERTYPE* const pSoldier = GetSelectedMan();
-	if (pSoldier && IsPlayerTank(*pSoldier))
+	if (pSoldier && HasTwoVehicleWeapons(*pSoldier))
 	{
 		SwapTankWeapons(*pSoldier);
 	}
 	else if (pSoldier && IsPlayerArmedHelicopter(*pSoldier))
 	{
-		// (its gun stays in its mount; docs/ah-64d-apache-pipeline-plan.md, G6: the
-		// missiles)
+		// (without missiles its gun stays in its mount)
 	}
 	else if (pSoldier && !AM_A_ROBOT(pSoldier))
 	{

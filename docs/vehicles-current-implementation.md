@@ -629,7 +629,7 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 ## 24. Later changes: the first 3D helicopter
 
-Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G5) the player may have an
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G6) the player may have an
 AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
 type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
 Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
@@ -666,8 +666,19 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   height and the distance. `HelicopterCannotFire()` says when it may not: on its way, climbing, landing, and beyond the arc
   on the ground with the engines on. No other order while it fires (`HelicopterFires()`). In the air it has the bonus for
   firing down at both storeys (TAB).
+- **The missiles** (`"rockets"`, eight AGM-114 Hellfires; `src/game/Tactical/Helicopter_Rockets.h/.cc`): the second weapon,
+  CTRL+Q or the weapon's box changes over. Their launcher is a rocket launcher of weapons.json with a `"ubMagSize"`; each
+  missile is an item of its own on it (AGM114_HELLFIRE), as a drum's grenades. The whole machine turns its nose to the
+  target, one missile leaves a shot, from the left and the right wing in turn, and is gone from its rail. New ones are put on only
+  on the ground with the engines off. From the air no target nearer than 5 tiles, on the ground none whose blast would
+  reach the machine's own footprint (`HelicopterHurtsItself()`).
+- **A missile's flight** is still a bullet, which hits what stands in its way, but `MoveHelicopterRocket()` moves it with the
+  clock, faster and faster (`"startSpeed"`, `"acceleration"`), and draws it as a full colour animation of its own:
+  32 directions x the degrees it dives, on a line from its rail to the bullet's end. Smoke and flash: docs/vehicle-particles-plan.md.
+- **Its panel** is the tanks' (`HasTankPanel()`): two weapon slots, eight big cargo pockets, two for fuel.
+  `HasTwoVehicleWeapons()` asks for a tank or a helicopter with missiles.
 - **Pictures by name** next to the hull's: `_mro` / `_mrs` the main rotor sharp (64 phases) and smeared (levels of 16), `_tro` /
-  `_trs` the tail rotor (32 directions), `_msl` the missiles left on the wings; `_shd`, `_trk`, `_lgt` as every 3D vehicle's. The gun is
+  `_trs` the tail rotor (32 directions), `_msl` the missiles left on the wings, one frame for each number; `_shd`, `_trk`, `_lgt` as every 3D vehicle's. The gun is
   the turret layer with its flash `_fla_00` to `_fla_55`, one file for each step of the barrel. The hull covers it, but for the
   directions towards the viewer, where the flash lies over the hull. A missing file is not drawn.
 - **Drawing:** the main rotor on the ground and the whole machine in the air come in a pass of their own, `RENDER_DYNAMIC_AIR`,

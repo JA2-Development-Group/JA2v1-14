@@ -1118,7 +1118,7 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 
 // The texts of the panels with the narrower UPGRADES block and the common
 // VEHICLE DETAILS block: the Hummer's, the ice cream truck's, the Jeep's, the
-// Eldorado's, the tank's
+// Eldorado's, the tank's (and the helicopter's with missiles)
 void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool const map, UINT8 const vehicle_type)
 {
 	VehicleModel const* const model = GCM->getVehicle(vehicle_type);
@@ -1132,7 +1132,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// the tank's VEHICLE DETAILS block has three boxes, and on its strategic
 	// panel it lies under the UPGRADES block
-	bool  const tank = IsTankVehicleType(vehicle_type);
+	bool  const tank = HasTankPanel(vehicle_type);
 	INT16 const dx   = tank && map ? TANK_MAP_DETAILS_SHIFT_X : 0;
 	INT16 const dy   = tank && map ? TANK_MAP_DETAILS_SHIFT_Y : 0;
 
@@ -1162,7 +1162,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 	// place of Tyres)
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(i == 2 && tank ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
+		centred(i == 2 && IsTankVehicleType(vehicle_type) ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
 	}
 	if (tank)
 	{
@@ -4829,12 +4829,12 @@ static void BigTeamVehicleExitCallback(MOUSE_REGION* const r, UINT32)
 }
 
 
-// the tank's weapon: either button changes it, as Ctrl+Q
+// the tank's weapon, the helicopter's: either button changes it, as Ctrl+Q
 static void BigTeamVehicleWeaponCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
 	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v)) return;
-	if (IsPlayerTank(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
+	if (HasTwoVehicleWeapons(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
 }
 
 
@@ -6305,7 +6305,7 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 
 	if (IsPlayerArmedVehicle(*s))
 	{
-		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
+		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s) && !HasHelicopterRole(*s)) // (crew plan, R7: the window holds his role)
 	{
@@ -6344,7 +6344,7 @@ static void TMClickSecondHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 
 
 	if (IsPlayerArmedVehicle(*s))
 	{
-		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
+		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!(s->uiStatusFlags & (SOLDIER_PASSENGER | SOLDIER_DRIVER)) && !AM_A_ROBOT(s))
 	{

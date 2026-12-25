@@ -286,3 +286,23 @@ percent (10-1000, default 100 = the pictures' own frame durations), keys
 `AniTileDelayAtSpeed()`; the particle's life for the caps counted at the same
 pace. Unit test `VehicleParticles.animationSpeed`. Checked in the game by
 the user 2026-12-21.
+
+## Later: two kinds for a helicopter's missiles (2026-12-25)
+
+docs/ah-64d-apache-pipeline-plan.md, stage G6; both made by `make_puffs.py`,
+with their own pace in `"animation_speed"`:
+
+- `rocket_trail`: the light smoke behind a missile, 13 to 38 px, 14 frames,
+  1.26 s. One puff each 0.3 tile, so the trail has no gaps (farther apart for
+  a very fast missile). Always shown, as the old missile's trail was; at most
+  300 at once.
+- `rocket_launch`: the cloud where it left, 22 to 74 px, 16 frames, 1.28 s,
+  four puffs in the first 140 ms. Switched by `"shot_dust"`.
+
+`SpawnVehicleParticle()` now also puts a particle over everything (for the
+missile that passes in front of a helicopter in the air) and hands out its
+tile. `DriftAniTile()` blows a particle on along the ground, slower and
+slower (`AniTileDriftShare()`), and lets it rise or fall evenly: the launch
+cloud goes back from the missile, and a turning rotor presses it down.
+`ANITILE_SHINES` with `ANITILE_LIT` leaves a full colour animation unshaded:
+the flying missile with its flame.

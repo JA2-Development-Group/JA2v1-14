@@ -24,6 +24,7 @@
 #include "GameSettings.h"
 #include "Handle_Doors.h"
 #include "Handle_Items.h"
+#include "Helicopter_Rockets.h"
 #include "History.h"
 #include "Interactive_Tiles.h"
 #include "Interface.h"
@@ -573,6 +574,7 @@ void ExecuteOverhead(void)
 		UpdateAniTiles();
 		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
 		UpdateVehicleShotLights();
+		UpdateHelicopterLaunches();
 
 		// BOMBS!!!
 		HandleExplosionQueue();

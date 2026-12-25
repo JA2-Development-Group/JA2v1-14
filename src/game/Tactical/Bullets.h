@@ -15,8 +15,9 @@
 #define BULLET_FLAG_TANK_CANNON        0x0020
 #define BULLET_FLAG_BUCKSHOT           0x0040
 #define BULLET_FLAG_FLAME              0x0080
-// 0x0100 was BULLET_FLAG_BLOODY: the bullet's usWeapon names the item thrown
-// (docs/throwing-items-plan.md)
+// with BULLET_FLAG_MISSILE: a 3D helicopter's, which has its own picture, speed and
+// trail (Helicopter_Rockets.h)
+#define BULLET_FLAG_HELICOPTER_MISSILE 0x0100
 
 struct BULLET
 {

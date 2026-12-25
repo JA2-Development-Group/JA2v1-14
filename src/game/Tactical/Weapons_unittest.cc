@@ -898,6 +898,11 @@ TEST(WeaponsTest, LauncherDrums)
 	EXPECT_EQ(LauncherDrumSize(idx("GLAUNCHER")), 1);
 	EXPECT_EQ(LauncherDrumSize(idx("MORTAR")), 1);
 	EXPECT_EQ(LauncherDrumSize(idx("AK74")), 0);
+	// a rocket launcher only when it holds more than one (docs/ah-64d-apache-pipeline-plan.md, G6)
+	EXPECT_EQ(LauncherDrumSize(idx("HELLFIRE_LAUNCHER")), 8);
+	EXPECT_EQ(LauncherDrumSize(idx("RPG7")), 0);
+	EXPECT_EQ(LauncherDrumSize(idx("CARLGUSTAF_M3")), 0);
+	EXPECT_EQ(LauncherDrumSize(idx("JAVELIN")), 0);
 	EXPECT_EQ(cm->getWeaponByName("HAWK_MM1")->serialize().toObject().GetInt("ubMagSize"), 12);
 	EXPECT_FALSE(cm->getWeaponByName("GLAUNCHER")->serialize().toObject().has("ubMagSize"));
 
@@ -1003,6 +1008,44 @@ TEST(WeaponsTest, RocketLaunchers)
 	EXPECT_TRUE(IsReloadableRocketLauncher(idx("CARLGUSTAF_M3")));
 	EXPECT_FALSE(IsReloadableRocketLauncher(idx("ROCKET_LAUNCHER")));
 	EXPECT_FALSE(IsReloadableRocketLauncher(idx("JAVELIN")));
+
+	// the helicopter's eight missiles (docs/ah-64d-apache-pipeline-plan.md, G6): each its own
+	// item on the launcher, one goes with each shot and the launcher stays
+	EXPECT_TRUE(HasTankPanel(AH64_HELI)); // two weapons: the tank's panel
+	EXPECT_TRUE(HasTankPanel(TANK_CAR));
+	EXPECT_FALSE(HasTankPanel(HUMMER));
+	EXPECT_FALSE(HasTankPanel(HELICOPTER));
+	{
+		auto s = SOLDIERTYPE{};
+		OBJECTTYPE& o = s.inv[HANDPOS];
+		CreateItem(idx("HELLFIRE_LAUNCHER"), 100, &o);
+		EXPECT_TRUE(IsReloadableRocketLauncher(o.usItem));
+		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
+		EXPECT_TRUE(ValidLaunchable(idx("AGM114_HELLFIRE"), o.usItem));
+		EXPECT_FALSE(ValidLaunchable(idx("RPG7_WARHEAD"), o.usItem));
+		for (INT8 i = 0; i != 8; ++i)
+		{
+			OBJECTTYPE missile;
+			CreateItem(idx("AGM114_HELLFIRE"), INT8(100 - i), &missile);
+			EXPECT_TRUE(AttachObject(nullptr, &o, &missile)) << int(i);
+			EXPECT_EQ(LaunchablesInLauncher(o), i + 1);
+		}
+		OBJECTTYPE ninth;
+		CreateItem(idx("AGM114_HELLFIRE"), 100, &ninth);
+		EXPECT_FALSE(AttachObject(nullptr, &o, &ninth));
+		EXPECT_EQ(ninth.usItem, idx("AGM114_HELLFIRE"));
+		EXPECT_EQ(RocketExplosive(o), idx("AGM114_HELLFIRE"));
+		for (int left = 8; left != 0; --left)
+		{
+			EXPECT_TRUE(EnoughAmmo(&s, FALSE, HANDPOS)) << left;
+			EXPECT_TRUE(RocketLauncherLoaded(o)) << left;
+			DischargeRocketLauncher(o);
+			EXPECT_EQ(o.usItem, idx("HELLFIRE_LAUNCHER"));
+			EXPECT_EQ(LaunchablesInLauncher(o), left - 1);
+		}
+		EXPECT_FALSE(RocketLauncherLoaded(o));
+		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
+	}
 
 	// single use: one rocket of its own explosive, then the discarded item
 	for (auto const& [law, rocket, discarded] : {

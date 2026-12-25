@@ -6,6 +6,7 @@
 #include "GamePolicy.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Helicopter_Rockets.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
 #include "LOS.h"
@@ -42,6 +43,8 @@ char const* VehicleParticleName(VehicleParticle const kind)
 		case VehicleParticle::DUST:         return "dust";
 		case VehicleParticle::SHOT_DUST:    return "shot_dust";
 		case VehicleParticle::MUZZLE_SMOKE: return "muzzle_smoke";
+		case VehicleParticle::ROCKET_TRAIL: return "rocket_trail";
+		case VehicleParticle::ROCKET_LAUNCH: return "rocket_launch";
 		default:                            return "";
 	}
 }
@@ -56,6 +59,8 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 		case VehicleParticle::DUST:         return "tilecache/vp_dust.png";
 		case VehicleParticle::SHOT_DUST:    return "tilecache/vp_shot_dust.png";
 		case VehicleParticle::MUZZLE_SMOKE: return "tilecache/vp_muzzle_smoke.png";
+		case VehicleParticle::ROCKET_TRAIL: return "tilecache/vp_rocket_trail.png";
+		case VehicleParticle::ROCKET_LAUNCH: return "tilecache/vp_rocket_launch.png";
 		default:                            return NULL;
 	}
 }
@@ -69,8 +74,10 @@ UINT16 VehicleParticleSpeed(VehicleParticle const kind)
 }
 
 
-UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
+UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height,
+	bool const over, ANITILE** const made)
 {
+	if (made) *made = NULL;
 	char const* const file = VehicleParticleFile(kind);
 	if (!file || world_x < 0 || world_y < 0) return 0;
 	UINT16 const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
@@ -78,7 +85,7 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 
 	ANITILE_PARAMS p{};
 	p.uiFlags     = ANITILE_FORWARD | ANITILE_LIT;
-	p.ubLevelID   = ANI_STRUCT_LEVEL;
+	p.ubLevelID   = over ? ANI_TOPMOST_LEVEL : ANI_STRUCT_LEVEL;
 	p.sDelay      = 80; // frames without a duration in the PNG
 	p.sGridNo     = grid;
 	p.sX          = world_x;
@@ -108,6 +115,7 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 	{
 		life += AniTileDelayAtSpeed(vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay), a->usSpeed);
 	}
+	if (made) *made = a;
 	return std::max<UINT32>(life, 1);
 }
 
@@ -822,22 +830,27 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
 		}
 	}
-	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
+	if (light)
 	{
 		double dx, dy;
 		INT16 height;
 		VehiclePointPlace(VehiclePoint{ axis.forward + reach, axis.right, 0 }, dir, upm, dx, dy, height);
-		dx += fx.shift_x;
-		dy += fx.shift_y;
-		INT32 const x = INT32(std::lround(s.dXPos + dx));
-		INT32 const y = INT32(std::lround(s.dYPos + dy));
-		if (x < 0 || y < 0) return;
-		LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
-		if (!l) return;
-		LightSpritePower(l, TRUE);
-		LightSpritePosition(l, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
-		g_shot_lights.push_back(ShotLight{ l, now + SHOT_LIGHT_MS });
+		StartVehicleShotLight(s.dXPos + dx + fx.shift_x, s.dYPos + dy + fx.shift_y);
 	}
+}
+
+
+void StartVehicleShotLight(double const world_x, double const world_y)
+{
+	if (!gamepolicy(vehicle_particles_shot_light) || ubAmbientLightLevel < MIN_AMB_LEVEL_FOR_MERC_LIGHTS) return;
+	INT32 const x = INT32(std::lround(world_x)) / CELL_X_SIZE;
+	INT32 const y = INT32(std::lround(world_y)) / CELL_Y_SIZE;
+	if (world_x < 0 || world_y < 0 || x >= WORLD_COLS || y >= WORLD_ROWS) return;
+	LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
+	if (!l) return;
+	LightSpritePower(l, TRUE);
+	LightSpritePosition(l, INT16(x), INT16(y));
+	g_shot_lights.push_back(ShotLight{ l, GetJA2Clock() + SHOT_LIGHT_MS });
 }
 
 
@@ -857,6 +870,7 @@ void UpdateVehicleShotLights()
 
 void ResetVehicleParticles()
 {
+	ResetHelicopterRockets();
 	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);
 	g_shot_lights.clear();
 	g_vehicle_particles.clear();
@@ -1049,6 +1063,11 @@ TEST(VehicleParticles, animationSpeed)
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 100), 80u);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 0), 80u);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 200), 40u);
+	// the smoke of a launch is blown away and slows down: most of its way in half a second
+	EXPECT_DOUBLE_EQ(AniTileDriftShare(0), 0);
+	EXPECT_GT(AniTileDriftShare(0.1), 0.3);
+	EXPECT_GT(AniTileDriftShare(0.5), 0.9);
+	EXPECT_LE(AniTileDriftShare(10), 1);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 50), 160u);
 	EXPECT_EQ(AniTileDelayAtSpeed(1, 1000), 1u);
 	ANITILE a{};

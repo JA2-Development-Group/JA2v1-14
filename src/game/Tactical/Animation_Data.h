@@ -1053,6 +1053,10 @@ enum class HelicopterLayer
 constexpr UINT16 HELI_ROTOR_PHASES = 64;
 constexpr UINT16 HELI_SMEAR_PHASES = 16;
 SGPVObject* GetHelicopterLayer(UINT16 hull_surface, HelicopterLayer layer);
+// The flash of its missiles' launch (vehicles.json "rockets" "flash"), its anchor on the
+// missile's rail: for each of the 32 directions one from the left wing, then one from
+// the right, frames_per_side pictures each
+SGPVObject* GetHelicopterLaunchFlash(UINT16 hull_surface, ST::string const& file, UINT16& frames_per_side);
 // How dark a rotor's frame makes the ground below it: w x h shares (0-255) of the
 // full shadow, their top left x, y from the picture's anchor. A sharp picture's
 // pixels give 255, a smeared one's their alpha. Only the last asked for is kept:

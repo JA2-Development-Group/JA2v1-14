@@ -487,7 +487,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 			}
 
 			// ATE: Here to make cursor go back to move after LAW shot...
-			if (fFromUI && IsRocketLauncher(usHandItem))
+			// (not the helicopter's: the next missile is there at once)
+			if (fFromUI && IsRocketLauncher(usHandItem) && !IsPlayerArmedVehicle(*s))
 			{
 				guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 			}

@@ -383,7 +383,8 @@
     "exhaust_puffs": { "diesel_every_ms": 150, "turbine_every_ms": 200, "puffs": 1, "spread": 0,
                        "start_puffs": 3, "start_after_ms": 1500 },
     "track_puffs": { "every_ms": 240, "puffs": 1, "spread": 0 },
-    "animation_speed": { "diesel": 100, "turbine": 100, "dust": 100, "shot_dust": 100, "muzzle_smoke": 100 },
+    "animation_speed": { "diesel": 100, "turbine": 100, "dust": 100, "shot_dust": 100, "muzzle_smoke": 100,
+                         "rocket_trail": 100, "rocket_launch": 100 },
     "dust": { "flat_ground": 100, "dirt_road": 100, "low_grass": 35, "high_grass": 0, "train_tracks": 40,
               "paved_road": 0, "flat_floor": 0, "low_water": 0, "med_water": 0, "deep_water": 0 }
   },

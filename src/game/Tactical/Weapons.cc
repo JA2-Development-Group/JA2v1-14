@@ -2,6 +2,7 @@
 #include "Directories.h"
 #include "Font_Control.h"
 #include "Handle_Items.h"
+#include "Helicopter_Rockets.h"
 #include "Overhead_Types.h"
 #include "SGPStrings.h"
 #include "Soldier_Control.h"
@@ -1221,7 +1222,9 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 	}
 
-	if ( IsRocketLauncher( usItemNum ) )
+	// (a helicopter's launcher never fails, as no vehicle's weapon wears or jams)
+	bool const fHelicopterRocket = IsHelicopterRocketLauncher( *pSoldier, usItemNum );
+	if ( IsRocketLauncher( usItemNum ) && !fHelicopterRocket )
 	{
 		if ( WillExplosiveWeaponFail( pSoldier, &( pSoldier->inv[ HANDPOS ] ) ) )
 		{
@@ -1280,17 +1283,25 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	}
 	else if ( IsRocketLauncher( usItemNum ) )
 	{
+		// Direction to center of explosion
+		ubDirection = OppositeDirection(pSoldier->bDirection);
+		sNewGridNo  = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubDirection ) );
+		if ( fHelicopterRocket )
+		{
+			// (docs/ah-64d-apache-pipeline-plan.md, G6: the flash and the smoke at its
+			// rail; the blast behind it hurts somebody only on the ground)
+			UINT8 const left = HelicopterRocketsLeft( *pSoldier );
+			StartHelicopterLaunch( *pSoldier, left );
+			sNewGridNo = HelicopterLaunchBlastTile( *pSoldier, left );
+		}
+
 		// the warhead is gone, a single-use launcher is thrown away (docs/explosives-plan.md E4, E5)
 		DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
-		// Direction to center of explosion
-		ubDirection = OppositeDirection(pSoldier->bDirection);
-		sNewGridNo  = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubDirection ) );
-
 		// Check if a person exists here and is not prone....
-		SOLDIERTYPE* const tgt = WhoIsThere2(sNewGridNo, pSoldier->bLevel);
-		if (tgt != NULL)
+		SOLDIERTYPE* const tgt = sNewGridNo != NOWHERE ? WhoIsThere2(sNewGridNo, pSoldier->bLevel) : NULL;
+		if (tgt != NULL && tgt != pSoldier)
 		{
 			if (gAnimControl[tgt->usAnimState].ubHeight != ANIM_PRONE)
 			{

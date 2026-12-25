@@ -45,6 +45,7 @@
 #include "Interface_Utils.h"
 #include "Interface_Items.h"
 #include "Vehicles.h"
+#include "Helicopter_Rockets.h"
 #include "WordWrap.h"
 #include "Interface_Control.h"
 #include "VObject_Blitters.h"
@@ -2067,8 +2068,8 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 {
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
-	// laid out for the cannon in the main hand
-	if (!IsTankCannon(s.inv[HANDPOS].usItem))
+	// laid out for the cannon in the main hand (the helicopter: for its missiles)
+	if (!IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);
@@ -2204,7 +2205,7 @@ static void INVRenderINVPanelItem(SOLDIERTYPE const& s, INT16 const pocket, Dirt
 
 		// If it's the second hand and this hand cannot contain anything, remove the
 		// second hand position graphic
-		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerTank(s))
+		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !HasTwoVehicleWeapons(s))
 		{
 			// Checked once -- secondary_gun_hidden_big.sti is optional.
 			static bool const big_cover_exists = GCM->doesGameResExists(INTERFACEDIR "/secondary_gun_hidden_big.sti");
@@ -3963,6 +3964,12 @@ static void ItemDescAttachmentsCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 	}
 	else
 	{
+		// the helicopter's missiles are taken off as they are hung up: on the ground
+		if ( gpItemDescSoldier && IsHelicopterRocketLauncher( *gpItemDescSoldier, gpItemDescObject->usItem ) &&
+			gpItemDescObject->usAttachItem[uiItemPos] != NOTHING && !HelicopterMayTakeRockets( *gpItemDescSoldier, true ) )
+		{
+			return;
+		}
 		// ATE: Make sure we have enough AP's to drop it if we pick it up!
 		if ( EnoughPoints( gpItemDescSoldier, ( AP_ATTACH_ITEM + AP_PICKUP_ITEM ), 0, TRUE ) )
 		{

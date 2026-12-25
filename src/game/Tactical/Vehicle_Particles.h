@@ -6,6 +6,7 @@
 #include "JA2Types.h"
 #include "Types.h"
 
+struct ANITILE;
 struct SOLDIERTYPE;
 struct VehiclePoint;
 
@@ -16,6 +17,8 @@ enum class VehicleParticle : UINT8
 	DUST,
 	SHOT_DUST,
 	MUZZLE_SMOKE,
+	ROCKET_TRAIL,  // behind a helicopter's missile (Helicopter_Rockets.h)
+	ROCKET_LAUNCH, // where it left
 	COUNT
 };
 
@@ -28,8 +31,10 @@ UINT16 VehicleParticleSpeed(VehicleParticle);
 // A particle at the world position (world units, as a character's dXPos /
 // dYPos) height pixels above the ground, on the ground floor: how long it
 // lives (ms, its frames' durations), 0 when the place is off the map or its
-// picture is missing.
-UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16 height);
+// picture is missing. over: drawn over everything, also over a helicopter in the
+// air; made: the animation itself (valid until its life ends).
+UINT32 SpawnVehicleParticle(VehicleParticle, INT16 world_x, INT16 world_y, INT16 height,
+	bool over = false, ANITILE** made = NULL);
 
 // A vehicle's point ([forward, right, up] metres, vehicles.json "effects")
 // at the hull's direction (32 steps, north 0, as ubHiResDirection): its
@@ -126,6 +131,8 @@ UINT8 VehicleHeadlightDirection(UINT8 hires_direction);
 // ground in front of it (by the terrain) and a short light at night
 // (game.json vehicle_particles shot_dust, shot_light).
 void StartVehicleShotEffects(SOLDIERTYPE const&);
+// A shot's light at night there (world units), if game.json's shot_light allows it.
+void StartVehicleShotLight(double world_x, double world_y);
 // The shots' lights go out after 150 ms.
 void UpdateVehicleShotLights();
 // A new world: no particle states, no shot lights.

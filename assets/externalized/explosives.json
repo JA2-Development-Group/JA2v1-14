@@ -1982,6 +1982,52 @@
             "type": "P1ITEMS",
             "subIndex": 139
         }
+    },
+    // the AH-64D Apache's missile (docs/ah-64d-apache-pipeline-plan.md, G6): one on each rail of
+    // the launcher HELLFIRE_LAUNCHER (weapons.json), with the Carl-Gustaf warhead's pictures
+    {
+        "itemIndex": 4018,
+        "internalName": "AGM114_HELLFIRE",
+        "itemClass": "BOMB",
+        "animation": "BLAST_4",
+        "calibre": "AGM114_HELLFIRE",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 411
+            },
+            "big": {
+                "path": "bigitems/new_item4011.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 120,
+            "radius": 8
+        },
+        "stunEffect": {
+            "breathDamage": 55,
+            "radius": 8
+        },
+        "noise": 100,
+        "volatility": 0,
+        "ubWeight": 454,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 411
+        }
     }
 	
 	
