@@ -602,6 +602,7 @@ properties:
           muzzle_smoke: { type: integer, minimum: 10, maximum: 1000 }
           rocket_trail: { type: integer, minimum: 10, maximum: 1000 }
           rocket_launch: { type: integer, minimum: 10, maximum: 1000 }
+          wreck_smoke: { type: integer, minimum: 10, maximum: 1000 }
         additionalProperties: false
       track_puffs:
         description: >-

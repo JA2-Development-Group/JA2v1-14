@@ -583,6 +583,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(URAL_DIE,             ANIMSDIR "/corpses/ural_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(AH64_BASIC,           ANIMSDIR "/vehicles/ah64.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(AH64_GUN,             ANIMSDIR "/vehicles/ah64_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(AH64_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -2402,8 +2403,17 @@ double CorpseBrightness(UINT8 const corpse_type)
 		TankLook const* const l = PlayerTankLook(body);
 		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
 	}
-	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD && corpse_type != M923_DEAD && corpse_type != URAL_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(corpse_type == URAL_DEAD ? URAL_CAR : corpse_type == M923_DEAD ? M923_CAR : corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
+	UINT8 type;
+	switch (corpse_type)
+	{
+		case M1025_DEAD: type = M1025_CAR; break;
+		case TIGR_DEAD:  type = TIGR_CAR;  break;
+		case M923_DEAD:  type = M923_CAR;  break;
+		case URAL_DEAD:  type = URAL_CAR;  break;
+		case AH64_DEAD:  type = AH64_HELI; break;
+		default:         return 1;
+	}
+	VehicleModel const* const v = GCM->getVehicle(type);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -2872,6 +2882,7 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case URAL_DIE:
 		case AH64_BASIC:
 		case AH64_GUN:
+		case AH64_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3627,6 +3638,17 @@ TEST(AnimationData, TigrFiles)
 	s.ubBodyType = TIGR_M;
 	EXPECT_TRUE(IsModelVehicle(s));
 }
+
+// docs/ah-64d-apache-pipeline-plan.md, G8: its own wreck, 8 directions
+TEST(AnimationData, HelicopterWreck)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[AH64_DIE].Filename, ANIMSDIR "/corpses/ah64_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(AH64_DEAD), ANIMSDIR "/corpses/ah64_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[AH64_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(AH64_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(AH64_DEAD));
+}
+
 
 // docs/ural-4320-pipeline-plan.md E1: the second truck, as the M923A2
 TEST(AnimationData, UralFiles)

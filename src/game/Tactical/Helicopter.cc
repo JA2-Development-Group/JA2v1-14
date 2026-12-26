@@ -16,16 +16,20 @@
 #include "OppList.h"
 #include "Overhead.h"
 #include "Points.h"
+#include "Rotting_Corpses.h"
+#include "Soldier_Ani.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
 #include "Sound_Control.h"
 #include "SoundMan.h"
 #include "Structure.h"
 #include "Structure_Internals.h"
+#include "Tile_Cache.h"
 #include "TeamTurns.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
 #include "VehicleModel.h"
+#include "Vehicle_Particles.h"
 #include "Vehicles.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -80,6 +84,22 @@ constexpr double HELI_ROCKET_NEAREST_TILES = 5;
 // on the ground the hull knows 8 directions only: so many steps of the 32 to each side
 constexpr INT32  HELI_ROCKET_ARC = 2;
 
+// ---- its fall (stage G8)
+// from 200 pixels it takes so long, from another height as anything that falls
+constexpr double HELI_FALL_SECONDS  = 2.4;
+// and turns so many of the 32 steps, at most so many from greater heights
+constexpr double HELI_FALL_STEPS     = 48;
+constexpr double HELI_FALL_MOST_STEPS = 60;
+// it drifts on so many seconds of its flight, but no farther than so many cells
+constexpr double HELI_DRIFT_SECONDS = 0.9;
+constexpr double HELI_DRIFT_CELLS   = 60;
+// its wreck lies no farther than so many tiles from where it was hit
+constexpr INT32  HELI_CRASH_TILES = 8;
+// a puff of smoke so often
+constexpr UINT32 HELI_FALL_PUFF_MS = 70;
+// the engines run down to this share while it falls
+constexpr double HELI_FALL_SPIN = 0.55;
+
 // whether a blast of this radius reaches a tile so far away: as SpreadEffect()
 // counts, a step aside costs one and a half
 bool BlastReachesTile(INT32 const dx, INT32 const dy, INT32 const radius)
@@ -112,6 +132,15 @@ struct HelicopterClock
 	UINT32 gun_time   = 0; // the clock of its last step
 	UINT8  gun_hull   = 0xff; // the hull's direction it last turned with
 	bool   fires      = false; // the last update's HelicopterFires()
+	// its fall
+	bool           falls     = false; // fall is set
+	bool           holds     = false; // it is counted in ubAttackBusyCount
+	bool           no_wreck  = false;
+	INT8           level     = 0; // where it blows up: the ground or a roof
+	double         fall_time = 0; // seconds since it was hit
+	UINT32         puff      = 0; // the clock of its last smoke
+	SOLDIERTYPE*   attacker  = nullptr;
+	HelicopterFall fall{};
 };
 HelicopterClock g_helicopter_clocks[TOTAL_SOLDIERS];
 
@@ -370,13 +399,57 @@ double HelicopterClearHeight(HelicopterLook const& look)
 }
 
 
+double HelicopterFallSeconds(double const height)
+{
+	return HELI_FALL_SECONDS * std::sqrt(std::max(height, 10.0) / 200);
+}
+
+
+double HelicopterFallSteps(double const hull, UINT8 const direction, double const height)
+{
+	double const wanted = std::min(HELI_FALL_STEPS * height / 200, HELI_FALL_MOST_STEPS);
+	double const first  = std::fmod(direction * 4 - hull + 64, 32.0);
+	// (never against the clock: from just above the ground a little turn at most)
+	return first + 32 * std::max(0.0, std::round((wanted - first) / 32));
+}
+
+
+HelicopterFallPoint HelicopterFallAt(HelicopterFall const& f, double const seconds)
+{
+	double const u  = std::clamp(seconds / f.seconds, 0.0, 1.0);
+	double const dx = f.x1 - f.x0;
+	double const dy = f.y1 - f.y0;
+	// a curve from its flight's course to the crash place; the way it had there is
+	// shorter than its speed, so it can't fly past it and come back
+	double const start = std::hypot(f.vx, f.vy) * f.seconds;
+	double const most  = 3 * std::hypot(dx, dy);
+	double const share = start > most ? most / start * f.seconds : f.seconds;
+	double const a = u * (1 - u) * (1 - u);
+	double const b = u * u * (3 - 2 * u);
+	double const c = u * u * (u - 1) * 0.5;
+	HelicopterFallPoint p;
+	p.x    = f.x0 + f.vx * share * a + dx * (b + c);
+	p.y    = f.y0 + f.vy * share * a + dy * (b + c);
+	p.z    = f.z0 + (f.z1 - f.z0) * u * u;
+	p.hull = UINT8(INT32(std::floor(f.hull + f.steps * u * u + 0.5)) % 32);
+	return p;
+}
+
+
+static void TurnRotors(HelicopterState& h, HelicopterLook const& look, double const seconds)
+{
+	double const share = HelicopterRotorShare(h.spin);
+	h.rotor = FLOAT(std::fmod(h.rotor + share * look.rotor_speed * seconds, 360.0 / look.blades));
+	h.tail  = FLOAT(std::fmod(h.tail  + share * look.tail_speed  * seconds, look.tail_repeat));
+}
+
+
 void AdvanceHelicopter(HelicopterState& h, HelicopterLook const& look, double seconds)
 {
 	// to the lowest flight height in climbMs: half of the way it gets faster, half slower
 	double const climb_seconds = look.climb_ms / 1000.0;
 	double const gain  = 4 * look.flight_heights.front() / (climb_seconds * climb_seconds);
 	double const top   = 2 * look.flight_heights.front() / climb_seconds;
-	double const pitch = 360.0 / look.blades;
 	// always the same short steps: its course does not depend on the frame rate
 	while (seconds > 1e-9)
 	{
@@ -412,9 +485,7 @@ void AdvanceHelicopter(HelicopterState& h, HelicopterLook const& look, double se
 			h.climb  = std::max(h.climb, 0.f);
 		}
 
-		double const share = HelicopterRotorShare(h.spin);
-		h.rotor = FLOAT(std::fmod(h.rotor + share * look.rotor_speed * dt, pitch));
-		h.tail  = FLOAT(std::fmod(h.tail  + share * look.tail_speed  * dt, look.tail_repeat));
+		TurnRotors(h, look, dt);
 	}
 }
 
@@ -518,6 +589,7 @@ bool HelicopterDrawnInAir(SOLDIERTYPE const& s)
 
 bool HasGroundFootprint(SOLDIERTYPE const& s)
 {
+	if (s.helicopter.order == HELI_FALLING) return false;
 	return s.helicopter.order != HELI_FLYING || !HelicopterDrawnInAir(s);
 }
 
@@ -1308,6 +1380,240 @@ void HelicopterTouchesDown(SOLDIERTYPE& s)
 }
 
 
+namespace {
+
+// Its wreck has room there: free, level and dry, no roof over it. Only people may
+// be there: they lie under it then.
+bool HelicopterMayCrashAt(SOLDIERTYPE const& s, DB_STRUCTURE_REF const& footprint, GridNo const grid)
+{
+	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const g = grid + footprint.ppTile[i]->sPosRelToBase;
+		if (g < 0 || WORLD_MAX <= g || Water(GridNo(g)) || FlatRoofAboveGridNo(g)) return false;
+		SOLDIERTYPE const* const there = WhoIsThere2(GridNo(g), 0);
+		if (there && there != &s && there->uiStatusFlags & SOLDIER_VEHICLE) return false;
+	}
+	return InternalOkayToAddStructureToWorld(grid, 0, &footprint, GetStructureID(&s), TRUE);
+}
+
+
+// the wreck's footprint in a direction (8); null: none
+DB_STRUCTURE_REF const* HelicopterWreckFootprint(SOLDIERTYPE const& s, UINT8 const direction)
+{
+	UINT8 const corpse = UINT8(gubAnimSurfaceCorpseID[s.ubBodyType][STANDING]);
+	if (corpse == NO_CORPSE) return nullptr;
+	STRUCTURE_FILE_REF const* const file = GetCachedTileStructureRefFromFilename(CorpseFileName(corpse));
+	return file ? &file->pDBStructureRef[OneCDirection(direction)] : HelicopterFootprint(s, direction);
+}
+
+
+// Where its wreck comes to lie: the free place nearest to where it drifts, not far
+// from where it was hit. False: there is none.
+bool FindCrashPlace(SOLDIERTYPE const& s, double const drift_x, double const drift_y, UINT8 const wanted, GridNo& place, UINT8& direction)
+{
+	struct Tile { double away; GridNo grid; };
+	std::vector<Tile> tiles;
+	INT32 const x0 = s.sGridNo % WORLD_COLS;
+	INT32 const y0 = s.sGridNo / WORLD_COLS;
+	for (INT32 y = std::max(0, y0 - HELI_CRASH_TILES); y <= std::min(WORLD_ROWS - 1, y0 + HELI_CRASH_TILES); ++y)
+	{
+		for (INT32 x = std::max(0, x0 - HELI_CRASH_TILES); x <= std::min(WORLD_COLS - 1, x0 + HELI_CRASH_TILES); ++x)
+		{
+			GridNo const g = GridNo(y * WORLD_COLS + x);
+			if (std::hypot(x - x0, y - y0) > HELI_CRASH_TILES || !GridNoOnVisibleWorldTile(g)) continue;
+			tiles.push_back(Tile{ std::hypot(CellOfColumn(g) - drift_x, CellOfRow(g) - drift_y), g });
+		}
+	}
+	std::stable_sort(tiles.begin(), tiles.end(), [](Tile const& a, Tile const& b) { return a.away < b.away; });
+	for (Tile const& t : tiles)
+	{
+		for (INT32 i = 0; i != NUM_WORLD_DIRECTIONS; ++i) // the wanted one, then those beside it
+		{
+			UINT8 const d = UINT8((wanted + (i % 2 != 0 ? (i + 1) / 2 : NUM_WORLD_DIRECTIONS - i / 2)) % NUM_WORLD_DIRECTIONS);
+			DB_STRUCTURE_REF const* const footprint = HelicopterWreckFootprint(s, d);
+			if (footprint ? !HelicopterMayCrashAt(s, *footprint, t.grid) : Water(t.grid)) continue;
+			place     = t.grid;
+			direction = d;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+// from where it is now, on the way it flew
+void PlanHelicopterFall(SOLDIERTYPE const& s, HelicopterClock& c, double const vx, double const vy)
+{
+	double const height = std::max<double>(s.helicopter.height, 1);
+	double const speed  = std::hypot(vx, vy);
+	double const drift  = speed > 1 ? std::min(HELI_DRIFT_SECONDS, HELI_DRIFT_CELLS / speed) : 0;
+	double const x      = s.dXPos + vx * drift;
+	double const y      = s.dYPos + vy * drift;
+
+	HelicopterFall& f = c.fall;
+	f.x0 = s.dXPos;
+	f.y0 = s.dYPos;
+	f.z0 = height + gpWorldLevelData[s.sGridNo].sHeight;
+	f.vx = vx;
+	f.vy = vy;
+	f.hull = s.ubHiResDirection % 32;
+
+	double const turn = std::min(HELI_FALL_STEPS * height / 200, HELI_FALL_MOST_STEPS);
+	UINT8  const wanted = HelicopterGameDirection(UINT8(INT32(f.hull + turn) % 32));
+	GridNo place;
+	UINT8  direction = wanted;
+	c.no_wreck = !FindCrashPlace(s, x, y, wanted, place, direction);
+	c.level    = 0;
+	if (c.no_wreck)
+	{
+		INT32 const column = std::clamp(INT32(x / CELL_X_SIZE), 0, WORLD_COLS - 1);
+		INT32 const row    = std::clamp(INT32(y / CELL_Y_SIZE), 0, WORLD_ROWS - 1);
+		place = GridNo(row * WORLD_COLS + column);
+		if (!GridNoOnVisibleWorldTile(place)) place = s.sGridNo;
+		if (FlatRoofAboveGridNo(place)) c.level = 1;
+	}
+	f.x1 = CellOfColumn(place);
+	f.y1 = CellOfRow(place);
+	f.z1 = gpWorldLevelData[place].sHeight + (c.level != 0 ? WALL_HEIGHT : 0);
+	f.steps   = HelicopterFallSteps(f.hull, direction, height);
+	f.seconds = HelicopterFallSeconds(f.z0 - f.z1);
+	c.fall_time = 0;
+	c.falls     = true;
+}
+
+
+// Whoever is where it crashes dies
+void CrushPeopleUnderHelicopter(SOLDIERTYPE const& s, SOLDIERTYPE* const attacker)
+{
+	DB_STRUCTURE_REF const* const footprint = HelicopterWreckFootprint(s, s.bDirection);
+	if (!footprint) return;
+	for (UINT8 i = 0; i != footprint->pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const g = s.sGridNo + footprint->ppTile[i]->sPosRelToBase;
+		if (g < 0 || WORLD_MAX <= g) continue;
+		SOLDIERTYPE* const p = WhoIsThere2(GridNo(g), 0);
+		if (!p || p == &s || p->uiStatusFlags & SOLDIER_VEHICLE || p->bLife <= 0) continue;
+		p->attacker = attacker;
+		p->bLife    = 0;
+		BOOLEAN made_corpse = FALSE;
+		CheckForAndHandleSoldierDeath(p, &made_corpse);
+	}
+}
+
+
+void HelicopterCrashes(SOLDIERTYPE& s, HelicopterClock& c)
+{
+	SOLDIERTYPE* const attacker = c.attacker && c.attacker->bActive ? c.attacker : nullptr;
+	s.helicopter.height = c.level != 0 ? FLOAT(WALL_HEIGHT) : 0.f;
+	ShowHelicopterHeight(s, s.helicopter.height);
+	if (!c.no_wreck) CrushPeopleUnderHelicopter(s, attacker);
+	// (its wreck is the one of a helicopter that stands)
+	if (s.usAnimState != STANDING) EVENT_InitNewSoldierAnim(&s, STANDING, 0, TRUE);
+	DestroyVehicle(GetVehicle(s.bVehicleID), s.sGridNo, c.level, attacker);
+	// the explosion is counted by itself till it is over
+	if (c.holds && gTacticalStatus.ubAttackBusyCount > 0) --gTacticalStatus.ubAttackBusyCount;
+	s.helicopter = HelicopterState{};
+	ShowHelicopterHeight(s, 0);
+	c = HelicopterClock{};
+}
+
+
+void UpdateHelicopterFall(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock& c, double const passed, UINT32 const now)
+{
+	HelicopterState& h = s.helicopter;
+	if (!c.falls)
+	{
+		// (loaded in the middle of it: it falls from there; what it held is in the count)
+		PlanHelicopterFall(s, c, 0, 0);
+		c.holds = true;
+		if (gTacticalStatus.ubAttackBusyCount == 0) ++gTacticalStatus.ubAttackBusyCount;
+	}
+	c.fall_time += passed;
+	HelicopterFallPoint const p = HelicopterFallAt(c.fall, c.fall_time);
+	TurnHelicopterHull(s, p.hull);
+	if (GridNoOnVisibleWorldTile(GETWORLDINDEXFROMWORLDCOORDS(p.y, p.x)))
+	{
+		EVENT_SetSoldierPositionXY(&s, FLOAT(p.x), FLOAT(p.y), SSP_NONE);
+	}
+	h.height = FLOAT(std::max(0.0, p.z - gpWorldLevelData[s.sGridNo].sHeight));
+	ShowHelicopterHeight(s, h.height);
+	if (c.fall_time >= c.fall.seconds)
+	{
+		HelicopterCrashes(s, c);
+		return;
+	}
+	h.spin = FLOAT(std::max<double>(std::min<double>(h.spin, HELI_FALL_SPIN), h.spin - passed * 0.25));
+	TurnRotors(h, look, passed);
+	if (now - c.puff >= HELI_FALL_PUFF_MS)
+	{
+		c.puff = now;
+		PuffFallingHelicopter(s);
+	}
+	UpdateRotorSound(s, look, c, now);
+}
+
+}
+
+
+bool StartHelicopterFall(SOLDIERTYPE& s, SOLDIERTYPE* const att)
+{
+	if (HelicopterIsFalling(s)) return true;
+	if (!HelicopterLookOf(s) || s.helicopter.height <= 0 || s.sGridNo == NOWHERE || !s.bInSector) return false;
+	HelicopterState& h = s.helicopter;
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	double const vx = h.vx;
+	double const vy = h.vy;
+	h.unpaid = 0;
+	if (HelicopterIsOnItsWay(s)) EndHelicopterFlight(s, c);
+	c.resume   = NOWHERE;
+	c.attacker = att;
+	c.holds    = true;
+	++gTacticalStatus.ubAttackBusyCount;
+
+	bool const in_the_way = HasGroundFootprint(s);
+	h.order = HELI_FALLING;
+	h.climb = 0;
+	if (in_the_way) UpdateMercStructureInfo(&s);
+	PlanHelicopterFall(s, c, vx, vy);
+	HelicopterSays("The helicopter is shot down!");
+	LocateSoldier(&s, FALSE);
+	fInterfacePanelDirty = DIRTYLEVEL2;
+	return true;
+}
+
+
+bool HelicopterIsFalling(SOLDIERTYPE const& s)
+{
+	return IsModelHelicopterBody(s.ubBodyType) && s.helicopter.order == HELI_FALLING;
+}
+
+
+bool HelicopterLeavesNoWreck(SOLDIERTYPE const& s)
+{
+	return HelicopterIsFalling(s) && g_helicopter_clocks[s.ubID].no_wreck;
+}
+
+
+void ResetHelicopterFalls()
+{
+	for (HelicopterClock& c : g_helicopter_clocks)
+	{
+		c.falls    = false;
+		c.holds    = false;
+		c.no_wreck = false;
+		c.attacker = nullptr;
+	}
+}
+
+
+void HelicopterBlowsUp(SOLDIERTYPE const& s)
+{
+	if (!IsModelHelicopterBody(s.ubBodyType)) return;
+	StopRotorSound(g_helicopter_clocks[s.ubID]);
+	if (s.sGridNo != NOWHERE && !HelicopterLeavesNoWreck(s)) StartHelicopterWreckSmoke(s);
+}
+
+
 void UpdateHelicopter(SOLDIERTYPE& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
@@ -1320,12 +1626,18 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 	HelicopterState& h = s.helicopter;
 	if (s.bLife <= 0)
 	{
-		// (its fall comes with stage G8)
+		if (h.order == HELI_FALLING && !GetVehicle(s.bVehicleID).fDestroyed)
+		{
+			UpdateHelicopterFall(s, *look, c, passed, now);
+			return;
+		}
 		h = HelicopterState{};
 		ShowHelicopterHeight(s, 0);
 		StopRotorSound(c);
 		return;
 	}
+
+	if (h.order == HELI_FALLING) h.order = HELI_FLYING; // (only a damaged saved game)
 
 	// the interrupt that stopped it is over and it was not sent on (EndInterrupt())
 	if (c.resume != NOWHERE && !gfHiddenInterrupt &&
@@ -1388,7 +1700,10 @@ void ResetHelicopter(SOLDIERTYPE& s)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;
 	bool const in_the_way = HasGroundFootprint(s);
+	// (one that was falling is on the ground now and blows up there)
+	bool const falling = HelicopterIsFalling(s) && s.bLife <= 0;
 	s.helicopter = HelicopterState{};
+	if (falling) s.helicopter.order = HELI_FALLING;
 	ShowHelicopterHeight(s, 0);
 	StopRotorSound(g_helicopter_clocks[s.ubID]);
 	g_helicopter_clocks[s.ubID] = HelicopterClock{};
@@ -1929,6 +2244,80 @@ TEST(Helicopter, SavedStateIsChecked)
 		EXPECT_EQ(h.vy, 0);
 		EXPECT_EQ(h.unpaid, 0);
 	}
+}
+
+
+// docs/ah-64d-apache-pipeline-plan.md, G8
+TEST(Helicopter, FallsToItsCrashPlace)
+{
+	HelicopterFall const f{ 805, 505, 200, 855, 515, 0, 100, 0, 5, HelicopterFallSteps(5, 6, 200), HelicopterFallSeconds(200) };
+	EXPECT_NEAR(f.seconds, 2.4, 0.01);
+	HelicopterFallPoint p = HelicopterFallAt(f, 0);
+	EXPECT_DOUBLE_EQ(p.x, 805);
+	EXPECT_DOUBLE_EQ(p.y, 505);
+	EXPECT_DOUBLE_EQ(p.z, 200);
+	EXPECT_EQ(p.hull, 5);
+	// on the way it flew, lower and lower, faster and faster, never back
+	double fell = 0;
+	for (double t = 0.1; t < f.seconds; t += 0.1)
+	{
+		HelicopterFallPoint const n = HelicopterFallAt(f, t);
+		EXPECT_GE(n.x, p.x);
+		EXPECT_LE(n.x, 855.01);
+		EXPECT_GT(p.z - n.z, fell);
+		fell = p.z - n.z;
+		p = n;
+	}
+	for (double const t : { f.seconds, f.seconds + 1 })
+	{
+		p = HelicopterFallAt(f, t);
+		EXPECT_NEAR(p.x, 855, 1e-6);
+		EXPECT_NEAR(p.y, 515, 1e-6);
+		EXPECT_NEAR(p.z, 0, 1e-6);
+		EXPECT_EQ(p.hull, 6 * 4);
+	}
+}
+
+
+TEST(Helicopter, FallTurnsToItsDirection)
+{
+	for (UINT8 hull = 0; hull != 32; ++hull)
+	{
+		for (UINT8 d = 0; d != 8; ++d)
+		{
+			for (double const height : { 5., 60., 200., 300. })
+			{
+				double const steps = HelicopterFallSteps(hull, d, height);
+				EXPECT_GE(steps, 0);
+				EXPECT_LE(steps, HELI_FALL_MOST_STEPS + 16);
+				EXPECT_EQ((hull + INT32(steps)) % 32, d * 4);
+				if (height >= 200) EXPECT_GE(steps, 32);
+			}
+		}
+	}
+	EXPECT_GT(HelicopterFallSeconds(300), 2.8);
+	EXPECT_LT(HelicopterFallSeconds(50), 1.3);
+}
+
+
+TEST(Helicopter, SavedFallGoesOn)
+{
+	HelicopterState h;
+	h.order  = HELI_FALLING;
+	h.height = 120;
+	h.flags  = HELI_ON_ITS_WAY;
+	CheckHelicopterState(h);
+	EXPECT_EQ(h.order, HELI_FALLING);
+	EXPECT_EQ(h.height, 120);
+	EXPECT_EQ(h.flags, 0);
+
+	SOLDIERTYPE s{};
+	s.ubBodyType = AH64D;
+	s.helicopter = h;
+	EXPECT_TRUE(HelicopterIsFalling(s));
+	EXPECT_FALSE(HasGroundFootprint(s));
+	s.ubBodyType = REGMALE;
+	EXPECT_FALSE(HelicopterIsFalling(s));
 }
 
 

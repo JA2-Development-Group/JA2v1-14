@@ -2597,14 +2597,13 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = URAL_DIE;
 	gubAnimSurfaceCorpseID[URAL4320][STANDING] = URAL_DEAD;
 
-	// AH-64D (docs/ah-64d-apache-pipeline-plan.md, G1): until its own wreck (G8) it
-	// leaves the Ural's
+	// AH-64D (docs/ah-64d-apache-pipeline-plan.md, G1; its wreck G8)
 	gubAnimSurfaceIndex[AH64D][STANDING]    = AH64_BASIC;
 	gubAnimSurfaceIndex[AH64D][WALKING]     = AH64_BASIC;
 	gubAnimSurfaceIndex[AH64D][TANK_SHOOT]  = AH64_BASIC; // (G5)
 	gubAnimSurfaceIndex[AH64D][TANK_BURST]  = AH64_BASIC;
-	gubAnimSurfaceIndex[AH64D][VEHICLE_DIE] = URAL_DIE;
-	gubAnimSurfaceCorpseID[AH64D][STANDING] = URAL_DEAD;
+	gubAnimSurfaceIndex[AH64D][VEHICLE_DIE] = AH64_DIE;
+	gubAnimSurfaceCorpseID[AH64D][STANDING] = AH64_DEAD;
 }
 
 
@@ -3595,6 +3594,8 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][WALKING], AH64_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_SHOOT], AH64_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_BURST], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][VEHICLE_DIE], AH64_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[AH64D][STANDING], AH64_DEAD);
 }
 
 #endif

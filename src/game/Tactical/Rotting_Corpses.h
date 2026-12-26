@@ -84,6 +84,7 @@ enum RottingCorpseDefines
 	TIGR_DEAD,  // the Tigr-M's, as the M1025's (docs/tigr-m-pipeline-plan.md, E2)
 	M923_DEAD,  // the M923A2 truck's (docs/m923a2-pipeline-plan.md, E3)
 	URAL_DEAD,  // the Ural-4320 truck's (docs/ural-4320-pipeline-plan.md, E2)
+	AH64_DEAD,  // the AH-64D helicopter's (docs/ah-64d-apache-pipeline-plan.md, G8)
 
 	NUM_CORPSES
 };

@@ -136,6 +136,8 @@ bool ExitHelicopterAt(SOLDIERTYPE&, GridNo);
 
 
 void VehicleTakeDamage(UINT8 ubID, UINT8 ubReason, INT16 sDamage, INT16 sGridNo, SOLDIERTYPE* att);
+// Its life is 0: it blows up there, leaves its wreck, everybody aboard dies
+void DestroyVehicle(VEHICLETYPE&, GridNo, INT8 level, SOLDIERTYPE* att);
 
 // the soldiertype containing this tactical incarnation of this vehicle
 SOLDIERTYPE& GetSoldierStructureForVehicle(VEHICLETYPE const&);

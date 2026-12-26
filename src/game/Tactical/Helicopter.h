@@ -26,6 +26,7 @@ enum HelicopterOrder : UINT8
 	HELI_ENGINES_OFF,
 	HELI_ENGINES_ON,
 	HELI_FLYING,
+	HELI_FALLING, // shot down in the air (stage G8): the soldier's life is 0, its vehicle not yet destroyed
 	NUM_HELICOPTER_ORDERS
 };
 
@@ -97,6 +98,30 @@ UINT8 HelicopterGameDirection(UINT8 hull);
 std::vector<GridNo> HelicopterLineTiles(GridNo from, GridNo to);
 // The Pilot's AP for it
 INT16 HelicopterWayAP(HelicopterLook const&, GridNo from, GridNo to);
+
+// The fall of one that was shot down (stage G8): from there to its crash place, faster
+// and faster, its hull turning faster and faster clockwise -- against the main
+// rotor, the tail rotor doesn't hold it any more
+struct HelicopterFall
+{
+	double x0, y0, z0; // world cells; screen pixels above the world's bottom
+	double x1, y1, z1;
+	double vx, vy;     // cells a second at the beginning
+	double hull;       // the hull's direction at the beginning, in the 32 steps
+	double steps;      // so many of them it turns till it crashes
+	double seconds;
+};
+struct HelicopterFallPoint
+{
+	double x, y, z;
+	UINT8  hull;
+};
+// how long it falls from so many pixels
+double HelicopterFallSeconds(double height);
+// The steps of its turn from so high: so many that it crashes in that direction (8)
+double HelicopterFallSteps(double hull, UINT8 direction, double height);
+// where it is so many seconds after it was hit; from fall.seconds on: at its crash place
+HelicopterFallPoint HelicopterFallAt(HelicopterFall const&, double seconds);
 
 struct RotorPicture
 {
@@ -171,6 +196,18 @@ INT32 HighestFlyingHelicopterTop();
 INT16 HelicopterBlastHeight(SOLDIERTYPE const&);
 // the Pilot's AP for the flight to there
 INT16 HelicopterFlightAP(SOLDIERTYPE const&, GridNo);
+
+// Its life is 0: in the air it falls, blows up where it hits the ground (then
+// DestroyVehicle()) and leaves its wreck there; nobody shoots or acts till then.
+// True: it falls, already or from now on. False: it isn't in the air.
+bool StartHelicopterFall(SOLDIERTYPE&, SOLDIERTYPE* att);
+bool HelicopterIsFalling(SOLDIERTYPE const&);
+// it blows up where its wreck has no room: over water, on a roof
+bool HelicopterLeavesNoWreck(SOLDIERTYPE const&);
+// It blows up, after its fall or on the ground: its rotors are silent, its wreck smokes
+void HelicopterBlowsUp(SOLDIERTYPE const&);
+// A new world: no fall of the old one goes on
+void ResetHelicopterFalls();
 
 // The order to fly there, in combat for the Pilot's AP. False (and says why): it can't.
 bool HelicopterFlyTo(SOLDIERTYPE&, GridNo);

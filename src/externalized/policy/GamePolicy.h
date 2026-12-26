@@ -155,8 +155,8 @@ public:
 	VehicleDrivePuffs vehicle_particles_drive;
 	// the particles' animation pace in percent (game.json vehicle_particles
 	// "animation_speed"; above 100 faster, they fade out sooner), in the order
-	// diesel, turbine, dust, shot_dust, muzzle_smoke, rocket_trail, rocket_launch
-	std::array<uint16_t, 7> vehicle_particles_speed;
+	// diesel, turbine, dust, shot_dust, muzzle_smoke, rocket_trail, rocket_launch, wreck_smoke
+	std::array<uint16_t, 8> vehicle_particles_speed;
 	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark

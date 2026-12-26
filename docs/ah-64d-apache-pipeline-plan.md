@@ -7,7 +7,8 @@ and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks
 place, G4, and the gun, B4 and G5, are done too, checked in the game by the user on 2026-12-25; of its two flashes the
 user chose B, the flame with two side jets. The Hellfires, G6, are done and checked in the game by the user on
 2026-12-26; of their two launch flashes the user chose B, the motor's long flame. What came out otherwise than planned
-is in section 13. The hits in the air, G7, are done and checked in the game by the user on 2026-12-26; the crash, G8, is next.
+is in section 13. The hits in the air, G7, are done and checked in the game by the user on 2026-12-26. The crash and
+the wreck, G8, are done and checked in the game by the user on 2026-12-26 (section 14); G9, the strategic map, is next.
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -659,7 +660,7 @@ panel. In combat three enemies died of one missile each, the 15 AP came from the
 back to 0. From 400 pixels the same shots, three in combat and the gun's bursts. The scripts are kept in
 `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/rocket_check/`.
 
-**Not there yet:** its wreck is the Ural's (G8); on the strategic map it drives (G9).
+**Not there yet:** on the strategic map it drives (G9).
 
 **G7, 2026-12-26: enemies see, choose and hit the flying machine.**
 
@@ -678,11 +679,74 @@ back to 0. From 400 pixels the same shots, three in combat and the gun's bursts.
   spread over neighbours. **Nobody shoots straight up** at a machine whose middle is above his own tile; he has to step
   aside first.
 - **The people aboard are no targets of their own.**
-- **One rocket (LAW) destroys it**, in the check from 100 points to 0. Until G8 the machine shot down in flight is
-  treated like one on the ground: the explosion and the borrowed wreck appear beneath it at once, and the crew dies.
+- **One rocket (LAW) destroys it**, in the check from 100 points to 0. Shot down in flight it falls (G8, section 14).
 
 Checked by a script inside the running game (sector A9), at 200 and at 300 pixels: an AK-74 from 14, 12, 6 and 2 tiles and
 from a roof 21 tiles away, single shots and bursts, took 2 to 16 points of 100 a time; the merc beneath was never hit by
 them; a grenade on the ground beneath did nothing to the machine. In turns the enemy with a rifle chose it by himself
 and fired in every round he saw it. The older checks (flight, missiles, gun, combat) gave the same results as before.
 Checked in the game by the user on 2026-12-26.
+
+## 14. G8: the crash and the wreck (analysis and decisions, 2026-12-26)
+
+**As it was:** at 0 points `HandleCriticalHitForVehicleInLocation()` (Vehicles.cc) destroys every vehicle at once: cargo
+damaged, `GREAT_BIG_EXPLOSION` on the ground, wreck, crew dead. For a helicopter in the air this happens beneath it while
+it vanishes above. The wreck is the Ural's (`URAL_DIE` / `URAL_DEAD`).
+
+**As it is now:**
+
+- Shot down in the air it is not destroyed yet: it gets a new order "falling" in `HelicopterState`. The attack counter is
+  held meanwhile, so nobody acts before the impact, in turns either. The part of the code that destroys a vehicle becomes
+  a function called at the impact. On the ground everything stays as it is.
+- The falling order is saved, so `SAVE_GAME_VERSION` goes up: a new game is needed.
+- The hull turns through its 32 pictures; no new pictures are needed for the fall. The smoke is a vehicle particle.
+- Its own wreck: animation state and corpse type as the other model vehicles', 8 directions, own footprint file, the
+  brightness of its living machine.
+
+**The wreck's two looks** (`g8_wreck.py`, burnt like the other wrecks: soot, rust, black windows, ragged holes over the engines):
+
+- **A, on its belly:** tail boom torn off and lying askew, rotor blades bent down to the ground or broken.
+- **B, on its left side:** in one piece, lower wing and upper blades broken off, one blade lying loose beside it.
+
+**Decisions:**
+
+| | Question | Recommended | Others |
+|---|---|---|---|
+| **W1** | the wreck's look | A: on its belly, tail torn off | B: on its side |
+| **W2** | the fall | A: about 2 to 3 seconds, turning faster and faster, smoking, drifting on the way it flew | B: straight down, about 1.5 seconds |
+| **W3** | over houses, trees, water | A: it drifts to the nearest free place, at most 8 tiles; if there is none, it explodes there and leaves no wreck | B: always straight down, no wreck where it has no room |
+| **W4** | people beneath | A: whoever lies under the machine dies, others are hurt by the explosion | B: only the explosion |
+| **W5** | the crew | A: dies, as in the other vehicles | B: a small chance to survive, badly hurt |
+| **W6** | the wreck smokes | A: for about a minute | B: no smoke |
+
+**Decided by the user on 2026-12-26: all A.**
+
+**What was made:**
+
+- **The wreck:** `ah64_wreck` (8 directions, 526 px at the widest) in `Anims/CORPSES`, footprint `Tilecache/AH64_WRECK.jsd` from
+  the wreck's own shape (71 and 76 tiles; the torn-off tail lies askew), `AH64_DIE` / `AH64_DEAD`.
+- **The fall** (Helicopter.cc, `HELI_FALLING`): `StartHelicopterFall()` when its points are gone in the air,
+  `HelicopterFallAt()` the course, by the clock and not by the frames. 2.4 seconds from 200 px, 2.9 from 300, the height falls with the
+  square of the time. The hull turns clockwise, against the main rotor, about one and a half times, and is in one of the
+  8 directions of the wreck when it hits the ground. It drifts on 0.9 seconds of its flight, 6 tiles at most.
+- **The crash place** (`FindCrashPlace()`): the free place nearest to where it drifts, in any of the 8 directions, no farther
+  than 8 tiles from where it was hit: level, dry, no roof over it, no vehicle there. If there is none it blows up where it drifts, on
+  a flat roof at the roof's height, and leaves no wreck.
+- **The impact:** whoever is on the wreck's tiles dies, credited to the one who shot it down; then `DestroyVehicle()` (Vehicles.cc)
+  as for every vehicle: explosion, wreck, cargo, crew.
+- **The smoke:** a new particle, `wreck_smoke` (`make_puffs.py`): out of both engines during the fall, over the wreck for 60
+  seconds, thinner after 35. It is not saved. A machine destroyed on the ground smokes, too.
+- **Saves:** version 123, a new game is needed. A game saved during the fall goes on falling from the same height after a load.
+
+**Checked in the running game** (2026-12-26, sector A9, 200 px unless said otherwise):
+
+| Case | Result |
+|---|---|
+| hovering, an enemy's rocket (LAW), a mercenary beneath | down after 2.6 s (300 px: 3.1 s), wreck where it hovered, the mercenary dead, another 24 tiles away unhurt, the turn comes back to the player |
+| flying at full speed, real time and turn-based | drifts on 6 tiles, wreck there |
+| over a house | wreck beside it, 4 tiles away, not in its walls |
+| water all around (marked so for the check) | explosion with the game's column of water, no wreck, nothing hangs |
+| at 35 px, taking off | down after 1 s |
+| on the ground, engines running | blows up at once as before, with its own wreck and smoke |
+
+Every time the counter of running attacks was back at 0. The save and load during the fall is checked by a unit test only.

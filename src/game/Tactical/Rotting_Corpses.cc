@@ -15,6 +15,7 @@
 #include "HImage.h"
 #include "STCI.h"
 #include "Tile_Cache.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Animation_Control.h"
 #include "Utilities.h"
@@ -135,6 +136,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/tigr_wreck.sti",
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
+	ANIMSDIR "/corpses/ah64_wreck.sti",
 };
 
 
@@ -213,6 +215,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/tigr_wreck.sti",
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
+	ANIMSDIR "/corpses/ah64_wreck.sti",
 };
 
 
@@ -238,7 +241,7 @@ bool IsModelWreck(UINT8 const corpse_type)
 	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
 		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
 		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD || corpse_type == M923_DEAD ||
-		corpse_type == URAL_DEAD;
+		corpse_type == URAL_DEAD || corpse_type == AH64_DEAD;
 }
 
 
@@ -775,6 +778,8 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	// the classic tank's east-west hull leaves TANK_NW's wreck
 	// (docs/tank-two-axis-driving-plan.md)
 	if (ubType == TANK2_DEAD && IsTwoAxisTank(s) && s.ubHullAxis == TANK_HULL_EW) ubType = TANK1_DEAD;
+	// (a helicopter that came down where its wreck has no room)
+	if (HelicopterLeavesNoWreck(s)) ubType = NO_CORPSE;
 
 	Corpse.bDirection	= s.bDirection;
 

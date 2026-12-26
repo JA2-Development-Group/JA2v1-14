@@ -53,6 +53,8 @@ extern const char g_version_number[16];
 // 121: a 3D helicopter's engines, rotors and height (HelicopterState) with its soldier,
 // a new vehicle type and body (docs/ah-64d-apache-pipeline-plan.md).
 // 122: its flight to another place (its target, speed and the AP not yet deducted).
-constexpr UINT32 SAVE_GAME_VERSION = 122;
+// 123: it may be falling (HELI_FALLING); its own wreck: the animation surfaces behind it
+// (the weapon classes') have other numbers, a new corpse type.
+constexpr UINT32 SAVE_GAME_VERSION = 123;
 
 #endif

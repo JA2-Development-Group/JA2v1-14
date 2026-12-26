@@ -678,6 +678,7 @@ enum AnimationSurfaceTypes
 	// docs/ah-64d-apache-pipeline-plan.md, G1)
 	AH64_BASIC,
 	AH64_GUN,
+	AH64_DIE, // its burnt wreck while it dies (8 directions, the corpse AH64_DEAD's picture, G8)
 
 	NUMANIMATIONSURFACETYPES
 };

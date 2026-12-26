@@ -813,8 +813,6 @@ static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 
 {
 	// check state the armor was s'posed to be in vs. the current state..the difference / orig state is % chance
 	// that a critical hit will occur
-	BOOLEAN	fMadeCorpse = FALSE;
-
 	VEHICLETYPE& v  = pVehicleList[ubID];
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 
@@ -851,24 +849,37 @@ static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 
 
 	if (vs.bLife == 0 && !v.fDestroyed)
 	{
-		v.fDestroyed = TRUE;
-
-		// The explosion damages the cargo, which is dropped with the wreck: like
-		// items lying where something blows up, twice the blast's damage
-		// (explosives aboard may go off, too). Not for the enemy's tanks.
-		CheckEquipmentForDamage(&vs, VEHICLE_CARGO_EXPLOSION_DAMAGE);
-
-		// Explode vehicle...
-		IgniteExplosion(att, 0, sGridNo, GREAT_BIG_EXPLOSION, 0);
-
-		CheckForAndHandleSoldierDeath(&vs, &fMadeCorpse);
-
-		KillAllInVehicle(v);
-
-		// the helicopter's wreck and cargo are on the ground now; the rest as
-		// when it is shot down (Skyrider dies)
-		if (IsHelicopter(v)) HelicopterDestroyedInTactical();
+		// a 3D helicopter in the air falls first and calls DestroyVehicle() when it
+		// hits the ground (docs/ah-64d-apache-pipeline-plan.md, G8)
+		if (!StartHelicopterFall(vs, att)) DestroyVehicle(v, sGridNo, 0, att);
 	}
+}
+
+
+void DestroyVehicle(VEHICLETYPE& v, GridNo const grid, INT8 const level, SOLDIERTYPE* const att)
+{
+	if (v.fDestroyed) return;
+	v.fDestroyed = TRUE;
+	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
+
+	// The explosion damages the cargo, which is dropped with the wreck: like
+	// items lying where something blows up, twice the blast's damage
+	// (explosives aboard may go off, too). Not for the enemy's tanks.
+	CheckEquipmentForDamage(&vs, VEHICLE_CARGO_EXPLOSION_DAMAGE);
+
+	// Explode vehicle...
+	IgniteExplosion(att, 0, grid, GREAT_BIG_EXPLOSION, level);
+
+	HelicopterBlowsUp(vs);
+
+	BOOLEAN fMadeCorpse = FALSE;
+	CheckForAndHandleSoldierDeath(&vs, &fMadeCorpse);
+
+	KillAllInVehicle(v);
+
+	// the helicopter's wreck and cargo are on the ground now; the rest as
+	// when it is shot down (Skyrider dies)
+	if (IsHelicopter(v)) HelicopterDestroyedInTactical();
 }
 
 

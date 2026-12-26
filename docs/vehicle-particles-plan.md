@@ -298,6 +298,10 @@ with their own pace in `"animation_speed"`:
   300 at once.
 - `rocket_launch`: the cloud where it left, 22 to 74 px, 16 frames, 1.28 s,
   four puffs in the first 140 ms. Switched by `"shot_dust"`.
+- `wreck_smoke` (stage G8): black smoke, 28 to 128 px, 26 frames, 2.9 s. Out of
+  both engines of a helicopter that falls, and over its wreck for a minute, one
+  puff each 100 ms, thinner after 35 s (`WreckSmokePause()`). Switched by
+  `"exhaust"`.
 
 `SpawnVehicleParticle()` now also puts a particle over everything (for the
 missile that passes in front of a helicopter in the air) and hands out its

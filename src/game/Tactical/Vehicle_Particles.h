@@ -19,6 +19,7 @@ enum class VehicleParticle : UINT8
 	MUZZLE_SMOKE,
 	ROCKET_TRAIL,  // behind a helicopter's missile (Helicopter_Rockets.h)
 	ROCKET_LAUNCH, // where it left
+	WRECK_SMOKE,   // out of a helicopter that is shot down, over its wreck afterwards
 	COUNT
 };
 
@@ -135,6 +136,16 @@ void StartVehicleShotEffects(SOLDIERTYPE const&);
 void StartVehicleShotLight(double world_x, double world_y);
 // The shots' lights go out after 150 ms.
 void UpdateVehicleShotLights();
+// A helicopter falls (Helicopter.h): a puff of black smoke out of each of its engines.
+void PuffFallingHelicopter(SOLDIERTYPE const&);
+// It came down there: its wreck smokes for about a minute, not saved
+// (docs/ah-64d-apache-pipeline-plan.md, G8). Each tactical pass: the next puffs.
+void StartHelicopterWreckSmoke(SOLDIERTYPE const&);
+void UpdateWreckSmoke();
+// Milliseconds from one puff to the next so long after it came down: denser at
+// first; 0: it is over
+UINT32 WreckSmokePause(UINT32 passed_ms);
+
 // A new world: no particle states, no shot lights.
 void ResetVehicleParticles();
 

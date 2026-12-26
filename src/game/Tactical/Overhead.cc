@@ -575,6 +575,7 @@ void ExecuteOverhead(void)
 		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
 		UpdateVehicleShotLights();
 		UpdateHelicopterLaunches();
+		UpdateWreckSmoke();
 
 		// BOMBS!!!
 		HandleExplosionQueue();

@@ -42,6 +42,9 @@ KINDS = {
                          frames=14, ms=90, lumps=4),
     'rocket_launch': dict(size=(22, 74), squash=0.8, alpha=215, rise=4, drift=0, colour=((222, 214, 200), (200, 197, 192)),
                           frames=16, ms=80, lumps=5),
+    # one shot down (G8): out of its engines while it falls, over its wreck afterwards
+    'wreck_smoke': dict(size=(28, 128), squash=0.92, alpha=250, rise=170, drift=34, colour=((12, 11, 10), (58, 55, 53)),
+                        frames=26, ms=110, lumps=7),
 }
 
 

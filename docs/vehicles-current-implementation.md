@@ -629,7 +629,7 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 ## 24. Later changes: the first 3D helicopter
 
-Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G7) the player may have an
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G8) the player may have an
 AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
 type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
 Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
@@ -689,8 +689,11 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   vehicle at rest is at height 0 (`EVENT_InitNewSoldierAnim()`) leaves a helicopter alone.
 - **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
   heights, sway, AP, sound, the flight's speed, AP and fuel. The file's head describes every key.
-- **Its wreck** is the Ural's until stage G8.
-- **Saves:** version 122; older saves are refused, start a new game.
+- **Shot down in the air** (stage G8) it falls first: `VehicleTakeDamage()` calls `StartHelicopterFall()`, order `HELI_FALLING`,
+  life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
+  vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
+- **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`) and smokes for a minute.
+- **Saves:** version 123; older saves are refused, start a new game.
 
 ## 25. Later changes: no pieces of a vehicle left behind
 

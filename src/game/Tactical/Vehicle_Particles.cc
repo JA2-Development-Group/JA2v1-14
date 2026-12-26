@@ -45,6 +45,7 @@ char const* VehicleParticleName(VehicleParticle const kind)
 		case VehicleParticle::MUZZLE_SMOKE: return "muzzle_smoke";
 		case VehicleParticle::ROCKET_TRAIL: return "rocket_trail";
 		case VehicleParticle::ROCKET_LAUNCH: return "rocket_launch";
+		case VehicleParticle::WRECK_SMOKE:  return "wreck_smoke";
 		default:                            return "";
 	}
 }
@@ -61,6 +62,7 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 		case VehicleParticle::MUZZLE_SMOKE: return "tilecache/vp_muzzle_smoke.png";
 		case VehicleParticle::ROCKET_TRAIL: return "tilecache/vp_rocket_trail.png";
 		case VehicleParticle::ROCKET_LAUNCH: return "tilecache/vp_rocket_launch.png";
+		case VehicleParticle::WRECK_SMOKE:  return "tilecache/vp_wreck_smoke.png";
 		default:                            return NULL;
 	}
 }
@@ -356,7 +358,7 @@ void HelicopterParticles(SOLDIERTYPE const& s, VehicleParticleState& st, Helicop
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	GamePolicy::VehicleDrivePuffs const& p = gamepolicy(vehicle_particles_drive);
 
-	if (s.helicopter.order != HELI_ENGINES_OFF && fx.exhaust != VehicleExhaust::NONE &&
+	if (s.helicopter.order != HELI_ENGINES_OFF && !HelicopterIsFalling(s) && fx.exhaust != VehicleExhaust::NONE &&
 		gamepolicy(vehicle_particles_exhaust) && INT32(now - st.next_exhaust) >= 0)
 	{
 		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
@@ -868,8 +870,99 @@ void UpdateVehicleShotLights()
 }
 
 
+namespace {
+
+// a wreck's smoke: where it rises (world units, pixels) and since when
+struct WreckSmoke
+{
+	std::vector<VehiclePoint> places; // forward, right: the offset in the world; up: pixels
+	INT16  x, y;
+	UINT32 start;
+	UINT32 next;
+};
+std::vector<WreckSmoke> g_wreck_smokes;
+
+constexpr UINT32 WRECK_SMOKE_MS      = 60000;
+constexpr UINT32 WRECK_SMOKE_FULL_MS = 35000; // then it gets thinner
+constexpr UINT32 WRECK_SMOKE_FIRST   = 100;   // from puff to puff
+constexpr UINT32 WRECK_SMOKE_LAST    = 600;
+
+// the engines of a wreck on its belly are lower than on its wheels
+constexpr double WRECK_ENGINES_LOWER = 0.65;
+
+// where its engines blow out, or its middle
+std::vector<VehiclePoint> EnginePlaces(SOLDIERTYPE const& s, double const lower)
+{
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	std::vector<VehiclePoint> places;
+	for (VehiclePoint const& pt : fx.exhaust_points)
+	{
+		double dx, dy;
+		INT16 height;
+		VehiclePointPlace(VehiclePoint{ pt.forward, pt.right, pt.up * lower }, VehicleHullDirection(s), fx.units_per_metre, dx, dy, height);
+		places.push_back(VehiclePoint{ dx + fx.shift_x, dy + fx.shift_y, double(height) });
+	}
+	if (places.empty()) places.push_back(VehiclePoint{ 0, 0, 20 });
+	return places;
+}
+
+void PuffWreckSmoke(double const x, double const y, double const height, bool const over)
+{
+	SpawnVehicleParticle(VehicleParticle::WRECK_SMOKE, INT16(std::lround(x)) + INT16(Random(5)) - 2,
+		INT16(std::lround(y)) + INT16(Random(5)) - 2, INT16(std::lround(height)), over);
+}
+
+}
+
+
+void PuffFallingHelicopter(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_particles_exhaust)) return;
+	for (VehiclePoint const& p : EnginePlaces(s, 1))
+	{
+		PuffWreckSmoke(s.dXPos + p.forward, s.dYPos + p.right, p.up + s.sHeightAdjustment, HelicopterDrawnInAir(s));
+	}
+}
+
+
+void StartHelicopterWreckSmoke(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_particles_exhaust)) return;
+	UINT32 const now = GetJA2Clock();
+	g_wreck_smokes.push_back(WreckSmoke{ EnginePlaces(s, WRECK_ENGINES_LOWER), INT16(std::lround(s.dXPos)), INT16(std::lround(s.dYPos)), now, now });
+}
+
+
+UINT32 WreckSmokePause(UINT32 const passed_ms)
+{
+	if (passed_ms >= WRECK_SMOKE_MS)      return 0;
+	if (passed_ms <= WRECK_SMOKE_FULL_MS) return WRECK_SMOKE_FIRST;
+	return WRECK_SMOKE_FIRST + (WRECK_SMOKE_LAST - WRECK_SMOKE_FIRST) * (passed_ms - WRECK_SMOKE_FULL_MS) / (WRECK_SMOKE_MS - WRECK_SMOKE_FULL_MS);
+}
+
+
+void UpdateWreckSmoke()
+{
+	if (g_wreck_smokes.empty()) return;
+	UINT32 const now = GetJA2Clock();
+	auto const over = std::remove_if(g_wreck_smokes.begin(), g_wreck_smokes.end(), [now](WreckSmoke& w)
+	{
+		UINT32 const pause = WreckSmokePause(now - w.start);
+		if (pause == 0) return true;
+		if (INT32(now - w.next) < 0) return false;
+		w.next = now + pause;
+		VehiclePoint const& p = w.places[Random(UINT32(w.places.size()))];
+		PuffWreckSmoke(w.x + p.forward, w.y + p.right, p.up, true);
+		return false;
+	});
+	g_wreck_smokes.erase(over, g_wreck_smokes.end());
+}
+
+
 void ResetVehicleParticles()
 {
+	g_wreck_smokes.clear();
+	ResetHelicopterFalls();
 	ResetHelicopterRockets();
 	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);
 	g_shot_lights.clear();
@@ -1041,6 +1134,15 @@ TEST(VehicleParticles, framesKeepToTheClock)
 	EXPECT_EQ(a.sCurrentFrame, 3);
 	EXPECT_TRUE(AdvanceAniTileByClock(a, 1319));
 	EXPECT_FALSE(AdvanceAniTileByClock(a, 1320));
+}
+
+TEST(VehicleParticles, WreckSmokeGetsThinnerAndEnds)
+{
+	EXPECT_EQ(WreckSmokePause(0), 100u);
+	EXPECT_EQ(WreckSmokePause(35000), 100u);
+	EXPECT_GT(WreckSmokePause(50000), 300u);
+	EXPECT_LE(WreckSmokePause(59999), 600u);
+	EXPECT_EQ(WreckSmokePause(60000), 0u);
 }
 
 TEST(VehicleParticles, animationSpeed)
