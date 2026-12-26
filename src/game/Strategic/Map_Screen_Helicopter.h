@@ -288,10 +288,15 @@ void HelicopterRunFinished();
 bool IsSkyriderSilent();
 void SetSkyriderSilent(bool silent);
 
-// Waldo, the helicopter's mechanic: may he work on it now -- check box,
-// on the ground at the Drassen airport (the player's), in need of repair,
-// he alive; with check_money also the price of an hour in the account?
-bool CanWaldoRepairHelicopter(bool check_money);
+// Waldo, the helicopters' mechanic, works on one at a time: Skyrider's first,
+// then the 3D ones (docs/helicopter-panel-plan.md, section 7). Its check box is
+// checked, it stands on the ground at the Drassen airport (the player's), in
+// need of repair, and he is alive.
+// This 3D helicopter leaves him (or takes off): his paid hour counts at once
+void WaldoStopsWorkOn(SOLDIERTYPE const&);
+// The chance (%) that the SAM site over this sector hits a helicopter in it;
+// 0: the airspace is not the enemy's or no site works
+UINT8 SamHitChance(SGPSector const&);
 // every full hour (after the mercs' assignments and Skyrider's debt): the
 // hour Waldo started is credited (+3), the next one starts and is paid ($200)
 void HandleWaldoHelicopterRepairHourly();

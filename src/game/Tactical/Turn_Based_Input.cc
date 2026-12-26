@@ -15,6 +15,7 @@
 #include "Input.h"
 #include "Overhead.h"
 #include "ScreenIDs.h"
+#include "Helicopter_Travel.h"
 #include "Interface.h"
 #include "Points.h"
 #include "Interactive_Tiles.h"
@@ -2601,7 +2602,8 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 		}
 		else if( gfInvalidTraversal )
 		{
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ CANNOT_LEAVE_SECTOR_FROM_SIDE_STR ] );
+			ST::string const damaged = WhyHelicopterStaysInSector(*sel);
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, !damaged.empty() ? damaged : TacticalStr[CANNOT_LEAVE_SECTOR_FROM_SIDE_STR]);
 			gfInvalidTraversal = FALSE;
 		}
 		else if( gfRobotWithoutControllerAttemptingTraversal )

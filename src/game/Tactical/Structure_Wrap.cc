@@ -3,6 +3,7 @@
 #include "WorldDef.h"
 #include "WorldMan.h"
 #include "Structure_Wrap.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "RenderWorld.h"
 #include "Rotting_Corpses.h"
@@ -300,7 +301,8 @@ UINT8 IsRepairableStructAtGridNo(const INT16 sGridNo, SOLDIERTYPE** const tgt)
 	SOLDIERTYPE* const s = WhoIsThere2(sGridNo, 0);
 	if (tgt != NULL) *tgt = s;
 
-	if (s != NULL && s->uiStatusFlags & SOLDIER_VEHICLE) return 2;
+	// (a helicopter in the air is out of reach)
+	if (s != NULL && s->uiStatusFlags & SOLDIER_VEHICLE && HelicopterOnGround(*s)) return 2;
 	// Then for over a robot....
 
 	return( FALSE );
@@ -311,7 +313,7 @@ SOLDIERTYPE* GetRefuelableStructAtGridNo(INT16 sGridNo)
 {
 	// OK, first look for a vehicle....
 	SOLDIERTYPE* const tgt = WhoIsThere2(sGridNo, 0);
-	return tgt != NULL && tgt->uiStatusFlags & SOLDIER_VEHICLE ? tgt : NULL;
+	return tgt != NULL && tgt->uiStatusFlags & SOLDIER_VEHICLE && HelicopterOnGround(*tgt) ? tgt : NULL;
 }
 
 INT16 FindDoorAtGridNoOrAdjacent( INT16 sGridNo )

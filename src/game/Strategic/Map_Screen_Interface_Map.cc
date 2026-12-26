@@ -1403,6 +1403,14 @@ void CancelPathForCharacter( SOLDIERTYPE *pCharacter )
 	pCharacter->pMercPath = ClearStrategicPathList( pCharacter->pMercPath, pCharacter->ubGroupID );
 	// NOTE: This automatically calls RemoveGroupWaypoints() internally for valid movement groups
 
+	// The vehicle's way goes before the group arrives in the sector it never left: with
+	// the way still there a helicopter would fly on along it.
+	if (pCharacter->bAssignment == VEHICLE)
+	{
+		VEHICLETYPE& v = pVehicleList[pCharacter->iVehicleId];
+		v.pMercPath = ClearStrategicPathList(v.pMercPath, v.ubMovementGroup);
+	}
+
 	// This causes the group to effectively reverse directions (even if they've never actually left), so handle that.
 	// They are going to return to their current X,Y sector.
 	RebuildWayPointsForGroupPath(pCharacter->pMercPath, *GetGroup(pCharacter->ubGroupID));

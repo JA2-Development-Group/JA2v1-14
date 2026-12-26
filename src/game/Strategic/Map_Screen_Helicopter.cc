@@ -22,6 +22,7 @@
 #include "Merc_Entering.h"
 #include "Cursors.h"
 #include "Handle_UI.h"
+#include "Helicopter.h"
 #include "Helicopter_Travel.h"
 #include "Isometric_Utils.h"
 #include "Structure_Wrap.h"
@@ -263,9 +264,13 @@ static ST::string const gSilentSkyriderKey{ "Helicopter::silentSkyrider" };
 // new game, saved with the game (g_gameStates).
 static bool             gfWaldoHourStarted = false;
 static ST::string const gWaldoHourStartedKey{ "HeliWaldo::hourStarted" };
+// ... which one: a 3D helicopter's vehicle, or Skyrider's
+#define WALDO_WORKS_ON_SKYRIDERS -1
+static INT32            giWaldoWorksOn = WALDO_WORKS_ON_SKYRIDERS;
+static ST::string const gWaldoWorksOnKey{ "HeliWaldo::worksOn" };
 
 
-bool CanWaldoRepairHelicopter(bool const check_money)
+static bool CanWaldoRepairSkyridersHelicopter()
 {
 	if (iHelicopterVehicleId == -1 || fHelicopterDestroyed) return false;
 	if (!IsHeliInventoryChecked(HELI_INV_CHECK_WALDO))       return false;
@@ -277,9 +282,43 @@ bool CanWaldoRepairHelicopter(bool const check_money)
 	if (fHelicopterIsAirBorne)                               return false;
 	if (StrategicMap[g_refuel_site[DRASSEN_REFUELING_SITE].sector].fEnemyControlled) return false;
 	if (!IsHelicopterOnGroundAtRefuelingSite(g_refuel_site[DRASSEN_REFUELING_SITE])) return false;
-	if (!DoesVehicleNeedAnyRepairs(GetHelicopter()))         return false;
-	if (!CheckFact(FACT_WALDO_ALIVE, 0))                     return false;
-	return !check_money || LaptopSaveInfo.iCurrentBalance >= WALDO_HELI_REPAIR_COST;
+	return DoesVehicleNeedAnyRepairs(GetHelicopter());
+}
+
+
+// the soldier of this 3D helicopter; null: it is none, or destroyed
+static SOLDIERTYPE* ModelHelicopterSoldier(INT32 const id)
+{
+	if (id < 0 || id >= static_cast<INT32>(pVehicleList.size())) return nullptr;
+	VEHICLETYPE const& v = pVehicleList[id];
+	if (!v.fValid || v.fDestroyed || !IsModelHelicopter(v)) return nullptr;
+	SOLDIERTYPE& s = GetSoldierStructureForVehicle(v);
+	return s.bLife > 0 ? &s : nullptr;
+}
+
+
+static bool CanWaldoRepairModelHelicopter(INT32 const id)
+{
+	SOLDIERTYPE const* const s = ModelHelicopterSoldier(id);
+	if (!s || !IsHelicopterChecked(*s, HELI_INV_CHECK_WALDO)) return false;
+	INT16 const airport = g_refuel_site[DRASSEN_REFUELING_SITE].sector;
+	if (s->fBetweenSectors || s->sSector.z != 0 || s->sSector.AsStrategicIndex() != airport) return false;
+	if (StrategicMap[airport].fEnemyControlled) return false;
+	return HelicopterOnGround(*s) && !SoldierHoldsAbove(*s) && DoesVehicleNeedAnyRepairs(pVehicleList[id]);
+}
+
+
+// The helicopter he may work on now; false: none
+static bool FindWaldosNextHelicopter(INT32& id)
+{
+	if (!CheckFact(FACT_WALDO_ALIVE, 0)) return false;
+	id = WALDO_WORKS_ON_SKYRIDERS;
+	if (CanWaldoRepairSkyridersHelicopter()) return true;
+	for (id = 0; id != static_cast<INT32>(pVehicleList.size()); ++id)
+	{
+		if (CanWaldoRepairModelHelicopter(id)) return true;
+	}
+	return false;
 }
 
 
@@ -294,7 +333,8 @@ static void CreditWaldoHour()
 	if (!gfWaldoHourStarted) return;
 	gfWaldoHourStarted = false;
 
-	SOLDIERTYPE* const hs = GetHelicopterSoldier();
+	SOLDIERTYPE* const hs = giWaldoWorksOn == WALDO_WORKS_ON_SKYRIDERS ?
+		GetHelicopterSoldier() : ModelHelicopterSoldier(giWaldoWorksOn);
 	if (!hs) return;
 	if (hs->bLife < hs->bLifeMax)
 	{
@@ -309,13 +349,20 @@ static void CreditWaldoHour()
 }
 
 
+void WaldoStopsWorkOn(SOLDIERTYPE const& s)
+{
+	if (gfWaldoHourStarted && giWaldoWorksOn == s.bVehicleID) CreditWaldoHour();
+}
+
+
 void HandleWaldoHelicopterRepairHourly()
 {
 	// 1. the hour he started ends
 	CreditWaldoHour();
 
 	// 2. the next one starts -- paid now, the full price (D4)
-	if (!CanWaldoRepairHelicopter(false)) return;
+	INT32 next;
+	if (!FindWaldosNextHelicopter(next)) return;
 	if (LaptopSaveInfo.iCurrentBalance < WALDO_HELI_REPAIR_COST)
 	{
 		// he pauses until the money is there (D3)
@@ -331,6 +378,7 @@ void HandleWaldoHelicopterRepairHourly()
 	AddTransactionToPlayersBook(PAYMENT_TO_NPC, WALDO, GetWorldTotalMin(), -WALDO_HELI_REPAIR_COST);
 	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pWaldoHeliRepairStrings[1], WALDO_HELI_REPAIR_COST));
 	gfWaldoHourStarted = true;
+	giWaldoWorksOn     = next;
 }
 
 
@@ -386,6 +434,7 @@ void InitHeliEnemyLandingForNewGame()
 	gfHeliEnterLandingSector = false;
 	gfSilentSkyrider         = false;
 	gfWaldoHourStarted       = false;
+	giWaldoWorksOn           = WALDO_WORKS_ON_SKYRIDERS;
 	SaveHeliEnemyLandingToSaveGameFile();
 }
 
@@ -397,6 +446,7 @@ void SaveHeliEnemyLandingToSaveGameFile()
 	g_gameStates.Set(gHeliEnemyLandingEdgeKey, giHeliEnemyLandingEdge);
 	g_gameStates.Set(gSilentSkyriderKey, gfSilentSkyrider);
 	g_gameStates.Set(gWaldoHourStartedKey, gfWaldoHourStarted);
+	g_gameStates.Set(gWaldoWorksOnKey, giWaldoWorksOn);
 }
 
 
@@ -410,6 +460,7 @@ void LoadHeliEnemyLandingFromSaveGameFile()
 		? g_gameStates.Get<INT32>(gHeliEnemyLandingEdgeKey) : INSERTION_CODE_CENTER;
 	gfSilentSkyrider = g_gameStates.HasKey(gSilentSkyriderKey) && g_gameStates.Get<bool>(gSilentSkyriderKey);
 	gfWaldoHourStarted = g_gameStates.HasKey(gWaldoHourStartedKey) && g_gameStates.Get<bool>(gWaldoHourStartedKey);
+	giWaldoWorksOn = g_gameStates.HasKey(gWaldoWorksOnKey) ? g_gameStates.Get<INT32>(gWaldoWorksOnKey) : WALDO_WORKS_ON_SKYRIDERS;
 }
 
 
@@ -822,7 +873,7 @@ static void LandHelicopter(void)
 void TakeOffHelicopter( void )
 {
 	// Waldo's paid hour counts at once, it isn't lost
-	CreditWaldoHour();
+	if (giWaldoWorksOn == WALDO_WORKS_ON_SKYRIDERS) CreditWaldoHour();
 
 	// heli in the air
 	fHelicopterIsAirBorne = TRUE;
@@ -2253,50 +2304,36 @@ static void HeliCrashSoundStopCallback(void* pData)
 	SkyriderDestroyed( );
 }
 
-static BOOLEAN HandleSAMSiteAttackOfHelicopterInSector(const SGPSector& sSector)
+UINT8 SamHitChance(SGPSector const& sSector)
 {
-	INT8 bSamSiteID = -1;
-	INT8 bSAMCondition;
-	UINT8 ubChance;
-
 	// if this sector is in friendly airspace, we're safe
-	if (!StrategicMap[sSector.AsStrategicIndex()].fEnemyAirControlled)
-	{
-		// no problem, friendly airspace
-		return( FALSE );
-	}
+	if (!StrategicMap[sSector.AsStrategicIndex()].fEnemyAirControlled) return 0;
 
 	// which SAM controls this sector?
-	bSamSiteID = GCM->getControllingSamSite(sSector.AsByte());
+	INT8 const bSamSiteID = GCM->getControllingSamSite(sSector.AsByte());
 
 	// if none of them (-1 means the sector is not covered by a SAM)
-	if (bSamSiteID < 0)
-	{
-		return FALSE;
-	}
+	if (bSamSiteID < 0) return 0;
 
 	// get the condition of that SAM site (NOTE: SAM IDs are 0-3)
 	Assert(bSamSiteID < NUMBER_OF_SAMS );
-	UINT8 ubSAMSectorID = GCM->getSamSites()[bSamSiteID]->sectorId;
-	bSAMCondition = StrategicMap[ SGPSector(ubSAMSectorID).AsStrategicIndex() ].bSAMCondition;
+	UINT8 const ubSAMSectorID = GCM->getSamSites()[bSamSiteID]->sectorId;
+	INT8 const bSAMCondition = StrategicMap[ SGPSector(ubSAMSectorID).AsStrategicIndex() ].bSAMCondition;
 
 	// if the SAM site is too damaged to be a threat
-	if( bSAMCondition < MIN_CONDITION_FOR_SAM_SITE_TO_WORK )
-	{
-		// no problem, SAM site not working
-		return( FALSE );
-	}
-
-	// Hostile airspace controlled by a working SAM site, so SAM site fires a SAM at Skyrider!!!
-	// calc chance that chopper will be shot down
-	ubChance = bSAMCondition;
+	if (bSAMCondition < MIN_CONDITION_FOR_SAM_SITE_TO_WORK) return 0;
 
 	// there's a fair chance of a miss even if the SAM site is in perfect working order
-	if (ubChance > MAX_SAM_SITE_ACCURACY)
-	{
-		ubChance = MAX_SAM_SITE_ACCURACY;
-	}
+	return static_cast<UINT8>(std::min<INT32>(bSAMCondition, MAX_SAM_SITE_ACCURACY));
+}
 
+
+static BOOLEAN HandleSAMSiteAttackOfHelicopterInSector(const SGPSector& sSector)
+{
+	UINT8 const ubChance = SamHitChance(sSector);
+	if (ubChance == 0) return FALSE;
+
+	// Hostile airspace controlled by a working SAM site, so SAM site fires a SAM at Skyrider!!!
 	if( PreRandom( 100 ) < ubChance)
 	{
 		// another hit!

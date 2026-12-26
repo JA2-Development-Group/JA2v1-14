@@ -14,11 +14,13 @@
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
+#include "Map_Screen_Helicopter.h"
 #include "Message.h"
 #include "OppList.h"
 #include "Overhead.h"
 #include "Points.h"
 #include "Queen_Command.h"
+#include "Random.h"
 #include "Rotting_Corpses.h"
 #include "Soldier_Ani.h"
 #include "Soldier_Control.h"
@@ -509,7 +511,7 @@ void CheckHelicopterState(HelicopterState& h)
 	within(h.vx,    -1000, 1000);
 	within(h.vy,    -1000, 1000);
 	within(h.unpaid,    0,  100);
-	UINT8 const arrival = h.flags & (HELI_ARRIVAL_FLAGS | HELI_HOLDS_ABOVE);
+	UINT8 const arrival = h.flags & (HELI_ARRIVAL_FLAGS | HELI_HOLDS_ABOVE | HELI_SHOT_AT);
 	h.flags &= HELI_FLIGHT_FLAGS;
 	if (h.target < 0 || WORLD_MAX <= h.target || h.order != HELI_FLYING) h.flags = 0;
 	if (!(h.flags & HELI_ON_ITS_WAY))
@@ -665,6 +667,12 @@ bool HelicopterIsOnItsWay(SOLDIERTYPE const& s)
 bool HelicopterMayFly(SOLDIERTYPE const& s)
 {
 	return HelicopterFlies(s) && s.sBreathRed > 0 && HelicopterObeys(s, false);
+}
+
+
+bool HelicopterTooDamaged(SOLDIERTYPE const& s)
+{
+	return IsModelHelicopterBody(s.ubBodyType) && s.bLife < GetHelicopterFlightMinCondition();
 }
 
 
@@ -865,6 +873,12 @@ void HelicopterUp(SOLDIERTYPE& s)
 		HelicopterSays("The helicopter has no fuel.");
 		return;
 	}
+	if (h.order != HELI_FLYING && h.height <= 0 && HelicopterTooDamaged(s))
+	{
+		HelicopterSays(ST::format("The helicopter is too damaged to take off: condition {}, it needs {}.",
+			s.bLife, GetHelicopterFlightMinCondition()));
+		return;
+	}
 	switch (h.order)
 	{
 		case HELI_ENGINES_OFF:
@@ -885,6 +899,7 @@ void HelicopterUp(SOLDIERTYPE& s)
 			if (!PayForHelicopter(s, look->take_off_ap)) return;
 			h.order       = HELI_FLYING;
 			h.height_step = 0;
+			WaldoStopsWorkOn(s);
 			UpdateMercStructureInfo(&s);
 			HelicopterSays(ST::format("Helicopter: take-off, {}.", FlightHeightText(*look, 0)));
 			break;
@@ -1381,6 +1396,12 @@ void HelicopterTouchesDown(SOLDIERTYPE& s)
 	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
 	CFOR_EACH_PASSENGER(v, i) (*i)->bOverTerrainType = s.bOverTerrainType;
 	HelicopterTakesFuelFromCans(s);
+
+	// among enemies it may be damaged, as Skyrider's
+	if (NumEnemiesInSector(s.sSector) == 0 || PreRandom(100) >= HELI_ENEMY_LANDING_DAMAGE_CHANCE || s.bLife <= 1) return;
+	s.bLife = INT8(std::max(1, s.bLife - HELI_ENEMY_LANDING_DAMAGE));
+	HelicopterSays(ST::format("The landing among enemies has damaged the helicopter: condition {}.", s.bLife));
+	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 
 
@@ -1751,6 +1772,7 @@ void HelicopterArrives(SOLDIERTYPE& s, bool const by_air, bool const loaded)
 void HelicopterLeavesSector(SOLDIERTYPE& s)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;
+	WaldoStopsWorkOn(s);
 	s.helicopter = HelicopterState{};
 	ShowHelicopterHeight(s, 0);
 	StopRotorSound(g_helicopter_clocks[s.ubID]);
@@ -2288,13 +2310,13 @@ TEST(Helicopter, SavedStateIsChecked)
 	EXPECT_EQ(h.climb, -30);
 	// how it came by the strategic map stays until it is put into the sector
 	HelicopterState a;
-	a.flags = 0x80 | HELI_COMES_TO_BATTLE | HELI_PAYS;
+	a.flags = HELI_COMES_TO_BATTLE | HELI_PAYS;
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_COMES_TO_BATTLE);
 	// so does its waiting above one
-	a.flags = 0x80 | HELI_HOLDS_ABOVE | HELI_PAYS;
+	a.flags = HELI_SHOT_AT | HELI_HOLDS_ABOVE | HELI_PAYS;
 	CheckHelicopterState(a);
-	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE);
+	EXPECT_EQ(a.flags, HELI_SHOT_AT | HELI_HOLDS_ABOVE);
 	EXPECT_EQ(a.order, HELI_ENGINES_OFF);
 
 	// on its way it goes on; a wrong target, or on the ground: no flight
@@ -2307,10 +2329,10 @@ TEST(Helicopter, SavedStateIsChecked)
 		return f;
 	};
 	h = on_its_way();
-	h.flags |= 0x80;
+	h.flags |= HELI_SHOT_AT; // (kept: it says nothing about this flight)
 	CheckHelicopterState(h);
 	EXPECT_EQ(h.target, TileAt(80, 50));
-	EXPECT_EQ(h.flags, HELI_ON_ITS_WAY | HELI_PAYS);
+	EXPECT_EQ(h.flags, HELI_ON_ITS_WAY | HELI_PAYS | HELI_SHOT_AT);
 	EXPECT_EQ(h.vx, 55);
 	EXPECT_EQ(h.vy, -20);
 	EXPECT_EQ(h.unpaid, 0.5f);

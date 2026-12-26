@@ -6,7 +6,7 @@ serve every later helicopter. Graphic: `Interface/APACHE_TACTICAL_INV_1920x1080.
 
 **Decided by the user (2026-12-26): P1 to P6 all A.** The weapons' and fuel's block is called **SYSTEMS**, and the fourth box from
 the left becomes **VEHICLE DETAILS**: Specifications, as on the tank's panel, and Who Can Repair, which takes the place of
-MAINTENANCE. **Stage 1 is written** (section 5). Changed by the user the same day: with "Allow landing in enemy sectors" off it
+MAINTENANCE. **Stages 1 and 2 are written** (sections 5 and 7). Changed by the user the same day: with "Allow landing in enemy sectors" off it
 flies there, does **not** land and the Pilot refuses, as Skyrider does (section 6). That replaces the "off" of P1 A.
 
 ## 1. What can be used
@@ -112,3 +112,32 @@ Written after stage 1, verified in the game by the user (2026-12-26). For every 
   holds if that is so when it arrives.
 - **Code:** `HelicopterWouldHoldAbove()`, `HelicopterBeginsToHold()`, `HelicopterHoldsAbove()` and `SoldierHoldsAbove()` in
   Helicopter_Travel.cc; the arrival in `GroupArrivedAtSector()`.
+
+## 7. Stage 2 as it is: condition and repairs
+
+Verified in the game by the user (2026-12-26). For every helicopter of this kind. The numbers are Skyrider's own constants (Map_Screen_Helicopter.h), which the panel shows.
+
+- **Below 50** (`HelicopterTooDamaged()`): no take-off, and it leaves its sector in no way, **not by road either** (decided by the
+  user, 2026-12-26): not from the map, not over the sector's edge; one damaged on a way by road stops in that sector. The message
+  gives its condition and the 50 it needs. Retreating from the battle screen of the strategic map is not blocked.
+  One in the air may fly within its sector and land, it is not forced down there.
+- **A SAM site that starts to work during a flight** (`HelicoptersMindAirspace()`) shoots at whoever is in or flies into its
+  airspace, also at one that waits above a sector: **once a flight** (`HELI_SHOT_AT`, saved), chance as at Skyrider
+  (`SamHitChance()`, at most 33 %), 25 points. A miss is reported too. Then: 50 and more, it turns back as before; 25 to 49, it
+  lands in the sector it reaches next, among enemies if need be; below 25, `HelicopterCrashesOnMap()`: the crew dies, the cargo
+  is lost, no wreck on a map, and it stays in the team list as destroyed. Not shot at: one hovering in the loaded sector.
+- **Landing among enemies:** each time it touches down in a sector with enemies, 25 % for -10, never below 1. Not in an
+  auto-resolved battle, where nothing lands.
+- **Repairs on the ground only,** by hand and as an assignment; neither can it be refuelled by hand in the air.
+- **Waldo:** one machine at a time, Skyrider's first, then the others in the order of the vehicle list; its own check box, on the
+  ground in B13, the airport the player's. His paid hour belongs to one machine (`HeliWaldo::worksOn`, saved) and counts at once
+  when that one takes off or leaves.
+- **An old fault, for every vehicle:** a repair begun by hand in the sector was given the number of the vehicle's soldier instead
+  of the vehicle's. Cured in `EVENT_SoldierBeginRepair()`.
+- **A way cancelled before it left** (a right click on DEST): the crew's path was cleared first, the vehicle's only after the group
+  had "arrived" in the sector it never left. The helicopter saw its old way there and flew on along it: between the sectors without
+  an aim, gone from the sector, a sector's fuel paid. Only by air, so never with a damaged one, which then went by road. Now the vehicle's
+  path goes first (`CancelPathForCharacter()`), a group without waypoints never flies on (`NextOnHelicopterPath()`), it stands on
+  the ground afterwards, and no vehicle pays fuel for a way it never began.
+- **Checked in the running game** by a script: all of the above except Skyrider's place before the others at Waldo's (he was not
+  in that game) and loading a saved game after a crash.

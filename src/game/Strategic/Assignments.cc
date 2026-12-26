@@ -18,6 +18,7 @@
 #include "GamePolicy.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "Helicopter.h"
 #include "Helicopter_Travel.h"
 #include "History.h"
 #include "Input.h"
@@ -383,7 +384,8 @@ static bool CanCharacterRepairVehicle(SOLDIERTYPE const&, VEHICLETYPE const&);
 
 // Is this vehicle where the merc can work on it? The helicopter only when it
 // has landed in the merc's sector (it doesn't need to be able to fly, unlike
-// boarding it); the others in the same sector and owned by the player.
+// boarding it); the others in the same sector and owned by the player, a 3D
+// helicopter only on the ground.
 static bool IsVehicleInRepairReach(SOLDIERTYPE const& s, VEHICLETYPE const& v)
 {
 	if (IsHelicopter(v))
@@ -394,6 +396,11 @@ static bool IsVehicleInRepairReach(SOLDIERTYPE const& s, VEHICLETYPE const& v)
 			!v.fBetweenSectors     &&
 			!s.fBetweenSectors     &&
 			s.sSector == v.sSector;
+	}
+	if (IsModelHelicopter(v))
+	{
+		SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+		if (!HelicopterOnGround(vs) || SoldierHoldsAbove(vs)) return false;
 	}
 	return IsThisVehicleAccessibleToSoldier(s, v);
 }

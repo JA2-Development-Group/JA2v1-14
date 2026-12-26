@@ -94,7 +94,9 @@ Nothing to do for a new machine, the rules hold for every helicopter:
 - **By air** if the whole way leads through airspace no enemy SAM site covers, in any terrain; otherwise by road as a car.
   The drawn route is blue by air. Enemy airspace is shaded red while the way is chosen.
 - **Flown over is not visited:** no battle, no control taken. Only the last sector counts.
-- **Airspace turns hostile on the way:** it stops in the last free sector and lands.
+- **Airspace turns hostile on the way:** the SAM site shoots at it once, then it turns back to the last free sector and lands.
+- **Condition below 50:** no take-off, and it stays in its sector, not by road either. Repairs only on the ground; Waldo in Drassen by its check box.
+  Details: docs/helicopter-panel-plan.md, section 7.
 - **"Allow landing in enemy sectors" off, enemies in its last sector:** it stays above the sector, no battle, the Pilot says he
   refuses the order (quote 36, every merc has it) and the player sends it elsewhere. Details: docs/helicopter-panel-plan.md, section 6.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
@@ -117,3 +119,4 @@ Details: docs/helicopter-panel-plan.md.
 5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling; with landing
    among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is.
 6. Save and load on the ground, in the air, on the way between sectors.
+7. Condition: 40 and take-off, a mechanic on the ground and while it hovers, landings among enemies, Waldo in Drassen.

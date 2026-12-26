@@ -39,8 +39,13 @@ ST::string const& HelicopterPathRefusal();
 // A new way begins or the old one is put back: by air or by road
 void SetHelicopterTravelMode(GROUP&, PathSt const*);
 // The same for leaving the loaded sector over its edge (a strategic direction).
-// False: it is in the air and can't be flown there.
+// False: it is in the air and can't be flown there, or too damaged to leave at all.
 bool SetHelicopterExitMode(GROUP&, SOLDIERTYPE const&, UINT8 direction);
+
+// Below the condition for flying it leaves its sector in no way, not by road either: it
+// waits for its repair. Why, for the helicopter's soldier or one aboard; empty: it may go
+ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const&);
+bool HelicopterStaysForRepairs(GROUP const&);
 
 // the minutes and the fuel of one sector by air
 INT32 HelicopterMinutesPerSector(GROUP const&);
@@ -62,7 +67,8 @@ bool HelicopterHoldsAbove(GROUP const&);
 // this soldier is it or aboard it
 bool SoldierHoldsAbove(SOLDIERTYPE const&);
 
-// The airspace changed: whoever flies into what is hostile now turns back
+// The airspace changed: whoever is in what is hostile now is shot at once a flight, and
+// turns back if the hostile part is before it
 void HelicoptersMindAirspace();
 // The game's clock ran: fuel for those that hover in the loaded sector while the map
 // screen is on, and for those that wait above one; these also may or must go down

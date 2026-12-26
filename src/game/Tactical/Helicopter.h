@@ -43,7 +43,9 @@ enum HelicopterFlightFlags : UINT8
 	HELI_ARRIVAL_FLAGS   = 0x30,
 	// it waits high above its sector on the strategic map, enemies are there and it
 	// may not land among them; no part of the sector (Helicopter_Travel.cc)
-	HELI_HOLDS_ABOVE     = 0x40
+	HELI_HOLDS_ABOVE     = 0x40,
+	// a SAM site that started to work on its way has shot at it: once a flight
+	HELI_SHOT_AT         = 0x80
 };
 
 
@@ -178,6 +180,9 @@ bool HelicopterFlies(SOLDIERTYPE const&);
 bool HelicopterIsOnItsWay(SOLDIERTYPE const&);
 // the same with somebody of our team and the fuel to fly it, and in combat our turn
 bool HelicopterMayFly(SOLDIERTYPE const&);
+// Its condition is too low to take off and to fly between sectors; one in the air may
+// still fly within its sector and land (docs/helicopter-panel-plan.md, section 7)
+bool HelicopterTooDamaged(SOLDIERTYPE const&);
 // somebody aboard a helicopter that flies: his vehicle's soldier, otherwise NULL
 SOLDIERTYPE* FlyingHelicopterWith(SOLDIERTYPE const&);
 

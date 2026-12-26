@@ -6,6 +6,7 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "Dialogue_Control.h"
+#include "Directories.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
@@ -18,9 +19,12 @@
 #include "Message.h"
 #include "Overhead.h"
 #include "Queen_Command.h"
+#include "Random.h"
 #include "JAScreens.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
+#include "SoundMan.h"
+#include "Sound_Control.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Movement_Costs.h"
@@ -31,6 +35,7 @@
 #include <string_theory/format>
 
 #include <algorithm>
+#include <vector>
 
 
 namespace {
@@ -81,6 +86,26 @@ SOLDIERTYPE& HelicopterSoldierOf(GROUP const& g)
 	return GetSoldierStructureForVehicle(GetVehicleFromMvtGroup(g));
 }
 
+
+ST::string HelicopterNameOf(GROUP const& g)
+{
+	return VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType);
+}
+
+
+// by air all the way, and it can fly
+bool MayBeginByAir(GROUP const& g, PathSt const* const path)
+{
+	return PathThroughFreeAir(path) && !HelicopterTooDamaged(HelicopterSoldierOf(g));
+}
+
+
+ST::string DamagedHelicopterText(SOLDIERTYPE const& s)
+{
+	return ST::format("The helicopter is too damaged to leave the sector: condition {}, it needs {}.",
+		s.bLife, GetHelicopterFlightMinCondition());
+}
+
 }
 
 
@@ -113,7 +138,7 @@ bool HelicopterPathIsByAir(GROUP const& g, PathSt const* const path)
 {
 	if (!TravellingHelicopter(g)) return false;
 	// (a road is a last resort: one all through free air there never is)
-	return g.fBetweenSectors ? g.ubTransportationMask == AIR : PathThroughFreeAir(path);
+	return g.fBetweenSectors ? g.ubTransportationMask == AIR : MayBeginByAir(g, path);
 }
 
 
@@ -145,7 +170,15 @@ PathSt* PlotHelicopterPath(GROUP const& g, PathSt const* const so_far, INT16 con
 
 	// (one that waits in the air above a sector can't take a road either)
 	bool const begun  = g.fBetweenSectors || HelicopterHoldsAbove(g);
-	bool const by_air = begun ? g.ubTransportationMask == AIR :
+	bool const damaged = HelicopterTooDamaged(HelicopterSoldierOf(g));
+	if (damaged)
+	{
+		// (not by road either: it stays where it is until it is repaired)
+		g_path_refusal = begun && g.ubTransportationMask == AIR ?
+			ST::string("The helicopter is too damaged to fly on: it has to land.") : DamagedHelicopterText(HelicopterSoldierOf(g));
+		return nullptr;
+	}
+	bool const by_air  = begun ? g.ubTransportationMask == AIR :
 		PathLegs(so_far) == 0 || PathThroughFreeAir(so_far);
 	if (by_air)
 	{
@@ -168,7 +201,10 @@ PathSt* PlotHelicopterPath(GROUP const& g, PathSt const* const so_far, INT16 con
 	INT16 const start = by_air && so_far ? INT16(so_far->uiSectorId) : from;
 	PathSt* const p = start == to ? nullptr : BuildPathBy(g, CAR, start, to);
 	whole = p && start != from;
-	if (!p) g_path_refusal = "The helicopter can't get there: the enemy controls the airspace and no road leads there.";
+	if (!p)
+	{
+		g_path_refusal = "The helicopter can't get there: the enemy controls the airspace and no road leads there.";
+	}
 	return p;
 }
 
@@ -183,7 +219,7 @@ void SetHelicopterTravelMode(GROUP& g, PathSt const* const path)
 {
 	// (on its way it goes on as it began)
 	if (g.fBetweenSectors || HelicopterHoldsAbove(g) || PathLegs(path) == 0 || !TravellingHelicopter(g)) return;
-	g.ubTransportationMask = PathThroughFreeAir(path) ? AIR : CAR;
+	g.ubTransportationMask = MayBeginByAir(g, path) ? AIR : CAR;
 }
 
 
@@ -191,6 +227,7 @@ bool SetHelicopterExitMode(GROUP& g, SOLDIERTYPE const& leaves, UINT8 const dire
 {
 	HelicopterLook const* const look = TravellingHelicopter(g);
 	if (!look || g.fBetweenSectors) return true;
+	if (HelicopterTooDamaged(HelicopterSoldierOf(g))) return false;
 	SGPSector to = g.ubSector;
 	switch (direction)
 	{
@@ -204,6 +241,21 @@ bool SetHelicopterExitMode(GROUP& g, SOLDIERTYPE const& leaves, UINT8 const dire
 		HelicopterSoldierOf(g).sBreathRed >= look->fuel_per_sector;
 	g.ubTransportationMask = by_air ? AIR : CAR;
 	return by_air || !(HelicopterFlies(leaves) || FlyingHelicopterWith(leaves));
+}
+
+
+ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const& s)
+{
+	if (!IsHelicopterTraveller(s)) return {};
+	SOLDIERTYPE const& h = GetSoldierStructureForVehicle(
+		pVehicleList[s.uiStatusFlags & SOLDIER_VEHICLE ? s.bVehicleID : s.iVehicleId]);
+	return HelicopterTooDamaged(h) ? DamagedHelicopterText(h) : ST::string{};
+}
+
+
+bool HelicopterStaysForRepairs(GROUP const& g)
+{
+	return TravellingHelicopter(g) && HelicopterTooDamaged(HelicopterSoldierOf(g));
 }
 
 
@@ -222,9 +274,11 @@ INT16 HelicopterFuelForLeg(GROUP const& g, UINT32 const minutes)
 }
 
 
-// The sector after this one on its way; not valid: this is the last
+// The sector after this one on its way; not valid: this is the last, or the way was
+// cancelled (a group without waypoints goes nowhere, whatever the vehicle's path says)
 static SGPSector NextOnHelicopterPath(GROUP const& g, SGPSector const& reached)
 {
+	if (!g.pWaypoints) return SGPSector();
 	PathSt const* p = GetGroupMercPathPtr(g);
 	while (p && INT16(p->uiSectorId) != reached.AsStrategicIndex()) p = p->pNext;
 	return p && p->pNext ? SGPSector::FromStrategicIndex(INT16(p->pNext->uiSectorId)) : SGPSector();
@@ -234,6 +288,7 @@ static SGPSector NextOnHelicopterPath(GROUP const& g, SGPSector const& reached)
 // Why it can't go on in the air from this sector; empty: it can
 static ST::string WhyHelicopterStops(GROUP const& g, SGPSector const& reached, SGPSector const& next)
 {
+	if (HelicopterTooDamaged(HelicopterSoldierOf(g))) return "it is too damaged to fly on";
 	if (!HelicopterMayCross(reached) || !HelicopterMayCross(next)) return "the enemy controls the airspace ahead";
 	INT16 const fuel = HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime);
 	if (fuel < HelicopterFuelForLeg(g, HelicopterMinutesPerSector(g))) return "it has no fuel to fly on";
@@ -254,6 +309,7 @@ bool HelicopterFliesOver(GROUP const& g, SGPSector const& reached)
 // (one that could not fly on any more would only wait for its fall)
 static ST::string WhyHelicopterCantHold(GROUP const& g, SGPSector const& s, INT32 const fuel)
 {
+	if (HelicopterTooDamaged(HelicopterSoldierOf(g))) return "it is too damaged to fly on";
 	if (!HelicopterMayCross(s)) return "the enemy controls the airspace";
 	if (fuel <= 0 || fuel < HelicopterFuelForLeg(g, HelicopterMinutesPerSector(g))) return "it has no fuel to fly on";
 	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "nobody can fly it any more";
@@ -359,18 +415,101 @@ void StopHelicopterAtSector(GROUP& g, SGPSector const& reached)
 }
 
 
+// Shot down between the sectors, or above one: nobody survives, its cargo is lost. Its
+// soldier stays in the team list as a destroyed vehicle, as Skyrider's does.
+static void HelicopterCrashesOnMap(GROUP& g)
+{
+	VEHICLETYPE& v = GetVehicleFromMvtGroup(g);
+	SOLDIERTYPE& s = GetSoldierStructureForVehicle(v);
+	TravelSays(ST::format("{} is shot down near {}. Nobody survives.", HelicopterNameOf(g), g.ubSector.AsShortString()));
+	PlayJA2StreamingSampleFromFile(STSOUNDSDIR "/blah2.wav", HIGHVOLUME, 1, MIDDLEPAN, nullptr);
+
+	// (first the vehicle is no more on its way, then its crew leaves it)
+	ClearMercPathsAndWaypointsForAllInGroup(g);
+	DeleteStrategicEvent(EVENT_GROUP_ARRIVAL, g.ubGroupID);
+	DeleteStrategicEvent(EVENT_GROUP_ABOUT_TO_ARRIVE, g.ubGroupID);
+	g.ubNext.x        = 0;
+	g.ubNext.y        = 0;
+	g.uiTraverseTime  = 0;
+	g.setArrivalTime(0);
+	g.fBetweenSectors = FALSE;
+	v.fBetweenSectors = FALSE;
+	v.fDestroyed      = TRUE;
+	s.fBetweenSectors = FALSE;
+	s.helicopter      = HelicopterState{};
+	s.bLife           = 0;
+
+	std::vector<SOLDIERTYPE*> crew;
+	CFOR_EACH_PASSENGER(v, i) crew.push_back(*i);
+	for (SOLDIERTYPE* const p : crew)
+	{
+		p->fBetweenSectors = FALSE;
+		if (p->bLife > 0) SoldierTakeDamage(p, 100, 100, TAKE_DAMAGE_BLOODLOSS, nullptr);
+	}
+
+	for (OBJECTTYPE& o : s.inv) o = OBJECTTYPE{};
+	s.bAssignment = ASSIGNMENT_DEAD;
+	fReBuildCharacterList    = TRUE;
+	fMapPanelDirty           = TRUE;
+	fTeamPanelDirty          = TRUE;
+	fCharacterInfoPanelDirty = TRUE;
+	StopTimeCompression();
+}
+
+
+// The site over this sector has just begun to work: one shot, with the chance and the
+// damage of those at Skyrider. False: it is down.
+static bool HelicopterSurvivesSam(GROUP& g, SGPSector const& where)
+{
+	SOLDIERTYPE& s = HelicopterSoldierOf(g);
+	UINT8 const chance = SamHitChance(where);
+	if (chance == 0) return true;
+	StopTimeCompression();
+	if (PreRandom(100) >= chance)
+	{
+		TravelSays(ST::format("A SAM site fires at {} and misses.", HelicopterNameOf(g)));
+		return true;
+	}
+	s.bLife                  = INT8(std::max(0, s.bLife - HELI_SAM_HIT_DAMAGE));
+	fTeamPanelDirty          = TRUE;
+	fCharacterInfoPanelDirty = TRUE;
+	if (s.bLife < HELI_MAJOR_DAMAGE_MIN_CONDITION)
+	{
+		HelicopterCrashesOnMap(g);
+		return false;
+	}
+	TravelSays(ST::format(HelicopterTooDamaged(s) ?
+		"A SAM hits {}: condition {}, it has to land." : "A SAM hits {}: condition {}.", HelicopterNameOf(g), s.bLife));
+	return true;
+}
+
+
 void HelicoptersMindAirspace()
 {
-	FOR_EACH_PLAYER_GROUP(i)
+	// (a crash changes the groups)
+	std::vector<UINT8> groups;
+	CFOR_EACH_PLAYER_GROUP(i)
 	{
-		GROUP& g = *i;
-		if (!g.fBetweenSectors || !HelicopterGroupInAir(g)) continue;
-		// (where both are hostile now it lands in the nearer one, the next)
-		if (HelicopterMayCross(g.ubNext) || !HelicopterMayCross(g.ubSector)) continue;
-		TravelSays(ST::format("{} turns back to {}: the enemy controls the airspace ahead.",
-			VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType), g.ubSector.AsShortString()));
+		if (i->fBetweenSectors ? HelicopterGroupInAir(*i) : HelicopterHoldsAbove(*i)) groups.push_back(i->ubGroupID);
+	}
+	for (UINT8 const id : groups)
+	{
+		GROUP& g = *GetGroup(id);
+		bool const here_free = HelicopterMayCross(g.ubSector);
+		bool const next_free = !g.fBetweenSectors || HelicopterMayCross(g.ubNext);
+		if (here_free && next_free) continue;
+		if (!(HelicopterSoldierOf(g).helicopter.flags & HELI_SHOT_AT))
+		{
+			if (!HelicopterSurvivesSam(g, next_free ? g.ubSector : g.ubNext)) continue;
+			HelicopterSoldierOf(g).helicopter.flags |= HELI_SHOT_AT;
+		}
+		// (where both are hostile now it lands in the nearer one, the next; one that
+		// waits above a sector comes down there by itself)
+		if (next_free || !here_free) continue;
+		TravelSays(ST::format("{} turns back to {}: the enemy controls the airspace ahead.", HelicopterNameOf(g), g.ubSector.AsShortString()));
 		ClearMercPathsAndWaypointsForAllInGroup(g);
 		RebuildWayPointsForGroupPath(nullptr, g);
+		HelicopterSoldierOf(g).helicopter.flags |= HELI_SHOT_AT; // (turning begins its state anew)
 		StopTimeCompression();
 	}
 }

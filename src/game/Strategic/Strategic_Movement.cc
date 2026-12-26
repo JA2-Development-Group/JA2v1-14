@@ -1145,6 +1145,9 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	SGPSector cSector(g.ubNext.x, g.ubNext.y, g.ubSector.z);
 	static const SGPSector sanMona(5, 4);
 
+	// (one that never left has flown nothing: no fuel for it)
+	if (never_left && HelicopterGroupInAir(g)) g.uiTraverseTime = 0;
+
 	if (HelicopterFliesOver(g, cSector))
 	{
 		FlyOverSector(g, cSector);
@@ -1153,7 +1156,6 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	// ... or it stays above it: enemies are there and it may not land
 	if (HelicopterWouldHoldAbove(g, cSector))
 	{
-		if (never_left) g.uiTraverseTime = 0; // (no fuel for it)
 		StopHelicopterAtSector(g, cSector);
 		ClearMercPathsAndWaypointsForAllInGroup(g);
 		FlyOverSector(g, cSector);
@@ -1214,8 +1216,9 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 			SOLDIERTYPE&       vs = GetSoldierStructureForVehicle(v);
 
 			SpendVehicleFuel(vs,
+				never_left ? 0 : // its way was cancelled before it left
 				!HelicopterGroupInAir(g) ? g.uiTraverseTime * GCM->getVehicle(v.ubVehicleType)->fuel_per_travel_minute :
-				never_left ? 0 : HelicopterFuelForLeg(g, g.uiTraverseTime));
+				HelicopterFuelForLeg(g, g.uiTraverseTime));
 
 			// run dry: the Hummer's gas cans first, if it carries any
 			if (VehicleFuelRemaining(vs) == 0 && !RefuelVehicleFromGasCansIfEmpty(vs))
@@ -1338,7 +1341,8 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 				vs.ubInsertionDirection     = insertion_direction;
 				vs.ubStrategicInsertionCode = strategic_insertion_code;
 
-				if (IsModelHelicopter(v)) HelicopterArrives(vs, HelicopterGroupInAir(g), here);
+				// (its way cancelled before it left: it stands in the sector, not in the air)
+				if (IsModelHelicopter(v)) HelicopterArrives(vs, HelicopterGroupInAir(g), here && !never_left);
 
 				// If this sector is currently loaded, add vehicle to the tactical engine
 				if (here) UpdateMercInSector(vs, gWorldSector);
@@ -3612,7 +3616,13 @@ void PlayerGroupArrivedSafelyInSector(GROUP& g, BOOLEAN const fCheckForNPCs)
 		// and we're not at the end of our road
 		if (!GroupAtFinalDestination(&g))
 		{
-			if (AnyMercInGroupCantContinueMoving(g))
+			bool const damaged = HelicopterStaysForRepairs(g);
+			if (damaged)
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+					WhyHelicopterStaysInSector(GetSoldierStructureForVehicle(GetVehicleFromMvtGroup(g))));
+			}
+			if (damaged || AnyMercInGroupCantContinueMoving(g))
 			{
 				// stop: clear their strategic movement (mercpaths and waypoints)
 				ClearMercPathsAndWaypointsForAllInGroup(g);
