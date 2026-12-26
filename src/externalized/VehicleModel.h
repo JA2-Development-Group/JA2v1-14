@@ -171,6 +171,13 @@ struct HelicopterLook
 	// on the strategic map by air: the minutes and the fuel of a sector (stage G9)
 	uint8_t      minutes_per_sector        = 10;
 	uint16_t     fuel_per_sector           = 600;
+	// "panel": its own inventory panel on the tactical screen, a 1920x284 file of the
+	// interface folder (docs/helicopter-panel-plan.md); empty: the tank's or the Hummer's
+	ST::string   panel;
+	// "landingCostMapEdges", "landingCostAnywhere": dollars for a landing in a sector
+	// with enemies
+	uint32_t     landing_cost_map_edges = 0;
+	uint32_t     landing_cost_anywhere  = 0;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 	// "gunItem": the gun under its nose (the "turret" picture), an item of the class

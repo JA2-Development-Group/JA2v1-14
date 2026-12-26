@@ -2180,7 +2180,7 @@ bool HasTankPanel(UINT8 const vehicle_type)
 {
 	if (IsTankVehicleType(vehicle_type)) return true;
 	auto const& look = GCM->getVehicle(vehicle_type)->helicopter_look;
-	return look && look->rockets.item != 0;
+	return look && (look->rockets.item != 0 || !look->panel.empty());
 }
 
 

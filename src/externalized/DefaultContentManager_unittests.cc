@@ -289,6 +289,10 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_GT(flight.rotor_speed, 0);
 	EXPECT_EQ(flight.flight_heights, (std::vector<uint16_t>{ 200 }));
 	EXPECT_FALSE(flight.rotor_sound.empty());
+	// its own panel, and its landings among enemies cost nothing (docs/helicopter-panel-plan.md)
+	EXPECT_FALSE(flight.panel.empty());
+	EXPECT_EQ(flight.landing_cost_map_edges, 0u);
+	EXPECT_EQ(flight.landing_cost_anywhere, 0u);
 	// stage G5: the gun under its nose, with ammunition of its calibre
 	EXPECT_EQ(flight.gun_item, cm->getItemByName("M230")->getItemIndex());
 	EXPECT_DOUBLE_EQ(flight.gun_arc, 90);

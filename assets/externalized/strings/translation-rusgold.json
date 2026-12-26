@@ -1879,7 +1879,8 @@
         "- repair rate:",
         "%d HP/hour",
         "- repair cost:",
-        "$%d/hour"
+        "$%d/hour",
+        "Forced landing:"
     ],
     "pHeliLandingZoneStrings": [
         "Choose Landing Zone",
@@ -1915,7 +1916,8 @@
         "Jeep Wrangler YJ \"Soft-top\"",
         "Cadillac Eldorado '76",
         "T-55 Main Battle Tank",
-        "Fuel"
+        "Fuel",
+        "SYSTEMS"
     ],
     "pVehicleFuelStrings": [
         "The %s was refueled from gas cans."

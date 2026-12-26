@@ -790,7 +790,7 @@ with Drassen. Hence S1.
 | **S4** | arriving | A: in the air at the map's edge when enemies are there or the sector is on the screen; otherwise it has landed, engines off | B: always on the ground; C: always in the air |
 | **S5** | leaving a sector in the air | A: over the map's edge like every vehicle, in combat too, for its AP | B: only after landing |
 | **S6** | fuel by air | A: 600 a sector (10 minutes of hovering), 16 sectors on a full tank; an order beyond that is refused | B: 300, 33 sectors; C: 100, 100 sectors |
-| **S7** | refuelling | A: gas cans as every vehicle, and a full free tank after landing at Skyrider's two places, Drassen's airport (B13) and Estoni (I6, once its fuel is on offer, as for him), while the sector and its airspace are the player's | B: gas cans only |
+| **S7** | refuelling | A: gas cans as every vehicle, and a full free tank after landing at Skyrider's two places, Drassen's airport (B13) and Estoni (I6, once its fuel is on offer, as for him), while the sector and its airspace are the player's | B: gas cans only (**chosen later**, 2026-12-26: docs/helicopter-panel-plan.md; the free fuel is gone) |
 | **S8** | on the map | A: icon and destination as the other vehicles, the route by air in its own colour, enemy airspace shaded while its route is chosen | B: visible in the airspace mode only, as Skyrider |
 
 **Follows without a question**

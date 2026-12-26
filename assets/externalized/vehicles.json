@@ -68,6 +68,11 @@
  *   - minutesPerSector, fuelPerSector: on the strategic map by air, through airspace free of the enemy's SAM sites: the
  *     minutes and the fuel of a sector (6-250, default 10; 0-10000 of a tank of 10000, default 600: 16 sectors); elsewhere
  *     it goes by road with "travelTimePerSector" and "fuelPerTravelMinute" as a car;
+ *   - panel: its own inventory panel on the tactical screen, a 1920x284 picture of the interface folder laid out as the
+ *     Apache's (docs/helicopter-panel-plan.md); a narrower screen shows the tank's (none: the tank's, or the Hummer's for
+ *     one without rockets);
+ *   - landingCostMapEdges, landingCostAnywhere: dollars for a landing in a sector with enemies, at the map's edge and at a
+ *     chosen place (0-1000000, default 0);
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -698,6 +703,9 @@
             "hoverFuelPerMinute": 60,
             "minutesPerSector": 10, // on the strategic map by air
             "fuelPerSector": 600,
+            "panel": "apache_tactical_inv_1920x1080.png",
+            "landingCostMapEdges": 0, // the player's own machine
+            "landingCostAnywhere": 0,
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
             "gunArc": 90,

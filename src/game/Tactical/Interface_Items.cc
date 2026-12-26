@@ -6763,6 +6763,16 @@ void DeleteItemStackPopup(void)
 {
 	INT32 cnt;
 
+	if (guiCurrentItemDescriptionScreen != MAP_SCREEN && !gfTacBigStackPopup && gsItemPopupY < gsItemPopupInvY)
+	{
+		// a vehicle's large stack reaches over the panel: nothing else clears its
+		// boxes there while the world is a layer of its own
+		ETRLEObject const& box = guiItemPopupBoxes->SubregionProperties(0);
+		INT32 const y = std::max<INT32>(gsItemPopupY, 0);
+		RestoreExternBackgroundRect(gsItemPopupX, y, std::min<INT32>(MAX_STACK_POPUP_WIDTH * box.usWidth, SCREEN_WIDTH - gsItemPopupX), gsItemPopupInvY - y);
+		if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+	}
+
 	DeleteVideoObject(guiItemPopupBoxes);
 
 	MSYS_RemoveRegion( &gItemPopupRegion);

@@ -304,15 +304,8 @@ void HelicoptersHoverOnMap(UINT32 const seconds)
 }
 
 
-void HelicopterRefuelsAtSite(SOLDIERTYPE& s)
+void HelicopterTakesFuelFromCans(SOLDIERTYPE& s)
 {
-	if (!HelicopterLookOf(s) || s.bLife <= 0 || s.fBetweenSectors || s.sSector.z != 0) return;
-	if (s.sBreathRed >= HELI_FULL_TANK || !HelicopterOnGround(s)) return;
-	if (!IsFuelOfferedInSector(s.sSector.AsStrategicIndex()) || NumHostilesInSector(s.sSector) > 0) return;
-	s.sBreathRed = HELI_FULL_TANK;
-	s.bBreath    = 100;
-	TravelSays(ST::format("{} is refuelled in {}.", VehicleLongName(GetVehicle(s.bVehicleID).ubVehicleType), s.sSector.AsShortString()));
-	fInterfacePanelDirty     = DIRTYLEVEL2;
-	fTeamPanelDirty          = TRUE;
-	fCharacterInfoPanelDirty = TRUE;
+	if (!HelicopterLookOf(s) || s.bLife <= 0 || s.fBetweenSectors || !HelicopterOnGround(s)) return;
+	TopUpVehicleFromGasCans(s);
 }

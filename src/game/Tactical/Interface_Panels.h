@@ -102,6 +102,9 @@ enum
 	NUM_HELI_INV_CHECKS
 };
 void DrawHeliInventoryTexts(SGPVSurface* dst, INT16 x, INT16 y, bool map);
+// A 3D helicopter's own check boxes (docs/helicopter-panel-plan.md): each
+// machine has its two; not touched yet, it may land among enemies, no Waldo
+bool IsHelicopterChecked(SOLDIERTYPE const&, INT32 check);
 // The panels with VEHICLE DETAILS (narrower UPGRADES) of the Hummer, the ice
 // cream truck, the Jeep, the Eldorado and the tank (Tracks in place of Tyres):
 // their texts, the values of the given vehicle type,

@@ -97,7 +97,14 @@ Nothing to do for a new machine, the rules hold for every helicopter:
 - **Airspace turns hostile on the way:** it stops in the last free sector and lands.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
-- **Fuel** by the sector; an order beyond the tank is refused. Gas cans, or free at Drassen's airport and Estoni.
+- **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.
+
+## 5a. Its own panel on the tactical screen
+
+One key: `"panel"`, a 1920x284 picture in the interface folder with the blocks in the same places as
+`apache_tactical_inv_1920x1080.png`; the texts, slots and check boxes come from the code. Without the key it borrows the tank's
+panel (the Hummer's, if it has no rockets). Prices of a landing among enemies: `"landingCostMapEdges"`, `"landingCostAnywhere"`.
+Details: docs/helicopter-panel-plan.md.
 
 ## 6. What to check in the game
 

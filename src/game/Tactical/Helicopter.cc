@@ -1380,7 +1380,7 @@ void HelicopterTouchesDown(SOLDIERTYPE& s)
 	s.bOverTerrainType = GetTerrainType(s.sGridNo);
 	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
 	CFOR_EACH_PASSENGER(v, i) (*i)->bOverTerrainType = s.bOverTerrainType;
-	HelicopterRefuelsAtSite(s);
+	HelicopterTakesFuelFromCans(s);
 }
 
 
@@ -2174,6 +2174,15 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(h.climb_ms, 2600);
 	EXPECT_EQ(h.engine_ap, 10);
 	EXPECT_TRUE(h.rotor_sound.empty());
+	EXPECT_TRUE(h.panel.empty()); // the tank's or the Hummer's
+	EXPECT_EQ(h.landing_cost_map_edges, 0u);
+	EXPECT_EQ(h.landing_cost_anywhere, 0u);
+	HelicopterLook const p = parse(least + R"(, "panel": "a.png", "landingCostMapEdges": 1000, "landingCostAnywhere": 5000)");
+	EXPECT_EQ(p.panel, "a.png");
+	EXPECT_EQ(p.landing_cost_map_edges, 1000u);
+	EXPECT_EQ(p.landing_cost_anywhere, 5000u);
+	EXPECT_ANY_THROW(parse(least + R"(, "landingCostAnywhere": -1)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "landingCostMapEdges": 1000001)"));
 	ASSERT_EQ(h.flight_heights.size(), 1u);
 	EXPECT_EQ(h.flight_heights[0], 100);
 

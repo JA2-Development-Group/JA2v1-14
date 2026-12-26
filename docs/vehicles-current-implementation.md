@@ -700,7 +700,8 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   `GroupArrivedAtSector()` hands a sector that is only flown over to `FlyOverSector()`: no visit, no battle, no control.
   Airspace that turns hostile: `HelicoptersMindAirspace()` and `StopHelicopterAtSector()`. `HelicopterArrives()` notes how it
   comes (`HELI_COMES_FLYING`, `HELI_COMES_TO_BATTLE`), `ResetHelicopter()` then puts it in the air. Keys `"minutesPerSector"`, `"fuelPerSector"`.
-- **Free fuel** at Skyrider's sites (`HelicopterRefuelsAtSite()`), while `IsFuelOfferedInSector()`.
+- **Fuel** only from gas cans in its fuel fields (`HelicopterTakesFuelFromCans()`), poured in while it stands on the ground.
+- **Its own tactical panel**, 1920 wide: key `"panel"`, docs/helicopter-panel-plan.md.
 - **The next helicopter:** docs/helicopter-standard.md.
 - **Saves:** version 123; older saves are refused, start a new game.
 

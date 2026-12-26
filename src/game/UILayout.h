@@ -52,6 +52,10 @@
 // (m_invSlotPositionTac/MapTank)
 #define TANK_SMPANEL_FILE               "tank_tactical_inv_1366x768.png"
 #define TANK_MAPINV_FILE                "tank_strategic_inv_1366x768.png"
+// A 3D helicopter's own tactical panel ("panel" in vehicles.json) takes the
+// whole width of a 1920 px screen; as high as the others. Its slots:
+// m_invSlotPositionTacModelHeli
+#define WIDE_SMPANEL_WIDTH              (1920)
 // position of a slot a layout has no place for: off the screen
 #define INV_SLOT_HIDDEN_POS             (60000)
 
@@ -284,6 +288,7 @@ public:
 	INV_REGION_DESC       m_invSlotPositionMapJeep[NUM_INVENTORY_SLOTS];   /**< The Jeep's map inventory panel (JEEP_MAPINV_FILE): its 6 cargo slots, the Hummer's fuel slots */
 	INV_REGION_DESC       m_invSlotPositionTacTank[NUM_INVENTORY_SLOTS];   /**< The tank's big SM panel (TANK_SMPANEL_FILE): its 8 cargo slots, the Hummer's fuel slots */
 	INV_REGION_DESC       m_invSlotPositionMapTank[NUM_INVENTORY_SLOTS];   /**< The tank's map inventory panel (TANK_MAPINV_FILE): its 8 cargo slots, the Hummer's fuel slots */
+	INV_REGION_DESC       m_invSlotPositionTacModelHeli[NUM_INVENTORY_SLOTS]; /**< The 3D helicopters' own SM panels (WIDE_SMPANEL_WIDTH): the tank's slots, the cargo further right */
 	INV_REGION_DESC       m_invCamoRegion;                                /**< Camo (body) region in the inventory. */
 
 	SGPBox                m_progress_bar_box;

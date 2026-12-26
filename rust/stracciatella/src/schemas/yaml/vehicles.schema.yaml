@@ -194,6 +194,19 @@ items:
           type: integer
           minimum: 0
           maximum: 10000
+        panel:
+          description: Its own inventory panel on the tactical screen, a 1920x284 picture of the interface folder laid out as apache_tactical_inv_1920x1080.png; a narrower screen shows the tank's (none - the tank's panel, the Hummer's for one without rockets).
+          type: string
+        landingCostMapEdges:
+          description: Dollars for a landing at the map's edge in a sector with enemies (default 0).
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        landingCostAnywhere:
+          description: Dollars for a landing at a chosen place in a sector with enemies (default 0).
+          type: integer
+          minimum: 0
+          maximum: 1000000
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string

@@ -55,5 +55,6 @@ void StopHelicopterAtSector(GROUP&, SGPSector const&);
 void HelicoptersMindAirspace();
 // The game's clock ran on the map screen while one hovers in the loaded sector
 void HelicoptersHoverOnMap(UINT32 seconds);
-// Down at a place with fuel (Drassen's airport, Estoni): a full tank
-void HelicopterRefuelsAtSite(SOLDIERTYPE&);
+// Down on the ground: its tank is filled up from the gas cans in its own fuel
+// slots, the only fuel it gets (docs/helicopter-panel-plan.md)
+void HelicopterTakesFuelFromCans(SOLDIERTYPE&);

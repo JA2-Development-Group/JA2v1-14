@@ -234,6 +234,15 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	unsigned const minutes = o.getOptionalUInt("minutesPerSector", h.minutes_per_sector);
 	if (minutes < 6 || minutes > 250) throw DataError(ST::format("minutesPerSector must be 6-250, not {}", minutes));
 	h.minutes_per_sector = uint8_t(minutes);
+	h.panel = o.getOptionalString("panel", "");
+	auto const dollars = [&](char const* const name)
+	{
+		int const v = o.getOptionalInt(name, 0);
+		if (v < 0 || v > 1000000) throw DataError(ST::format("{} must be 0-1000000, not {}", name, v));
+		return uint32_t(v);
+	};
+	h.landing_cost_map_edges = dollars("landingCostMapEdges");
+	h.landing_cost_anywhere  = dollars("landingCostAnywhere");
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);

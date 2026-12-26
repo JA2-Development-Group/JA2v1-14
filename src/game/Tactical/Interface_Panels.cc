@@ -29,6 +29,7 @@
 #include "Input.h"
 #include "Interface.h"
 #include "Interface_Control.h"
+#include "Helicopter.h"
 #include "Interface_Items.h"
 #include "Interface_Utils.h"
 #include "Isometric_Utils.h"
@@ -88,6 +89,7 @@
 #include "WordWrap.h"
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <iterator>
 #include <memory>
@@ -545,7 +547,15 @@ static SGPVSurface* guiSMPanelEldorado;
 static SGPVSurface* guiSMPanelJeep;
 // ... and the tank's (TANK_SMPANEL_FILE)
 static SGPVSurface* guiSMPanelTank;
-// Its check boxes (sector_inventory_popupcheck.sti 4 unchecked / 6
+// ... and a 3D helicopter's, as wide as the screen: its own graphic
+// ("panel" of its "helicopter" in vehicles.json, docs/helicopter-panel-plan.md);
+// built when it is shown, for the type and the check boxes of the one shown
+static SGPVSurface* guiSMPanelModelHeli;
+static INT32        giSMPanelModelHeliBuilt = -1; // its type * 4 + its check boxes; -1: none
+static GUIButtonRef giSMModelHeliCheckbox[NUM_HELI_INV_CHECKS];
+// that wide panel is on the screen: the others leave its right part to clear
+static bool         gfSMWidePanelShown;
+// Skyrider's check boxes (sector_inventory_popupcheck.sti 4 unchecked / 6
 // checked), for now each only showing or hiding the lines under it: the one
 // under "Allow Landing in Enemy Sectors" the two landing places and the
 // damage risk, the one next to "Waldo:" his three repair lines. Unchecked in a new game, saved with
@@ -978,7 +988,8 @@ enum
 	HELI_SM_TXT_WALDO_RATE,
 	HELI_SM_TXT_WALDO_RATE_VALUE,
 	HELI_SM_TXT_WALDO_COST,
-	HELI_SM_TXT_WALDO_COST_VALUE
+	HELI_SM_TXT_WALDO_COST_VALUE,
+	HELI_SM_TXT_FORCED_LANDING  // a 3D helicopter's, in place of the forced return
 };
 
 // The blocks' places on the strategic panel (heli_strategic_inv_1366x768.png):
@@ -988,6 +999,25 @@ struct HeliInvBlockShift { INT16 x, y; };
 static HeliInvBlockShift const g_heli_map_upgrades    = { -235,  -36 };
 static HeliInvBlockShift const g_heli_map_flight      = { -451,  201 };
 static HeliInvBlockShift const g_heli_map_maintenance = { -694,  -36 };
+
+// What the texts of a helicopter's panel depend on: where its blocks are, and
+// the machine's own values
+struct HeliInvPanel
+{
+	HeliInvBlockShift up, fl, mt;  // the blocks moved from Skyrider's tactical panel
+	INT16 upgrades_bar_w;          // the UPGRADES bar and the boxes under it
+	INT16 upgrades_box_w;
+	bool  maintenance;             // MAINTENANCE has a bar of its own
+	INT32 cost_map_edges, cost_anywhere;
+	INT32 minutes_per_sector;
+	INT32 forced_text;             // HELI_SM_TXT_FORCED_RETURN or _LANDING
+	bool  checked[NUM_HELI_INV_CHECKS];
+};
+
+// The blocks of a 3D helicopter's panel (apache_tactical_inv_1920x1080.png):
+// "Who Can Repair" is the right box of its VEHICLE DETAILS
+static HeliInvBlockShift const g_heli_model_flight = { 304,  0 };
+static HeliInvBlockShift const g_heli_model_repair = { 517, -2 };
 
 // The check boxes' tactical panel positions, and the blocks they are in
 static INT16 const gHeliSMCheckboxX[NUM_HELI_INV_CHECKS] = { 567, 994 };
@@ -1002,17 +1032,23 @@ void GetHeliInventoryCheckboxPos(INT32 const check, bool const map, INT16* const
 }
 
 
-void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, bool const map)
+// "+$1,000", but "$0"
+static ST::string HeliLandingPrice(INT32 const text, INT32 const cost)
+{
+	ST::string const money = SPrintMoney(cost);
+	return cost == 0 ? money : st_format_printf(pHeliInventoryStrings[text], money);
+}
+
+
+static void DrawHeliPanelTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, HeliInvPanel const& p)
 {
 	SetFontDestBuffer(dst);
 	INT16 x;
 	INT16 y;
-
-	// the tactical panel's coordinates; on the map moved with their block
-	HeliInvBlockShift const none{ 0, 0 };
-	HeliInvBlockShift const up = map ? g_heli_map_upgrades    : none;
-	HeliInvBlockShift const fl = map ? g_heli_map_flight      : none;
-	HeliInvBlockShift const mt = map ? g_heli_map_maintenance : none;
+	// the tactical panel's coordinates, moved with their block
+	HeliInvBlockShift const up = p.up;
+	HeliInvBlockShift const fl = p.fl;
+	HeliInvBlockShift const mt = p.mt;
 
 	// centred in a box, both ways
 	auto const centred = [&](INT32 const i, SGPFont const font, HeliInvBlockShift const b, INT16 const bx, INT16 const by, INT16 const bw, INT16 const bh)
@@ -1045,15 +1081,15 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 
 	// the headers, in the title bars
 	SetFontAttributes(FONT14HUMANIST, HELI_SM_TEXT_HEADER_COLOUR);
-	centred(HELI_SM_TXT_UPGRADES,          FONT14HUMANIST, up, 265, 66, 168, 25);
+	centred(HELI_SM_TXT_UPGRADES,          FONT14HUMANIST, up, 265, 66, p.upgrades_bar_w, 25);
 	centred(HELI_SM_TXT_FLIGHT_OPERATIONS, FONT14HUMANIST, fl, 481, 66, 411, 25);
-	centred(HELI_SM_TXT_MAINTENANCE,       FONT14HUMANIST, mt, 940, 66, 164, 25);
+	if (p.maintenance) centred(HELI_SM_TXT_MAINTENANCE, FONT14HUMANIST, mt, 940, 66, 164, 25);
 
-	// upgrades: one in each of the three 174x52 boxes; the section titles
+	// upgrades: one in each of the three boxes, 52 high; the section titles
 	SetFontAttributes(FONT14ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(HELI_SM_TXT_BLADES + i, FONT14ARIAL, up, 262, 97 + 55 * i, 174, 52);
+		centred(HELI_SM_TXT_BLADES + i, FONT14ARIAL, up, 262, 97 + 55 * i, p.upgrades_box_w, 52);
 	}
 	title(HELI_SM_TXT_LANDING_OPTIONS, fl, 481, 188, 117);
 	title(HELI_SM_TXT_FLIGHT_STATUS,   fl, 685, 207, 117);
@@ -1065,12 +1101,10 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	ST::string const& enemy = pHeliInventoryStrings[HELI_SM_TXT_ENEMY_SECTORS];
 	MPrint(x0 + fl.x + 481 + (188 - StringPixLength(enemy, FONT12ARIAL)) / 2, y0 + fl.y + 143, enemy);
 	// ... those three only while its check box is checked
-	if (gfSMHeliChecked[HELI_INV_CHECK_ENEMY_LANDING])
+	if (p.checked[HELI_INV_CHECK_ENEMY_LANDING])
 	{
-		label_value_of(HELI_SM_TXT_MAP_EDGES,   fl, 491, 168, 193,
-			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_MAP_EDGES_COST], SPrintMoney(COST_HELI_LANDING_MAP_EDGES)));
-		label_value_of(HELI_SM_TXT_ANYWHERE,    fl, 491, 168, 213,
-			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_ANYWHERE_COST], SPrintMoney(COST_HELI_LANDING_ANYWHERE)));
+		label_value_of(HELI_SM_TXT_MAP_EDGES,   fl, 491, 168, 193, HeliLandingPrice(HELI_SM_TXT_MAP_EDGES_COST, p.cost_map_edges));
+		label_value_of(HELI_SM_TXT_ANYWHERE,    fl, 491, 168, 213, HeliLandingPrice(HELI_SM_TXT_ANYWHERE_COST,  p.cost_anywhere));
 		label_value_of(HELI_SM_TXT_DAMAGE_RISK, fl, 491, 168, 233,
 			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_DAMAGE_RISK_VALUE], HELI_ENEMY_LANDING_DAMAGE_CHANCE));
 	}
@@ -1078,12 +1112,12 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	// flight status (box 685,107 207x148)
 	// (all the values from the constants the helicopter's code uses)
 	label_value_of(HELI_SM_TXT_FLIGHT_SPEED,  fl, 695, 187, 143,
-		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FLIGHT_SPEED_VALUE], AIR_TRAVEL_TIME));
+		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FLIGHT_SPEED_VALUE], p.minutes_per_sector));
 	label_value_of(HELI_SM_TXT_SAM_HIT,       fl, 695, 187, 165,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_SAM_HIT_VALUE], HELI_SAM_HIT_DAMAGE));
 	label_value_of(HELI_SM_TXT_MINIMUM_HP,    fl, 695, 187, 195,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_MINIMUM_HP_VALUE], GetHelicopterFlightMinCondition()));
-	label_value_of(HELI_SM_TXT_FORCED_RETURN, fl, 695, 187, 215,
+	label_value_of(p.forced_text,             fl, 695, 187, 215,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FORCED_RETURN_VALUE],
 			HELI_MAJOR_DAMAGE_MIN_CONDITION, HELI_MINOR_DAMAGE_MIN_CONDITION - 1));
 	label_value_of(HELI_SM_TXT_CRASH,         fl, 695, 187, 235,
@@ -1093,7 +1127,7 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	line(HELI_SM_TXT_MERCENARIES, mt, 950, 140);
 	line(HELI_SM_TXT_WALDO,       mt, 950, 165);
 	// ... the three of them only while the check box next to "Waldo:" is checked
-	if (gfSMHeliChecked[HELI_INV_CHECK_WALDO])
+	if (p.checked[HELI_INV_CHECK_WALDO])
 	{
 		label_value(HELI_SM_TXT_WALDO_DRASSEN, mt, 960, 134, 187);
 		// his rate and price from the very constants his work uses
@@ -1104,6 +1138,59 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	}
 
 	SetFontDestBuffer(FRAME_BUFFER);
+}
+
+
+// Skyrider's
+void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, bool const map)
+{
+	HeliInvBlockShift const none{ 0, 0 };
+	HeliInvPanel p;
+	p.up = map ? g_heli_map_upgrades    : none;
+	p.fl = map ? g_heli_map_flight      : none;
+	p.mt = map ? g_heli_map_maintenance : none;
+	p.upgrades_bar_w     = 168;
+	p.upgrades_box_w     = 174;
+	p.maintenance        = true;
+	p.cost_map_edges     = COST_HELI_LANDING_MAP_EDGES;
+	p.cost_anywhere      = COST_HELI_LANDING_ANYWHERE;
+	p.minutes_per_sector = AIR_TRAVEL_TIME;
+	p.forced_text        = HELI_SM_TXT_FORCED_RETURN;
+	std::copy(std::begin(gfSMHeliChecked), std::end(gfSMHeliChecked), p.checked);
+	DrawHeliPanelTexts(dst, x0, y0, p);
+}
+
+
+// The five lines of a vehicle's Specifications, from vehicles.json: a label at
+// x, and its value right-aligned to x + 193; y as on the tactical panels
+static void DrawVehicleSpecification(INT16 const spec_x, INT16 const y0, UINT8 const vehicle_type)
+{
+	VehicleModel const* const model = GCM->getVehicle(vehicle_type);
+	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
+	auto const label_value = [&](INT32 const i, INT16 const ly, ST::string const& value)
+	{
+		MPrint(spec_x, y0 + ly, pHummerInventoryStrings[i]);
+		if (value.empty()) return;
+		INT16 x;
+		INT16 y;
+		FindFontRightCoordinates(spec_x, y0 + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
+		MPrint(x, y0 + ly, value);
+	};
+	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
+	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, HasTankPanel(vehicle_type) || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
+		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
+	// (from the constant its travel uses)
+	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
+	// the sectors outside towns a full tank lasts for, the last one reached
+	// with what is left (through towns it lasts longer)
+	INT32 const fuel_per_sector = model->travel_time_per_sector * model->fuel_per_travel_minute;
+	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + fuel_per_sector - 1) / fuel_per_sector));
+	// the protection of its armour (vehicles.json), which stops the bullets
+	label_value(16, 219, ST::format("{}", GCM->getArmour(model->armour_type)->getProtection()));
+	// its repair points per point of condition (vehicles.json), shown negative
+	// like a weapon's Repair Ease: the lower, the harder to repair
+	label_value(17, 239, ST::format("{}", -static_cast<INT32>(model->repair_points_divisor)));
 }
 
 
@@ -1121,8 +1208,6 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 // Eldorado's, the tank's (and the helicopter's with missiles)
 void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool const map, UINT8 const vehicle_type)
 {
-	VehicleModel const* const model = GCM->getVehicle(vehicle_type);
-
 	SetFontDestBuffer(dst);
 	if (map)
 	{
@@ -1183,32 +1268,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// Specification (box 633,99 213x159, the tank's 750,99): a label, and its
 	// value right-aligned 10 px from the wall
-	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
-	INT16 const spec_x = x0 + dx + (tank ? 760 : 643);
-	auto const label_value = [&](INT32 const i, INT16 const ly, ST::string const& value)
-	{
-		MPrint(spec_x, y0 + dy + ly, pHummerInventoryStrings[i]);
-		if (value.empty()) return;
-		INT16 x;
-		INT16 y;
-		FindFontRightCoordinates(spec_x, y0 + dy + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
-		MPrint(x, y0 + dy + ly, value);
-	};
-	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
-	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
-	label_value(11, 136, tank || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
-		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
-	// (from the constant its travel uses)
-	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
-	// the sectors outside towns a full tank lasts for, the last one reached
-	// with what is left (through towns it lasts longer)
-	INT32 const fuel_per_sector = model->travel_time_per_sector * model->fuel_per_travel_minute;
-	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + fuel_per_sector - 1) / fuel_per_sector));
-	// the protection of its armour (vehicles.json), which stops the bullets
-	label_value(16, 219, ST::format("{}", GCM->getArmour(model->armour_type)->getProtection()));
-	// its repair points per point of condition (vehicles.json), shown negative
-	// like a weapon's Repair Ease: the lower, the harder to repair
-	label_value(17, 239, ST::format("{}", -static_cast<INT32>(model->repair_points_divisor)));
+	DrawVehicleSpecification(x0 + dx + (tank ? 760 : 643), y0 + dy, vehicle_type);
 
 	SetFontDestBuffer(FRAME_BUFFER);
 }
@@ -1310,6 +1370,114 @@ static void HeliSMCheckboxCallback(INT32 const check, GUI_BUTTON* const btn, UIN
 
 
 static void ApplyHeliSMCheckboxes();
+
+
+// The check boxes of a 3D helicopter are its own: kept in the game's states, so
+// they are saved with it and gone in a new game. By default it may land among
+// enemies and Waldo leaves it alone.
+static ST::string HelicopterCheckKey(SOLDIERTYPE const& s, INT32 const check)
+{
+	return ST::format("{}::{}", gHeliSMCheckKeys[check], s.bVehicleID);
+}
+
+
+bool IsHelicopterChecked(SOLDIERTYPE const& s, INT32 const check)
+{
+	ST::string const key = HelicopterCheckKey(s, check);
+	return g_gameStates.HasKey(key) ? g_gameStates.Get<bool>(key) : check == HELI_INV_CHECK_ENEMY_LANDING;
+}
+
+
+// The "helicopter" of a soldier with a panel graphic of its own that fits on
+// this screen, else none (narrower screens show it on the tank's)
+static HelicopterLook const* ModelHeliPanelOf(SOLDIERTYPE const* const s)
+{
+	if (!s || !guiSMPanelModelHeli) return nullptr;
+	HelicopterLook const* const look = HelicopterLookOf(*s);
+	if (!look || look->panel.empty()) return nullptr;
+	static std::map<ST::string, bool> there; // (asked for every frame)
+	auto const i = there.find(look->panel);
+	bool const found = i != there.end() ? i->second :
+		(there[look->panel] = GCM->doesGameResExists(ST::format(INTERFACEDIR "/{}", look->panel)));
+	return found ? look : nullptr;
+}
+
+
+// The panel of this helicopter: its graphic and texts, the check boxes as its
+// own. Built again only when another type is shown or a box has changed.
+static void UpdateModelHeliSMPanelSurface(SOLDIERTYPE const& s, HelicopterLook const& look)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	HeliInvPanel p;
+	INT32 built = type * 4;
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		p.checked[i] = IsHelicopterChecked(s, i);
+		if (p.checked[i]) built += 1 << i;
+	}
+	if (built == giSMPanelModelHeliBuilt) return;
+	giSMPanelModelHeliBuilt = built;
+
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		GUIButtonRef const b = giSMModelHeliCheckbox[i];
+		if (!b) continue;
+		if (p.checked[i]) b->uiFlags |=  BUTTON_CLICKED_ON;
+		else              b->uiFlags &= ~BUTTON_CLICKED_ON;
+		b->uiFlags |= BUTTON_DIRTY;
+	}
+
+	SGPVSurface* const dst = guiSMPanelModelHeli;
+	dst->Fill(UiEmptyColour());
+	AutoSGPVObject const picture{ AddVideoObjectFromFile(ST::format(INTERFACEDIR "/{}", look.panel)) };
+	BltVideoObject(dst, picture.get(), 0, 0, 0);
+
+	// UPGRADES, FLIGHT OPERATIONS and "Who Can Repair" as Skyrider's
+	p.up = HeliInvBlockShift{ 0, 0 };
+	p.fl = g_heli_model_flight;
+	p.mt = g_heli_model_repair;
+	p.upgrades_bar_w     = 124;
+	p.upgrades_box_w     = 130;
+	p.maintenance        = false;
+	p.cost_map_edges     = look.landing_cost_map_edges;
+	p.cost_anywhere      = look.landing_cost_anywhere;
+	p.minutes_per_sector = look.minutes_per_sector;
+	p.forced_text        = HELI_SM_TXT_FORCED_LANDING;
+	DrawHeliPanelTexts(dst, 0, 0, p);
+
+	// SYSTEMS (Armament and Fuel) and VEHICLE DETAILS (Specifications)
+	SetFontDestBuffer(dst);
+	auto const centred = [](INT32 const i, SGPFont const font, INT16 const bx, INT16 const bw, INT16 const ty)
+	{
+		ST::string const& str = pHummerInventoryStrings[i];
+		MPrint(bx + (bw - StringPixLength(str, font)) / 2, ty, str);
+	};
+	auto const header = [](INT32 const i, INT16 const bx, INT16 const bw)
+	{
+		INT16 x;
+		INT16 y;
+		FindFontCenterCoordinates(bx, 66, bw, 25, pHummerInventoryStrings[i], FONT14HUMANIST, &x, &y);
+		MPrint(x, y, pHummerInventoryStrings[i]);
+	};
+	SetFontAttributes(FONT14HUMANIST, HELI_SM_TEXT_HEADER_COLOUR);
+	header(24, 437, 300);
+	header(7, 1240, 381);
+	SetFontAttributes(FONT14ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
+	centred(10, FONT14ARIAL,  434, 189, 112);
+	centred(23, FONT14ARIAL,  633, 107, 112);
+	centred(9,  FONT14ARIAL, 1237, 213, 112);
+	DrawVehicleSpecification(1247, 0, type);
+	SetFontDestBuffer(FRAME_BUFFER);
+}
+
+
+static void ModelHeliSMCheckboxCallback(INT32 const check, GUI_BUTTON* const btn, UINT32 const reason)
+{
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	if (!gpSMCurrentMerc || !ModelHeliPanelOf(gpSMCurrentMerc)) return;
+	g_gameStates.Set(HelicopterCheckKey(*gpSMCurrentMerc, check), (btn->uiFlags & BUTTON_CLICKED_ON) != 0);
+	fInterfacePanelDirty = DIRTYLEVEL2;
+}
 
 
 bool IsHeliInventoryChecked(INT32 const check)
@@ -1430,6 +1598,14 @@ static void LayoutSMPanelSlots()
 	bool const car    = IsEldoradoSMPanel(gpSMCurrentMerc);
 	bool const jeep   = IsJeepSMPanel(gpSMCurrentMerc);
 	bool const tank   = IsTankSMPanel(gpSMCurrentMerc);
+	// a 3D helicopter's own panel: the tank's slots, its weapons too
+	if (ModelHeliPanelOf(gpSMCurrentMerc))
+	{
+		// (under the weapon box all of them, as the tank's)
+		LayoutInvSlotRegions(gfSMPanelUnderItemDesc ? g_ui.m_invSlotPositionTacTank : g_ui.m_invSlotPositionTacModelHeli, true);
+		LayoutTankWeaponSlots(*gpSMCurrentMerc);
+		return;
+	}
 	LayoutInvSlotRegions(heli ? g_ui.m_invSlotPositionTacHeli : hummer ? g_ui.m_invSlotPositionTacHummer :
 		truck ? g_ui.m_invSlotPositionTacIceTruck : car ? g_ui.m_invSlotPositionTacEldorado :
 		jeep ? g_ui.m_invSlotPositionTacJeep : tank ? g_ui.m_invSlotPositionTacTank : g_ui.m_invSlotPositionTac,
@@ -2155,6 +2331,12 @@ void InitializeSMPanel()
 			guiSMPanelTank = new SGPVSurface(g_ui.m_smPanelWidth, INV_INTERFACE_HEIGHT, PIXEL_DEPTH);
 			BuildTankSMPanelSurface();
 		}
+		// ... and the 3D helicopters', on a screen wide enough
+		giSMPanelModelHeliBuilt = -1;
+		if (SCREEN_WIDTH >= WIDE_SMPANEL_WIDTH)
+		{
+			guiSMPanelModelHeli = new SGPVSurface(WIDE_SMPANEL_WIDTH, INV_INTERFACE_HEIGHT, PIXEL_DEPTH);
+		}
 	}
 	SGPVObject* voSMPanel = SM_BIG ? 0 : AddVideoObjectFromFile(INTERFACEDIR "/inventory_bottom_panel.sti");
 	// a graphic as wide as the panel (1366x768: the user's 1366 px
@@ -2449,25 +2631,32 @@ void CreateSMPanelButtons(void)
 		ToggleHideEmptyAttachmentSlotsCallback); // sub-images 0-3, per user request
 	giSMHideEmptySlotsCheckbox->SetFastHelpText("Hide empty attachment slots");
 
-	// the helicopter panel's check boxes -- shown only over that panel (see
+	// the helicopter panels' check boxes -- shown only over their panel (see
 	// UpdateHeliSMPanelCheckboxes())
-	if (guiSMPanelHeli)
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
 	{
-		for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+		INT16 cx;
+		INT16 cy;
+		GetHeliInventoryCheckboxPos(i, false, &cx, &cy);
+		auto const make = [&](HeliInvBlockShift const at, GUI_CALLBACK const callback)
 		{
 			// a toggle with sub-images 4 (unchecked) and 6 (checked) only -- a
 			// check box button would show 5 / 7 under the mouse
 			BUTTON_PICS* const img = LoadButtonImage(INTERFACEDIR "/Sector_Inventory_PopupCheck.sti", 4, 6);
-			INT16 cx;
-			INT16 cy;
-			GetHeliInventoryCheckboxPos(i, false, &cx, &cy);
-			GUIButtonRef const b   = QuickCreateButtonToggle(img,
-				dx + cx, dy + cy, MSYS_PRIORITY_HIGHEST,
-				[i](GUI_BUTTON* const btn, UINT32 const reason) { HeliSMCheckboxCallback(i, btn, reason); });
+			GUIButtonRef const b = QuickCreateButtonToggle(img, dx + cx + at.x, dy + cy + at.y, MSYS_PRIORITY_HIGHEST, callback);
 			b->uiFlags |= BUTTON_SELFDELETE_IMAGE;
-			if (gfSMHeliChecked[i]) b->uiFlags |= BUTTON_CLICKED_ON;
 			HideButton(b);
-			giSMHeliCheckbox[i] = b;
+			return b;
+		};
+		if (guiSMPanelHeli)
+		{
+			giSMHeliCheckbox[i] = make({ 0, 0 }, [i](GUI_BUTTON* const btn, UINT32 const reason) { HeliSMCheckboxCallback(i, btn, reason); });
+			if (gfSMHeliChecked[i]) giSMHeliCheckbox[i]->uiFlags |= BUTTON_CLICKED_ON;
+		}
+		if (guiSMPanelModelHeli)
+		{
+			giSMModelHeliCheckbox[i] = make(i == HELI_INV_CHECK_ENEMY_LANDING ? g_heli_model_flight : g_heli_model_repair,
+				[i](GUI_BUTTON* const btn, UINT32 const reason) { ModelHeliSMCheckboxCallback(i, btn, reason); });
 		}
 	}
 
@@ -2533,6 +2722,10 @@ void RemoveSMPanelButtons(void)
 	{
 		if (b) RemoveButton(b);
 	}
+	for (GUIButtonRef& b : giSMModelHeliCheckbox)
+	{
+		if (b) RemoveButton(b);
+	}
 
 	UnloadButtonImage(iBurstButtonImages[WM_NORMAL]);
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_SHORT]);
@@ -2583,6 +2776,12 @@ void HideSMPanelUnderItemDesc(void)
 	{
 		if (b) HideButton(b);
 	}
+	if (gfSMWidePanelShown)
+	{
+		// the rest of the wide panel goes, its pockets too
+		LayoutSMPanelSlots();
+		fInterfacePanelDirty = DIRTYLEVEL2;
+	}
 }
 
 
@@ -2598,6 +2797,7 @@ void ShowSMPanelUnderItemDesc(void)
 		if (b) ShowButton(b);
 	}
 	// the hide-empty checkbox has no place on the big panel yet: stays hidden
+	if (gfSMWidePanelShown) LayoutSMPanelSlots();
 	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 
@@ -2679,6 +2879,9 @@ void ShutdownSMPanel()
 	guiSMPanelJeep = 0;
 	delete guiSMPanelTank;
 	guiSMPanelTank = 0;
+	delete guiSMPanelModelHeli;
+	guiSMPanelModelHeli = 0;
+	gfSMWidePanelShown  = false;
 	DeleteVideoObject(guiSMObjects);
 	DeleteVideoObject(guiSMObjects2);
 
@@ -2899,7 +3102,7 @@ static void RenderBigSMPanelStats(SOLDIERTYPE const& s, INT32 const dx, INT32 co
 	// the helicopter's, the Hummer's, the ice cream truck's, the Eldorado's
 	// the Jeep's and the tank's panels have no armour/weight/camo boxes
 	if (IsHeliSMPanel(&s) || IsHummerSMPanel(&s) || IsIceTruckSMPanel(&s) || IsEldoradoSMPanel(&s) || IsJeepSMPanel(&s) ||
-		IsTankSMPanel(&s)) return;
+		IsTankSMPanel(&s) || ModelHeliPanelOf(&s)) return;
 	UINT8 const value_colour = s.bLife >= OKLIFE ? SM_BIG_VALUE_COLOR : FONT_MCOLOR_DKGRAY;
 	PrintBigSMInfoBox(dx + SM_BIG_ARMOR_BOX_X,  dy + SM_BIG_ARMOR_BOX_Y,  pInvPanelTitleStrings[0], ST::format("{}%", ArmourPercent(&s)),          value_colour);
 	PrintBigSMInfoBox(dx + SM_BIG_WEIGHT_BOX_X, dy + SM_BIG_WEIGHT_BOX_Y, pInvPanelTitleStrings[1], ST::format("{}%", CalculateCarriedWeight(&s)), value_colour);
@@ -2926,29 +3129,29 @@ static void BtnSMRadarMapCallback(GUI_BUTTON* btn, UINT32 reason)
 }
 
 
-// The helicopter panel's check boxes: shown over that panel, unless a box or
+// The helicopter panels' check boxes: shown over their panel, unless a box or
 // popup lies over them (buttons are drawn on top of them)
 static void UpdateHeliSMPanelCheckboxes()
 {
-	bool const show = IsHeliSMPanel(gpSMCurrentMerc) && !gfSMPanelUnderItemDesc &&
+	bool const free = !gfSMPanelUnderItemDesc &&
 		!InItemDescriptionBox() && !InItemStackPopup() && !InKeyRingPopup() &&
 		!InStatsPopup() && !InSkillsPopup();
-	for (GUIButtonRef const b : giSMHeliCheckbox)
+	auto const update = [](GUIButtonRef const b, bool const show)
 	{
-		if (!b) continue;
+		if (!b) return;
 		// hidden = its mouse region disabled (GUI_BUTTON::Hide())
 		bool const shown = (b->Area.uiFlags & MSYS_REGION_ENABLED) != 0;
-		if (show == shown) continue;
+		if (show == shown) return;
 		if (show) ShowButton(b);
 		else      HideButton(b);
-	}
+	};
+	for (GUIButtonRef const b : giSMHeliCheckbox)      update(b, free && IsHeliSMPanel(gpSMCurrentMerc));
+	for (GUIButtonRef const b : giSMModelHeliCheckbox) update(b, free && ModelHeliPanelOf(gpSMCurrentMerc));
 }
 
 
 void RenderSMPanel(DirtyLevel* const dirty_level)
 {
-	UpdateHeliSMPanelCheckboxes();
-
 	// Give him the panel
 	if (gSelectSMPanelToMerc) SetSMPanelCurrentMerc(gSelectSMPanelToMerc);
 
@@ -2964,6 +3167,9 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 			SetSMPanelCurrentMerc(v);
 		}
 	}
+
+	// (after the change of the one shown: else they are drawn once more over it)
+	UpdateHeliSMPanelCheckboxes();
 
 	// ATE: Don't do anything if we are in stack popup and are refreshing stuff
 	if ((InItemStackPopup() || InKeyRingPopup() || InStatsPopup() || InSkillsPopup()) && *dirty_level == DIRTYLEVEL1)
@@ -2997,9 +3203,26 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 	{
 		if (IsTankSMPanel(&s)) UpdateTankSMPanelSurface(s);
 		if (IsHummerSMPanel(&s)) UpdateHummerSMPanelSurface(s);
-		BltVideoSurface(guiSAVEBUFFER, IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
+		HelicopterLook const* const wide = ModelHeliPanelOf(&s);
+		if (wide) UpdateModelHeliSMPanelSurface(s, *wide);
+		if (gfSMWidePanelShown && !wide)
+		{
+			// the ground is seen again beside a narrower panel
+			FillEmptySpaceAtBottom();
+			if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+		}
+		gfSMWidePanelShown = wide != nullptr;
+		BltVideoSurface(guiSAVEBUFFER, wide ? guiSMPanelModelHeli :
+			IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
 			IsIceTruckSMPanel(&s) ? guiSMPanelIceTruck : IsEldoradoSMPanel(&s) ? guiSMPanelEldorado :
 			IsJeepSMPanel(&s) ? guiSMPanelJeep : IsTankSMPanel(&s) ? guiSMPanelTank : guiSMPanel, dx, dy, NULL);
+		if (wide && gfSMPanelUnderItemDesc)
+		{
+			// the weapon box covers the width of the other panels: nothing of
+			// this one is left beside it
+			FillEmptySpaceAtBottom();
+			if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+		}
 
 		{
 			SGPVObject const* gfx;
@@ -3065,6 +3288,11 @@ no_plate:
 			// world in between DIRTYLEVEL2 refreshes, and from this block's
 			// own RestoreExternBackgroundRect() below (scoped to
 			// INV_INTERFACE_HEIGHT only) on close.
+			// (beside the weapon box the wide panel goes, see above)
+			if (wide && gfSMPanelUnderItemDesc)
+			{
+				RestoreExternBackgroundRect(dx + BIG_SMPANEL_WIDTH, dy, SCREEN_WIDTH - dx - BIG_SMPANEL_WIDTH, SCREEN_HEIGHT - dy);
+			}
 		}
 		else
 		{
@@ -3184,7 +3412,7 @@ stats_done:
 		SGPRect ClipRect;
 		// the big panel: its whole inventory part
 		ClipRect.iLeft = dx + (SM_BIG ? 236 : 87);
-		ClipRect.iRight = dx + (SM_BIG ? BIG_SMPANEL_WIDTH : 536);
+		ClipRect.iRight = dx + (gfSMWidePanelShown ? WIDE_SMPANEL_WIDTH : SM_BIG ? BIG_SMPANEL_WIDTH : 536);
 		ClipRect.iTop = INV_INTERFACE_START_Y;
 		ClipRect.iBottom = SCREEN_HEIGHT;
 		SGPVSurface::Lock l(FRAME_BUFFER);
