@@ -229,6 +229,11 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	};
 	h.flight_fuel_per_100_tiles = fuel("flightFuelPer100Tiles", h.flight_fuel_per_100_tiles);
 	h.hover_fuel_per_minute     = fuel("hoverFuelPerMinute",    h.hover_fuel_per_minute);
+	h.fuel_per_sector           = fuel("fuelPerSector",         h.fuel_per_sector);
+	// (up to 5 minutes the next sector would be entered on foot, as in a town)
+	unsigned const minutes = o.getOptionalUInt("minutesPerSector", h.minutes_per_sector);
+	if (minutes < 6 || minutes > 250) throw DataError(ST::format("minutesPerSector must be 6-250, not {}", minutes));
+	h.minutes_per_sector = uint8_t(minutes);
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);

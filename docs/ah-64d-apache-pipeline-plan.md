@@ -8,7 +8,7 @@ place, G4, and the gun, B4 and G5, are done too, checked in the game by the user
 user chose B, the flame with two side jets. The Hellfires, G6, are done and checked in the game by the user on
 2026-12-26; of their two launch flashes the user chose B, the motor's long flame. What came out otherwise than planned
 is in section 13. The hits in the air, G7, are done and checked in the game by the user on 2026-12-26. The crash and
-the wreck, G8, are done and checked in the game by the user on 2026-12-26 (section 14); G9, the strategic map, is next.
+the wreck, G8, are done and checked in the game by the user on 2026-12-26 (section 14); so is G9, the strategic map (section 15).
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -529,7 +529,7 @@ blades, the straight path's tiles, the gun's arc, the height bands, the data's l
 - **Engines on or off** is an order of its own: one press of Page Up starts them, the next one takes off (it waits for
   the full speed).
 - **An empty machine in the air** or one with a Pilot unable to fly lands as soon as its place is free.
-- **Entering a sector** it stands on the ground with its engines off, until G9.
+- **Entering a sector** it stands on the ground with its engines off; by air among enemies it hovers (G9, section 15).
 - **Night sight** 8 tiles for both of the crew.
 - **The mast:** only its tube and the radar dome stand still (`mast_top`, from 0.0275 units above the hub); the four arms
   of the rotor's head below them turn with the blades (`main_rotor`). The first cut had left the arms with the dome.
@@ -660,7 +660,7 @@ panel. In combat three enemies died of one missile each, the 15 AP came from the
 back to 0. From 400 pixels the same shots, three in combat and the gun's bursts. The scripts are kept in
 `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/rocket_check/`.
 
-**Not there yet:** on the strategic map it drives (G9).
+**The strategic map** came with G9 (section 15).
 
 **G7, 2026-12-26: enemies see, choose and hit the flying machine.**
 
@@ -750,3 +750,88 @@ it vanishes above. The wreck is the Ural's (`URAL_DIE` / `URAL_DEAD`).
 | on the ground, engines running | blows up at once as before, with its own wreck and smoke |
 
 Every time the counter of running attacks was back at 0. The save and load during the fall is checked by a unit test only.
+
+## 15. G9: the flight between sectors (analysis and decisions, 2026-12-26)
+
+Written from the code before anything was changed; what was made is at the end of the section.
+
+**How it is today**
+
+- The Apache is a `CAR` on the strategic map: roads only, 40 minutes a sector (5 through a town), fuel 10 a minute, so 400
+  a sector and 25 sectors on a full tank (10000).
+- It can't leave a sector while it flies (`SoldierOKForSectorExit()`), and it enters every sector on the ground with its
+  engines off (`ResetHelicopter()`, called when a soldier is placed).
+- Every sector on the way counts as entered (`GroupArrivedAtSector()`): marked as visited, a battle with whoever is there,
+  taken under the player's control. Right for a truck, wrong for a machine that only flies over.
+- An order on the map already asks for a Pilot fit to fly, fuel and no enemies in the sector it leaves
+  (`CanCharacterMoveInStrategic()`, `CarCanTravel()`).
+
+**What exists and can be used**
+
+- The movement type `AIR` crosses every kind of sector, except the map's edge, in 10 minutes
+  (`GetSectorMvtTimeForGroup()`).
+- `fEnemyAirControlled` says for each sector whether a working SAM site of the enemy covers it.
+- Skyrider avoids such airspace but may cross it; a site then hits with a chance of up to 33 % in each sector and
+  each hit costs 25 points of condition. His code is tied to the one `iHelicopterVehicleId`, with his prices, landing
+  zones and speech. It is not to be widened: the Apache needs rules in the general vehicle code, for any vehicle with
+  `"flight"`.
+- The group's movement type is saved already, so a group may change between air and road.
+
+**A finding that touches L11 (A).** In the airspace table (`strategic-map-sam-sites-air-control.json`) only **A9 and A10** are covered
+by no SAM site. At the start of a game all four sites are the enemy's. With the rule "not through airspace held by
+the enemy" the Apache can fly from A9 to A10 and nowhere else until the site in D15 is taken, which frees the north-east
+with Drassen. Hence S1.
+
+| | Question | Recommended | Others |
+|---|---|---|---|
+| **S1** | the way there | A: by air if the whole way leads through free airspace; otherwise by road as today, 40 minutes a sector; the drawn route shows which one before it is confirmed; no road either: refused with a message | B: by air only (from A9 just to A10 at first); C: as Skyrider, it may cross enemy airspace and the sites shoot at it |
+| **S2** | the airspace turns hostile during the flight | A: it stops in the last free sector and lands, the time stops, a message | B: it flies on and is shot at; C: it returns to where it started |
+| **S3** | sectors it only flies over | A: no battle, not visited, not taken; only the last sector counts | B: as a ground vehicle, stopped by enemies in each |
+| **S4** | arriving | A: in the air at the map's edge when enemies are there or the sector is on the screen; otherwise it has landed, engines off | B: always on the ground; C: always in the air |
+| **S5** | leaving a sector in the air | A: over the map's edge like every vehicle, in combat too, for its AP | B: only after landing |
+| **S6** | fuel by air | A: 600 a sector (10 minutes of hovering), 16 sectors on a full tank; an order beyond that is refused | B: 300, 33 sectors; C: 100, 100 sectors |
+| **S7** | refuelling | A: gas cans as every vehicle, and a full free tank after landing at Skyrider's two places, Drassen's airport (B13) and Estoni (I6, once its fuel is on offer, as for him), while the sector and its airspace are the player's | B: gas cans only |
+| **S8** | on the map | A: icon and destination as the other vehicles, the route by air in its own colour, enemy airspace shaded while its route is chosen | B: visible in the airspace mode only, as Skyrider |
+
+**Follows without a question**
+
+- 10 minutes a sector by air, over towns too (L11). The time and the fuel become optional keys in `"flight"` of
+  vehicles.json, with these values as defaults, so an older vehicles.json keeps working.
+- An order from the map while it stands in a sector needs no take-off by hand. With enemies in the sector it is
+  refused, as for everybody; the way out is then S5.
+- Arriving among enemies opens the usual battle screen. In an automatic battle its crew fights as that of every other
+  vehicle; the machine's weapons do not count there.
+- If the time is run forward on the map while it hovers, the fuel for it goes by the game's clock.
+- Bloodcats and enemies met on the road (S1 A) are handled as today.
+- How it arrived is saved in a free bit of the helicopter's flags: no new save version, no new game.
+
+**Decided by the user on 2026-12-26: all A.**
+
+**Order of work:** the route and airspace (S1, S2, S3, S8), arriving and leaving (S4, S5), fuel (S6, S7), checks in the
+running game, then `docs/helicopter-standard.md`. To check it, the site in D15 has to be the player's: a testing
+switch or a prepared state, taken out again afterwards.
+
+**What was made:** `src/game/Strategic/Helicopter_Travel.cc`; docs/vehicles-current-implementation.md, section 24, describes it,
+docs/helicopter-standard.md what the next helicopter needs.
+
+- **A turn back** costs the fuel of a whole sector, whatever part of it was flown.
+- **Leaving over the map's edge**: how it goes is set once more at the moment it leaves; the cursor over another edge had changed
+  it to "by road" (found in the check).
+- **`SAM_D15_BROKEN_FOR_TESTING`** (Game_Init.cc) is 1: in a new game the site in D15 does not work. **0 before a merge**,
+  with the two switches for A9.
+
+**Checked in the running game** (2026-12-26, a build with check code, taken out again):
+
+| Case | Result |
+|---|---|
+| A9 to B13 over 5 enemies in A11, D15 broken | 10 minutes and 600 fuel a sector, no battle, not visited; landed and refuelled in B13 |
+| the same with D15 working | by road over B10 to B12; the route is brown, by air blue; enemy airspace red |
+| fuel for 3 sectors, order for 5; no way at all | refused with the reason |
+| D15 works again between B13 and B12 | lands in B12, 10 minutes; from there by road, 40 minutes and 400 fuel to B13 |
+| airspace ahead turns hostile between A10 and A11 | turns back to A10 |
+| A11 with 5 enemies as the last sector | battle screen; in the sector it hovers at the west edge |
+| in the air at the east edge of A9 | leaves for A10 by air; into hostile airspace refused |
+| back into the loaded A9 | hovers at the edge it came from; 10 minutes on the map cost 600 |
+| saved and loaded on the way, and before the battle | goes on the same |
+
+Not checked in the running game: leaving in combat, the automatic battle, Estoni.

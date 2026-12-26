@@ -185,6 +185,8 @@ extern BOOLEAN fDrawTempHeliPath;
 
 // selected destination char
 extern INT8 bSelectedDestChar;
+// its way is a helicopter's, not Skyrider's: the map shows the airspace it must keep out of
+bool PlottingForHelicopterTraveller();
 
 // current assignment character
 extern INT8 bSelectedAssignChar;

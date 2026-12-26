@@ -199,6 +199,8 @@ bool IsRefuelSiteInSector(INT16 const sector);
 
 // test whether or not the sector can refuel the heli
 bool IsRefuelAvailableInSector(INT16 const sector);
+// one of the two places with fuel for helicopters, and the player gets it now
+bool IsFuelOfferedInSector(INT16 sector);
 
 // update which refueling sites are controlled by player & therefore available
 void UpdateRefuelSiteAvailability( void );

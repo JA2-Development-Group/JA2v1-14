@@ -11,6 +11,7 @@ set(JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Game_Event_Hook.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Game_Events.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Game_Init.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter_Travel.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Hourly_Update.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveSectorInfo.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveStrategicMapElement.cc

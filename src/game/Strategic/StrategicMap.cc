@@ -33,6 +33,7 @@
 #include "Game_Event_Hook.h"
 #include "HImage.h"
 #include "Handle_UI.h"
+#include "Helicopter_Travel.h"
 #include "History.h"
 #include "Interface.h"
 #include "Interface_Dialogue.h"
@@ -1418,6 +1419,7 @@ void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 
 	{
 		if (!gWorldSector.z)
 		{
+			SetHelicopterExitMode(*pGroup, *pValidSoldier, ubDirection);
 			uiTraverseTime = GetSectorMvtTimeForGroup(pGroup->ubSector.AsByte(), ubDirection, pGroup);
 		}
 		else if (gWorldSector.z > 0)
@@ -1774,6 +1776,12 @@ void AllMercsHaveWalkedOffSector( )
 		}
 	}
 	ClearMercPathsAndWaypointsForAllInGroup(*gpAdjacentGroup);
+	// (the cursor over another edge may have changed since how a helicopter goes)
+	if (gubTacticalDirection != 255 && gWorldSector.z == 0 && gpAdjacentGroup->pPlayerList)
+	{
+		SetHelicopterExitMode(*gpAdjacentGroup, *gpAdjacentGroup->pPlayerList->pSoldier,
+			GetInsertionDataFromAdjacentMoveDirection(gubTacticalDirection, gsAdditionalData));
+	}
 	AddWaypointToPGroup(gpAdjacentGroup, gsAdjacentSector);
 	if (gsAdjacentSector.z > 0 && guiAdjacentTraverseTime <= 5)
 	{	//Nasty strategic movement logic doesn't like underground sectors!
@@ -1954,10 +1962,6 @@ static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection
 	if ( pSoldier->bLevel > 0 )
 		return( FALSE );
 
-	// a helicopter leaves by the road; in the air, and its crew, with stage G9
-	if (HelicopterFlies(*pSoldier) || FlyingHelicopterWith(*pSoldier))
-		return FALSE;
-
 	// Get screen coordinates for current position of soldier
 	GetAbsoluteScreenXYFromMapPos(pSoldier->sGridNo, &sWorldX, &sWorldY);
 
@@ -2072,6 +2076,17 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *p
 	{
 		gfInvalidTraversal = TRUE;
 		return FALSE;
+	}
+
+	// a helicopter leaves in the air or by the road; flying it can't take the road
+	if (bExitDirection != -1 && !gWorldSector.z && IsHelicopterTraveller(*sel))
+	{
+		GROUP* const g = GetGroup(sel->ubGroupID);
+		if (g && !SetHelicopterExitMode(*g, *sel, bExitDirection))
+		{
+			gfInvalidTraversal = TRUE;
+			return FALSE;
+		}
 	}
 
 	gfLoneEPCAttemptingTraversal = FALSE;

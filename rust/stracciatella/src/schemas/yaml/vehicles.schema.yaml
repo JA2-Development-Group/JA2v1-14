@@ -184,6 +184,16 @@ items:
           type: integer
           minimum: 0
           maximum: 10000
+        minutesPerSector:
+          description: The minutes of one sector by air on the strategic map (default 10).
+          type: integer
+          minimum: 6
+          maximum: 250
+        fuelPerSector:
+          description: The fuel of one sector by air on the strategic map, of a tank of 10000 (default 600).
+          type: integer
+          minimum: 0
+          maximum: 10000
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string

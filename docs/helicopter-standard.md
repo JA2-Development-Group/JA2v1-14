@@ -1,0 +1,109 @@
+# The standard for helicopters
+
+How the next helicopter gets into the game, made with the AH-64D Apache (docs/ah-64d-apache-pipeline-plan.md, where the
+reasons and the measurements are). It needs **a model, a few points, data and its entries in the lists**; what a helicopter does is
+written once, for all of them.
+
+A helicopter here is a vehicle of the player's with `"kind": "helicopter"` in vehicles.json. Skyrider's is another
+thing with a code of its own, and `IsHelicopter()` means his alone; ask for the new ones by `IsModelHelicopter...()`.
+
+## 1. What is common and needs no work
+
+| | Where |
+|---|---|
+| engines, take-off, hover, landing, flight, fuel, crew, gun, fall | `src/game/Tactical/Helicopter.cc` |
+| missiles | `src/game/Tactical/Helicopter_Rockets.cc` |
+| flight between sectors | `src/game/Strategic/Helicopter_Travel.cc` |
+| rotors, shadows, order of drawing | `RenderWorld.cc`, pass `RENDER_DYNAMIC_AIR` |
+| being seen and hit in the air | `TARGET_LEVEL_AIR`, `HelicopterHullAt()` |
+| panel, weapons' switch, cargo, wheels, lamps, particles | as the tanks and the other 3D vehicles |
+
+Rules the player meets, the same for each: drives only with its engines off and its rotors still; people get in and out on
+the ground; one Pilot, one Gunner; lands only on a free, level and dry place.
+
+## 2. The model and the pictures
+
+1. **Look at the model first:** one model for all parts, real length, number of blades, holes and garbled letters to repair.
+   The common ratio is 0.9025. **A picture is at most 600 px wide**, hull and rotor alike.
+2. **Cut it apart:** hull, wheels, main rotor (blades with the arms of its head, the mast stands still), tail rotor, gun turret and
+   barrel, each missile, panes of dark glass. Pivots on fitted axes, not on the middle of a part.
+3. **Previews at the game's size** before the full render: colours `standard-e` or the machine's own camouflage, finish and
+   gloss (docs/vehicle-colour-standard.md), wheel marks (A+B+C+D).
+4. **Render** with `tools/blender/render_tank_32.py`, one Blender at a time, and pack with `pack_helicopter.py`,
+   `pack_shadows.py` and, for the wreck, `pack_wreck.py`.
+
+| File, next to the hull's | Content | Frames |
+|---|---|---|
+| `name` | hull without all the parts below | 32 |
+| `name_shd` | its shadow | 32 |
+| `name_trk` | all wheels | 32 x 16 |
+| `name_mro`, `name_mrs` | main rotor, sharp and smeared | 64 of one blade pitch; 4 levels x 16 |
+| `name_tro`, `name_trs` | tail rotor, sharp and smeared | 32 x 16 each |
+| `name_msl` | missiles still on the wings | 32 for each number left |
+| `name_lgt` | lamps | 32 |
+| the gun, its `.muzzle.json` and `_fla_00` to `_fla_55` | gun under the hull, its muzzle, its flash by the barrel's step | 32 for each step |
+| the missile in flight | | 32 x its angles down |
+| `corpses/name_wreck` | burnt wreck | 8 |
+
+A file that is missing is not drawn: a machine without missiles simply has no `_msl`.
+
+**Rotor:** the speed shown is at most a fifth of the blade pitch a picture at 40 pictures a second, or the eye sees it turn
+backwards: 760 degrees a second for four blades, about 608 for five. Smear 45 degrees.
+
+## 3. The data (vehicles.json)
+
+The head of the file describes every key. A block to begin with is the Apache's; what differs from machine to machine:
+
+| Key | What to put there |
+|---|---|
+| `"rotor"` | `blades`, `hub`, `radius`, `degreesPerSecond`, `smear` |
+| `"tailRotor"` | `repeatsAfter` (180 for four blades in two pairs or two, 120 for three), `degreesPerSecond` |
+| `"flightHeights"` | one height, 200 px; more in a list work |
+| `"gunItem"`, `"gunArc"` | the gun of weapons.json; without it the machine is unarmed |
+| `"rockets"` | launcher, a point for each missile, pictures; without it there are none |
+| `"minutesPerSector"`, `"fuelPerSector"` | the flight between sectors: 10 and 600; the tank holds 10000 |
+| `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
+
+Points are metres `[forward, right, up]` from the vehicle's middle on the ground (`vehicle_points.py`).
+
+Weapons, magazines and missiles are ordinary entries of weapons.json, magazines.json and explosives.json. **A weapon of a
+vehicle never gets `enemyUseUnlockAtProgress`**: enemies would carry it.
+
+## 4. Its entries in the lists
+
+Search the sources for `AH64`; every place found needs the new machine beside it. The ones that matter:
+
+| File | Entry |
+|---|---|
+| mercs-profile-info.json, mercs-profile-names-eng.json | profile |
+| `Vehicles.h` | vehicle type; `IsModelHelicopterType()` in Vehicles.cc |
+| `Animation_Data.h` | body type, `IsModelHelicopterBody()`; the hull's, gun's and wreck's surfaces |
+| `Animation_Data.cc`, `Animation_Control.cc` | the surfaces' files, the body's row of structures, its animations |
+| `Rotting_Corpses.h/.cc` | corpse type and its picture |
+| `Soldier_Create.cc`, `Soldier_Control.cc`, `EditorMercs.cc`, `Quests.cc`, `Interface_Dialogue.cc`, `Interface_Panels.cc` | body and type in their lists |
+| `enums.cc`, `body-type.schema.yaml`, `enums.lua` | the body's name |
+| translation-*.json | the vehicle's names |
+| `Tilecache/NAME.JSD`, `NAME_WRECK.jsd` | footprints by the shape: `vehicle_plan.py`, then `make_shape_jsd.py` |
+
+New types go to the **end** of their lists. A new body or type changes the saves: raise `SAVE_GAME_VERSION`, start a new game.
+
+## 5. The strategic map
+
+Nothing to do for a new machine, the rules hold for every helicopter:
+
+- **By air** if the whole way leads through airspace no enemy SAM site covers, in any terrain; otherwise by road as a car.
+  The drawn route is blue by air. Enemy airspace is shaded red while the way is chosen.
+- **Flown over is not visited:** no battle, no control taken. Only the last sector counts.
+- **Airspace turns hostile on the way:** it stops in the last free sector and lands.
+- **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
+- **Leaves** in the air over the map's edge, in combat too.
+- **Fuel** by the sector; an order beyond the tank is refused. Gas cans, or free at Drassen's airport and Estoni.
+
+## 6. What to check in the game
+
+1. All 32 directions: no gap between the layers, the shadow in its place, wheels without a jump.
+2. Engines on and off, take-off, landing beside a wall, over water, on a slope (refused).
+3. Gun and missiles, from the ground and the air, at levels 0 and 1 (TAB), near and at the limit of the arc.
+4. Enemies shoot at it, people walk beneath it, it is shot down over free ground, a house and water; the wreck.
+5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling.
+6. Save and load on the ground, in the air, on the way between sectors.

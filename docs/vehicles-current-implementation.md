@@ -645,7 +645,7 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   (`"engineAp"`, `"takeOffAp"`, `"landingAp"`). It lands only where its footprint is free, level and dry.
   Without anybody able to fly, or without fuel, it lands by itself; where it can't, it flies to the nearest free place
   first.
-- **On the ground** it drives like a car (`"movementType": "CAR"` until stage G9), but only with its engines off and
+- **On the ground** it drives like a car (`"movementType": "CAR"`), but only with its engines off and
   its rotors still. People get in and out on the ground, also with turning rotors.
 - **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it. It
   turns on the spot. Only shots at the target level 2 (`TARGET_LEVEL_AIR`) find it; bullets hit its hull at its height
@@ -693,6 +693,15 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
   vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
 - **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`) and smokes for a minute.
+- **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group goes by `AIR` if every sector of the way,
+  the first one too, is free of enemy SAM sites (`HelicopterMayCross()`), otherwise by `CAR`. The mask is set with the way's
+  waypoints (`SetHelicopterTravelMode()`), or by the edge it leaves over (`SetHelicopterExitMode()`), and stays while it is
+  between two sectors. `PlotHelicopterPath()` plans the way for the map screen, and refuses one longer than the fuel lasts.
+  `GroupArrivedAtSector()` hands a sector that is only flown over to `FlyOverSector()`: no visit, no battle, no control.
+  Airspace that turns hostile: `HelicoptersMindAirspace()` and `StopHelicopterAtSector()`. `HelicopterArrives()` notes how it
+  comes (`HELI_COMES_FLYING`, `HELI_COMES_TO_BATTLE`), `ResetHelicopter()` then puts it in the air. Keys `"minutesPerSector"`, `"fuelPerSector"`.
+- **Free fuel** at Skyrider's sites (`HelicopterRefuelsAtSite()`), while `IsFuelOfferedInSector()`.
+- **The next helicopter:** docs/helicopter-standard.md.
 - **Saves:** version 123; older saves are refused, start a new game.
 
 ## 25. Later changes: no pieces of a vehicle left behind

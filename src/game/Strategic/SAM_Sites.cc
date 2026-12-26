@@ -2,6 +2,7 @@
 #include "ContentManager.h"
 #include "Explosion_Control.h"
 #include "GameInstance.h"
+#include "Helicopter_Travel.h"
 #include "Logger.h"
 #include "SamSiteModel.h"
 #include "SaveLoadMap.h"
@@ -89,6 +90,7 @@ void UpdateAirspaceControl()
 		}
 	}
 
+	HelicoptersMindAirspace();
 	OnAirspaceControlUpdated();
 }
 

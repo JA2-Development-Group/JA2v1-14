@@ -11,6 +11,7 @@
 #include "Font_Control.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
+#include "Helicopter_Travel.h"
 #include "HImage.h"
 #include "Input.h"
 #include "Interface.h"
@@ -767,6 +768,13 @@ static void ShowTeamAndVehicles();
 static void ShowTownText(void);
 
 
+bool PlottingForHelicopterTraveller()
+{
+	SOLDIERTYPE const* const s = bSelectedDestChar != -1 ? gCharactersList[bSelectedDestChar].merc : nullptr;
+	return s && IsHelicopterTraveller(*s);
+}
+
+
 void DrawMap(void)
 {
 	if (!iCurrentMapSectorZ)
@@ -784,12 +792,18 @@ void DrawMap(void)
 		}
 
 		// shade map sectors (must be done after Tixa/Orta/Mine icons have been blitted, but before icons!)
+		bool const helicopter_way = PlottingForHelicopterTraveller();
 		SGPSector sSector(1, 1, iCurrentMapSectorZ);
 		for (sSector.x = 1; sSector.x < MAP_WORLD_X - 1; ++sSector.x)
 		{
 			for (sSector.y = 1; sSector.y < MAP_WORLD_Y - 1; ++sSector.y)
 			{
-				if (!GetSectorFlagStatus(sSector, SF_ALREADY_VISITED))
+				// where the way of a helicopter is chosen: only what it must keep out of
+				if (helicopter_way && !fShowAircraftFlag && StrategicMap[sSector.AsStrategicIndex()].fEnemyAirControlled)
+				{
+					ShadeMapElem(sSector, GetSectorFlagStatus(sSector, SF_ALREADY_VISITED) ? MAP_SHADE_LT_RED : MAP_SHADE_DK_RED);
+				}
+				else if (!GetSectorFlagStatus(sSector, SF_ALREADY_VISITED))
 				{
 					INT32 color;
 					if (fShowAircraftFlag)
@@ -1233,6 +1247,9 @@ static void ShutDownPalettesForMap()
 
 static void CopyPathToCharactersSquadIfInOne(SOLDIERTYPE* pCharacter);
 
+// the way shown before the click is a helicopter's by air
+static bool g_temp_path_by_air = false;
+
 
 void PlotPathForCharacter(SOLDIERTYPE& s, const SGPSector& sector, bool const tactical_traversal)
 {
@@ -1258,7 +1275,18 @@ void PlotPathForCharacter(SOLDIERTYPE& s, const SGPSector& sector, bool const ta
 		* list, build new path, remove tail section, and append onto old list */
 	INT16   const start = GetLastSectorIdInCharactersPath(&s);
 	INT16   const end   = sector.AsStrategicIndex();
-	PathSt* const path  = BuildAStrategicPath(start, end, *GetSoldierGroup(s), tactical_traversal);
+	PathSt*       path;
+	if (!tactical_traversal && IsHelicopterTraveller(s))
+	{
+		// by air where it is free, else by the road: that may take the whole way anew
+		bool whole;
+		path = PlotHelicopterPath(*GetSoldierGroup(s), s.pMercPath, start, end, whole);
+		if (whole) s.pMercPath = ClearStrategicPathList(s.pMercPath, 0);
+	}
+	else
+	{
+		path = BuildAStrategicPath(start, end, *GetSoldierGroup(s), tactical_traversal);
+	}
 	s.pMercPath = AppendStrategicPath(path, s.pMercPath);
 
 	if (vehicle)
@@ -1283,7 +1311,19 @@ void PlotATemporaryPathForCharacter(const SOLDIERTYPE* const pCharacter, const S
 		return;
 	}
 
-	pTempCharacterPath = BuildAStrategicPath(GetLastSectorIdInCharactersPath(pCharacter), sector.AsStrategicIndex(), *GetSoldierGroup(*pCharacter), FALSE);
+	INT16 const start = GetLastSectorIdInCharactersPath(pCharacter);
+	if (IsHelicopterTraveller(*pCharacter))
+	{
+		GROUP&              g      = *GetSoldierGroup(*pCharacter);
+		PathSt const* const so_far = GetSoldierMercPathPtr(pCharacter);
+		bool whole;
+		pTempCharacterPath = PlotHelicopterPath(g, so_far, start, sector.AsStrategicIndex(), whole);
+		g_temp_path_by_air = HelicopterPathIsByAir(g, pTempCharacterPath) &&
+			(whole || !so_far || !so_far->pNext || HelicopterPathIsByAir(g, so_far));
+		return;
+	}
+	g_temp_path_by_air = false;
+	pTempCharacterPath = BuildAStrategicPath(start, sector.AsStrategicIndex(), *GetSoldierGroup(*pCharacter), FALSE);
 }
 
 
@@ -1433,10 +1473,45 @@ static void AnimateRoute(PathSt* pPath);
 static void TracePathRoute(PathSt*);
 
 
+// The route pictures: a helicopter's way by air has its line in blue
+static AutoSGPVObject g_air_route;
+static bool           g_route_by_air = false;
+
+static SGPVObject const* RoutePictures()
+{
+	return g_route_by_air ? g_air_route.get() : GetVObject(guiMAPCURSORS);
+}
+
+namespace {
+
+// while it lives the routes are drawn so
+struct RouteColours
+{
+	explicit RouteColours(bool const by_air)
+	{
+		if (by_air && !g_air_route)
+		{
+			AutoSGPVObject vo(AddVideoObjectFromFile(INTERFACEDIR "/mapcursr.sti", true));
+			std::vector<SGPPaletteEntry> colours(vo->Palette(), vo->Palette() + 256);
+			colours[11].r = 70; // the line, brown for the road
+			colours[11].g = 160;
+			colours[11].b = 235;
+			vo->ReplacePalette(colours.data());
+			g_air_route = std::move(vo);
+		}
+		g_route_by_air = by_air;
+	}
+	~RouteColours() { g_route_by_air = false; }
+};
+
+}
+
+
 void DisplaySoldierPath( SOLDIERTYPE *pCharacter )
 {
 	PathSt* const pPath = GetSoldierMercPathPtr(pCharacter);
 	// trace real route
+	RouteColours const colours(SoldierPathIsByAir(*pCharacter, pPath));
 	TracePathRoute(pPath);
 	AnimateRoute( pPath );
 }
@@ -1445,6 +1520,7 @@ void DisplaySoldierPath( SOLDIERTYPE *pCharacter )
 void DisplaySoldierTempPath(void)
 {
 	// now render temp route
+	RouteColours const colours(g_temp_path_by_air);
 	TracePathRoute(pTempCharacterPath);
 }
 
@@ -1789,11 +1865,11 @@ static void TracePathRoute(PathSt* const pPath)
 			MAP_VIEW_START_Y < iSector.y && iSector.y < MAP_VIEW_START_Y + MAP_VIEW_HEIGHT
 			)
 		{
-			BltVideoObject(FRAME_BUFFER, guiMAPCURSORS, iDirection, iSector.x, iSector.y);
+			BltVideoObject(FRAME_BUFFER, RoutePictures(), iDirection, iSector.x, iSector.y);
 
 			if (!fUTurnFlag)
 			{
-				BltVideoObject(FRAME_BUFFER, guiMAPCURSORS, (UINT16)iArrow, iArrowSector.x, iArrowSector.y);
+				BltVideoObject(FRAME_BUFFER, RoutePictures(), (UINT16)iArrow, iArrowSector.x, iArrowSector.y);
 				InvalidateRegion(iArrowSector.x, iArrowSector.y, iArrowSector.x + 2 * MAP_GRID_X, iArrowSector.y + 2 * MAP_GRID_Y);
 			}
 
@@ -2258,7 +2334,7 @@ static BOOLEAN TraceCharAnimatedRoute(PathSt* const pPath, const BOOLEAN fForceU
 			{
 				if( pNode != pPath )
 				{
-					BltVideoObject(FRAME_BUFFER, guiMAPCURSORS, (UINT16)iArrow, iArrowSector.x, iArrowSector.y);
+					BltVideoObject(FRAME_BUFFER, RoutePictures(), (UINT16)iArrow, iArrowSector.x, iArrowSector.y);
 					InvalidateRegion( iArrowSector.x, iArrowSector.y, iArrowSector.x + 2 * MAP_GRID_X, iArrowSector.y + 2 * MAP_GRID_Y );
 				}
 			}
@@ -3429,6 +3505,7 @@ void DeleteMapScreenInterfaceMapGraphics()
 	RemoveVObject(guiVehicleCursorIcon);
 	RemoveVObject(guiWalkingCursorIcon);
 	RemoveVObject(guiMAPCURSORS);
+	g_air_route.reset();
 	RemoveVObject(guiMINEICON);
 	RemoveVObject(guiMapBorderHeliSectorsFirst);
 	RemoveVObject(guiMapBorderHeliSectorsSecond);

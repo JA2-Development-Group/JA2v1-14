@@ -10,6 +10,8 @@
 #include "Game_Clock.h"
 #include "Game_Events.h"
 #include "GameInstance.h"
+#include "Helicopter.h"
+#include "Helicopter_Travel.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "GameSettings.h"
@@ -1080,6 +1082,31 @@ static void SpendVehicleFuel(SOLDIERTYPE&, INT16 fuel_spent);
 static INT16 VehicleFuelRemaining(SOLDIERTYPE const&);
 
 
+// A helicopter passes a sector high above it (docs/ah-64d-apache-pipeline-plan.md,
+// stage G9): only its place, its fuel and the way before it change
+static void FlyOverSector(GROUP& g, SGPSector const& sector)
+{
+	VEHICLETYPE& v = GetVehicleFromMvtGroup(g);
+	SpendVehicleFuel(GetSoldierStructureForVehicle(v), HelicopterFuelForLeg(g, g.uiTraverseTime));
+
+	g.ubPrev   = g.ubSector;
+	g.ubSector = sector;
+	g.ubNext.x = 0;
+	g.ubNext.y = 0;
+	g.uiTraverseTime  = 0;
+	g.setArrivalTime(0);
+	g.fBetweenSectors = FALSE;
+
+	if (v.pMercPath) v.pMercPath = RemoveHeadFromStrategicPath(v.pMercPath);
+	SetVehicleSectorValues(v, sector);
+	SetLocationOfAllPlayerSoldiersInGroup(g, sector);
+	fMapPanelDirty           = TRUE;
+	fTeamPanelDirty          = TRUE;
+	fCharacterInfoPanelDirty = TRUE;
+	RebuildWayPointsForGroupPath(v.pMercPath, g);
+}
+
+
 void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN const never_left)
 {
 	gfWaitingForInput = FALSE;
@@ -1116,6 +1143,12 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 
 	SGPSector cSector(g.ubNext.x, g.ubNext.y, g.ubSector.z);
 	static const SGPSector sanMona(5, 4);
+
+	if (HelicopterFliesOver(g, cSector))
+	{
+		FlyOverSector(g, cSector);
+		return;
+	}
 
 	// Check for exception cases which
 	bool const exception_queue =
@@ -1169,7 +1202,9 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 			VEHICLETYPE const& v  = GetVehicleFromMvtGroup(g);
 			SOLDIERTYPE&       vs = GetSoldierStructureForVehicle(v);
 
-			SpendVehicleFuel(vs, g.uiTraverseTime * GCM->getVehicle(v.ubVehicleType)->fuel_per_travel_minute);
+			SpendVehicleFuel(vs,
+				!HelicopterGroupInAir(g) ? g.uiTraverseTime * GCM->getVehicle(v.ubVehicleType)->fuel_per_travel_minute :
+				never_left ? 0 : HelicopterFuelForLeg(g, g.uiTraverseTime));
 
 			// run dry: the Hummer's gas cans first, if it carries any
 			if (VehicleFuelRemaining(vs) == 0 && !RefuelVehicleFromGasCansIfEmpty(vs))
@@ -1190,6 +1225,9 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	bool group_destroyed = false;
 	if (g.fPlayer)
 	{
+		// by air with more of its way before it, and it can't go on
+		StopHelicopterAtSector(g, cSector);
+
 		// If this is the last sector along player group's movement path (no more waypoints)
 		if (GroupAtFinalDestination(&g))
 		{ // Clear their strategic movement (mercpaths and waypoints)
@@ -1289,8 +1327,11 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 				vs.ubInsertionDirection     = insertion_direction;
 				vs.ubStrategicInsertionCode = strategic_insertion_code;
 
+				if (IsModelHelicopter(v)) HelicopterArrives(vs, HelicopterGroupInAir(g), here);
+
 				// If this sector is currently loaded, add vehicle to the tactical engine
 				if (here) UpdateMercInSector(vs, gWorldSector);
+				HelicopterRefuelsAtSite(vs);
 
 				// Set directions of insertion
 				CFOR_EACH_PLAYER_IN_GROUP(i, &g)
@@ -1462,6 +1503,7 @@ restart:
 		GROUP& g = *GetGroup((UINT8)i->uiParam);
 		if (g.ubNext != sSector) continue;
 		if (!g.fBetweenSectors) continue;
+		if (HelicopterFliesOver(g, sSector)) continue;
 
 		GroupArrivedAtSector(g, FALSE, FALSE);
 		g.uiFlags |= GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY;
@@ -1492,6 +1534,7 @@ static void PrepareGroupsForSimultaneousArrival()
 		if (!g.fBetweenSectors)                 continue;
 		if (g.ubNext != first_group.ubSector) continue;
 		if (IsGroupTheHelicopterGroup(g))       continue;
+		if (HelicopterFliesOver(g, g.ubNext))   continue;
 		latest_arrival_time = std::max(g.uiArrivalTime, latest_arrival_time);
 		g.uiFlags |= GROUPFLAG_SIMULTANEOUSARRIVAL_APPROVED | GROUPFLAG_MARKER;
 	}
@@ -1578,6 +1621,7 @@ static BOOLEAN PossibleToCoordinateSimultaneousGroupArrivals(GROUP* const first_
 		if (g.ubNext != first_group->ubSector)                 continue;
 		if (g.uiFlags & GROUPFLAG_SIMULTANEOUSARRIVAL_CHECKED) continue;
 		if (IsGroupTheHelicopterGroup(g))                      continue;
+		if (HelicopterFliesOver(g, g.ubNext))                  continue;
 		g.uiFlags |= GROUPFLAG_SIMULTANEOUSARRIVAL_CHECKED;
 		++n_nearby_groups;
 	}
@@ -1624,6 +1668,7 @@ static void PlanSimultaneousGroupArrivalCallback(MessageBoxReturnValue const bMe
 
 static void DelayEnemyGroupsIfPathsCross(GROUP& player_group)
 {
+	if (HelicopterGroupInAir(player_group)) return; // (they don't meet)
 	FOR_EACH_ENEMY_GROUP(i)
 	{
 		GROUP& g = *i;
@@ -1781,6 +1826,7 @@ static void InitiateGroupMovementToNextSector(GROUP* pGroup)
 			SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 			vs.fBetweenSectors = TRUE;
 			RemoveSoldierFromTacticalSector(vs);
+			HelicopterLeavesSector(vs);
 		}
 		else if (SOLDIERTYPE* const hs = GetHelicopterSoldier())
 		{
@@ -2223,7 +2269,7 @@ INT32 GetSectorMvtTimeForGroup(UINT8 const ubSector, UINT8 const direction, GROU
 
 	if (transport_mask & AIR)
 	{
-		INT32 const traverse_time = AIR_TRAVEL_TIME;
+		INT32 const traverse_time = HelicopterMinutesPerSector(*g);
 		if (best_traverse_time > traverse_time)
 			best_traverse_time = traverse_time;
 	}

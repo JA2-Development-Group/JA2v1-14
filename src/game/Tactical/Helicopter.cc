@@ -2,6 +2,7 @@
 
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "ExplosiveModel.h"
 #include "Font_Control.h"
@@ -9,6 +10,7 @@
 #include "GameSettings.h"
 #include "Handle_UI.h"
 #include "Helicopter_Rockets.h"
+#include "Helicopter_Travel.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
@@ -16,6 +18,7 @@
 #include "OppList.h"
 #include "Overhead.h"
 #include "Points.h"
+#include "Queen_Command.h"
 #include "Rotting_Corpses.h"
 #include "Soldier_Ani.h"
 #include "Soldier_Control.h"
@@ -506,6 +509,7 @@ void CheckHelicopterState(HelicopterState& h)
 	within(h.vx,    -1000, 1000);
 	within(h.vy,    -1000, 1000);
 	within(h.unpaid,    0,  100);
+	UINT8 const arrival = h.flags & HELI_ARRIVAL_FLAGS;
 	h.flags &= HELI_FLIGHT_FLAGS;
 	if (h.target < 0 || WORLD_MAX <= h.target || h.order != HELI_FLYING) h.flags = 0;
 	if (!(h.flags & HELI_ON_ITS_WAY))
@@ -516,6 +520,7 @@ void CheckHelicopterState(HelicopterState& h)
 		h.vy     = 0;
 		h.unpaid = 0;
 	}
+	h.flags |= arrival;
 }
 
 
@@ -1375,6 +1380,15 @@ void HelicopterTouchesDown(SOLDIERTYPE& s)
 	s.bOverTerrainType = GetTerrainType(s.sGridNo);
 	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
 	CFOR_EACH_PASSENGER(v, i) (*i)->bOverTerrainType = s.bOverTerrainType;
+	HelicopterRefuelsAtSite(s);
+}
+
+
+// somebody to fight in the sector it is in on the strategic map
+bool EnemiesAwaitHelicopter(SOLDIERTYPE const& s)
+{
+	return NumHostilesInSector(s.sSector) > 0 ||
+		(s.sSector.z == 0 && SectorInfo[s.sSector.AsByte()].bBloodCats > 0);
 }
 
 }
@@ -1624,6 +1638,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 	c.last = now;
 
 	HelicopterState& h = s.helicopter;
+	h.flags &= HELI_FLIGHT_FLAGS; // (it is there now)
 	if (s.bLife <= 0)
 	{
 		if (h.order == HELI_FALLING && !GetVehicle(s.bVehicleID).fDestroyed)
@@ -1702,12 +1717,53 @@ void ResetHelicopter(SOLDIERTYPE& s)
 	bool const in_the_way = HasGroundFootprint(s);
 	// (one that was falling is on the ground now and blows up there)
 	bool const falling = HelicopterIsFalling(s) && s.bLife <= 0;
+	// (the flags stay until its first pass there: it may be placed twice)
+	UINT8 const arrival = s.helicopter.flags & HELI_ARRIVAL_FLAGS;
+	bool  const in_air  = s.bLife > 0 &&
+		(arrival & HELI_COMES_FLYING || (arrival & HELI_COMES_TO_BATTLE && EnemiesAwaitHelicopter(s)));
+	HelicopterLook const* const look = HelicopterLookOf(s);
 	s.helicopter = HelicopterState{};
 	if (falling) s.helicopter.order = HELI_FALLING;
+	if (in_air && look)
+	{
+		s.helicopter.order  = HELI_FLYING;
+		s.helicopter.spin   = 1;
+		s.helicopter.height = FLOAT(look->flight_heights.front());
+		s.helicopter.flags  = arrival;
+	}
+	ShowHelicopterHeight(s, s.helicopter.height);
+	StopRotorSound(g_helicopter_clocks[s.ubID]);
+	g_helicopter_clocks[s.ubID] = HelicopterClock{};
+	if (!in_the_way || !HasGroundFootprint(s)) UpdateMercStructureInfo(&s);
+}
+
+
+void HelicopterArrives(SOLDIERTYPE& s, bool const by_air, bool const loaded)
+{
+	if (!IsModelHelicopterBody(s.ubBodyType)) return;
+	s.helicopter = HelicopterState{};
+	if (!by_air) return;
+	if (loaded)                    s.helicopter.flags |= HELI_COMES_FLYING;
+	if (EnemiesAwaitHelicopter(s)) s.helicopter.flags |= HELI_COMES_TO_BATTLE;
+}
+
+
+void HelicopterLeavesSector(SOLDIERTYPE& s)
+{
+	if (!IsModelHelicopterBody(s.ubBodyType)) return;
+	s.helicopter = HelicopterState{};
 	ShowHelicopterHeight(s, 0);
 	StopRotorSound(g_helicopter_clocks[s.ubID]);
 	g_helicopter_clocks[s.ubID] = HelicopterClock{};
-	if (!in_the_way) UpdateMercStructureInfo(&s);
+}
+
+
+void HelicopterForgetsBattle(SOLDIERTYPE& s)
+{
+	if (s.helicopter.flags & HELI_COMES_TO_BATTLE && !s.bInSector && !EnemiesAwaitHelicopter(s))
+	{
+		s.helicopter.flags &= ~HELI_COMES_TO_BATTLE;
+	}
 }
 
 
@@ -2156,6 +2212,14 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_DOUBLE_EQ(h.flight_ap_per_tile, 0.5);
 	EXPECT_EQ(h.flight_fuel_per_100_tiles, 600);
 	EXPECT_EQ(h.hover_fuel_per_minute, 60);
+	EXPECT_EQ(h.minutes_per_sector, 10);
+	EXPECT_EQ(h.fuel_per_sector, 600);
+	HelicopterLook const t = parse(least + R"(, "minutesPerSector": 6, "fuelPerSector": 0)");
+	EXPECT_EQ(t.minutes_per_sector, 6);
+	EXPECT_EQ(t.fuel_per_sector, 0);
+	EXPECT_ANY_THROW(parse(least + R"(, "minutesPerSector": 5)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "minutesPerSector": 251)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "fuelPerSector": 10001)"));
 	HelicopterLook const f = parse(least + R"(, "flightSpeed": 12.5, "flightApPerTile": 1, "flightFuelPer100Tiles": 0, "hoverFuelPerMinute": 10000)");
 	EXPECT_DOUBLE_EQ(f.flight_speed, 12.5);
 	EXPECT_DOUBLE_EQ(f.flight_ap_per_tile, 1);
@@ -2213,6 +2277,12 @@ TEST(Helicopter, SavedStateIsChecked)
 	CheckHelicopterState(h);
 	EXPECT_EQ(h.height, 130);
 	EXPECT_EQ(h.climb, -30);
+	// how it came by the strategic map stays until it is put into the sector
+	HelicopterState a;
+	a.flags = 0xc0 | HELI_COMES_TO_BATTLE | HELI_PAYS;
+	CheckHelicopterState(a);
+	EXPECT_EQ(a.flags, HELI_COMES_TO_BATTLE);
+	EXPECT_EQ(a.order, HELI_ENGINES_OFF);
 
 	// on its way it goes on; a wrong target, or on the ground: no flight
 	auto const on_its_way = []

@@ -168,6 +168,9 @@ struct HelicopterLook
 	double       flight_ap_per_tile        = 0.5;
 	uint16_t     flight_fuel_per_100_tiles = 600;
 	uint16_t     hover_fuel_per_minute     = 60;
+	// on the strategic map by air: the minutes and the fuel of a sector (stage G9)
+	uint8_t      minutes_per_sector        = 10;
+	uint16_t     fuel_per_sector           = 600;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 	// "gunItem": the gun under its nose (the "turret" picture), an item of the class

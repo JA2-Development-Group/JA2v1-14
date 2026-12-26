@@ -1,0 +1,59 @@
+#pragma once
+// The 3D helicopters (vehicles.json kind "helicopter") on the strategic map
+// (docs/ah-64d-apache-pipeline-plan.md, stage G9): by air where the whole way leads
+// through airspace free of the enemy's SAM sites, by the road like a car where not.
+// Which of the two is in the group's ubTransportationMask (AIR or CAR) while it is on
+// its way; before that the way itself says it. Nothing here is about Skyrider's.
+
+#include "JA2Types.h"
+#include "Types.h"
+
+#include <string_theory/string>
+
+struct GROUP;
+struct HelicopterLook;
+struct PathSt;
+class SGPSector;
+
+
+// the helicopter this group is the crew of; null: none
+HelicopterLook const* TravellingHelicopter(GROUP const&);
+// it is one and goes by air, now or on its last way
+bool HelicopterGroupInAir(GROUP const&);
+// it may fly there (and, whenever it has to, land there): no hostile SAM site covers
+// it, and the sector is one people can be in
+bool HelicopterMayCross(SGPSector const&);
+// this way, planned or begun, is one by air
+bool HelicopterPathIsByAir(GROUP const&, PathSt const*);
+// the soldier (the helicopter itself or one aboard) and his way: by air
+bool SoldierPathIsByAir(SOLDIERTYPE const&, PathSt const*);
+// this soldier is one of the helicopters or aboard one
+bool IsHelicopterTraveller(SOLDIERTYPE const&);
+
+// The way for a click on the map: from the end of the way it has already, or in its
+// place when that can't be continued by air (whole). Null: there is none, and
+// HelicopterPathRefusal() says why.
+PathSt* PlotHelicopterPath(GROUP const&, PathSt const* so_far, INT16 from, INT16 to, bool& whole);
+ST::string const& HelicopterPathRefusal();
+
+// A new way begins or the old one is put back: by air or by road
+void SetHelicopterTravelMode(GROUP&, PathSt const*);
+// The same for leaving the loaded sector over its edge (a strategic direction).
+// False: it is in the air and can't be flown there.
+bool SetHelicopterExitMode(GROUP&, SOLDIERTYPE const&, UINT8 direction);
+
+// the minutes and the fuel of one sector by air
+INT32 HelicopterMinutesPerSector(GROUP const&);
+INT16 HelicopterFuelForLeg(GROUP const&, UINT32 minutes);
+
+// It reaches this sector in the air and flies on: nothing happens there
+bool HelicopterFliesOver(GROUP const&, SGPSector const&);
+// It would have to go on, but can't: it stays in this sector; says why
+void StopHelicopterAtSector(GROUP&, SGPSector const&);
+
+// The airspace changed: whoever flies into what is hostile now turns back
+void HelicoptersMindAirspace();
+// The game's clock ran on the map screen while one hovers in the loaded sector
+void HelicoptersHoverOnMap(UINT32 seconds);
+// Down at a place with fuel (Drassen's airport, Estoni): a full tank
+void HelicopterRefuelsAtSite(SOLDIERTYPE&);

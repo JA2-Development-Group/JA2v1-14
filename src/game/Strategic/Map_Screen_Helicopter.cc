@@ -22,6 +22,7 @@
 #include "Merc_Entering.h"
 #include "Cursors.h"
 #include "Handle_UI.h"
+#include "Helicopter_Travel.h"
 #include "Isometric_Utils.h"
 #include "Structure_Wrap.h"
 #include "TileDat.h"
@@ -1034,6 +1035,23 @@ bool IsRefuelSiteInSector(INT16 const sector)
 	return false;
 }
 
+// the ground and the air there are the player's, and the fuel is on offer
+static bool RefuelSiteHasFuel(INT32 const site)
+{
+	StrategicMapElement const& m = StrategicMap[g_refuel_site[site].sector];
+	return !m.fEnemyControlled && !m.fEnemyAirControlled &&
+		(site != ESTONI_REFUELING_SITE || CheckFact(FACT_ESTONI_REFUELLING_POSSIBLE, 0));
+}
+
+bool IsFuelOfferedInSector(INT16 const sector)
+{
+	for (INT32 i = 0; i != NUMBER_OF_REFUEL_SITES; ++i)
+	{
+		if (g_refuel_site[i].sector == sector) return RefuelSiteHasFuel(i);
+	}
+	return false;
+}
+
 bool IsRefuelAvailableInSector(INT16 const sector)
 {
 	return NearestRefuelPoint(false).sector == sector;
@@ -1049,20 +1067,10 @@ void UpdateRefuelSiteAvailability( void )
 	for( iCounter = 0; iCounter < NUMBER_OF_REFUEL_SITES; iCounter++ )
 	{
 		// if enemy controlled sector (ground OR air, don't want to fly into enemy air territory)
-		StrategicMapElement const& m = StrategicMap[g_refuel_site[iCounter].sector];
-		if (m.fEnemyControlled    ||
-				m.fEnemyAirControlled ||
-				(iCounter == ESTONI_REFUELING_SITE && !CheckFact(FACT_ESTONI_REFUELLING_POSSIBLE, 0)))
-		{
-			// mark refueling site as unavailable
-			fRefuelingSiteAvailable[ iCounter ] = FALSE;
-		}
-		else
-		{
-			// mark refueling site as available
-			fRefuelingSiteAvailable[ iCounter ] = TRUE;
-		}
+		fRefuelingSiteAvailable[ iCounter ] = RefuelSiteHasFuel(iCounter);
 	}
+	// those of the player standing there get theirs
+	FOR_EACH_IN_TEAM(s, OUR_TEAM) HelicopterRefuelsAtSite(*s);
 }
 
 // The helicopter's own soldier on the player's team, like the Hummer's, so it

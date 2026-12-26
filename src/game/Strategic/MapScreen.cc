@@ -24,6 +24,7 @@
 #include "GamePolicy.h"
 #include "GameRes.h"
 #include "GameSettings.h"
+#include "Helicopter_Travel.h"
 #include "HelpScreen.h"
 #include "HImage.h"
 #include "Interface_Control.h"
@@ -3134,6 +3135,14 @@ static UINT32 HandleMapUI(void)
 	// We handled the next map event, reset it to none
 	nextMapEvent = MAP_EVENT_NONE;
 
+	// the hostile airspace shows while a helicopter's way is chosen
+	static bool airspace_shown = false;
+	if (airspace_shown != PlottingForHelicopterTraveller())
+	{
+		airspace_shown = !airspace_shown;
+		fMapPanelDirty = TRUE;
+	}
+
 	// Switch on event
 	switch (currentMapEvent)
 	{
@@ -3188,6 +3197,7 @@ static UINT32 HandleMapUI(void)
 						bool  const tank    = s->uiStatusFlags & SOLDIER_VEHICLE ?
 							IsPlayerTank(*s) : IsTankCrewMember(*s);
 						BeginMapUIMessage(0,
+							IsHelicopterTraveller(*s) ? HelicopterPathRefusal() :
 							!tank ? pMapErrorString[40] :
 							through == SWAMP || through == SWAMP_ROAD ? pVehiclePassengerStrings[8] :
 							pVehiclePassengerStrings[9]);

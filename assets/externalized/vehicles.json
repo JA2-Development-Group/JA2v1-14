@@ -65,6 +65,9 @@
  *   - flightApPerTile: turn-based AP of the Pilot for each tile of a flight, in a straight line (0-20, default 0.5);
  *   - flightFuelPer100Tiles, hoverFuelPerMinute: the fuel of 100 tiles in the air, and of each minute there in real time (0-10000
  *     of a tank of 10000, default 600 and 60; without fuel it lands by itself);
+ *   - minutesPerSector, fuelPerSector: on the strategic map by air, through airspace free of the enemy's SAM sites: the
+ *     minutes and the fuel of a sector (6-250, default 10; 0-10000 of a tank of 10000, default 600: 16 sectors); elsewhere
+ *     it goes by road with "travelTimePerSector" and "fuelPerTravelMinute" as a car;
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -693,6 +696,8 @@
             "flightApPerTile": 0.5,
             "flightFuelPer100Tiles": 600,
             "hoverFuelPerMinute": 60,
+            "minutesPerSector": 10, // on the strategic map by air
+            "fuelPerSector": 600,
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
             "gunArc": 90,
@@ -721,7 +726,7 @@
             "sightPoint": [4.4, 0, 2.4], // both look from the cabin; in the air its height is added
             "nightSight": 8 // the thermal sights in the nose, as the M1A2's, for both of them
         },
-        "movementType": "CAR", // on the strategic map by road until it flies there (stage G9)
+        "movementType": "CAR", // where the airspace on the strategic map is the enemy's: by road
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 2,

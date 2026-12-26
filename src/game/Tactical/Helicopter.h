@@ -36,7 +36,11 @@ enum HelicopterFlightFlags : UINT8
 	HELI_BRAKES       = 0x02, // hard, to the target near it
 	HELI_LANDS_ITSELF = 0x04, // to a place where it can land, nobody flies it
 	HELI_PAYS         = 0x08, // for the Pilot's AP: the order was given in combat
-	HELI_FLIGHT_FLAGS = 0x0f
+	HELI_FLIGHT_FLAGS = 0x0f,
+	// how it came by the strategic map (stage G9), until it is put into the sector:
+	HELI_COMES_FLYING    = 0x10, // it hovers there
+	HELI_COMES_TO_BATTLE = 0x20, // it does if the enemy is still there
+	HELI_ARRIVAL_FLAGS   = 0x30
 };
 
 
@@ -256,8 +260,14 @@ bool HelicopterFires(SOLDIERTYPE const&);
 
 // Each tactical pass: the clock moves it on
 void UpdateHelicopter(SOLDIERTYPE&);
-// Put into a sector: on the ground, engines off
+// Put into a sector: on the ground, engines off; hovering where it came to in the air
 void ResetHelicopter(SOLDIERTYPE&);
+// Its group reached a sector on the strategic map; loaded: it is the one on the screen
+void HelicopterArrives(SOLDIERTYPE&, bool by_air, bool loaded);
+// It is out of the loaded sector and on its way
+void HelicopterLeavesSector(SOLDIERTYPE&);
+// The battle it came to in the air is over before anybody looked: it has landed
+void HelicopterForgetsBattle(SOLDIERTYPE&);
 // Leaving the tactical screen, another world: no rotor is heard (the next update
 // starts the sound again)
 void StopHelicopterSounds();

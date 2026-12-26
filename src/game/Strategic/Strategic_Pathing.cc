@@ -9,6 +9,7 @@
 #include "Campaign_Types.h"
 #include "Assignments.h"
 #include "Vehicles.h"
+#include "Helicopter_Travel.h"
 #include "Map_Screen_Helicopter.h"
 #include "Input.h"
 #include "English.h"
@@ -268,6 +269,9 @@ INT32 FindStratPath(INT16 const sStart, INT16 const sDestination, GROUP const& g
 
 	const GROUP* const heli_group = iHelicopterVehicleId != -1 ?
 		GetGroup(GetHelicopter().ubMovementGroup) : 0;
+	// the other helicopters keep to the free airspace
+	bool const by_free_air = HelicopterGroupInAir(g);
+	if (by_free_air && !HelicopterMayCross(SGPSector::FromStrategicIndex(sStart))) return 0;
 
 	do
 	{
@@ -294,6 +298,8 @@ INT32 FindStratPath(INT16 const sStart, INT16 const sDestination, GROUP const& g
 				// yeppers
 				continue;
 			}
+
+			if (by_free_air && !HelicopterMayCross(sSector)) continue;
 
 			if( gfPlotToAvoidPlayerInfuencedSectors && newLoc != sDestination )
 			{
@@ -837,6 +843,7 @@ void RebuildWayPointsForGroupPath(PathSt* const pHeadOfPath, GROUP& g)
 		return;
 	}
 
+	SetHelicopterTravelMode(g, pHeadOfPath);
 
 	// if we're currently between sectors
 	if (g.fBetweenSectors)

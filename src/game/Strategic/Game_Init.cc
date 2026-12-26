@@ -165,6 +165,13 @@ void InitStrategicLayer( void )
 	InitBloodCatSectors();
 
 	InitializeSAMSites();
+// TEMPORARY FOR TESTING: in a new game the SAM site in D15 doesn't work, so the
+// north-east, with Drassen, is free for the helicopter (0 before a merge)
+#define SAM_D15_BROKEN_FOR_TESTING 1
+#if SAM_D15_BROKEN_FOR_TESTING
+	StrategicMap[SGPSector(15, MAP_ROW_D).AsStrategicIndex()].bSAMCondition = 0;
+	UpdateAirspaceControl();
+#endif
 
 	// make Orta, Tixa, SAM sites not found
 	InitMapSecrets();
