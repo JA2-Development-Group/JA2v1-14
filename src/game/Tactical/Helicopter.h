@@ -40,7 +40,10 @@ enum HelicopterFlightFlags : UINT8
 	// how it came by the strategic map (stage G9), until it is put into the sector:
 	HELI_COMES_FLYING    = 0x10, // it hovers there
 	HELI_COMES_TO_BATTLE = 0x20, // it does if the enemy is still there
-	HELI_ARRIVAL_FLAGS   = 0x30
+	HELI_ARRIVAL_FLAGS   = 0x30,
+	// it waits high above its sector on the strategic map, enemies are there and it
+	// may not land among them; no part of the sector (Helicopter_Travel.cc)
+	HELI_HOLDS_ABOVE     = 0x40
 };
 
 

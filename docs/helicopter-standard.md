@@ -95,6 +95,8 @@ Nothing to do for a new machine, the rules hold for every helicopter:
   The drawn route is blue by air. Enemy airspace is shaded red while the way is chosen.
 - **Flown over is not visited:** no battle, no control taken. Only the last sector counts.
 - **Airspace turns hostile on the way:** it stops in the last free sector and lands.
+- **"Allow landing in enemy sectors" off, enemies in its last sector:** it stays above the sector, no battle, the Pilot says he
+  refuses the order (quote 36, every merc has it) and the player sends it elsewhere. Details: docs/helicopter-panel-plan.md, section 6.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
 - **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.
@@ -112,5 +114,6 @@ Details: docs/helicopter-panel-plan.md.
 2. Engines on and off, take-off, landing beside a wall, over water, on a slope (refused).
 3. Gun and missiles, from the ground and the air, at levels 0 and 1 (TAB), near and at the limit of the arc.
 4. Enemies shoot at it, people walk beneath it, it is shot down over free ground, a house and water; the wreck.
-5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling.
+5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling; with landing
+   among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is.
 6. Save and load on the ground, in the air, on the way between sectors.

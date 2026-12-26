@@ -921,6 +921,7 @@ void UpdateMercsInSector()
 		if (!s.bActive)             continue;
 		if (s.sSector != gWorldSector) continue;
 		if (s.fBetweenSectors)      continue;
+		if (SoldierHoldsAbove(s))   continue;
 
 		if (!(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
 		{
@@ -2312,6 +2313,7 @@ bool CanGoToTacticalInSector(const SGPSector& sector)
 		if (s.bAssignment == ASSIGNMENT_DEAD)  continue;
 		// those aboard the helicopter in the air, unless it hovers over this
 		// sector without enemies (landed, they count anyway)
+		if (SoldierHoldsAbove(s))              continue;
 		if (SoldierAboardAirborneHeli(s) && !IsHelicopterHoveringOverSafeSector(sector)) continue;
 		if (s.fBetweenSectors)                 continue;
 		if (s.sSector != sector)               continue;

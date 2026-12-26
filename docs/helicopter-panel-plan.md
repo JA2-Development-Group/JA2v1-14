@@ -6,7 +6,8 @@ serve every later helicopter. Graphic: `Interface/APACHE_TACTICAL_INV_1920x1080.
 
 **Decided by the user (2026-12-26): P1 to P6 all A.** The weapons' and fuel's block is called **SYSTEMS**, and the fourth box from
 the left becomes **VEHICLE DETAILS**: Specifications, as on the tank's panel, and Who Can Repair, which takes the place of
-MAINTENANCE. **Stage 1 is written** (section 5).
+MAINTENANCE. **Stage 1 is written** (section 5). Changed by the user the same day: with "Allow landing in enemy sectors" off it
+flies there, does **not** land and the Pilot refuses, as Skyrider does (section 6). That replaces the "off" of P1 A.
 
 ## 1. What can be used
 
@@ -96,3 +97,18 @@ Each stage: build, unit tests, a check in the running game, then the user's. New
 - **Checked in the running game** (2026-12-26): texts, check boxes, moving things, cans, the boxes of weapons, ammunition and
   stacks, the change to a merc, to the team panel, to the map screen and back, take-off with the panel open. Not scripted: the
   change straight to a tank or a Hummer. Verified in the game by the user the same day.
+
+## 6. "Allow landing in enemy sectors" off
+
+Written after stage 1, verified in the game by the user (2026-12-26). For every helicopter of this kind, by air only; by road it goes on as a car does.
+
+- **Its last sector has enemies:** it stays above it on the strategic map (`HELI_HOLDS_ABOVE` in the flags of its flight, saved).
+  Time stops, a message, and the Pilot says `QUOTE_REFUSING_ORDER` (no. 36). He always notices them, Skyrider may not.
+- **While it waits** it is no part of the sector: no battle, nothing taken or visited, nobody gets out, boards or sleeps, and the
+  sector can't be entered through it. It can be sent on at once, only by air.
+- **Waiting burns the hovering fuel.** Below two sectors' worth the Pilot refuses once more and time stops.
+- **It goes down by itself** when the enemies are gone or the option is on; and it must, among the enemies and into a battle, when
+  the fuel is not enough for one more sector, nobody can fly it or the airspace has turned hostile. A message says why. The same
+  holds if that is so when it arrives.
+- **Code:** `HelicopterWouldHoldAbove()`, `HelicopterBeginsToHold()`, `HelicopterHoldsAbove()` and `SoldierHoldsAbove()` in
+  Helicopter_Travel.cc; the arrival in `GroupArrivedAtSector()`.

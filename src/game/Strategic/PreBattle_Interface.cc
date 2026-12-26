@@ -38,6 +38,7 @@
 #include "Random.h"
 #include "Creature_Spreading.h"
 #include "GameRes.h"
+#include "Helicopter_Travel.h"
 #include "Map_Screen_Helicopter.h"
 #include "MapScreen.h"
 #include "Quests.h"
@@ -1546,6 +1547,7 @@ bool PlayerGroupInvolvedInThisCombat(GROUP const& g)
 		!g.fBetweenSectors                                        &&
 		!GroupHasInTransitDeadOrPOWMercs(g)                       &&
 		(!IsGroupTheHelicopterGroup(g) || !fHelicopterIsAirBorne) &&
+		!HelicopterHoldsAbove(g)                                  &&
 		CurrentBattleSectorIs(g.ubSector);
 }
 

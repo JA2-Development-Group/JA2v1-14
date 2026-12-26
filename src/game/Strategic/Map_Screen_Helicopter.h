@@ -252,6 +252,7 @@ INT16 GetNumSafeSectorsInPath();
 
 INT16 GetNumUnSafeSectorsInPath( void );
 
+// above it all: Skyrider's in the air, or one that waits above a sector with enemies
 bool SoldierAboardAirborneHeli(SOLDIERTYPE const&);
 // is it hovering over this sector, which has no enemies -- or one with
 // enemies it has landed in (the heli panels' "Allow landing in enemy

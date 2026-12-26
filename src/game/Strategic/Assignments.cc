@@ -18,6 +18,7 @@
 #include "GamePolicy.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "Helicopter_Travel.h"
 #include "History.h"
 #include "Input.h"
 #include "Interface.h"
@@ -311,7 +312,7 @@ void ChangeSoldiersAssignment(SOLDIERTYPE * const pSoldier, Assignments const bA
 
 static BOOLEAN IsSoldierInHelicopterInHostileSector(SOLDIERTYPE const& s)
 {
-	return InHelicopter(s) && NumEnemiesInSector(s.sSector) > 0;
+	return (InHelicopter(s) && NumEnemiesInSector(s.sSector) > 0) || SoldierHoldsAbove(s);
 }
 
 
@@ -763,7 +764,7 @@ static bool CanCharacterSleep(SOLDIERTYPE const& s, bool const explain_why_not)
 
 	bool explain_why_not_skippable = explain_why_not;
 	ST::string why;
-	if (s.fBetweenSectors) // Traveling?
+	if (s.fBetweenSectors || SoldierHoldsAbove(s)) // Traveling?
 	{
 		if (s.bAssignment != VEHICLE)
 		{ // Can't sleep while walking
@@ -890,7 +891,7 @@ static JoinSquadResult CanCharacterSquad(SOLDIERTYPE const& s, INT8 const squad_
 	{
 		return CHARACTER_CANT_JOIN_SQUAD;
 	}
-	else if (IsCharacterInTransit(s))
+	else if (IsCharacterInTransit(s) || SoldierHoldsAbove(s))
 	{
 		return CHARACTER_CANT_JOIN_SQUAD;
 	}

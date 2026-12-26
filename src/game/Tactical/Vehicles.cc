@@ -7,6 +7,7 @@
 #include "SaveLoadGame.h"
 #include "Vehicles.h"
 #include "Helicopter_Rockets.h"
+#include "Helicopter_Travel.h"
 #include "Strategic_Pathing.h"
 #include "Assignments.h"
 #include "Strategic_Movement.h"
@@ -184,6 +185,8 @@ bool IsThisVehicleAccessibleToSoldier(SOLDIERTYPE const& s, VEHICLETYPE const& v
 	return !s.fBetweenSectors &&
 		!v.fBetweenSectors &&
 		s.sSector == v.sSector &&
+		// (one that waits above the sector: only for those aboard)
+		(s.iVehicleId == VEHICLE2ID(v) || !IsModelHelicopter(v) || !HelicopterHoldsAbove(*GetGroup(v.ubMovementGroup))) &&
 		OKUseVehicle(GCM->getVehicle(v.ubVehicleType)->profile);
 }
 

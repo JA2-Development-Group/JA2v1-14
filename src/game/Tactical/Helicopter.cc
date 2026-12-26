@@ -509,7 +509,7 @@ void CheckHelicopterState(HelicopterState& h)
 	within(h.vx,    -1000, 1000);
 	within(h.vy,    -1000, 1000);
 	within(h.unpaid,    0,  100);
-	UINT8 const arrival = h.flags & HELI_ARRIVAL_FLAGS;
+	UINT8 const arrival = h.flags & (HELI_ARRIVAL_FLAGS | HELI_HOLDS_ABOVE);
 	h.flags &= HELI_FLIGHT_FLAGS;
 	if (h.target < 0 || WORLD_MAX <= h.target || h.order != HELI_FLYING) h.flags = 0;
 	if (!(h.flags & HELI_ON_ITS_WAY))
@@ -2288,9 +2288,13 @@ TEST(Helicopter, SavedStateIsChecked)
 	EXPECT_EQ(h.climb, -30);
 	// how it came by the strategic map stays until it is put into the sector
 	HelicopterState a;
-	a.flags = 0xc0 | HELI_COMES_TO_BATTLE | HELI_PAYS;
+	a.flags = 0x80 | HELI_COMES_TO_BATTLE | HELI_PAYS;
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_COMES_TO_BATTLE);
+	// so does its waiting above one
+	a.flags = 0x80 | HELI_HOLDS_ABOVE | HELI_PAYS;
+	CheckHelicopterState(a);
+	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE);
 	EXPECT_EQ(a.order, HELI_ENGINES_OFF);
 
 	// on its way it goes on; a wrong target, or on the ground: no flight

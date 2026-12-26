@@ -51,9 +51,21 @@ bool HelicopterFliesOver(GROUP const&, SGPSector const&);
 // It would have to go on, but can't: it stays in this sector; says why
 void StopHelicopterAtSector(GROUP&, SGPSector const&);
 
+// It reaches this sector in the air, its last or not, enemies are there and its
+// "Allow landing in enemy sectors" is off: it stays above, no part of the sector,
+// until it is sent elsewhere or the enemies are gone. Not when it can't fly on.
+bool HelicopterWouldHoldAbove(GROUP const&, SGPSector const&);
+// The same, it does now: the Pilot refuses, the way ends (its place is up to date)
+void HelicopterBeginsToHold(GROUP&);
+// It does so now
+bool HelicopterHoldsAbove(GROUP const&);
+// this soldier is it or aboard it
+bool SoldierHoldsAbove(SOLDIERTYPE const&);
+
 // The airspace changed: whoever flies into what is hostile now turns back
 void HelicoptersMindAirspace();
-// The game's clock ran on the map screen while one hovers in the loaded sector
+// The game's clock ran: fuel for those that hover in the loaded sector while the map
+// screen is on, and for those that wait above one; these also may or must go down
 void HelicoptersHoverOnMap(UINT32 seconds);
 // Down on the ground: its tank is filled up from the gas cans in its own fuel
 // slots, the only fuel it gets (docs/helicopter-panel-plan.md)

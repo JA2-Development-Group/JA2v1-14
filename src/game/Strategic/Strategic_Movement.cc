@@ -752,6 +752,7 @@ static BOOLEAN CheckConditionsForBattle(GROUP* pGroup)
 				{
 					if (!GroupHasInTransitDeadOrPOWMercs(g) &&
 						(!IsGroupTheHelicopterGroup(g) || !fHelicopterIsAirBorne) &&
+						!HelicopterHoldsAbove(g) &&
 						(!g.fVehicle || DoesVehicleGroupHaveAnyPassengers(g)))
 					{
 						//Now, a player group is in this sector.  Determine if the group contains any mercs that can fight.
@@ -1149,6 +1150,16 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 		FlyOverSector(g, cSector);
 		return;
 	}
+	// ... or it stays above it: enemies are there and it may not land
+	if (HelicopterWouldHoldAbove(g, cSector))
+	{
+		if (never_left) g.uiTraverseTime = 0; // (no fuel for it)
+		StopHelicopterAtSector(g, cSector);
+		ClearMercPathsAndWaypointsForAllInGroup(g);
+		FlyOverSector(g, cSector);
+		HelicopterBeginsToHold(g);
+		return;
+	}
 
 	// Check for exception cases which
 	bool const exception_queue =
@@ -1503,7 +1514,7 @@ restart:
 		GROUP& g = *GetGroup((UINT8)i->uiParam);
 		if (g.ubNext != sSector) continue;
 		if (!g.fBetweenSectors) continue;
-		if (HelicopterFliesOver(g, sSector)) continue;
+		if (HelicopterFliesOver(g, sSector) || HelicopterWouldHoldAbove(g, sSector)) continue;
 
 		GroupArrivedAtSector(g, FALSE, FALSE);
 		g.uiFlags |= GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY;
@@ -1534,7 +1545,7 @@ static void PrepareGroupsForSimultaneousArrival()
 		if (!g.fBetweenSectors)                 continue;
 		if (g.ubNext != first_group.ubSector) continue;
 		if (IsGroupTheHelicopterGroup(g))       continue;
-		if (HelicopterFliesOver(g, g.ubNext))   continue;
+		if (HelicopterFliesOver(g, g.ubNext) || HelicopterWouldHoldAbove(g, g.ubNext)) continue;
 		latest_arrival_time = std::max(g.uiArrivalTime, latest_arrival_time);
 		g.uiFlags |= GROUPFLAG_SIMULTANEOUSARRIVAL_APPROVED | GROUPFLAG_MARKER;
 	}
@@ -1621,7 +1632,7 @@ static BOOLEAN PossibleToCoordinateSimultaneousGroupArrivals(GROUP* const first_
 		if (g.ubNext != first_group->ubSector)                 continue;
 		if (g.uiFlags & GROUPFLAG_SIMULTANEOUSARRIVAL_CHECKED) continue;
 		if (IsGroupTheHelicopterGroup(g))                      continue;
-		if (HelicopterFliesOver(g, g.ubNext))                  continue;
+		if (HelicopterFliesOver(g, g.ubNext) || HelicopterWouldHoldAbove(g, g.ubNext)) continue;
 		g.uiFlags |= GROUPFLAG_SIMULTANEOUSARRIVAL_CHECKED;
 		++n_nearby_groups;
 	}
@@ -2285,6 +2296,7 @@ UINT8 PlayerMercsInSector(const SGPSector& sector)
 	{
 		if (g->fBetweenSectors) continue;
 		if (g->ubSector != sector) continue;
+		if (HelicopterHoldsAbove(*g)) continue;
 		/* We have a group, make sure that it isn't a group containing only dead
 		 * members. */
 		CFOR_EACH_PLAYER_IN_GROUP(p, g)
@@ -2306,6 +2318,7 @@ UINT8 PlayerGroupsInSector(const SGPSector& sector)
 	{
 		if (g->fBetweenSectors) continue;
 		if (g->ubSector != sector) continue;
+		if (HelicopterHoldsAbove(*g)) continue;
 		/* We have a group, make sure that it isn't a group containing only dead
 		 * members. */
 		CFOR_EACH_PLAYER_IN_GROUP(p, g)
@@ -2975,7 +2988,8 @@ GROUP* FindPlayerMovementGroupInSector(const SGPSector& sMap)
 			g.ubSector == sMap &&
 			g.ubSector.z == 0 &&
 			!GroupHasInTransitDeadOrPOWMercs(g) &&
-			(!IsGroupTheHelicopterGroup(g) || !fHelicopterIsAirBorne))
+			(!IsGroupTheHelicopterGroup(g) || !fHelicopterIsAirBorne) &&
+			!HelicopterHoldsAbove(g))
 		{
 			return &g;
 		}

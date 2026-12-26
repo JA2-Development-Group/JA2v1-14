@@ -22,6 +22,7 @@
 #include "Merc_Entering.h"
 #include "Cursors.h"
 #include "Handle_UI.h"
+#include "Helicopter_Travel.h"
 #include "Isometric_Utils.h"
 #include "Structure_Wrap.h"
 #include "TileDat.h"
@@ -2664,7 +2665,7 @@ static void MakeHeliReturnToBase(void)
 
 bool SoldierAboardAirborneHeli(SOLDIERTYPE const& s)
 {
-	return InHelicopter(s) && fHelicopterIsAirBorne;
+	return (InHelicopter(s) && fHelicopterIsAirBorne) || SoldierHoldsAbove(s);
 }
 
 bool IsHelicopterHoveringOverSafeSector(const SGPSector& sector)

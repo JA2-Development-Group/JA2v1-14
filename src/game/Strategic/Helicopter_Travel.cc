@@ -5,9 +5,13 @@
 #include "ContentManager.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
+#include "Dialogue_Control.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "Helicopter.h"
 #include "Interface.h"
+#include "Interface_Panels.h"
 #include "Map_Screen_Helicopter.h"
 #include "MapScreen.h"
 #include "Map_Screen_Interface.h"
@@ -139,7 +143,8 @@ PathSt* PlotHelicopterPath(GROUP const& g, PathSt const* const so_far, INT16 con
 	HelicopterLook const* const look = TravellingHelicopter(g);
 	if (!look) return nullptr;
 
-	bool const begun  = g.fBetweenSectors;
+	// (one that waits in the air above a sector can't take a road either)
+	bool const begun  = g.fBetweenSectors || HelicopterHoldsAbove(g);
 	bool const by_air = begun ? g.ubTransportationMask == AIR :
 		PathLegs(so_far) == 0 || PathThroughFreeAir(so_far);
 	if (by_air)
@@ -177,7 +182,7 @@ ST::string const& HelicopterPathRefusal()
 void SetHelicopterTravelMode(GROUP& g, PathSt const* const path)
 {
 	// (on its way it goes on as it began)
-	if (g.fBetweenSectors || PathLegs(path) == 0 || !TravellingHelicopter(g)) return;
+	if (g.fBetweenSectors || HelicopterHoldsAbove(g) || PathLegs(path) == 0 || !TravellingHelicopter(g)) return;
 	g.ubTransportationMask = PathThroughFreeAir(path) ? AIR : CAR;
 }
 
@@ -245,15 +250,109 @@ bool HelicopterFliesOver(GROUP const& g, SGPSector const& reached)
 }
 
 
+// Why it can't stay above this sector with the fuel it has then; empty: it can.
+// (one that could not fly on any more would only wait for its fall)
+static ST::string WhyHelicopterCantHold(GROUP const& g, SGPSector const& s, INT32 const fuel)
+{
+	if (!HelicopterMayCross(s)) return "the enemy controls the airspace";
+	if (fuel <= 0 || fuel < HelicopterFuelForLeg(g, HelicopterMinutesPerSector(g))) return "it has no fuel to fly on";
+	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "nobody can fly it any more";
+	return {};
+}
+
+
+// Enemies are there and it may not land among them
+static bool HelicopterMayNotLandIn(GROUP const& g, SGPSector const& s)
+{
+	return s.z == 0 && NumEnemiesInSector(s) > 0 && !IsHelicopterChecked(HelicopterSoldierOf(g), HELI_INV_CHECK_ENEMY_LANDING);
+}
+
+
+bool HelicopterWouldHoldAbove(GROUP const& g, SGPSector const& reached)
+{
+	if (!g.fBetweenSectors || !HelicopterGroupInAir(g) || !HelicopterMayNotLandIn(g, reached)) return false;
+	return WhyHelicopterCantHold(g, reached, HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime)).empty();
+}
+
+
+bool HelicopterHoldsAbove(GROUP const& g)
+{
+	return TravellingHelicopter(g) && HelicopterSoldierOf(g).helicopter.flags & HELI_HOLDS_ABOVE;
+}
+
+
+bool SoldierHoldsAbove(SOLDIERTYPE const& s)
+{
+	if (!IsHelicopterTraveller(s)) return false;
+	GROUP const* const g = GetGroup(pVehicleList[s.uiStatusFlags & SOLDIER_VEHICLE ? s.bVehicleID : s.iVehicleId].ubMovementGroup);
+	return g && HelicopterHoldsAbove(*g);
+}
+
+
+// The Pilot won't do what he is told
+static void PilotRefuses(GROUP const& g)
+{
+	SOLDIERTYPE* const pilot = VehicleDriver(GetVehicleFromMvtGroup(g));
+	if (pilot && pilot->bLife >= OKLIFE && !pilot->fMercAsleep) TacticalCharacterDialogue(pilot, QUOTE_REFUSING_ORDER);
+	StopTimeCompression();
+}
+
+
+void HelicopterBeginsToHold(GROUP& g)
+{
+	SOLDIERTYPE& s = HelicopterSoldierOf(g);
+	s.helicopter       = HelicopterState{};
+	s.helicopter.flags = HELI_HOLDS_ABOVE;
+	s.fBetweenSectors  = FALSE;
+	GetVehicleFromMvtGroup(g).fBetweenSectors = FALSE;
+	TravelSays(ST::format("{} does not land in {}: enemies are there. Send it elsewhere.",
+		VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType), g.ubSector.AsShortString()));
+	PilotRefuses(g);
+}
+
+
+// It comes down into the sector it waits above: it arrives there once more, by an
+// event of its own (this is called from the clock)
+static void HelicopterEndsHold(GROUP& g)
+{
+	SGPSector const here = g.ubSector;
+	SGPSector from = g.ubPrev;
+	if (!from.IsValid() || from == here || std::abs(from.x - here.x) + std::abs(from.y - here.y) != 1)
+	{
+		from = here;
+		from.x += from.x > 1 ? -1 : 1;
+	}
+	ClearMercPathsAndWaypointsForAllInGroup(g);
+	g.ubSector        = from;
+	g.ubNext          = here;
+	g.uiTraverseTime  = 1;
+	g.fBetweenSectors = TRUE;
+	g.setArrivalTime(GetWorldTotalMin() + 1);
+	AddStrategicEvent(EVENT_GROUP_ARRIVAL, g.uiArrivalTime, g.ubGroupID);
+}
+
+
 void StopHelicopterAtSector(GROUP& g, SGPSector const& reached)
 {
 	if (!HelicopterGroupInAir(g)) return;
+	// (called while it still has that leg's fuel, or after it has paid for it)
+	INT32 const fuel  = HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime);
+	bool  const stays = HelicopterWouldHoldAbove(g, reached);
+	if (!stays && HelicopterMayNotLandIn(g, reached))
+	{
+		TravelSays(ST::format("{} has to go down in {}, among the enemies: {}.", VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType),
+			reached.AsShortString(), WhyHelicopterCantHold(g, reached, fuel)));
+		ClearMercPathsAndWaypointsForAllInGroup(g);
+		StopTimeCompression();
+		return;
+	}
 	SGPSector const next = NextOnHelicopterPath(g, reached);
 	if (!next.IsValid()) return;
 	ST::string const why = WhyHelicopterStops(g, reached, next);
 	if (!why.empty())
 	{
-		TravelSays(ST::format("{} lands in {}: {}.", VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType), reached.AsShortString(), why));
+		TravelSays(ST::format(stays ? "{} stops above {}: {}." : "{} lands in {}: {}.",
+			VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType), reached.AsShortString(), why));
 	}
 	ClearMercPathsAndWaypointsForAllInGroup(g);
 	StopTimeCompression();
@@ -277,9 +376,49 @@ void HelicoptersMindAirspace()
 }
 
 
+// Hovering in the air for this long; it has less fuel then
+static void SpendHoverFuel(SOLDIERTYPE& s, HelicopterLook const& look, UINT32 const seconds)
+{
+	static UINT32 rest; // of a minute, in fuel x 60
+	rest += std::min<UINT32>(seconds, 24 * 60 * 60) * look.hover_fuel_per_minute;
+	INT32 const fuel = std::min<INT32>(rest / 60, s.sBreathRed);
+	rest %= 60;
+	s.sBreathRed = INT16(s.sBreathRed - fuel);
+	s.bBreath    = INT8((s.sBreathRed + 99) / 100);
+}
+
+
+// Those that wait above a sector with enemies
+static void HelicoptersHoldAbove(UINT32 const seconds)
+{
+	FOR_EACH_PLAYER_GROUP(i)
+	{
+		GROUP& g = *i;
+		// (on its way: it left just now, or comes down)
+		if (g.fBetweenSectors || !HelicopterHoldsAbove(g)) continue;
+		SOLDIERTYPE&          s     = HelicopterSoldierOf(g);
+		HelicopterLook const& look  = *TravellingHelicopter(g);
+		INT32           const warns = 2 * look.fuel_per_sector;
+		bool            const more  = s.sBreathRed >= warns;
+		SpendHoverFuel(s, look, seconds);
+		if (!HelicopterMayNotLandIn(g, g.ubSector) || !WhyHelicopterCantHold(g, g.ubSector, s.sBreathRed).empty())
+		{
+			HelicopterEndsHold(g);
+		}
+		else if (more && s.sBreathRed < warns)
+		{
+			TravelSays(ST::format("{} has fuel for one more sector, then it has to go down among the enemies.",
+				VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType)));
+			PilotRefuses(g);
+		}
+	}
+}
+
+
 void HelicoptersHoverOnMap(UINT32 const seconds)
 {
 	if (seconds == 0) return;
+	HelicoptersHoldAbove(seconds);
 	// (one that has come within this time has paid for it by the sector)
 	static bool hovered[TOTAL_SOLDIERS];
 	FOR_EACH_IN_TEAM(s, OUR_TEAM)
@@ -291,12 +430,7 @@ void HelicoptersHoverOnMap(UINT32 const seconds)
 		if (!look) continue;
 		HelicopterForgetsBattle(*s);
 		if (guiCurrentScreen != MAP_SCREEN || !hovers || !before || s->sBreathRed <= 0) continue;
-		static UINT32 rest; // of a minute, in fuel x 60
-		rest += std::min<UINT32>(seconds, 24 * 60 * 60) * look->hover_fuel_per_minute;
-		INT32 const fuel = std::min<INT32>(rest / 60, s->sBreathRed);
-		rest %= 60;
-		s->sBreathRed = INT16(s->sBreathRed - fuel);
-		s->bBreath    = INT8((s->sBreathRed + 99) / 100);
+		SpendHoverFuel(*s, *look, seconds);
 		if (s->sBreathRed > 0) continue;
 		TravelSays(ST::format("{} has no fuel left to hover.", VehicleLongName(GetVehicle(s->bVehicleID).ubVehicleType)));
 		StopTimeCompression();
