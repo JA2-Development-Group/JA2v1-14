@@ -188,6 +188,14 @@ bool IsThisVehicleAccessibleToSoldier(SOLDIERTYPE const& s, VEHICLETYPE const& v
 }
 
 
+// The player's vehicles that enemies fight while there is a crew aboard; empty ones,
+// and all the others, are neutral
+static bool IsFoughtWithCrew(SOLDIERTYPE const& vs)
+{
+	return IsPlayerTank(vs) || (IsModelHelicopterBody(vs.ubBodyType) && vs.bTeam != ENEMY_TEAM);
+}
+
+
 static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 {
 	// ok now check if any free slots in the vehicle
@@ -217,8 +225,9 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
 		if (IsPlayerArmedHelicopter(*vs)) EquipPlayerHelicopter(*vs);
 
-		// with a crew, the player's tank can fire and be fought (G5)
-		if (IsPlayerTank(*vs) && vs->bNeutral)
+		// with a crew, the player's tank can fire and be fought (G5), and so can a
+		// helicopter (docs/ah-64d-apache-pipeline-plan.md, G7)
+		if (IsFoughtWithCrew(*vs) && vs->bNeutral)
 		{
 			SetSoldierNonNeutral(vs);
 			RecalculateOppCntsDueToNoLongerNeutral(vs);
@@ -443,8 +452,8 @@ static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 
 		SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 
-		// an empty tank is neutral again (G5)
-		if (IsPlayerTank(vs) && vs.bLife > 0 && !vs.bNeutral)
+		// an empty tank or helicopter is neutral again (G5)
+		if (IsFoughtWithCrew(vs) && vs.bLife > 0 && !vs.bNeutral)
 		{
 			SetSoldierNeutral(&vs);
 			RecalculateOppCntsDueToBecomingNeutral(&vs);

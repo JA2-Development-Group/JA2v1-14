@@ -5,6 +5,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Items.h"
 #include "Keys.h"
@@ -3306,7 +3307,8 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 						BestAttack.ubAimTime = BURSTING;
 						BestAttack.ubAPCost = BestAttack.ubAPCost - BestAttack.ubAimTime + ubBurstAPs;
 						// check for spread burst possibilities
-						if (pSoldier->bAttitude != ATTACKSLAYONLY)
+						// (a helicopter in the air is alone there)
+						if (pSoldier->bAttitude != ATTACKSLAYONLY && BestAttack.bTargetLevel != TARGET_LEVEL_AIR)
 						{
 							CalcSpreadBurst( pSoldier, BestAttack.sTarget, BestAttack.bTargetLevel );
 						}

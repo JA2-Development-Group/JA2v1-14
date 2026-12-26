@@ -11,6 +11,7 @@
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Map_Screen_Helicopter.h"
+#include "Helicopter.h"
 #include "Handle_Doors.h"
 #include "Handle_Items.h"
 #include "Handle_UI.h"
@@ -200,7 +201,7 @@ static void GenerateExplosionFromExplosionPointer(EXPLOSIONTYPE* pExplosion)
 	AniParams.sStartFrame					= pExplosion->sCurrentFrame;
 	AniParams.uiFlags             = ANITILE_FORWARD | ANITILE_EXPLOSION;
 
-	if ( ubTerrainType == LOW_WATER || ubTerrainType == MED_WATER || ubTerrainType == DEEP_WATER )
+	if (bLevel != TARGET_LEVEL_AIR && (ubTerrainType == LOW_WATER || ubTerrainType == MED_WATER || ubTerrainType == DEEP_WATER))
 	{
 		// Change type to water explosion...
 		auto waterAnimation = explosionAnimation->getWaterAnimation();
@@ -1331,8 +1332,40 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 }
 
 
+// An explosion on a flying helicopter hits it alone, in full: nothing on the ground
+// or a roof under it (docs/ah-64d-apache-pipeline-plan.md, G7)
+static void ExplodeInTheAir(GridNo const grid, UINT16 const item, SOLDIERTYPE* const owner)
+{
+	if (item == NOTHING) return;
+	ExplosiveModel const* const explosive = GCM->getExplosive(item);
+	if (SOLDIERTYPE* const tgt = WhoIsThere2(grid, TARGET_LEVEL_AIR))
+	{
+		INT32 const roll  = PreRandom(100);
+		INT16       wound = 0;
+		INT16       breath = 0;
+		if (auto const* const blast = explosive->getBlastEffect())
+		{
+			wound = blast->damage + blast->damage * roll / 100;
+		}
+		if (auto const* const stun = explosive->getStunEffect())
+		{
+			breath = stun->breathDamage * 100 + stun->breathDamage / 2 * roll;
+		}
+		if (wound != 0 || breath != 0) DamageSoldierFromBlast(tgt, owner, grid, wound, breath, 0, item);
+		tgt->ubMiscSoldierFlags &= ~SOLDIER_MISC_HURT_BY_EXPLOSION;
+	}
+	MakeNoise(NULL, grid, 0, explosive->getNoise(), NOISE_EXPLOSION);
+}
+
+
 void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem, SOLDIERTYPE* const owner, const BOOLEAN fSubsequent, const INT8 bLevel, const SMOKEEFFECT* const smoke)
 {
+	if (bLevel == TARGET_LEVEL_AIR)
+	{
+		ExplodeInTheAir(sGridNo, usItem, owner);
+		return;
+	}
+
 	INT32   uiNewSpot, uiTempSpot, uiBranchSpot, branchCnt;
 	INT32   uiTempRange, ubBranchRange;
 	UINT8   ubDir,ubBranchDir, ubKeepGoing;

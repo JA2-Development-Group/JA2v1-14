@@ -591,6 +591,76 @@ bool HelicopterMayFly(SOLDIERTYPE const& s)
 }
 
 
+INT8 TargetLevelOf(SOLDIERTYPE const& s)
+{
+	return HelicopterFlies(s) ? TARGET_LEVEL_AIR : s.bLevel;
+}
+
+
+SOLDIERTYPE* FlyingHelicopterOver(GridNo const grid)
+{
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !HelicopterFlies(*s)) continue;
+		if (s->sGridNo == grid) return s;
+		DB_STRUCTURE_REF const* const footprint = HelicopterFootprint(*s, s->bDirection);
+		if (!footprint) continue;
+		for (UINT8 i = 0; i != footprint->pDBStructure->ubNumberOfTiles; ++i)
+		{
+			if (s->sGridNo + footprint->ppTile[i]->sPosRelToBase == grid) return s;
+		}
+	}
+	return NULL;
+}
+
+
+// the bottom of its hull above the world's bottom, in height units
+static INT32 HelicopterHullBottom(SOLDIERTYPE const& s)
+{
+	return INT32(HelicopterHeightUnits(s)) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[s.sGridNo].sHeight);
+}
+
+
+// a cell of a footprint at a height above the hull's bottom, in height units
+static bool FootprintHolds(DB_STRUCTURE_REF const& footprint, INT32 const offset, INT8 const x, INT8 const y, INT32 const height)
+{
+	if (height < 0) return false;
+	INT32 const cube = CONVERT_HEIGHTUNITS_TO_INDEX(height);
+	if (cube >= PROFILE_Z_SIZE) return false;
+	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		DB_STRUCTURE_TILE const& t = *footprint.ppTile[i];
+		if (t.sPosRelToBase == offset && t.Shape[x][y] & 1 << cube) return true;
+	}
+	return false;
+}
+
+
+bool HelicopterHullAt(SOLDIERTYPE const& s, GridNo const grid, INT8 const los_x, INT8 const los_y, INT32 const height)
+{
+	DB_STRUCTURE_REF const* const footprint = HelicopterFootprint(s, s.bDirection);
+	return footprint && FootprintHolds(*footprint, grid - s.sGridNo, los_x, los_y, height - HelicopterHullBottom(s));
+}
+
+
+INT32 HighestFlyingHelicopterTop()
+{
+	INT32 top = 0;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !HelicopterFlies(*s) || s->sGridNo == NOWHERE) continue;
+		top = std::max(top, HelicopterHullBottom(*s) + WALL_HEIGHT_UNITS);
+	}
+	return top;
+}
+
+
+INT16 HelicopterBlastHeight(SOLDIERTYPE const& s)
+{
+	return HelicopterFlies(s) ? INT16(s.helicopter.height + WALL_HEIGHT / 2) : 0;
+}
+
+
 SOLDIERTYPE* FlyingHelicopterWith(SOLDIERTYPE const& s)
 {
 	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return NULL;
@@ -1941,6 +2011,39 @@ TEST(Helicopter, ShotsStartWhereTheirNumbersReach)
 		EXPECT_LT(air, INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
 	}
 	tile.sHeight = was;
+}
+
+
+TEST(Helicopter, TargetLevelOfOthersIsTheirOwn)
+{
+	SOLDIERTYPE s{};
+	EXPECT_EQ(TargetLevelOf(s), 0);
+	s.bLevel = 1;
+	EXPECT_EQ(TargetLevelOf(s), 1);
+	s.bLevel = 0;
+	s.ubBodyType = AH64D; // (standing on the ground)
+	EXPECT_EQ(TargetLevelOf(s), 0);
+}
+
+
+TEST(Helicopter, HullIsHitOnlyWhereItIs)
+{
+	DB_STRUCTURE body{};
+	body.ubNumberOfTiles = 2;
+	DB_STRUCTURE_TILE a{ 0, 0, 0, { {}, {}, { 0, 0, 1 | 2 | 4 } } };
+	DB_STRUCTURE_TILE b{ -WORLD_COLS, 0, 0, { { 0, 0, 0, 0, 8 } } };
+	DB_STRUCTURE_TILE* tiles[] = { &a, &b };
+	DB_STRUCTURE_REF ref{};
+	ref.pDBStructure = &body;
+	ref.ppTile       = tiles;
+	EXPECT_FALSE(FootprintHolds(ref, 0, 2, 2, -1)); // beneath it
+	EXPECT_TRUE( FootprintHolds(ref, 0, 2, 2, 0));
+	EXPECT_TRUE( FootprintHolds(ref, 0, 2, 2, 191));
+	EXPECT_FALSE(FootprintHolds(ref, 0, 2, 2, 192)); // over it
+	EXPECT_FALSE(FootprintHolds(ref, 0, 0, 4, 200)); // beside it
+	EXPECT_TRUE( FootprintHolds(ref, -WORLD_COLS, 0, 4, 200));
+	EXPECT_FALSE(FootprintHolds(ref, -WORLD_COLS, 0, 4, 256));
+	EXPECT_FALSE(FootprintHolds(ref, 1, 2, 2, 0)); // no such tile
 }
 
 

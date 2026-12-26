@@ -7,7 +7,7 @@ and chose 200 px, 45 degrees and the gun twice as large; the rotors' speed looks
 place, G4, and the gun, B4 and G5, are done too, checked in the game by the user on 2026-12-25; of its two flashes the
 user chose B, the flame with two side jets. The Hellfires, G6, are done and checked in the game by the user on
 2026-12-26; of their two launch flashes the user chose B, the motor's long flame. What came out otherwise than planned
-is in section 13; the hits in the air, G7, are next.
+is in section 13. The hits in the air, G7, are done and checked in the game by the user on 2026-12-26; the crash, G8, is next.
 
 The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
@@ -399,7 +399,7 @@ their files, `vehicle_plan.py` with `make_shape_jsd.py` the footprint by the sha
 | Rotor seems to stand or turn backwards | speed limited as above, taken from the clock; checked on film and in the game |
 | The generated model: letters, holes, panes | repaired in B1, previews before the full render |
 | Layers do not fit by a pixel | one model, one camera, fitted axes; compared with the whole render in every direction |
-| Hits, sight and explosions around a flying target | a stage of its own (G7) with unit tests; until then it flies, but nobody can hit it |
+| Hits, sight and explosions around a flying target | a stage of its own (G7) with unit tests; done, section 13 |
 | Enemies do not know helicopters | they shoot at what they see, as at a man on a roof; no new tactics in this plan |
 | Too strong: sees and shoots over everything | AP, fuel, few Hellfires, loud engines, thin armour; all in data |
 | Transparent rotor costs time in every picture | measured in G2 on this PC; the smeared layer can be made smaller |
@@ -659,4 +659,30 @@ panel. In combat three enemies died of one missile each, the 15 AP came from the
 back to 0. From 400 pixels the same shots, three in combat and the gun's bursts. The scripts are kept in
 `E:/ToBeMerged/Animations/VEHICLES/helicopters/refresh_check/rocket_check/`.
 
-**Not there yet:** it cannot be hit in the air (G7); its wreck is the Ural's (G8); on the strategic map it drives (G9).
+**Not there yet:** its wreck is the Ural's (G8); on the strategic map it drives (G9).
+
+**G7, 2026-12-26: enemies see, choose and hit the flying machine.**
+
+- **A target level of its own, 2 = air** (`TARGET_LEVEL_AIR`, `TargetLevelOf()` in Helicopter.h). A shot at level 0 or 1
+  finds whoever stands there; only level 2 finds the helicopter above that tile (`FlyingHelicopterOver()`). The two
+  levels of the map stay as they were.
+- **Bullets hit the hull where it is:** on its footprint, between its lower and upper edge at its present height
+  (`HelicopterHullAt()`), also while it climbs. A bullet for somebody beneath does not touch it. Bullets now fly on to
+  the top of the highest helicopter instead of ending above the roofs, and steep shots are counted in shorter steps.
+- **Explosions:** a rocket that hits it bursts at its height, without smoke, fire or water on the ground below. A blast
+  on the ground does not reach it.
+- **Enemies ignored it at first although they saw it.** Every vehicle but a tank with a crew is "neutral". A helicopter
+  with a crew now counts like the tank (`IsFoughtWithCrew()` in Vehicles.cc); an empty one is neutral again. This holds
+  for it on the ground, too.
+- **Which weapons:** guns, single shots and bursts, and rocket launchers. No grenades, mortars, knives. A burst is not
+  spread over neighbours. **Nobody shoots straight up** at a machine whose middle is above his own tile; he has to step
+  aside first.
+- **The people aboard are no targets of their own.**
+- **One rocket (LAW) destroys it**, in the check from 100 points to 0. Until G8 the machine shot down in flight is
+  treated like one on the ground: the explosion and the borrowed wreck appear beneath it at once, and the crew dies.
+
+Checked by a script inside the running game (sector A9), at 200 and at 300 pixels: an AK-74 from 14, 12, 6 and 2 tiles and
+from a roof 21 tiles away, single shots and bursts, took 2 to 16 points of 100 a time; the merc beneath was never hit by
+them; a grenade on the ground beneath did nothing to the machine. In turns the enemy with a rifle chose it by himself
+and fired in every round he saw it. The older checks (flight, missiles, gun, combat) gave the same results as before.
+Checked in the game by the user on 2026-12-26.

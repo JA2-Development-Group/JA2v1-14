@@ -19,6 +19,7 @@
 #include "PathAI.h"
 #include "Points.h"
 #include "GameSettings.h"
+#include "Helicopter.h"
 #include "StrategicMap.h"
 #include "Lighting.h"
 #include "Environment.h"
@@ -94,8 +95,26 @@ void LoadWeaponIfNeeded(SOLDIERTYPE *pSoldier)
 static INT32 EstimateShotDamage(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, UINT8 ubChanceToHit);
 
 
+// While a shot is weighed its target's level counts for the chance to hit: in the air
+// for a flying helicopter, else as it was
+// (docs/ah-64d-apache-pipeline-plan.md, G7)
+class WeighedLevel
+{
+	public:
+		explicit WeighedLevel(SOLDIERTYPE& s) : s_(s), level_(s.bTargetLevel) {}
+		~WeighedLevel() { s_.bTargetLevel = level_; }
+
+		void set(bool const air) { s_.bTargetLevel = air ? TARGET_LEVEL_AIR : level_; }
+
+	private:
+		SOLDIERTYPE& s_;
+		INT8 const   level_;
+};
+
+
 void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 {
+	WeighedLevel level(*pSoldier);
 	INT32 iAttackValue;
 	INT32 iThreatValue;
 	INT32 iHitRate,iBestHitRate,iPercentBetter;
@@ -135,6 +154,12 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 		// Special stuff for Carmen the bounty hunter
 		if (pSoldier->bAttitude == ATTACKSLAYONLY && pOpponent->ubProfile != SLAY)
 			continue;  // next opponent
+
+		// those aboard a flying helicopter: it is the target, not the ground under it
+		if (FlyingHelicopterWith(*pOpponent)) continue;
+		level.set(HelicopterFlies(*pOpponent));
+		// (nobody aims straight up)
+		if (HelicopterFlies(*pOpponent) && pOpponent->sGridNo == pSoldier->sGridNo) continue;
 
 		// calculate minimum action points required to shoot at this opponent
 		UINT8 const ubMinAPcost = MinAPsToAttack(pSoldier, pOpponent->sGridNo, ADDTURNCOST);
@@ -292,7 +317,7 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 			pBestShot->ubAimTime           = ubBestAimTime;
 			pBestShot->ubChanceToReallyHit = ubChanceToReallyHit;
 			pBestShot->sTarget             = pOpponent->sGridNo;
-			pBestShot->bTargetLevel        = pOpponent->bLevel;
+			pBestShot->bTargetLevel        = TargetLevelOf(*pOpponent);
 			pBestShot->iAttackValue        = iAttackValue;
 			pBestShot->ubAPCost            = ubMinAPcost + ubBestAimTime;
 		}
@@ -380,6 +405,9 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	INT32 iTossRange;
 	UINT8 ubSafetyMargin = 0;
 	INT8  bEndLevel;
+
+	WeighedLevel level(*pSoldier);
+	bool fFlyingTarget{ false };
 
 	UINT16 const usInHand{ pSoldier->inv[HANDPOS].usItem };
 	UINT16 usGrenade{ NOTHING };
@@ -491,6 +519,14 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 		auto const bPersOL{ pSoldier->bOppList[pOpponent->ubID] };
 
+		// a flying helicopter: only for a rocket flying straight at it
+		if (FlyingHelicopterWith(*pOpponent)) continue;
+		if (HelicopterFlies(*pOpponent))
+		{
+			if (!IsRocketLauncher(usInHand) || bPersOL != SEEN_CURRENTLY || pOpponent->sGridNo == pSoldier->sGridNo) continue;
+			fFlyingTarget = true;
+		}
+
 		if (IsMortar(usInHand) || IsGrenadeLauncher(usInHand))
 		{
 			auto const bPublOL{ gbPublicOpplist[pSoldier->bTeam][pOpponent->ubID] };
@@ -515,7 +551,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 			{
 				// active KNOWN opponent, remember where he is so that we DO blow him up!
 				sOpponentTile[ubOpponentCnt] = pOpponent->sGridNo;
-				bOpponentLevel[ubOpponentCnt] = pOpponent->bLevel;
+				bOpponentLevel[ubOpponentCnt] = TargetLevelOf(*pOpponent);
 			}
 			else if (bPersOL == SEEN_LAST_TURN)
 			{
@@ -596,7 +632,8 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	}
 
 	// this is try to minimize enemies wasting their (limited) toss attacks, with the exception of break lights
-	if (usGrenade != BREAK_LIGHT && !fHeavyMilitia)
+	// (a flying helicopter is worth it alone)
+	if (usGrenade != BREAK_LIGHT && !fHeavyMilitia && !fFlyingTarget)
 	{
 		switch( ubDiff )
 		{
@@ -628,6 +665,9 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	// while avoiding one's friends
 	for (UINT8 ubLoop = 0; ubLoop < ubOpponentCnt; ++ubLoop)
 	{
+		bool const fInAir{ bOpponentLevel[ubLoop] == TARGET_LEVEL_AIR };
+		level.set(fInAir);
+
 		// search all tiles within 2 squares of this opponent
 		constexpr INT8 ubSearchRange = MAX_TOSS_SEARCH_DIST;
 
@@ -646,6 +686,9 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 		{
 			for (INT8 bXOffset = -bMaxLeft; bXOffset <= bMaxRight; ++bXOffset)
 			{
+				// (beside it there is only air)
+				if (fInAir && (bXOffset != 0 || bYOffset != 0)) continue;
+
 				// calculate the next potential gridno near this opponent
 				GridNo const sGridNo = sOpponentTile[ubLoop] + bXOffset + (MAXCOL * bYOffset);
 
@@ -704,7 +747,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 				}
 
 				// Check to see if we have considered this tile before:
-				if (std::find(sExcludeTile, sExcludeTile + ubNumExcludedTiles, sGridNo)
+				if (!fInAir && std::find(sExcludeTile, sExcludeTile + ubNumExcludedTiles, sGridNo)
 					!= sExcludeTile + ubNumExcludedTiles)
 				{
 					// already checked!
@@ -742,6 +785,9 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				for (ubLoop2 = 0; ubLoop2 < ubOpponentCnt; ubLoop2++)
 				{
+					// an explosion in the air hurts none on the ground, and the reverse
+					if ((bOpponentLevel[ubLoop2] == TARGET_LEVEL_AIR) != fInAir) continue;
+
 					auto const usOppDist{ PythSpacesAway( sOpponentTile[ubLoop2], sGridNo ) };
 
 					// if this opponent is close enough to the target gridno
@@ -808,7 +854,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 				}
 
 				// JA2Gold change to >=
-				if (ubOppsAdjacent >= 1 && ubNumExcludedTiles < 100)
+				if (!fInAir && ubOppsAdjacent >= 1 && ubNumExcludedTiles < 100)
 				{
 					// add to exclusion list so we don't calculate for this location twice
 					sExcludeTile[ubNumExcludedTiles] = sGridNo;
@@ -857,7 +903,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 				// this is try to minimize enemies wasting their (few) mortar shells or LAWs
 				// they won't use them on less than 2 targets as long as half life left
-				if ((IsMortar(usInHand) || IsRocketLauncher(usInHand)) && (ubOppsInRange < 2) &&
+				if (!fInAir && (IsMortar(usInHand) || IsRocketLauncher(usInHand)) && (ubOppsInRange < 2) &&
 					(pSoldier->bLife > (pSoldier->bLifeMax / 2)) && !fHeavyMilitia)
 				{
 					continue;              // next gridno
@@ -1001,7 +1047,7 @@ void CalcBestStab(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestStab, BOOLEAN fBladeAt
 			continue;          // next merc
 
 		// if this opponent is not on the same level
-		if (pSoldier->bLevel != pOpponent->bLevel)
+		if (pSoldier->bLevel != TargetLevelOf(*pOpponent))
 			continue;          // next merc
 
 		// Special stuff for Carmen the bounty hunter
@@ -1187,7 +1233,7 @@ void CalcTentacleAttack(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestStab )
 			continue;          // next merc
 
 		// if this opponent is not on the same level
-		if (pSoldier->bLevel != pOpponent->bLevel)
+		if (pSoldier->bLevel != TargetLevelOf(*pOpponent))
 			continue;          // next merc
 
 		// if this opponent is outside the range of our tentacles

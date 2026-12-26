@@ -629,7 +629,7 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
 
 ## 24. Later changes: the first 3D helicopter
 
-Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G6) the player may have an
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G7) the player may have an
 AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
 type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
 Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
@@ -647,8 +647,10 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   first.
 - **On the ground** it drives like a car (`"movementType": "CAR"` until stage G9), but only with its engines off and
   its rotors still. People get in and out on the ground, also with turning rotors.
-- **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it, and nobody can
-  hit it (until stage G7). It turns on the spot.
+- **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it. It
+  turns on the spot. Only shots at the target level 2 (`TARGET_LEVEL_AIR`) find it; bullets hit its hull at its height
+  (`HelicopterHullAt()`), blasts on the ground do not reach it. With a crew it is no longer neutral, so enemies choose
+  it for their guns and rocket launchers, but not when it hangs exactly above them.
 - **Flying to another place** (`HelicopterFlyTo()`): a click on the map sends it there in a straight line, over
   everything. No path and no moving animation: `UpdateHelicopter()` moves the standing soldier with the clock
   (`AdvanceHelicopterFlight()`), and `HelicopterIsOnItsWay()` says that it moves. The engine's common functions

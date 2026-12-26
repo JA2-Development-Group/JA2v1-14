@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <cmath>
 
 #include "Font_Control.h"
 #include "Handle_Items.h"
+#include "Helicopter.h"
 #include "Structure.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
@@ -58,6 +60,44 @@
 // (docs/ah-64d-apache-pipeline-plan.md, G6)
 constexpr FLOAT HIGHEST_LOS_Z = 2000;
 static_assert(HIGHEST_LOS_Z < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
+
+// A step of a steep shot is no higher than this many height units (half a cube),
+// so it passes no cube of a target in the air unseen (the plan's G7)
+constexpr INT32 HIGHEST_BULLET_STEP = 32;
+
+// A rising bullet is gone from this cube on, before its height leaves a FIXEDPT
+constexpr INT32 HIGHEST_BULLET_CUBE = 31;
+constexpr INT32 HIGHEST_BULLET_Z    = HIGHEST_BULLET_CUBE * HEIGHT_UNITS_PER_INDEX;
+static_assert(HIGHEST_BULLET_Z + HIGHEST_BULLET_STEP < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
+
+
+// how many of these steps a bullet may take at once with its height in a FIXEDPT
+static INT32 StepsWithinHeight(FIXEDPT const z, FIXEDPT const incr, INT32 const steps)
+{
+	if (incr > 0) return std::min(steps, std::max(1, (INT32_TO_FIXEDPT(HIGHEST_BULLET_Z) - z) / incr + 1));
+	if (incr < 0) return std::min(steps, std::max(1, INT32_TO_FIXEDPT(1900) / -incr));
+	return steps;
+}
+
+
+// The steps of a shot this far across and up: one a cell, more for a steep one
+static INT32 ShotSteps(INT32 const cells, FLOAT const height)
+{
+	return std::max({ 1, cells, INT32(std::ceil(std::abs(height) / HIGHEST_BULLET_STEP)) });
+}
+
+
+// The step of a bullet at these angles: one cell across and its share up, a steep
+// one shorter
+static void AngleSteps(DOUBLE const horizontal, DOUBLE const vertical, DOUBLE& x, DOUBLE& y, DOUBLE& z)
+{
+	DOUBLE const across = std::cos(vertical);
+	DOUBLE const up     = std::sin(vertical) * 2.56;
+	DOUBLE const whole  = std::max(across, std::abs(up) / HIGHEST_BULLET_STEP);
+	x = std::cos(horizontal) * across / whole;
+	y = std::sin(horizontal) * across / whole;
+	z = up / whole;
+}
 
 static const FIXEDPT gqStandardWallHeight         = INT32_TO_FIXEDPT(WALL_HEIGHT_UNITS);
 static const FIXEDPT gqStandardWindowBottomHeight = INT32_TO_FIXEDPT(WINDOW_BOTTOM_HEIGHT_UNITS);
@@ -1846,7 +1886,7 @@ INT32 BulletImpactReducedByRange( INT32 iImpact, INT32 iDistanceTravelled, INT32
 }*/
 
 
-static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIntended)
+static BOOLEAN BulletHitMerc(BULLET* pBullet, SOLDIERTYPE& tgt, BOOLEAN fIntended)
 {
 	SOLDIERTYPE* const pFirer = pBullet->pFirer;
 	INT32 iImpact, iDamage;
@@ -1864,9 +1904,6 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	INT16 sNewGridNo;
 	BOOLEAN fCanSpewBlood = FALSE;
 	INT8 bSpewBloodLevel;
-
-	// structure IDs for mercs match their merc IDs
-	SOLDIERTYPE& tgt = GetMan(pStructure->usStructureID);
 
 	if (pBullet->usFlags & BULLET_FLAG_KNIFE)
 	{
@@ -2263,7 +2300,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	if (ubAmmoType == AMMO_EXPL)
 	{
 		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
-		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, MINI_GRENADE, tgt.bLevel);
+		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, HelicopterBlastHeight(tgt), tgt.sGridNo, MINI_GRENADE, TargetLevelOf(tgt));
 		SLOGD("Freeing up attacker - explosive round hit a soldier");
 		FreeUpAttacker(pFirer);
 		return( fStopped );
@@ -2274,7 +2311,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	if (pBullet->usExplosive != NOTHING && (IsRocketLauncher(pBullet->usWeapon) || IsFlameGun(pBullet->usWeapon)))
 	{
 		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
-		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, pBullet->usExplosive, tgt.bLevel);
+		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, HelicopterBlastHeight(tgt), tgt.sGridNo, pBullet->usExplosive, TargetLevelOf(tgt));
 		SLOGD("Freeing up attacker - end of LAW fire");
 		FreeUpAttacker(pFirer);
 		return( fStopped );
@@ -2780,6 +2817,7 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 
 				// add 1 to the # of steps to travel to go INTO the next tile
 				iStepsToTravel = std::min( iStepsToTravelX, iStepsToTravelY ) + 1;
+				iStepsToTravel = StepsWithinHeight(pBullet->qCurrZ, pBullet->qIncrZ, iStepsToTravel);
 
 				pBullet->qCurrX += pBullet->qIncrX * iStepsToTravel;
 				pBullet->qCurrY += pBullet->qIncrY * iStepsToTravel;
@@ -3260,13 +3298,14 @@ static void CalculateFiringIncrements(DOUBLE ddHorizAngle, DOUBLE ddVerticAngle,
 	*pddNewHorizAngle = ddHorizAngle;
 	*pddNewVerticAngle = ddVerticAngle;
 
-	pBullet->qIncrX = FloatToFixed( (FLOAT) cos( ddHorizAngle ) );
-	pBullet->qIncrY = FloatToFixed( (FLOAT) sin( ddHorizAngle ) );
-
 	// this is the same as multiplying the X and Y increments by the projection of the line in
 	// 3-space onto the horizontal plane, without reducing the X/Y increments and thus slowing
-	// the LOS code
-	pBullet->qIncrZ = FloatToFixed( (FLOAT) ( sin( ddVerticAngle ) / sin( (PI/2) - ddVerticAngle ) * 2.56 ) );
+	// the LOS code (they are reduced only for a steep shot)
+	DOUBLE x, y, z;
+	AngleSteps(ddHorizAngle, ddVerticAngle, x, y, z);
+	pBullet->qIncrX = FloatToFixed(FLOAT(x));
+	pBullet->qIncrY = FloatToFixed(FLOAT(y));
+	pBullet->qIncrZ = FloatToFixed(FLOAT(z));
 }
 
 
@@ -3381,6 +3420,10 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * 2.56f) );
+
+	// (a helicopter may be right above him)
+	d2DDistance = std::max(d2DDistance, 1.f);
+	iDistance   = ShotSteps(iDistance, dDeltaZ);
 
 	ubShots = 1;
 
@@ -3544,7 +3587,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 		// the picture from the muzzle (docs/bullet-muzzle-start-plan.md)
 		if (!fFake) SetBulletMuzzle(pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
 		// a helicopter's missile from its rail
-		if (usBulletFlags & BULLET_FLAG_HELICOPTER_MISSILE) StartHelicopterRocket(*pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
+		if (usBulletFlags & BULLET_FLAG_HELICOPTER_MISSILE) StartHelicopterRocket(*pBullet, *pFirer, dStartX, dStartY, dStartZ, iDistance);
 
 		// NB we can only apply correction for leftovers if the bullet is going to hit
 		// because otherwise the increments are not right for the calculations!
@@ -3604,6 +3647,30 @@ static INT8 ChanceToGetThrough(SOLDIERTYPE* const pFirer, const GridNo end_pos, 
 	INT16 end_y;
 	ConvertGridNoToCenterCellXY(end_pos, &end_x, &end_y);
 	return FireBulletGivenTarget(pFirer, end_x, end_y, dEndZ, weapon, 0, buck_shot, TRUE);
+}
+
+
+// a bullet still rising over everything there is, flying helicopters too
+static bool BulletLeavesSky(BULLET const& b)
+{
+	if (b.qIncrZ <= 0) return false;
+	if (b.iCurrCubesZ >= HIGHEST_BULLET_CUBE) return true;
+	if (b.iCurrCubesZ <= PROFILE_Z_SIZE * 2 || FIXEDPT_TO_INT32(b.qIncrZ) <= 0) return false;
+	return FIXEDPT_TO_INT32(b.qCurrZ) > HighestFlyingHelicopterTop();
+}
+
+
+// the helicopter in the air above this tile, if this bullet may hit it: by the
+// rules for people (MoveBullet())
+static SOLDIERTYPE* HelicopterInBulletsWay(BULLET const& b, GridNo const grid)
+{
+	SOLDIERTYPE* const h = FlyingHelicopterOver(grid);
+	if (!h || h == b.pFirer || h == FirersVehicle(b.pFirer)) return NULL;
+	if (h == b.pFirer->target || grid == b.sTargetGridNo) return h;
+	if (b.pFirer->uiStatusFlags & SOLDIER_MONSTER) return h;
+	if (h->bVisible != TRUE) return NULL;
+	if (b.iLoop > (b.fAimed ? MIN_DIST_FOR_HIT_FRIENDS : MIN_DIST_FOR_HIT_FRIENDS_UNAIMED)) return h;
+	return PreRandom(100) < MIN_CHANCE_TO_ACCIDENTALLY_HIT_SOMEONE ? h : NULL;
 }
 
 
@@ -3672,7 +3739,7 @@ void MoveBullet(BULLET* const pBullet)
 		// check a particular tile
 		// retrieve values from world for this particular tile
 		iGridNo = pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS;
-		if (!GridNoOnVisibleWorldTile( (INT16) iGridNo ) || (pBullet->iCurrCubesZ > PROFILE_Z_SIZE * 2 && FIXEDPT_TO_INT32( pBullet->qIncrZ ) > 0 ) )
+		if (!GridNoOnVisibleWorldTile( (INT16) iGridNo ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			// NB remove bullet only flags a bullet for deletion; we still have access to the
@@ -3995,6 +4062,9 @@ void MoveBullet(BULLET* const pBullet)
 			}
 		}
 
+		// a helicopter in the air has no structure (docs/ah-64d-apache-pipeline-plan.md, G7)
+		SOLDIERTYPE* helicopter = HelicopterInBulletsWay(*pBullet, iGridNo);
+
 		// record old tile location for loop purposes
 		iOldTileX = pBullet->iCurrTileX;
 		iOldTileY = pBullet->iCurrTileY;
@@ -4013,7 +4083,7 @@ void MoveBullet(BULLET* const pBullet)
 				return;
 			}
 			// check for the existence of structures
-			if (iNumLocalStructures == 0 && !pRoofStructure)
+			if (iNumLocalStructures == 0 && !pRoofStructure && !helicopter)
 			{
 				// no structures in this tile, AND THAT INCLUDES ROOFS! :-)
 				// new system; figure out how many steps until we cross the next edge
@@ -4057,6 +4127,8 @@ void MoveBullet(BULLET* const pBullet)
 
 				// add 1 to the # of steps to travel to go INTO the next tile
 				iStepsToTravel = std::min( iStepsToTravelX, iStepsToTravelY ) + 1;
+
+				iStepsToTravel = StepsWithinHeight(pBullet->qCurrZ, pBullet->qIncrZ, iStepsToTravel);
 
 				// special coding (compared with other versions above) to deal with
 				// bullets hitting the ground
@@ -4122,6 +4194,12 @@ void MoveBullet(BULLET* const pBullet)
 			}
 			else
 			{
+				if (helicopter && HelicopterHullAt(*helicopter, iGridNo, pBullet->bLOSIndexX, pBullet->bLOSIndexY, FIXEDPT_TO_INT32(pBullet->qCurrZ)))
+				{
+					if (BulletHitMerc(pBullet, *helicopter, fIntended || helicopter == pBullet->pFirer->target)) return;
+					helicopter = NULL; // not again
+				}
+
 				// there are structures in this tile
 				iCurrCubesAboveLevelZ = CONVERT_HEIGHTUNITS_TO_INDEX( iCurrAboveLevelZ );
 				// figure out the LOS cube level of the current point
@@ -4150,7 +4228,8 @@ void MoveBullet(BULLET* const pBullet)
 								if (pStructure->fFlags & STRUCTURE_PERSON)
 								{
 									// hit someone!
-									fStopped = BulletHitMerc( pBullet, pStructure, fIntended );
+									// structure IDs for mercs match their merc IDs
+									fStopped = BulletHitMerc(pBullet, GetMan(pStructure->usStructureID), fIntended);
 									if (fStopped)
 									{
 										// remove bullet function now called from within BulletHitMerc, so just quit
@@ -4365,9 +4444,9 @@ void MoveBullet(BULLET* const pBullet)
 				pBullet->iCurrTileX = FIXEDPT_TO_INT32( pBullet->qCurrX ) / CELL_X_SIZE;
 				pBullet->iCurrTileY = FIXEDPT_TO_INT32( pBullet->qCurrY ) / CELL_Y_SIZE;
 			}
-		} while( (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY));
+		} while( (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY) && !BulletLeavesSky(*pBullet));
 
-		if ( !GridNoOnVisibleWorldTile( (INT16) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || (pBullet->iCurrCubesZ > PROFILE_Z_SIZE * 2 && FIXEDPT_TO_INT32( pBullet->qIncrZ ) > 0 ) )
+		if (!GridNoOnVisibleWorldTile( (INT16) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			RemoveBullet(pBullet);
@@ -4744,3 +4823,55 @@ INT32 CheckForCollision(FLOAT dX, FLOAT dY, FLOAT dZ, FLOAT dDeltaX, FLOAT dDelt
 
 	return( COLLISION_NONE );
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// (docs/ah-64d-apache-pipeline-plan.md, G7)
+TEST(LOS, ShotStepsAreOneACellButForSteepShots)
+{
+	EXPECT_EQ(ShotSteps(100, 0), 100);
+	EXPECT_EQ(ShotSteps(100, -1024), 100);
+	EXPECT_EQ(ShotSteps(10, 256), 10); // from the next tile onto a roof
+	EXPECT_EQ(ShotSteps(10, 1024), 32);
+	EXPECT_EQ(ShotSteps(0, -1536), 48); // right beneath
+	EXPECT_EQ(ShotSteps(0, 0), 1);
+}
+
+
+TEST(LOS, AngleStepsAreOneACellButForSteepShots)
+{
+	double x, y, z;
+	AngleSteps(0.5, 1.2, x, y, z);
+	EXPECT_NEAR(x, std::cos(0.5), 1e-9);
+	EXPECT_NEAR(y, std::sin(0.5), 1e-9);
+	EXPECT_NEAR(z, std::tan(1.2) * 2.56, 1e-9);
+	AngleSteps(0, PI / 2, x, y, z); // straight up
+	EXPECT_NEAR(x, 0, 1e-5);
+	EXPECT_NEAR(z, HIGHEST_BULLET_STEP, 1e-5);
+	AngleSteps(0, -PI / 2, x, y, z);
+	EXPECT_NEAR(z, -HIGHEST_BULLET_STEP, 1e-5);
+	AngleSteps(0, PI / 2 + 0.01, x, y, z); // over the top: back
+	EXPECT_LT(x, 0);
+	EXPECT_GT(z, 0);
+}
+
+
+TEST(LOS, StepsKeepTheHeightInItsNumber)
+{
+	FIXEDPT const one = INT32_TO_FIXEDPT(1);
+	EXPECT_EQ(StepsWithinHeight(100 * one, 0, 1000001), 1000001);
+	EXPECT_EQ(StepsWithinHeight(100 * one, one, 11), 11);
+	EXPECT_EQ(StepsWithinHeight(100 * one, -one, 11), 11);
+	for (INT32 const z : { 0, 1000, 1983, 2000 })
+	{
+		INT32 const up = StepsWithinHeight(z * one, 32 * one, 1000001);
+		EXPECT_GE(up, 1);
+		EXPECT_LT(z + up * 32, 2048);
+		INT32 const down = StepsWithinHeight(z * one, -32 * one, 1000001);
+		EXPECT_GT(z - down * 32, -2048);
+	}
+}
+
+#endif

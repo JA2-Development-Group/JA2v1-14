@@ -1512,6 +1512,9 @@ SOLDIERTYPE* WhoIsThere2(INT16 const gridno, INT8 const level)
 {
 	if (!GridNoOnVisibleWorldTile(gridno)) return NULL;
 
+	// (a flying helicopter has no structure in the world)
+	if (level == TARGET_LEVEL_AIR) return FlyingHelicopterOver(gridno);
+
 	for (STRUCTURE const* structure = gpWorldLevelData[gridno].pStructureHead; structure; structure = structure->pNext)
 	{
 		if (!(structure->fFlags & STRUCTURE_PERSON)) continue;

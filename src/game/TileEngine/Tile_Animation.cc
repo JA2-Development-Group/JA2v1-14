@@ -25,6 +25,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "Helicopter.h"
 
 static ANITILE* pAniTileHead = NULL;
 
@@ -396,7 +397,7 @@ void UpdateAniTiles( )
 								auto blastEffect = explosive->getBlastEffect();
 								auto stunEffect = explosive->getStunEffect();
 
-								if ( smokeEffect )
+								if (smokeEffect && e->bLevel != TARGET_LEVEL_AIR)
 								{
 									// Do sound....
 									// PlayLocationJA2Sample(pNode->sGridNo, AIR_ESCAPING_1, HIGHVOLUME, 1);

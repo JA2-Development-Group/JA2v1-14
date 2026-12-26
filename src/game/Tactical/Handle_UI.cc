@@ -2178,7 +2178,7 @@ static void UIHandleMercAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTargetSoldie
 	if ( pTargetSoldier != NULL )
 	{
 		sTargetGridNo = pTargetSoldier->sGridNo;
-		bTargetLevel  = pTargetSoldier->bLevel;
+		bTargetLevel  = TargetLevelOf(*pTargetSoldier);
 	}
 	else
 	{

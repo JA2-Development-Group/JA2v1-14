@@ -2,6 +2,7 @@
 #include "Directories.h"
 #include "Font_Control.h"
 #include "Handle_Items.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "Overhead_Types.h"
 #include "SGPStrings.h"
@@ -1961,7 +1962,7 @@ void WeaponHit(SOLDIERTYPE* const pTargetSoldier, const UINT16 usWeaponIndex, co
 		// Reduce attacker count! (a rocket's bullet explodes in LOS.cc with its own
 		// warhead; this is the event path, docs/explosives-plan.md E5)
 		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : CannonShell(usWeaponIndex));
-		IgniteExplosionXY(attacker, sXPos, sYPos, 0, GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, pTargetSoldier->bLevel);
+		IgniteExplosionXY(attacker, sXPos, sYPos, HelicopterBlastHeight(*pTargetSoldier), GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, TargetLevelOf(*pTargetSoldier));
 
 		SLOGD("Freeing up attacker - end of LAW fire");
 		FreeUpAttacker(attacker);

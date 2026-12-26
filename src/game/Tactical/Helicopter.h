@@ -148,6 +148,27 @@ bool HelicopterIsOnItsWay(SOLDIERTYPE const&);
 bool HelicopterMayFly(SOLDIERTYPE const&);
 // somebody aboard a helicopter that flies: his vehicle's soldier, otherwise NULL
 SOLDIERTYPE* FlyingHelicopterWith(SOLDIERTYPE const&);
+
+// The level of a target in the air, beside 0 (ground) and 1 (roof). Only for
+// targets: never an index of a tile's levels, never a soldier's bLevel (G7)
+constexpr INT8 TARGET_LEVEL_AIR = 2;
+
+// the level to shoot at to hit this one
+INT8 TargetLevelOf(SOLDIERTYPE const&);
+
+// the flying helicopter whose hull is above this tile; null: none
+SOLDIERTYPE* FlyingHelicopterOver(GridNo);
+
+// its hull at this place: a line of fire's cell in the tile and its height above
+// the world's bottom, in height units
+bool HelicopterHullAt(SOLDIERTYPE const&, GridNo, INT8 los_x, INT8 los_y, INT32 height);
+
+// the top of the highest flying helicopter above the world's bottom, in height
+// units; 0: none flies
+INT32 HighestFlyingHelicopterTop();
+
+// where a round explodes on it, in pixels above its tile; 0: on the ground or roof
+INT16 HelicopterBlastHeight(SOLDIERTYPE const&);
 // the Pilot's AP for the flight to there
 INT16 HelicopterFlightAP(SOLDIERTYPE const&, GridNo);
 
