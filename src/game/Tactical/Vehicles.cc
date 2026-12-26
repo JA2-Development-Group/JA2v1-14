@@ -689,7 +689,8 @@ bool ExitHelicopterAt(SOLDIERTYPE& s, GridNo const grid_no)
 
 bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 {
-	if (!InHelicopter(s)) return false;
+	bool const model = s.bAssignment == VEHICLE && IsModelHelicopter(GetVehicle(s.iVehicleId));
+	if (!InHelicopter(s) && !model) return false;
 
 	// the helicopter branch of RemoveSoldierFromVehicle() hands him to the
 	// run (UpdateMercInSector()); the run puts him on the map
@@ -699,6 +700,8 @@ bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 	bool const out = RemoveSoldierFromVehicle(s);
 	g_exit_helicopter_at = false;
 	if (!out) return false;
+	// (a 3D one is left as any vehicle)
+	if (model) UpdateMercInSector(s, gWorldSector);
 
 	s.iVehicleId = -1;
 	AddCharacterToUniqueSquad(&s);
@@ -1513,6 +1516,18 @@ bool HasHelicopterRole(SOLDIERTYPE const& s)
 	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
 	if (!IsModelHelicopter(v)) return false;
 	return v.pPassengers[HELICOPTER_PILOT] == &s || v.pPassengers[HELICOPTER_GUNNER] == &s;
+}
+
+
+std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const& v)
+{
+	std::vector<SOLDIERTYPE*> soldiers;
+	if (!IsModelHelicopter(v)) return soldiers;
+	CFOR_EACH_PASSENGER(v, i)
+	{
+		if (*i != v.pPassengers[HELICOPTER_PILOT] && *i != v.pPassengers[HELICOPTER_GUNNER]) soldiers.push_back(*i);
+	}
+	return soldiers;
 }
 
 

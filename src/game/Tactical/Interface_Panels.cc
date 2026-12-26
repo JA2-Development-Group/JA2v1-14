@@ -30,6 +30,7 @@
 #include "Interface.h"
 #include "Interface_Control.h"
 #include "Helicopter.h"
+#include "Helicopter_Travel.h"
 #include "Interface_Items.h"
 #include "Interface_Utils.h"
 #include "Isometric_Utils.h"
@@ -1476,6 +1477,7 @@ static void ModelHeliSMCheckboxCallback(INT32 const check, GUI_BUTTON* const btn
 	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
 	if (!gpSMCurrentMerc || !ModelHeliPanelOf(gpSMCurrentMerc)) return;
 	g_gameStates.Set(HelicopterCheckKey(*gpSMCurrentMerc, check), (btn->uiFlags & BUTTON_CLICKED_ON) != 0);
+	if (check == HELI_INV_CHECK_ENEMY_LANDING) HelicopterLandingBoxChanged(*gpSMCurrentMerc);
 	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 

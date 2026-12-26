@@ -2922,6 +2922,7 @@ ScreenID MapScreenHandle(void)
 
 
 	HandleHeliEnterLandingSector();
+	HandleHelicopterEntersSector();
 
 	if( gfFirstMapscreenFrame )
 	{

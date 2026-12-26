@@ -252,6 +252,25 @@ static ST::string const gHeliEnemyLandingSectorKey{ "Helicopter::enemyLandingSec
 static ST::string const gHeliLandingZoneKey{ "Helicopter::landingZone" };
 static ST::string const gHeliEnemyLandingEdgeKey{ "Helicopter::enemyLandingEdge" };
 
+// The same for the soldiers aboard a 3D helicopter ("dropsSoldiers" of vehicles.json,
+// docs/helicopter-panel-plan.md, section 8): until they are on their ropes. One at a
+// time, the last choice counts.
+struct ModelHeliDrop
+{
+	INT32           vehicle = -1; // its number in pVehicleList, -1 none
+	INT32           sector  = -1; // SGPSector::AsByte()
+	HeliLandingZone zone    = HELI_LANDING_ZONE_NONE;
+	INT32           edge    = INSERTION_CODE_CENTER;
+};
+static ModelHeliDrop    g_model_drop;
+static ST::string const gModelDropKeys[] =
+{
+	"Helicopter::modelDropVehicle",
+	"Helicopter::modelDropSector",
+	"Helicopter::modelDropZone",
+	"Helicopter::modelDropEdge"
+};
+
 // "Silent Skyrider" (the strategic heli panel's toggle): he skips his routine
 // quotes -- 23 (hi), 27 (roger), 32 (hovering a while), 34/35 (enemies
 // spotted en route, then he doesn't stop time compression either). Off in a
@@ -431,6 +450,7 @@ void InitHeliEnemyLandingForNewGame()
 	giHeliEnemyLandingSector = -1;
 	gHeliLandingZone         = HELI_LANDING_ZONE_NONE;
 	giHeliEnemyLandingEdge   = INSERTION_CODE_CENTER;
+	g_model_drop             = ModelHeliDrop{};
 	gfHeliEnterLandingSector = false;
 	gfSilentSkyrider         = false;
 	gfWaldoHourStarted       = false;
@@ -444,6 +464,10 @@ void SaveHeliEnemyLandingToSaveGameFile()
 	g_gameStates.Set(gHeliEnemyLandingSectorKey, giHeliEnemyLandingSector);
 	g_gameStates.Set(gHeliLandingZoneKey, static_cast<INT32>(gHeliLandingZone));
 	g_gameStates.Set(gHeliEnemyLandingEdgeKey, giHeliEnemyLandingEdge);
+	g_gameStates.Set(gModelDropKeys[0], g_model_drop.vehicle);
+	g_gameStates.Set(gModelDropKeys[1], g_model_drop.sector);
+	g_gameStates.Set(gModelDropKeys[2], static_cast<INT32>(g_model_drop.zone));
+	g_gameStates.Set(gModelDropKeys[3], g_model_drop.edge);
 	g_gameStates.Set(gSilentSkyriderKey, gfSilentSkyrider);
 	g_gameStates.Set(gWaldoHourStartedKey, gfWaldoHourStarted);
 	g_gameStates.Set(gWaldoWorksOnKey, giWaldoWorksOn);
@@ -458,6 +482,14 @@ void LoadHeliEnemyLandingFromSaveGameFile()
 		? static_cast<HeliLandingZone>(g_gameStates.Get<INT32>(gHeliLandingZoneKey)) : HELI_LANDING_ZONE_NONE;
 	giHeliEnemyLandingEdge = g_gameStates.HasKey(gHeliEnemyLandingEdgeKey)
 		? g_gameStates.Get<INT32>(gHeliEnemyLandingEdgeKey) : INSERTION_CODE_CENTER;
+	g_model_drop = ModelHeliDrop{};
+	if (g_gameStates.HasKey(gModelDropKeys[0]))
+	{
+		g_model_drop.vehicle = g_gameStates.Get<INT32>(gModelDropKeys[0]);
+		g_model_drop.sector  = g_gameStates.Get<INT32>(gModelDropKeys[1]);
+		g_model_drop.zone    = static_cast<HeliLandingZone>(g_gameStates.Get<INT32>(gModelDropKeys[2]));
+		g_model_drop.edge    = g_gameStates.Get<INT32>(gModelDropKeys[3]);
+	}
 	gfSilentSkyrider = g_gameStates.HasKey(gSilentSkyriderKey) && g_gameStates.Get<bool>(gSilentSkyriderKey);
 	gfWaldoHourStarted = g_gameStates.HasKey(gWaldoHourStartedKey) && g_gameStates.Get<bool>(gWaldoHourStartedKey);
 	giWaldoWorksOn = g_gameStates.HasKey(gWaldoWorksOnKey) ? g_gameStates.Get<INT32>(gWaldoWorksOnKey) : WALDO_WORKS_ON_SKYRIDERS;
@@ -1822,27 +1854,74 @@ static void TakeSkyriderAwayFromHelicopter(bool const world_gone)
 }
 
 
-// those aboard (in the loaded sector) in the order they get out
-static std::vector<SOLDIERTYPE*> HelicopterPassengersHere()
+void PrepareHelicopterDrop(VEHICLETYPE const& v, HeliLandingZone const zone, INT32 const edge)
 {
-	std::vector<SOLDIERTYPE*> aboard;
-	CFOR_EACH_PASSENGER(GetHelicopter(), i)
+	INT32 const id = VEHICLE2ID(v);
+	if (zone != HELI_LANDING_ZONE_NONE)  g_model_drop = ModelHeliDrop{ id, v.sSector.AsByte(), zone, edge };
+	else if (g_model_drop.vehicle == id) g_model_drop = ModelHeliDrop{};
+}
+
+
+// Those who go down ropes in the loaded sector now, where, and out of what: Skyrider's
+// passengers, or the soldiers of a 3D helicopter that hovers there
+struct HeliDropHere
+{
+	HeliLandingZone           zone  = HELI_LANDING_ZONE_NONE;
+	INT32                     edge  = INSERTION_CODE_CENTER;
+	bool                      model = false;
+	std::vector<SOLDIERTYPE*> aboard; // in the order they get out
+};
+
+
+static HeliDropHere GetHeliDropHere()
+{
+	HeliDropHere d;
+	if (!gfWorldLoaded || gWorldSector.z != 0) return d;
+	if (g_heli_tactical == HELI_TACTICAL_ROPE && gHeliLandingZone != HELI_LANDING_ZONE_NONE &&
+		giHeliEnemyLandingSector == gWorldSector.AsByte())
 	{
-		if ((*i)->bInSector) aboard.push_back(*i);
+		d.zone = gHeliLandingZone;
+		d.edge = giHeliEnemyLandingEdge;
+		CFOR_EACH_PASSENGER(GetHelicopter(), i)
+		{
+			if ((*i)->bInSector) d.aboard.push_back(*i);
+		}
+		return d;
 	}
-	return aboard;
+
+	if (g_model_drop.zone == HELI_LANDING_ZONE_NONE || g_model_drop.sector != gWorldSector.AsByte()) return d;
+	if (g_model_drop.vehicle < 0 || g_model_drop.vehicle >= static_cast<INT32>(pVehicleList.size())) return d;
+	VEHICLETYPE const& v = pVehicleList[g_model_drop.vehicle];
+	if (!v.fValid || v.fDestroyed || v.fBetweenSectors || !IsModelHelicopter(v)) return d;
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	if (vs.bLife <= 0 || !vs.bInSector || HelicopterOnGround(vs)) return d;
+	d.zone  = g_model_drop.zone;
+	d.edge  = g_model_drop.edge;
+	d.model = true;
+	for (SOLDIERTYPE* const s : HelicopterSoldiersAboard(v))
+	{
+		if (s->bInSector && s->bLife > 0) d.aboard.push_back(s);
+	}
+	return d;
+}
+
+
+// they are on their ropes: one boarding it here later isn't put down again
+static void HeliDropDone(HeliDropHere const& d)
+{
+	if (d.model) g_model_drop     = ModelHeliDrop{};
+	else         gHeliLandingZone = HELI_LANDING_ZONE_NONE;
 }
 
 
 // All aboard onto the run's rope, into one squad; with `spots`, each his own
 // spot (INSERTION_CODE_GRIDNO data; the last one again when they run out).
 // False when nobody got out.
-static bool PutHelicopterPassengersOnRope(std::vector<GridNo> const& spots)
+static bool PutHelicopterPassengersOnRope(HeliDropHere const& d, std::vector<GridNo> const& spots)
 {
-	std::vector<SOLDIERTYPE*> const aboard = HelicopterPassengersHere();
 	INT8   squad = -1;
 	size_t n     = 0;
-	for (SOLDIERTYPE* const s : aboard)
+	for (SOLDIERTYPE* const s : d.aboard)
 	{
 		if (!spots.empty()) s->usStrategicInsertionData = spots[std::min(n, spots.size() - 1)];
 		if (!PutHelicopterPassengerOnRope(*s)) continue;
@@ -1882,6 +1961,8 @@ bool IsHeliLandingSelectionActive()
 
 // a rope drop among enemies is going on
 static bool gfHeliEnemyDropRunning = false;
+// ... out of a 3D helicopter
+static bool gfModelHeliDropRunning = false;
 
 
 bool IsHeliEnemyDropRunning()
@@ -1894,6 +1975,13 @@ void HelicopterRunFinished()
 {
 	if (!gfHeliEnemyDropRunning) return;
 	gfHeliEnemyDropRunning = false;
+	if (gfModelHeliDropRunning)
+	{
+		// (the player's own helicopter stays where it hovers)
+		gfModelHeliDropRunning = false;
+		if (gfWorldLoaded) AllTeamsLookForAll(TRUE);
+		return;
+	}
 
 	// all down: Skyrider doesn't wait among enemies -- off to the nearest
 	// refuel site (Drassen, or Estoni when it is available and closer) at
@@ -2007,7 +2095,7 @@ static void UpdateHeliLandingCircle()
 	gbHeliLandingCircleLevel  = level;
 	if (centre == NOWHERE) return;
 
-	std::vector<SOLDIERTYPE*> const aboard = HelicopterPassengersHere();
+	std::vector<SOLDIERTYPE*> const aboard = GetHeliDropHere().aboard;
 	if (aboard.empty()) return;
 	for (GridNo const g : HeliLandingCircleTiles(centre))
 	{
@@ -2037,7 +2125,8 @@ static void EndHeliLandingSelection(bool const world_gone)
 // nearest to it)
 static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 {
-	std::vector<SOLDIERTYPE*> const aboard = HelicopterPassengersHere();
+	HeliDropHere              const drop   = GetHeliDropHere();
+	std::vector<SOLDIERTYPE*> const& aboard = drop.aboard;
 	if (aboard.empty() || !HeliLandingSpotOK(*aboard.front(), centre, level)) return;
 
 	// free spots by distance, in a wider square than the circle
@@ -2061,12 +2150,11 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	}
 
 	EndHeliLandingSelection(false);
-	if (!PutHelicopterPassengersOnRope(spots)) return;
+	if (!PutHelicopterPassengersOnRope(drop, spots)) return;
 	gfHeliEnemyDropRunning = true;
+	gfModelHeliDropRunning = drop.model;
 	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level);
-
-	// done: one boarding it here later isn't put down again
-	gHeliLandingZone = HELI_LANDING_ZONE_NONE;
+	HeliDropDone(drop);
 }
 
 
@@ -2092,10 +2180,8 @@ static void HandleHeliAnywhereSelection()
 		return;
 	}
 	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive()) return;
-	if (g_heli_tactical != HELI_TACTICAL_ROPE) return;
-	if (gHeliLandingZone != HELI_LANDING_ZONE_ANYWHERE) return;
-	if (gWorldSector.z != 0 || giHeliEnemyLandingSector != gWorldSector.AsByte()) return;
-	if (HelicopterPassengersHere().empty()) return;
+	HeliDropHere const drop = GetHeliDropHere();
+	if (drop.zone != HELI_LANDING_ZONE_ANYWHERE || drop.aboard.empty()) return;
 
 	gfHeliLandingSelection = true;
 	// always starting on the ground (the roofs' level, left from before or
@@ -2105,7 +2191,7 @@ static void HandleHeliAnywhereSelection()
 		MSYS_PRIORITY_HIGH, CURSOR_NORMAL, TacticalViewPortMovementCallback, HeliLandingRegionCallback);
 	PauseGame();
 	LockPauseState(LOCK_PAUSE_START_HELI);
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[0]);
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[drop.model ? 3 : 0]);
 	SetRenderFlags(RENDER_FLAG_FULL);
 	UpdateHeliLandingCircle();
 }
@@ -2118,14 +2204,13 @@ static void HandleHeliAnywhereSelection()
 static void HandleHeliMapEdgesDrop()
 {
 	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive()) return;
-	if (g_heli_tactical != HELI_TACTICAL_ROPE) return;
-	if (gHeliLandingZone != HELI_LANDING_ZONE_MAP_EDGES) return;
-	if (gWorldSector.z != 0 || giHeliEnemyLandingSector != gWorldSector.AsByte()) return;
+	HeliDropHere const drop = GetHeliDropHere();
+	if (drop.zone != HELI_LANDING_ZONE_MAP_EDGES) return;
 
-	if (!PutHelicopterPassengersOnRope({})) return;
+	if (!PutHelicopterPassengersOnRope(drop, {})) return;
 
 	// the entry point -- the map's centre when it hasn't got that one
-	UINT8  code = static_cast<UINT8>(giHeliEnemyLandingEdge);
+	UINT8  code = static_cast<UINT8>(drop.edge);
 	INT16  g;
 	switch (code)
 	{
@@ -2142,10 +2227,9 @@ static void HandleHeliMapEdgesDrop()
 	}
 	InternalLocateGridNo(g, TRUE);
 	gfHeliEnemyDropRunning = true;
+	gfModelHeliDropRunning = drop.model;
 	StartHelicopterRunAt(g, gWorldSector, code);
-
-	// done: one boarding it here later isn't put down again
-	gHeliLandingZone = HELI_LANDING_ZONE_NONE;
+	HeliDropDone(drop);
 }
 
 
@@ -2155,6 +2239,8 @@ void UpdateHelicopterInTactical()
 	if (!s)
 	{
 		g_heli_tactical = HELI_TACTICAL_NONE;
+		HandleHeliMapEdgesDrop(); // (a 3D helicopter's)
+		HandleHeliAnywhereSelection();
 		UpdateHelicopterPassengersView();
 		return;
 	}
@@ -2183,6 +2269,7 @@ void ResetHelicopterInTactical()
 	// the circle's tiles went with the world
 	EndHeliLandingSelection(true);
 	gfHeliEnemyDropRunning = false;
+	gfModelHeliDropRunning = false;
 	// (the sector's civilians go with the world; his profile isn't there now)
 	if (g_heli_tactical == HELI_TACTICAL_BODY) TakeSkyriderAwayFromHelicopter(true);
 	g_heli_tactical  = HELI_TACTICAL_NONE;

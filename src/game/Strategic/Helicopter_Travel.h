@@ -56,12 +56,19 @@ bool HelicopterFliesOver(GROUP const&, SGPSector const&);
 // It would have to go on, but can't: it stays in this sector; says why
 void StopHelicopterAtSector(GROUP&, SGPSector const&);
 
-// It reaches this sector in the air, its last or not, enemies are there and its
-// "Allow landing in enemy sectors" is off: it stays above, no part of the sector,
-// until it is sent elsewhere or the enemies are gone. Not when it can't fly on.
+// It reaches this sector in the air, its last or not, and enemies are there: it stays
+// above, no part of the sector, until the player has chosen how it goes in, it is sent
+// elsewhere or the enemies are gone. Not when it can't fly on.
 bool HelicopterWouldHoldAbove(GROUP const&, SGPSector const&);
-// The same, it does now: the Pilot refuses, the way ends (its place is up to date)
+// The same, it does now, the way ends (its place is up to date). With "Allow landing in
+// enemy sectors" on the player is asked (docs/helicopter-panel-plan.md, section 8),
+// with it off the Pilot refuses
 void HelicopterBeginsToHold(GROUP&);
+// that check box of this helicopter was clicked
+void HelicopterLandingBoxChanged(SOLDIERTYPE&);
+// Map screen and tactical, every frame: after that choice it goes in, and the player
+// with it
+void HandleHelicopterEntersSector();
 // It does so now
 bool HelicopterHoldsAbove(GROUP const&);
 // this soldier is it or aboard it

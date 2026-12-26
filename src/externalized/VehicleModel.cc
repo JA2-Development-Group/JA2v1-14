@@ -243,6 +243,7 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	};
 	h.landing_cost_map_edges = dollars("landingCostMapEdges");
 	h.landing_cost_anywhere  = dollars("landingCostAnywhere");
+	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);
@@ -475,6 +476,8 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		{
 			JsonObject const h = obj["helicopter"].toObject();
 			helicopterLook = ParseHelicopterLook(h);
+			// (seats 1 and 2 are the crew's)
+			if (helicopterLook->drops_soldiers && numSeats <= 2) throw DataError("dropsSoldiers needs more seats than the crew's two");
 			if (h.has("gunItem"))
 			{
 				ST::string const name = h.GetString("gunItem");

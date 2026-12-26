@@ -3,6 +3,7 @@
 #include "Assignments.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Finances.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "Dialogue_Control.h"
@@ -13,11 +14,16 @@
 #include "Helicopter.h"
 #include "Interface.h"
 #include "Interface_Panels.h"
+#include "LaptopSave.h"
 #include "Map_Screen_Helicopter.h"
+#include "Map_Information.h"
 #include "MapScreen.h"
 #include "Map_Screen_Interface.h"
 #include "Message.h"
+#include "Map_Screen_Interface_Bottom.h"
+#include "MessageBoxScreen.h"
 #include "Overhead.h"
+#include "PreBattle_Interface.h"
 #include "Queen_Command.h"
 #include "Random.h"
 #include "JAScreens.h"
@@ -25,10 +31,12 @@
 #include "Soldier_Control.h"
 #include "SoundMan.h"
 #include "Sound_Control.h"
+#include "Strategic.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Movement_Costs.h"
 #include "Strategic_Pathing.h"
+#include "Text.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 
@@ -317,10 +325,24 @@ static ST::string WhyHelicopterCantHold(GROUP const& g, SGPSector const& s, INT3
 }
 
 
-// Enemies are there and it may not land among them
+// The player has chosen to enter the sector it waits above, or is about to reach
+static bool HelicopterMayEnter(GROUP const& g)
+{
+	return HelicopterSoldierOf(g).helicopter.flags & HELI_ENTERS;
+}
+
+
+static bool HelicopterAsksAtEnemies(GROUP const& g)
+{
+	return IsHelicopterChecked(HelicopterSoldierOf(g), HELI_INV_CHECK_ENEMY_LANDING);
+}
+
+
+// Enemies are there and it may not go in among them: either its "Allow landing in enemy
+// sectors" is off, or the player has not said yet how
 static bool HelicopterMayNotLandIn(GROUP const& g, SGPSector const& s)
 {
-	return s.z == 0 && NumEnemiesInSector(s) > 0 && !IsHelicopterChecked(HelicopterSoldierOf(g), HELI_INV_CHECK_ENEMY_LANDING);
+	return s.z == 0 && NumEnemiesInSector(s) > 0 && !HelicopterMayEnter(g);
 }
 
 
@@ -354,22 +376,15 @@ static void PilotRefuses(GROUP const& g)
 }
 
 
-void HelicopterBeginsToHold(GROUP& g)
+static void HelicopterDoesNotLand(GROUP const& g)
 {
-	SOLDIERTYPE& s = HelicopterSoldierOf(g);
-	s.helicopter       = HelicopterState{};
-	s.helicopter.flags = HELI_HOLDS_ABOVE;
-	s.fBetweenSectors  = FALSE;
-	GetVehicleFromMvtGroup(g).fBetweenSectors = FALSE;
-	TravelSays(ST::format("{} does not land in {}: enemies are there. Send it elsewhere.",
-		VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType), g.ubSector.AsShortString()));
+	TravelSays(ST::format("{} does not land in {}: enemies are there. Send it elsewhere.", HelicopterNameOf(g), g.ubSector.AsShortString()));
 	PilotRefuses(g);
 }
 
 
-// It comes down into the sector it waits above: it arrives there once more, by an
-// event of its own (this is called from the clock)
-static void HelicopterEndsHold(GROUP& g)
+// Into the sector it waits above, from the side it came from
+static void PutHelicopterAtTheEdge(GROUP& g)
 {
 	SGPSector const here = g.ubSector;
 	SGPSector from = g.ubPrev;
@@ -381,8 +396,164 @@ static void HelicopterEndsHold(GROUP& g)
 	ClearMercPathsAndWaypointsForAllInGroup(g);
 	g.ubSector        = from;
 	g.ubNext          = here;
-	g.uiTraverseTime  = 1;
 	g.fBetweenSectors = TRUE;
+}
+
+
+static UINT8  g_asking_group;    // the one the box on the screen is about
+static UINT8  g_entering_group;  // the one whose battle the player goes to at once
+static UINT32 g_entering_since;
+
+
+// The side of the sector it came over
+static INT32 HelicopterEntryEdge(GROUP const& g)
+{
+	SGPSector const& from = g.ubPrev;
+	SGPSector const& here = g.ubSector;
+	return
+		from.y < here.y ? INSERTION_CODE_NORTH :
+		from.y > here.y ? INSERTION_CODE_SOUTH :
+		from.x < here.x ? INSERTION_CODE_WEST  :
+		from.x > here.x ? INSERTION_CODE_EAST  : INSERTION_CODE_CENTER;
+}
+
+
+static void HelicopterLandingChosen(MessageBoxReturnValue const choice)
+{
+	GROUP* const g = GetGroup(g_asking_group);
+	g_asking_group = 0;
+	if (!g || g->fBetweenSectors || !HelicopterHoldsAbove(*g)) return;
+	if (choice == MSG_BOX_RETURN_CANCEL)
+	{
+		// as with the check box off
+		HelicopterDoesNotLand(*g);
+		return;
+	}
+
+	HelicopterLook const& look = *TravellingHelicopter(*g);
+	HeliLandingZone const zone =
+		choice == MSG_BOX_RETURN_YES ? HELI_LANDING_ZONE_MAP_EDGES :
+		choice == MSG_BOX_RETURN_NO  ? HELI_LANDING_ZONE_ANYWHERE  : HELI_LANDING_ZONE_NONE;
+	INT32 const cost =
+		zone == HELI_LANDING_ZONE_MAP_EDGES ? look.landing_cost_map_edges :
+		zone == HELI_LANDING_ZONE_ANYWHERE  ? look.landing_cost_anywhere  : 0;
+	if (cost > 0)
+	{
+		AddTransactionToPlayersBook(PAYMENT_TO_NPC, HelicopterSoldierOf(*g).ubProfile, GetWorldTotalMin(), -cost);
+	}
+	PrepareHelicopterDrop(GetVehicleFromMvtGroup(*g), zone, HelicopterEntryEdge(*g));
+	// (it goes in with the next frame of the screen the box was on)
+	HelicopterSoldierOf(*g).helicopter.flags |= HELI_ENTERS;
+}
+
+
+// "Select a Drop Zone for the Soldiers", as Skyrider's "Choose Landing Zone": the two
+// zones and Cancel only for a helicopter that can put soldiers down ("dropsSoldiers" of
+// vehicles.json); any can enter and hover at the map's edge. Not now: the clock asks
+// again.
+static void AskForHelicopterLanding(GROUP& g)
+{
+	if (gfInMsgBox || (guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN)) return;
+
+	HelicopterLook const& look = *TravellingHelicopter(g);
+	bool const soldiers = look.drops_soldiers && !HelicopterSoldiersAboard(GetVehicleFromMvtGroup(g)).empty();
+	auto const zone = [&](INT32 const text, UINT32 const cost)
+	{
+		return cost == 0 ? ST::string(pHeliLandingZoneStrings[text]) : ST::format("{}\n(+{}$)", pHeliLandingZoneStrings[text], cost);
+	};
+	auto const offered = [&](UINT32 const cost) { return soldiers && LaptopSaveInfo.iCurrentBalance >= INT32(cost); };
+	gzUserDefinedButton1    = zone(1, look.landing_cost_map_edges);
+	gzUserDefinedButton2    = zone(2, look.landing_cost_anywhere);
+	gzUserDefinedWideButton = pHeliLandingZoneStrings[4];
+	gubUserDisabledButtons  =
+		(offered(look.landing_cost_map_edges) ? 0 : MSG_BOX_BUTTON1_DISABLED) |
+		(offered(look.landing_cost_anywhere)  ? 0 : MSG_BOX_BUTTON2_DISABLED);
+
+	HelicopterSoldierOf(g).helicopter.flags |= HELI_HAS_ASKED;
+	g_asking_group = g.ubGroupID;
+	StopTimeCompression();
+	DoScreenIndependantMessageBox(pHeliLandingZoneStrings[3], MSG_BOX_FLAG_GENERIC_CANCEL_WIDE, HelicopterLandingChosen, MSG_BOX_BASIC_BIG_BUTTONS);
+}
+
+
+void HelicopterLandingBoxChanged(SOLDIERTYPE& s)
+{
+	// (switched on again: it asks again, with the clock)
+	if (SoldierHoldsAbove(s)) s.helicopter.flags &= ~HELI_HAS_ASKED;
+}
+
+
+void HandleHelicopterEntersSector()
+{
+	if (gfInMsgBox || (guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN)) return;
+
+	if (g_entering_group != 0)
+	{
+		GROUP const* const g = GetGroup(g_entering_group);
+		bool const over = !g || g->fBetweenSectors || !TravellingHelicopter(*g) || GetWorldTotalSeconds() > g_entering_since + 60;
+		if (!over && gfPreBattleInterfaceActive && gpBattleGroup == g)
+		{
+			// straight on to the sector, as after Skyrider's box
+			if (gfIgnoreAllInput) return;
+			g_entering_group = 0;
+			ActivatePreBattleEnterSectorAction();
+			return;
+		}
+		if (!over && guiCurrentScreen == MAP_SCREEN && !gfPreBattleInterfaceActive && gfWorldLoaded && gWorldSector == g->ubSector &&
+			gTacticalStatus.fEnemyInSector)
+		{
+			// (a battle goes on there already: it has joined it)
+			// (the way there is the selected sector's)
+			if (sSelMap != g->ubSector) ChangeSelectedMapSector(g->ubSector);
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL)) return;
+			g_entering_group = 0;
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			return;
+		}
+		// (its battle screen may take some frames to come)
+		if (!over && !(guiCurrentScreen == GAME_SCREEN && gWorldSector == g->ubSector)) return;
+		g_entering_group = 0;
+	}
+
+	if (gfPreBattleInterfaceActive) return;
+	FOR_EACH_PLAYER_GROUP(i)
+	{
+		GROUP& g = *i;
+		if (g.fBetweenSectors || !HelicopterHoldsAbove(g) || !HelicopterMayEnter(g)) continue;
+		PutHelicopterAtTheEdge(g);
+		g.uiTraverseTime = 0; // (its fuel is paid)
+		g.setArrivalTime(GetWorldTotalMin());
+		g_entering_group = g.ubGroupID;
+		g_entering_since = GetWorldTotalSeconds();
+		GroupArrivedAtSector(g, TRUE, FALSE);
+		if (g.fBetweenSectors)
+		{
+			TravelSays(ST::format("{} enters {} as soon as the other battle is over.", HelicopterNameOf(g), g.ubNext.AsShortString()));
+		}
+		return; // (the groups may have changed)
+	}
+}
+
+
+void HelicopterBeginsToHold(GROUP& g)
+{
+	PrepareHelicopterDrop(GetVehicleFromMvtGroup(g), HELI_LANDING_ZONE_NONE, 0);
+	SOLDIERTYPE& s = HelicopterSoldierOf(g);
+	s.helicopter       = HelicopterState{};
+	s.helicopter.flags = HELI_HOLDS_ABOVE;
+	s.fBetweenSectors  = FALSE;
+	GetVehicleFromMvtGroup(g).fBetweenSectors = FALSE;
+	if (HelicopterAsksAtEnemies(g)) AskForHelicopterLanding(g);
+	else                            HelicopterDoesNotLand(g);
+}
+
+
+// It comes down into the sector it waits above: it arrives there once more, by an
+// event of its own (this is called from the clock)
+static void HelicopterEndsHold(GROUP& g)
+{
+	PutHelicopterAtTheEdge(g);
+	g.uiTraverseTime = 1;
 	g.setArrivalTime(GetWorldTotalMin() + 1);
 	AddStrategicEvent(EVENT_GROUP_ARRIVAL, g.uiArrivalTime, g.ubGroupID);
 }
@@ -534,7 +705,7 @@ static void HelicoptersHoldAbove(UINT32 const seconds)
 	{
 		GROUP& g = *i;
 		// (on its way: it left just now, or comes down)
-		if (g.fBetweenSectors || !HelicopterHoldsAbove(g)) continue;
+		if (g.fBetweenSectors || !HelicopterHoldsAbove(g) || HelicopterMayEnter(g)) continue;
 		SOLDIERTYPE&          s     = HelicopterSoldierOf(g);
 		HelicopterLook const& look  = *TravellingHelicopter(g);
 		INT32           const warns = 2 * look.fuel_per_sector;
@@ -549,6 +720,10 @@ static void HelicoptersHoldAbove(UINT32 const seconds)
 			TravelSays(ST::format("{} has fuel for one more sector, then it has to go down among the enemies.",
 				VehicleLongName(GetVehicleFromMvtGroup(g).ubVehicleType)));
 			PilotRefuses(g);
+		}
+		else if (HelicopterAsksAtEnemies(g) && !(s.helicopter.flags & HELI_HAS_ASKED))
+		{
+			AskForHelicopterLanding(g);
 		}
 	}
 }

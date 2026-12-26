@@ -270,6 +270,10 @@ enum HeliLandingZone
 	HELI_LANDING_ZONE_ANYWHERE
 };
 HeliLandingZone GetHeliLandingZone();
+// The same for the soldiers aboard this 3D helicopter, as it goes into its sector: they
+// go down ropes there once the player sees it (NONE: they stay aboard). The edge: an
+// INSERTION_CODE_NORTH...
+void PrepareHelicopterDrop(VEHICLETYPE const&, HeliLandingZone, INT32 edge);
 // Would he land among enemies at a destination (the check box, those
 // aboard, its condition)?
 bool WouldHelicopterLandAmongEnemies();

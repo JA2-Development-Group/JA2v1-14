@@ -178,6 +178,9 @@ struct HelicopterLook
 	// with enemies
 	uint32_t     landing_cost_map_edges = 0;
 	uint32_t     landing_cost_anywhere  = 0;
+	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
+	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
+	bool         drops_soldiers = false;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 	// "gunItem": the gun under its nose (the "turret" picture), an item of the class

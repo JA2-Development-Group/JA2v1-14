@@ -33,6 +33,7 @@
 #include "Strategic_Turns.h"
 #include "Merc_Entering.h"
 #include "Helicopter.h"
+#include "Helicopter_Travel.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Information.h"
 #include "Squads.h"
@@ -422,6 +423,7 @@ ScreenID MainGameScreenHandle(void)
 
 	// the helicopter in the loaded sector, landed or hovering, or no longer
 	UpdateHelicopterInTactical();
+	HandleHelicopterEntersSector();
 
 	if ( !ARE_IN_FADE_IN( ) )
 	{

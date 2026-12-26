@@ -2394,8 +2394,10 @@ void HandleArrivalOfReinforcements(GROUP const* const g)
 			s.ubStrategicInsertionCode = strategic_insertion_code;
 			UpdateMercInSector(s, insertion);
 
-			// Do arrives quote
-			if (first) TacticalCharacterDialogue(&s, QUOTE_MERC_REACHED_DESTINATION);
+			// Do arrives quote. Not a vehicle: it is in the group too, but has no face, and
+			// on the map screen the game would stay paused and locked after its "quote"
+			if (!first || IsMechanical(s)) continue;
+			TacticalCharacterDialogue(&s, QUOTE_MERC_REACHED_DESTINATION);
 			first = false;
 		}
 		ScreenMsg(FONT_YELLOW, MSG_INTERFACE, g_langRes->Message[STR_PLAYER_REINFORCEMENTS]);

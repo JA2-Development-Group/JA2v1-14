@@ -2203,6 +2203,8 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(p.panel, "a.png");
 	EXPECT_EQ(p.landing_cost_map_edges, 1000u);
 	EXPECT_EQ(p.landing_cost_anywhere, 5000u);
+	EXPECT_FALSE(h.drops_soldiers); // it only enters and hovers
+	EXPECT_TRUE(parse(least + R"(, "dropsSoldiers": true)").drops_soldiers);
 	EXPECT_ANY_THROW(parse(least + R"(, "landingCostAnywhere": -1)"));
 	EXPECT_ANY_THROW(parse(least + R"(, "landingCostMapEdges": 1000001)"));
 	ASSERT_EQ(h.flight_heights.size(), 1u);
@@ -2317,6 +2319,10 @@ TEST(Helicopter, SavedStateIsChecked)
 	a.flags = HELI_SHOT_AT | HELI_HOLDS_ABOVE | HELI_PAYS;
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_SHOT_AT | HELI_HOLDS_ABOVE);
+	// and what the player was asked and has answered then
+	a.flags = HELI_HOLDS_ABOVE | HELI_HAS_ASKED | HELI_ENTERS;
+	CheckHelicopterState(a);
+	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE | HELI_HAS_ASKED | HELI_ENTERS);
 	EXPECT_EQ(a.order, HELI_ENGINES_OFF);
 
 	// on its way it goes on; a wrong target, or on the ground: no flight

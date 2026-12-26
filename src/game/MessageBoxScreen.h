@@ -21,7 +21,10 @@ enum MessageBoxFlags
 	MSG_BOX_FLAG_OKSKIP,                // Displays ok or skip (meanwhile) buttons
 	MSG_BOX_FLAG_GENERICCONTRACT,       // displays contract buttoin + 2 user-defined text buttons
 	MSG_BOX_FLAG_GENERIC,               // 2 user-defined text buttons
-	MSG_BOX_FLAG_GENERIC_CANCEL         // 2 user-defined text buttons + Cancel (also ESC)
+	MSG_BOX_FLAG_GENERIC_CANCEL,        // 2 user-defined text buttons + Cancel (also ESC)
+	MSG_BOX_FLAG_GENERIC_CANCEL_WIDE    // the same and a wide user-defined one below them; for
+	                                    // MSG_BOX_BASIC_BIG_BUTTONS only. The two can be greyed
+	                                    // out (gubUserDisabledButtons), Cancel never
 };
 
 // message box return codes
@@ -34,6 +37,7 @@ enum MessageBoxReturnValue
 	MSG_BOX_RETURN_CONTRACT = 4, // contract button
 	MSG_BOX_RETURN_LIE      = 5, // LIE BUTTON
 	MSG_BOX_RETURN_CANCEL   = 6, // Cancel button (MSG_BOX_FLAG_GENERIC_CANCEL) or ESC
+	MSG_BOX_RETURN_WIDE     = 7, // the wide button (MSG_BOX_FLAG_GENERIC_CANCEL_WIDE)
 
 	MSG_BOX_RETURN_1        = 1,
 	MSG_BOX_RETURN_2        = 2,
@@ -70,9 +74,11 @@ struct MESSAGE_BOX_STRUCT
 	UINT16                usWidth;
 	UINT16                usHeight;
 	BUTTON_PICS*          iButtonImages;
+	BUTTON_PICS*          iWideButtonImages;
 	GUIButtonRef          uiOKButton;
 	GUIButtonRef          uiYESButton;
 	GUIButtonRef          uiNOButton;
+	GUIButtonRef          uiWideButton;
 	GUIButtonRef          uiButton[4];
 	BOOLEAN               fRenderBox;
 	MessageBoxReturnValue bHandled;
@@ -88,6 +94,15 @@ extern BOOLEAN gfDontOverRideSaveBuffer;
 
 extern ST::string gzUserDefinedButton1;
 extern ST::string gzUserDefinedButton2;
+// MSG_BOX_FLAG_GENERIC_CANCEL_WIDE: the wide button's text, and which of the two
+// user-defined ones above it are greyed out in the next such box
+extern ST::string gzUserDefinedWideButton;
+enum UserDisabledButtons : UINT8
+{
+	MSG_BOX_BUTTON1_DISABLED = 1,
+	MSG_BOX_BUTTON2_DISABLED = 2
+};
+extern UINT8 gubUserDisabledButtons;
 
 /* ubStyle:       Determines the look of graphics including buttons
  * str:           The message box text.

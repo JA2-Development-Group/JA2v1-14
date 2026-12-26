@@ -633,6 +633,12 @@ void HandleHeliDrop( )
 					if ( gbCurDrop < bEndVal )
 					{
 						SOLDIERTYPE& s = *gHeliSeats[gbCurDrop];
+						// one who crouched when he got aboard would only stand up now, never
+						// come down the rope, and the run would wait for him forever
+						if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_STAND)
+						{
+							EVENT_InitNewSoldierAnim(&s, STANDING, 0, TRUE);
+						}
 						EVENT_InitNewSoldierAnim(&s, HELIDROP, 0 , FALSE);
 
 						// Change insertion code

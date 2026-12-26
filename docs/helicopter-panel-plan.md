@@ -6,7 +6,7 @@ serve every later helicopter. Graphic: `Interface/APACHE_TACTICAL_INV_1920x1080.
 
 **Decided by the user (2026-12-26): P1 to P6 all A.** The weapons' and fuel's block is called **SYSTEMS**, and the fourth box from
 the left becomes **VEHICLE DETAILS**: Specifications, as on the tank's panel, and Who Can Repair, which takes the place of
-MAINTENANCE. **Stages 1 and 2 are written** (sections 5 and 7). Changed by the user the same day: with "Allow landing in enemy sectors" off it
+MAINTENANCE. **Stages 1 to 3 are written** (sections 5, 7 and 8). Changed by the user the same day: with "Allow landing in enemy sectors" off it
 flies there, does **not** land and the Pilot refuses, as Skyrider does (section 6). That replaces the "off" of P1 A.
 
 ## 1. What can be used
@@ -67,6 +67,8 @@ They have to be made to take a vehicle:
 
 With P4 A the line "Forced return to base" reads "Forced landing" for the Apache, which has no base.
 
+P1 and P2 were decided anew on 2026-12-26: the choice is a box as Skyrider's with one more button, section 8.
+
 ## 4. Stages
 
 1. **The panel:** graphic, texts, 8 slots, weapons and fuel in their fields, check boxes; free fuel goes. Check in the game.
@@ -107,7 +109,7 @@ Written after stage 1, verified in the game by the user (2026-12-26). For every 
 - **While it waits** it is no part of the sector: no battle, nothing taken or visited, nobody gets out, boards or sleeps, and the
   sector can't be entered through it. It can be sent on at once, only by air.
 - **Waiting burns the hovering fuel.** Below two sectors' worth the Pilot refuses once more and time stops.
-- **It goes down by itself** when the enemies are gone or the option is on; and it must, among the enemies and into a battle, when
+- **It goes down by itself** when the enemies are gone (with the option switched on it asks, section 8); and it must, among the enemies and into a battle, when
   the fuel is not enough for one more sector, nobody can fly it or the airspace has turned hostile. A message says why. The same
   holds if that is so when it arrives.
 - **Code:** `HelicopterWouldHoldAbove()`, `HelicopterBeginsToHold()`, `HelicopterHoldsAbove()` and `SoldierHoldsAbove()` in
@@ -141,3 +143,39 @@ Verified in the game by the user (2026-12-26). For every helicopter of this kind
   the ground afterwards, and no vehicle pays fuel for a way it never began.
 - **Checked in the running game** by a script: all of the above except Skyrider's place before the others at Waldo's (he was not
   in that game) and loading a saved game after a crash.
+
+## 8. Stage 3 as it is: the box on arrival among enemies
+
+With "Allow landing in enemy sectors" on, a 3D helicopter that reaches a sector with enemies in the air waits above it, as with
+the box off (section 6), and the player is asked, as at Skyrider's:
+
+| Select a Drop Zone for the Soldiers | | |
+|---|---|---|
+| Map Edges | Anywhere | CANCEL |
+| **Enter Sector and Hover at Map Edge** | | |
+
+- **What a type can do is data:** `"dropsSoldiers"` in its `"helicopter"` block (vehicles.json, default false, needs more than
+  the crew's 2 seats). Without it, as at the Apache, Map Edges and Anywhere are greyed out. With it they are
+  offered while soldiers are aboard (anyone but the Pilot and the Gunner) and the money is enough for `"landingCostMapEdges"` /
+  `"landingCostAnywhere"`; a price above 0 is shown on the button.
+- **The wide button** works for every helicopter: it goes into the sector hovering at the edge it came over, straight on to
+  tactical, as after Skyrider's box. If the player's battle goes on there already, it joins it.
+- **Cancel, or ESC** (always, for every type): it stays above, the Pilot refuses as with the check box off, the player
+  sends it elsewhere. It does not ask again there, unless the check box is switched off and on.
+- **The drop** enters in the same way; then the soldiers go down ropes by Skyrider's functions (Map_Screen_Helicopter.cc,
+  `HeliDropHere`): at the edge, or in the circle at the chosen place. The helicopter stays where it hovers. No type uses it
+  yet. Open for the first that does: the drop is drawn with Skyrider's helicopter, not with its own picture.
+- Nobody is asked when it can't fly on (little fuel, condition below 50): it goes in at once, as before.
+- Skyrider's own box is as it was.
+- **Two old faults found on the way.** A passenger who had crouched when he got aboard never came down the rope and the run waited
+  for him forever, at Skyrider too: he stands up first now (`HandleHeliDrop()`). A vehicle that joined a battle in the loaded
+  sector from the map screen left the game paused and locked, since the arrival quote was given to the vehicle, which has no
+  face: now to the first merc (`HandleArrivalOfReinforcements()`).
+- **Checked in the running game** (2026-12-26) by a script with real mouse clicks: every button, greyed ones too, ESC, the check
+  box off and on again, a load while it waits, a battle that goes on already; both drops with vehicles.json changed for the
+  check to 6 seats, `"dropsSoldiers"` and Skyrider's prices.
+
+In the code: `AskForHelicopterLanding()` and `HandleHelicopterEntersSector()` in Helicopter_Travel.cc, the box
+`MSG_BOX_FLAG_GENERIC_CANCEL_WIDE` in MessageBoxScreen.cc. The wide button is pictures 6 and 7 (270x40) of
+`interface/popupbuttons.sti`, the user's; without them it is drawn with the big buttons' 4 and 5. The state is in flags the saves
+already have, the drop in the game's states: no new save version.

@@ -73,6 +73,8 @@
  *     one without rockets);
  *   - landingCostMapEdges, landingCostAnywhere: dollars for a landing in a sector with enemies, at the map's edge and at a
  *     chosen place (0-1000000, default 0);
+ *   - dropsSoldiers: soldiers aboard beyond its crew of two can go down ropes in a sector with enemies, at the map's edge
+ *     or at a chosen place (default false: it only enters and hovers at the edge; needs more than 2 seats);
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -706,6 +708,7 @@
             "panel": "apache_tactical_inv_1920x1080.png",
             "landingCostMapEdges": 0, // the player's own machine
             "landingCostAnywhere": 0,
+            "dropsSoldiers": false, // a crew of two, no room for soldiers
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
             "gunArc": 90,

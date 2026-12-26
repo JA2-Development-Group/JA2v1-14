@@ -42,8 +42,12 @@ enum HelicopterFlightFlags : UINT8
 	HELI_COMES_TO_BATTLE = 0x20, // it does if the enemy is still there
 	HELI_ARRIVAL_FLAGS   = 0x30,
 	// it waits high above its sector on the strategic map, enemies are there and it
-	// may not land among them; no part of the sector (Helicopter_Travel.cc)
+	// has not been told to go in; no part of the sector (Helicopter_Travel.cc)
 	HELI_HOLDS_ABOVE     = 0x40,
+	// ... only with it: the player was asked how (docs/helicopter-panel-plan.md, section 8),
+	HELI_HAS_ASKED       = HELI_COMES_FLYING,
+	// and has chosen to go in
+	HELI_ENTERS          = HELI_COMES_TO_BATTLE,
 	// a SAM site that started to work on its way has shot at it: once a flight
 	HELI_SHOT_AT         = 0x80
 };
