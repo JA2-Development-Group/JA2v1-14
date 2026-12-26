@@ -119,4 +119,5 @@ Details: docs/helicopter-panel-plan.md.
 5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling; with landing
    among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is.
 6. Save and load on the ground, in the air, on the way between sectors.
-7. Condition: 40 and take-off, a mechanic on the ground and while it hovers, landings among enemies, Waldo in Drassen.
+7. Condition: 40 and take-off, a mechanic on the ground and while it hovers, landings among enemies, Waldo in Drassen. CTRL+H (cheats) hits what is
+   under the cursor, a helicopter in the air too, also the selected one (`FlyingHelicopterAtCursor()`).

@@ -28,6 +28,10 @@ ENUM_BITSET(SoldierFindFlags)
 
 SOLDIERTYPE* FindSoldier(GridNo, UINT32 flags);
 
+// The helicopter in the air whose picture, or whose place on the ground, is under the
+// cursor; the selected one too, which FindSoldier() leaves out. NULL: none
+SOLDIERTYPE* FlyingHelicopterAtCursor();
+
 bool IsOwnedMerc(SOLDIERTYPE const&);
 SoldierFindFlags GetSoldierFindFlags(SOLDIERTYPE const&);
 

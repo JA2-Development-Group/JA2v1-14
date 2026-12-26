@@ -1110,10 +1110,10 @@ static ScreenID UIHandleTestHit(UI_EVENT* pUIEvent)
 	INT8 bDamage;
 
 	// CHECK IF WE'RE ON A GUY ( EITHER SELECTED, OURS, OR THEIRS
-	if (gUIFullTarget != NULL)
+	// (the cursor passes over the selected helicopter in the air: look for it here)
+	SOLDIERTYPE* const tgt = gUIFullTarget ? gUIFullTarget : FlyingHelicopterAtCursor();
+	if (tgt != NULL)
 	{
-		SOLDIERTYPE* const tgt = gUIFullTarget;
-
 		if ( _KeyDown( SHIFT ) )
 		{
 			tgt->bBreath -= 30;

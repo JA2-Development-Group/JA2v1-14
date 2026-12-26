@@ -136,6 +136,32 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 }
 
 
+// Is the screen point on an opaque pixel of a vehicle's body? rect: its GetSoldierScreenRect()
+static bool OnVehicleBody(SOLDIERTYPE const& s, SGPRect const& rect, INT16 const screen_x, INT16 const screen_y)
+{
+	UINT16 const anim_surface = GetSoldierAnimationSurface(&s);
+	return anim_surface == INVALID_ANIMATION_SURFACE ||
+		CheckVideoObjectScreenCoordinateInData(gAnimSurfaceDatabase[anim_surface].hVideoObject, s.usAniFrame,
+			screen_x - rect.iLeft, rect.iBottom - screen_y);
+}
+
+
+SOLDIERTYPE* FlyingHelicopterAtCursor()
+{
+	INT16 const x = gusMouseXPos;
+	INT16 const y = gusMouseYPos;
+	FOR_EACH_MERC(i)
+	{
+		SOLDIERTYPE& s = **i;
+		if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || !HelicopterDrawnInAir(s)) continue;
+		SGPRect rect;
+		GetSoldierScreenRect(&s, &rect);
+		if (OnTankTurret(s, x, y) || (IsPointInScreenRect(x, y, rect) && OnVehicleBody(s, rect, x, y))) return &s;
+	}
+	return FlyingHelicopterOver(guiCurrentCursorGridNo);
+}
+
+
 // This function is called fairly regularly
 SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 {
@@ -206,19 +232,7 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			}
 
 			// Check if we are a vehicle and refine if so
-			if (s.uiStatusFlags & SOLDIER_VEHICLE && !on_turret)
-			{
-				UINT16 const anim_surface = GetSoldierAnimationSurface(&s);
-				if (anim_surface != INVALID_ANIMATION_SURFACE)
-				{
-					INT32 const merc_screen_x =   screen_x - soldier_rect.iLeft;
-					INT32 const merc_screen_y = -(screen_y - soldier_rect.iBottom);
-					if (!CheckVideoObjectScreenCoordinateInData(gAnimSurfaceDatabase[anim_surface].hVideoObject, s.usAniFrame, merc_screen_x, merc_screen_y))
-					{
-						continue;
-					}
-				}
-			}
+			if (s.uiStatusFlags & SOLDIER_VEHICLE && !on_turret && !OnVehicleBody(s, soldier_rect, screen_x, screen_y)) continue;
 
 			// (a helicopter in the air is drawn over everybody, but people and vehicles
 			// under it come first)
