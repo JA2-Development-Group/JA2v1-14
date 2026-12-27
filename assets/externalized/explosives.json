@@ -2028,6 +2028,52 @@
             "type": "NEW_ITEMS",
             "subIndex": 411
         }
+    },
+    // the Mi-24V's missile (docs/mi-24v-hind-e-pipeline-plan.md, G2): one in each tube of the
+    // launcher ATAKA_LAUNCHER (weapons.json), with the Hellfire's strength and pictures
+    {
+        "itemIndex": 4019,
+        "internalName": "ATAKA_9M120",
+        "itemClass": "BOMB",
+        "animation": "BLAST_4",
+        "calibre": "ATAKA_9M120",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 411
+            },
+            "big": {
+                "path": "bigitems/new_item4011.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 120,
+            "radius": 8
+        },
+        "stunEffect": {
+            "breathDamage": 55,
+            "radius": 8
+        },
+        "noise": 100,
+        "volatility": 0,
+        "ubWeight": 495,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 411
+        }
     }
 	
 	

@@ -46,7 +46,8 @@ the ground; one Pilot, one Gunner; lands only on a free, level and dry place.
 | the missile in flight | | 32 x its angles down |
 | `corpses/name_wreck` | burnt wreck | 8 |
 
-A file that is missing is not drawn: a machine without missiles simply has no `_msl`.
+A file that is missing is not drawn: a machine without missiles simply has no `_msl`. A gun's `.offsets.json` holds at most 400
+pixels each way; a file beyond that is refused with a warning in the log, and the gun stands under the middle of the hull.
 
 **Rotor:** the speed shown is at most a fifth of the blade pitch a picture at 40 pictures a second, or the eye sees it turn
 backwards: 760 degrees a second for four blades, about 608 for five. Smear 45 degrees.

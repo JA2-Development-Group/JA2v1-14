@@ -900,6 +900,7 @@ TEST(WeaponsTest, LauncherDrums)
 	EXPECT_EQ(LauncherDrumSize(idx("AK74")), 0);
 	// a rocket launcher only when it holds more than one (docs/ah-64d-apache-pipeline-plan.md, G6)
 	EXPECT_EQ(LauncherDrumSize(idx("HELLFIRE_LAUNCHER")), 8);
+	EXPECT_EQ(LauncherDrumSize(idx("ATAKA_LAUNCHER")), 8);
 	EXPECT_EQ(LauncherDrumSize(idx("RPG7")), 0);
 	EXPECT_EQ(LauncherDrumSize(idx("CARLGUSTAF_M3")), 0);
 	EXPECT_EQ(LauncherDrumSize(idx("JAVELIN")), 0);
@@ -1024,6 +1025,10 @@ TEST(WeaponsTest, RocketLaunchers)
 		EXPECT_FALSE(EnoughAmmo(&s, FALSE, HANDPOS));
 		EXPECT_TRUE(ValidLaunchable(idx("AGM114_HELLFIRE"), o.usItem));
 		EXPECT_FALSE(ValidLaunchable(idx("RPG7_WARHEAD"), o.usItem));
+		// (each helicopter its own)
+		EXPECT_FALSE(ValidLaunchable(idx("ATAKA_9M120"), o.usItem));
+		EXPECT_TRUE(ValidLaunchable(idx("ATAKA_9M120"), idx("ATAKA_LAUNCHER")));
+		EXPECT_FALSE(ValidLaunchable(idx("AGM114_HELLFIRE"), idx("ATAKA_LAUNCHER")));
 		for (INT8 i = 0; i != 8; ++i)
 		{
 			OBJECTTYPE missile;

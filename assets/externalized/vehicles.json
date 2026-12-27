@@ -788,7 +788,19 @@
             "landingCostAnywhere": 0,
             "dropsSoldiers": true, // the six in its cabin
             "rotorSound": "sounds/heli1.wav",
-            "gunArc": 60
+            "gunItem": "YAKB_127", // 12.7 mm, its belts CLIP127_108_490_HE and _AP
+            "gunArc": 60,
+            // the 9M120 Atakas on the wing tips, the lower ones first, left and right in turn; the tube stays, open in front
+            "rockets": {
+                "item": "ATAKA_LAUNCHER", // its missiles: ATAKA_9M120 of explosives.json
+                "points": [[1.249, -3.426, 1.084], [1.249, 3.404, 1.086], [1.249, -3.125, 1.084], [1.249, 3.113, 1.087],
+                    [1.249, -3.426, 1.382], [1.249, 3.404, 1.383], [1.249, -3.125, 1.382], [1.249, 3.113, 1.384]],
+                "picture": "anims/vehicles/mi24_atk.sti",
+                "angles": [0, 11, 22, 33, 44, 55, 66],
+                "flash": "anims/vehicles/mi24_atk_fla.sti",
+                "startSpeed": 8,
+                "acceleration": 32
+            }
         },
         "brightness": { "day": 1.05, "night": 0.35 },
         // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres

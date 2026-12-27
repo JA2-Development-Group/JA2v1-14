@@ -717,17 +717,20 @@ TEST_F(EnemyEquipment, loadedAndSpareMagazinesOfOneType)
 // docs/enemy-equipment-progress-plan.md, section 8: the guns of vehicles are no soldiers' weapons
 TEST_F(EnemyEquipment, vehicleGunsNeverChosen)
 {
-	UINT16 constexpr M230 = 2212; // the AH-64D's, 59 kg and 105 kg of belt
-	auto* const gun = const_cast<ItemModel*>(GCM->getItem(M230));
-	ASSERT_STREQ(gun->getInternalName().c_str(), "M230");
-	EXPECT_FALSE(gun->hasEnemyUseUnlock());
+	// the AH-64D's, 59 kg and 105 kg of belt; the Mi-24V's, 45 kg and 69 kg
+	for (char const* const name : { "M230", "YAKB_127" })
+	{
+		auto* const gun = const_cast<ItemModel*>(GCM->getItemByName(name));
+		UINT16 const index = gun->getItemIndex();
+		EXPECT_FALSE(gun->hasEnemyUseUnlock()) << name;
 
-	// not even when the data allow it, which is how the enemies of A9 got it
-	gun->setEnemyUseUnlockAtProgress(0);
-	for (int i = 0; i < 300; ++i) EXPECT_NE(SelectEnemyGunByProgress(0), M230);
-	std::vector<UINT16> const lowest = LowestEnemyGunTier();
-	EXPECT_EQ(std::count(lowest.begin(), lowest.end(), M230), 0);
-	gun->setEnemyUseUnlockAtProgress(ItemModel::NO_ENEMY_USE_UNLOCK);
+		// not even when the data allow it, which is how the enemies of A9 got it
+		gun->setEnemyUseUnlockAtProgress(0);
+		for (int k = 0; k < 300; ++k) EXPECT_NE(SelectEnemyGunByProgress(0), index) << name;
+		std::vector<UINT16> const lowest = LowestEnemyGunTier();
+		EXPECT_EQ(std::count(lowest.begin(), lowest.end(), index), 0) << name;
+		gun->setEnemyUseUnlockAtProgress(ItemModel::NO_ENEMY_USE_UNLOCK);
+	}
 }
 
 

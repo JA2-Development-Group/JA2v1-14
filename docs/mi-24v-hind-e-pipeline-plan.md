@@ -166,6 +166,19 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
   picture; the panel is the Apache's until it has its own.
 - To see it in A9: a civilian with profile 244 placed with the map editor, then a new game.
 
+**G2 done 2026-12-27**, verified in the game by the user (the save version stays 124; a new game for the weapons):
+
+- `YAKB_127` (2214): bursts only, 25 / 50 / 100 rounds for 12 / 16 / 24 AP, 490 rounds, damage 48, range 700; belts
+  `CLIP127_108_490_HE` (3088) and `_AP` (3089). Three belts are the real 1,470 rounds. The magazine calibre is the OSV-96's.
+- `ATAKA_LAUNCHER` (2215) with eight `ATAKA_9M120` (4019): strength, blast and rules of the Hellfire. A launcher takes only
+  its own helicopter's missiles. The tubes stay on the wing tips, open in front.
+- Borrowed pictures: the M134's for the gun, the 7.62 belts' for its belts, the Hellfire's for launcher and missile. Not sold in shops.
+- Code: only two small things. The offsets of a gun (`.offsets.json`) may be up to 400 pixels, before 200: the Mi-24's chin
+  is 274 pixels from its middle, so its file was refused in G1 and the gun stood under the middle of the hull. The testing
+  equipment gives the gun belts of its own size only.
+- Run in a game without a window: bursts from the ground and at 200 pixels, eight missiles in turn, the refusals (too near,
+  in motion, none left, loading in the air), loading on the ground, `CTRL+Q`; the Apache's gun beside it.
+
 ## 8. Risks
 
 - Fast rotor, four muzzle barrels: at the game's size single barrels are not seen turning; the gun does not spin.

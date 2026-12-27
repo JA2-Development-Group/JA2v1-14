@@ -1164,7 +1164,8 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 cons
 		}
 		int const x = xy[0].toInt();
 		int const y = xy[1].toInt();
-		if (x < -200 || x > 200 || y < -200 || y > 200)
+		// (the Mi-24V's gun under its chin is 274 pixels from its middle)
+		if (x < -400 || x > 400 || y < -400 || y > 400)
 		{
 			throw std::runtime_error(ST::format("offset {} [{}, {}] is out of range", offsets.size(), x, y).to_std_string());
 		}
@@ -4124,6 +4125,7 @@ TEST(TankTurret, offsets)
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2], null ] })", 2), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1] ] })", 1), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [500, 1] ] })", 1), std::runtime_error);
+	EXPECT_EQ(ParseTurretOffsets(R"({ "offsets": [ [-274, 2] ] })", 1)[0].x, -274); // the Mi-24V's
 
 	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [] })"), TANK_MUZZLE_REACH);
 	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [], "muzzle_reach": 70 })"), 70);

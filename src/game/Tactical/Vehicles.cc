@@ -1721,12 +1721,12 @@ void EquipPlayerHelicopter(SOLDIERTYPE& s)
 			if (s.inv[i].usItem == NOTHING) CreateItems(missile, 100, SoldierSlotLimit(s, missile, i), &s.inv[i]);
 		}
 	}
-	// a magazine of each kind for it, from the last pocket back
+	// a magazine of its size of each kind for it, from the last pocket back
 	INT8 pocket = BIGPOCK8POS;
 	for (UINT16 i = 0; i != MAXITEMS && pocket >= BIGPOCK5POS; ++i)
 	{
 		ItemModel const* const item = GCM->getItem(i, ItemSystem::nothrow);
-		if (!item || !item->asAmmo() || !GCM->getWeapon(gun)->matches(item->asAmmo()->calibre)) continue;
+		if (!item || !item->asAmmo() || !GCM->getWeapon(gun)->matches(item->asAmmo())) continue;
 		if (s.inv[pocket].usItem == NOTHING) CreateItems(i, 100, SoldierSlotLimit(s, i, pocket), &s.inv[pocket]);
 		--pocket;
 	}

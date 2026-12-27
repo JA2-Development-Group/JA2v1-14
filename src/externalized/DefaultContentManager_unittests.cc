@@ -13,6 +13,8 @@
 
 #include "gtest/gtest.h"
 
+#include <algorithm>
+
 TEST(TempFiles, createFile)
 {
 	DefaultContentManager * cm = DefaultContentManagerUT::createDefaultCMForTesting();
@@ -344,6 +346,26 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(transport.flight_heights, flight.flight_heights);
 	EXPECT_EQ(transport.panel, flight.panel);
 	EXPECT_DOUBLE_EQ(transport.gun_arc, 60);
+	// G2: its gun, belts of the gun's size (the OSV-96 has the same calibre), eight missiles
+	WeaponModel const& yakb = *cm->getWeapon(transport.gun_item);
+	EXPECT_EQ(yakb.getInternalName(), "YAKB_127");
+	EXPECT_FALSE(yakb.hasSingleShot());
+	EXPECT_EQ(std::count_if(cm->getMagazines().begin(), cm->getMagazines().end(),
+		[&](MagazineModel const* const mag) { return yakb.matches(mag); }), 2);
+	WeaponModel const& tubes = *cm->getWeapon(transport.rockets.item);
+	EXPECT_EQ(tubes.getInternalName(), "ATAKA_LAUNCHER");
+	EXPECT_EQ(transport.rockets.points.size(), size_t(tubes.ubMagSize));
+	EXPECT_EQ(transport.rockets.points.size(), 8u);
+	EXPECT_EQ(transport.rockets.angles, flight.rockets.angles);
+	EXPECT_FALSE(transport.rockets.picture.empty());
+	EXPECT_FALSE(transport.rockets.flash.empty());
+	EXPECT_EQ(cm->getItemByName("ATAKA_9M120")->getItemIndex(), 4019);
+	// left and right in turn, the lower ones first
+	for (size_t i = 0; i != 8; ++i)
+	{
+		EXPECT_EQ(transport.rockets.points[i].right < 0, i % 2 == 0) << i;
+		EXPECT_EQ(transport.rockets.points[i].up < 1.2, i < 4) << i;
+	}
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

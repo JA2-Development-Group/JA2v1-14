@@ -6157,6 +6157,107 @@
             "subIndex": 1205
         }
     },
+	// the Mi-24V Hind-E's four-barrelled gun in its chin turret (docs/mi-24v-hind-e-pipeline-plan.md,
+	// G2): bursts only, at most 100 rounds (its real rate would be 75 a second); three of its belts
+	// 3088 and 3089 (magazines.json) are the 1470 rounds it carries. With the M134's pictures.
+	// Never "enemyUseUnlockAtProgress" here, as above
+    {
+        "itemIndex": 2214,
+        "internalName": "YAKB_127",
+        "internalType": "LMG",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1005
+            },
+            "big": {
+                "path": "bigitems/gun2005.png"
+            }
+        },
+        "ubWeight": 450,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "AMMO127_108",
+        "ubReadyTime": 0,
+        "singleShot": false,
+        "ubAPCostPerSingleShot": 8,
+        "ubAPCostPerShortBurst": 12,
+        "ubAPCostPerLongBurst": 16,
+        "ubAPCostPerFullBurst": 24,
+        "ubShotsPerShortBurst": 25,
+        "ubShotsPerLongBurst": 50,
+        "ubShotsPerFullBurst": 100,
+        "ubBurstPenalty": 50,
+        "ubBulletSpeed": 20,
+        "ubImpact": 48,
+        "ubDeadliness": 100,
+        "ubMagSize": 490,
+        "usRange": 700,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1005
+        }
+    },
+	// the Mi-24V's launch tubes on the wing tips (G2), as the Hellfires' rails above; its missiles are
+	// ATAKA_9M120 (explosives.json)
+    {
+        "itemIndex": 2215,
+        "internalName": "ATAKA_LAUNCHER",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1205
+            },
+            "big": {
+                "path": "bigitems/gun2205.sti"
+            }
+        },
+        "ubWeight": 1300,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "ATAKA_9M120",
+        "ubMagSize": 8,
+        "ubReadyTime": 0,
+        "ubAPCostPerSingleShot": 15,
+        "ubAPCostPerReload": 15,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1205
+        }
+    },
 	
 	
 	
