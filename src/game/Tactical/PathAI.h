@@ -20,6 +20,16 @@ INT16 UIPlotPath(      SOLDIERTYPE* pSold, INT16 sDestGridno, INT8 bCopyRoute, I
 INT16 EstimatePlotPath(SOLDIERTYPE* pSold, INT16 sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
 
 void ErasePath();
+// the direction of the last step of the way FindBestPath() found with NO_COPYROUTE
+UINT8 LastPathDirection();
+
+// The footprint a vehicle has while it drives in this direction, nullptr: it never does
+DB_STRUCTURE_REF const* VehicleFootprint(SOLDIERTYPE const&, UINT8 direction);
+// The one it has now, nullptr in the air. (While it turns, it has none in the world)
+DB_STRUCTURE_REF const* VehicleFootprintNow(SOLDIERTYPE const&);
+// Is it out of water and buildings there
+bool VehicleFootprintTerrainOK(INT16 base, DB_STRUCTURE_REF const&);
+
 INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags);
 void GlobalReachableTest( INT16 sStartGridNo );
 void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 );

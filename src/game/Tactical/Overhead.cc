@@ -24,6 +24,7 @@
 #include "GameSettings.h"
 #include "Handle_Doors.h"
 #include "Handle_Items.h"
+#include "Group_Orders.h"
 #include "Helicopter_Rockets.h"
 #include "History.h"
 #include "Interactive_Tiles.h"
@@ -575,6 +576,7 @@ void ExecuteOverhead(void)
 		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
 		UpdateVehicleShotLights();
 		UpdateHelicopterLaunches();
+		UpdateGroupOrders();
 		UpdateWreckSmoke();
 
 		// BOMBS!!!
@@ -6552,6 +6554,7 @@ static void HandleSpottingStops()
 		SOLDIERTYPE& s = GetMan(i);
 		if (!s.bActive || !s.bInSector || s.bLife < OKLIFE) continue;
 		if (gTacticalStatus.uiFlags & INCOMBAT) continue; // the turns stop him anyway
+		CancelGroupOrder(s);
 		if (s.sGridNo == s.sFinalDestination && !(gAnimControl[s.usAnimState].uiFlags & ANIM_MOVING)) continue;
 
 		// stop where he is and wait for orders (still in real time)

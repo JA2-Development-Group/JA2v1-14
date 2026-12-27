@@ -1,4 +1,7 @@
 #include "Font_Control.h"
+#include "Structure.h"
+#include "Vehicles.h"
+#include "WorldDef.h"
 #include "Overhead.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
@@ -112,6 +115,45 @@ void UnMarkMovementReserved(SOLDIERTYPE& s)
 }
 
 
+// Another vehicle where one of the player's is about to drive with its whole footprint.
+// Its path went around those that stood there when it was found; since then they may have
+// moved, or are about to: two that drive at once must not run into one another
+// (docs/vehicle-groups-plan.md)
+static SOLDIERTYPE const* VehicleInItsWay(SOLDIERTYPE const& s, UINT8 const direction, GridNo const to)
+{
+	if (s.bTeam != OUR_TEAM || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return nullptr;
+	DB_STRUCTURE_REF const* const own = VehicleFootprint(s, direction);
+	if (!own) return nullptr;
+	auto const covers = [&](INT32 const g)
+	{
+		for (UINT8 i = 0; i != own->pDBStructure->ubNumberOfTiles; ++i)
+		{
+			if (!(own->ppTile[i]->fFlags & TILE_PASSABLE) && to + own->ppTile[i]->sPosRelToBase == g) return true;
+		}
+		return false;
+	};
+	auto const meets = [&](DB_STRUCTURE_REF const& other, GridNo const at)
+	{
+		for (UINT8 i = 0; i != other.pDBStructure->ubNumberOfTiles; ++i)
+		{
+			if (!(other.ppTile[i]->fFlags & TILE_PASSABLE) && covers(at + other.ppTile[i]->sPosRelToBase)) return true;
+		}
+		return false;
+	};
+	FOR_EACH_SOLDIER(o)
+	{
+		if (o == &s || !o->bInSector || !(o->uiStatusFlags & SOLDIER_VEHICLE)) continue;
+		DB_STRUCTURE_REF const* const now = VehicleFootprintNow(*o);
+		if (!now) continue; // (in the air)
+		if (meets(*now, o->sGridNo)) return o;
+		if (o->sDestination == o->sGridNo || !IsVehicleMoving(*o)) continue;
+		DB_STRUCTURE_REF const* const next = VehicleFootprint(*o, o->bMovementDirection);
+		if (next && meets(*next, o->sDestination)) return o;
+	}
+	return nullptr;
+}
+
+
 static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, INT8 bLevel)
 {
 	INT16 sTempDestGridNo;
@@ -222,6 +264,13 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 		{
 			return( MOVE_TILE_TEMP_BLOCKED );
 		}
+	}
+
+	if (SOLDIERTYPE const* const other = VehicleInItsWay(*pSoldier, bDirection, sGridNo))
+	{
+		pSoldier->fBlockedByAnotherMerc = FALSE;
+		// one that drives on makes way; around one that stands or waits itself
+		return IsVehicleMoving(*other) ? MOVE_TILE_TEMP_BLOCKED : MOVE_TILE_STATIONARY_BLOCKED;
 	}
 
 	// Are we clear of structs?

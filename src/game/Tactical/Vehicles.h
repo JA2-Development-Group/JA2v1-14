@@ -164,7 +164,9 @@ void LoadVehicleInformationFromSavedGameFile(HWFILE, UINT32 uiSavedGameVersion);
 // take soldier out of vehicle
 BOOLEAN TakeSoldierOutOfVehicle( SOLDIERTYPE *pSoldier );
 
-bool PutSoldierInVehicle(SOLDIERTYPE&, VEHICLETYPE&);
+// (selects: the vehicle becomes the selected one, as it does when the player sends in one
+// merc; those of a group who follow leave alone whom the player selected in the meantime)
+bool PutSoldierInVehicle(SOLDIERTYPE&, VEHICLETYPE&, bool selects = true);
 
 void SetVehicleSectorValues(VEHICLETYPE&, const SGPSector& sMap);
 

@@ -32,6 +32,7 @@
 #include "Meanwhile.h"
 #include "OppList.h"
 #include "Overhead.h"
+#include "Group_Orders.h"
 #include "Map_Screen_Helicopter.h"
 #include "Overhead_Map.h"
 #include "Overhead_Types.h"
@@ -2630,6 +2631,7 @@ void TrashWorld(void)
 
 	// the helicopter's soldier, put in by UpdateHelicopterInTactical()
 	ResetHelicopterInTactical();
+	CancelGroupOrders();
 
 	// Set soldiers to not active!
 	FOR_EACH_SOLDIER(s)

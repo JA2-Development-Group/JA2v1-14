@@ -152,6 +152,7 @@ Paths into a vehicle, all ending in `PutSoldierInVehicle` → `AddSoldierToVehic
   walks the merc next to it (pending action `MERC_ENTER_VEHICLE`), then
   `EVENT_SoldierEnterVehicle`. Only `OK_ENTERABLE_VEHICLE` = not a tank and
   condition ≥ `OKLIFE`; costs the walking AP only.
+  With several mercs selected all of them go (section 26).
 
 What `AddSoldierToVehicle` does:
 
@@ -761,3 +762,13 @@ moved on now and then left a piece of its picture, with the shadow, at its last 
   | Views of all 263 maps with a picture cut off at an edge | 0 of 12302 | 10, on A6, D13, F4 and G5 |
 
   All 19698 transfers to the graphics card were complete. On all 263 maps nothing larger than the single dots is open.
+
+## 26. Later changes: groups
+
+`docs/vehicle-groups-plan.md`, code in `Group_Orders.cc`:
+
+- **Boarding:** `CTRL` keeps the group selected, and a click sends every selected merc into the vehicle until it is full.
+  The rest stays outside.
+- **Driving:** vehicles with a crew may be selected together (rubber band, `ALT` + click), also with mercs. A click sends
+  each to a place of its own near it, where it fits.
+- **On the move** the player's vehicles no longer drive into one another (`VehicleInItsWay()` in `Soldier_Tile.cc`).

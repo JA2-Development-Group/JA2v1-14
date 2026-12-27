@@ -1,5 +1,6 @@
 #include "Font_Control.h"
 #include "Viewport_Layers.h"
+#include "Group_Orders.h"
 #include "Handle_Doors.h"
 #include "ItemModel.h"
 #include "Items.h"
@@ -597,7 +598,9 @@ ScreenID HandleTacticalUI(void)
 	if ( gTacticalStatus.fAtLeastOneGuyOnMultiSelect )
 	{
 		// If not in MOVE_MODE, CONFIRM_MOVE_MODE, RUBBERBAND_MODE, stop....
-		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE )
+		// (nor in HANDCURSOR_MODE: with CTRL held the whole group gets into a vehicle,
+		// docs/vehicle-groups-plan.md)
+		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE && gCurrentUIMode != HANDCURSOR_MODE )
 		{
 			ResetMultiSelection( );
 		}
@@ -4242,8 +4245,13 @@ void EndMultiSoldierSelection(BOOLEAN acknowledge)
 
 		gTacticalStatus.fAtLeastOneGuyOnMultiSelect = TRUE;
 
-		if (s == sel || first == NULL)
+		// (a merc before a vehicle: he can do more, and gets into one)
+		if (first == NULL ||
+			(first->uiStatusFlags & SOLDIER_VEHICLE && !(s->uiStatusFlags & SOLDIER_VEHICLE)) ||
+			(s == sel && (s->uiStatusFlags & SOLDIER_VEHICLE) == (first->uiStatusFlags & SOLDIER_VEHICLE)))
+		{
 			first = s;
+		}
 
 		if (acknowledge)
 			InternalDoMercBattleSound(s, BATTLE_SOUND_ATTN1, BATTLE_SND_LOWER_VOLUME);
@@ -4322,7 +4330,8 @@ static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo)
 	{
 		if (pSoldier->bInSector)
 		{
-			if ( pSoldier->uiStatusFlags & SOLDIER_MULTI_SELECTED )
+			// (the vehicles below, each to a place of its own)
+			if ( pSoldier->uiStatusFlags & SOLDIER_MULTI_SELECTED && !( pSoldier->uiStatusFlags & SOLDIER_VEHICLE ) )
 			{
 				// If we can't be controlled, returninvalid...
 				if ( pSoldier->uiStatusFlags & SOLDIER_ROBOT )
@@ -4363,6 +4372,8 @@ static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo)
 		}
 	}
 	gfGetNewPathThroughPeople = FALSE;
+
+	OrderVehicleGroupToMove(sDestGridNo);
 
 	return( fAtLeastOneMultiSelect );
 }
@@ -4417,13 +4428,18 @@ static ScreenID UIHandleRubberBandOnTerrain(UI_EVENT* pUIEvent)
 	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
 		// Check if this guy is OK to control....
-		if (OkControllableMerc(s) && !(s->uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER)))
+		if (MayJoinGroup(*s))
 		{
 			// Get screen pos of gridno......
 			GetGridNoScreenXY(s->sGridNo, &sScreenX, &sScreenY);
 
 			// ATE: If we are in a hiehger interface level, subttrasct....
-			if ( gsInterfaceLevel == 1 )
+			// (a helicopter in the air: where it is seen)
+			if (HelicopterFlies(*s))
+			{
+				sScreenY -= s->sHeightAdjustment;
+			}
+			else if ( gsInterfaceLevel == 1 )
 			{
 				sScreenY -= 50;
 			}
@@ -4444,7 +4460,7 @@ static ScreenID UIHandleRubberBandOnTerrain(UI_EVENT* pUIEvent)
 	FOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
 		// Check if this guy is OK to control....
-		if (OkControllableMerc(s) && !(s->uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER)))
+		if (MayJoinGroup(*s))
 		{
 			if ( !_KeyDown( ALT ) )
 			{
@@ -4455,7 +4471,12 @@ static ScreenID UIHandleRubberBandOnTerrain(UI_EVENT* pUIEvent)
 			GetGridNoScreenXY(s->sGridNo, &sScreenX, &sScreenY);
 
 			// ATE: If we are in a hiehger interface level, subttrasct....
-			if ( gsInterfaceLevel == 1 )
+			// (a helicopter in the air: where it is seen)
+			if (HelicopterFlies(*s))
+			{
+				sScreenY -= s->sHeightAdjustment;
+			}
+			else if ( gsInterfaceLevel == 1 )
 			{
 				sScreenY -= 50;
 			}

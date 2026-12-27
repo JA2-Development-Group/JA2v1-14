@@ -15,6 +15,7 @@
 #include "Handle_Doors.h"
 #include "Input.h"
 #include "Interface.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Keys.h"
 #include "Logger.h"
@@ -459,7 +460,39 @@ static void RestorePathAIToDefaults(void)
 // water (shore, knee-deep, deep) or inside a building (under a roof); fences,
 // walls, trees and the like already stop it as obstacles of its footprint, and
 // the usual costs make bushes, rubble and grass slower than a road.
-static bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& ref)
+UINT8 LastPathDirection()
+{
+	return giPathDataSize > 0 ? guiPathingData[giPathDataSize - 1] : guiPathingData[0];
+}
+
+
+DB_STRUCTURE_REF const* VehicleFootprint(SOLDIERTYPE const& s, UINT8 const direction)
+{
+	STRUCTURE_FILE_REF const* sfr;
+	if (IsTwoAxisTank(s))
+	{
+		if (direction & 1) return nullptr;
+		sfr = TankHullAxisStructure(s.ubBodyType, TankHullAxisOf(direction));
+	}
+	else
+	{
+		UINT16 const surface = DetermineSoldierAnimationSurface(&s, WALKING);
+		if (surface == INVALID_ANIMATION_SURFACE) return nullptr;
+		sfr = GetAnimationStructureRef(&s, surface, WALKING);
+	}
+	return sfr ? &sfr->pDBStructureRef[OneCDirection(direction)] : nullptr;
+}
+
+
+DB_STRUCTURE_REF const* VehicleFootprintNow(SOLDIERTYPE const& s)
+{
+	if (!s.pLevelNode || HelicopterFlies(s)) return nullptr;
+	if (s.pLevelNode->pStructureData) return s.pLevelNode->pStructureData->pDBStructureRef;
+	return VehicleFootprint(s, s.bDirection);
+}
+
+
+bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& ref)
 {
 	DB_STRUCTURE const& db = *ref.pDBStructure;
 	for (UINT8 i = 0; i != db.ubNumberOfTiles; ++i)

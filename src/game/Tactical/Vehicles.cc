@@ -199,7 +199,7 @@ static bool IsFoughtWithCrew(SOLDIERTYPE const& vs)
 }
 
 
-static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
+static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selects = true)
 {
 	// ok now check if any free slots in the vehicle
 
@@ -273,7 +273,7 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 	if (vs)
 	{
 		// can't call SelectSoldier in mapscreen, that will initialize interface panels!!!
-		if (guiCurrentScreen == GAME_SCREEN)
+		if (guiCurrentScreen == GAME_SCREEN && selects)
 		{
 			SelectSoldier(vs, SELSOLDIER_FORCE_RESELECT);
 		}
@@ -356,7 +356,7 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 
 			// can't call SetCurrentSquad OR SelectSoldier in mapscreen,
 			// that will initialize interface panels!!!
-			if (guiCurrentScreen == GAME_SCREEN)
+			if (guiCurrentScreen == GAME_SCREEN && selects)
 			{
 				SetCurrentSquad(vs->bAssignment, TRUE);
 			}
@@ -709,11 +709,12 @@ bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 }
 
 
-bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
+bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selects)
 {
-	if (!AddSoldierToVehicle(s, v)) return false;
+	if (!AddSoldierToVehicle(s, v, selects)) return false;
 
-	if (s.sSector == gWorldSector &&
+	if (selects &&
+		s.sSector == gWorldSector &&
 		!IsHelicopter(v) &&
 		guiCurrentScreen == GAME_SCREEN)
 	{

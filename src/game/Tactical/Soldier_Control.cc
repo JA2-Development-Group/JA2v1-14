@@ -1,3 +1,4 @@
+#include "Group_Orders.h"
 #include "Soldier_Control.h"
 #include "Militia_Watch.h"
 #include "AI.h"
@@ -3776,10 +3777,12 @@ void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 
 // Change our state based on stance, to stop!
 void StopSoldier( SOLDIERTYPE *pSoldier )
 {
+	CancelGroupOrder(*pSoldier);
 	ReceivingSoldierCancelServices( pSoldier );
 	GivingSoldierCancelServices( pSoldier );
 
-	if ( !( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_STATIONARY ) )
+	// (a helicopter flies in the stationary state)
+	if ( !( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_STATIONARY ) || HelicopterIsOnItsWay( *pSoldier ) )
 	{
 		//SoldierGotoStationaryStance( pSoldier );
 		EVENT_StopMerc(pSoldier);

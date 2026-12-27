@@ -15,6 +15,7 @@
 #include "Input.h"
 #include "Overhead.h"
 #include "ScreenIDs.h"
+#include "Group_Orders.h"
 #include "Helicopter_Travel.h"
 #include "Interface.h"
 #include "Points.h"
@@ -3072,6 +3073,8 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 	if (GetNumberInVehicle(v) != 0 && fMovementMode) return false;
 	// a full vehicle (the cursor's red X): the click is done with, nobody walks up
 	if (!IsEnoughSpaceInVehicle(v)) return true;
+	// a group: all of them walk up and get in (docs/vehicle-groups-plan.md)
+	if (OrderGroupToBoard(*gUIFullTarget)) return true;
 
 	// Find a gridno closest to sweetspot, and the AP costs: the walk there
 	// and, in combat, getting in (D15)
@@ -3204,6 +3207,33 @@ void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
 }
 
 
+void SayWhyVehicleCantDrive(SOLDIERTYPE const& s)
+{
+	// a car out of fuel says so; anything else, as before
+	bool const out_of_fuel = IsDrivingVehicleBody(s) && s.sBreathRed <= 0;
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	if (!out_of_fuel && IsTankVehicle(v) && !TankCanMove(v))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[5]);
+		return;
+	}
+	if (!out_of_fuel && !IsTankVehicle(v) && IsDrivingVehicleBody(s) && !CarCanMove(v))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
+		return;
+	}
+	if (!out_of_fuel && !HelicopterIsParked(s))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, HelicopterOnGround(s) ?
+			"The helicopter drives only with its engines off and its rotors still." :
+			"The helicopter flies to another place when it is up in the air.");
+		return;
+	}
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
+		out_of_fuel ? gzLateLocalizedString[STR_LATE_62] : TacticalStr[VEHICLE_CANT_MOVE_IN_TACTICAL]);
+}
+
+
 INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 {
 	SOLDIERTYPE* const sel = GetSelectedMan();
@@ -3228,30 +3258,11 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		// (docs/tank-firing-while-moving-plan.md, stage 3)
 		if (gTacticalStatus.ubAttackBusyCount > 0 &&
 			!(sel->fMoveShotUnderWay && !(gTacticalStatus.uiFlags & INCOMBAT))) return -3;
+		// a group: OrderVehicleGroupToMove() looks at each of them
+		if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect && !(gTacticalStatus.uiFlags & INCOMBAT)) return 0;
 		if (!CanVehicleDriveInTactical(*sel))
 		{
-			// a car out of fuel says so; anything else, as before
-			bool const out_of_fuel = IsDrivingVehicleBody(*sel) && sel->sBreathRed <= 0;
-			VEHICLETYPE const& v = GetVehicle(sel->bVehicleID);
-			if (!out_of_fuel && IsTankVehicle(v) && !TankCanMove(v))
-			{
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[5]);
-				return -3;
-			}
-			if (!out_of_fuel && !IsTankVehicle(v) && IsDrivingVehicleBody(*sel) && !CarCanMove(v))
-			{
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
-				return -3;
-			}
-			if (!out_of_fuel && !HelicopterIsParked(*sel))
-			{
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, HelicopterOnGround(*sel) ?
-					"The helicopter drives only with its engines off and its rotors still." :
-					"The helicopter flies to another place when it is up in the air.");
-				return -3;
-			}
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
-				out_of_fuel ? gzLateLocalizedString[STR_LATE_62] : TacticalStr[VEHICLE_CANT_MOVE_IN_TACTICAL]);
+			SayWhyVehicleCantDrive(*sel);
 			return -3;
 		}
 		if (HelicopterFlies(*sel)) return 0; // (over cliffs too)
@@ -3462,7 +3473,8 @@ void HandleStanceChangeFromUIKeys( UINT8 ubAnimHeight )
 	{
 		FOR_EACH_IN_TEAM(s, OUR_TEAM)
 		{
-			if (s->bInSector && s->uiStatusFlags & SOLDIER_MULTI_SELECTED)
+			// (a vehicle of the group has no stances)
+			if (s->bInSector && s->uiStatusFlags & SOLDIER_MULTI_SELECTED && !(s->uiStatusFlags & SOLDIER_VEHICLE))
 			{
 				UIHandleSoldierStanceChange(s, ubAnimHeight);
 			}
@@ -3500,7 +3512,7 @@ static void HandleStealthChangeFromUIKeys()
 	{
 		FOR_EACH_IN_TEAM(s, OUR_TEAM)
 		{
-			if (AM_A_ROBOT(s)) continue;
+			if (AM_A_ROBOT(s) || s->uiStatusFlags & SOLDIER_VEHICLE) continue;
 			if (!s->bInSector) continue;
 			if (!(s->uiStatusFlags & SOLDIER_MULTI_SELECTED)) continue;
 			ToggleStealthMode(*s);
