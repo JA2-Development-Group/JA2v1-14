@@ -7755,8 +7755,8 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 
 void EVENT_SoldierEnterVehicle(SOLDIERTYPE& s, GridNo const gridno)
 {
-	// unlock the UI while he is still the selected one: getting in selects the
-	// vehicle, and the lock (combat, our turn) only comes off for the selected
+	// unlock the UI while he is still the selected one: getting in ends
+	// his selection, and the lock (combat, our turn) only comes off for the selected
 	UnSetUIBusy(&s);
 
 	SOLDIERTYPE const* const tgt = FindSoldier(gridno, FIND_SOLDIER_GRIDNO);

@@ -236,25 +236,12 @@ bool VehicleTakesPeople(SOLDIERTYPE const& vs)
 }
 
 
-// The first of the group in selects the vehicle, as one alone does. Whoever the player
-// selected in the meantime stays selected
+// Only he leaves the player's selection by that, see LeaveSelectionForVehicle()
 void GetIn(Boarder const& b)
 {
 	SOLDIERTYPE& s = *b.merc;
-	SOLDIERTYPE* const sel = GetSelectedMan();
-	auto const of_this_order = [&](SOLDIERTYPE const* const c)
-	{
-		return c == b.vehicle || std::any_of(g_boarders.begin(), g_boarders.end(), [&](Boarder const& o) { return o.merc == c; });
-	};
-	bool selects = !sel || of_this_order(sel);
-	CFOR_EACH_IN_TEAM(c, OUR_TEAM)
-	{
-		if (InGroup(*c) && !of_this_order(c)) selects = false;
-	}
-	if (selects) ResetMultiSelection();
-	s.uiStatusFlags &= ~SOLDIER_MULTI_SELECTED;
 	UnSetUIBusy(&s);
-	PutSoldierInVehicle(s, GetVehicle(b.vehicle->bVehicleID), selects);
+	PutSoldierInVehicle(s, GetVehicle(b.vehicle->bVehicleID));
 }
 
 

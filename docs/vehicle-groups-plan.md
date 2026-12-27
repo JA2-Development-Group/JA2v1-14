@@ -13,8 +13,9 @@ Tactical screen, real time only (as every group order of the mercs). Code:
 - **When the last seat is taken** the rest stays outside where it is, and a message says how many.
 - One whom the others block waits for his turn. One who gets no nearer for 25 seconds gives up ("no path"), after
   8 seconds if he found no way to begin with. When the vehicle drives off, they go after it once it stops.
-- The first one in selects the vehicle, as one alone does. If the player selected somebody else in the meantime, that
-  selection stays.
+- **Getting in changes nobody else's selection** (`LeaveSelectionForVehicle()` in `Vehicles.cc`, for one merc, for a
+  group and for the assignment menu). Whoever gets in leaves the selection, the others of the group stay selected and
+  can be given orders. The vehicle is selected only when the one who got in was the last or the only one selected.
 - Not taken along: mercs on a roof, collapsed ones, the robot without its controller.
 
 An empty vehicle belongs to nobody. When the first person gets in, it changes sides, and `ChangeSoldierTeam()` makes a new

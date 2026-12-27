@@ -6,7 +6,9 @@
 #include "Map_Screen_Interface_Map.h"
 #include "SaveLoadGame.h"
 #include "Vehicles.h"
+#include "Handle_UI.h"
 #include "Helicopter_Rockets.h"
+#include "Interface_Panels.h"
 #include "Helicopter_Travel.h"
 #include "Strategic_Pathing.h"
 #include "Assignments.h"
@@ -199,8 +201,38 @@ static bool IsFoughtWithCrew(SOLDIERTYPE const& vs)
 }
 
 
-static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selects = true)
+// The player's selection when somebody gets in (docs/vehicle-groups-plan.md, section 1): he leaves
+// it, and nobody else is touched by that. The others of his group stay selected, one of them
+// becomes the current one. The vehicle is selected only after the last one the player had, which
+// is what this returns
+static bool LeaveSelectionForVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs)
 {
+	SOLDIERTYPE* next = nullptr;
+	FOR_EACH_IN_TEAM(o, OUR_TEAM)
+	{
+		if (o == &s || o == &vs || !o->bInSector || !(o->uiStatusFlags & SOLDIER_MULTI_SELECTED)) continue;
+		// (a merc before a vehicle, as in EndMultiSoldierSelection())
+		if (!next || (next->uiStatusFlags & SOLDIER_VEHICLE && !(o->uiStatusFlags & SOLDIER_VEHICLE))) next = o;
+	}
+
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (next)
+	{
+		s.uiStatusFlags &= ~SOLDIER_MULTI_SELECTED;
+		if (sel == &s) SelectSoldier(next, SELSOLDIER_NONE);
+		return false;
+	}
+
+	if (s.uiStatusFlags & SOLDIER_MULTI_SELECTED) ResetMultiSelection();
+	return !sel || sel == &s || sel == &vs;
+}
+
+
+// selects: whether the vehicle became the selected one
+static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool& selects)
+{
+	selects = false;
+
 	// ok now check if any free slots in the vehicle
 
 	SOLDIERTYPE* vs = 0;
@@ -273,9 +305,10 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selec
 	if (vs)
 	{
 		// can't call SelectSoldier in mapscreen, that will initialize interface panels!!!
-		if (guiCurrentScreen == GAME_SCREEN && selects)
+		if (guiCurrentScreen == GAME_SCREEN)
 		{
-			SelectSoldier(vs, SELSOLDIER_FORCE_RESELECT);
+			selects = LeaveSelectionForVehicle(s, *vs);
+			if (selects) SelectSoldier(vs, SELSOLDIER_FORCE_RESELECT);
 		}
 
 		PlayLocationJA2Sample(vs->sGridNo, GCM->getVehicle(v.ubVehicleType)->enter_sound, HIGHVOLUME, 1);
@@ -356,9 +389,14 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selec
 
 			// can't call SetCurrentSquad OR SelectSoldier in mapscreen,
 			// that will initialize interface panels!!!
-			if (guiCurrentScreen == GAME_SCREEN && selects)
+			if (selects)
 			{
 				SetCurrentSquad(vs->bAssignment, TRUE);
+			}
+			else if (guiCurrentScreen == GAME_SCREEN && CurrentSquad() == vs->bAssignment)
+			{
+				// (one of its passengers is selected: the newcomer beside him in the panel)
+				CheckForAndAddMercToTeamPanel(vs);
 			}
 		}
 
@@ -709,8 +747,9 @@ bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 }
 
 
-bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool const selects)
+bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 {
+	bool selects;
 	if (!AddSoldierToVehicle(s, v, selects)) return false;
 
 	if (selects &&
