@@ -32,7 +32,7 @@ void  RemoveCachedTile(INT32 cached_tile);
 
 STRUCTURE_FILE_REF* GetCachedTileStructureRefFromFilename(ST::string const& filename);
 
-void CheckForAndAddTileCacheStructInfo( LEVELNODE *pNode, INT16 sGridNo, UINT16 usIndex, UINT16 usSubIndex );
+void CheckForAndAddTileCacheStructInfo( LEVELNODE *pNode, INT16 sGridNo, UINT16 usIndex, UINT16 usSubIndex, bool through_people = false );
 void CheckForAndDeleteTileCacheStructInfo( LEVELNODE *pNode, UINT16 usIndex );
 
 

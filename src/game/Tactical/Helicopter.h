@@ -239,8 +239,11 @@ bool StartHelicopterFall(SOLDIERTYPE&, SOLDIERTYPE* att);
 bool HelicopterIsFalling(SOLDIERTYPE const&);
 // it blows up where its wreck has no room: over water, on a roof
 bool HelicopterLeavesNoWreck(SOLDIERTYPE const&);
-// It blows up, after its fall or on the ground: its rotors are silent, its wreck smokes
-void HelicopterBlowsUp(SOLDIERTYPE const&);
+// It blows up, after its fall or on the ground: its rotors are silent, its wreck
+// has room for its whole footprint and smokes
+void HelicopterBlowsUp(SOLDIERTYPE&);
+// the file of a wreck's footprint in the tile cache
+ST::string HelicopterWreckFootprintName(UINT8 corpse_type);
 // A new world: no fall of the old one goes on
 void ResetHelicopterFalls();
 

@@ -5,6 +5,7 @@
 #include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "ExplosiveModel.h"
+#include "FileMan.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
@@ -1566,7 +1567,7 @@ DB_STRUCTURE_REF const* HelicopterWreckFootprint(SOLDIERTYPE const& s, UINT8 con
 {
 	UINT8 const corpse = UINT8(gubAnimSurfaceCorpseID[s.ubBodyType][STANDING]);
 	if (corpse == NO_CORPSE) return nullptr;
-	STRUCTURE_FILE_REF const* const file = GetCachedTileStructureRefFromFilename(CorpseFileName(corpse));
+	STRUCTURE_FILE_REF const* const file = GetCachedTileStructureRefFromFilename(HelicopterWreckFootprintName(corpse));
 	return file ? &file->pDBStructureRef[OneCDirection(direction)] : HelicopterFootprint(s, direction);
 }
 
@@ -1661,6 +1662,62 @@ void CrushPeopleUnderHelicopter(SOLDIERTYPE const& s, SOLDIERTYPE* const attacke
 		p->bLife    = 0;
 		BOOLEAN made_corpse = FALSE;
 		CheckForAndHandleSoldierDeath(p, &made_corpse);
+	}
+}
+
+
+// the free tile nearest to someone, outside of the wreck
+GridNo TileBesideWreck(SOLDIERTYPE const& p, GridNo const base, DB_STRUCTURE_REF const& footprint)
+{
+	GridNo best    = NOWHERE;
+	double nearest = 0;
+	INT32 const x0 = p.sGridNo % WORLD_COLS;
+	INT32 const y0 = p.sGridNo / WORLD_COLS;
+	for (INT32 y = std::max(0, y0 - HELI_CRASH_TILES); y <= std::min(WORLD_ROWS - 1, y0 + HELI_CRASH_TILES); ++y)
+	{
+		for (INT32 x = std::max(0, x0 - HELI_CRASH_TILES); x <= std::min(WORLD_COLS - 1, x0 + HELI_CRASH_TILES); ++x)
+		{
+			GridNo const g    = GridNo(y * WORLD_COLS + x);
+			double const away = std::hypot(x - x0, y - y0);
+			if (best != NOWHERE && away >= nearest) continue;
+			if (!GridNoOnVisibleWorldTile(g) || FlatRoofAboveGridNo(g) || Water(g)) continue;
+			bool under = false;
+			for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles && !under; ++i)
+			{
+				under = base + footprint.ppTile[i]->sPosRelToBase == g;
+			}
+			if (under || !NewOKDestination(&p, g, TRUE, 0)) continue;
+			best    = g;
+			nearest = away;
+		}
+	}
+	return best;
+}
+
+
+// It blows up on the ground. The wreck covers more tiles than the helicopter, and
+// with a single one taken it would get no footprint at all: everybody could walk
+// through it. So it lies where all of it has room, and the living are pushed aside.
+void MakeRoomForHelicopterWreck(SOLDIERTYPE& s)
+{
+	GridNo place;
+	UINT8  direction;
+	if (!FindCrashPlace(s, s.dXPos, s.dYPos, s.bDirection, place, direction)) return;
+	if (place != s.sGridNo) EVENT_SetSoldierPosition(&s, place, SSP_NONE);
+	s.bDirection = direction;
+
+	DB_STRUCTURE_REF const* const footprint = HelicopterWreckFootprint(s, direction);
+	if (!footprint) return;
+	for (UINT8 i = 0; i != footprint->pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const g = place + footprint->ppTile[i]->sPosRelToBase;
+		if (g < 0 || WORLD_MAX <= g) continue;
+		SOLDIERTYPE* const p = WhoIsThere2(GridNo(g), 0);
+		if (!p || p == &s || p->uiStatusFlags & SOLDIER_VEHICLE || p->bLife <= 0) continue;
+		GridNo const beside = TileBesideWreck(*p, place, *footprint);
+		if (beside == NOWHERE) continue;
+		EVENT_StopMerc(p);
+		EVENT_SetSoldierPosition(p, beside, SSP_FORCE_DELETE);
 	}
 }
 
@@ -1771,9 +1828,17 @@ void ResetHelicopterFalls()
 }
 
 
-void HelicopterBlowsUp(SOLDIERTYPE const& s)
+ST::string HelicopterWreckFootprintName(UINT8 const corpse_type)
+{
+	return FileMan::getFileNameWithoutExt(CorpseFileName(corpse_type));
+}
+
+
+void HelicopterBlowsUp(SOLDIERTYPE& s)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;
+	// (after a fall it lies where there was room, and whoever was there is dead)
+	if (s.bInSector && s.sGridNo != NOWHERE && !HelicopterIsFalling(s)) MakeRoomForHelicopterWreck(s);
 	StopRotorSound(g_helicopter_clocks[s.ubID]);
 	if (s.sGridNo != NOWHERE && !HelicopterLeavesNoWreck(s)) StartHelicopterWreckSmoke(s);
 }
@@ -2581,6 +2646,14 @@ TEST(Helicopter, SavedStateIsChecked)
 		EXPECT_EQ(h.vy, 0);
 		EXPECT_EQ(h.unpaid, 0);
 	}
+}
+
+
+// the tile cache knows its files by their names, without folder and ending
+TEST(Helicopter, WreckFootprintName)
+{
+	EXPECT_EQ(HelicopterWreckFootprintName(AH64_DEAD), "ah64_wreck");
+	EXPECT_EQ(HelicopterWreckFootprintName(MI24_DEAD), "mi24_wreck");
 }
 
 

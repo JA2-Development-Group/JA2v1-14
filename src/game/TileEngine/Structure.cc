@@ -676,7 +676,7 @@ static bool OkayToAddRemains(INT16 const base_grid_no, DB_STRUCTURE_REF const& r
 }
 
 
-STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others)
+STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others, bool const through_people)
 try
 { // Adds a complete structure to the world at a location plus all other locations covered by the structure
 	CHECKN(pDBStructureRef);
@@ -691,7 +691,7 @@ try
 	CHECKN(pDBStructure->ubNumberOfTiles > 0);
 
 	// first check to see if the structure will be blocked
-	if (!OkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID) &&
+	if (!InternalOkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID, through_people) &&
 		!(over_others && OkayToAddRemains(sBaseGridNo, *pDBStructureRef)))
 	{
 		return 0;
@@ -2005,6 +2005,40 @@ TEST(Structure, remainsShareTilesWithAStandingPiece)
 	EXPECT_EQ(AddStructureToWorld(WORLD_MAX - 1, 0, &ref, &remains, true), nullptr);
 	EXPECT_EQ(gpWorldLevelData[grid_no].pStructureHead, nullptr);
 	EXPECT_EQ(me.pStructureHead, nullptr);
+}
+
+
+// a helicopter's wreck, with someone dying under its tail
+TEST(Structure, wreckLiesOnPeople)
+{
+	GridNo const grid_no = 90 * WORLD_COLS + 80;
+	alignas(DB_STRUCTURE_TILE) std::byte memory[2 * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	tiles[1].sPosRelToBase = 1;
+	DB_STRUCTURE_TILE* both[]{ &tiles[0], &tiles[1] };
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = 2;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, both };
+
+	STRUCTURE there{};
+	there.fFlags        = STRUCTURE_PERSON | STRUCTURE_BLOCKSMOVES;
+	there.usStructureID = 5;
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + 1];
+	me.pStructureHead = me.pStructureTail = &there;
+
+	LEVELNODE wreck{};
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &wreck), nullptr);
+	STRUCTURE* const s = AddStructureToWorld(grid_no, 0, &ref, &wreck, false, true);
+	ASSERT_NE(s, nullptr);
+	EXPECT_TRUE(DeleteStructureFromWorld(s));
+	EXPECT_EQ(me.pStructureHead, &there);
+
+	// but not on anything else
+	there.fFlags        = STRUCTURE_BLOCKSMOVES;
+	there.usStructureID = TOTAL_SOLDIERS + 5;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &wreck, false, true), nullptr);
+	me.pStructureHead = me.pStructureTail = nullptr;
 }
 
 #endif

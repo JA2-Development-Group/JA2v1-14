@@ -51,7 +51,8 @@ BOOLEAN InternalOkayToAddStructureToWorld(INT16 sBaseGridNo, INT8 bLevel, const 
 
 // over_others: for the remains of something destroyed, which may share tiles
 // with a piece that still stands (never with a soldier or a vehicle)
-STRUCTURE* AddStructureToWorld(INT16 base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*, bool over_others = false);
+// through_people: for a large wreck; whoever lies dying under it is no obstacle
+STRUCTURE* AddStructureToWorld(INT16 base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*, bool over_others = false, bool through_people = false);
 BOOLEAN DeleteStructureFromWorld( STRUCTURE * pStructure );
 
 //

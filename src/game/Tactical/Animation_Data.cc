@@ -586,8 +586,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(AH64_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(MI24_BASIC,           ANIMSDIR "/vehicles/mi24.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(MI24_GUN,             ANIMSDIR "/vehicles/mi24_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
-	// (the Apache's wreck until it has its own, docs/mi-24v-hind-e-pipeline-plan.md, G4)
-	M(MI24_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MI24_DIE,             ANIMSDIR "/corpses/mi24_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -3693,7 +3692,8 @@ TEST(AnimationData, HelicopterWreck)
 	EXPECT_EQ(gAnimSurfaceDatabase[AH64_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(AH64_DIE), AnimationColours::FullColour);
 	EXPECT_TRUE(IsModelWreck(AH64_DEAD));
-	// the Mi-24V: the same picture while it dies as its wreck
+	// the Mi-24V: its own, too (docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	EXPECT_STREQ(CorpseFileName(MI24_DEAD), ANIMSDIR "/corpses/mi24_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(MI24_DEAD), gAnimSurfaceDatabase[MI24_DIE].Filename);
 	EXPECT_EQ(gAnimSurfaceDatabase[MI24_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(MI24_DIE), AnimationColours::FullColour);

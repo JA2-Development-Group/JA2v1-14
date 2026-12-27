@@ -49,6 +49,7 @@
 #include "policy/GamePolicy.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <iterator>
 
 // If you change MAX_ROTTING_CORPSES you MUST also adjust
@@ -137,7 +138,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
-	ANIMSDIR "/corpses/ah64_wreck.sti", // the Mi-24V's until it has its own (docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	ANIMSDIR "/corpses/mi24_wreck.sti",
 };
 
 
@@ -217,7 +218,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
-	ANIMSDIR "/corpses/ah64_wreck.sti", // the Mi-24V's until it has its own (docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	ANIMSDIR "/corpses/mi24_wreck.sti",
 };
 
 
@@ -496,7 +497,7 @@ UINT16 GetCorpseStructIndex(const ROTTING_CORPSE_DEFINITION* pCorpseDef, BOOLEAN
 static void CreateCorpsePalette(ROTTING_CORPSE*);
 
 
-ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* const pCorpseDef)
+ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* const pCorpseDef, bool const through_people)
 try
 {
 	if (pCorpseDef->sGridNo == NOWHERE)   return NULL;
@@ -597,18 +598,28 @@ try
 	ST::string zFilename(FileMan::getFileNameWithoutExt(AniParams.zCachedFile));
 
 	// Add structure data.....
-	CheckForAndAddTileCacheStructInfo(n, c->def.sGridNo, ani->sCachedTileID, GetCorpseStructIndex(pCorpseDef, TRUE));
+	CheckForAndAddTileCacheStructInfo(n, c->def.sGridNo, ani->sCachedTileID, GetCorpseStructIndex(pCorpseDef, TRUE), through_people);
 
 	const STRUCTURE_FILE_REF* const pStructureFileRef = GetCachedTileStructureRefFromFilename(zFilename);
 	if (pStructureFileRef != NULL)
 	{
 		const UINT16                  usStructIndex   = GetCorpseStructIndex(pCorpseDef, TRUE);
 		const DB_STRUCTURE_REF* const pDBStructureRef = &pStructureFileRef->pDBStructureRef[usStructIndex];
+		INT32 reach = 0;
 		for (UINT8 ubLoop = 0; ubLoop < pDBStructureRef->pDBStructure->ubNumberOfTiles; ++ubLoop)
 		{
 			DB_STRUCTURE_TILE* const* const ppTile      = pDBStructureRef->ppTile;
 			const INT16                     sTileGridNo = pCorpseDef->sGridNo + ppTile[ubLoop]->sPosRelToBase;
 			RemoveBlood(sTileGridNo, pCorpseDef->bLevel);
+			reach = std::max({ reach, std::abs(sTileGridNo % WORLD_COLS - pCorpseDef->sGridNo % WORLD_COLS),
+				std::abs(sTileGridNo / WORLD_COLS - pCorpseDef->sGridNo / WORLD_COLS) });
+		}
+
+		// Paths go round a wreck. The explosion sees to it only where it destroys
+		// something, and only near its middle.
+		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE && n->pStructureData)
+		{
+			RecompileLocalMovementCostsFromRadius(c->def.sGridNo, INT8(std::min(reach + 2, 100)));
 		}
 	}
 
@@ -897,7 +908,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 
 	// Set type
 	Corpse.ubType	= ubType;
-	ROTTING_CORPSE* const added_corpse = AddRottingCorpse(&Corpse);
+	ROTTING_CORPSE* const added_corpse = AddRottingCorpse(&Corpse, IsModelHelicopterBody(Corpse.ubBodyType));
 
 	if (added_corpse)
 	{

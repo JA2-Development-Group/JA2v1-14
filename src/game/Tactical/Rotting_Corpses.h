@@ -144,7 +144,8 @@ struct ROTTING_CORPSE
 };
 
 
-ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* pCorpseDef);
+// through_people: a new wreck that lies on people (AddStructureToWorld())
+ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* pCorpseDef, bool through_people = false);
 
 // Whether a full colour PNG may replace the image of the corpse, as for the
 // animations (GetAnimationSurfaceColours()): people (also in camouflage) with

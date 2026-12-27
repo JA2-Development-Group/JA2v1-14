@@ -162,7 +162,7 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
   the Apache, the wheels stay out.
 - Run in a game without a window (check in `mi24/g1`): 8 aboard, a ninth refused, driving, engines, take-off, flight in
   eight directions, saving and loading in the air, landing, engines off; the rotor turns clockwise, the Apache's the other way.
-- Unarmed until G2: the flash B files are in the game's folder, but nothing shoots yet. Until G4 its wreck is the Apache's
+- Unarmed until G2: the flash B files are in the game's folder, but nothing shoots yet. Until G4 its wreck was the Apache's
   picture; the panel is the Apache's until it has its own.
 - To see it in A9: a civilian with profile 244 placed with the map editor, then a new game.
 
@@ -197,6 +197,29 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
 - Run in a game without a window with real mouse clicks: Map Edges from two sectors, Anywhere on open ground and on a
   flat roof, men and women, ESC half way, flying and a turn of combat afterwards, Skyrider's kind of drop. Both entries at the map's
   edge were from the west; the other three edges were not tried.
+
+**G4 done 2026-12-27**, verified in the game by the user (the save version stays 124, no new game needed):
+
+- Its own burnt wreck `mi24_wreck` (8 directions, 586 px at the widest with its shadow) in `Anims/CORPSES`, footprint
+  `Tilecache/MI24_WRECK.jsd` from the wreck's own shape (85 and 91 tiles, the hanging blades and the torn-off tail included).
+  The user chose A, as the Apache's: on its belly, tail boom torn off, both wings on, blades bent down or broken; B had the
+  left wing torn off, too.
+- Made in `mi24/g4`: `g4_wreck.py` (from `b2/mi24_air.blend`, the wheels folded), `g4_run.sh`, then `pack_wreck.py` with
+  `--match-colours standard-e --brightness 1.3 --saturation 1.3`. The burning is the Apache's; new is a black shell inside
+  the hull, for this model is hollow and the ground was seen through the burnt holes.
+- Code for the wreck itself: only the picture's name for `MI24_DIE` and `MI24_DEAD`. The hit, the fall, the crash place, the smoke and the
+  people beneath are the Apache's rules (docs/ah-64d-apache-pipeline-plan.md, section 14).
+- Run in a game without a window, from 200 px: hit by an enemy's rocket while hovering, down after 2.8 s, a mercenary beneath
+  dead; over houses the wreck lies beside them; water all around (marked so for the check): it blows up and leaves no wreck.
+  The counter of running attacks was back at 0 each time.
+- **Walking through a wreck** (found by the user, cured for the Apache and all other vehicles' wrecks, too):
+  - Paths went through it: the movement costs were counted anew only where an explosion destroys something, and only two
+    tiles around. `AddRottingCorpse()` now does it for the whole footprint of every vehicle's wreck.
+  - With one tile taken a wreck gets no footprint at all. The fall looked for the wreck's footprint by its path instead of its
+    name (`HelicopterWreckFootprintName()`), found none and used the smaller one of the helicopter. On the ground nobody
+    looked at all: `MakeRoomForHelicopterWreck()` finds the place now and pushes the living aside; whoever lies dying there
+    is no obstacle.
+  - Checked for every tile of the footprint: all of them taken and closed to walking, with people beside it, too.
 
 ## 8. Risks
 
