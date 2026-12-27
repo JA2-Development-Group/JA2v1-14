@@ -108,7 +108,18 @@ constexpr UINT32 HELI_FALL_PUFF_MS = 70;
 // it hangs left of the spot's middle on the screen
 constexpr double HELI_ROPE_TOP        = 99;
 constexpr double HELI_ROPE_TOP_FEMALE = 85;
-constexpr double HELI_ROPE_LEFT       = 22;
+constexpr double HELI_ROPE_LEFT       = 26;
+// out of a helicopter with doors it hangs so much higher, from the winch; the game draws
+// the rest of the rope
+constexpr double HELI_ROPE_MORE       = 34;
+// in the animation the rope is pulled up after the jump; so much of it is left at its end
+constexpr double HELI_ROPE_REST       = 30;
+constexpr double HELI_ROPE_UP_SPEED   = 130; // pixels a second
+constexpr double HELI_DOOR_SECONDS    = 1.0;
+// the last frame in which he slides down from the winch; then he jumps
+constexpr UINT16 HELI_ROPE_JUMP_FRAME = 54;
+// over its place it moves so many cells a second until the rope is right over the spot
+constexpr double HELI_DROP_TRIM_SPEED = 8;
 // nearer than so many tiles it goes down for it; so near it slides, without a turn
 constexpr double HELI_DROP_DOWN_TILES  = 10;
 constexpr double HELI_DROP_SLIDE_TILES = 5;
@@ -152,6 +163,13 @@ struct HelicopterClock
 	bool   drops       = false;
 	UINT8  drop_hull   = 0; // one of HELI_DROP_HULLS
 	double drop_height = 0;
+	GridNo drop_grid   = NOWHERE; // over it at ...
+	double drop_x      = 0;       // ... these cells
+	double drop_y      = 0;
+	bool   door_opens  = false;
+	double door        = 0;       // 0 shut - 1 open
+	double rope        = 0;       // pixels of it out of the winch
+	SOLDIERTYPE const* rope_man = nullptr; // the last one who went down
 	// its fall
 	bool           falls     = false; // fall is set
 	bool           holds     = false; // it is counted in ubAttackBusyCount
@@ -430,24 +448,23 @@ HelicopterDropPlace HelicopterPlaceForDrop(VehiclePoint const& rope, double cons
 	double const y = CellOfRow(spot)    + HELI_ROPE_LEFT / 4 - dy;
 	INT32 const column = INT32(std::floor(x / CELL_X_SIZE));
 	INT32 const row    = INT32(std::floor(y / CELL_Y_SIZE));
-	HelicopterDropPlace best{ NOWHERE, 0 };
-	double least = 1e9;
-	for (INT32 r = row - 1; r <= row + 1; ++r)
-	{
-		for (INT32 c = column - 1; c <= column + 1; ++c)
-		{
-			if (r < 0 || WORLD_ROWS <= r || c < 0 || WORLD_COLS <= c) continue;
-			GridNo const g = GridNo(r * WORLD_COLS + c);
-			double const right = 2 * ((CellOfColumn(g) - x) - (CellOfRow(g) - y));
-			double const down  = (CellOfColumn(g) - x) + (CellOfRow(g) - y);
-			// (its height makes up for the way up or down the screen)
-			double const off = std::fabs(right) + std::fabs(down) / 4;
-			if (off >= least) continue;
-			least = off;
-			best  = HelicopterDropPlace{ g, rope_top + down - up };
-		}
-	}
-	return best;
+	bool  const inside = 0 <= row && row < WORLD_ROWS && 0 <= column && column < WORLD_COLS;
+	return HelicopterDropPlace{ inside ? GridNo(row * WORLD_COLS + column) : GridNo(NOWHERE), x, y, rope_top - up };
+}
+
+
+VehiclePoint HelicopterRopePoint(VehiclePoint const& rope, UINT8 const hull)
+{
+	return VehiclePoint{ rope.forward, hull == HELI_DROP_HULLS[1] ? -rope.right : rope.right, rope.up };
+}
+
+
+INT32 HelicopterRopeRise(UINT16 const frame, INT32 const gap)
+{
+	if (gap <= 0 || frame >= HELI_ROPE_JUMP_FRAME) return 0;
+	if (frame <= HELI_ROPE_FIRST_FRAME) return gap;
+	double const left = double(HELI_ROPE_JUMP_FRAME - frame) / (HELI_ROPE_JUMP_FRAME - HELI_ROPE_FIRST_FRAME);
+	return INT32(std::lround(gap * left));
 }
 
 
@@ -906,6 +923,73 @@ bool HelicopterMayDrop(SOLDIERTYPE const& s)
 }
 
 
+namespace {
+
+bool HelicopterHasDoors(SOLDIERTYPE const& s)
+{
+	return GetHelicopterLayer(BodyHullSurface(s.ubBodyType), HelicopterLayer::DOORS) != NULL;
+}
+
+
+// who is in its doorway or on its rope now
+SOLDIERTYPE const* HelicopterRopeMan(HelicopterClock const& c)
+{
+	SOLDIERTYPE const* const man = c.rope_man;
+	return c.drops && man && man->bActive && man->bInSector && man->usAnimState == HELIDROP ? man : nullptr;
+}
+
+
+// the rope goes with the man's animation and up after him, the door as it is ordered
+void MoveHelicopterDoor(HelicopterClock& c, double const passed)
+{
+	if (SOLDIERTYPE const* const man = HelicopterRopeMan(c))
+	{
+		UINT16 const f = man->usAniFrame;
+		c.rope = f < HELI_ROPE_FIRST_FRAME ? HELI_ROPE_TOP * f / HELI_ROPE_FIRST_FRAME :
+			HELI_ROPE_MORE + (f < HELI_ROPE_JUMP_FRAME ? HELI_ROPE_TOP : HELI_ROPE_REST);
+	}
+	else
+	{
+		c.rope = std::max(0.0, c.rope - HELI_ROPE_UP_SPEED * passed);
+	}
+	bool const opens = c.drops && (c.door_opens || c.rope > 0);
+	c.door = std::clamp(c.door + (opens ? passed : -passed) / HELI_DOOR_SECONDS, 0.0, 1.0);
+}
+
+}
+
+
+void HelicopterSendsDown(SOLDIERTYPE& s, SOLDIERTYPE const& man)
+{
+	if (HelicopterHasDoors(s)) g_helicopter_clocks[s.ubID].rope_man = &man;
+}
+
+
+bool HelicopterShutsDoor(SOLDIERTYPE& s)
+{
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	c.door_opens = false;
+	return c.rope <= 0 && c.door <= 0;
+}
+
+
+HelicopterDropView HelicopterDropShown(SOLDIERTYPE const& s)
+{
+	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
+	// (it starts and stops softly)
+	double const door = c.door * c.door * (3 - 2 * c.door);
+	return HelicopterDropView{ UINT8(std::lround(door * HELI_DOOR_PHASES)), c.drops ? c.rope : 0, HelicopterRopeMan(c) };
+}
+
+
+bool IsOnHelicopterRope(SOLDIERTYPE const& man)
+{
+	if (man.usAnimState != HELIDROP) return false;
+	return std::any_of(std::begin(g_helicopter_clocks), std::end(g_helicopter_clocks),
+		[&man](HelicopterClock const& c) { return HelicopterRopeMan(c) == &man; });
+}
+
+
 bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo const spot, INT8 const level)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
@@ -913,7 +997,9 @@ bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo con
 	HelicopterState& h = s.helicopter;
 	HelicopterClock& c = g_helicopter_clocks[s.ubID];
 	double const upm = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.units_per_metre;
-	double const top = (next.ubBodyType == REGFEMALE ? HELI_ROPE_TOP_FEMALE : HELI_ROPE_TOP) + (level == SECOND_LEVEL ? WALL_HEIGHT : 0);
+	bool   const doors = HelicopterHasDoors(s);
+	double const top = (next.ubBodyType == REGFEMALE ? HELI_ROPE_TOP_FEMALE : HELI_ROPE_TOP) +
+		(doors ? HELI_ROPE_MORE : 0) + (level == SECOND_LEVEL ? WALL_HEIGHT : 0);
 
 	if (!c.drops)
 	{
@@ -922,18 +1008,21 @@ bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo con
 		double const dy  = CellOfRow(spot)    - s.dYPos;
 		UINT8 const hull = std::hypot(dx, dy) > HELI_DROP_SLIDE_TILES * CELL_X_SIZE ? HelicopterCourse(dx, dy) : s.ubHiResDirection;
 		auto const turn  = [hull](UINT8 const to) { return std::abs((to - hull + 48) % 32 - 16); };
-		c.drops     = true;
+		c.drops      = true;
+		c.rope_man   = nullptr;
+		c.rope       = 0;
+		c.door_opens = false;
 		c.drop_hull = turn(HELI_DROP_HULLS[0]) <= turn(HELI_DROP_HULLS[1]) ? HELI_DROP_HULLS[0] : HELI_DROP_HULLS[1];
 		c.resume    = NOWHERE;
 	}
 
 	auto const visible = [](GridNo const g) { return g != NOWHERE && GridNoOnVisibleWorldTile(g); };
-	HelicopterDropPlace p = HelicopterPlaceForDrop(look->rope_point, upm, c.drop_hull, spot, top);
+	HelicopterDropPlace p = HelicopterPlaceForDrop(HelicopterRopePoint(look->rope_point, c.drop_hull), upm, c.drop_hull, spot, top);
 	if (!visible(p.grid))
 	{
 		// at the map's edge there is room for it on the other side only
 		UINT8 const other = c.drop_hull == HELI_DROP_HULLS[0] ? HELI_DROP_HULLS[1] : HELI_DROP_HULLS[0];
-		HelicopterDropPlace const q = HelicopterPlaceForDrop(look->rope_point, upm, other, spot, top);
+		HelicopterDropPlace const q = HelicopterPlaceForDrop(HelicopterRopePoint(look->rope_point, other), upm, other, spot, top);
 		if (visible(q.grid))
 		{
 			c.drop_hull = other;
@@ -942,14 +1031,27 @@ bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo con
 		else
 		{
 			p.grid = visible(spot) ? spot : s.sGridNo;
+			p.x    = CellOfColumn(p.grid);
+			p.y    = CellOfRow(p.grid);
 		}
 	}
 	p.height += gpWorldLevelData[spot].sHeight - gpWorldLevelData[p.grid].sHeight;
 	c.drop_height = std::clamp(p.height, HelicopterClearHeight(*look) + 5, 400.0); // (never in the way of those on the ground)
 
+	c.drop_grid = p.grid;
+	c.drop_x    = p.x;
+	c.drop_y    = p.y;
+
 	bool const on_its_way = HelicopterIsOnItsWay(s);
 	if (on_its_way ? h.target != p.grid : s.sGridNo != p.grid)
 	{
+		if (!on_its_way)
+		{
+			// first the rope is in, for a longer way the door is shut too
+			if (c.rope > 0) return false;
+			if (TilesBetween(s.sGridNo, p.grid) > HELI_DROP_SLIDE_TILES) c.door_opens = false;
+			if (!c.door_opens && c.door > 0) return false;
+		}
 		if (!on_its_way)
 		{
 			h.vx   = 0;
@@ -962,13 +1064,21 @@ bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo con
 		s.bDesiredDirection = s.bDirection;
 		return false;
 	}
-	return !on_its_way && s.ubHiResDirection == c.drop_hull && h.climb == 0 && std::fabs(h.height - c.drop_height) < 1;
+	if (on_its_way || s.ubHiResDirection != c.drop_hull || h.climb != 0 || std::fabs(h.height - c.drop_height) >= 1 ||
+		std::hypot(s.dXPos - p.x, s.dYPos - p.y) > 0.1) return false;
+	if (!doors) return true;
+	c.door_opens = true;
+	return c.door >= 1 && c.rope <= 0;
 }
 
 
 void HelicopterEndsDrop(SOLDIERTYPE& s)
 {
-	g_helicopter_clocks[s.ubID].drops = false;
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	c.drops      = false;
+	c.door_opens = false; // (still open: it shuts on the way up)
+	c.rope       = 0;
+	c.rope_man   = nullptr;
 }
 
 
@@ -1380,6 +1490,16 @@ void MoveHelicopter(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock&
 	HelicopterState& h = s.helicopter;
 	if (!(h.flags & HELI_ON_ITS_WAY))
 	{
+		// the rope comes right over the spot; after that it goes back to its tile's middle
+		bool   const over = c.drops && c.drop_grid == s.sGridNo;
+		double const dx   = (over ? c.drop_x : CellOfColumn(s.sGridNo)) - s.dXPos;
+		double const dy   = (over ? c.drop_y : CellOfRow(s.sGridNo))    - s.dYPos;
+		double const away = std::hypot(dx, dy);
+		if (h.order == HELI_FLYING && h.height > 0 && away > 0.05)
+		{
+			double const share = std::min(1.0, HELI_DROP_TRIM_SPEED * passed / away);
+			EVENT_SetSoldierPositionXY(&s, FLOAT(s.dXPos + dx * share), FLOAT(s.dYPos + dy * share), SSP_NONE);
+		}
 		// on its way down its hull comes round to one of the 8 directions its place on
 		// the ground is known in; in the air to the target of its missiles
 		bool  const aims = h.order == HELI_FLYING && s.fTurningToShoot && c.gun_target != NOWHERE &&
@@ -1893,6 +2013,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		fInterfacePanelDirty = DIRTYLEVEL2;
 	}
 	MoveHelicopter(s, *look, c, passed, now);
+	MoveHelicopterDoor(c, passed);
 
 	bool const in_the_way = HasGroundFootprint(s);
 	bool const on_ground  = HelicopterOnGround(s);
@@ -2133,11 +2254,13 @@ TEST(Helicopter, RopeHangsOverTheSpot)
 			double dx, dy;
 			INT16  up;
 			VehiclePointPlace(rope, hull, 13, dx, dy, up);
-			dx += (p.grid % WORLD_COLS - spot % WORLD_COLS) * CELL_X_SIZE;
-			dy += (p.grid / WORLD_COLS - spot / WORLD_COLS) * CELL_Y_SIZE;
-			// the rope hangs 22 pixels left of the spot's middle, from 99 above it
-			EXPECT_NEAR(2 * (dx - dy), -22, 10.01);
+			dx += p.x - CellOfColumn(spot);
+			dy += p.y - CellOfRow(spot);
+			// the rope hangs 26 pixels left of the spot's middle, from 99 above it
+			EXPECT_NEAR(2 * (dx - dy), -26, 0.01);
 			EXPECT_NEAR(dx + dy - up - p.height, -99, 0.01);
+			// that is in its tile
+			EXPECT_EQ(p.grid, GETWORLDINDEXFROMWORLDCOORDS(p.y, p.x));
 			EXPECT_GT(p.height, 55);
 			// broadside: to the side of the spot on the screen, not before or behind it
 			EXPECT_GT(std::fabs(2 * (dx - dy) - 2 * (p.grid % WORLD_COLS - spot % WORLD_COLS - (p.grid / WORLD_COLS - spot / WORLD_COLS)) * CELL_X_SIZE), 100);
@@ -2145,6 +2268,68 @@ TEST(Helicopter, RopeHangsOverTheSpot)
 	}
 	// at the world's corner there is no room on one side
 	EXPECT_EQ(HelicopterPlaceForDrop(rope, 13, 4, 0, 99).grid, NOWHERE);
+}
+
+
+// docs/mi-24v-sliding-doors-plan.md
+TEST(Helicopter, DoorAndWinch)
+{
+	// the winch is over the door on the viewer's side: at the same height on the screen,
+	// the same way from the middle to the left and to the right
+	VehiclePoint const winch{ 2, 1.2, 1.5 };
+	double dx[2], dy[2];
+	INT16  up[2];
+	for (INT32 i = 0; i != 2; ++i)
+	{
+		VehiclePointPlace(HelicopterRopePoint(winch, HELI_DROP_HULLS[i]), HELI_DROP_HULLS[i], 13, dx[i], dy[i], up[i]);
+	}
+	EXPECT_NEAR(dx[0] - dy[0], -(dx[1] - dy[1]), 0.01);
+	EXPECT_NEAR(dx[0] + dy[0], dx[1] + dy[1], 0.01);
+	EXPECT_GT(dx[0] + dy[0], 10); // nearer to the viewer than the hull's middle
+	EXPECT_EQ(up[0], up[1]);
+
+	// he begins at the winch, only ever goes down, and jumps from his animation's place
+	EXPECT_EQ(HelicopterRopeRise(HELI_ROPE_FIRST_FRAME, 34), 34);
+	for (UINT16 f = HELI_ROPE_FIRST_FRAME; f != 69; ++f)
+	{
+		EXPECT_GE(HelicopterRopeRise(f, 34), HelicopterRopeRise(f + 1, 34));
+		EXPECT_LE(HelicopterRopeRise(f, 34) - HelicopterRopeRise(f + 1, 34), 1);
+	}
+	EXPECT_EQ(HelicopterRopeRise(HELI_ROPE_JUMP_FRAME, 34), 0);
+	EXPECT_EQ(HelicopterRopeRise(30, -5), 0);
+}
+
+
+TEST(Helicopter, DoorOpensAndShuts)
+{
+	HelicopterClock c;
+	auto const pass = [&c](double const seconds) { for (INT32 i = 0; i != INT32(std::lround(seconds * 50)); ++i) MoveHelicopterDoor(c, 0.02); };
+	pass(1);
+	EXPECT_EQ(c.door, 0);
+	c.drops = c.door_opens = true;
+	pass(HELI_DOOR_SECONDS / 2);
+	EXPECT_NEAR(c.door, 0.5, 0.02);
+	pass(HELI_DOOR_SECONDS);
+	EXPECT_EQ(c.door, 1);
+	// it waits for the rope
+	SOLDIERTYPE man{};
+	man.bActive     = TRUE;
+	man.bInSector   = TRUE;
+	man.usAnimState = HELIDROP;
+	man.usAniFrame  = 60;
+	c.rope_man      = &man;
+	pass(0.1);
+	EXPECT_EQ(HelicopterRopeMan(c), &man);
+	EXPECT_GT(c.rope, HELI_ROPE_MORE);
+	man.usAnimState = STANDING;
+	c.door_opens    = false;
+	pass(0.2);
+	EXPECT_EQ(HelicopterRopeMan(c), nullptr);
+	EXPECT_GT(c.rope, 0);
+	EXPECT_EQ(c.door, 1);
+	pass(3);
+	EXPECT_EQ(c.rope, 0);
+	EXPECT_EQ(c.door, 0);
 }
 
 
@@ -2494,6 +2679,9 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_DOUBLE_EQ(h.rope_point.up, 1);
 	EXPECT_DOUBLE_EQ(parse(least + R"(, "ropePoint": [3.2, 0, 0.7])").rope_point.forward, 3.2);
 	EXPECT_ANY_THROW(parse(least + R"(, "ropePoint": [3.2, 0])"));
+	EXPECT_DOUBLE_EQ(parse(least + R"(, "doorway": [0.1, 0.8, 0.5, 0.6])").doorway.front, 0.8);
+	EXPECT_ANY_THROW(parse(least + R"(, "doorway": [0.1, 0.8, 0.5])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "doorway": [0.1, 0.8, 0.5, 11])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "ropePoint": [3.2, 0, -1])"));
 	EXPECT_TRUE(parse(least + R"(, "dropsSoldiers": true)").drops_soldiers);
 	EXPECT_ANY_THROW(parse(least + R"(, "landingCostAnywhere": -1)"));

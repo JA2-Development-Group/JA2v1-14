@@ -591,6 +591,8 @@ static void HandleModelHelicopterDrop()
 	SOLDIERTYPE& heli = *gpHeliDropFrom;
 	if (gbCurDrop >= gbNumHeliSeatsOccupied)
 	{
+		if (HelicopterMayDrop(heli) && !HelicopterShutsDoor(heli) &&
+			GetJA2Clock() - guiHeliDropWaitsSince <= HELI_DROP_LONGEST_WAIT_MS) return;
 		EndHelicopterRun(gHeliSeats[0]);
 		return;
 	}
@@ -617,6 +619,7 @@ static void HandleModelHelicopterDrop()
 	UINT8 const code = gubHeliDropInsertionCode;
 	gubHeliDropInsertionCode = INSERTION_CODE_GRIDNO;
 	SendNextMercDownRope();
+	HelicopterSendsDown(heli, s);
 	gubHeliDropInsertionCode = code;
 }
 

@@ -60,6 +60,7 @@
 #include <cstring>
 #include <cmath>
 #include <initializer_list>
+#include <optional>
 #include <stdint.h>
 #include <vector>
 
@@ -453,6 +454,9 @@ struct HelicopterPictures
 	Layer launch;   // the flash behind the one that leaves
 	Layer tail;     // the tail rotor
 	Layer rotor;    // the main rotor
+	Layer doors;    // the open sliding door, the cabin behind it and the winch, over the hull
+	Layer hook;     // (no picture) the winch's hook
+	HelicopterDropView drop; // the door, the rope and who goes down
 	bool  wheels_up; // the hull is the picture with its wheels folded, without their own
 	bool  tail_in_front; // nearer to the viewer than the main rotor
 	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
@@ -519,6 +523,16 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		l.dy = INT16(std::lround(dx + dy) - up);
 		return up;
 	};
+
+	// the door open for soldiers to go down (docs/mi-24v-sliding-doors-plan.md)
+	SGPVObject* const doors = GetHelicopterLayer(hull_surface, HelicopterLayer::DOORS);
+	size_t const side = s.ubHiResDirection == HELI_DROP_HULLS[0] ? 0 : s.ubHiResDirection == HELI_DROP_HULLS[1] ? 1 : 2;
+	if (doors && side != 2)
+	{
+		p.drop = HelicopterDropShown(s);
+		if (p.drop.door != 0) p.doors = { doors, UINT16(side * HELI_DOOR_PHASES + p.drop.door - 1), 0, 0 };
+		place(HelicopterRopePoint(look.rope_point, s.ubHiResDirection), p.hook);
+	}
 
 	if (HelicopterRockets const* const rockets = HelicopterRocketsOf(s))
 	{
@@ -660,6 +674,138 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 }
 
 
+// Out of an open sliding door: the rope from the winch, and the man in the doorway and
+// then on the rope. His animation's rope ends lower than the winch: the rest is a line.
+class HelicopterRopePicture
+{
+	public:
+		// x, y: the hull's anchor on the screen
+		HelicopterRopePicture(SOLDIERTYPE const& s, HelicopterLook const& look, HelicopterPictures const& p, INT32 const x, INT32 const y) :
+			hook_x_{ x + p.hook.dx }, hook_y_{ y + p.hook.dy }, to_x_{ hook_x_ }, to_y_{ hook_y_ + INT32(std::lround(p.drop.rope)) }
+		{
+			SOLDIERTYPE const* const man = p.drop.man;
+			if (!man || !man->pLevelNode) return;
+			UINT16 const surface = GetSoldierAnimationSurface(man);
+			if (surface == INVALID_ANIMATION_SURFACE) return;
+			vo_ = gAnimSurfaceDatabase[surface].hVideoObject;
+			if (!vo_ || man->usAniFrame >= vo_->SubregionCount()) { vo_ = NULL; return; }
+			man_   = man;
+			frame_ = man->usAniFrame;
+			if (frame_ < HELI_ROPE_FIRST_FRAME)
+			{
+				InTheDoorway(s, look);
+				return;
+			}
+
+			float dx, dy;
+			FloatFromCellToScreenCoordinates(man->dXPos - s.dXPos, man->dYPos - s.dYPos, &dx, &dy);
+			x_ = x + INT32(std::lround(dx));
+			y_ = y + INT32(std::lround(dy)) + s.sHeightAdjustment + gpWorldLevelData[s.sGridNo].sHeight -
+				man->sHeightAdjustment - gpWorldLevelData[man->sGridNo].sHeight;
+			ETRLEObject const& e = vo_->SubregionProperties(frame_);
+			y_ -= HelicopterRopeRise(frame_, y_ + e.sOffsetY - hook_y_);
+			// to the upper end of the rope in his picture
+			to_y_ = y_ + e.sOffsetY;
+			to_x_ = x_ + RopeTop(e);
+		}
+
+		void AddTo(HelicopterArea& area) const
+		{
+			if (to_y_ > hook_y_) area.Add(std::min(hook_x_, to_x_), hook_y_, std::abs(to_x_ - hook_x_) + 1, to_y_ - hook_y_ + 1);
+			if (!man_) return;
+			ETRLEObject const& e = vo_->SubregionProperties(frame_);
+			area.Add(x_ + e.sOffsetX, y_ + e.sOffsetY, e.usWidth, e.usHeight);
+		}
+
+		void Draw(UINT16* const buf, UINT32 const pitch) const
+		{
+			UINT16 const* shades = NULL;
+			UINT8 level = 0;
+			if (man_)
+			{
+				level  = CharacterShadeLevel(man_->pLevelNode->ubShadeLevel, false);
+				shades = man_->pShades[level];
+			}
+			UINT16 const colour = shades && !vo_->IsRGBA() ? shades[ROPE_COLOUR] : Get16BPPColor(FROMRGB(56, 56, 56));
+			for (INT32 y = hook_y_; y < to_y_; ++y)
+			{
+				INT32 const x = hook_x_ + (to_x_ - hook_x_) * (y - hook_y_) / (to_y_ - hook_y_);
+				if (x < gClippingRect.iLeft || gClippingRect.iRight <= x || y < gClippingRect.iTop || gClippingRect.iBottom <= y) continue;
+				buf[y * (pitch / 2) + x] = colour;
+			}
+			if (!man_) return;
+
+			SGPRect clip = gClippingRect;
+			if (frame_ != man_->usAniFrame)
+			{
+				INT32 const left   = std::max<INT32>(clip.iLeft,   left_);
+				INT32 const top    = std::max<INT32>(clip.iTop,    top_);
+				INT32 const right  = std::min<INT32>(clip.iRight,  right_);
+				INT32 const bottom = std::min<INT32>(clip.iBottom, bottom_);
+				if (left >= right || top >= bottom) return;
+				clip.iLeft   = UINT16(left);
+				clip.iTop    = UINT16(top);
+				clip.iRight  = UINT16(right);
+				clip.iBottom = UINT16(bottom);
+			}
+			if (vo_->IsRGBA())
+			{
+				Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, NULL, 0, vo_, x_, y_, frame_, &clip, man_->rgbaShades[level], &man_->rgbaRecolour, false, false, false);
+			}
+			else
+			{
+				Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, vo_, x_, y_, frame_, &clip, shades);
+			}
+		}
+
+	private:
+		static constexpr UINT8  ROPE_COLOUR   = 200; // of the soldiers' palettes
+		static constexpr UINT16 CROUCHES      = 69;  // his picture in the doorway: the animation's last, ...
+		static constexpr INT32  CROUCHES_LEFT = -9;  // ... from here on; its rope is left of that
+		static constexpr UINT16 COMES_FRAMES  = 9;   // he comes from behind the open door
+
+		// the column of the picture's topmost pixels: the rope
+		INT32 RopeTop(ETRLEObject const& e) const
+		{
+			if (vo_->IsRGBA()) return e.sOffsetX + e.usWidth / 2;
+			for (UINT16 i = 0; i != e.usWidth; ++i)
+			{
+				if (vo_->GetETRLEPixelValue(frame_, i, 0) != 0) return e.sOffsetX + i;
+			}
+			return e.sOffsetX;
+		}
+
+		void InTheDoorway(SOLDIERTYPE const& s, HelicopterLook const& look)
+		{
+			UINT16 const f = frame_;
+			frame_ = std::min<UINT16>(CROUCHES, UINT16(vo_->SubregionCount() - 1));
+			// a metre along the hull across the screen and a metre up
+			double const upm    = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.units_per_metre;
+			double const along  = upm * 4 * std::sqrt(0.5) * (s.ubHiResDirection == HELI_DROP_HULLS[0] ? 1 : -1);
+			double const up     = upm / 10 * 24.4949;
+			INT32  const back   = hook_x_ - INT32(std::lround(look.doorway.back  * along));
+			INT32  const front  = hook_x_ + INT32(std::lround(look.doorway.front * along));
+			left_   = std::min(back, front);
+			right_  = std::max(back, front);
+			top_    = hook_y_ - INT32(std::lround(look.doorway.up   * up));
+			bottom_ = hook_y_ + INT32(std::lround(look.doorway.down * up));
+			// from behind the door to a third of the doorway
+			double const come = std::min(1.0, double(f) / COMES_FRAMES);
+			x_ = INT32(std::lround(back + (front - back) * (1.05 * come - 0.7))) - 5;
+			y_ = bottom_ - 5;
+			left_ = std::max(left_, x_ + CROUCHES_LEFT);
+		}
+
+		INT32 hook_x_, hook_y_;
+		INT32 to_x_, to_y_; // the lower end of the line
+		SOLDIERTYPE const* man_ = NULL;
+		SGPVObject*        vo_  = NULL;
+		UINT16 frame_ = 0;
+		INT32  x_ = 0, y_ = 0; // his picture's anchor
+		INT32  left_ = 0, top_ = 0, right_ = 0, bottom_ = 0; // the doorway
+};
+
+
 // Over everything (RENDER_DYNAMIC_AIR). In the air: the whole helicopter, its shadow
 // on all that lies below, then its layers from the lowest to the highest. On the
 // ground, where it is drawn among the other things: only its main rotor, which turns
@@ -671,7 +817,8 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[9];
+	HelicopterPictures::Layer const* layers[10];
+	size_t before_rotor = 0; // after so many of them the rope
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
 	{
@@ -681,25 +828,32 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	{
 		add(p.gun);
 		if (!p.flash_over_hull) add(p.flash);
-		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.wheels, &p.lamps }) add(*l);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.lamps }) add(*l);
 		if (!p.launch_over_missiles) add(p.launch);
 		add(p.missiles);
 		if (p.launch_over_missiles) add(p.launch);
 		if (p.flash_over_hull) add(p.flash);
 		if (!p.tail_in_front) add(p.tail);
+		before_rotor = n;
 	}
 	add(p.rotor);
 	if (in_air && p.tail_in_front) add(p.tail);
+
+	std::optional<HelicopterRopePicture> rope;
+	HelicopterLook const* const look = in_air && p.doors.vo ? HelicopterLookOf(s) : NULL;
+	if (look) rope.emplace(s, *look, p, x, y);
 
 	if (uiFlags & TILES_DIRTY)
 	{
 		HelicopterArea area;
 		for (size_t i = 0; i != n; ++i) area.Add(*layers[i], x, y);
+		if (rope) rope->AddTo(area);
 		area.Register(uiDirtyFlags);
 		return;
 	}
 	for (size_t i = 0; i != n; ++i)
 	{
+		if (rope && i == before_rotor) rope->Draw(pDestBuf, uiDestPitchBYTES);
 		HelicopterPictures::Layer const& l = *layers[i];
 		bool const shines = &l == &p.lamps || &l == &p.flash || &l == &p.launch; // (not shaded)
 		if (l.vo->IsRGBA())
@@ -712,6 +866,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 			Blt8BPPDataTo16BPPBufferTransShadowClip(pDestBuf, uiDestPitchBYTES, l.vo, x + l.dx, y + l.dy, l.frame, &gClippingRect, shines ? l.vo->CurrentShade() : pShadeTable);
 		}
 	}
+	if (rope && before_rotor == n) rope->Draw(pDestBuf, uiDestPitchBYTES);
 }
 
 
@@ -1413,6 +1568,7 @@ zlevel_topmost:
 							{
 								SOLDIERTYPE const& s = *pNode->pSoldier;
 								if (uiRowFlags == TILES_DYNAMIC_AIR && !IsModelHelicopterBody(s.ubBodyType)) goto next_node;
+								if (IsOnHelicopterRope(s)) goto next_node; // drawn with the helicopter
 
 								// Set flag to set layer as used
 								uiAdditiveLayerUsedFlags |= uiRowFlags;

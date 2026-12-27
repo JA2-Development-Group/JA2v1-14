@@ -1060,6 +1060,10 @@ enum class HelicopterLayer
 	// without the file (fixed wheels, as the AH-64D's) always the hull
 	// (docs/mi-24v-hind-e-pipeline-plan.md, M3)
 	WHEELS_UP,
+	// <hull>_dor, its sliding doors open while soldiers go down ropes, over the hull: the
+	// door, the cabin behind it and the winch, HELI_DROP_HULLS x HELI_DOOR_PHASES; without
+	// the file the doors stay shut (docs/mi-24v-sliding-doors-plan.md)
+	DOORS,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;

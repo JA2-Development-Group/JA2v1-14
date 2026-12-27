@@ -41,6 +41,7 @@ the ground; one Pilot, one Gunner; lands only on a free, level and dry place.
 | `name_mro`, `name_mrs` | main rotor, sharp and smeared | 64 of one blade pitch; 4 levels x 16 |
 | `name_tro`, `name_trs` | tail rotor, sharp and smeared | 32 x 16 each |
 | `name_msl` | missiles still on the wings | 32 for each number left |
+| `name_dor` | sliding door open, cabin and winch, over the hull, only while soldiers go down ropes (only with such doors) | 2 directions (4, 20) x 16 phases |
 | `name_lgt` | lamps | 32 |
 | the gun, its `.muzzle.json` and `_fla_00` to `_fla_55` | gun under the hull, its muzzle, its flash by the barrel's step | 32 for each step |
 | the missile in flight | | 32 x its angles down |
@@ -108,6 +109,8 @@ Nothing to do for a new machine, the rules hold for every helicopter:
   cancel and the last one can be chosen. Details: docs/helicopter-panel-plan.md, section 8.
 - **The ropes** need one point: `"ropePoint"`, [forward, right, up] in metres, the lower edge of the hull under the cabin door, on its
   middle line and clear of the wings. The rope's top must be covered by the hull; look at it with both hull directions, over ground and roof.
+  With sliding doors (`_dor`) it is the hook of the winch over the right door, and `"doorway"` says where the opening is.
+  Details: docs/mi-24v-sliding-doors-plan.md, section 6.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
 - **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.

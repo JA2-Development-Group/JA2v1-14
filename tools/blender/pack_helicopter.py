@@ -55,6 +55,11 @@ launch_ms (mfl_KK_S_FF.png, --missile-fire), with --missile NAME:
 - <missile>.png + .png.json: the launch flash, 32 directions x 2 wings (left, right) x
   its frames with their times, the offsets from the missile's rail.
 
+--doors DIR,DIR,... (the hull rendered with its door open further and further, the last one
+open: hull_KK.png with KK of --doors-frames), RENDER_DIR the same with the door shut:
+- <hull>_dor.png + .png.json: each of those directions x the phases, only what differs from
+  the shut hull, drawn over it (docs/mi-24v-sliding-doors-plan.md).
+
 The sharp frames are cut at half alpha and in the palette of the hull
 (--palette-from), graded as the hull (as pack_gear.py); the smeared ones have the
 same grade without the palette.
@@ -65,7 +70,7 @@ import json
 import os
 import sys
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pack_frames  # noqa: E402
@@ -107,6 +112,11 @@ class Phases:
         if (first, n) not in self.cache:
             self.cache[first, n] = mean(self.smeared(first, n // 2), self.smeared(first + n // 2, n // 2))
         return self.cache[first, n]
+
+
+def max_channel(im):
+    r, g, b = im.split()
+    return ImageChops.lighter(ImageChops.lighter(r, g), b)
 
 
 def stronger(im, gain):
@@ -173,6 +183,8 @@ def main():
     p.add_argument('--gun', metavar='NAME', help="the gun's file name, e.g. ah64_gun")
     p.add_argument('--level-gun', action='store_true', help='only its first angle')
     p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
+    p.add_argument('--doors', metavar='DIR,DIR,...', help='the renders with the sliding doors open further and further')
+    p.add_argument('--doors-frames', default='8,24', help="the hull's frames in them")
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
     scale = float(num) / float(den or 1)
@@ -241,6 +253,23 @@ def main():
             raise SystemExit(f'{count} smeared phases do not divide the {n} rendered ones')
         return [stronger(phases.smeared(q * n // count - s // 2, s), g) for s, g in zip(smears, strengths) for q in range(count)]
 
+    if a.doors:
+        def opened(k):
+            shut, ax, ay = scaled(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)
+            for d in a.doors.split(','):
+                im = scaled(os.path.join(d, f'hull_{k:02d}.png'), ss, anchor)[0]
+                # (a little more around it: the renders differ by their noise too)
+                off = max_channel(ImageChops.difference(im.convert('RGB'), shut.convert('RGB'))).point(lambda v: 255 if v >= 10 else 0)
+                off = off.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MaxFilter(3))
+                im = im.convert('RGBA')
+                alpha = im.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+                im.putalpha(ImageChops.multiply(alpha, off))
+                yield sharp(im, ax, ay)
+
+        directions = numbers(a.doors_frames, int)
+        n = len(a.doors.split(','))
+        write_rows([f for k in directions for f in opened(k)], n, n, a.out_dir, a.hull + '_dor', flat)
+        return
     if 'rotor' in info:
         n = info['rotor']['phases']
         got = [scaled(os.path.join(a.render_dir, f'mro_{i:02d}.png'), ss, anchor) for i in range(n)]

@@ -214,12 +214,21 @@ items:
           description: Soldiers aboard beyond its crew of two can go down ropes in a sector with enemies, at the map's edge or at a chosen place (default false - it only enters and hovers at the edge). Needs more than 2 seats.
           type: boolean
         ropePoint:
-          description: The lower edge of its hull where the rope of those soldiers hangs, [forward, right, up] in metres from the vehicle's middle on the ground (default [0, 0, 1]). It hovers low and broadside for them, with this point above their spot.
+          description: The lower edge of its hull where the rope of those soldiers hangs, [forward, right, up] in metres from the vehicle's middle on the ground (default [0, 0, 1]). It hovers low and broadside for them, with this point above their spot. Of a helicopter with sliding doors (the pictures "_dor") the hook of the winch over its right door.
           type: array
           minItems: 3
           maxItems: 3
           items:
             type: number
+        doorway:
+          description: The open sliding door, [back, front, down, up] in metres from the ropePoint to its edges (default all 0). Whoever goes down the rope next crouches in it first.
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: number
+            minimum: 0
+            maximum: 10
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string

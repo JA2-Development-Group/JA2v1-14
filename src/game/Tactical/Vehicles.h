@@ -266,8 +266,11 @@ enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES 
 bool IsModelHelicopter(VEHICLETYPE const&);
 // In its Pilot's or Gunner's seat
 bool HasHelicopterRole(SOLDIERTYPE const&);
-// The others aboard it, whom it can put down ("dropsSoldiers" of vehicles.json)
+// The others aboard it
 std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const&);
+// Those it can put down ("dropsSoldiers" of vehicles.json): the soldiers aboard, or, with
+// the crew alone, its Gunner; the Pilot stays
+std::vector<SOLDIERTYPE*> HelicopterSoldiersToDrop(VEHICLETYPE const&);
 // Someone in its Gunner's seat who can do the job, as GetHummerGunner(), or NULL
 SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others

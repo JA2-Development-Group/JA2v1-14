@@ -146,9 +146,10 @@ constexpr UINT8 HELI_DROP_HULLS[] = { 4, 20 }; // to the right on the screen, to
 struct HelicopterDropPlace
 {
 	GridNo grid;   // NOWHERE: outside of the world
+	double x, y;   // the cells in it where it hangs, so that the rope is right over the spot
 	double height; // pixels above the ground
 };
-// Where the rope's point of its hull, turned that way, comes nearest to the rope's top
+// Where the rope's point of its hull, turned that way, is at the rope's top
 HelicopterDropPlace HelicopterPlaceForDrop(VehiclePoint const& rope, double units_per_metre, UINT8 hull, GridNo spot, double rope_top);
 
 struct RotorPicture
@@ -262,6 +263,32 @@ bool HelicopterMayDrop(SOLDIERTYPE const&);
 bool HelicopterHoversForDrop(SOLDIERTYPE&, SOLDIERTYPE const& next, GridNo spot, INT8 level);
 // All are down: it climbs to its flight height again and stays there
 void HelicopterEndsDrop(SOLDIERTYPE&);
+
+// Its sliding doors (docs/mi-24v-sliding-doors-plan.md), a helicopter with the pictures
+// "_dor" has them: open only while soldiers go down out of it, on the side to the viewer.
+// The rope hangs from the winch over the door ("ropePoint") then.
+constexpr UINT8 HELI_DOOR_PHASES = 16; // pictures for each of HELI_DROP_HULLS, the last one open
+// The first frames of the animation HELIDROP, before the man hangs on the rope whole: he
+// is in the doorway instead, and the rope goes down
+constexpr UINT16 HELI_ROPE_FIRST_FRAME = 19;
+// This one goes down now
+void HelicopterSendsDown(SOLDIERTYPE&, SOLDIERTYPE const& man);
+// The last one is down: the rope goes up, the door shuts; to be asked again until true
+bool HelicopterShutsDoor(SOLDIERTYPE&);
+struct HelicopterDropView
+{
+	UINT8              door; // 0: shut, 1 to HELI_DOOR_PHASES
+	double             rope; // pixels of it out of the winch, without a man on it
+	SOLDIERTYPE const* man;  // in the doorway or on the rope
+};
+HelicopterDropView HelicopterDropShown(SOLDIERTYPE const&);
+// He is drawn with the helicopter he comes out of: in front of its hull
+bool IsOnHelicopterRope(SOLDIERTYPE const& man);
+// "ropePoint" on the side to the viewer
+VehiclePoint HelicopterRopePoint(VehiclePoint const& rope, UINT8 hull);
+// How far above his animation's place a man on the rope is, in the frame it shows: at first
+// so far that his rope begins at the winch (gap pixels higher), then he slides down
+INT32 HelicopterRopeRise(UINT16 frame, INT32 gap);
 
 // Page Up / the stance button up: starts the engines, takes off, climbs to the next
 // flight height; Page Down / the button down: one height down, lands, stops the

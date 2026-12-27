@@ -2042,6 +2042,7 @@ HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
 	{ "_trs", "smeared tail rotor",  32,                0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_trs"); } },
 	{ "_msl", "missiles",            32,                0,                 false, [](char const* const f) { return TurretLayerFileName(f, "_msl"); } },
 	{ "_air", "hull with its wheels folded", 32,         32,                false, [](char const* const f) { return TurretLayerFileName(f, "_air"); } },
+	{ "_dor", "sliding doors",       32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_dor"); } },
 };
 
 }
@@ -3746,7 +3747,7 @@ TEST(AnimationData, Ah64Files)
 	s.ubHiResDirection = 9;
 	EXPECT_EQ(VehicleTurretDirection(s), 9);
 	// the layers by the hull's name, in the order of HelicopterLayer
-	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air" };
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor" };
 	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
 	{
 		EXPECT_STREQ(gHelicopterLayerFiles[i].suffix, files[i]);

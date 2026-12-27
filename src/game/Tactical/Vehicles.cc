@@ -1531,6 +1531,17 @@ std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const& v)
 }
 
 
+std::vector<SOLDIERTYPE*> HelicopterSoldiersToDrop(VEHICLETYPE const& v)
+{
+	std::vector<SOLDIERTYPE*> soldiers = HelicopterSoldiersAboard(v);
+	if (soldiers.empty() && IsModelHelicopter(v) && v.pPassengers[HELICOPTER_PILOT] && v.pPassengers[HELICOPTER_GUNNER])
+	{
+		soldiers.push_back(v.pPassengers[HELICOPTER_GUNNER]);
+	}
+	return soldiers;
+}
+
+
 SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
 {
 	if (!IsTurretHummer(v) || !IsCrewSeatAble(v, HUMMER_GUNNER, false)) return NULL;

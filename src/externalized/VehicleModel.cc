@@ -255,6 +255,16 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 			throw DataError("ropePoint is more than 20 metres away, in the ground or above 10 metres");
 		}
 	}
+	if (o.has("doorway"))
+	{
+		std::vector<JsonValue> const v = o["doorway"].toVec();
+		if (v.size() != 4) throw DataError("doorway is [back, front, down, up]");
+		h.doorway = { JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]), JsonNumber(v[3]) };
+		for (double const m : { h.doorway.back, h.doorway.front, h.doorway.down, h.doorway.up })
+		{
+			if (!(m >= 0 && m <= 10)) throw DataError("doorway: 0-10 metres from the ropePoint");
+		}
+	}
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);

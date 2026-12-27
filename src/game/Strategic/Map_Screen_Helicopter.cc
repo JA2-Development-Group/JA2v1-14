@@ -1898,7 +1898,7 @@ static HeliDropHere GetHeliDropHere()
 	d.zone  = g_model_drop.zone;
 	d.edge  = g_model_drop.edge;
 	d.model = &vs;
-	for (SOLDIERTYPE* const s : HelicopterSoldiersAboard(v))
+	for (SOLDIERTYPE* const s : HelicopterSoldiersToDrop(v))
 	{
 		if (s->bInSector && s->bLife > 0) d.aboard.push_back(s);
 	}

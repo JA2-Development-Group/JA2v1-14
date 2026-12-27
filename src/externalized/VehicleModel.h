@@ -183,8 +183,11 @@ struct HelicopterLook
 	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
 	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
 	bool         drops_soldiers = false;
-	// "ropePoint": the lower edge of its hull where their rope hangs, beside the door
+	// "ropePoint": the lower edge of its hull where their rope hangs, beside the door; of
+	// one with sliding doors the hook of the winch over its right door
 	VehiclePoint rope_point{ 0, 0, 1 };
+	// "doorway": the open door, metres from that hook to its edges; all 0: no doors
+	struct { double back = 0, front = 0, down = 0, up = 0; } doorway;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 	// "gunItem": the gun under its nose (the "turret" picture), an item of the class
