@@ -185,6 +185,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case M923A2:
 				case URAL4320:
 				case AH64D:
+				case MI24V:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -436,6 +437,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case M923A2:
 		case URAL4320:
 		case AH64D:
+		case MI24V:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -482,6 +484,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case AH64D:
 					ubVehicleID = AH64_HELI;
+					s->bNeutral = TRUE;
+					break;
+
+				case MI24V:
+					ubVehicleID = MI24_HELI;
 					s->bNeutral = TRUE;
 					break;
 

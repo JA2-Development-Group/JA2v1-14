@@ -86,6 +86,7 @@ enum SoldierBodyType
 	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
 	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
 	AH64D,          // the AH-64D Apache Longbow, a helicopter (docs/ah-64d-apache-pipeline-plan.md, G1)
+	MI24V,          // the Mil Mi-24V Hind-E, the same kind (docs/mi-24v-hind-e-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -106,7 +107,7 @@ inline bool IsModelTruckBody(UINT8 const body)
 // (docs/ah-64d-apache-pipeline-plan.md); Skyrider's HELICOPTERBODY is none
 inline bool IsModelHelicopterBody(UINT8 const body)
 {
-	return body == AH64D;
+	return body == AH64D || body == MI24V;
 }
 
 // Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
@@ -679,6 +680,10 @@ enum AnimationSurfaceTypes
 	AH64_BASIC,
 	AH64_GUN,
 	AH64_DIE, // its burnt wreck while it dies (8 directions, the corpse AH64_DEAD's picture, G8)
+	// the Mi-24V's, the same (docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MI24_BASIC,
+	MI24_GUN,
+	MI24_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -996,9 +1001,10 @@ VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask 
 // the first use and kept (per hull surface, hull frame and turret frame);
 // NULL when the hull has no shadow picture. turret_surface may be
 // INVALID_ANIMATION_SURFACE (the hull's shadow alone). gun_frame: the elevating
-// gun's frame, its shadow joined too (0xFFFF: none).
+// gun's frame, its shadow joined too (0xFFFF: none). wheels_up: a helicopter's hull
+// with its wheels folded (HelicopterLayer::WHEELS_UP).
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
-	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF);
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF, bool wheels_up = false);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or
@@ -1049,6 +1055,11 @@ enum class HelicopterLayer
 	// <hull>_msl, the missiles on its rails: 32 hull directions x how many are
 	// left (one ... all)
 	MISSILES,
+	// <hull>_air, the hull with its wheels folded, 32 directions, drawn in place of the
+	// hull and its wheels from HELI_WHEELS_UP_HEIGHT on, with its own shadow <hull>_air_shd;
+	// without the file (fixed wheels, as the AH-64D's) always the hull
+	// (docs/mi-24v-hind-e-pipeline-plan.md, M3)
+	WHEELS_UP,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;

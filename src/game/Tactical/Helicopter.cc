@@ -444,7 +444,11 @@ HelicopterFallPoint HelicopterFallAt(HelicopterFall const& f, double const secon
 static void TurnRotors(HelicopterState& h, HelicopterLook const& look, double const seconds)
 {
 	double const share = HelicopterRotorShare(h.spin);
-	h.rotor = FLOAT(std::fmod(h.rotor + share * look.rotor_speed * seconds, 360.0 / look.blades));
+	// (the angle stays between two blades: 0 ... pitch, whichever way it turns)
+	double const pitch = 360.0 / look.blades;
+	double const turn  = share * look.rotor_speed * seconds;
+	double const angle = std::fmod(h.rotor + (look.rotor_clockwise ? -turn : turn), pitch);
+	h.rotor = FLOAT(angle < 0 ? angle + pitch : angle);
 	h.tail  = FLOAT(std::fmod(h.tail  + share * look.tail_speed  * seconds, look.tail_repeat));
 }
 
@@ -523,6 +527,12 @@ void CheckHelicopterState(HelicopterState& h)
 		h.unpaid = 0;
 	}
 	h.flags |= arrival;
+}
+
+
+bool HelicopterWheelsUp(HelicopterState const& h)
+{
+	return h.height >= HELI_WHEELS_UP_HEIGHT || h.order == HELI_FALLING;
 }
 
 
@@ -2179,6 +2189,49 @@ TEST(Helicopter, RotorPictures)
 }
 
 
+// docs/mi-24v-hind-e-pipeline-plan.md, G1: seen from above
+TEST(Helicopter, RotorTurnsEitherWay)
+{
+	HelicopterLook look = TestHelicopter();
+	look.blades = 5;
+	HelicopterState a;
+	a.order = HELI_ENGINES_ON;
+	a.spin  = 1;
+	a.rotor = 10;
+	HelicopterState c = a;
+	double const seconds = 5 / look.rotor_speed; // (5 degrees at full speed)
+	AdvanceHelicopter(a, look, seconds);
+	look.rotor_clockwise = true;
+	AdvanceHelicopter(c, look, seconds);
+	EXPECT_NEAR(a.rotor, 15, 0.01);
+	EXPECT_NEAR(c.rotor, 5, 0.01);
+	EXPECT_FLOAT_EQ(a.tail, c.tail);
+	for (INT32 i = 0; i != 200; ++i)
+	{
+		AdvanceHelicopter(c, look, 0.0137);
+		ASSERT_GE(c.rotor, 0);
+		ASSERT_LE(c.rotor, 72);
+		ASSERT_LT(MainRotorPhase(c.rotor, 5, i % 32), HELI_ROTOR_PHASES);
+	}
+}
+
+
+// The wheels fold and come out near the ground; one that falls keeps them folded
+TEST(Helicopter, WheelsFold)
+{
+	HelicopterState h;
+	EXPECT_FALSE(HelicopterWheelsUp(h));
+	h.order  = HELI_FLYING;
+	h.height = HELI_WHEELS_UP_HEIGHT - 1;
+	EXPECT_FALSE(HelicopterWheelsUp(h));
+	h.height = HELI_WHEELS_UP_HEIGHT;
+	EXPECT_TRUE(HelicopterWheelsUp(h));
+	h.height = 5;
+	h.order  = HELI_FALLING;
+	EXPECT_TRUE(HelicopterWheelsUp(h));
+}
+
+
 TEST(Helicopter, DataIsChecked)
 {
 	auto const parse = [](ST::string const& rest, ST::string const& rotor = R"("blades": 4, "hub": [2, 0, 3.7])")
@@ -2192,6 +2245,8 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_DOUBLE_EQ(h.rotor_radius, 0); // no dust
 	EXPECT_DOUBLE_EQ(h.rotor_speed, 760);
 	EXPECT_DOUBLE_EQ(h.rotor_smear, 22);
+	EXPECT_FALSE(h.rotor_clockwise);
+	EXPECT_TRUE(parse(least, R"("blades": 5, "hub": [2, 0, 3.7], "clockwise": true)").rotor_clockwise);
 	EXPECT_DOUBLE_EQ(h.tail_repeat, 180);
 	EXPECT_EQ(h.climb_ms, 2600);
 	EXPECT_EQ(h.engine_ap, 10);

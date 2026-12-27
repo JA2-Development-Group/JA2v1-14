@@ -584,6 +584,10 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(AH64_BASIC,           ANIMSDIR "/vehicles/ah64.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(AH64_GUN,             ANIMSDIR "/vehicles/ah64_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(AH64_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MI24_BASIC,           ANIMSDIR "/vehicles/mi24.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MI24_GUN,             ANIMSDIR "/vehicles/mi24_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	// (the Apache's wreck until it has its own, docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	M(MI24_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -686,7 +690,8 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TIGR",      "M_CROUCH"),                                                // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
 	AAAAAB("M923",      "M_CROUCH"),                                                // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
 	AAAAAB("URAL",      "M_CROUCH"),                                                // URAL4320 (9 x 3, docs/ural-4320-pipeline-plan.md)
-	AAAAAB("AH64",      "M_CROUCH")                                                 // AH64D (by its shape, docs/ah-64d-apache-pipeline-plan.md)
+	AAAAAB("AH64",      "M_CROUCH"),                                                // AH64D (by its shape, docs/ah-64d-apache-pipeline-plan.md)
+	AAAAAB("MI24",      "M_CROUCH")                                                 // MI24V (the same, docs/mi-24v-hind-e-pipeline-plan.md)
 };
 
 #undef ABCCCD
@@ -768,11 +773,11 @@ void InitAnimationSystem()
 
 	// the 3D cars' hull and turret pictures (docs/m1025-separate-vehicle-plan.md,
 	// section 8, docs/tigr-m-pipeline-plan.md), the trucks' hulls (docs/m923a2-pipeline-plan.md),
-	// the helicopter's hull and gun (docs/ah-64d-apache-pipeline-plan.md)
-	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI })
+	// the helicopters' hulls and guns (docs/helicopter-standard.md)
+	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI, MI24_HELI })
 	{
 		VehicleModel const* const car = GCM->getVehicle(type);
-		UINT16 const hull = type == AH64_HELI ? AH64_BASIC : type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC :
+		UINT16 const hull = type == MI24_HELI ? MI24_BASIC : type == AH64_HELI ? AH64_BASIC : type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC :
 			type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
 		if (!car->hull.empty())   std::strcpy(gAnimSurfaceDatabase[hull].Filename, car->hull.c_str());
 		// (the trucks have none: VehicleModel::validateData())
@@ -989,6 +994,7 @@ static TurretLayer const gTurretLayers[] =
 	{ URAL_BASIC,    INVALID_ANIMATION_SURFACE, URAL4320 },
 	// the gun under its nose, drawn below the hull (docs/ah-64d-apache-pipeline-plan.md, G1)
 	{ AH64_BASIC,    AH64_GUN,       AH64D        },
+	{ MI24_BASIC,    MI24_GUN,       MI24V        },
 };
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
@@ -1272,6 +1278,9 @@ ST::string VehicleShadowFileName(char const* const picture_file)
 // when first wanted
 static bool        gVehicleShadowTried[NUM_ANIMATION_SURFACES];
 static SGPVObject* gVehicleShadow[NUM_ANIMATION_SURFACES];
+// ... of a helicopter with its wheels folded
+static bool        gWheelsUpShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gWheelsUpShadow[NUM_ANIMATION_SURFACES];
 
 
 static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames)
@@ -1656,14 +1665,35 @@ static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 cons
 }
 
 
-VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
-	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame)
+// The shadow of a helicopter's hull with its wheels folded: <hull>_air_shd; without it
+// NULL, as without the hull's own shadow
+static SGPVObject* GetWheelsUpShadow(UINT16 const hull_surface)
 {
-	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
+	if (!GetVehicleHullShadow(hull_surface)) return NULL;
+	if (!gWheelsUpShadowTried[hull_surface])
+	{
+		gWheelsUpShadowTried[hull_surface] = true;
+		ST::string const file = TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, "_air");
+		gWheelsUpShadow[hull_surface] = LoadVehicleShadow(VehicleShadowFileName(file.c_str()),
+			gAnimSurfaceDatabase[hull_surface].hVideoObject->SubregionCount());
+	}
+	return gWheelsUpShadow[hull_surface];
+}
+
+
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame, bool wheels_up)
+{
+	SGPVObject* hull = wheels_up ? GetWheelsUpShadow(hull_surface) : NULL;
+	if (!hull)
+	{
+		wheels_up = false;
+		hull      = GetVehicleHullShadow(hull_surface);
+	}
 	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
 	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
 	SGPVObject* const gun = turret && gun_frame != 0xFFFF ? GetTankGunShadow(turret_surface) : NULL;
-	uint64_t const key = uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
+	uint64_t const key = uint64_t(wheels_up) << 48 | uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
 	std::map<uint64_t, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
 	auto const it = cache.find(key);
 	if (it != cache.end()) return &it->second;
@@ -2011,6 +2041,7 @@ HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
 	{ "_tro", "tail rotor",          32,                0,                 false, [](char const* const f) { return TurretLayerFileName(f, "_tro"); } },
 	{ "_trs", "smeared tail rotor",  32,                0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_trs"); } },
 	{ "_msl", "missiles",            32,                0,                 false, [](char const* const f) { return TurretLayerFileName(f, "_msl"); } },
+	{ "_air", "hull with its wheels folded", 32,         32,                false, [](char const* const f) { return TurretLayerFileName(f, "_air"); } },
 };
 
 }
@@ -2411,6 +2442,7 @@ double CorpseBrightness(UINT8 const corpse_type)
 		case M923_DEAD:  type = M923_CAR;  break;
 		case URAL_DEAD:  type = URAL_CAR;  break;
 		case AH64_DEAD:  type = AH64_HELI; break;
+		case MI24_DEAD:  type = MI24_HELI; break;
 		default:         return 1;
 	}
 	VehicleModel const* const v = GCM->getVehicle(type);
@@ -2666,6 +2698,12 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gVehicleShadowTried), std::end(gVehicleShadowTried), false);
+	for (SGPVObject*& vo : gWheelsUpShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gWheelsUpShadowTried), std::end(gWheelsUpShadowTried), false);
 	for (SGPVObject*& vo : gTurretShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -2883,6 +2921,9 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case AH64_BASIC:
 		case AH64_GUN:
 		case AH64_DIE:
+		case MI24_BASIC:
+		case MI24_GUN:
+		case MI24_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3584,6 +3625,10 @@ TEST(AnimationData, HummerStructure)
 	EXPECT_FALSE(IsHummerBody(AH64D));
 	EXPECT_FALSE(IsModelCarBody(AH64D));
 	EXPECT_FALSE(IsModelTruckBody(AH64D));
+	EXPECT_STREQ(gAnimStructureDatabase[MI24V][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/MI24.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(MI24V));
+	EXPECT_TRUE(IsModelVehicleBody(MI24V));
+	EXPECT_FALSE(IsHummerBody(MI24V));
 	EXPECT_FALSE(IsModelHelicopterBody(HELICOPTERBODY)); // Skyrider's
 	EXPECT_FALSE(IsModelHelicopterBody(URAL4320));
 	EXPECT_TRUE(IsModelVehicleBody(M1025));
@@ -3647,6 +3692,11 @@ TEST(AnimationData, HelicopterWreck)
 	EXPECT_EQ(gAnimSurfaceDatabase[AH64_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(AH64_DIE), AnimationColours::FullColour);
 	EXPECT_TRUE(IsModelWreck(AH64_DEAD));
+	// the Mi-24V: the same picture while it dies as its wreck
+	EXPECT_STREQ(CorpseFileName(MI24_DEAD), gAnimSurfaceDatabase[MI24_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[MI24_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(MI24_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(MI24_DEAD));
 }
 
 
@@ -3695,7 +3745,7 @@ TEST(AnimationData, Ah64Files)
 	s.ubHiResDirection = 9;
 	EXPECT_EQ(VehicleTurretDirection(s), 9);
 	// the layers by the hull's name, in the order of HelicopterLayer
-	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl" };
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air" };
 	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
 	{
 		EXPECT_STREQ(gHelicopterLayerFiles[i].suffix, files[i]);
@@ -3703,6 +3753,26 @@ TEST(AnimationData, Ah64Files)
 	}
 	EXPECT_EQ(GetHelicopterLayer(INVALID_ANIMATION_SURFACE, HelicopterLayer::ROTOR), nullptr);
 	EXPECT_EQ(GetRotorShadowMask(NULL, 0), nullptr);
+}
+
+// docs/mi-24v-hind-e-pipeline-plan.md G1: the second helicopter, as the AH-64D
+TEST(AnimationData, Mi24Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[MI24_BASIC].Filename, ANIMSDIR "/vehicles/mi24.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[MI24_GUN].Filename, ANIMSDIR "/vehicles/mi24_gun.sti");
+	for (UINT16 const surface : { MI24_BASIC, MI24_GUN })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	EXPECT_EQ(BodyHullSurface(MI24V), MI24_BASIC);
+	EXPECT_EQ(BodyTurretSurface(MI24V), MI24_GUN);
+	EXPECT_EQ(TankTurretSurface(MI24_BASIC), MI24_GUN);
+	EXPECT_FALSE(IsTurretlessHull(MI24_BASIC));
+	SOLDIERTYPE s{};
+	s.ubBodyType = MI24V;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_EQ(VehicleTurretSurface(s, MI24_BASIC), MI24_GUN);
 }
 
 // docs/m923a2-pipeline-plan.md E1: the truck, a hull with its own layers and no turret
@@ -3802,6 +3872,9 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_FALSE(IsModelVehicleType(ICE_CREAM_TRUCK));
 	EXPECT_TRUE(IsModelHelicopterType(AH64_HELI));
 	EXPECT_TRUE(IsModelVehicleType(AH64_HELI));
+	EXPECT_TRUE(IsModelHelicopterType(MI24_HELI));
+	EXPECT_TRUE(IsModelVehicleType(MI24_HELI));
+	EXPECT_FALSE(IsHummerVehicleType(MI24_HELI));
 	EXPECT_FALSE(IsModelHelicopterType(HELICOPTER)); // Skyrider's
 	EXPECT_FALSE(IsHummerVehicleType(AH64_HELI));
 	EXPECT_FALSE(IsModelCarType(AH64_HELI));

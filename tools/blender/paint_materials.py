@@ -89,7 +89,7 @@ def brightness(o, px, size):
     vi = np.empty(len(me.loops), np.int64)
     me.loops.foreach_get('vertex_index', vi)
     ij = np.clip((uv % 1 * size).astype(int), 0, np.array(size) - 1)
-    lum = np.empty(n)
+    lum = np.full(n, np.nan)       # a vertex of no face has no paint
     lum[vi] = px[ij[:, 1], ij[:, 0]]
     w = np.zeros((n, 4), np.float32)
     if me.color_attributes.get('mat'):
@@ -113,7 +113,7 @@ px = np.where(px <= .04045, px / 12.92, ((px + .055) / 1.055) ** 2.4) @ LUM     
 got = [brightness(o, px, size) for o in obs]
 lum, w = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
 is_ = [(w.max(1) < .5), w[:, 0] >= .5, w[:, 1] >= .5]
-mids = [float(np.median(lum[k])) if k.any() else .066 for k in is_]
+mids = [float(np.nanmedian(lum[k])) if k.any() else .066 for k in is_]
 print('vertices, middle brightness: metal %d %.3f, canvas %d %.3f, rubber %d %.3f' % tuple(v for k, m in zip(is_, mids) for v in (k.sum(), m)))
 
 N, L = tree.nodes, tree.links

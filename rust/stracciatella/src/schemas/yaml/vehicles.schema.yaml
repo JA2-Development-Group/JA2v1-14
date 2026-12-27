@@ -101,6 +101,9 @@ items:
               type: number
               minimum: 0
               maximum: 90
+            clockwise:
+              description: It turns clockwise, seen from above (default false, as the American helicopters; the Russian ones do).
+              type: boolean
           required:
           - blades
           - hub

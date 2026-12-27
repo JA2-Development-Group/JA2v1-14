@@ -348,7 +348,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // TIGR_M (drives in tactical, as M1025)
 	AP_MAXIMUM,         // M923A2 (the same)
 	AP_MAXIMUM,         // URAL4320 (the same)
-	AP_MAXIMUM          // AH64D (the same)
+	AP_MAXIMUM,         // AH64D (the same)
+	AP_MAXIMUM          // MI24V (the same)
 };
 
 

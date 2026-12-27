@@ -141,6 +141,10 @@ struct RotorPicture
 	bool   smeared; // from the layer of the smeared pictures
 	UINT16 frame;
 };
+// Are its wheels folded (HelicopterLayer::WHEELS_UP, only with that picture)? From this
+// height on, in pixels, where the dust hides the change; one that falls keeps them so
+constexpr FLOAT HELI_WHEELS_UP_HEIGHT = 40;
+bool HelicopterWheelsUp(HelicopterState const&);
 // The main rotor in the world, in HELI_ROTOR_PHASES steps from one blade to the
 // next; its pictures do not turn with the hull, so the hull's direction (its frame,
 // 32 steps) counts in here

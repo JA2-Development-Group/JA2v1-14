@@ -85,6 +85,7 @@ enum RottingCorpseDefines
 	M923_DEAD,  // the M923A2 truck's (docs/m923a2-pipeline-plan.md, E3)
 	URAL_DEAD,  // the Ural-4320 truck's (docs/ural-4320-pipeline-plan.md, E2)
 	AH64_DEAD,  // the AH-64D helicopter's (docs/ah-64d-apache-pipeline-plan.md, G8)
+	MI24_DEAD,  // the Mi-24V helicopter's (docs/mi-24v-hind-e-pipeline-plan.md, G4)
 
 	NUM_CORPSES
 };

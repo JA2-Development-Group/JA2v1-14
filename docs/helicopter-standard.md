@@ -37,6 +37,7 @@ the ground; one Pilot, one Gunner; lands only on a free, level and dry place.
 | `name` | hull without all the parts below | 32 |
 | `name_shd` | its shadow | 32 |
 | `name_trk` | all wheels | 32 x 16 |
+| `name_air`, `name_air_shd` | the hull with its wheels folded and its shadow (only where they fold), from 40 pixels of height on | 32 |
 | `name_mro`, `name_mrs` | main rotor, sharp and smeared | 64 of one blade pitch; 4 levels x 16 |
 | `name_tro`, `name_trs` | tail rotor, sharp and smeared | 32 x 16 each |
 | `name_msl` | missiles still on the wings | 32 for each number left |
@@ -56,7 +57,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 
 | Key | What to put there |
 |---|---|
-| `"rotor"` | `blades`, `hub`, `radius`, `degreesPerSecond`, `smear` |
+| `"rotor"` | `blades`, `hub`, `radius`, `degreesPerSecond`, `smear` (at most 180 / blades), `clockwise` (seen from above; default false) |
 | `"tailRotor"` | `repeatsAfter` (180 for four blades in two pairs or two, 120 for three), `degreesPerSecond` |
 | `"flightHeights"` | one height, 200 px; more in a list work |
 | `"gunItem"`, `"gunArc"` | the gun of weapons.json; without it the machine is unarmed |

@@ -1466,7 +1466,7 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 
 bool IsModelHelicopterType(UINT8 const vehicle_type)
 {
-	return vehicle_type == AH64_HELI;
+	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI;
 }
 
 

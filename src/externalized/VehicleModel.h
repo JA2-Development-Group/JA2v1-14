@@ -138,12 +138,14 @@ struct HelicopterLook
 	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
 	// its radius in metres (it blows up dust in a ring there; 0: none), its full
 	// speed in degrees a second and the arc in degrees each blade is smeared over
-	// at full speed (0: drawn sharp at any speed)
+	// at full speed (0: drawn sharp at any speed); "clockwise": it turns so, seen from
+	// above (else anticlockwise, as the American ones)
 	uint8_t      blades       = 4;
 	VehiclePoint hub{ 0, 0, 0 };
 	double       rotor_radius = 0;
 	double       rotor_speed  = 760;
 	double       rotor_smear  = 22;
+	bool         rotor_clockwise = false;
 	// "tailRotor": the degrees after which its picture repeats, its full speed
 	double       tail_repeat  = 180;
 	double       tail_speed   = 1350;

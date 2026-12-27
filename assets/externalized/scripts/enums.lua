@@ -1338,7 +1338,8 @@ SoldierBodyType = {
 	M923A2 = 39,
 	URAL4320 = 40,
 	AH64D = 41,
-	TOTALBODYTYPES = 42,
+	MI24V = 42,
+	TOTALBODYTYPES = 43,
 }
 
 TileType = {

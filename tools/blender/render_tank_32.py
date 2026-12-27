@@ -62,7 +62,11 @@ A helicopter (docs/ah-64d-apache-pipeline-plan.md, stages B2, B3) is one file wh
 Hull has the parts with layers of their own as children: main_rotor (level, its
 origin on the hub, turning about Z) and mast_top (what stands still above it),
 tail_rotor (its origin on its hub, turning about Y), gun (level, its origin on
-the trunnion) and missile_1 ... missile_N in the order they are fired. The hull,
+the trunnion; gun_ball, if there is one, turns with it and does not nod) and missile_1
+... missile_N in the order they are fired. Of missiles in launch tubes these are only the
+tubes' front covers; then flying_missile is the missile itself (front -X, its origin its
+middle, seen in flight only) with the properties tube_middle and tube_rear, how far the
+missile's middle and the tube's open rear lie behind the cover. The hull,
 its shadow (with the missiles) and its wheels are rendered as any vehicle's, and:
 - --rotor N: the main rotor with the mast's top at N phases of one blade pitch
   (mro_PP.png), the hub on the anchor; level, so one set serves all directions.
@@ -289,6 +293,20 @@ MODELS = {
         'missile_flash': 'flame',      # version B, chosen by the user in the game, 2026-12-26
         'lens_scale': 0.43,            # LENS is for vehicles of about 3.5 metres a unit
     },
+    'mi24': {
+        # the Mi-24V Hind-E (docs/mi-24v-hind-e-pipeline-plan.md, 2026-12-26):
+        # mi24_hull.blend (Hull + wheels + the helicopter's parts + lamp lenses + empties),
+        # made by helicopters/mi24/b1_*.py and b2_hull.py
+        'hull_front_deg': 90,
+        'hull_middle': (0.0501, 0.0),  # the hull's bounding box: x -0.8523..0.9524
+        # 9.695 real metres a unit x 0.9025
+        'metres_per_unit': 8.75,
+        'rotor_blades': 5,
+        'tail_rotor_repeat': 120,      # degrees: three blades
+        'belly_flash': 'jets',
+        'missile_flash': 'flame',
+        'lens_scale': 0.40,            # LENS is for vehicles of about 3.5 metres a unit
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -491,7 +509,7 @@ GEAR_PREFIXES = ('wheel_', 'sprocket_', 'idler_', 'track_')
 
 
 # a helicopter's parts with layers of their own, children of its Hull
-APART = ('main_rotor', 'mast_top', 'tail_rotor', 'gun', 'missile_')
+APART = ('main_rotor', 'mast_top', 'tail_rotor', 'gun', 'missile_', 'flying_missile')
 
 
 def descendants(obj):
@@ -628,7 +646,8 @@ def render_belly_gun(scene, a, m, pivot, frames, metres):
     game pixels from the anchor, [direction][angle], and the trunnion [forward, right, up]
     in metres from the vehicle's middle."""
     gun = scene.objects[a.gun_object]
-    show_only(scene, [gun])
+    ball = scene.objects.get(a.gun_object + '_ball')     # turns with the gun, does not nod
+    show_only(scene, [gun, ball] if ball else [gun])
     angles = [float(v) for v in a.belly_gun.split(',')]
     tip, trunnion = belly_gun_points(gun, pivot)
     muzzles = []
@@ -690,7 +709,8 @@ def render_belly_fire(scene, a, m, pivot, frames, metres):
     gun, the gun as holdout. No roll about the bore: it grows and fades. Returns the
     frames' times (ms)."""
     gun = scene.objects[a.gun_object]
-    show_only(scene, [], [gun])
+    ball = scene.objects.get(a.gun_object + '_ball')
+    show_only(scene, [], [gun, ball] if ball else [gun])
     angles = [float(v) for v in a.belly_fire.split(',')]
     tip, trunnion = belly_gun_points(gun, pivot)
     style = a.flash or m.get('belly_flash', 'flame')
@@ -811,25 +831,38 @@ def missile_axis(o):
     return mathutils.Vector((x, my + sy * (x - mx), mz + sz * (x - mx))), sy, sz, n
 
 
+def missile_place(o):
+    """The middle of a missile ready to be fired and the place its flame leaves from: its own
+    end or, of one in a launch tube, the tube's rear."""
+    body = bpy.data.objects.get('flying_missile')
+    if body is not None:
+        return tuple(o.location + mathutils.Vector((body[p], 0, 0)) for p in ('tube_middle', 'tube_rear'))
+    middle, sy, sz, n = missile_axis(o)
+    return middle, middle + mathutils.Vector((n / 2, sy * n / 2, sz * n / 2))
+
+
 def missile_points(hull, metres):
     """The middle of each missile on its rail, in the order they are fired: [forward,
     right, up] in metres from the vehicle's middle (vehicles.json "rocketPoints")."""
     out = []
     for o in missiles_of(hull):
-        at = hull.location + missile_axis(o)[0]
+        at = hull.location + missile_place(o)[0]
         out.append([round(-at.x * metres, 3), round(at.y * metres, 3), round(at.z * metres, 3)])
     return out
 
 
-def render_missile_fly(scene, a, hull, pivot, frames, metres):
-    """32 directions x the angles below the horizon x MISSILE_FLY's frames of one missile in
-    flight, its middle on the anchor."""
+def flying_body(hull, fly):
+    """The missile in flight as children of fly, its middle on fly's origin: its objects and
+    its length."""
+    collection = bpy.context.scene.collection
+    whole = bpy.data.objects.get('flying_missile')
+    if whole is not None:
+        whole.parent = fly
+        whole.matrix_parent_inverse.identity()
+        whole.location = (0, 0, 0)
+        return [whole], max(v.co.x for v in whole.data.vertices) - min(v.co.x for v in whole.data.vertices)
     src = missiles_of(hull)[0]
     middle, sy, sz, n = missile_axis(src)
-    fly = bpy.data.objects.new('fly', None)
-    scene.collection.objects.link(fly)
-    fly.parent = hull.parent
-    fly.rotation_mode = 'XYZ'
     # straight on its own axis; the half the rail has cut is the lower one turned over
     level = (mathutils.Matrix.Rotation(-math.atan(sy), 4, 'Z') @ mathutils.Matrix.Rotation(math.atan(sz), 4, 'Y')
              @ mathutils.Matrix.Translation(-middle))
@@ -847,11 +880,22 @@ def render_missile_fly(scene, a, hull, pivot, frames, metres):
     for mesh in (lower, upper):
         o = src.copy()
         o.data = mesh
-        scene.collection.objects.link(o)
+        collection.objects.link(o)
         o.parent = fly
         o.matrix_parent_inverse.identity()
         o.location = (0, 0, 0)
         body.append(o)
+    return body, n
+
+
+def render_missile_fly(scene, a, hull, pivot, frames, metres):
+    """32 directions x the angles below the horizon x MISSILE_FLY's frames of one missile in
+    flight, its middle on the anchor."""
+    fly = bpy.data.objects.new('fly', None)
+    scene.collection.objects.link(fly)
+    fly.parent = hull.parent
+    fly.rotation_mode = 'XYZ'
+    body, n = flying_body(hull, fly)
     motor = bpy.data.objects.new('motor', None)
     scene.collection.objects.link(motor)
     motor.parent = fly
@@ -910,10 +954,8 @@ def render_missile_fire(scene, a, m, hull, gear, pivot, frames, metres):
     root.scale = (size,) * 3
     sides = []
     for side in (-1, 1):                   # the left wing is y < 0
-        axes = [v for v in map(missile_axis, missiles_of(hull)) if v[0].y * side > 0]
-        middle = sum((v[0] for v in axes), mathutils.Vector()) / len(axes)
-        tail = sum((v[0] + mathutils.Vector((v[3] / 2, v[1] * v[3] / 2, v[2] * v[3] / 2)) for v in axes), mathutils.Vector()) / len(axes)
-        sides.append((middle, tail))
+        places = [v for v in (missile_place(o) for o in missiles_of(hull)) if v[0].y * side > 0]
+        sides.append(tuple(sum((v[i] for v in places), mathutils.Vector()) / len(places) for i in (0, 1)))
     for k in frames:
         z = math.radians(45 - k * 11.25)
         pivot.rotation_euler = (0, 0, z)

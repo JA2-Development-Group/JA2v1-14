@@ -1012,6 +1012,7 @@ TEST(WeaponsTest, RocketLaunchers)
 	// the helicopter's eight missiles (docs/ah-64d-apache-pipeline-plan.md, G6): each its own
 	// item on the launcher, one goes with each shot and the launcher stays
 	EXPECT_TRUE(HasTankPanel(AH64_HELI)); // two weapons: the tank's panel
+	EXPECT_TRUE(HasTankPanel(MI24_HELI));
 	EXPECT_TRUE(HasTankPanel(TANK_CAR));
 	EXPECT_FALSE(HasTankPanel(HUMMER));
 	EXPECT_FALSE(HasTankPanel(HELICOPTER));

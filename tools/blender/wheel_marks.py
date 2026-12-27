@@ -23,7 +23,7 @@ import bpy
 import numpy as np
 
 DUST, SOOT = (0.46, 0.36, 0.22), (0.030, 0.026, 0.020)       # linear
-START = {'FL': 0.6, 'FR': 2.1, 'RL': 3.9, 'RR': 5.3, 'ML': 1.4, 'MR': 4.6, 'T': 3.0}   # the wheels' starting angles
+START = {'FL': 0.6, 'FR': 2.1, 'RL': 3.9, 'RR': 5.3, 'ML': 1.4, 'MR': 4.6, 'T': 3.0, 'NL': 2.7, 'NR': 5.9}   # the wheels' starting angles
 D = math.pi / 180
 W, H = 2048, 256                                             # the marks' maps: the angle x the radius or the width
 R_MAX, U_MAX = 1.1, 1.3

@@ -264,12 +264,12 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(ural.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(ural.effects.track_points.size(), 2u);
 	EXPECT_EQ(ural.effects.lamp_points.size(), 2u);
-	// docs/ah-64d-apache-pipeline-plan.md: the only one of its kind, a Pilot and a Gunner, the
+	// docs/ah-64d-apache-pipeline-plan.md: the first of its kind, a Pilot and a Gunner, the
 	// flight height chosen in the game; Skyrider's helicopter is not of this kind
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), v == AH64_HELI);
-		EXPECT_EQ(cm->getVehicle(v)->helicopter_look.has_value(), v == AH64_HELI);
+		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), IsModelHelicopterType(v));
+		EXPECT_EQ(cm->getVehicle(v)->helicopter_look.has_value(), IsModelHelicopterType(v));
 	}
 	VehicleModel const& apache = *cm->getVehicle(AH64_HELI);
 	EXPECT_EQ(apache.profile, 243);
@@ -316,6 +316,34 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_FALSE(flight.rockets.flash.empty());
 	EXPECT_TRUE(launcher.shootsExplosiveCalibre());
 	EXPECT_EQ(cm->getItemByName("AGM114_HELLFIRE")->getItemIndex(), 4018);
+	// docs/mi-24v-hind-e-pipeline-plan.md G1: the second one, six soldiers beside its crew of
+	// two, five blades that turn the other way; else as the first
+	VehicleModel const& hind = *cm->getVehicle(MI24_HELI);
+	EXPECT_EQ(hind.profile, 244);
+	EXPECT_EQ(hind.hull, "anims/vehicles/mi24.sti");
+	EXPECT_EQ(hind.turret, "anims/vehicles/mi24_gun.sti");
+	EXPECT_EQ(hind.seats, 8);
+	EXPECT_LE(hind.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(hind.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(hind.day_brightness, apache.day_brightness);
+	EXPECT_DOUBLE_EQ(hind.night_brightness, apache.night_brightness);
+	EXPECT_EQ(hind.effects.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_DOUBLE_EQ(hind.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(hind.effects.exhaust_points.size(), 2u);
+	EXPECT_EQ(hind.effects.track_points.size(), 2u);
+	EXPECT_EQ(hind.effects.lamp_points.size(), 1u);
+	HelicopterLook const& transport = *hind.helicopter_look;
+	EXPECT_EQ(transport.blades, 5);
+	EXPECT_TRUE(transport.rotor_clockwise);
+	EXPECT_FALSE(flight.rotor_clockwise);
+	// (the last of its blurred pictures, half of the way between two blades)
+	EXPECT_DOUBLE_EQ(transport.rotor_smear, 180.0 / transport.blades);
+	EXPECT_DOUBLE_EQ(transport.tail_repeat, 120);
+	EXPECT_TRUE(transport.drops_soldiers);
+	EXPECT_FALSE(flight.drops_soldiers);
+	EXPECT_EQ(transport.flight_heights, flight.flight_heights);
+	EXPECT_EQ(transport.panel, flight.panel);
+	EXPECT_DOUBLE_EQ(transport.gun_arc, 60);
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

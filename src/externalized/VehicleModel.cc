@@ -184,6 +184,7 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 		h.rotor_speed = HelicopterNumber(r, "degreesPerSecond", h.rotor_speed, 1, 7200);
 		// half of the pitch between two blades at most: a whole one would be an even disc
 		h.rotor_smear = HelicopterNumber(r, "smear", h.rotor_smear, 0, 180.0 / blades);
+		h.rotor_clockwise = r.getOptionalBool("clockwise", h.rotor_clockwise);
 	}
 	{
 		JsonObject const t = o["tailRotor"].toObject();

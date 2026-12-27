@@ -453,6 +453,7 @@ struct HelicopterPictures
 	Layer launch;   // the flash behind the one that leaves
 	Layer tail;     // the tail rotor
 	Layer rotor;    // the main rotor
+	bool  wheels_up; // the hull is the picture with its wheels folded, without their own
 	bool  tail_in_front; // nearer to the viewer than the main rotor
 	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
 	bool  launch_over_missiles; // the tails of its missiles point to the viewer's side
@@ -472,7 +473,12 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	p.gun.frame = VehicleTurretFrame(s, gun_surface); // (at its angle)
 	if (p.gun.vo && p.gun.frame >= p.gun.vo->SubregionCount()) p.gun.vo = NULL;
 	GetTankTurretOffset(gun_surface, s.usAniFrame, p.gun.dx, p.gun.dy);
-	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, turn, p.gun.dx, p.gun.dy);
+
+	// its wheels folded: the hull's other picture, where it has one
+	SGPVObject* const folded = GetHelicopterLayer(hull_surface, HelicopterLayer::WHEELS_UP);
+	p.wheels_up = folded && HelicopterWheelsUp(s.helicopter);
+	if (p.wheels_up) p.hull = { folded, hull, 0, 0 };
+	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, turn, p.gun.dx, p.gun.dy, 0xFFFF, p.wheels_up);
 
 	// its flash, a few frames after each shot, has its angle's own pictures
 	bool machine_gun = false;
@@ -1698,8 +1704,11 @@ zlevel_topmost:
 										hull_layers();
 										helicopter  = &s;
 										heli        = GetHelicopterPictures(s, *look, usAnimSurface);
-										heli.hull   = { hVObject, s.usAniFrame, 0, 0 };
-										heli.wheels = { tracks_vo, tracks_frame, 0, 0 };
+										if (!heli.wheels_up)
+										{
+											heli.hull   = { hVObject, s.usAniFrame, 0, 0 };
+											heli.wheels = { tracks_vo, tracks_frame, 0, 0 };
+										}
 										heli.lamps  = { lamps_vo, lamps_frame, 0, 0 };
 										// (on the ground: with a turret's over the hull, else
 										// between the gun and the hull)

@@ -4613,6 +4613,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case M923_CAR:        return 2;
 		case URAL_CAR:        return 2;
 		case AH64_HELI:       return 0;
+		case MI24_HELI:       return 0;
 		default:              return 3;
 	}
 }

@@ -50,7 +50,8 @@
  *   - rotor: the main one: "blades" how many (2-8), "hub" [forward, right, up] metres from the vehicle's middle on the ground,
  *     "radius" metres (0-20; it blows up dust in a ring there, 0 or missing: none), "degreesPerSecond" HOW FAST ITS PICTURE TURNS at
  *     full speed (1-7200, default 760; about 300-1000 looks natural, more flickers), "smear" the degrees each blade is blurred
- *     over at full speed (0-180 / blades, default 22): the picture nearest to it of 5.6, 11, 22 and 45 is drawn, 0 = always sharp;
+ *     over at full speed (0-180 / blades, default 22): the picture nearest to it of 5.6, 11, 22 and 45 is drawn (half a pitch and its halves),
+ *     0 = always sharp, "clockwise" it turns so seen from above (default false: anticlockwise);
  *   - tailRotor: "repeatsAfter" the degrees after which it looks the same (180 for two crossed pairs, 120 for three
  *     blades), "degreesPerSecond" its own speed at the main rotor's full speed (1-7200, default 1350);
  *   - spinUpMs, spinDownMs: the time the engines take to bring both rotors to full speed and to a stop (100-60000, default 4500);
@@ -91,7 +92,8 @@
  *     - startSpeed, acceleration: its flight, tiles a second (1-60, default 8) and tiles a second gained each second
  *       (0-200, default 32: 12 tiles take 0.65 s, 50 tiles 1.5 s).
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
- *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings.
+ *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings; _air the
+ *   hull with its wheels folded, shown from 40 pixels of height on, and _air_shd its shadow (none: the wheels stay out).
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -741,6 +743,70 @@
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 2,
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 350,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
+    },
+    // Mil Mi-24V Hind-E, the second helicopter (docs/mi-24v-hind-e-pipeline-plan.md): a Pilot, a Gunner and six soldiers; it
+    // flies as the Apache. Its wheels fold in flight, its main rotor turns the other way
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav", // on its wheels
+        "profile": "PROF_MI24",
+        "kind": "helicopter",
+        "hull": "anims/vehicles/mi24.sti",
+        "turret": "anims/vehicles/mi24_gun.sti", // the turret with the four barrels under its chin
+        "turretStepMs": 90,
+        "helicopter": {
+            "rotor": {
+                "blades": 5,
+                "hub": [2.223, 0, 4.277],
+                "radius": 7.8,
+                "degreesPerSecond": 608, // the same share of the way between two blades as the Apache's
+                "smear": 36, // half of the way between two blades, as the Apache's
+                "clockwise": true
+            },
+            "tailRotor": { "repeatsAfter": 120, "degreesPerSecond": 900 },
+            "spinUpMs": 4500,
+            "spinDownMs": 4500,
+            "climbMs": 5200,
+            "flightHeights": [200],
+            "hoverSway": 1.6,
+            "engineAp": 10,
+            "takeOffAp": 10,
+            "landingAp": 10,
+            "flightSpeed": 10, // tiles a second
+            "flightApPerTile": 0.5,
+            "flightFuelPer100Tiles": 600,
+            "hoverFuelPerMinute": 60,
+            "minutesPerSector": 10, // on the strategic map by air
+            "fuelPerSector": 600,
+            "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
+            "landingCostMapEdges": 0, // the player's own machine
+            "landingCostAnywhere": 0,
+            "dropsSoldiers": true, // the six in its cabin
+            "rotorSound": "sounds/heli1.wav",
+            "gunArc": 60
+        },
+        "brightness": { "day": 1.05, "night": 0.35 },
+        // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres
+        "effects": {
+            "exhaust": "turbine",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[1.75, -1.18, 3.22], [1.75, 1.18, 3.22]], // on both sides under the rotor
+            "trackPoints": [[0.8, -1.42, 0], [0.8, 1.18, 0]], // behind the two main wheels
+            "trackFrontPoints": [[1.43, -1.42, 0], [1.43, 1.18, 0]],
+            "trackLink": 2.042, // a whole turn of a main wheel: radius 0.03715 x 8.75 m a unit x 2 pi
+            "lampPoints": [[6.56, 0, 0.7]], // the landing light under the nose
+            "sightPoint": [5.4, 0, 2.4], // both look from their cabins; in the air its height is added
+            "nightSight": 8 // as the Apache's
+        },
+        "movementType": "CAR", // where the airspace on the strategic map is the enemy's: by road
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 8,
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,
