@@ -120,7 +120,9 @@ void LoadAllMapChangesFromMapTempFileAndApplyThem()
 				UINT16 const usIndex = GetTileIndexFromTypeSubIndex(pMap->usImageType, pMap->usSubImageIndex);
 				if (!IndexExistsInStructLayer(pMap->usGridNo, usIndex))
 				{
-					AddStructToTail(pMap->usGridNo, usIndex);
+					// the changes come one by one: the remains of one piece may be
+					// put in before the next piece is taken out
+					AddRemainsToTail(pMap->usGridNo, usIndex);
 				}
 
 				// Save this struct back to the temp file

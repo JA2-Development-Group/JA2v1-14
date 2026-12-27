@@ -33,6 +33,7 @@
 
 #include <array>
 #include <climits>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -657,7 +658,25 @@ static void AddStructureToTile(MAP_ELEMENT* const me, STRUCTURE* const s, UINT16
 static void DeleteStructureFromTile(MAP_ELEMENT* pMapElement, STRUCTURE* pStructure);
 
 
-STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode)
+// Only the edge of the map, uneven ground, a soldier or a vehicle stands in the
+// way of remains
+static bool OkayToAddRemains(INT16 const base_grid_no, DB_STRUCTURE_REF const& ref)
+{
+	for (UINT8 i = BASE_TILE; i < ref.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const grid_no = base_grid_no + ref.ppTile[i]->sPosRelToBase;
+		if (grid_no < 0 || WORLD_MAX <= grid_no) return false;
+		if (gpWorldLevelData[grid_no].sHeight != gpWorldLevelData[base_grid_no].sHeight) return false;
+		for (STRUCTURE const* s = gpWorldLevelData[grid_no].pStructureHead; s; s = s->pNext)
+		{
+			if (s->fFlags & (STRUCTURE_PERSON | STRUCTURE_MOBILE)) return false;
+		}
+	}
+	return true;
+}
+
+
+STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others)
 try
 { // Adds a complete structure to the world at a location plus all other locations covered by the structure
 	CHECKN(pDBStructureRef);
@@ -672,7 +691,8 @@ try
 	CHECKN(pDBStructure->ubNumberOfTiles > 0);
 
 	// first check to see if the structure will be blocked
-	if (!OkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID))
+	if (!OkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID) &&
+		!(over_others && OkayToAddRemains(sBaseGridNo, *pDBStructureRef)))
 	{
 		return 0;
 	}
@@ -1936,3 +1956,55 @@ SoundID GetStructureOpenSound(STRUCTURE const* const s, bool const closing)
 
 	return sound_id;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// the plane in Drassen: the damaged picture of one piece reaches a tile the next
+// piece still stands on
+TEST(Structure, remainsShareTilesWithAStandingPiece)
+{
+	GridNo const grid_no = 80 * WORLD_COLS + 80;
+	alignas(DB_STRUCTURE_TILE) std::byte memory[2 * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	tiles[1].sPosRelToBase = 1;
+	DB_STRUCTURE_TILE* both[]{ &tiles[0], &tiles[1] };
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = 2;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, both };
+
+	LEVELNODE standing{};
+	LEVELNODE remains{};
+	STRUCTURE* const first = AddStructureToWorld(grid_no + 1, 0, &ref, &standing);
+	ASSERT_NE(first, nullptr);
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains), nullptr);
+
+	STRUCTURE* const second = AddStructureToWorld(grid_no, 0, &ref, &remains, true);
+	ASSERT_NE(second, nullptr);
+	EXPECT_EQ(remains.pStructureData, second);
+
+	// the piece still goes away properly, and the remains stay
+	EXPECT_TRUE(DeleteStructureFromWorld(first));
+	EXPECT_EQ(gpWorldLevelData[grid_no + 1].pStructureHead, gpWorldLevelData[grid_no + 1].pStructureTail);
+	EXPECT_TRUE(DeleteStructureFromWorld(second));
+
+	// but nothing is put on a soldier, over uneven ground or over the edge
+	STRUCTURE soldier{};
+	soldier.fFlags = STRUCTURE_PERSON | STRUCTURE_BLOCKSMOVES;
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + 1];
+	me.pStructureHead = me.pStructureTail = &soldier;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains, true), nullptr);
+	me.pStructureHead = me.pStructureTail = nullptr;
+
+	me.sHeight = 1;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains, true), nullptr);
+	me.sHeight = 0;
+
+	EXPECT_EQ(AddStructureToWorld(WORLD_MAX - 1, 0, &ref, &remains, true), nullptr);
+	EXPECT_EQ(gpWorldLevelData[grid_no].pStructureHead, nullptr);
+	EXPECT_EQ(me.pStructureHead, nullptr);
+}
+
+#endif

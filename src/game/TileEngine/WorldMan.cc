@@ -555,6 +555,22 @@ static LEVELNODE* AddNodeToWorld(UINT32 const iMapIndex, UINT16 const usIndex, I
 }
 
 
+static LEVELNODE* AddRemainsNodeToWorld(UINT32 const map_idx, UINT16 const idx)
+{
+	LEVELNODE* const n = CreateLevelNode();
+	n->usIndex = idx;
+
+	if (idx >= NUMBEROFTILES) return n;
+
+	const DB_STRUCTURE_REF* const sr = gTileDatabase[idx].pDBStructureRef;
+	if (sr && !AddStructureToWorld(map_idx, 0, sr, n, true))
+	{
+		SLOGW("The remains (tile {}) at {} are only a picture, something is in the way", idx, map_idx);
+	}
+	return n;
+}
+
+
 // Struct layer
 // #################################################################
 
@@ -613,10 +629,14 @@ LEVELNODE* ForceStructToTail(UINT32 const map_idx, UINT16 const idx)
 }
 
 
-void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
+void AddRemainsToTail(UINT32 const map_idx, UINT16 const idx)
 {
-	LEVELNODE* const n = AddNodeToWorld(map_idx, idx, 0);
+	AddStructToTailCommon(map_idx, idx, AddRemainsNodeToWorld(map_idx, idx));
+}
 
+
+static void AddStructToHeadCommon(UINT32 const map_idx, UINT16 const idx, LEVELNODE* const n)
+{
 	MAP_ELEMENT& me = gpWorldLevelData[map_idx];
 	// Prepend node to list
 	LEVELNODE** const head = &me.pStructHead;
@@ -651,6 +671,18 @@ void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
 	AddStructToMapTempFile(map_idx, idx);
 
 	ResetSpecificLayerOptimizing(TILES_DYNAMIC_STRUCTURES);
+}
+
+
+void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
+{
+	AddStructToHeadCommon(map_idx, idx, AddNodeToWorld(map_idx, idx, 0));
+}
+
+
+void AddRemainsToHead(UINT32 const map_idx, UINT16 const idx)
+{
+	AddStructToHeadCommon(map_idx, idx, AddRemainsNodeToWorld(map_idx, idx));
 }
 
 

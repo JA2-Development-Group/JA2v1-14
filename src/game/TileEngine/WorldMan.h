@@ -74,6 +74,13 @@ LEVELNODE *AddStructToTail( UINT32 iMapIndex, UINT16 usIndex );
 LEVELNODE *ForceStructToTail( UINT32 iMapIndex, UINT16 usIndex );
 
 void    AddStructToHead(UINT32 iMapIndex, UINT16 usIndex);
+
+/* For the damaged picture of something destroyed. Its footprint may differ from
+ * the whole one's and reach a tile another piece still stands on (the pieces of
+ * a plane) or a soldier: these never throw FailedToAddNode. Where a soldier or a
+ * vehicle is in the way, there is only the picture, which blocks nothing. */
+void AddRemainsToHead(UINT32 map_idx, UINT16 idx);
+void AddRemainsToTail(UINT32 map_idx, UINT16 idx);
 BOOLEAN RemoveAllStructsOfTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType );
 bool    AddWallToStructLayer(INT32 map_idx, UINT16 idx, bool replace);
 BOOLEAN ReplaceStructIndex( UINT32 iMapIndex, UINT16 usOldIndex, UINT16 usNewIndex );

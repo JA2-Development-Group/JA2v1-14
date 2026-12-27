@@ -299,10 +299,11 @@ static void HandleFencePartnerCheck(INT16 sStructGridNo)
 			UINT16 usTileIndex = GetTileIndexFromTypeSubIndex(uiFenceType, bFenceDestructionPartner);
 
 			ApplyMapChangesToMapTempFile app;
-			// Remove it!
-			RemoveStructFromLevelNode( pFenceBaseStructure->sGridNo, pFenceNode );
+			// Remove it! This deletes the structure, too
+			GridNo const base_grid_no = pFenceBaseStructure->sGridNo;
+			RemoveStructFromLevelNode(base_grid_no, pFenceNode);
 			// Add it!
-			AddStructToHead( pFenceBaseStructure->sGridNo, (UINT16)( usTileIndex ) );
+			AddRemainsToHead(base_grid_no, usTileIndex);
 		}
 	}
 }
@@ -587,7 +588,7 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		{ // We have a levelnode, get new index for new graphic
 			UINT16 const tile_idx = GetTileIndexFromTypeSubIndex(tile_type, destruction_partner);
 			ApplyMapChangesToMapTempFile app;
-			AddStructToHead(base_grid_no, tile_idx);
+			AddRemainsToHead(base_grid_no, tile_idx);
 		}
 
 		// Rerender world!

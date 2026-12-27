@@ -49,7 +49,9 @@ void FreeAllStructureFiles( void );
 BOOLEAN OkayToAddStructureToWorld(INT16 sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID);
 BOOLEAN InternalOkayToAddStructureToWorld(INT16 sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID, BOOLEAN fIgnorePeople);
 
-STRUCTURE* AddStructureToWorld(INT16 base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*);
+// over_others: for the remains of something destroyed, which may share tiles
+// with a piece that still stands (never with a soldier or a vehicle)
+STRUCTURE* AddStructureToWorld(INT16 base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*, bool over_others = false);
 BOOLEAN DeleteStructureFromWorld( STRUCTURE * pStructure );
 
 //
