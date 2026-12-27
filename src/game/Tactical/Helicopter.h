@@ -19,6 +19,7 @@
 struct HelicopterLook;
 struct SOLDIERTYPE;
 struct VEHICLETYPE;
+struct VehiclePoint;
 
 
 enum HelicopterOrder : UINT8
@@ -87,10 +88,11 @@ struct HelicopterPlace
 double HelicopterRotorShare(double spin);
 // Seconds later: the engines run up or down, it climbs or goes down softly to where
 // the order says, the rotors turn. It leaves the ground at full speed only, and off
-// the ground the engines don't stop.
-void AdvanceHelicopter(HelicopterState&, HelicopterLook const&, double seconds);
+// the ground the engines don't stop. rope_height: in the air this instead of its flight
+// height, while soldiers go down a rope; 0: none do.
+void AdvanceHelicopter(HelicopterState&, HelicopterLook const&, double seconds, double rope_height = 0);
 // How high the order wants it now (0 on the ground)
-double HelicopterWantedHeight(HelicopterState const&, HelicopterLook const&);
+double HelicopterWantedHeight(HelicopterState const&, HelicopterLook const&, double rope_height = 0);
 // A storey, or half the lowest flight height if that is less: from there on it is
 // drawn over everything and stands in nobody's way
 double HelicopterClearHeight(HelicopterLook const&);
@@ -135,6 +137,19 @@ double HelicopterFallSeconds(double height);
 double HelicopterFallSteps(double hull, UINT8 direction, double height);
 // where it is so many seconds after it was hit; from fall.seconds on: at its crash place
 HelicopterFallPoint HelicopterFallAt(HelicopterFall const&, double seconds);
+
+// Soldiers go down a rope out of it (docs/mi-24v-hind-e-pipeline-plan.md, stage G3).
+// The rope is part of the soldier's animation: it hangs from so many pixels above his
+// spot, a little left of its middle. For it the helicopter hovers low, broadside to the
+// viewer, so that its nose and tail don't hide him, over a tile near the spot.
+constexpr UINT8 HELI_DROP_HULLS[] = { 4, 20 }; // to the right on the screen, to the left
+struct HelicopterDropPlace
+{
+	GridNo grid;   // NOWHERE: outside of the world
+	double height; // pixels above the ground
+};
+// Where the rope's point of its hull, turned that way, comes nearest to the rope's top
+HelicopterDropPlace HelicopterPlaceForDrop(VehiclePoint const& rope, double units_per_metre, UINT8 hull, GridNo spot, double rope_top);
 
 struct RotorPicture
 {
@@ -235,6 +250,15 @@ bool HelicopterFlyTo(SOLDIERTYPE&, GridNo);
 void StopHelicopterFlight(SOLDIERTYPE&, bool by_interrupt = false);
 // The interrupt that stopped it came to nothing: it flies on. False: it wasn't on its way.
 bool ResumeHelicopterFlight(SOLDIERTYPE&);
+
+// Out of this one soldiers can go down a rope now
+bool HelicopterMayDrop(SOLDIERTYPE const&);
+// It flies to where the rope reaches this soldier's spot, on the ground or on a roof
+// (level 1), and goes down for it; to be asked again until true: it hovers there. It
+// costs no AP, nobody sees or hears anything meanwhile (IsHeliEnemyDropRunning()).
+bool HelicopterHoversForDrop(SOLDIERTYPE&, SOLDIERTYPE const& next, GridNo spot, INT8 level);
+// All are down: it climbs to its flight height again and stays there
+void HelicopterEndsDrop(SOLDIERTYPE&);
 
 // Page Up / the stance button up: starts the engines, takes off, climbs to the next
 // flight height; Page Down / the button down: one height down, lands, stops the

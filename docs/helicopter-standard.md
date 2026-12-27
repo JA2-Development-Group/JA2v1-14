@@ -106,6 +106,8 @@ Nothing to do for a new machine, the rules hold for every helicopter:
 - **The same on:** it waits above and a box asks: soldiers down ropes at the map's edges or anywhere, cancel, or enter and hover at
   the edge. `"dropsSoldiers": true` turns the two drops on (a transport helicopter, more than 2 seats); without it only
   cancel and the last one can be chosen. Details: docs/helicopter-panel-plan.md, section 8.
+- **The ropes** need one point: `"ropePoint"`, [forward, right, up] in metres, the lower edge of the hull under the cabin door, on its
+  middle line and clear of the wings. The rope's top must be covered by the hull; look at it with both hull directions, over ground and roof.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
 - **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.

@@ -75,6 +75,8 @@
  *     chosen place (0-1000000, default 0);
  *   - dropsSoldiers: soldiers aboard beyond its crew of two can go down ropes in a sector with enemies, at the map's edge
  *     or at a chosen place (default false: it only enters and hovers at the edge; needs more than 2 seats);
+ *   - ropePoint: the lower edge of its hull where their rope hangs, [forward, right, up] metres from the vehicle's middle on
+ *     the ground (default [0, 0, 1]); it hovers low and broadside for them, with this point above their spot;
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -786,6 +788,7 @@
             "landingCostMapEdges": 0, // the player's own machine
             "landingCostAnywhere": 0,
             "dropsSoldiers": true, // the six in its cabin
+            "ropePoint": [3.2, 0, 0.7], // under the doors of its cabin
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "YAKB_127", // 12.7 mm, its belts CLIP127_108_490_HE and _AP
             "gunArc": 60,

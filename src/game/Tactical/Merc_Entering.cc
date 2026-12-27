@@ -29,6 +29,8 @@
 #include "UILayout.h"
 #include "GamePolicy.h"
 #include "GameInstance.h"
+#include "Helicopter.h"
+#include "Soldier_Add.h"
 #include "ContentManager.h"
 
 
@@ -386,6 +388,12 @@ static INT8      gbHeliDropLevel          = 0;
 // it, its key up lost on the way): only a new press skips the run
 static BOOLEAN gfHeliEscHeldAtStart = FALSE;
 
+// the 3D helicopter the run's mercs come out of; none: Skyrider's shadow
+static SOLDIERTYPE* gpHeliDropFrom = nullptr;
+// it has not come over the next one's spot since then: they get out without it
+static UINT32       guiHeliDropWaitsSince = 0;
+constexpr UINT32    HELI_DROP_LONGEST_WAIT_MS = 45000;
+
 
 // one of the run's mercs onto the map
 static void PutHeliDropMercInSector(SOLDIERTYPE& s)
@@ -432,7 +440,7 @@ bool IsHelicopterRunActive()
 }
 
 
-void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level)
+void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level, SOLDIERTYPE* const helicopter)
 {
 	INT16 sX, sY;
 
@@ -464,12 +472,18 @@ void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector,
 
 	gubHeliState = HELI_APPROACH;
 	guiHeliLastUpdate = GetJA2Clock( );
+	gpHeli = NULL;
 
-	// Start sound
-	uiSoundVolume = 0;
-	uiSoundSample = PlayJA2Sample(HELI_1, uiSoundVolume, 10000, MIDDLEPAN);
-	fFadingHeliIn = TRUE;
+	gpHeliDropFrom        = helicopter;
+	guiHeliDropWaitsSince = guiHeliLastUpdate;
 
+	// Start sound (a 3D one is heard anyway)
+	uiSoundVolume  = 0;
+	uiSoundSample  = helicopter ? NO_SAMPLE : PlayJA2Sample(HELI_1, uiSoundVolume, 10000, MIDDLEPAN);
+	fFadingHeliIn  = !helicopter;
+	fFadingHeliOut = FALSE;
+
+	gfIngagedInDrop = FALSE;
 	gfHandleHeli = TRUE;
 	gfHeliEscHeldAtStart = _KeyDown(SDLK_ESCAPE);
 
@@ -482,11 +496,135 @@ void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector,
 static void HandleFirstHeliDropOfGame(void);
 
 
+// The next one onto his rope
+static void SendNextMercDownRope()
+{
+	SOLDIERTYPE& s = *gHeliSeats[gbCurDrop];
+	// one who crouched when he got aboard would only stand up now, never
+	// come down the rope, and the run would wait for him forever
+	if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_STAND)
+	{
+		EVENT_InitNewSoldierAnim(&s, STANDING, 0, TRUE);
+	}
+	EVENT_InitNewSoldierAnim(&s, HELIDROP, 0 , FALSE);
+
+	// Change insertion code
+	PutHeliDropMercInSector(s);
+
+	// IF the first guy down, set squad!
+	if ( gfFirstGuyDown )
+	{
+		gfFirstGuyDown = FALSE;
+		SetCurrentSquad(s.bAssignment, TRUE );
+	}
+	ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
+
+	gbCurDrop++;
+
+	gfIngagedInDrop = TRUE;
+}
+
+
+// All are down: the player has the game again
+static void EndHelicopterRun(SOLDIERTYPE* const select = nullptr)
+{
+	if (gpHeliDropFrom) HelicopterEndsDrop(*gpHeliDropFrom);
+	gpHeliDropFrom = nullptr;
+
+	gfHandleHeli = FALSE;
+	gfIgnoreScrolling = FALSE;
+	gbNumHeliSeatsOccupied = 0;
+	UnLockPauseState();
+	UnPauseGame();
+
+	RebuildCurrentSquad( );
+	if (select) SelectSoldier(select, SELSOLDIER_FORCE_RESELECT);
+	guiPendingOverrideEvent = LU_ENDUILOCK; // (the selection has its own event)
+
+	HandleFirstHeliDropOfGame( );
+	HelicopterRunFinished();
+}
+
+
+// Those not yet on the ground are put there at once
+static void EndHelicopterRunAtOnce()
+{
+	// Loop through all mercs not yet placed
+	for (INT32 cnt = gbCurDrop; cnt < gbNumHeliSeatsOccupied; cnt++)
+	{
+		// Add merc to sector
+		SOLDIERTYPE& s = *gHeliSeats[cnt];
+		PutHeliDropMercInSector(s);
+
+		// Check for merc arrives quotes...
+		HandleMercArrivesQuotes(s);
+
+		ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
+	}
+
+	// Remove heli
+	if (gpHeli) DeleteAniTile( gpHeli );
+	gpHeli = NULL;
+
+	// Remove sound
+	if( uiSoundSample!=NO_SAMPLE )
+	{
+		SoundStop( uiSoundSample );
+	}
+
+	// Select our first guy
+	EndHelicopterRun(gHeliSeats[0]);
+}
+
+
+// The run out of a 3D helicopter (docs/mi-24v-hind-e-pipeline-plan.md, stage G3): it
+// hovers over the spot of each of them, one after another, and stays when all are down
+static void HandleModelHelicopterDrop()
+{
+	gfIgnoreScrolling = TRUE;
+	if (gfIngagedInDrop) // (Soldier_Ani.cc says when the rope is up again)
+	{
+		guiHeliDropWaitsSince = GetJA2Clock();
+		return;
+	}
+
+	SOLDIERTYPE& heli = *gpHeliDropFrom;
+	if (gbCurDrop >= gbNumHeliSeatsOccupied)
+	{
+		EndHelicopterRun(gHeliSeats[0]);
+		return;
+	}
+	if (!HelicopterMayDrop(heli) || GetJA2Clock() - guiHeliDropWaitsSince > HELI_DROP_LONGEST_WAIT_MS)
+	{
+		EndHelicopterRunAtOnce();
+		return;
+	}
+
+	// his spot is known before he is there: the one before him may stand on the entry point
+	SOLDIERTYPE& s = *gHeliSeats[gbCurDrop];
+	if (gubHeliDropInsertionCode != INSERTION_CODE_GRIDNO)
+	{
+		GridNo spot = gsGridNoSweetSpot;
+		if (!NewOKDestination(&s, spot, TRUE, FIRST_LEVEL))
+		{
+			GridNo const near_it = FindGridNoFromSweetSpot(&s, spot, 6);
+			if (near_it != NOWHERE) spot = near_it;
+		}
+		s.usStrategicInsertionData = spot;
+	}
+	if (!HelicopterHoversForDrop(heli, s, s.usStrategicInsertionData, gbHeliDropLevel)) return;
+
+	UINT8 const code = gubHeliDropInsertionCode;
+	gubHeliDropInsertionCode = INSERTION_CODE_GRIDNO;
+	SendNextMercDownRope();
+	gubHeliDropInsertionCode = code;
+}
+
+
 void HandleHeliDrop( )
 {
 	UINT8 ubScriptCode;
 	UINT32 uiClock;
-	INT32 cnt;
 	ANITILE_PARAMS	AniParams;
 
 
@@ -501,48 +639,14 @@ void HandleHeliDrop( )
 		if (!esc) gfHeliEscHeldAtStart = FALSE;
 		if (esc && !gfHeliEscHeldAtStart)
 		{
-			// Loop through all mercs not yet placed
-			for ( cnt = gbCurDrop; cnt < gbNumHeliSeatsOccupied; cnt++ )
-			{
-				// Add merc to sector
-				SOLDIERTYPE& s = *gHeliSeats[cnt];
-				PutHeliDropMercInSector(s);
-
-				// Check for merc arrives quotes...
-				HandleMercArrivesQuotes(s);
-
-				ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
-			}
-
-			// Remove heli
-			DeleteAniTile( gpHeli );
-
-			RebuildCurrentSquad( );
-
-			// Remove sound
-			if( uiSoundSample!=NO_SAMPLE )
-			{
-				SoundStop( uiSoundSample );
-			}
-
-			gfHandleHeli = FALSE;
-			gfIgnoreScrolling = FALSE;
-			gbNumHeliSeatsOccupied = 0;
-			UnLockPauseState();
-			UnPauseGame();
-
-			// Select our first guy
-			SelectSoldier(gHeliSeats[0], SELSOLDIER_FORCE_RESELECT);
-
-			//guiCurrentEvent = LU_ENDUILOCK;
-			//gCurrentUIMode  = LOCKUI_MODE;
-			guiPendingOverrideEvent = LU_ENDUILOCK;
-			//UIHandleLUIEndLock( NULL );
-
-			HandleFirstHeliDropOfGame( );
-			HelicopterRunFinished();
+			EndHelicopterRunAtOnce();
 			return;
+		}
 
+		if (gpHeliDropFrom)
+		{
+			HandleModelHelicopterDrop();
+			return;
 		}
 
 		gfIgnoreScrolling = TRUE;
@@ -578,33 +682,13 @@ void HandleHeliDrop( )
 						// Stop sound
 						SoundStop( uiSoundSample );
 						fFadingHeliOut=FALSE;
-						gfHandleHeli = FALSE;
-						gfIgnoreScrolling = FALSE;
-						gbNumHeliSeatsOccupied = 0;
-						guiPendingOverrideEvent = LU_ENDUILOCK;
-						UnLockPauseState();
-						UnPauseGame();
-
-						RebuildCurrentSquad( );
-
-						HandleFirstHeliDropOfGame( );
-						HelicopterRunFinished();
+						EndHelicopterRun();
 					}
 				}
 				else
 				{
 					fFadingHeliOut=FALSE;
-					gfHandleHeli = FALSE;
-					gfIgnoreScrolling = FALSE;
-					gbNumHeliSeatsOccupied = 0;
-					guiPendingOverrideEvent = LU_ENDUILOCK;
-					UnLockPauseState();
-					UnPauseGame();
-
-					RebuildCurrentSquad( );
-
-					HandleFirstHeliDropOfGame( );
-					HelicopterRunFinished();
+					EndHelicopterRun();
 				}
 			}
 
@@ -632,29 +716,7 @@ void HandleHeliDrop( )
 					// OK, Check if we have anybody left to send!
 					if ( gbCurDrop < bEndVal )
 					{
-						SOLDIERTYPE& s = *gHeliSeats[gbCurDrop];
-						// one who crouched when he got aboard would only stand up now, never
-						// come down the rope, and the run would wait for him forever
-						if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_STAND)
-						{
-							EVENT_InitNewSoldierAnim(&s, STANDING, 0, TRUE);
-						}
-						EVENT_InitNewSoldierAnim(&s, HELIDROP, 0 , FALSE);
-
-						// Change insertion code
-						PutHeliDropMercInSector(s);
-
-						// IF the first guy down, set squad!
-						if ( gfFirstGuyDown )
-						{
-							gfFirstGuyDown = FALSE;
-							SetCurrentSquad(s.bAssignment, TRUE );
-						}
-						ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
-
-						gbCurDrop++;
-
-						gfIngagedInDrop = TRUE;
+						SendNextMercDownRope();
 					}
 					else
 					{

@@ -245,6 +245,16 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	h.landing_cost_map_edges = dollars("landingCostMapEdges");
 	h.landing_cost_anywhere  = dollars("landingCostAnywhere");
 	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
+	if (o.has("ropePoint"))
+	{
+		std::vector<JsonValue> const v = o["ropePoint"].toVec();
+		if (v.size() != 3) throw DataError("ropePoint is [forward, right, up]");
+		h.rope_point = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(std::fabs(h.rope_point.forward) <= 20 && std::fabs(h.rope_point.right) <= 20 && h.rope_point.up >= 0 && h.rope_point.up <= 10))
+		{
+			throw DataError("ropePoint is more than 20 metres away, in the ground or above 10 metres");
+		}
+	}
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);

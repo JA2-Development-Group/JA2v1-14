@@ -1868,7 +1868,7 @@ struct HeliDropHere
 {
 	HeliLandingZone           zone  = HELI_LANDING_ZONE_NONE;
 	INT32                     edge  = INSERTION_CODE_CENTER;
-	bool                      model = false;
+	SOLDIERTYPE*              model = nullptr; // the 3D helicopter
 	std::vector<SOLDIERTYPE*> aboard; // in the order they get out
 };
 
@@ -1893,11 +1893,11 @@ static HeliDropHere GetHeliDropHere()
 	if (g_model_drop.vehicle < 0 || g_model_drop.vehicle >= static_cast<INT32>(pVehicleList.size())) return d;
 	VEHICLETYPE const& v = pVehicleList[g_model_drop.vehicle];
 	if (!v.fValid || v.fDestroyed || v.fBetweenSectors || !IsModelHelicopter(v)) return d;
-	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 	if (vs.bLife <= 0 || !vs.bInSector || HelicopterOnGround(vs)) return d;
 	d.zone  = g_model_drop.zone;
 	d.edge  = g_model_drop.edge;
-	d.model = true;
+	d.model = &vs;
 	for (SOLDIERTYPE* const s : HelicopterSoldiersAboard(v))
 	{
 		if (s->bInSector && s->bLife > 0) d.aboard.push_back(s);
@@ -2152,8 +2152,8 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	EndHeliLandingSelection(false);
 	if (!PutHelicopterPassengersOnRope(drop, spots)) return;
 	gfHeliEnemyDropRunning = true;
-	gfModelHeliDropRunning = drop.model;
-	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level);
+	gfModelHeliDropRunning = drop.model != nullptr;
+	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level, drop.model);
 	HeliDropDone(drop);
 }
 
@@ -2227,8 +2227,8 @@ static void HandleHeliMapEdgesDrop()
 	}
 	InternalLocateGridNo(g, TRUE);
 	gfHeliEnemyDropRunning = true;
-	gfModelHeliDropRunning = drop.model;
-	StartHelicopterRunAt(g, gWorldSector, code);
+	gfModelHeliDropRunning = drop.model != nullptr;
+	StartHelicopterRunAt(g, gWorldSector, code, FIRST_LEVEL, drop.model);
 	HeliDropDone(drop);
 }
 

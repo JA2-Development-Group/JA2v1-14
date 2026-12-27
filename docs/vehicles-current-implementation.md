@@ -689,6 +689,9 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   vehicle at rest is at height 0 (`EVENT_InitNewSoldierAnim()`) leaves a helicopter alone.
 - **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
   heights, sway, AP, sound, the flight's speed, AP and fuel. The file's head describes every key.
+- **Soldiers down ropes** (`"dropsSoldiers"`, `"ropePoint"`, the Mi-24V): `HandleModelHelicopterDrop()` in Merc_Entering.cc asks
+  `HelicopterHoversForDrop()` until it hangs over the next one's spot, then starts his `HELIDROP` animation; `HelicopterEndsDrop()` lets
+  it climb back. Skyrider's drop has no such machine and keeps its shadow.
 - **Shot down in the air** (stage G8) it falls first: `VehicleTakeDamage()` calls `StartHelicopterFall()`, order `HELI_FALLING`,
   life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
   vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.

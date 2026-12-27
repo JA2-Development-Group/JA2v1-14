@@ -179,6 +179,25 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
 - Run in a game without a window: bursts from the ground and at 200 pixels, eight missiles in turn, the refusals (too near,
   in motion, none left, loading in the air), loading on the ground, `CTRL+Q`; the Apache's gun beside it.
 
+**G3 done 2026-12-27**, verified in the game by the user (the save version stays 124, no new game needed):
+
+- The drop is drawn with the Mi-24 itself (S1 A). It flies over the first soldier's spot, goes down to a low hover broadside
+  to the viewer, and the soldier comes down the rope from under the cabin door. Then it slides to the next one's spot. After
+  the last it climbs back to 200 pixels and stays, with its two crew.
+- No new pictures: the soldiers' rope animation (`HELIDROP`) has the rope in it and appears from behind an edge about 100 pixels up (86
+  for women). The hull is drawn later and covers that edge. `HelicopterPlaceForDrop()` finds the tile and the height from
+  `"ropePoint"` in vehicles.json, about 67 pixels over open ground, 50 more over a roof.
+- Only two directions of the hull are used, facing right or left on the screen (`HELI_DROP_HULLS`), so that neither nose nor
+  tail hides the soldier. It takes the nearer one, at the map's edge the one that keeps it on the map.
+- During the drop it needs no AP, nobody sees or hears it, it does not land by itself. ESC puts the rest on the ground at
+  once, so does the loss of the helicopter, or 45 seconds without getting over a spot.
+- Code: `HelicopterHoversForDrop()` / `HelicopterEndsDrop()` in Helicopter.cc, `HandleModelHelicopterDrop()` in Merc_Entering.cc. Skyrider's
+  drop keeps his shadow and sound; both share sending a soldier down and the end of the run.
+- The box above enemies needed nothing: `"dropsSoldiers"` turns its two drop buttons on.
+- Run in a game without a window with real mouse clicks: Map Edges from two sectors, Anywhere on open ground and on a
+  flat roof, men and women, ESC half way, flying and a turn of combat afterwards, Skyrider's kind of drop. Both entries at the map's
+  edge were from the west; the other three edges were not tried.
+
 ## 8. Risks
 
 - Fast rotor, four muzzle barrels: at the game's size single barrels are not seen turning; the gun does not spin.

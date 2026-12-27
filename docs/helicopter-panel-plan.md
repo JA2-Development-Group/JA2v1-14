@@ -164,8 +164,9 @@ the box off (section 6), and the player is asked, as at Skyrider's:
 - **Cancel, or ESC** (always, for every type): it stays above, the Pilot refuses as with the check box off, the player
   sends it elsewhere. It does not ask again there, unless the check box is switched off and on.
 - **The drop** enters in the same way; then the soldiers go down ropes by Skyrider's functions (Map_Screen_Helicopter.cc,
-  `HeliDropHere`): at the edge, or in the circle at the chosen place. The helicopter stays where it hovers. No type uses it
-  yet. Open for the first that does: the drop is drawn with Skyrider's helicopter, not with its own picture.
+  `HeliDropHere`): at the edge, or in the circle at the chosen place. The helicopter itself is
+  drawn: it hovers low over each soldier's spot in turn, then climbs back and stays. The first type that uses it is the
+  Mi-24V (docs/mi-24v-hind-e-pipeline-plan.md, G3).
 - Nobody is asked when it can't fly on (little fuel, condition below 50): it goes in at once, as before.
 - Skyrider's own box is as it was.
 - **Two old faults found on the way.** A passenger who had crouched when he got aboard never came down the rope and the run waited
