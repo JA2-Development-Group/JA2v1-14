@@ -1442,7 +1442,7 @@ bool CarCanMove(VEHICLETYPE const& v)
 
 bool CarCanTravel(VEHICLETYPE const& v)
 {
-	return IsCrewSeatAble(v, 0, true);
+	return IsCrewSeatAble(v, 0, true) && WhyHelicopterCrewCantFly(v, true).empty();
 }
 
 
@@ -1519,26 +1519,47 @@ bool HasHelicopterRole(SOLDIERTYPE const& s)
 }
 
 
+// "minCrew" of its type; 0: no helicopter
+static INT32 HelicopterMinCrew(VEHICLETYPE const& v)
+{
+	if (!IsModelHelicopter(v)) return 0;
+	auto const& look = GCM->getVehicle(v.ubVehicleType)->helicopter_look;
+	return look ? std::min<INT32>(look->min_crew, GetVehicleSeats(v)) : 0;
+}
+
+
+// The first seats belong to its crew: those with a role, and all it needs to fly
+static INT32 HelicopterCrewSeats(VEHICLETYPE const& v)
+{
+	return std::max<INT32>(HelicopterMinCrew(v), NUM_HELICOPTER_ROLES);
+}
+
+
 std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const& v)
 {
 	std::vector<SOLDIERTYPE*> soldiers;
 	if (!IsModelHelicopter(v)) return soldiers;
-	CFOR_EACH_PASSENGER(v, i)
+	INT32 const seats = GetVehicleSeats(v);
+	for (INT32 seat = HelicopterCrewSeats(v); seat < seats; ++seat)
 	{
-		if (*i != v.pPassengers[HELICOPTER_PILOT] && *i != v.pPassengers[HELICOPTER_GUNNER]) soldiers.push_back(*i);
+		if (v.pPassengers[seat]) soldiers.push_back(v.pPassengers[seat]);
 	}
 	return soldiers;
 }
 
 
-std::vector<SOLDIERTYPE*> HelicopterSoldiersToDrop(VEHICLETYPE const& v)
+ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asleep)
 {
-	std::vector<SOLDIERTYPE*> soldiers = HelicopterSoldiersAboard(v);
-	if (soldiers.empty() && IsModelHelicopter(v) && v.pPassengers[HELICOPTER_PILOT] && v.pPassengers[HELICOPTER_GUNNER])
+	INT32 const crew = HelicopterMinCrew(v);
+	for (INT32 seat = 0; seat != crew; ++seat)
 	{
-		soldiers.push_back(v.pPassengers[HELICOPTER_GUNNER]);
+		if (IsCrewSeatAble(v, seat, ignore_asleep)) continue;
+		ST::string const place =
+			seat == HELICOPTER_PILOT  ? ST::string("the Pilot's seat") :
+			seat == HELICOPTER_GUNNER ? ST::string("the seat of the 2nd Pilot (Gunner)") : ST::format("seat {}", seat + 1);
+		return ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place);
 	}
-	return soldiers;
+	return {};
 }
 
 
@@ -1597,9 +1618,10 @@ void UpdateTankCrewFlags(VEHICLETYPE const& v)
 
 void CancelRouteWithoutDriver(VEHICLETYPE& v)
 {
-	bool const crewed = IsTankVehicle(v) ?
+	bool crewed = IsTankVehicle(v) ?
 		GetTankCrewMember(v, TANK_COMMANDER) && GetTankCrewMember(v, TANK_DRIVER) :
 		v.pPassengers[0] != NULL;
+	for (INT32 seat = HelicopterMinCrew(v); seat-- > 0;) crewed = crewed && v.pPassengers[seat];
 	if (crewed) return;
 	if (GetLengthOfMercPath(&GetSoldierStructureForVehicle(v)) > 0) CancelPathForVehicle(v, FALSE);
 }

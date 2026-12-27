@@ -1946,7 +1946,8 @@
         "DRIVER",
         "GUNNER",
         "LOADER",
-        "PILOT"
+        "PILOT",
+        "2nd Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "训练一队民兵要花费$",

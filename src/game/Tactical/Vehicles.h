@@ -4,6 +4,8 @@
 #include "JA2Types.h"
 #include "Strategic_Movement.h"
 
+#include <string_theory/string>
+
 #include <vector>
 
 
@@ -260,17 +262,17 @@ SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
 // In the turret Hummer's Driver's or Gunner's seat
 bool HasHummerRole(SOLDIERTYPE const&);
 // The crew of a 3D helicopter (docs/ah-64d-apache-pipeline-plan.md, L12): seat 0 the
-// Pilot, who is its Driver by the cars' rules, seat 1 the Gunner, further ones
-// passengers without a role
+// Pilot, who is its Driver by the cars' rules, seat 1 the 2nd Pilot (Gunner), further
+// ones passengers without a role
 enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES };
 bool IsModelHelicopter(VEHICLETYPE const&);
 // In its Pilot's or Gunner's seat
 bool HasHelicopterRole(SOLDIERTYPE const&);
-// The others aboard it
+// The others aboard it, the only ones it can put down
 std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const&);
-// Those it can put down ("dropsSoldiers" of vehicles.json): the soldiers aboard, or, with
-// the crew alone, its Gunner; the Pilot stays
-std::vector<SOLDIERTYPE*> HelicopterSoldiersToDrop(VEHICLETYPE const&);
+// It takes off and flies only with "minCrew" (vehicles.json) people fit for it in its first
+// seats; passengers don't replace them. Why it can't; empty: it can, or is no helicopter
+ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const&, bool ignore_asleep);
 // Someone in its Gunner's seat who can do the job, as GetHummerGunner(), or NULL
 SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
@@ -278,9 +280,9 @@ void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives
 void UpdateCarDriverFlags(VEHICLETYPE const&);
 bool CarCanMove(VEHICLETYPE const&);
-// The same on the strategic map, as TankCanTravel()
+// The same on the strategic map, as TankCanTravel(); a helicopter needs its whole crew
 bool CarCanTravel(VEHICLETYPE const&);
-// A vehicle without its Driver, or the tank's Commander, goes nowhere: its route is
+// A vehicle without its Driver, the tank's Commander or a helicopter's crew goes nowhere: its route is
 // cancelled
 void CancelRouteWithoutDriver(VEHICLETYPE&);
 // Gives a newly created player's tank its cannon (G3)

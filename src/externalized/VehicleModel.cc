@@ -6,6 +6,7 @@
 #include "Animation_Data.h"
 #include "WeaponModels.h"
 #include "internals/enums.h"
+#include <algorithm>
 #include <utility>
 
 
@@ -244,6 +245,9 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	};
 	h.landing_cost_map_edges = dollars("landingCostMapEdges");
 	h.landing_cost_anywhere  = dollars("landingCostAnywhere");
+	unsigned const crew = o.getOptionalUInt("minCrew", h.min_crew);
+	if (crew < 1 || crew > 255) throw DataError(ST::format("minCrew must be at least 1 and at most the vehicle's seats, not {}", crew));
+	h.min_crew = uint8_t(crew);
 	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
 	if (o.has("ropePoint"))
 	{
@@ -497,8 +501,15 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		{
 			JsonObject const h = obj["helicopter"].toObject();
 			helicopterLook = ParseHelicopterLook(h);
-			// (seats 1 and 2 are the crew's)
-			if (helicopterLook->drops_soldiers && numSeats <= 2) throw DataError("dropsSoldiers needs more seats than the crew's two");
+			if (helicopterLook->min_crew > numSeats)
+			{
+				throw DataError(ST::format("minCrew: {} people don't fit in its {} seats", helicopterLook->min_crew, numSeats));
+			}
+			// (seats 1 and 2 are always the crew's)
+			if (helicopterLook->drops_soldiers && numSeats <= std::max<int>(2, helicopterLook->min_crew))
+			{
+				throw DataError("dropsSoldiers needs more seats than the crew's");
+			}
 			if (h.has("gunItem"))
 			{
 				ST::string const name = h.GetString("gunItem");

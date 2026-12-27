@@ -5308,7 +5308,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLeve
 // The current squad is a tank's or the turret Hummer's: its first slots are
 // its crew's roles, whoever sits there or nobody (crew plan, R4;
 // docs/hummer-turret-plan.md, stage 3); the same for a 3D helicopter's Pilot and
-// Gunner (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
+// 2nd Pilot (Gunner) (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
 // none for another squad.
 static std::vector<ST::string> TeamPanelRoles()
 {
@@ -5331,8 +5331,9 @@ static std::vector<ST::string> TeamPanelRoles()
 		}
 		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsModelHelicopterBody(s.ubBodyType))
 		{
-			// (the Pilot's name comes after the tank's four)
-			return { pTankCrewStrings[NUM_TANK_ROLES], pTankCrewStrings[TANK_GUNNER] };
+			// (their names come after the tank's four; the small panel's window is too
+			// narrow for the second)
+			return { pTankCrewStrings[NUM_TANK_ROLES], pTankCrewStrings[g_ui.isBigTeamPanel() ? NUM_TANK_ROLES + 1 : INT32(TANK_GUNNER)] };
 		}
 		// every other vehicle that drives: its Driver on the first seat
 		// (docs/vehicle-driver-ap-plan.md, D2)

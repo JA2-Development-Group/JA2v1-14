@@ -3622,13 +3622,13 @@ void PlayerGroupArrivedSafelyInSector(GROUP& g, BOOLEAN const fCheckForNPCs)
 		// and we're not at the end of our road
 		if (!GroupAtFinalDestination(&g))
 		{
-			bool const damaged = HelicopterStaysForRepairs(g);
-			if (damaged)
+			bool const stays = HelicopterStaysOnItsWay(g);
+			if (stays)
 			{
 				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
 					WhyHelicopterStaysInSector(GetSoldierStructureForVehicle(GetVehicleFromMvtGroup(g))));
 			}
-			if (damaged || AnyMercInGroupCantContinueMoving(g))
+			if (stays || AnyMercInGroupCantContinueMoving(g))
 			{
 				// stop: clear their strategic movement (mercpaths and waypoints)
 				ClearMercPathsAndWaypointsForAllInGroup(g);

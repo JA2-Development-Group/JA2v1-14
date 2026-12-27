@@ -4130,7 +4130,8 @@ static MoveError CanCharacterMoveInStrategic(SOLDIERTYPE& s)
 		// A car without its Driver?
 		if (!IsTankVehicle(v) && !CarCanTravel(v))
 		{
-			gsCustomErrorString = pVehiclePassengerStrings[7];
+			ST::string const crew = WhyHelicopterCrewCantFly(v, true);
+			gsCustomErrorString = !crew.empty() ? crew : pVehiclePassengerStrings[7];
 			return ME_CUSTOM;
 		}
 	}

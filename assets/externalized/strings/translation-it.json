@@ -1946,7 +1946,8 @@
         "DRIVER",
         "GUNNER",
         "LOADER",
-        "PILOT"
+        "PILOT",
+        "2nd Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "Addestrare una squadra dell'esercito cittadino costerà $",

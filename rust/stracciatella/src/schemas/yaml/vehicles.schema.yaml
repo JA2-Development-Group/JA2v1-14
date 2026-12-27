@@ -210,8 +210,13 @@ items:
           type: integer
           minimum: 0
           maximum: 1000000
+        minCrew:
+          description: So many people fit for it must be in its first seats - the Pilot's, the 2nd Pilot's (Gunner) and so on - or it doesn't start its engines, take off or fly; passengers don't replace them (default 2, at most its seats).
+          type: integer
+          minimum: 1
+          maximum: 255
         dropsSoldiers:
-          description: Soldiers aboard beyond its crew of two can go down ropes in a sector with enemies, at the map's edge or at a chosen place (default false - it only enters and hovers at the edge). Needs more than 2 seats.
+          description: Soldiers aboard beyond its crew can go down ropes in a sector with enemies, at the map's edge or at a chosen place (default false - it only enters and hovers at the edge). Needs more than 2 seats.
           type: boolean
         ropePoint:
           description: The lower edge of its hull where the rope of those soldiers hangs, [forward, right, up] in metres from the vehicle's middle on the ground (default [0, 0, 1]). It hovers low and broadside for them, with this point above their spot. Of a helicopter with sliding doors (the pictures "_dor") the hook of the winch over its right door.

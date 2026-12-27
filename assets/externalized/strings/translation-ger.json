@@ -1946,7 +1946,8 @@
         "DRIVER",
         "GUNNER",
         "LOADER",
-        "PILOT"
+        "PILOT",
+        "2nd Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "Eine Milizeinheit für diese Stadt zu trainieren kostet $",

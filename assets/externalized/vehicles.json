@@ -73,7 +73,10 @@
  *     one without rockets);
  *   - landingCostMapEdges, landingCostAnywhere: dollars for a landing in a sector with enemies, at the map's edge and at a
  *     chosen place (0-1000000, default 0);
- *   - dropsSoldiers: soldiers aboard beyond its crew of two can go down ropes in a sector with enemies, at the map's edge
+ *   - minCrew: so many people fit for it must be in its first seats - the Pilot's, the 2nd Pilot's (Gunner) and so on - or
+ *     it doesn't start its engines, take off or fly, on both screens; passengers don't replace them (1 to its seats,
+ *     default 2);
+ *   - dropsSoldiers: soldiers aboard beyond its crew can go down ropes in a sector with enemies, at the map's edge
  *     or at a chosen place (default false: it only enters and hovers at the edge; needs more than 2 seats);
  *   - ropePoint: the lower edge of its hull where their rope hangs, [forward, right, up] metres from the vehicle's middle on
  *     the ground (default [0, 0, 1]); it hovers low and broadside for them, with this point above their spot; of a
@@ -714,6 +717,7 @@
             "panel": "apache_tactical_inv_1920x1080.png",
             "landingCostMapEdges": 0, // the player's own machine
             "landingCostAnywhere": 0,
+            "minCrew": 2, // the Pilot and the 2nd Pilot (Gunner)
             "dropsSoldiers": false, // a crew of two, no room for soldiers
             "rotorSound": "sounds/heli1.wav",
             "gunItem": "M230", // 30 mm, its magazines CLIP30_113_300_HE and _AP
@@ -790,6 +794,7 @@
             "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
             "landingCostMapEdges": 0, // the player's own machine
             "landingCostAnywhere": 0,
+            "minCrew": 2, // the Pilot and the 2nd Pilot (Gunner); its passengers don't replace them
             "dropsSoldiers": true, // the six in its cabin
             "ropePoint": [3.26, 1.1, 2.03], // the hook of the winch over the sliding door ("_dor")
             "doorway": [0.05, 0.79, 0.5, 0.53],

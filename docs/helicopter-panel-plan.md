@@ -157,7 +157,7 @@ the box off (section 6), and the player is asked, as at Skyrider's:
 
 - **What a type can do is data:** `"dropsSoldiers"` in its `"helicopter"` block (vehicles.json, default false, needs more than
   the crew's 2 seats). Without it, as at the Apache, Map Edges and Anywhere are greyed out. With it they are
-  offered while someone can go down (the soldiers aboard; since 2026-12-27, with the crew alone, the Gunner; never the Pilot) and the money is enough for `"landingCostMapEdges"` /
+  offered while someone can go down (the soldiers aboard; never one of the crew's two) and the money is enough for `"landingCostMapEdges"` /
   `"landingCostAnywhere"`; a price above 0 is shown on the button.
 - **The wide button** works for every helicopter: it goes into the sector hovering at the edge it came over, straight on to
   tactical, as after Skyrider's box. If the player's battle goes on there already, it joins it.

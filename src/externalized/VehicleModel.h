@@ -180,6 +180,9 @@ struct HelicopterLook
 	// with enemies
 	uint32_t     landing_cost_map_edges = 0;
 	uint32_t     landing_cost_anywhere  = 0;
+	// "minCrew": so many people fit for it must be in its first seats, the Pilot's, the 2nd
+	// Pilot's (Gunner) and so on; with fewer it doesn't start or fly
+	uint8_t      min_crew = 2;
 	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
 	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
 	bool         drops_soldiers = false;

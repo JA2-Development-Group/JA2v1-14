@@ -19,7 +19,18 @@ thing with a code of its own, and `IsHelicopter()` means his alone; ask for the 
 | panel, weapons' switch, cargo, wheels, lamps, particles | as the tanks and the other 3D vehicles |
 
 Rules the player meets, the same for each: drives only with its engines off and its rotors still; people get in and out on
-the ground; one Pilot, one Gunner; lands only on a free, level and dry place.
+the ground; lands only on a free, level and dry place.
+
+**The crew:** the first seat is the Pilot's, the second the 2nd Pilot's (Gunner). `"minCrew"` people fit for it (2 for both
+machines) must be in the first seats, or it does not fly; passengers never replace them.
+
+- **On the ground** the engines don't start and it doesn't take off; the message names the seat.
+- **In the air** it accepts no order to fly on or climb and lands by itself at the nearest free place; an able Pilot may
+  land it himself. It drives on the ground, lands and stops its engines with the Pilot alone.
+- **On the strategic map** no route can be given and it does not leave its sector, over the map's edge neither. A sleeping
+  crew is no obstacle there, as for every vehicle. On its way it stops in the next sector.
+- **With the crew alone** nobody goes down the ropes: Map Edges and Anywhere are greyed out.
+- In the code: `WhyHelicopterCrewCantFly()` (Vehicles.cc), empty when it may fly; `CarCanTravel()` asks it too.
 
 ## 2. The model and the pictures
 
@@ -65,6 +76,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 | `"gunItem"`, `"gunArc"` | the gun of weapons.json; without it the machine is unarmed |
 | `"rockets"` | launcher, a point for each missile, pictures; without it there are none |
 | `"minutesPerSector"`, `"fuelPerSector"` | the flight between sectors: 10 and 600; the tank holds 10000 |
+| `"minCrew"` | how many of the first seats must be manned to fly: 1 to the seats, 2 when left out |
 | `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
 
 Points are metres `[forward, right, up]` from the vehicle's middle on the ground (`vehicle_points.py`).
@@ -105,7 +117,7 @@ Nothing to do for a new machine, the rules hold for every helicopter:
 - **"Allow landing in enemy sectors" is off in a new game**, for every helicopter and Skyrider. Off, and enemies in its last sector:** it stays above the sector, no battle, the Pilot says he
   refuses the order (quote 36, every merc has it) and the player sends it elsewhere. Details: docs/helicopter-panel-plan.md, section 6.
 - **The same on:** it waits above and a box asks: soldiers down ropes at the map's edges or anywhere, cancel, or enter and hover at
-  the edge. `"dropsSoldiers": true` turns the two drops on (a transport helicopter, more than 2 seats); without it only
+  the edge. `"dropsSoldiers": true` turns the two drops on (a transport helicopter, more seats than its crew's, somebody aboard beyond the crew); without it only
   cancel and the last one can be chosen. Details: docs/helicopter-panel-plan.md, section 8.
 - **The ropes** need one point: `"ropePoint"`, [forward, right, up] in metres, the lower edge of the hull under the cabin door, on its
   middle line and clear of the wings. The rope's top must be covered by the hull; look at it with both hull directions, over ground and roof.

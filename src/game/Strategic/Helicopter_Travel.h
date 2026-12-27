@@ -25,10 +25,11 @@ bool IsHelicopterTraveller(SOLDIERTYPE const&);
 PathSt* PlotHelicopterPath(GROUP const&, PathSt const* so_far, INT16 from, INT16 to);
 ST::string const& HelicopterPathRefusal();
 
-// Below the condition for flying, or without the fuel for one sector, it does not leave
+// Below the condition for flying, without its crew ("minCrew") or without the fuel for one sector, it does not leave
 // its sector. Why, for the helicopter's soldier or one aboard; empty: it may go
 ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const&);
-bool HelicopterStaysForRepairs(GROUP const&);
+// The same without the fuel: a way through several sectors ends here
+bool HelicopterStaysOnItsWay(GROUP const&);
 
 // the minutes and the fuel of one sector
 INT32 HelicopterMinutesPerSector(GROUP const&);

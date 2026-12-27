@@ -343,6 +343,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(transport.tail_repeat, 120);
 	EXPECT_TRUE(transport.drops_soldiers);
 	EXPECT_FALSE(flight.drops_soldiers);
+	EXPECT_EQ(transport.min_crew, 2);
+	EXPECT_EQ(flight.min_crew, 2);
 	EXPECT_EQ(transport.flight_heights, flight.flight_heights);
 	EXPECT_EQ(transport.panel, flight.panel);
 	EXPECT_DOUBLE_EQ(transport.gun_arc, 60);

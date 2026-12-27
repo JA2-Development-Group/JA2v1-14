@@ -153,14 +153,17 @@ ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const& s)
 	SOLDIERTYPE const& h = GetSoldierStructureForVehicle(
 		pVehicleList[s.uiStatusFlags & SOLDIER_VEHICLE ? s.bVehicleID : s.iVehicleId]);
 	if (HelicopterTooDamaged(h)) return DamagedHelicopterText(h);
+	ST::string const crew = WhyHelicopterCrewCantFly(GetVehicle(h.bVehicleID), true);
+	if (!crew.empty()) return crew;
 	HelicopterLook const* const look = HelicopterLookOf(h);
 	return look && h.sBreathRed < look->fuel_per_sector ? ST::string("The helicopter has no fuel to fly to another sector.") : ST::string{};
 }
 
 
-bool HelicopterStaysForRepairs(GROUP const& g)
+bool HelicopterStaysOnItsWay(GROUP const& g)
 {
-	return TravellingHelicopter(g) && HelicopterTooDamaged(HelicopterSoldierOf(g));
+	return TravellingHelicopter(g) && (HelicopterTooDamaged(HelicopterSoldierOf(g)) ||
+		!WhyHelicopterCrewCantFly(GetVehicleFromMvtGroup(g), true).empty());
 }
 
 
@@ -196,7 +199,7 @@ static ST::string WhyHelicopterStops(GROUP const& g)
 	if (HelicopterTooDamaged(HelicopterSoldierOf(g))) return "it is too damaged to fly on";
 	INT16 const fuel = HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime);
 	if (fuel < HelicopterFuelForLeg(g, HelicopterMinutesPerSector(g))) return "it has no fuel to fly on";
-	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "nobody can fly it any more";
+	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "its crew can't fly it any more";
 	return {};
 }
 
@@ -214,7 +217,7 @@ static ST::string WhyHelicopterCantHold(GROUP const& g, INT32 const fuel)
 {
 	if (HelicopterTooDamaged(HelicopterSoldierOf(g))) return "it is too damaged to fly on";
 	if (fuel <= 0 || fuel < HelicopterFuelForLeg(g, HelicopterMinutesPerSector(g))) return "it has no fuel to fly on";
-	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "nobody can fly it any more";
+	if (!CarCanTravel(GetVehicleFromMvtGroup(g))) return "its crew can't fly it any more";
 	return {};
 }
 
@@ -351,7 +354,7 @@ static void AskForHelicopterLanding(GROUP& g)
 	if (gfInMsgBox || (guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN)) return;
 
 	HelicopterLook const& look = *TravellingHelicopter(g);
-	bool const soldiers = look.drops_soldiers && !HelicopterSoldiersToDrop(GetVehicleFromMvtGroup(g)).empty();
+	bool const soldiers = look.drops_soldiers && !HelicopterSoldiersAboard(GetVehicleFromMvtGroup(g)).empty();
 	auto const zone = [&](INT32 const text, UINT32 const cost)
 	{
 		return cost == 0 ? ST::string(pHeliLandingZoneStrings[text]) : ST::format("{}\n(+{}$)", pHeliLandingZoneStrings[text], cost);

@@ -255,6 +255,16 @@ bool HelicopterObeys(SOLDIERTYPE const& s, bool const explain)
 }
 
 
+// The whole crew its type needs is in its seats: it may start and fly. (To land and to
+// stop its engines the Pilot is enough.)
+bool HelicopterCrewFlies(SOLDIERTYPE const& s, bool const explain)
+{
+	ST::string const why = WhyHelicopterCrewCantFly(GetVehicle(s.bVehicleID), false);
+	if (!why.empty() && explain) HelicopterSays(why);
+	return why.empty();
+}
+
+
 bool PayForHelicopter(SOLDIERTYPE& s, UINT8 const ap)
 {
 	if (!(gTacticalStatus.uiFlags & INCOMBAT)) return true;
@@ -740,7 +750,7 @@ bool HelicopterIsOnItsWay(SOLDIERTYPE const& s)
 
 bool HelicopterMayFly(SOLDIERTYPE const& s)
 {
-	return HelicopterFlies(s) && s.sBreathRed > 0 && HelicopterObeys(s, false);
+	return HelicopterFlies(s) && s.sBreathRed > 0 && HelicopterObeys(s, false) && HelicopterCrewFlies(s, false);
 }
 
 
@@ -849,7 +859,7 @@ bool HelicopterFlyTo(SOLDIERTYPE& s, GridNo const to)
 		HelicopterSays("The helicopter flies to another place when it is up in the air.");
 		return false;
 	}
-	if (!HelicopterObeys(s, true)) return false;
+	if (!HelicopterObeys(s, true) || !HelicopterCrewFlies(s, true)) return false;
 	if (s.sBreathRed <= 0)
 	{
 		HelicopterSays("The helicopter has no fuel.");
@@ -1085,7 +1095,7 @@ void HelicopterEndsDrop(SOLDIERTYPE& s)
 bool HelicopterCanGoUp(SOLDIERTYPE const& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	if (!look || !HelicopterObeys(s, false)) return false;
+	if (!look || !HelicopterObeys(s, false) || !HelicopterCrewFlies(s, false)) return false;
 	return s.helicopter.order != HELI_FLYING || s.helicopter.height_step + 1u < look->flight_heights.size();
 }
 
@@ -1100,7 +1110,7 @@ bool HelicopterCanGoDown(SOLDIERTYPE const& s)
 void HelicopterUp(SOLDIERTYPE& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	if (!look || !HelicopterObeys(s, true)) return;
+	if (!look || !HelicopterObeys(s, true) || !HelicopterCrewFlies(s, true)) return;
 	HelicopterState& h = s.helicopter;
 	CheckHeightStep(h, *look);
 	if (h.order == HELI_FLYING && h.height_step + 1u >= look->flight_heights.size())
@@ -2001,6 +2011,10 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		{
 			HelicopterLandsByItself(s, c, now, "Nobody flies the helicopter");
 		}
+		else if (!HelicopterCrewFlies(s, false))
+		{
+			HelicopterLandsByItself(s, c, now, "The helicopter's crew is not complete");
+		}
 		else if (s.sBreathRed <= 0)
 		{
 			HelicopterLandsByItself(s, c, now, "The helicopter has no fuel");
@@ -2676,6 +2690,11 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(p.landing_cost_map_edges, 1000u);
 	EXPECT_EQ(p.landing_cost_anywhere, 5000u);
 	EXPECT_FALSE(h.drops_soldiers); // it only enters and hovers
+	EXPECT_EQ(h.min_crew, 2); // the Pilot and the 2nd Pilot (Gunner)
+	EXPECT_EQ(parse(least + R"(, "minCrew": 1)").min_crew, 1);
+	EXPECT_EQ(parse(least + R"(, "minCrew": 3)").min_crew, 3);
+	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 0)"));
+	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 256)"));
 	EXPECT_DOUBLE_EQ(h.rope_point.up, 1);
 	EXPECT_DOUBLE_EQ(parse(least + R"(, "ropePoint": [3.2, 0, 0.7])").rope_point.forward, 3.2);
 	EXPECT_ANY_THROW(parse(least + R"(, "ropePoint": [3.2, 0])"));

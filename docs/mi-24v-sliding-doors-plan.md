@@ -81,8 +81,8 @@ All stages done and verified in the game by the user, 2026-12-27.
   ground that stand in front of him, until he stands up.
 - **End:** rope up, door shut, then it climbs. ESC, the helicopter's loss and the 45 s limit end it at once; the door shuts on the
   way up. Nothing of it is saved (the save version stays 124). Without `_dor` a helicopter lets them down as before (G3).
-- **With the crew alone** the box above enemies offers its two drops too: the Gunner goes down, the Pilot stays
-  (`HelicopterSoldiersToDrop()`); with the Pilot alone they are greyed out.
+- **With the crew alone** the box above enemies has its two drops greyed out: both pilots stay aboard, since a helicopter flies
+  only with its whole crew (docs/helicopter-standard.md, section 1).
 
 Trial files: `E:/ToBeMerged/Animations/VEHICLES/helicopters/mi24/d1/` (`door_try.py`, `film.py`). The film in it is put
 together from the trial's pictures and the game's own frames; nothing has been run in the game.
