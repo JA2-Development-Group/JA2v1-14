@@ -798,7 +798,7 @@ void DrawMap(void)
 		{
 			for (sSector.y = 1; sSector.y < MAP_WORLD_Y - 1; ++sSector.y)
 			{
-				// where the way of a helicopter is chosen: only what it must keep out of
+				// where the way of a helicopter is chosen: only where the SAM sites shoot at it
 				if (helicopter_way && !fShowAircraftFlag && StrategicMap[sSector.AsStrategicIndex()].fEnemyAirControlled)
 				{
 					ShadeMapElem(sSector, GetSectorFlagStatus(sSector, SF_ALREADY_VISITED) ? MAP_SHADE_LT_RED : MAP_SHADE_DK_RED);
@@ -1278,10 +1278,7 @@ void PlotPathForCharacter(SOLDIERTYPE& s, const SGPSector& sector, bool const ta
 	PathSt*       path;
 	if (!tactical_traversal && IsHelicopterTraveller(s))
 	{
-		// by air where it is free, else by the road: that may take the whole way anew
-		bool whole;
-		path = PlotHelicopterPath(*GetSoldierGroup(s), s.pMercPath, start, end, whole);
-		if (whole) s.pMercPath = ClearStrategicPathList(s.pMercPath, 0);
+		path = PlotHelicopterPath(*GetSoldierGroup(s), s.pMercPath, start, end);
 	}
 	else
 	{
@@ -1314,12 +1311,9 @@ void PlotATemporaryPathForCharacter(const SOLDIERTYPE* const pCharacter, const S
 	INT16 const start = GetLastSectorIdInCharactersPath(pCharacter);
 	if (IsHelicopterTraveller(*pCharacter))
 	{
-		GROUP&              g      = *GetSoldierGroup(*pCharacter);
-		PathSt const* const so_far = GetSoldierMercPathPtr(pCharacter);
-		bool whole;
-		pTempCharacterPath = PlotHelicopterPath(g, so_far, start, sector.AsStrategicIndex(), whole);
-		g_temp_path_by_air = HelicopterPathIsByAir(g, pTempCharacterPath) &&
-			(whole || !so_far || !so_far->pNext || HelicopterPathIsByAir(g, so_far));
+		pTempCharacterPath = PlotHelicopterPath(*GetSoldierGroup(*pCharacter), GetSoldierMercPathPtr(pCharacter),
+			start, sector.AsStrategicIndex());
+		g_temp_path_by_air = true;
 		return;
 	}
 	g_temp_path_by_air = false;
@@ -1519,7 +1513,7 @@ void DisplaySoldierPath( SOLDIERTYPE *pCharacter )
 {
 	PathSt* const pPath = GetSoldierMercPathPtr(pCharacter);
 	// trace real route
-	RouteColours const colours(SoldierPathIsByAir(*pCharacter, pPath));
+	RouteColours const colours(IsHelicopterTraveller(*pCharacter));
 	TracePathRoute(pPath);
 	AnimateRoute( pPath );
 }

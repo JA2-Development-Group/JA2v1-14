@@ -48,7 +48,7 @@ enum HelicopterFlightFlags : UINT8
 	HELI_HAS_ASKED       = HELI_COMES_FLYING,
 	// and has chosen to go in
 	HELI_ENTERS          = HELI_COMES_TO_BATTLE,
-	// a SAM site that started to work on its way has shot at it: once a flight
+	// the SAM site over the sector it is reaching has had its shot
 	HELI_SHOT_AT         = 0x80
 };
 
@@ -279,7 +279,7 @@ void UpdateHelicopter(SOLDIERTYPE&);
 // Put into a sector: on the ground, engines off; hovering where it came to in the air
 void ResetHelicopter(SOLDIERTYPE&);
 // Its group reached a sector on the strategic map; loaded: it is the one on the screen
-void HelicopterArrives(SOLDIERTYPE&, bool by_air, bool loaded);
+void HelicopterArrives(SOLDIERTYPE&, bool loaded);
 // It is out of the loaded sector and on its way
 void HelicopterLeavesSector(SOLDIERTYPE&);
 // The battle it came to in the air is over before anybody looked: it has landed

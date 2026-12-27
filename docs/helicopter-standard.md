@@ -93,13 +93,15 @@ New types go to the **end** of their lists. A new body or type changes the saves
 
 Nothing to do for a new machine, the rules hold for every helicopter:
 
-- **By air** if the whole way leads through airspace no enemy SAM site covers, in any terrain; otherwise by road as a car.
-  The drawn route is blue by air. Enemy airspace is shaded red while the way is chosen.
+- **Always by air, by Skyrider's rules**, over any terrain and over any sector with enemies; never by road, never by a car's rules.
+  The drawn route is blue. Airspace under an enemy SAM site is shaded red while the way is chosen; the way goes round it
+  where it can and through it where it can't.
 - **Flown over is not visited:** no battle, no control taken. Only the last sector counts.
-- **Airspace turns hostile on the way:** the SAM site shoots at it once, then it turns back to the last free sector and lands.
-- **Condition below 50:** no take-off, and it stays in its sector, not by road either. Repairs only on the ground; Waldo in Drassen by its check box.
+- **In enemy airspace** the site has one shot at it in each sector it reaches, with Skyrider's chance (33 % at most) and damage (25).
+  Below 50 it lands in that sector, below 25 it is shot down.
+- **Condition below 50:** no take-off, and it stays in its sector. Repairs only on the ground; Waldo in Drassen by its check box.
   Details: docs/helicopter-panel-plan.md, section 7.
-- **"Allow landing in enemy sectors" off, enemies in its last sector:** it stays above the sector, no battle, the Pilot says he
+- **"Allow landing in enemy sectors" is off in a new game**, for every helicopter and Skyrider. Off, and enemies in its last sector:** it stays above the sector, no battle, the Pilot says he
   refuses the order (quote 36, every merc has it) and the player sends it elsewhere. Details: docs/helicopter-panel-plan.md, section 6.
 - **The same on:** it waits above and a box asks: soldiers down ropes at the map's edges or anywhere, cancel, or enter and hover at
   the edge. `"dropsSoldiers": true` turns the two drops on (a transport helicopter, more than 2 seats); without it only
@@ -121,7 +123,7 @@ Details: docs/helicopter-panel-plan.md.
 2. Engines on and off, take-off, landing beside a wall, over water, on a slope (refused).
 3. Gun and missiles, from the ground and the air, at levels 0 and 1 (TAB), near and at the limit of the arc.
 4. Enemies shoot at it, people walk beneath it, it is shot down over free ground, a house and water; the wreck.
-5. Between sectors: by air, by road, over enemies, into a battle, over the map's edge, an empty tank, refuelling; with landing
+5. Between sectors: through free and through enemy airspace, over enemies (towns, roads, wilderness), into a battle, over the map's edge, an empty tank, refuelling; with landing
    among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is; with it on: every
    button of the box, ESC, the check box off and on again, a load while it waits, a sector where the battle goes on.
 6. Save and load on the ground, in the air, on the way between sectors.

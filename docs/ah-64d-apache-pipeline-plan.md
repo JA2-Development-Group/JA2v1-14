@@ -807,6 +807,13 @@ with Drassen. Hence S1.
 
 **Decided by the user on 2026-12-26: all A.**
 
+**Changed by the user on 2026-12-27: S1 C, S2 B, as Skyrider.** With S1 A a way through enemy airspace went by road, by the rules of
+a car: with enemies on the road the machine stopped, entered the sector and opened the battle screen, whatever "Allow landing in
+enemy sectors" said. It looked like a matter of terrain, but free airspace against airspace under a SAM site decided it. Now no helicopter has a
+way by road: it flies always, over every sector, avoids enemy airspace by Skyrider's path costs and is shot at in it by his
+rules. An order beyond its fuel is refused, and without fuel for one sector it can't leave over the map's edge either. What is said
+below about the road and about airspace that turns hostile is how it was before.
+
 **Order of work:** the route and airspace (S1, S2, S3, S8), arriving and leaving (S4, S5), fuel (S6, S7), checks in the
 running game, then `docs/helicopter-standard.md`. To check it, the site in D15 has to be the player's: a testing
 switch or a prepared state, taken out again afterwards.

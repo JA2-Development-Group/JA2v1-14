@@ -1769,11 +1769,10 @@ void ResetHelicopter(SOLDIERTYPE& s)
 }
 
 
-void HelicopterArrives(SOLDIERTYPE& s, bool const by_air, bool const loaded)
+void HelicopterArrives(SOLDIERTYPE& s, bool const loaded)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;
 	s.helicopter = HelicopterState{};
-	if (!by_air) return;
 	if (loaded)                    s.helicopter.flags |= HELI_COMES_FLYING;
 	if (EnemiesAwaitHelicopter(s)) s.helicopter.flags |= HELI_COMES_TO_BATTLE;
 }

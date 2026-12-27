@@ -87,7 +87,7 @@ Each stage: build, unit tests, a check in the running game, then the user's. New
   present. Otherwise the tank's panel, as before.
 - **One surface** for all such machines (`guiSMPanelModelHeli`), drawn anew for another type or a changed check box.
 - **Values** are the machine's own: speed by air from `"minutesPerSector"`, the prices from the keys above. Specifications show
-  the travel **by road** (40 minutes, 25 sectors), from the same fields as the tank's.
+  the minutes of a sector and the sectors of a full tank by air (since 2026-12-27; before by road).
 - **Check boxes** belong to each machine (`IsHelicopterChecked()`, kept in the game's states under
   `HeliInventory::enemyLanding::<vehicle>` and `HeliInventory::waldo::<vehicle>`). In stage 1 they only show or hide their lines.
 - **Fuel only from gas cans** (`HelicopterTakesFuelFromCans()`): when a can is put into a fuel field, when the machine touches
@@ -102,15 +102,16 @@ Each stage: build, unit tests, a check in the running game, then the user's. New
 
 ## 6. "Allow landing in enemy sectors" off
 
-Written after stage 1, verified in the game by the user (2026-12-26). For every helicopter of this kind, by air only; by road it goes on as a car does.
+Written after stage 1, verified in the game by the user (2026-12-26). For every helicopter of this kind.
+Since 2026-12-27 off is the default, as at Skyrider, and none of them goes by road any more (docs/ah-64d-apache-pipeline-plan.md, end of section 15).
 
 - **Its last sector has enemies:** it stays above it on the strategic map (`HELI_HOLDS_ABOVE` in the flags of its flight, saved).
   Time stops, a message, and the Pilot says `QUOTE_REFUSING_ORDER` (no. 36). He always notices them, Skyrider may not.
 - **While it waits** it is no part of the sector: no battle, nothing taken or visited, nobody gets out, boards or sleeps, and the
-  sector can't be entered through it. It can be sent on at once, only by air.
+  sector can't be entered through it. It can be sent on at once.
 - **Waiting burns the hovering fuel.** Below two sectors' worth the Pilot refuses once more and time stops.
 - **It goes down by itself** when the enemies are gone (with the option switched on it asks, section 8); and it must, among the enemies and into a battle, when
-  the fuel is not enough for one more sector, nobody can fly it or the airspace has turned hostile. A message says why. The same
+  the fuel is not enough for one more sector or nobody can fly it. A message says why. The same
   holds if that is so when it arrives.
 - **Code:** `HelicopterWouldHoldAbove()`, `HelicopterBeginsToHold()`, `HelicopterHoldsAbove()` and `SoldierHoldsAbove()` in
   Helicopter_Travel.cc; the arrival in `GroupArrivedAtSector()`.
@@ -119,15 +120,15 @@ Written after stage 1, verified in the game by the user (2026-12-26). For every 
 
 Verified in the game by the user (2026-12-26). For every helicopter of this kind. The numbers are Skyrider's own constants (Map_Screen_Helicopter.h), which the panel shows.
 
-- **Below 50** (`HelicopterTooDamaged()`): no take-off, and it leaves its sector in no way, **not by road either** (decided by the
-  user, 2026-12-26): not from the map, not over the sector's edge; one damaged on a way by road stops in that sector. The message
+- **Below 50** (`HelicopterTooDamaged()`): no take-off, and it leaves its sector in no way (decided by the
+  user, 2026-12-26): not from the map, not over the sector's edge. The message
   gives its condition and the 50 it needs. Retreating from the battle screen of the strategic map is not blocked.
   One in the air may fly within its sector and land, it is not forced down there.
-- **A SAM site that starts to work during a flight** (`HelicoptersMindAirspace()`) shoots at whoever is in or flies into its
-  airspace, also at one that waits above a sector: **once a flight** (`HELI_SHOT_AT`, saved), chance as at Skyrider
-  (`SamHitChance()`, at most 33 %), 25 points. A miss is reported too. Then: 50 and more, it turns back as before; 25 to 49, it
-  lands in the sector it reaches next, among enemies if need be; below 25, `HelicopterCrashesOnMap()`: the crew dies, the cargo
-  is lost, no wreck on a map, and it stays in the team list as destroyed. Not shot at: one hovering in the loaded sector.
+- **A hostile SAM site** has one shot in each sector the machine reaches in its airspace (`HelicopterReachesAirspace()`,
+  `HELI_SHOT_AT`), as at Skyrider: chance `SamHitChance()`, at most 33 %, 25 points. A miss is reported too. Then: 50 and more, it
+  flies on; 25 to 49, it lands in that sector, among enemies if need be; below 25, `HelicopterCrashesOnMap()`: the crew dies, the
+  cargo is lost, no wreck on a map, and it stays in the team list as destroyed. Not shot at: one that hovers, above a sector or in
+  the loaded one.
 - **Landing among enemies:** each time it touches down in a sector with enemies, 25 % for -10, never below 1. Not in an
   auto-resolved battle, where nothing lands.
 - **Repairs on the ground only,** by hand and as an assignment; neither can it be refuelled by hand in the air.

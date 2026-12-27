@@ -1181,12 +1181,14 @@ static void DrawVehicleSpecification(INT16 const spec_x, INT16 const y0, UINT8 c
 	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
 	label_value(11, 136, HasTankPanel(vehicle_type) || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
 		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
-	// (from the constant its travel uses)
-	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
+	// (from the constant its travel uses; a 3D helicopter always goes by air)
+	auto const& heli = model->helicopter_look;
+	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(heli ? heli->minutes_per_sector : model->travel_time_per_sector)));
 	// the sectors outside towns a full tank lasts for, the last one reached
 	// with what is left (through towns it lasts longer)
-	INT32 const fuel_per_sector = model->travel_time_per_sector * model->fuel_per_travel_minute;
-	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + fuel_per_sector - 1) / fuel_per_sector));
+	// (a helicopter does not set out for one its fuel is not enough for)
+	INT32 const fuel_per_sector = std::max(1, heli ? INT32(heli->fuel_per_sector) : model->travel_time_per_sector * model->fuel_per_travel_minute);
+	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + (heli ? 0 : fuel_per_sector - 1)) / fuel_per_sector));
 	// the protection of its armour (vehicles.json), which stops the bullets
 	label_value(16, 219, ST::format("{}", GCM->getArmour(model->armour_type)->getProtection()));
 	// its repair points per point of condition (vehicles.json), shown negative
@@ -1374,8 +1376,8 @@ static void ApplyHeliSMCheckboxes();
 
 
 // The check boxes of a 3D helicopter are its own: kept in the game's states, so
-// they are saved with it and gone in a new game. By default it may land among
-// enemies and Waldo leaves it alone.
+// they are saved with it and gone in a new game. By default both are off, as
+// Skyrider's: it does not land among enemies and Waldo leaves it alone.
 static ST::string HelicopterCheckKey(SOLDIERTYPE const& s, INT32 const check)
 {
 	return ST::format("{}::{}", gHeliSMCheckKeys[check], s.bVehicleID);
@@ -1385,7 +1387,7 @@ static ST::string HelicopterCheckKey(SOLDIERTYPE const& s, INT32 const check)
 bool IsHelicopterChecked(SOLDIERTYPE const& s, INT32 const check)
 {
 	ST::string const key = HelicopterCheckKey(s, check);
-	return g_gameStates.HasKey(key) ? g_gameStates.Get<bool>(key) : check == HELI_INV_CHECK_ENEMY_LANDING;
+	return g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key);
 }
 
 

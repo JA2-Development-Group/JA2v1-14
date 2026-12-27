@@ -693,12 +693,11 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
   vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
 - **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`) and smokes for a minute.
-- **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group goes by `AIR` if every sector of the way,
-  the first one too, is free of enemy SAM sites (`HelicopterMayCross()`), otherwise by `CAR`. The mask is set with the way's
-  waypoints (`SetHelicopterTravelMode()`), or by the edge it leaves over (`SetHelicopterExitMode()`), and stays while it is
-  between two sectors. `PlotHelicopterPath()` plans the way for the map screen, and refuses one longer than the fuel lasts.
+- **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group always goes by air: `TravellingHelicopter()` is asked, not the
+  group's movement type, which stays the vehicle's `CAR` of the ground. `FindStratPath()` gives it Skyrider's costs, so it goes round
+  enemy airspace where it can. `PlotHelicopterPath()` plans the way for the map screen, and refuses one longer than the fuel lasts.
   `GroupArrivedAtSector()` hands a sector that is only flown over to `FlyOverSector()`: no visit, no battle, no control.
-  Airspace that turns hostile: `HelicoptersMindAirspace()` and `StopHelicopterAtSector()`. `HelicopterArrives()` notes how it
+  A hostile SAM site shoots in each sector it reaches: `HelicopterReachesAirspace()`; it can't fly on: `StopHelicopterAtSector()`. `HelicopterArrives()` notes how it
   comes (`HELI_COMES_FLYING`, `HELI_COMES_TO_BATTLE`), `ResetHelicopter()` then puts it in the air. Keys `"minutesPerSector"`, `"fuelPerSector"`.
 - **Fuel** only from gas cans in its fuel fields (`HelicopterTakesFuelFromCans()`), poured in while it stands on the ground.
 - **Its own tactical panel**, 1920 wide: key `"panel"`, docs/helicopter-panel-plan.md.

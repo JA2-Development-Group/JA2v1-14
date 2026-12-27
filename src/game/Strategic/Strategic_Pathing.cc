@@ -269,9 +269,7 @@ INT32 FindStratPath(INT16 const sStart, INT16 const sDestination, GROUP const& g
 
 	const GROUP* const heli_group = iHelicopterVehicleId != -1 ?
 		GetGroup(GetHelicopter().ubMovementGroup) : 0;
-	// the other helicopters keep to the free airspace
-	bool const by_free_air = HelicopterGroupInAir(g);
-	if (by_free_air && !HelicopterMayCross(SGPSector::FromStrategicIndex(sStart))) return 0;
+	bool const by_air = &g == heli_group || TravellingHelicopter(g);
 
 	do
 	{
@@ -299,8 +297,6 @@ INT32 FindStratPath(INT16 const sStart, INT16 const sDestination, GROUP const& g
 				continue;
 			}
 
-			if (by_free_air && !HelicopterMayCross(sSector)) continue;
-
 			if( gfPlotToAvoidPlayerInfuencedSectors && newLoc != sDestination )
 			{
 				if (IsThereASoldierInThisSector(sSector))
@@ -321,10 +317,10 @@ INT32 FindStratPath(INT16 const sStart, INT16 const sDestination, GROUP const& g
 			nextCost = GetSectorMvtTimeForGroup(sCurrent.AsByte(), iCnt / 2, &g);
 			if (nextCost == TRAVERSE_TIME_IMPOSSIBLE) continue;
 
-			if (&g == heli_group)
+			if (by_air)
 			{
 				// is a heli, its pathing is determined not by time (it's always the same) but by total cost
-				// Skyrider will avoid uncontrolled airspace as much as possible...
+				// Skyrider and the other helicopters will avoid uncontrolled airspace as much as possible...
 				if (StrategicMap[curLoc].fEnemyAirControlled)
 				{
 					nextCost = COST_AIRSPACE_UNSAFE;
@@ -842,8 +838,6 @@ void RebuildWayPointsForGroupPath(PathSt* const pHeadOfPath, GROUP& g)
 
 		return;
 	}
-
-	SetHelicopterTravelMode(g, pHeadOfPath);
 
 	// if we're currently between sectors
 	if (g.fBetweenSectors)

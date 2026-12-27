@@ -66,9 +66,8 @@
  *   - flightApPerTile: turn-based AP of the Pilot for each tile of a flight, in a straight line (0-20, default 0.5);
  *   - flightFuelPer100Tiles, hoverFuelPerMinute: the fuel of 100 tiles in the air, and of each minute there in real time (0-10000
  *     of a tank of 10000, default 600 and 60; without fuel it lands by itself);
- *   - minutesPerSector, fuelPerSector: on the strategic map by air, through airspace free of the enemy's SAM sites: the
- *     minutes and the fuel of a sector (6-250, default 10; 0-10000 of a tank of 10000, default 600: 16 sectors); elsewhere
- *     it goes by road with "travelTimePerSector" and "fuelPerTravelMinute" as a car;
+ *   - minutesPerSector, fuelPerSector: on the strategic map, where it always flies: the minutes and the fuel of a sector
+ *     (6-250, default 10; 0-10000 of a tank of 10000, default 600: 16 sectors);
  *   - panel: its own inventory panel on the tactical screen, a 1920x284 picture of the interface folder laid out as the
  *     Apache's (docs/helicopter-panel-plan.md); a narrower screen shows the tank's (none: the tank's, or the Hummer's for
  *     one without rockets);
@@ -739,7 +738,7 @@
             "sightPoint": [4.4, 0, 2.4], // both look from the cabin; in the air its height is added
             "nightSight": 8 // the thermal sights in the nose, as the M1A2's, for both of them
         },
-        "movementType": "CAR", // where the airspace on the strategic map is the enemy's: by road
+        "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 2,
@@ -815,7 +814,7 @@
             "sightPoint": [5.4, 0, 2.4], // both look from their cabins; in the air its height is added
             "nightSight": 8 // as the Apache's
         },
-        "movementType": "CAR", // where the airspace on the strategic map is the enemy's: by road
+        "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 8,

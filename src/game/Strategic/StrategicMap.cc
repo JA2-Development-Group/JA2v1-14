@@ -1420,7 +1420,6 @@ void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 
 	{
 		if (!gWorldSector.z)
 		{
-			SetHelicopterExitMode(*pGroup, *pValidSoldier, ubDirection);
 			uiTraverseTime = GetSectorMvtTimeForGroup(pGroup->ubSector.AsByte(), ubDirection, pGroup);
 		}
 		else if (gWorldSector.z > 0)
@@ -1777,12 +1776,6 @@ void AllMercsHaveWalkedOffSector( )
 		}
 	}
 	ClearMercPathsAndWaypointsForAllInGroup(*gpAdjacentGroup);
-	// (the cursor over another edge may have changed since how a helicopter goes)
-	if (gubTacticalDirection != 255 && gWorldSector.z == 0 && gpAdjacentGroup->pPlayerList)
-	{
-		SetHelicopterExitMode(*gpAdjacentGroup, *gpAdjacentGroup->pPlayerList->pSoldier,
-			GetInsertionDataFromAdjacentMoveDirection(gubTacticalDirection, gsAdditionalData));
-	}
 	AddWaypointToPGroup(gpAdjacentGroup, gsAdjacentSector);
 	if (gsAdjacentSector.z > 0 && guiAdjacentTraverseTime <= 5)
 	{	//Nasty strategic movement logic doesn't like underground sectors!
@@ -2079,15 +2072,11 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *p
 		return FALSE;
 	}
 
-	// a helicopter leaves in the air or by the road; flying it can't take the road
-	if (bExitDirection != -1 && !gWorldSector.z && IsHelicopterTraveller(*sel))
+	// a helicopter flies to the next sector or stays
+	if (bExitDirection != -1 && !gWorldSector.z && !WhyHelicopterStaysInSector(*sel).empty())
 	{
-		GROUP* const g = GetGroup(sel->ubGroupID);
-		if (g && !SetHelicopterExitMode(*g, *sel, bExitDirection))
-		{
-			gfInvalidTraversal = TRUE;
-			return FALSE;
-		}
+		gfInvalidTraversal = TRUE;
+		return FALSE;
 	}
 
 	gfLoneEPCAttemptingTraversal = FALSE;

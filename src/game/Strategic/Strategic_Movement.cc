@@ -1097,6 +1097,7 @@ static void FlyOverSector(GROUP& g, SGPSector const& sector)
 	g.uiTraverseTime  = 0;
 	g.setArrivalTime(0);
 	g.fBetweenSectors = FALSE;
+	HelicopterLeavesAirspace(g);
 
 	if (v.pMercPath) v.pMercPath = RemoveHeadFromStrategicPath(v.pMercPath);
 	SetVehicleSectorValues(v, sector);
@@ -1146,7 +1147,8 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	static const SGPSector sanMona(5, 4);
 
 	// (one that never left has flown nothing: no fuel for it)
-	if (never_left && HelicopterGroupInAir(g)) g.uiTraverseTime = 0;
+	if (never_left && TravellingHelicopter(g)) g.uiTraverseTime = 0;
+	else if (!HelicopterReachesAirspace(g, cSector)) return; // shot down
 
 	if (HelicopterFliesOver(g, cSector))
 	{
@@ -1217,7 +1219,7 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 
 			SpendVehicleFuel(vs,
 				never_left ? 0 : // its way was cancelled before it left
-				!HelicopterGroupInAir(g) ? g.uiTraverseTime * GCM->getVehicle(v.ubVehicleType)->fuel_per_travel_minute :
+				!IsModelHelicopter(v) ? g.uiTraverseTime * GCM->getVehicle(v.ubVehicleType)->fuel_per_travel_minute :
 				HelicopterFuelForLeg(g, g.uiTraverseTime));
 
 			// run dry: the Hummer's gas cans first, if it carries any
@@ -1342,7 +1344,7 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 				vs.ubStrategicInsertionCode = strategic_insertion_code;
 
 				// (its way cancelled before it left: it stands in the sector, not in the air)
-				if (IsModelHelicopter(v)) HelicopterArrives(vs, HelicopterGroupInAir(g), here && !never_left);
+				if (IsModelHelicopter(v)) HelicopterArrives(vs, here && !never_left);
 
 				// If this sector is currently loaded, add vehicle to the tactical engine
 				if (here) UpdateMercInSector(vs, gWorldSector);
@@ -1520,7 +1522,9 @@ restart:
 		if (!g.fBetweenSectors) continue;
 		if (HelicopterFliesOver(g, sSector) || HelicopterWouldHoldAbove(g, sSector)) continue;
 
+		UINT8 const id = g.ubGroupID;
 		GroupArrivedAtSector(g, FALSE, FALSE);
+		if (!GetGroup(id)) goto restart; // (a helicopter shot down)
 		g.uiFlags |= GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY;
 		++gubNumGroupsArrivedSimultaneously;
 		DeleteStrategicEvent(EVENT_GROUP_ARRIVAL, g.ubGroupID);
@@ -1683,7 +1687,7 @@ static void PlanSimultaneousGroupArrivalCallback(MessageBoxReturnValue const bMe
 
 static void DelayEnemyGroupsIfPathsCross(GROUP& player_group)
 {
-	if (HelicopterGroupInAir(player_group)) return; // (they don't meet)
+	if (TravellingHelicopter(player_group)) return; // (they don't meet)
 	FOR_EACH_ENEMY_GROUP(i)
 	{
 		GROUP& g = *i;
@@ -2161,7 +2165,7 @@ INT32 GetSectorMvtTimeForGroup(UINT8 const ubSector, UINT8 const direction, GROU
 {
 	/* Determine the group's method(s) of transportation.  If more than one, we
 	 * will always use the highest time. */
-	UINT8 const transport_mask     = g->ubTransportationMask;
+	UINT8 const transport_mask     = TravellingHelicopter(*g) ? AIR : g->ubTransportationMask;
 	UINT8 const traverse_type      = SectorInfo[ubSector].ubTraversability[direction];
 	INT32       best_traverse_time = 1000000;
 

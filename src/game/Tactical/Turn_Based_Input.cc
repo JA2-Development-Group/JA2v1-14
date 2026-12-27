@@ -2602,8 +2602,8 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 		}
 		else if( gfInvalidTraversal )
 		{
-			ST::string const damaged = WhyHelicopterStaysInSector(*sel);
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, !damaged.empty() ? damaged : TacticalStr[CANNOT_LEAVE_SECTOR_FROM_SIDE_STR]);
+			ST::string const stays = WhyHelicopterStaysInSector(*sel);
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, !stays.empty() ? stays : TacticalStr[CANNOT_LEAVE_SECTOR_FROM_SIDE_STR]);
 			gfInvalidTraversal = FALSE;
 		}
 		else if( gfRobotWithoutControllerAttemptingTraversal )
