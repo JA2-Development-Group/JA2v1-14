@@ -1599,7 +1599,7 @@ ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asle
 		std::vector<ST::string> const& roles = GCM->getVehicle(v.ubVehicleType)->helicopter_look->crew_roles;
 		ST::string const place = size_t(seat) < roles.size() ? ST::format("the seat of the {}", roles[seat]) :
 			seat == HELICOPTER_PILOT  ? ST::string("the Pilot's seat") :
-			seat == HELICOPTER_GUNNER ? ST::string("the seat of the 2nd Pilot (Gunner)") : ST::format("seat {}", seat + 1);
+			seat == HELICOPTER_GUNNER ? ST::string("the seat of the Co-Pilot (Gunner)") : ST::format("seat {}", seat + 1);
 		return ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place);
 	}
 	return {};

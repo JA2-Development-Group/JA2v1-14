@@ -3621,7 +3621,7 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(p.landing_cost_map_edges, 1000u);
 	EXPECT_EQ(p.landing_cost_anywhere, 5000u);
 	EXPECT_FALSE(h.drops_soldiers); // it only enters and hovers
-	EXPECT_EQ(h.min_crew, 2); // the Pilot and the 2nd Pilot (Gunner)
+	EXPECT_EQ(h.min_crew, 2); // the Pilot and the Co-Pilot (Gunner)
 	EXPECT_EQ(parse(least + R"(, "minCrew": 1)").min_crew, 1);
 	EXPECT_EQ(parse(least + R"(, "minCrew": 3)").min_crew, 3);
 	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 0)"));

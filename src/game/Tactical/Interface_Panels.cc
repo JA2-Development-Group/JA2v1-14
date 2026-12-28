@@ -5321,7 +5321,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLeve
 // The current squad is a tank's or the turret Hummer's: its first slots are
 // its crew's roles, whoever sits there or nobody (crew plan, R4;
 // docs/hummer-turret-plan.md, stage 3); the same for a 3D helicopter's Pilot and
-// 2nd Pilot (Gunner) (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
+// Co-Pilot (Gunner) (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
 // none for another squad.
 static std::vector<ST::string> TeamPanelRoles()
 {

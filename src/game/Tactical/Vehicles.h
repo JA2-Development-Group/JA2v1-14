@@ -264,7 +264,7 @@ SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
 // In the turret Hummer's Driver's or Gunner's seat
 bool HasHummerRole(SOLDIERTYPE const&);
 // The crew of a 3D helicopter (docs/ah-64d-apache-pipeline-plan.md, L12): seat 0 the
-// Pilot, who is its Driver by the cars' rules, seat 1 the 2nd Pilot (Gunner), and, of one
+// Pilot, who is its Driver by the cars' rules, seat 1 the Co-Pilot (Gunner), and, of one
 // that needs more people to fly ("minCrew"), the further ones up to that number, by the
 // names of its "crewRoles"; the seats after them are passengers' without a role
 enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES };

@@ -21,7 +21,7 @@ thing with a code of its own, and `IsHelicopter()` means his alone; ask for the 
 Rules the player meets, the same for each: drives only with its engines off and its rotors still; people get in and out on
 the ground; lands only on a free, level and dry place.
 
-**The crew:** the first seat is the Pilot's, the second the 2nd Pilot's (Gunner). `"minCrew"` people fit for it (2 for both
+**The crew:** the first seat is the Pilot's, the second the Co-Pilot's (Gunner). `"minCrew"` people fit for it (2 for both
 machines) must be in the first seats, or it does not fly; passengers never replace them.
 
 - **On the ground** the engines don't start and it doesn't take off; the message names the seat.
@@ -84,7 +84,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 | `"rockets"` | launcher, a point for each missile, pictures; without it there are none |
 | `"minutesPerSector"`, `"fuelPerSector"` | the flight between sectors: 10 and 600; the tank holds 10000 |
 | `"minCrew"` | how many of the first seats must be manned to fly: 1 to the seats, 2 when left out |
-| `"crewRoles"` | the names of these seats, as many as `minCrew`; when left out, Pilot and 2nd Pilot (Gunner) |
+| `"crewRoles"` | the names of these seats, as many as `minCrew`; when left out, Pilot and Co-Pilot (Gunner) |
 | `"rampWay"` | soldiers may walk out over the ramp: the way of one file, [forward, right, up] in metres, 2 to 8 points from the hold backwards to the ground (up 0); the other file is its mirror image |
 | `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
 

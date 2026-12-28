@@ -659,7 +659,7 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   `AdjustNoAPToFinishMove()`, `UIOKMoveDestination()`, `UIPlotPath()`, `SelectedMercCanAffordMove()`,
   `EndInterrupt()` (it flies on), `SetSoldierGridNo()` (no mines, water, smoke, smell), `SoldierOKForSectorExit()`.
   AP by the straight distance, fuel by tiles and minutes.
-- **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the 2nd Pilot (Gunner), whose click selects the
+- **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the Co-Pilot (Gunner), whose click selects the
   machine and whose Marksmanship aims the gun. Both see from `"sightPoint"` plus the flight height, and see further by night.
   It flies only with `"minCrew"` people fit for it in the first seats (docs/helicopter-standard.md, section 1).
 - **The gun** (`"gunItem"`, the M230): a weapon of weapons.json in the first hand, given at creation and on boarding

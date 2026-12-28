@@ -199,7 +199,7 @@ struct HelicopterLook
 	// Pilot's (Gunner) and so on; with fewer it doesn't start or fly
 	uint8_t      min_crew = 2;
 	// "crewRoles": the names of these seats, as many as "minCrew"; empty: the Pilot and the
-	// 2nd Pilot (Gunner)
+	// Co-Pilot (Gunner)
 	std::vector<ST::string> crew_roles;
 	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
 	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
