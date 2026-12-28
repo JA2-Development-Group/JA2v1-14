@@ -261,6 +261,18 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
 - On the ground with the engines on the helicopter can't turn: only targets within the arcs, else a message.
 - Which gun is in hand is saved: `SAVE_GAME_VERSION` 126, new game.
 
+**G3 done 2026-12-28** (470 unit tests; checked in the game without a window by `mh47/g3`; the user's check is still to come):
+
+- By data only: `ropePoints` (1 to 3 hooks), `dropDirections` (hull directions 0 and 24), `doorway` (of a ramp: the way along it, its floor
+  below the hooks); layers `_rmp`, `_rmh`, `_rop`. A ramp is a door that takes 2.4 s. The Mi-24V keeps its one rope and its code path.
+- **A round:** the first rope hangs over the chosen spot, the others over the tiles beside it; one that is not free is replaced by the nearest
+  free one beside it, else that rope stays empty. If fewer than three have room there, it hovers up to 6 tiles away where more have. They go
+  0.22 s after each other; the next ones follow when all ropes are up. It waits 2.5 s at most for those before to walk off, then it moves.
+- Before his rope a man comes along the ramp; what the tail hides of him is not drawn.
+- **Covering fire:** the gun on the viewer's side, bursts of 0.55 to 1.1 s, pauses of 0.7 to 1.4 s, each a little elsewhere; only while
+  the ramp is open for them. No round leaves its belt, no bullet flies, the AI hears nothing.
+- ESC, a hit and the time limit put everybody on the ground at once, as before. Nothing of it is saved, `SAVE_GAME_VERSION` stays.
+
 ## 10. Risks
 
 - **Fitting the ramp** (B5) is the hardest art step: two models of different proportions. If the seams show, the opening gets a plain dark frame.

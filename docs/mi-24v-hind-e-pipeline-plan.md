@@ -187,7 +187,7 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
 - No new pictures: the soldiers' rope animation (`HELIDROP`) has the rope in it and appears from behind an edge about 100 pixels up (86
   for women). The hull is drawn later and covers that edge. `HelicopterPlaceForDrop()` finds the tile and the height from
   `"ropePoint"` in vehicles.json, about 67 pixels over open ground, 50 more over a roof.
-- Only two directions of the hull are used, facing right or left on the screen (`HELI_DROP_HULLS`), so that neither nose nor
+- Only two directions of the hull are used, facing right or left on the screen (`HELI_DROP_HULLS`, since the MH-47E `"dropDirections"` of vehicles.json), so that neither nose nor
   tail hides the soldier. It takes the nearer one, at the map's edge the one that keeps it on the map.
 - During the drop it needs no AP, nobody sees or hears it, it does not land by itself. ESC puts the rest on the ground at
   once, so does the loss of the helicopter, or 45 seconds without getting over a spot.

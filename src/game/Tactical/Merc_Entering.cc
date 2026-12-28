@@ -8,6 +8,7 @@
 #include "WorldDef.h"
 #include "Isometric_Utils.h"
 #include "Animation_Control.h"
+#include "Animation_Data.h"
 #include "Game_Clock.h"
 #include "RenderWorld.h"
 #include "Tile_Animation.h"
@@ -30,8 +31,10 @@
 #include "GamePolicy.h"
 #include "GameInstance.h"
 #include "Helicopter.h"
+#include "PathAI.h"
 #include "Soldier_Add.h"
 #include "ContentManager.h"
+#include "WorldMan.h"
 
 
 #define MAX_MERC_IN_HELI		PLAYER_TEAM_SIZE
@@ -374,7 +377,8 @@ static UINT8  gubMoveAwayRepeated = 0;
 static BOOLEAN fFadingHeliIn = FALSE;
 static BOOLEAN fFadingHeliOut = FALSE;
 
-BOOLEAN gfIngagedInDrop = FALSE;
+// those on their ropes now: one, or out of a 3D helicopter as many as it has ropes
+static std::vector<SOLDIERTYPE const*> gHeliOnRopes;
 
 static ANITILE* gpHeli;
 BOOLEAN gfFirstHeliRun;
@@ -393,6 +397,15 @@ static SOLDIERTYPE* gpHeliDropFrom = nullptr;
 // it has not come over the next one's spot since then: they get out without it
 static UINT32       guiHeliDropWaitsSince = 0;
 constexpr UINT32    HELI_DROP_LONGEST_WAIT_MS = 45000;
+// out of one with several ropes (docs/mh-47e-chinook-pipeline-plan.md, G3): the spots of the
+// next ones, a rope each, in the order they go; NOWHERE: that rope isn't used
+static std::vector<GridNo> gHeliRound;
+static size_t              gHeliRoundNext  = 0;     // the next rope of them
+static bool                gfHeliRoundGoes = false; // they go down now
+static GridNo              gHeliRoundLast  = NOWHERE; // the spot below the first rope the last time
+static UINT32              guiHeliLastSent = 0;
+constexpr UINT32           HELI_ROPES_APART_MS = 220; // each a little after the one before him
+constexpr UINT32           HELI_WALK_OFF_MS    = 2500; // so long it waits for the ones before to walk off
 
 
 // one of the run's mercs onto the map
@@ -483,7 +496,10 @@ void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector,
 	fFadingHeliIn  = !helicopter;
 	fFadingHeliOut = FALSE;
 
-	gfIngagedInDrop = FALSE;
+	gHeliOnRopes.clear();
+	gHeliRound.clear();
+	gfHeliRoundGoes = false;
+	gHeliRoundLast  = NOWHERE;
 	gfHandleHeli = TRUE;
 	gfHeliEscHeldAtStart = _KeyDown(SDLK_ESCAPE);
 
@@ -521,7 +537,13 @@ static void SendNextMercDownRope()
 
 	gbCurDrop++;
 
-	gfIngagedInDrop = TRUE;
+	gHeliOnRopes.push_back(&s);
+}
+
+
+void MercIsDownHisRope(SOLDIERTYPE const& s)
+{
+	gHeliOnRopes.erase(std::remove(gHeliOnRopes.begin(), gHeliOnRopes.end(), &s), gHeliOnRopes.end());
 }
 
 
@@ -577,18 +599,99 @@ static void EndHelicopterRunAtOnce()
 }
 
 
+// the next one out of the 3D helicopter, down this of its ropes to his own spot
+static void SendNextMercDownModelRope(SOLDIERTYPE& heli, size_t const rope)
+{
+	SOLDIERTYPE const& s = *gHeliSeats[gbCurDrop];
+	UINT8 const code = gubHeliDropInsertionCode;
+	gubHeliDropInsertionCode = INSERTION_CODE_GRIDNO;
+	SendNextMercDownRope();
+	HelicopterSendsDown(heli, s, rope);
+	gubHeliDropInsertionCode = code;
+}
+
+
+// may this one go down there: not in deep water, nobody there or on his way there
+static bool HeliDropSpotIsFree(SOLDIERTYPE const& s, GridNo const g)
+{
+	if (g < 0 || WORLD_MAX <= g) return false;
+	if (gbHeliDropLevel == SECOND_LEVEL ? !FlatRoofAboveGridNo(g) : DeepWater(g)) return false;
+	if (!NewOKDestination(&s, g, TRUE, gbHeliDropLevel)) return false;
+	CFOR_EACH_IN_TEAM(o, OUR_TEAM)
+	{
+		if (o != &s && o->bInSector && o->sGridNo != NOWHERE && o->sGridNo != o->sFinalDestination && o->sFinalDestination == g) return false;
+	}
+	return true;
+}
+
+
+// Out of one with several ropes as many at once: it hovers where most of them can go
+// straight down, and the next ones follow when all ropes are up again
+static void HandleSeveralRopes(SOLDIERTYPE& heli)
+{
+	if (gfHeliRoundGoes)
+	{
+		if (GetJA2Clock() - guiHeliLastSent < HELI_ROPES_APART_MS) return;
+		while (gHeliRoundNext != gHeliRound.size() && gHeliRound[gHeliRoundNext] == NOWHERE) ++gHeliRoundNext;
+		if (gHeliRoundNext == gHeliRound.size() || gbCurDrop >= gbNumHeliSeatsOccupied)
+		{
+			gfHeliRoundGoes = false;
+			gHeliRound.clear();
+			return;
+		}
+		gHeliSeats[gbCurDrop]->usStrategicInsertionData = gHeliRound[gHeliRoundNext];
+		SendNextMercDownModelRope(heli, gHeliRoundNext++);
+		guiHeliLastSent = GetJA2Clock();
+		return;
+	}
+
+	// (its height is for the tallest of the next ones)
+	SOLDIERTYPE const* tall = gHeliSeats[gbCurDrop];
+	for (size_t i = gbCurDrop; i != std::min<size_t>(gbCurDrop + HelicopterRopes(heli), gbNumHeliSeatsOccupied); ++i)
+	{
+		if (tall->ubBodyType == REGFEMALE) tall = gHeliSeats[i];
+	}
+	SOLDIERTYPE const& s = *tall;
+	auto const free = [&s](GridNo const g) { return HeliDropSpotIsFree(s, g); };
+	GridNo const wanted = gsGridNoSweetSpot;
+	if (gHeliRound.empty() || !free(gHeliRound[0]))
+	{
+		if (gHeliRoundLast == NOWHERE)
+		{
+			// (over the wanted spot it decides which way its hull points)
+			HelicopterHoversForDrop(heli, s, wanted, gbHeliDropLevel);
+		}
+		else if (GetJA2Clock() - guiHeliDropWaitsSince < HELI_WALK_OFF_MS && !free(gHeliRoundLast))
+		{
+			return;
+		}
+		GridNo const centre = HelicopterDropCentre(heli, wanted, free);
+		gHeliRound.assign(1, centre != NOWHERE ? centre : wanted);
+		gHeliRoundLast = gHeliRound[0];
+	}
+	if (!HelicopterHoversForDrop(heli, s, gHeliRound[0], gbHeliDropLevel)) return;
+
+	// (somebody may have walked there meanwhile)
+	gHeliRound      = HelicopterDropSpots(heli, gHeliRound[0], free);
+	gHeliRoundNext  = 0;
+	gfHeliRoundGoes = true;
+	guiHeliLastSent = GetJA2Clock() - HELI_ROPES_APART_MS;
+}
+
+
 // The run out of a 3D helicopter (docs/mi-24v-hind-e-pipeline-plan.md, stage G3): it
 // hovers over the spot of each of them, one after another, and stays when all are down
 static void HandleModelHelicopterDrop()
 {
 	gfIgnoreScrolling = TRUE;
-	if (gfIngagedInDrop) // (Soldier_Ani.cc says when the rope is up again)
+	SOLDIERTYPE& heli = *gpHeliDropFrom;
+	if (!gHeliOnRopes.empty()) // (Soldier_Ani.cc says when the rope is up again)
 	{
 		guiHeliDropWaitsSince = GetJA2Clock();
+		if (gfHeliRoundGoes) HandleSeveralRopes(heli);
 		return;
 	}
 
-	SOLDIERTYPE& heli = *gpHeliDropFrom;
 	if (gbCurDrop >= gbNumHeliSeatsOccupied)
 	{
 		if (HelicopterMayDrop(heli) && !HelicopterShutsDoor(heli) &&
@@ -599,6 +702,12 @@ static void HandleModelHelicopterDrop()
 	if (!HelicopterMayDrop(heli) || GetJA2Clock() - guiHeliDropWaitsSince > HELI_DROP_LONGEST_WAIT_MS)
 	{
 		EndHelicopterRunAtOnce();
+		return;
+	}
+
+	if (HelicopterRopes(heli) > 1)
+	{
+		HandleSeveralRopes(heli);
 		return;
 	}
 
@@ -616,11 +725,7 @@ static void HandleModelHelicopterDrop()
 	}
 	if (!HelicopterHoversForDrop(heli, s, s.usStrategicInsertionData, gbHeliDropLevel)) return;
 
-	UINT8 const code = gubHeliDropInsertionCode;
-	gubHeliDropInsertionCode = INSERTION_CODE_GRIDNO;
-	SendNextMercDownRope();
-	HelicopterSendsDown(heli, s);
-	gubHeliDropInsertionCode = code;
+	SendNextMercDownModelRope(heli, 0);
 }
 
 
@@ -705,7 +810,7 @@ void HandleHeliDrop( )
 			// Switch on mode...
 			if ( gubHeliState == HELI_DROP )
 			{
-				if ( !gfIngagedInDrop )
+				if ( gHeliOnRopes.empty() )
 				{
 					INT8 bEndVal;
 

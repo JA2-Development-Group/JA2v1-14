@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "MercSystem.h"
 
+#include <array>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -204,9 +205,15 @@ struct HelicopterLook
 	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
 	bool         drops_soldiers = false;
 	// "ropePoint": the lower edge of its hull where their rope hangs, beside the door; of
-	// one with sliding doors the hook of the winch over its right door
-	VehiclePoint rope_point{ 0, 0, 1 };
-	// "doorway": the open door, metres from that hook to its edges; all 0: no doors
+	// one with sliding doors the hook of the winch over its right door. "ropePoints": as many
+	// ropes as points, the first one hangs over the chosen spot (docs/mh-47e-chinook-pipeline-plan.md, G3)
+	std::vector<VehiclePoint> rope_points{ { 0, 0, 1 } };
+	static constexpr size_t   MOST_ROPES = 3;
+	// "dropDirections": the two directions of its hull (of the 32) while they go down; the
+	// second one is the first one's mirror image on the screen
+	std::array<uint8_t, 2> drop_directions{ { 4, 20 } };
+	// "doorway": the open door, metres from that hook to its edges; all 0: no doors. Of a
+	// ramp: "front" the way they come along it, "down" its floor below the hooks
 	struct { double back = 0, front = 0, down = 0, up = 0; } doorway;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;

@@ -1109,7 +1109,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					EVENT_SetSoldierDirection( pSoldier, EAST );
 					EVENT_SetSoldierDesiredDirection( pSoldier, pSoldier->bDirection );
 
-					gfIngagedInDrop = FALSE;
+					MercIsDownHisRope(*pSoldier);
 
 					// OK, now get a sweetspot ( not the place we are now! )
 					//sNewGridNo =  FindGridNoFromSweetSpotExcludingSweetSpot(pSoldier, pSoldier->sGridNo, 5);

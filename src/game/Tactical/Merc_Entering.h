@@ -19,6 +19,7 @@ bool IsHelicopterRunActive();
 void HandleHeliDrop(void);
 
 
-extern BOOLEAN gfIngagedInDrop;
+// his rope is up again (the end of the animation HELIDROP): the next one may go
+void MercIsDownHisRope(SOLDIERTYPE const&);
 
 #endif

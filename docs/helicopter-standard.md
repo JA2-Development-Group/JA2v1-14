@@ -53,6 +53,8 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 | `name_tro`, `name_trs` | tail rotor, sharp and smeared | 32 x 16 each |
 | `name_msl` | missiles still on the wings | 32 for each number left |
 | `name_dor` | sliding door open, cabin and winch, over the hull, only while soldiers go down ropes (only with such doors) | 2 directions (4, 20) x 16 phases |
+| `name_rmp` | a ramp in the tail instead of doors: upper door, ramp, hold; only while soldiers go down ropes | the 2 `dropDirections` x 16 phases |
+| `name_rmh`, `name_rop` | with it: the hull without the shut tail, instead of the hull; the operators and hooks at the ropes | 2 each |
 | `name_pyl` | what of the hull stands over the main rotor, once more over it (only with a second main rotor) | 32 |
 | `name_rro`, `name_rrs` | the second main rotor, as `_mro` and `_mrs` | 64; 4 levels x 16 |
 | `name_lgt` | lamps | 32 |
@@ -128,6 +130,9 @@ Nothing to do for a new machine, the rules hold for every helicopter:
   middle line and clear of the wings. The rope's top must be covered by the hull; look at it with both hull directions, over ground and roof.
   With sliding doors (`_dor`) it is the hook of the winch over the right door, and `"doorway"` says where the opening is.
   Details: docs/mi-24v-sliding-doors-plan.md, section 6.
+- **Several ropes:** `"ropePoints"`, up to three hooks, so many soldiers go down at once; `"dropDirections"`, the two directions of the hull
+  for it (default 4 and 20, broadside; with a ramp 0 and 24). With armed `"sideGuns"` the one on the viewer's side covers them, flash and
+  sound only. Details: docs/mh-47e-chinook-pipeline-plan.md, G3.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
 - **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.

@@ -24,7 +24,7 @@ It can be done with the model fragment "Only Soldier, winch, door" and our prese
 
 ## 2. Nothing is rendered again
 
-The drop uses two directions of the hull only (`HELI_DROP_HULLS`), and only the side towards the viewer is seen: the right
+The drop uses two directions of the hull only (`HELI_DROP_HULLS`, since the MH-47E `"dropDirections"` of vehicles.json), and only the side towards the viewer is seen: the right
 door when it faces right, the left one when it faces left. One new layer `<hull>_dor` is enough: 2 directions x 8 phases,
 small pictures of the door's surroundings, drawn right over the hull (made with 16 phases, it moves more smoothly). The hull, wheels, rotors, gun, missiles and shadows
 stay as they are. While the doors are shut the layer is not drawn.

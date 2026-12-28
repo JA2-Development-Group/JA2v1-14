@@ -397,6 +397,13 @@ TEST(ExternalizedData, tankVehicleKind)
 		EXPECT_EQ(std::count_if(cm->getMagazines().begin(), cm->getMagazines().end(),
 			[&](MagazineModel const* const mag) { return m134.matches(mag) && mag->capacity == m134.ubMagSize; }), 3);
 	}
+	// G3: three soldiers at once down behind the ramp, the ropes a tile from each other
+	EXPECT_TRUE(tandem.drops_soldiers);
+	ASSERT_EQ(tandem.rope_points.size(), 3u);
+	EXPECT_EQ(transport.rope_points.size(), 1u);
+	EXPECT_EQ(tandem.drop_directions, (std::array<uint8_t, 2>{ { 0, 24 } }));
+	EXPECT_EQ(transport.drop_directions, (std::array<uint8_t, 2>{ { 4, 20 } }));
+	EXPECT_NEAR(std::abs(tandem.rope_points[1].right) * chinook.effects.units_per_metre, 10, 2);
 	EXPECT_EQ(tandem.flight_heights, flight.flight_heights);
 	EXPECT_EQ(tandem.panel, flight.panel);
 	// left and right in turn, the lower ones first

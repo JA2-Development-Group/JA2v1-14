@@ -1067,7 +1067,7 @@ enum class HelicopterLayer
 	// (docs/mi-24v-hind-e-pipeline-plan.md, M3)
 	WHEELS_UP,
 	// <hull>_dor, its sliding doors open while soldiers go down ropes, over the hull: the
-	// door, the cabin behind it and the winch, HELI_DROP_HULLS x HELI_DOOR_PHASES; without
+	// door, the cabin behind it and the winch, "dropDirections" x HELI_DOOR_PHASES; without
 	// the file the doors stay shut (docs/mi-24v-sliding-doors-plan.md)
 	DOORS,
 	// <hull>_pyl, what of the hull stands over the main rotor (the pylon of a second one),
@@ -1076,6 +1076,14 @@ enum class HelicopterLayer
 	// <hull>_rro, <hull>_rrs: the second main rotor ("rearRotor" of vehicles.json), as _mro and _mrs
 	REAR_ROTOR,
 	REAR_ROTOR_SMEARED,
+	// A ramp in its tail instead of doors (docs/mh-47e-chinook-pipeline-plan.md, B5, G3), all for the
+	// "dropDirections" only. <hull>_rmp: the ramp, its upper door and the hold, x HELI_DOOR_PHASES;
+	// without the file it has no ramp
+	RAMP,
+	// <hull>_rmh: the hull without what vanishes when the ramp opens, in place of the hull till it is shut
+	RAMP_HULL,
+	// <hull>_rop: the operators and the hooks of the ropes, on the open ramp while soldiers go down
+	RAMP_CREW,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;

@@ -84,8 +84,12 @@
  *   - ropePoint: the lower edge of its hull where their rope hangs, [forward, right, up] metres from the vehicle's middle on
  *     the ground (default [0, 0, 1]); it hovers low and broadside for them, with this point above their spot; of a
  *     helicopter with sliding doors (the pictures "_dor") the hook of the winch over its right door;
+ *   - ropePoints: 1 to 3 such points instead, a rope each: so many go down at once, the first one over the chosen spot;
+ *   - dropDirections: the two directions of its hull while they go down, of 32, each a multiple of 4, the second one the
+ *     mirror image of the first one on the screen (default [4, 20], broadside); the pictures "_dor" or "_rmp" are for these;
  *   - doorway: that open door, [back, front, down, up] metres from the ropePoint to its edges (0-10, default all 0):
- *     whoever goes down next crouches in it first;
+ *     whoever goes down next crouches in it first; of a ramp (the pictures "_rmp") front is the way he comes along it
+ *     and down its floor below the ropePoints;
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -109,7 +113,8 @@
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings; _air the
  *   hull with its wheels folded, shown from 40 pixels of height on, and _air_shd its shadow (none: the wheels stay out);
- *   _pyl what of the hull stands over the main rotor, _rro and _rrs the rearRotor.
+ *   _pyl what of the hull stands over the main rotor, _rro and _rrs the rearRotor; _rmp a ramp in its tail with 16
+ *   pictures of its way down for each of the dropDirections, _rmh the hull without the shut tail and _rop the crew at the ropes.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -881,6 +886,10 @@
             "landingCostAnywhere": 0,
             "minCrew": 4, // it starts and flies only with all four; its passengers don't replace them
             "crewRoles": ["Pilot", "Co-Pilot", "Crew Chief (Gunner)", "Flight Engineer (Gunner)"],
+            "dropsSoldiers": true, // the 26 in its cabin, down three ropes at once behind the ramp ("_rmp")
+            "ropePoints": [[-7.07, 0, 2.04], [-7.07, -0.66, 2.04], [-7.07, 0.66, 2.04]],
+            "dropDirections": [0, 24], // the tail to the viewer
+            "doorway": [0, 1.2, 1.09, 0],
             "rotorSound": "sounds/heli1.wav",
             // the M134 Miniguns behind the cabin's front windows
             "sideGuns": [

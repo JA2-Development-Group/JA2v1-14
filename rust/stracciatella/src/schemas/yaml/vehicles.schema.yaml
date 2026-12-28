@@ -248,8 +248,30 @@ items:
           maxItems: 3
           items:
             type: number
+        ropePoints:
+          description: Instead of a ropePoint as many as there are ropes. So many go down at once, the first one over the chosen spot.
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              type: number
+        dropDirections:
+          description: The two directions of its hull while they go down, of 32, each a multiple of 4, the second one the mirror image of the first one on the screen (default [4, 20], broadside). The pictures "_dor" and "_rmp" are for these.
+          type: array
+          minItems: 2
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 28
+            multipleOf: 4
         doorway:
-          description: The open sliding door, [back, front, down, up] in metres from the ropePoint to its edges (default all 0). Whoever goes down the rope next crouches in it first.
+          description: The open sliding door, [back, front, down, up] in metres from the ropePoint to its edges (default all 0). Whoever goes down the rope next crouches in it first. Of a ramp (the pictures "_rmp") front is the way he comes along it and down its floor below the ropePoints.
           type: array
           minItems: 4
           maxItems: 4

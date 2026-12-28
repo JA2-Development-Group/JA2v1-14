@@ -14,6 +14,7 @@
 
 #include <string_theory/string>
 
+#include <functional>
 #include <vector>
 
 struct HelicopterLook;
@@ -143,7 +144,8 @@ HelicopterFallPoint HelicopterFallAt(HelicopterFall const&, double seconds);
 // The rope is part of the soldier's animation: it hangs from so many pixels above his
 // spot, a little left of its middle. For it the helicopter hovers low, broadside to the
 // viewer, so that its nose and tail don't hide him, over a tile near the spot.
-constexpr UINT8 HELI_DROP_HULLS[] = { 4, 20 }; // to the right on the screen, to the left
+// (vehicles.json "dropDirections": to the right on the screen, to the left; one with a ramp
+// away from the viewer, so that he sees them come out of its tail)
 struct HelicopterDropPlace
 {
 	GridNo grid;   // NOWHERE: outside of the world
@@ -152,6 +154,14 @@ struct HelicopterDropPlace
 };
 // Where the rope's point of its hull, turned that way, is at the rope's top
 HelicopterDropPlace HelicopterPlaceForDrop(VehiclePoint const& rope, double units_per_metre, UINT8 hull, GridNo spot, double rope_top);
+// Several ropes ("ropePoints") at once (docs/mh-47e-chinook-pipeline-plan.md, G3): the spot of
+// each when the first one hangs over that spot: the tile below it, else the nearest free one
+// beside that; NOWHERE: none is free, this rope isn't used
+using HelicopterFreeSpot = std::function<bool(GridNo)>;
+std::vector<GridNo> HelicopterDropSpots(HelicopterLook const&, double units_per_metre, UINT8 hull, GridNo first, HelicopterFreeSpot const&);
+// The first one's spot, near the wanted one, with room for as many ropes as can be;
+// NOWHERE: nothing free there
+GridNo HelicopterDropCentre(HelicopterLook const&, double units_per_metre, UINT8 hull, GridNo wanted, HelicopterFreeSpot const&);
 
 struct RotorPicture
 {
@@ -270,31 +280,47 @@ bool HelicopterMayDrop(SOLDIERTYPE const&);
 // (level 1), and goes down for it; to be asked again until true: it hovers there. It
 // costs no AP, nobody sees or hears anything meanwhile (IsHeliEnemyDropRunning()).
 bool HelicopterHoversForDrop(SOLDIERTYPE&, SOLDIERTYPE const& next, GridNo spot, INT8 level);
+// The same two for this helicopter, as it hangs or is going to
+std::vector<GridNo> HelicopterDropSpots(SOLDIERTYPE const&, GridNo first, HelicopterFreeSpot const&);
+GridNo HelicopterDropCentre(SOLDIERTYPE const&, GridNo wanted, HelicopterFreeSpot const&);
+// so many of them can go down at once; 0: not one of these helicopters
+size_t HelicopterRopes(SOLDIERTYPE const&);
 // All are down: it climbs to its flight height again and stays there
 void HelicopterEndsDrop(SOLDIERTYPE&);
 
 // Its sliding doors (docs/mi-24v-sliding-doors-plan.md), a helicopter with the pictures
 // "_dor" has them: open only while soldiers go down out of it, on the side to the viewer.
-// The rope hangs from the winch over the door ("ropePoint") then.
-constexpr UINT8 HELI_DOOR_PHASES = 16; // pictures for each of HELI_DROP_HULLS, the last one open
+// The rope hangs from the winch over the door ("ropePoint") then. A ramp in the tail (the
+// pictures "_rmp") is such a door too.
+constexpr size_t HELI_MOST_ROPES = 3; // of "ropePoints"
+constexpr UINT8 HELI_DOOR_PHASES = 16; // pictures for each of the two directions, the last one open
 // The first frames of the animation HELIDROP, before the man hangs on the rope whole: he
 // is in the doorway instead, and the rope goes down
 constexpr UINT16 HELI_ROPE_FIRST_FRAME = 19;
-// This one goes down now
-void HelicopterSendsDown(SOLDIERTYPE&, SOLDIERTYPE const& man);
-// The last one is down: the rope goes up, the door shuts; to be asked again until true
+// This one goes down now, on this of its ropes
+void HelicopterSendsDown(SOLDIERTYPE&, SOLDIERTYPE const& man, size_t rope = 0);
+// The last one is down: the ropes go up, the door shuts; to be asked again until true
 bool HelicopterShutsDoor(SOLDIERTYPE&);
 struct HelicopterDropView
 {
-	UINT8              door; // 0: shut, 1 to HELI_DOOR_PHASES
-	double             rope; // pixels of it out of the winch, without a man on it
-	SOLDIERTYPE const* man;  // in the doorway or on the rope
+	UINT8 door;  // 0: shut, 1 to HELI_DOOR_PHASES
+	bool  ready; // wide open, for those who go down
+	struct Rope
+	{
+		double             out; // pixels of it out of the winch, without a man on it
+		SOLDIERTYPE const* man; // in the doorway or on the rope
+	};
+	Rope ropes[HELI_MOST_ROPES];
 };
 HelicopterDropView HelicopterDropShown(SOLDIERTYPE const&);
 // He is drawn with the helicopter he comes out of: in front of its hull
 bool IsOnHelicopterRope(SOLDIERTYPE const& man);
-// "ropePoint" on the side to the viewer
-VehiclePoint HelicopterRopePoint(VehiclePoint const& rope, UINT8 hull);
+// one of "ropePoints", on the side to the viewer
+VehiclePoint HelicopterRopePoint(HelicopterLook const&, size_t rope, UINT8 hull);
+// Meanwhile the side gun on the viewer's side fires short bursts to cover them: a flash and
+// a sound only, no bullets, no ammunition and nobody hears it. The time of its flash, over
+// and over during a burst; -1: this gun doesn't fire
+INT32 HelicopterCoverFlashTime(SOLDIERTYPE const&, size_t side_gun);
 // How far above his animation's place a man on the rope is, in the frame it shows: at first
 // so far that his rope begins at the winch (gap pixels higher), then he slides down
 INT32 HelicopterRopeRise(UINT16 frame, INT32 gap);

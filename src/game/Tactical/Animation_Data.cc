@@ -1776,7 +1776,7 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 
 // A layer of 32 directions x N frames over the turret: a flash or the recoil
 static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
-	char const* const what = "flash")
+	char const* const what = "flash", UINT32 const whole = 32)
 {
 	{ // the STI or a PNG of its name (a PNG alone is enough)
 		ST::string const png = file.ends_with(".sti", ST::case_insensitive) ? file.substr(0, file.size() - 4) + ".png" : file;
@@ -1788,9 +1788,9 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 		hImage->fFlags |= IMAGE_NO_OUTLINE;
 		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
 		UINT32 const n = hVObject->SubregionCount();
-		if (n == 0 || n % 32 != 0)
+		if (n == 0 || n % whole != 0)
 		{
-			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, a {} has {} x N", n, what, whole).to_std_string());
 		}
 		// the z-strips of a frame cover at most 40 strips of 20 pixels
 		// (VObject.h pbZChange; a wider frame fails an assertion in
@@ -1810,7 +1810,7 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
 			gTurretLayerStructure[hVObject.get()] = sfr;
 		}
-		SLOGI("Tank turret: {} {} loaded, {} frames per direction", what, file, n / 32);
+		SLOGI("Tank turret: {} {} loaded, {} x {} frames", what, file, whole, n / whole);
 		return hVObject.release();
 	}
 	catch (std::exception const& e)
@@ -2012,7 +2012,7 @@ void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, 
 // wanted with the hull's footprint z-strips, as the turret's
 static SGPVObject* GetHullLayer(UINT16 const hull_surface, SGPVObject* (&layers)[NUM_ANIMATION_SURFACES],
 	bool (&tried)[NUM_ANIMATION_SURFACES], ST::string (*file_name)(char const*), char const* const what,
-	UINT16& frames_per_dir)
+	UINT16& frames_per_dir, UINT32 const whole = 32)
 {
 	frames_per_dir = 0;
 	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
@@ -2023,7 +2023,7 @@ static SGPVObject* GetHullLayer(UINT16 const hull_surface, SGPVObject* (&layers)
 		{
 			if (l.hull != hull_surface) continue;
 			STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
-			layers[hull_surface] = LoadTankTurretFlash(file_name(gAnimSurfaceDatabase[hull_surface].Filename), sfr, what);
+			layers[hull_surface] = LoadTankTurretFlash(file_name(gAnimSurfaceDatabase[hull_surface].Filename), sfr, what, whole);
 			break;
 		}
 	}
@@ -2087,6 +2087,9 @@ HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
 	{ "_pyl", "rear pylon",          32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_pyl"); } },
 	{ "_rro", "rear rotor",          HELI_ROTOR_PHASES, HELI_ROTOR_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_rro"); } },
 	{ "_rrs", "smeared rear rotor",  HELI_SMEAR_PHASES, 0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_rrs"); } },
+	{ "_rmp", "ramp",                32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_rmp"); } },
+	{ "_rmh", "hull with its ramp open", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rmh"); } },
+	{ "_rop", "operators at the ropes", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rop"); } },
 };
 
 }
@@ -2099,7 +2102,7 @@ SGPVObject* GetHelicopterLayer(UINT16 const hull_surface, HelicopterLayer const 
 	HelicopterLayerFile const& f = gHelicopterLayerFiles[i];
 	bool const first = !gHelicopterLayersTried[i][hull_surface];
 	UINT16 per_dir;
-	SGPVObject* const vo = GetHullLayer(hull_surface, gHelicopterLayers[i], gHelicopterLayersTried[i], f.file_name, f.what, per_dir);
+	SGPVObject* const vo = GetHullLayer(hull_surface, gHelicopterLayers[i], gHelicopterLayersTried[i], f.file_name, f.what, per_dir, f.whole);
 	if (!vo || !first) return vo;
 	UINT32 const n = vo->SubregionCount();
 	if ((f.exactly == 0 || n == f.exactly) && n % f.whole == 0 && (!f.for_alpha || vo->IsRGBA())) return vo;
@@ -3805,7 +3808,7 @@ TEST(AnimationData, Ah64Files)
 	s.ubHiResDirection = 9;
 	EXPECT_EQ(VehicleTurretDirection(s), 9);
 	// the layers by the hull's name, in the order of HelicopterLayer
-	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs" };
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop" };
 	ASSERT_EQ(std::size(files), size_t(HelicopterLayer::NUM));
 	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
 	{

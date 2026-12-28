@@ -275,15 +275,40 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 		}
 	}
 	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
-	if (o.has("ropePoint"))
+	auto const rope = [](JsonValue const& point)
 	{
-		std::vector<JsonValue> const v = o["ropePoint"].toVec();
+		std::vector<JsonValue> const v = point.toVec();
 		if (v.size() != 3) throw DataError("ropePoint is [forward, right, up]");
-		h.rope_point = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
-		if (!(std::fabs(h.rope_point.forward) <= 20 && std::fabs(h.rope_point.right) <= 20 && h.rope_point.up >= 0 && h.rope_point.up <= 10))
+		VehiclePoint const p{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(std::fabs(p.forward) <= 20 && std::fabs(p.right) <= 20 && p.up >= 0 && p.up <= 10))
 		{
 			throw DataError("ropePoint is more than 20 metres away, in the ground or above 10 metres");
 		}
+		return p;
+	};
+	if (o.has("ropePoint")) h.rope_points = { rope(o["ropePoint"]) };
+	if (o.has("ropePoints"))
+	{
+		if (o.has("ropePoint")) throw DataError("ropePoint or ropePoints, not both");
+		h.rope_points.clear();
+		for (JsonValue const& v : o["ropePoints"].toVec()) h.rope_points.push_back(rope(v));
+		if (h.rope_points.empty() || h.rope_points.size() > HelicopterLook::MOST_ROPES)
+		{
+			throw DataError(ST::format("ropePoints: 1 to {} points", HelicopterLook::MOST_ROPES));
+		}
+	}
+	if (o.has("dropDirections"))
+	{
+		std::vector<JsonValue> const v = o["dropDirections"].toVec();
+		if (v.size() != 2) throw DataError("dropDirections are two");
+		for (size_t i = 0; i != 2; ++i)
+		{
+			// (its place on the map is known in the game's 8 directions)
+			int const d = v[i].toInt();
+			if (d < 0 || d > 28 || d % 4 != 0) throw DataError(ST::format("dropDirections: 0, 4 ... 28, not {}", d));
+			h.drop_directions[i] = uint8_t(d);
+		}
+		if (h.drop_directions[0] == h.drop_directions[1]) throw DataError("dropDirections must be two different ones");
 	}
 	if (o.has("doorway"))
 	{
