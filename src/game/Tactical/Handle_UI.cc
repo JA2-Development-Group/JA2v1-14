@@ -4,6 +4,7 @@
 #include "Handle_Doors.h"
 #include "ItemModel.h"
 #include "Items.h"
+#include "Merc_Entering.h"
 #include "Merc_Hiring.h"
 #include "NPC.h"
 #include "Real_Time_Input.h"
@@ -32,6 +33,7 @@
 #include "OppList.h"
 #include "WorldMan.h"
 #include "Weapons.h"
+#include "Radar_Screen.h"
 #include "RenderWorld.h"
 #include "Structure.h"
 #include "Handle_Items.h"
@@ -4080,6 +4082,22 @@ static ScreenID UIHandleLUIOnTerrain(UI_EVENT* pUIEvent)
 }
 
 
+// The locked UI takes no orders, but the player watches a helicopter's drop from where he likes:
+// the wheel zooms, the radar map is pressed or dragged as ever
+static void LockedUIMouse(MOUSE_REGION* const r, UINT32 const reason)
+{
+	if (!IsHelicopterRunActive()) return;
+	if (reason & (MSYS_CALLBACK_REASON_WHEEL_UP | MSYS_CALLBACK_REASON_WHEEL_DOWN))
+	{
+		ViewportZoomHandleWheel(reason & MSYS_CALLBACK_REASON_WHEEL_UP);
+	}
+	else if (reason & MSYS_CALLBACK_REASON_LBUTTON_DWN || (reason & MSYS_CALLBACK_REASON_MOVE && r->ButtonState & MSYS_LEFT_BUTTON))
+	{
+		LookWhereRadarIsPressed(r->MouseXPos, r->MouseYPos);
+	}
+}
+
+
 static ScreenID UIHandleLUIBeginLock(UI_EVENT* pUIEvent)
 {
 	// Don't let both versions of the locks to happen at the same time!
@@ -4104,7 +4122,7 @@ static ScreenID UIHandleLUIBeginLock(UI_EVENT* pUIEvent)
 		//SetCurrentCursorFromDatabase( VIDEO_NO_CURSOR );
 
 		MSYS_DefineRegion(&gDisableRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST,
-					CURSOR_WAIT, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
+					CURSOR_WAIT, LockedUIMouse, LockedUIMouse);
 
 		//guiPendingOverrideEvent = LOCKUI_MODE;
 

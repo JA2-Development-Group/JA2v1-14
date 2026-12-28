@@ -19,6 +19,7 @@
 #include "Interface_Control.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
+#include "Merc_Entering.h"
 #include "Overhead.h"
 #include "Radar_Screen.h"
 #include "Render_Dirty.h"
@@ -3619,8 +3620,13 @@ void ScrollWorld(void)
 
 	BOOLEAN fIgnoreInput = FALSE;
 
-	if (gfIgnoreScrolling) return;
-	if (gCurrentUIMode == LOCKUI_MODE) fIgnoreInput = TRUE;
+	// While mercs come out of a helicopter the UI is locked, but the player looks around the map
+	// as he likes: only what would move the camera by itself stays locked (SetRenderCenter()).
+	bool const watches_drop = IsHelicopterRunActive();
+	if (watches_drop) gTacticalStatus.sSlideTarget = NOWHERE;
+
+	if (gfIgnoreScrolling && !watches_drop) return;
+	if (gCurrentUIMode == LOCKUI_MODE && !watches_drop) fIgnoreInput = TRUE;
 
 	// If in editor, ignore scrolling if any of the shift keys pressed with arrow keys
 	if (gfEditMode && _KeyDown(CTRL)) return;

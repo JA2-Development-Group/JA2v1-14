@@ -16,6 +16,8 @@ void StartHelicopterRun( INT16 sGridNoSweetSpot );
 void StartHelicopterRunAt(INT16 sGridNoSweetSpot, SGPSector const& sector, UINT8 insertion_code, INT8 level = 0, SOLDIERTYPE* helicopter = nullptr, bool over_ramp = false);
 // may this one get out there: not in deep water, nobody there or on his way there
 bool HeliDropSpotIsFree(SOLDIERTYPE const&, GridNo, INT8 level);
+// The player's orders are locked meanwhile, the camera isn't: he scrolls the map himself
+// (ScrollWorld()), and nothing else moves it.
 bool IsHelicopterRunActive();
 
 

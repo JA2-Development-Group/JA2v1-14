@@ -148,6 +148,10 @@ Nothing to do for a new machine, the rules hold for every helicopter:
 - **Several ropes:** `"ropePoints"`, up to three hooks, so many soldiers go down at once; `"dropDirections"`, the two directions of the hull
   for it (default 4 and 20, broadside; with a ramp 0 and 24). With armed `"sideGuns"` all of them cover the soldiers, flash and
   sound only. Details: docs/mh-47e-chinook-pipeline-plan.md, G3.
+- **The camera during a drop** is the player's, from the flight to the chosen place until the last soldier is out: arrow keys, the
+  screen's edges, the wheel, and the radar map where the panel shows it. Everything else stays locked, and nothing moves the camera by itself
+  meanwhile (tracking mode, slides to a soldier). It holds for every helicopter, Skyrider's shadow too, with no key in the data:
+  whoever drops through `StartHelicopterRunAt()` has it. Code: `ScrollWorld()` asks `IsHelicopterRunActive()`; `LockedUIMouse()` in Handle_UI.cc.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.
 - **Fuel** by the sector; an order beyond the tank is refused. Gas cans only, from its fuel fields while it stands on the ground.
@@ -176,6 +180,7 @@ impact. A machine destroyed on the ground has no such explosion. Code: `BlastFal
    among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is; with it on: every
    button of the box, ESC, the check box off and on again, a load while it waits, a sector where the battle goes on.
    ESC in a drop: right after choosing the place, on the way down, with some of them out.
+   The camera in a drop: scroll away and back and zoom in every phase; no order is taken meanwhile.
 6. Save and load on the ground, in the air, on the way between sectors.
 7. Condition: 40 and take-off, a mechanic on the ground and while it hovers, landings among enemies, Waldo in Drassen. CTRL+H (cheats) hits what is
    under the cursor, a helicopter in the air too, also the selected one (`FlyingHelicopterAtCursor()`).
