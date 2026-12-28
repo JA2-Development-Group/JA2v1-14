@@ -591,7 +591,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(MH47_BASIC,           ANIMSDIR "/vehicles/mh47.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(MH47_GUN_L,           ANIMSDIR "/vehicles/mh47_gun_l.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(MH47_GUN_R,           ANIMSDIR "/vehicles/mh47_gun_r.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
-	M(MH47_DIE,             ANIMSDIR "/corpses/mi24_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1), // (until it has its own)
+	M(MH47_DIE,             ANIMSDIR "/corpses/mh47_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -3759,7 +3759,8 @@ TEST(AnimationData, HelicopterWreck)
 	EXPECT_EQ(gAnimSurfaceDatabase[MI24_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(MI24_DIE), AnimationColours::FullColour);
 	EXPECT_TRUE(IsModelWreck(MI24_DEAD));
-	// the MH-47E: the Mi-24V's until it has its own (docs/mh-47e-chinook-pipeline-plan.md, G5)
+	// the MH-47E: its own, too (docs/mh-47e-chinook-pipeline-plan.md, G5)
+	EXPECT_STREQ(CorpseFileName(MH47_DEAD), ANIMSDIR "/corpses/mh47_wreck.sti");
 	EXPECT_STREQ(CorpseFileName(MH47_DEAD), gAnimSurfaceDatabase[MH47_DIE].Filename);
 	EXPECT_EQ(gAnimSurfaceDatabase[MH47_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(MH47_DIE), AnimationColours::FullColour);

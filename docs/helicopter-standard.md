@@ -107,7 +107,7 @@ Search the sources for `AH64`; every place found needs the new machine beside it
 | `Soldier_Create.cc`, `Soldier_Control.cc`, `EditorMercs.cc`, `Quests.cc`, `Interface_Dialogue.cc`, `Interface_Panels.cc` | body and type in their lists |
 | `enums.cc`, `body-type.schema.yaml`, `enums.lua` | the body's name |
 | translation-*.json | the vehicle's names |
-| `Tilecache/NAME.JSD`, `NAME_WRECK.jsd` | footprints by the shape: `vehicle_plan.py`, then `make_shape_jsd.py` |
+| `Tilecache/NAME.JSD`, `NAME_WRECK.jsd` | footprints by the shape: `vehicle_plan.py`, then `make_shape_jsd.py`; at most 255 tiles |
 
 New types go to the **end** of their lists. A new body or type changes the saves: raise `SAVE_GAME_VERSION`, start a new game.
 

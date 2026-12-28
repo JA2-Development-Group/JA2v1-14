@@ -500,9 +500,9 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 								sOtherGridNo = NewGridNo(sGridNo, DirectionInc(SOUTHEAST));
 								break;
 						}
-						for (INT8 bLoop2 = 0; bLoop2 < pDBStructure->ubNumberOfTiles; ++bLoop2)
+						for (UINT8 i = 0; i != pDBStructure->ubNumberOfTiles; ++i) // (a wreck may have more than 127)
 						{
-							if (sBaseGridNo + ppTile[bLoop2]->sPosRelToBase != sOtherGridNo) continue;
+							if (sBaseGridNo + ppTile[i]->sPosRelToBase != sOtherGridNo) continue;
 
 							// obstacle will straddle wall!
 							return FALSE;
@@ -2038,6 +2038,38 @@ TEST(Structure, wreckLiesOnPeople)
 	there.fFlags        = STRUCTURE_BLOCKSMOVES;
 	there.usStructureID = TOTAL_SOLDIERS + 5;
 	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &wreck, false, true), nullptr);
+	me.pStructureHead = me.pStructureTail = nullptr;
+}
+
+
+// the MH-47E's wreck has 147 tiles: a wall in its way was compared with tiles before the first
+TEST(Structure, moreThan127TilesBesideAWall)
+{
+	constexpr UINT8 TILES = 130;
+	GridNo const grid_no = 100 * WORLD_COLS + 10;
+	alignas(DB_STRUCTURE_TILE) static std::byte memory[TILES * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	DB_STRUCTURE_TILE* all[TILES];
+	for (UINT8 i = 0; i != TILES; ++i)
+	{
+		all[i] = &tiles[i];
+		tiles[i].sPosRelToBase = i;
+	}
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = TILES;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, all };
+
+	STRUCTURE wall{};
+	wall.fFlags            = STRUCTURE_WALL;
+	wall.usStructureID     = TOTAL_SOLDIERS + 5;
+	wall.ubWallOrientation = NO_ORIENTATION; // its other side is in the next row
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + TILES - 2];
+	me.pStructureHead = me.pStructureTail = &wall;
+	EXPECT_TRUE(InternalOkayToAddStructureToWorld(grid_no, 0, &ref, INVALID_STRUCTURE_ID, TRUE));
+
+	wall.ubWallOrientation = OUTSIDE_TOP_RIGHT; // on the last tile: it would straddle the wall
+	EXPECT_FALSE(InternalOkayToAddStructureToWorld(grid_no, 0, &ref, INVALID_STRUCTURE_ID, TRUE));
 	me.pStructureHead = me.pStructureTail = nullptr;
 }
 

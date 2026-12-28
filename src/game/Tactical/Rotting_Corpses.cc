@@ -139,7 +139,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
 	ANIMSDIR "/corpses/mi24_wreck.sti",
-	ANIMSDIR "/corpses/mi24_wreck.sti", // the MH-47E's until it has its own
+	ANIMSDIR "/corpses/mh47_wreck.sti",
 };
 
 
@@ -220,7 +220,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
 	ANIMSDIR "/corpses/mi24_wreck.sti",
-	ANIMSDIR "/corpses/mi24_wreck.sti", // the MH-47E's until it has its own
+	ANIMSDIR "/corpses/mh47_wreck.sti",
 };
 
 

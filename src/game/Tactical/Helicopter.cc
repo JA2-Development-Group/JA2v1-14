@@ -106,6 +106,9 @@ constexpr double HELI_DRIFT_SECONDS = 0.9;
 constexpr double HELI_DRIFT_CELLS   = 60;
 // its wreck lies no farther than so many tiles from where it was hit
 constexpr INT32  HELI_CRASH_TILES = 8;
+// but one with a larger footprint than this finds room less often: a tile farther for so many more
+constexpr INT32  HELI_WRECK_TILES        = 91;
+constexpr INT32  HELI_WRECK_TILES_A_TILE = 7;
 // a puff of smoke so often
 constexpr UINT32 HELI_FALL_PUFF_MS = 70;
 // ---- soldiers go down a rope out of it (stage G3 of the Mi-24V)
@@ -2361,14 +2364,19 @@ namespace {
 // be there: they lie under it then.
 bool HelicopterMayCrashAt(SOLDIERTYPE const& s, DB_STRUCTURE_REF const& footprint, GridNo const grid)
 {
+	// (the quick questions first: hundreds of places are asked for)
 	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
 	{
 		INT32 const g = grid + footprint.ppTile[i]->sPosRelToBase;
 		if (g < 0 || WORLD_MAX <= g || Water(GridNo(g)) || FlatRoofAboveGridNo(g)) return false;
-		SOLDIERTYPE const* const there = WhoIsThere2(GridNo(g), 0);
+	}
+	if (!InternalOkayToAddStructureToWorld(grid, 0, &footprint, GetStructureID(&s), TRUE)) return false;
+	for (UINT8 i = 0; i != footprint.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		SOLDIERTYPE const* const there = WhoIsThere2(GridNo(grid + footprint.ppTile[i]->sPosRelToBase), 0);
 		if (there && there != &s && there->uiStatusFlags & SOLDIER_VEHICLE) return false;
 	}
-	return InternalOkayToAddStructureToWorld(grid, 0, &footprint, GetStructureID(&s), TRUE);
+	return true;
 }
 
 
@@ -2382,6 +2390,12 @@ DB_STRUCTURE_REF const* HelicopterWreckFootprint(SOLDIERTYPE const& s, UINT8 con
 }
 
 
+INT32 HelicopterCrashTiles(INT32 const wreck_tiles)
+{
+	return HELI_CRASH_TILES + std::max(0, wreck_tiles - HELI_WRECK_TILES) / HELI_WRECK_TILES_A_TILE;
+}
+
+
 // Where its wreck comes to lie: the free place nearest to where it drifts, not far
 // from where it was hit. False: there is none.
 bool FindCrashPlace(SOLDIERTYPE const& s, double const drift_x, double const drift_y, UINT8 const wanted, GridNo& place, UINT8& direction)
@@ -2390,12 +2404,14 @@ bool FindCrashPlace(SOLDIERTYPE const& s, double const drift_x, double const dri
 	std::vector<Tile> tiles;
 	INT32 const x0 = s.sGridNo % WORLD_COLS;
 	INT32 const y0 = s.sGridNo / WORLD_COLS;
-	for (INT32 y = std::max(0, y0 - HELI_CRASH_TILES); y <= std::min(WORLD_ROWS - 1, y0 + HELI_CRASH_TILES); ++y)
+	DB_STRUCTURE_REF const* const wreck = HelicopterWreckFootprint(s, wanted);
+	INT32 const most = HelicopterCrashTiles(wreck ? wreck->pDBStructure->ubNumberOfTiles : 0);
+	for (INT32 y = std::max(0, y0 - most); y <= std::min(WORLD_ROWS - 1, y0 + most); ++y)
 	{
-		for (INT32 x = std::max(0, x0 - HELI_CRASH_TILES); x <= std::min(WORLD_COLS - 1, x0 + HELI_CRASH_TILES); ++x)
+		for (INT32 x = std::max(0, x0 - most); x <= std::min(WORLD_COLS - 1, x0 + most); ++x)
 		{
 			GridNo const g = GridNo(y * WORLD_COLS + x);
-			if (std::hypot(x - x0, y - y0) > HELI_CRASH_TILES || !GridNoOnVisibleWorldTile(g)) continue;
+			if (std::hypot(x - x0, y - y0) > most || !GridNoOnVisibleWorldTile(g)) continue;
 			tiles.push_back(Tile{ std::hypot(CellOfColumn(g) - drift_x, CellOfRow(g) - drift_y), g });
 		}
 	}
@@ -3826,6 +3842,7 @@ TEST(Helicopter, WreckFootprintName)
 {
 	EXPECT_EQ(HelicopterWreckFootprintName(AH64_DEAD), "ah64_wreck");
 	EXPECT_EQ(HelicopterWreckFootprintName(MI24_DEAD), "mi24_wreck");
+	EXPECT_EQ(HelicopterWreckFootprintName(MH47_DEAD), "mh47_wreck");
 }
 
 
@@ -3858,6 +3875,15 @@ TEST(Helicopter, FallsToItsCrashPlace)
 		EXPECT_NEAR(p.z, 0, 1e-6);
 		EXPECT_EQ(p.hull, 6 * 4);
 	}
+}
+
+
+// how far its wreck may lie: the Mi-24V's 91 tiles as far as the Apache's, the MH-47E's 147 farther
+TEST(Helicopter, LargeWreckMayLieFarther)
+{
+	EXPECT_EQ(HelicopterCrashTiles(0), 8);
+	EXPECT_EQ(HelicopterCrashTiles(91), 8);
+	EXPECT_EQ(HelicopterCrashTiles(147), 16);
 }
 
 

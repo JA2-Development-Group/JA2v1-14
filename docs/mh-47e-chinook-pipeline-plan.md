@@ -238,7 +238,7 @@ and fits them, `run.sh` renders, `pack.sh` packs, `check.py` puts the layers tog
 
 **G1 done 2026-12-28** (468 unit tests; checked in the game without a window by `mh47/g1`; the user's check is still to come):
 
-- Type `MH47_HELI`, body `MH47E` 43, profile 245 `PROF_MH47`, corpse `MH47_DEAD` (the Mi-24V's picture until G5). A civilian with that profile has
+- Type `MH47_HELI`, body `MH47E` 43, profile 245 `PROF_MH47`, corpse `MH47_DEAD` (the Mi-24V's picture until G5, its own since). A civilian with that profile has
   to stand in A9 (map editor), as for the other two.
 - New for every helicopter, by data only: `rearRotor` (the `tailRotor` is optional then), `crewRoles`, `sideGuns`; layers `_pyl`, `_rro`, `_rrs`.
 - All four of the crew have their role in the team panel, select the helicopter and look from the cockpit. If one name is too wide for the
@@ -289,6 +289,31 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
 - On the ground the hull without its shut tail (`_rmh`) is drawn in the hull's place and as deep as that; the ramp a tile nearer, for the
   grass under it.
 - Nothing of it is saved, `SAVE_GAME_VERSION` stays.
+
+**G5 done 2026-12-28** (475 unit tests; checked in the game without a window; the user's check is still to come; no new game needed):
+
+- Its own burnt wreck `mh47_wreck` (8 directions, 606 px at the widest with its shadow) in `Anims/CORPSES`, footprint
+  `Tilecache/MH47_WRECK.jsd` from the wreck's own shape: 147 tiles, the hanging and lying blades and the torn-off pylon included.
+  The user chose A: on its belly, the rear pylon broken off and lying beside it; B had the fuselage broken in two.
+- Made in `mh47/g5`: `g5_wreck.py`, `full_a.sh`, then `pack_wreck.py` with
+  `--match-colours standard-e --brightness 1.3 --saturation 1.3`.
+- The hit, the fall, the smoke and the people beneath are the Apache's rules; for the wreck itself only the picture's name for
+  `MH47_DIE` and `MH47_DEAD`.
+- **A crash of the game cured:** `OkayToAddStructureToTile()` counted a structure's tiles in an INT8 when a wall stood by; past 127 it
+  went below zero. The MH-47E's wreck is the first structure with more. A footprint may have 255 tiles now.
+- **How far the wreck may lie** from where it was hit goes by its footprint, `HelicopterCrashTiles()`: 8 tiles up to 91 (Apache, Mi-24V,
+  as before), a tile more for every 7 beyond: 16 for the MH-47E. Share of all places on the map from which it finds room:
+
+  | Map | Mi-24V, 8 tiles | MH-47E, 8 tiles | MH-47E, 13 tiles | MH-47E, 16 tiles |
+  |---|---|---|---|---|
+  | A11 | 96% | 80% | 93% | 97% |
+  | A10 | 69% | 39% | 63% | 75% |
+  | A8 | 52% | 24% | 41% | 51% |
+
+  From the others it blows up and leaves no wreck, as the Mi-24V does.
+- Run in a game without a window: hit by an enemy's rocket while hovering and in flight, on the ground, over houses, over water (no wreck, as
+  by rule), with people beneath and beside it; shot down with three men on the ropes and with four on the ramp: all of them alive on the
+  ground. Each wreck had all its 147 tiles taken and closed to walking. The counter of running attacks was back at 0 each time.
 
 ## 10. Risks
 

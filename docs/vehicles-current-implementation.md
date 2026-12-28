@@ -698,7 +698,8 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
   vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
 - **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`), the Mi-24V's `MI24_DEAD` / `MI24_DIE`
-  (`mi24_wreck`, `MI24_WRECK.jsd`). Both smoke for a minute. On the ground
+  (`mi24_wreck`, `MI24_WRECK.jsd`), the MH-47E's `MH47_DEAD` / `MH47_DIE` (`mh47_wreck`, `MH47_WRECK.jsd`). All smoke for a minute.
+  `HelicopterCrashTiles()`: how far from the hit it may lie, by its footprint's size. On the ground
   `MakeRoomForHelicopterWreck()` pushes people out of its footprint. Every vehicle's wreck closes its tiles to paths in `AddRottingCorpse()`.
 - **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group always goes by air: `TravellingHelicopter()` is asked, not the
   group's movement type, which stays the vehicle's `CAR` of the ground. `FindStratPath()` gives it Skyrider's costs, so it goes round
