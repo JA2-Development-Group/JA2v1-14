@@ -8,7 +8,7 @@ Usage: pack_helicopter.py RENDER_DIR OUT_DIR --hull ah64_rot --palette-from HULL
                      --match-colours PICTURE --frames-from RENDER_DIR
                      [--saturation 1.6] [--highlights K] [--brightness 1.0] [--scale 13/10]
                      [--smears 4,8,16,32] [--strength 1.05,1.2,1.7,2.8] [--smear-phases 16]
-                     [--tail-smears 8] [--tail-strength 1.7] [--gun ah64_gun] [--level-gun]
+                     [--rear-rotor] [--max-width 640] [--tail-smears 8] [--tail-strength 1.7] [--gun ah64_gun] [--level-gun]
                      [--missile ah64_hf]
 
 What RENDER_DIR's render.json names is packed.
@@ -21,6 +21,8 @@ rotor (mro_PP.png) and tail_rotor (tro_KK_PP.png):
   with its real alpha: --smears levels x --smear-phases frames. A level is the mean
   of that many neighbouring phases with its middle on the frame's own phase; each
   level smears twice as much as the one before it, the widest half a blade pitch;
+- with --rear-rotor (a tandem's second one, --rotor-object rear_rotor): the same as
+  <hull>_rro and <hull>_rrs;
 - <hull>_tro.png + .png.json: the tail rotor, 32 directions x the phases of its
   repeat, the offsets from the hull's anchor;
 - <hull>_trs.png + .png.json: the tail rotor smeared, 32 directions x levels x phases.
@@ -178,6 +180,7 @@ def main():
     p.add_argument('--smears', default='4,8,16,32', help='the phases a level smears, each twice the one before')
     p.add_argument('--strength', default='1.05,1.2,1.7,2.8', help="each level's alpha times this")
     p.add_argument('--smear-phases', type=int, default=16, help='frames of a level')
+    p.add_argument('--rear-rotor', action='store_true', help="the rotor is a tandem's rear one: _rro, _rrs")
     p.add_argument('--tail-smears', default='8')
     p.add_argument('--tail-strength', default='1.7')
     p.add_argument('--gun', metavar='NAME', help="the gun's file name, e.g. ah64_gun")
@@ -185,7 +188,9 @@ def main():
     p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
     p.add_argument('--doors', metavar='DIR,DIR,...', help='the renders with the sliding doors open further and further')
     p.add_argument('--doors-frames', default='8,24', help="the hull's frames in them")
+    p.add_argument('--max-width', type=int, default=MAX_FRAME_WIDTH, help='the widest frame allowed, if the game takes more')
     a = p.parse_args()
+    globals()['MAX_FRAME_WIDTH'] = a.max_width
     num, _, den = a.scale.partition('/')
     scale = float(num) / float(den or 1)
     os.makedirs(a.out_dir, exist_ok=True)
@@ -274,12 +279,12 @@ def main():
         n = info['rotor']['phases']
         got = [scaled(os.path.join(a.render_dir, f'mro_{i:02d}.png'), ss, anchor) for i in range(n)]
         ax, ay = got[0][1:]
-        write_rows([sharp(im, ax, ay) for im, _, _ in got], n // 4, n, a.out_dir, a.hull + '_mro', flat)
+        write_rows([sharp(im, ax, ay) for im, _, _ in got], n // 4, n, a.out_dir, a.hull + ('_rro' if a.rear_rotor else '_mro'), flat)
         smears = numbers(a.smears, int)
         if smears[-1] * 2 != n or any(v * 2 != w for v, w in zip(smears, smears[1:])):
             raise SystemExit(f'--smears {a.smears}: each twice the one before, the last half of the {n} phases')
         blurred = levels(Phases([graded(im) for im, _, _ in got]), smears, numbers(a.strength, float), a.smear_phases)
-        write_rows([cropped(im, ax, ay, 2) for im in blurred], a.smear_phases, a.smear_phases, a.out_dir, a.hull + '_mrs')
+        write_rows([cropped(im, ax, ay, 2) for im in blurred], a.smear_phases, a.smear_phases, a.out_dir, a.hull + ('_rrs' if a.rear_rotor else '_mrs'))
     if 'tail_rotor' in info:
         n = info['tail_rotor']['phases']
         smears = numbers(a.tail_smears, int)

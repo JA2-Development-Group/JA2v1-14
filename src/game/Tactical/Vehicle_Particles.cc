@@ -197,9 +197,9 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 	}
 	else if (IsModelHelicopter(v))
 	{
-		// the Pilot the hull's way, the Gunner the gun's (G5)
+		// the Pilot the hull's way, the Gunner the gun's (G5; without one the hull's too)
 		if (!HasHelicopterRole(s)) return -1;
-		hull = v.pPassengers[HELICOPTER_PILOT] == &s;
+		hull = v.pPassengers[HELICOPTER_GUNNER] != &s;
 	}
 	else
 	{
@@ -220,7 +220,7 @@ UINT8 CrewNightSight(SOLDIERTYPE const& s)
 		VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
 		if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
 	}
-	// (a helicopter's Pilot and Gunner both have theirs)
+	// (a helicopter's crew all have theirs)
 	else if (!HasHelicopterRole(s)) return 0;
 	return GCM->getVehicle(pVehicleList[s.iVehicleId].ubVehicleType)->effects.night_sight;
 }
@@ -239,7 +239,7 @@ void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
 	INT32 roles;
 	if (IsTankVehicle(v)) roles = NUM_TANK_ROLES;
 	else if (IsHummerVehicleType(v.ubVehicleType)) roles = NUM_HUMMER_ROLES;
-	else if (IsModelHelicopter(v)) roles = NUM_HELICOPTER_ROLES;
+	else if (IsModelHelicopter(v)) roles = std::min<INT32>(HelicopterCrewSeats(v), NUM_TANK_ROLES);
 	else return;
 	roles = std::min<INT32>(roles, GetVehicleSeats(v));
 	for (INT32 role = 0; role != roles; ++role)
@@ -377,7 +377,9 @@ void HelicopterParticles(SOLDIERTYPE const& s, VehicleParticleState& st, Helicop
 	{
 		double const angle    = Random(3600) * (2 * 3.14159265358979323846 / 3600);
 		double const distance = look.rotor_radius * (0.6 + Random(61) / 100.0);
-		VehiclePoint const pt{ look.hub.forward + std::cos(angle) * distance, look.hub.right + std::sin(angle) * distance, 0 };
+		// (of two rotors under either)
+		VehiclePoint const& hub = look.has_rear_rotor && Random(2) ? look.rear_hub : look.hub;
+		VehiclePoint const pt{ hub.forward + std::cos(angle) * distance, hub.right + std::sin(angle) * distance, 0 };
 		Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
 	}
 	st.next_dust = NextPuffClock(now, std::max<UINT32>(p.dust_every_ms / 2, 1));

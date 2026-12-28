@@ -46,6 +46,7 @@ enum{
 	URAL_CAR,    // the Ural-4320 truck (body URAL4320, docs/ural-4320-pipeline-plan.md, E1)
 	AH64_HELI,   // the AH-64D Apache Longbow (body AH64D, docs/ah-64d-apache-pipeline-plan.md, G1)
 	MI24_HELI,   // the Mil Mi-24V Hind-E (body MI24V, docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MH47_HELI,   // the MH-47E Chinook (body MH47E, docs/mh-47e-chinook-pipeline-plan.md, G1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -263,11 +264,14 @@ SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
 // In the turret Hummer's Driver's or Gunner's seat
 bool HasHummerRole(SOLDIERTYPE const&);
 // The crew of a 3D helicopter (docs/ah-64d-apache-pipeline-plan.md, L12): seat 0 the
-// Pilot, who is its Driver by the cars' rules, seat 1 the 2nd Pilot (Gunner), further
-// ones passengers without a role
+// Pilot, who is its Driver by the cars' rules, seat 1 the 2nd Pilot (Gunner), and, of one
+// that needs more people to fly ("minCrew"), the further ones up to that number, by the
+// names of its "crewRoles"; the seats after them are passengers' without a role
 enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES };
 bool IsModelHelicopter(VEHICLETYPE const&);
-// In its Pilot's or Gunner's seat
+// How many of its first seats are the crew's
+INT32 HelicopterCrewSeats(VEHICLETYPE const&);
+// In one of them
 bool HasHelicopterRole(SOLDIERTYPE const&);
 // The others aboard it, the only ones it can put down
 std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const&);

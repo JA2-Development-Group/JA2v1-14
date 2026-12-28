@@ -168,6 +168,14 @@ UINT16 MainRotorPhase(double degrees, UINT8 blades, UINT8 hull_frame);
 // Its picture: sharp while it turns slowly, then the one of the smear_levels smears
 // that comes nearest to vehicles.json "smear" x its speed
 RotorPicture MainRotorPicture(HelicopterState const&, HelicopterLook const&, UINT8 hull_frame, UINT16 smear_levels);
+// The rear one's of two main rotors: geared to the first, it turns by the opposite angle, so
+// that its blades always pass between the other's (docs/mh-47e-chinook-pipeline-plan.md, G1)
+RotorPicture RearRotorPicture(HelicopterState const&, HelicopterLook const&, UINT8 hull_frame, UINT16 smear_levels);
+// A gun in a side window ("sideGuns"): its direction at rest, straight out, and whether that
+// side of the hull faces the viewer, so that the gun is drawn over the hull; both by the
+// hull's frame (0 points up on the screen, each next one 11.25 degrees clockwise)
+UINT8 HelicopterSideGunRest(UINT8 hull_frame, bool right);
+bool HelicopterSideGunOverHull(UINT8 hull_frame, bool right);
 // The tail rotor's picture among phases pictures of each direction
 RotorPicture TailRotorPicture(HelicopterState const&, HelicopterLook const&, UINT8 hull_frame, UINT16 phases);
 

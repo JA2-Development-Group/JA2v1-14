@@ -408,6 +408,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 3.0f },// URAL4320 (the same)
 	{ -10, 3.0f },// AH64D (on its wheels, the same)
 	{ -10, 3.0f },// MI24V (the same)
+	{ -10, 3.0f },// MH47E (the same)
 };
 
 
@@ -2613,6 +2614,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[MI24V][TANK_BURST]  = MI24_BASIC;
 	gubAnimSurfaceIndex[MI24V][VEHICLE_DIE] = MI24_DIE;
 	gubAnimSurfaceCorpseID[MI24V][STANDING] = MI24_DEAD;
+
+	// the MH-47E, the same (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[MH47E][STANDING]    = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][WALKING]     = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][TANK_SHOOT]  = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][TANK_BURST]  = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][VEHICLE_DIE] = MH47_DIE;
+	gubAnimSurfaceCorpseID[MH47E][STANDING] = MH47_DEAD;
 }
 
 
@@ -2891,6 +2900,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case URAL4320:
 		case AH64D:
 		case MI24V:
+		case MH47E:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -3612,6 +3622,9 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][TANK_BURST], MI24_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][VEHICLE_DIE], MI24_DIE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[MI24V][STANDING], MI24_DEAD);
+	for (UINT16 const state : { STANDING, WALKING, TANK_SHOOT, TANK_BURST }) EXPECT_EQ(gubAnimSurfaceIndex[MH47E][state], MH47_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MH47E][VEHICLE_DIE], MH47_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[MH47E][STANDING], MH47_DEAD);
 }
 
 #endif

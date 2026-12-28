@@ -307,6 +307,20 @@ MODELS = {
         'missile_flash': 'flame',
         'lens_scale': 0.40,            # LENS is for vehicles of about 3.5 metres a unit
     },
+    'mh47': {
+        # the MH-47E Chinook (docs/mh-47e-chinook-pipeline-plan.md, 2026-12-28):
+        # mh47_hull.blend (Hull + wheels + two rotors + two guns + lamp lenses + empties),
+        # made by helicopters/mh47/b1_*.py and b2_hull.py
+        'hull_front_deg': 90,
+        'hull_middle': (0.0042, 0.0),  # the hull's bounding box: x -0.6085..0.6168
+        # 13.0 real metres a unit x 0.9025
+        'metres_per_unit': 11.73,
+        'rotor_blades': 3,
+        # the rear pylon from the front rotor's height on: x and z above these (model units)
+        'pylon_from': (0.30, 0.112),
+        'belly_flash': 'flame',        # the Miniguns': forward only
+        'lens_scale': 0.30,            # LENS is for vehicles of about 3.5 metres a unit
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -476,8 +490,11 @@ def args():
                    help="the travel lock alone (the Hull's Lock > Clamp) in the model's lock_phases: lck_KK_PP.png")
     p.add_argument('--rotor', type=int, metavar='PHASES',
                    help="a helicopter's main rotor alone at PHASES of one blade pitch, its hub on the anchor: mro_PP.png")
+    p.add_argument('--rotor-object', default='main_rotor', help='with --rotor: another one of the file (rear_rotor)')
     p.add_argument('--tail-rotor', type=int, metavar='PHASES',
                    help="its tail rotor alone at PHASES of its repeat, the hull as holdout: tro_KK_PP.png")
+    p.add_argument('--pylon', action='store_true',
+                   help="a tandem helicopter's rear pylon above the front rotor alone (hull_KK.png)")
     p.add_argument('--missiles', action='store_true',
                    help='its missiles by how many are left (SS + 1), the hull and wheels as holdouts: msl_KK_SS.png')
     p.add_argument('--belly-gun', metavar='DEG,DEG,...',
@@ -509,7 +526,7 @@ GEAR_PREFIXES = ('wheel_', 'sprocket_', 'idler_', 'track_')
 
 
 # a helicopter's parts with layers of their own, children of its Hull
-APART = ('main_rotor', 'mast_top', 'tail_rotor', 'gun', 'missile_', 'flying_missile')
+APART = ('main_rotor', 'rear_rotor', 'mast_top', 'tail_rotor', 'gun', 'missile_', 'flying_missile')
 
 
 def descendants(obj):
@@ -578,11 +595,38 @@ def show_only(scene, seen, holdouts=()):
         o.is_holdout = o in holdouts
 
 
+def render_pylon(scene, a, m, hull, pivot, frames):
+    """32 hull directions of a tandem helicopter's rear pylon alone: what of the hull is
+    higher than the front rotor, which the game draws over that rotor. The rest of the
+    hull cuts it away, so its pixels are those of the hull's own pictures."""
+    show_only(scene, [hull])
+    x, z = m['pylon_from']
+    me = hull.data
+    out = bpy.data.materials.new('not_the_pylon')
+    out.use_nodes = True
+    t = out.node_tree
+    t.nodes.clear()
+    t.links.new(t.nodes.new('ShaderNodeHoldout').outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Surface'])
+    me.materials.append(out)
+    kept = 0
+    for p in me.polygons:
+        if p.center.x > x and p.center.z > z:
+            kept += 1
+        else:
+            p.material_index = len(me.materials) - 1
+    print('pylon:', kept, 'of', len(me.polygons), 'faces')
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        scene.render.filepath = os.path.join(a.out, f'hull_{k:02d}.png')
+        bpy.ops.render.render(write_still=True)
+
+
 def render_rotor(scene, a, m, pivot):
     """A helicopter's main rotor with the mast's top (which does not turn) at a.rotor
     phases of one blade pitch, the hub on the anchor."""
-    rotor = scene.objects['main_rotor']
-    show_only(scene, [rotor] + [o for o in [scene.objects.get('mast_top')] if o])
+    rotor = scene.objects[a.rotor_object]
+    top = scene.objects.get('mast_top') if a.rotor_object == 'main_rotor' else None
+    show_only(scene, [rotor] + ([top] if top else []))
     pitch = 360 / m['rotor_blades']
     # the angle of its blades as the file has them, about the hub
     outer = [v.co for v in rotor.data.vertices]
@@ -2185,9 +2229,9 @@ def main():
     apart = [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(APART)]
     for o in apart:   # a helicopter's parts have layers of their own; its shadow holds the missiles
         o.hide_render = not (a.shadow and o.name.startswith('missile_'))
-    layers = a.rotor or a.tail_rotor or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire
+    layers = a.rotor or a.tail_rotor or a.pylon or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire
     if layers and not apart:
-        raise SystemExit("--rotor, --tail-rotor, --missiles, --belly-gun, --belly-fire, --missile-fly, --missile-fire: "
+        raise SystemExit("--rotor, --tail-rotor, --pylon, --missiles, --belly-gun, --belly-fire, --missile-fly, --missile-fire: "
                          "the Hull has no such parts (a helicopter's)")
     # standing on its lowest point, its running gear's included (stage B3's
     # wheels and tracks are the Hull's children)
@@ -2356,6 +2400,8 @@ def main():
         render_gear(scene, a, hull, turret, pivot, frames, gear)
     if a.missiles:
         render_missiles(scene, a, hull, gear, pivot, frames)
+    if a.pylon:
+        render_pylon(scene, a, m, hull, pivot, frames)
     if a.rotor:
         render_rotor(scene, a, m, pivot)
     if a.tail_rotor:
@@ -2425,7 +2471,7 @@ def main():
     if a.missiles:
         info['missiles'] = len(missiles_of(hull))
     if a.rotor:
-        at = hull.matrix_basis.translation + scene.objects['main_rotor'].location
+        at = hull.matrix_basis.translation + scene.objects[a.rotor_object].location
         info['rotor'] = {'phases': a.rotor, 'blades': m['rotor_blades'],
                          'hub': [round(-at.x * metres, 3), round(at.y * metres, 3), round(at.z * metres, 3)]}
     if a.tail_rotor:

@@ -166,6 +166,19 @@ static HelicopterRockets ParseHelicopterRockets(JsonObject const& o)
 }
 
 
+static VehiclePoint ParseRotorHub(JsonObject const& rotor)
+{
+	std::vector<JsonValue> const v = rotor["hub"].toVec();
+	if (v.size() != 3) throw DataError("rotor: hub is [forward, right, up]");
+	VehiclePoint const hub{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+	if (!(hub.forward >= -20 && hub.forward <= 20 && hub.right >= -20 && hub.right <= 20 && hub.up >= 0 && hub.up <= 20))
+	{
+		throw DataError("rotor: the hub is more than 20 metres away or in the ground");
+	}
+	return hub;
+}
+
+
 HelicopterLook ParseHelicopterLook(JsonObject const& o)
 {
 	HelicopterLook h;
@@ -174,19 +187,20 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 		unsigned const blades = r.GetUInt("blades");
 		if (blades < 2 || blades > 8) throw DataError(ST::format("rotor: blades must be 2-8, not {}", blades));
 		h.blades = uint8_t(blades);
-		std::vector<JsonValue> const v = r["hub"].toVec();
-		if (v.size() != 3) throw DataError("rotor: hub is [forward, right, up]");
-		h.hub = VehiclePoint{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
-		if (!(h.hub.forward >= -20 && h.hub.forward <= 20 && h.hub.right >= -20 && h.hub.right <= 20 && h.hub.up >= 0 && h.hub.up <= 20))
-		{
-			throw DataError("rotor: the hub is more than 20 metres away or in the ground");
-		}
+		h.hub = ParseRotorHub(r);
 		h.rotor_radius = HelicopterNumber(r, "radius", h.rotor_radius, 0, 20);
 		h.rotor_speed = HelicopterNumber(r, "degreesPerSecond", h.rotor_speed, 1, 7200);
 		// half of the pitch between two blades at most: a whole one would be an even disc
 		h.rotor_smear = HelicopterNumber(r, "smear", h.rotor_smear, 0, 180.0 / blades);
 		h.rotor_clockwise = r.getOptionalBool("clockwise", h.rotor_clockwise);
 	}
+	if (o.has("rearRotor"))
+	{
+		h.has_rear_rotor = true;
+		h.rear_hub       = ParseRotorHub(o["rearRotor"].toObject());
+	}
+	if (o.has("tailRotor") == h.has_rear_rotor) throw DataError("either a tailRotor or a rearRotor");
+	if (!h.has_rear_rotor)
 	{
 		JsonObject const t = o["tailRotor"].toObject();
 		h.tail_repeat = HelicopterNumber(t, "repeatsAfter", h.tail_repeat, 10, 360);
@@ -248,6 +262,18 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	unsigned const crew = o.getOptionalUInt("minCrew", h.min_crew);
 	if (crew < 1 || crew > 255) throw DataError(ST::format("minCrew must be at least 1 and at most the vehicle's seats, not {}", crew));
 	h.min_crew = uint8_t(crew);
+	if (o.has("crewRoles"))
+	{
+		for (JsonValue const& v : o["crewRoles"].toVec())
+		{
+			h.crew_roles.push_back(v.toString());
+			if (h.crew_roles.back().empty()) throw DataError("crewRoles: a name is empty");
+		}
+		if (h.crew_roles.size() != h.min_crew)
+		{
+			throw DataError(ST::format("crewRoles: {} names for a minCrew of {}", h.crew_roles.size(), h.min_crew));
+		}
+	}
 	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
 	if (o.has("ropePoint"))
 	{
@@ -272,6 +298,22 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);
+	if (o.has("sideGuns"))
+	{
+		for (JsonValue const& v : o["sideGuns"].toVec())
+		{
+			JsonObject const g = v.toObject();
+			ST::string const side = g.GetString("side");
+			if (side != "left" && side != "right") throw DataError(ST::format("sideGuns: side must be \"left\" or \"right\", not \"{}\"", side));
+			HelicopterSideGun const gun{ side == "right", g.GetString("picture") };
+			if (gun.picture.empty() || gun.picture.size() > 49) throw DataError("sideGuns: the picture's name must have 1 to 49 characters");
+			for (HelicopterSideGun const& other : h.side_guns)
+			{
+				if (other.right == gun.right) throw DataError(ST::format("sideGuns: two on the {} side", side));
+			}
+			h.side_guns.push_back(gun);
+		}
+	}
 	if (o.has("rockets")) h.rockets = ParseHelicopterRockets(o["rockets"].toObject());
 	return h;
 }

@@ -362,6 +362,30 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_FALSE(transport.rockets.picture.empty());
 	EXPECT_FALSE(transport.rockets.flash.empty());
 	EXPECT_EQ(cm->getItemByName("ATAKA_9M120")->getItemIndex(), 4019);
+	// docs/mh-47e-chinook-pipeline-plan.md G1: the third one, two main rotors, a crew of four
+	// and 26 soldiers
+	VehicleModel const& chinook = *cm->getVehicle(MH47_HELI);
+	EXPECT_EQ(chinook.profile, 245);
+	EXPECT_EQ(chinook.hull, "anims/vehicles/mh47.sti");
+	EXPECT_TRUE(chinook.turret.empty());
+	EXPECT_EQ(chinook.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(chinook.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(chinook.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(chinook.effects.exhaust_points.size(), 2u);
+	HelicopterLook const& tandem = *chinook.helicopter_look;
+	EXPECT_EQ(tandem.blades, 3);
+	EXPECT_TRUE(tandem.has_rear_rotor);
+	EXPECT_FALSE(flight.has_rear_rotor);
+	EXPECT_LT(tandem.rear_hub.forward, tandem.hub.forward);
+	EXPECT_GT(tandem.rear_hub.up, tandem.hub.up);
+	EXPECT_DOUBLE_EQ(tandem.rotor_smear, 180.0 / tandem.blades);
+	EXPECT_EQ(tandem.min_crew, 4);
+	EXPECT_EQ(tandem.crew_roles, (std::vector<ST::string>{ "Pilot", "Co-Pilot", "Crew Chief (Gunner)", "Flight Engineer (Gunner)" }));
+	EXPECT_TRUE(flight.crew_roles.empty());
+	ASSERT_EQ(tandem.side_guns.size(), 2u);
+	EXPECT_NE(tandem.side_guns[0].right, tandem.side_guns[1].right);
+	EXPECT_EQ(tandem.flight_heights, flight.flight_heights);
+	EXPECT_EQ(tandem.panel, flight.panel);
 	// left and right in turn, the lower ones first
 	for (size_t i = 0; i != 8; ++i)
 	{

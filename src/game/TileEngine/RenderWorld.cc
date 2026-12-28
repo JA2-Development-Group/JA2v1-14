@@ -164,6 +164,7 @@ enum RenderLayerID : int8_t
 	RENDER_DYNAMIC_ROOF,
 	RENDER_DYNAMIC_HIGHMERCS,
 	RENDER_DYNAMIC_ONROOF,
+	RENDER_DYNAMIC_ROTORS, // of the helicopters on the ground, under those in the air
 	RENDER_DYNAMIC_AIR,
 	RENDER_DYNAMIC_TOPMOST,
 	NUM_RENDER_FX_TYPES
@@ -456,12 +457,18 @@ struct HelicopterPictures
 	Layer rotor;    // the main rotor
 	Layer doors;    // the open sliding door, the cabin behind it and the winch, over the hull
 	Layer hook;     // (no picture) the winch's hook
+	Layer pylon;    // what of the hull stands over the main rotor, once more over it
+	Layer rear_rotor; // the second main rotor, over the pylon
+	Layer side_guns[2];        // in the windows of its sides
+	Layer side_gun_shadows[2];
+	bool  side_gun_over_hull[2]; // that side faces the viewer
 	HelicopterDropView drop; // the door, the rope and who goes down
 	bool  wheels_up; // the hull is the picture with its wheels folded, without their own
 	bool  tail_in_front; // nearer to the viewer than the main rotor
 	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
 	bool  launch_over_missiles; // the tails of its missiles point to the viewer's side
 	INT32 hub_height;    // the main rotor's, pixels above the ground it stands on
+	INT32 rear_hub_height;
 	VehicleShadowMask const* shadow; // the hull's and the gun's
 };
 
@@ -562,6 +569,33 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	p.rotor.vo    = m.smeared ? rotor_smeared : rotor;
 	p.rotor.frame = m.frame;
 	p.hub_height  = place(look.hub, p.rotor);
+	if (look.has_rear_rotor)
+	{
+		SGPVObject* const rear         = GetHelicopterLayer(hull_surface, HelicopterLayer::REAR_ROTOR);
+		SGPVObject* const rear_smeared = GetHelicopterLayer(hull_surface, HelicopterLayer::REAR_ROTOR_SMEARED);
+		RotorPicture const b = RearRotorPicture(s.helicopter, look, hull,
+			rear_smeared ? UINT16(rear_smeared->SubregionCount() / HELI_SMEAR_PHASES) : 0);
+		p.rear_rotor.vo    = b.smeared ? rear_smeared : rear;
+		p.rear_rotor.frame = b.frame;
+		p.rear_hub_height  = place(look.rear_hub, p.rear_rotor);
+		p.pylon = { GetHelicopterLayer(hull_surface, HelicopterLayer::PYLON), hull, 0, 0 };
+	}
+
+	// the guns in its windows, straight out and level (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	for (size_t i = 0; i != std::min(look.side_guns.size(), std::size(p.side_guns)); ++i)
+	{
+		bool   const right   = look.side_guns[i].right;
+		UINT16 const surface = HelicopterSideGunSurface(hull_surface, right);
+		HelicopterPictures::Layer& g = p.side_guns[i];
+		g.vo = GetTankTurretObject(surface);
+		if (!g.vo) continue;
+		UINT16 const direction = HelicopterSideGunRest(hull, right);
+		g.frame = GetTankGunSteps(surface) != 0 ? TankGunFrame(surface, direction, 0) : direction;
+		if (g.frame >= g.vo->SubregionCount()) g.vo = NULL;
+		GetTankTurretOffset(surface, hull, g.dx, g.dy);
+		p.side_gun_over_hull[i] = HelicopterSideGunOverHull(hull, right);
+		p.side_gun_shadows[i]   = { GetVehicleTurretShadow(surface), direction, g.dx, g.dy };
+	}
 
 	RotorPicture t = TailRotorPicture(s.helicopter, look, hull, tail ? UINT16(tail->SubregionCount() / 32) : 0);
 	p.tail.vo = tail;
@@ -622,7 +656,7 @@ constexpr double SUN_SHADOW_X = -9 / 24.4949;
 constexpr double SUN_SHADOW_Y =  1 / 24.4949;
 
 
-// A helicopter's shadow: the hull's and the gun's picture and the main rotor's as
+// A helicopter's shadow: the hull's and the guns' pictures and the main rotors' as
 // dark as it is dense in the picture it shows now, no darker where both lie. x, y:
 // the hull's anchor on the screen; flight: its height above the ground in pixels,
 // which moves the shadow along the sun's rays. On the ground (z) it lies only where
@@ -637,8 +671,18 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 	HelicopterArea area;
 	VehicleShadowMask const* const hull = p.shadow;
 	if (hull) area.Add(shadow_x(flight) + hull->x, shadow_y(flight) + hull->y, hull->w, hull->h);
-	INT32 const hub = flight + p.hub_height;
-	if (p.rotor.vo) area.Add(p.rotor, shadow_x(hub), shadow_y(hub));
+	// what else throws one, and its height above the ground
+	struct { HelicopterPictures::Layer const* layer; INT32 height; } const others[] =
+	{
+		{ &p.side_gun_shadows[0], flight },
+		{ &p.side_gun_shadows[1], flight },
+		{ &p.rotor,               flight + p.hub_height },
+		{ &p.rear_rotor,          flight + p.rear_hub_height },
+	};
+	for (auto const& o : others)
+	{
+		if (o.layer->vo && o.layer->frame < o.layer->vo->SubregionCount()) area.Add(*o.layer, shadow_x(o.height), shadow_y(o.height));
+	}
 
 	if (uiFlags & TILES_DIRTY)
 	{
@@ -661,13 +705,15 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 			for (INT32 k = 0; k != hull->w; ++k) dst[k] = src[k] ? 255 : 0;
 		}
 	}
-	if (RotorShadowMask const* const rotor = GetRotorShadowMask(p.rotor.vo, p.rotor.frame))
+	for (auto const& o : others)
 	{
-		for (INT32 i = 0; i != rotor->h; ++i)
+		RotorShadowMask const* const m = GetRotorShadowMask(o.layer->vo, o.layer->frame);
+		if (!m) continue;
+		for (INT32 i = 0; i != m->h; ++i)
 		{
-			UINT8 const* const src = &rotor->share[size_t(i) * rotor->w];
-			UINT8*       const dst = row(shadow_x(hub) + p.rotor.dx + rotor->x, shadow_y(hub) + p.rotor.dy + rotor->y + i);
-			for (INT32 k = 0; k != rotor->w; ++k) dst[k] = std::max(dst[k], src[k]);
+			UINT8 const* const src = &m->share[size_t(i) * m->w];
+			UINT8*       const dst = row(shadow_x(o.height) + o.layer->dx + m->x, shadow_y(o.height) + o.layer->dy + m->y + i);
+			for (INT32 k = 0; k != m->w; ++k) dst[k] = std::max(dst[k], src[k]);
 		}
 	}
 	Blt16BPPBufferSoftShadow(pDestBuf, uiDestPitchBYTES, z, sZLevel, shares.data(), w, h, area.left, area.top, &gClippingRect);
@@ -806,10 +852,10 @@ class HelicopterRopePicture
 };
 
 
-// Over everything (RENDER_DYNAMIC_AIR). In the air: the whole helicopter, its shadow
+// Over everything (RENDER_DYNAMIC_ROTORS, RENDER_DYNAMIC_AIR). In the air: the whole helicopter, its shadow
 // on all that lies below, then its layers from the lowest to the highest. On the
-// ground, where it is drawn among the other things: only its main rotor, which turns
-// over the heads of those beside it.
+// ground, where it is drawn among the other things: only its main rotors, which turn
+// over the heads of those beside it, and the pylon between the two.
 static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& p, INT32 const x, INT32 const y,
 	UINT32 const uiFlags, BackgroundFlags const uiDirtyFlags, UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade,
 	UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
@@ -817,7 +863,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[10];
+	HelicopterPictures::Layer const* layers[20];
 	size_t before_rotor = 0; // after so many of them the rope
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
@@ -826,9 +872,18 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	};
 	if (in_air)
 	{
+		auto const side_guns = [&](bool const over_hull)
+		{
+			for (size_t i = 0; i != std::size(p.side_guns); ++i)
+			{
+				if (p.side_gun_over_hull[i] == over_hull) add(p.side_guns[i]);
+			}
+		};
+		side_guns(false);
 		add(p.gun);
 		if (!p.flash_over_hull) add(p.flash);
 		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.lamps }) add(*l);
+		side_guns(true);
 		if (!p.launch_over_missiles) add(p.launch);
 		add(p.missiles);
 		if (p.launch_over_missiles) add(p.launch);
@@ -837,6 +892,8 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 		before_rotor = n;
 	}
 	add(p.rotor);
+	add(p.pylon);
+	add(p.rear_rotor);
 	if (in_air && p.tail_in_front) add(p.tail);
 
 	std::optional<HelicopterRopePicture> rope;
@@ -904,6 +961,7 @@ class RenderTiles
 		{ TILES_DYNAMIC_ROOF,         true,  false, true,  false, true,  false, false, MAP_ELEMENT::ROOF_START_INDEX    },
 		{ TILES_DYNAMIC_HIGHMERCS,    true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
 		{ TILES_DYNAMIC_ONROOF,       true,  false, true,  false, true,  false, false, MAP_ELEMENT::ONROOF_START_INDEX  },
+		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
 		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
 		{ TILES_DYNAMIC_TOPMOST,      true,  false, true,  false, true,  false, false, MAP_ELEMENT::TOPMOST_START_INDEX }
 	};
@@ -1568,6 +1626,7 @@ zlevel_topmost:
 							{
 								SOLDIERTYPE const& s = *pNode->pSoldier;
 								if (uiRowFlags == TILES_DYNAMIC_AIR && !IsModelHelicopterBody(s.ubBodyType)) goto next_node;
+								if (uiRowFlags == TILES_DYNAMIC_AIR && HelicopterDrawnInAir(s) == (psLevelIDs[cnt] == RENDER_DYNAMIC_ROTORS)) goto next_node;
 								if (IsOnHelicopterRope(s)) goto next_node; // drawn with the helicopter
 
 								// Set flag to set layer as used
@@ -2078,6 +2137,13 @@ zlevel_topmost:
 							// over it the hull, one Z sublayer higher (see RenderTankTurret())
 							RenderHelicopterShadow(heli, layer_x, layer_y, helicopter->sHeightAdjustment,
 								uiFlags, uiDirtyFlags, gpZBuffer, sZLevel, pDestBuf, uiDestPitchBYTES);
+							for (size_t i = 0; i != std::size(heli.side_guns); ++i)
+							{
+								HelicopterPictures::Layer const& g = heli.side_guns[i];
+								if (g.vo && !heli.side_gun_over_hull[i]) RenderTankTurret(g.vo, g.frame, layer_x + g.dx, layer_y + g.dy, g.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0);
+							}
 							if (heli.gun.vo) RenderTankTurret(heli.gun.vo, heli.gun.frame, layer_x + heli.gun.dx, layer_y + heli.gun.dy, heli.gun.dx,
 								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0);
@@ -2614,6 +2680,13 @@ zlevel_topmost:
 						// and the flash of the one that leaves, unshaded, on their far or near side
 						if (helicopter)
 						{
+							for (size_t i = 0; i != std::size(heli.side_guns); ++i)
+							{
+								HelicopterPictures::Layer const& g = heli.side_guns[i];
+								if (g.vo && heli.side_gun_over_hull[i]) RenderTankTurret(g.vo, g.frame, layer_x + g.dx, layer_y + g.dy, g.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+							}
 							auto const launch_flash = [&]()
 							{
 								if (heli.launch.vo) RenderTankTurret(heli.launch.vo, heli.launch.frame, layer_x + heli.launch.dx, layer_y + heli.launch.dy, heli.launch.dx,
@@ -3006,6 +3079,7 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 			RENDER_DYNAMIC_ROOF,
 			RENDER_DYNAMIC_HIGHMERCS,
 			RENDER_DYNAMIC_ONROOF);
+		RenderMoving(TILES_NONE, RENDER_DYNAMIC_ROTORS);
 		RenderMoving(TILES_NONE, RENDER_DYNAMIC_AIR);
 
 		SumAdditiveLayerOptimization();
@@ -3156,6 +3230,7 @@ static void RenderDynamicWorld(void)
 		RENDER_DYNAMIC_HIGHMERCS,
 		RENDER_DYNAMIC_ROOF,
 		RENDER_DYNAMIC_ONROOF,
+		RENDER_DYNAMIC_ROTORS,
 		RENDER_DYNAMIC_AIR,
 		RENDER_DYNAMIC_TOPMOST);
 
@@ -3184,7 +3259,8 @@ static void RenderDynamicWorld(void)
 		RENDER_DYNAMIC_HIGHMERCS,
 		RENDER_DYNAMIC_ONROOF);
 
-	// the 3D helicopters
+	// the 3D helicopters: the rotors of those on the ground, then those in the air
+	RenderTiles(TILES_NONE, RENDER_DYNAMIC_ROTORS);
 	RenderTiles(TILES_NONE, RENDER_DYNAMIC_AIR);
 
 	// ATE: check here for mouse over structs.....
@@ -5413,8 +5489,8 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	/////////////////////////////////////////
 	// The moving things are looked for farther away where a vehicle, a wreck or a 3D
 	// helicopter needs it: its tile is beyond the first offsets, but something of it, of its
-	// gun, flash or rotor or of their shadows may be seen (the layers are at most 600 pixels
-	// wide; the higher it flies, the farther away is its tile below the view and its shadow
+	// gun, flash or rotor or of their shadows may be seen (the rotors are at most 610 pixels
+	// wide, their hubs 210 beside the tile and 170 above the ground; the higher it flies, the farther away is its tile below the view and its shadow
 	// to the left)
 	INT32 side  = STATIC_REACH_X;
 	INT32 above = STATIC_REACH_DOWN + sDown;
@@ -5431,9 +5507,9 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 		INT32 const over   = sTop - y;
 		INT32 const under  = y - sBottom;
 		if (beside < VIEWPORT_XOFFSET_S && over < VIEWPORT_YOFFSET_S && under < VIEWPORT_YOFFSET_S) return; // found anyway
-		if (beside > 400 + INT32((120 + flight) * -SUN_SHADOW_X)) return;
-		if (over   > 200 + gsRenderHeight) return;
-		if (under  > 300 + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
+		if (beside > 520 + INT32((170 + flight) * -SUN_SHADOW_X)) return;
+		if (over   > 270 + gsRenderHeight) return;
+		if (under  > 430 + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
 		f.wanted = true;
 		side  = std::max(side,  beside / WORLD_TILE_X * WORLD_TILE_X + WORLD_TILE_X);
 		above = std::max(above, over   / WORLD_TILE_Y * WORLD_TILE_Y + WORLD_TILE_Y);

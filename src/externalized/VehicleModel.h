@@ -133,6 +133,13 @@ struct HelicopterRockets
 	double                    acceleration = 32;
 };
 
+// one of "sideGuns": a gun in a side window
+struct HelicopterSideGun
+{
+	bool       right = false; // "side": "left" or "right"
+	ST::string picture;       // 32 directions x angles, as the gun under a nose
+};
+
 struct HelicopterLook
 {
 	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
@@ -146,6 +153,10 @@ struct HelicopterLook
 	double       rotor_speed  = 760;
 	double       rotor_smear  = 22;
 	bool         rotor_clockwise = false;
+	// "rearRotor": a second main rotor, as fast as the first one with the same blades, but
+	// turning the other way (docs/mh-47e-chinook-pipeline-plan.md); instead of a tail rotor
+	bool         has_rear_rotor = false;
+	VehiclePoint rear_hub{ 0, 0, 0 };
 	// "tailRotor": the degrees after which its picture repeats, its full speed
 	double       tail_repeat  = 180;
 	double       tail_speed   = 1350;
@@ -183,6 +194,9 @@ struct HelicopterLook
 	// "minCrew": so many people fit for it must be in its first seats, the Pilot's, the 2nd
 	// Pilot's (Gunner) and so on; with fewer it doesn't start or fly
 	uint8_t      min_crew = 2;
+	// "crewRoles": the names of these seats, as many as "minCrew"; empty: the Pilot and the
+	// 2nd Pilot (Gunner)
+	std::vector<ST::string> crew_roles;
 	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
 	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
 	bool         drops_soldiers = false;
@@ -197,6 +211,8 @@ struct HelicopterLook
 	// gun; 0: unarmed. "gunArc": the degrees it turns to each side of the nose (G5)
 	uint16_t     gun_item = 0;
 	double       gun_arc  = 90;
+	// "sideGuns": at most one on each side
+	std::vector<HelicopterSideGun> side_guns;
 	HelicopterRockets rockets;
 };
 

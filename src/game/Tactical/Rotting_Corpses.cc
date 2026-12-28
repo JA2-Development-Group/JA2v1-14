@@ -139,6 +139,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
 	ANIMSDIR "/corpses/mi24_wreck.sti",
+	ANIMSDIR "/corpses/mi24_wreck.sti", // the MH-47E's until it has its own
 };
 
 
@@ -219,6 +220,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/ural_wreck.sti",
 	ANIMSDIR "/corpses/ah64_wreck.sti",
 	ANIMSDIR "/corpses/mi24_wreck.sti",
+	ANIMSDIR "/corpses/mi24_wreck.sti", // the MH-47E's until it has its own
 };
 
 
@@ -244,7 +246,8 @@ bool IsModelWreck(UINT8 const corpse_type)
 	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
 		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
 		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD || corpse_type == M923_DEAD ||
-		corpse_type == URAL_DEAD || corpse_type == AH64_DEAD || corpse_type == MI24_DEAD;
+		corpse_type == URAL_DEAD || corpse_type == AH64_DEAD || corpse_type == MI24_DEAD ||
+		corpse_type == MH47_DEAD;
 }
 
 

@@ -4616,6 +4616,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case URAL_CAR:        return 2;
 		case AH64_HELI:       return 0;
 		case MI24_HELI:       return 0;
+		case MH47_HELI:       return 0;
 		default:              return 3;
 	}
 }
@@ -5331,6 +5332,22 @@ static std::vector<ST::string> TeamPanelRoles()
 		}
 		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsModelHelicopterBody(s.ubBodyType))
 		{
+			// one with a crew of its own ("crewRoles")
+			auto const& look = GCM->getVehicle(pVehicleList[s.bVehicleID].ubVehicleType)->helicopter_look;
+			if (look && !look->crew_roles.empty())
+			{
+				std::vector<ST::string> roles = look->crew_roles;
+				if (!g_ui.isBigTeamPanel())
+				{
+					// (what doesn't fit into the small window: only what is in the brackets)
+					for (ST::string& r : roles)
+					{
+						auto const from = r.find('('), to = r.find(')');
+						if (StringPixLength(r, TINYFONT1) > TM_INV_WIDTH && from >= 0 && to > from) r = r.substr(from + 1, to - from - 1);
+					}
+				}
+				return roles;
+			}
 			// (their names come after the tank's four; the small panel's window is too
 			// narrow for the second)
 			return { pTankCrewStrings[NUM_TANK_ROLES], pTankCrewStrings[g_ui.isBigTeamPanel() ? NUM_TANK_ROLES + 1 : INT32(TANK_GUNNER)] };
@@ -5494,6 +5511,10 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 		}
 
 		std::vector<ST::string> const roles = TeamPanelRoles();
+		// (the names of one crew in one font: the smaller one if one of them doesn't fit)
+		SGPFont const role_font = !big ? TINYFONT1 :
+			std::any_of(roles.begin(), roles.end(), [](ST::string const& r) { return StringPixLength(r, BIG_TM_FONT) > BIG_TM_INV_WIDTH; }) ?
+			FONT12ARIAL : BIG_TM_FONT;
 
 		// LOOP THROUGH ALL MERCS ON TEAM PANEL
 		INT32       dx = TEAM_PANEL_X + vehicles_w;
@@ -5610,7 +5631,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			{
 				i.first_hand.SetFastHelpText(roles[n]);
 
-				SetFontAttributes(big ? BIG_TM_FONT : TINYFONT1, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
+				SetFontAttributes(role_font, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
 				SetFontDestBuffer(guiSAVEBUFFER);
 				MPrint(dx + (big ? BIG_TM_INV_X : TM_INV_HAND1STARTX), dy + (big ? BIG_TM_INV_Y : TM_INV_HAND1STARTY),
 					roles[n],
@@ -5865,7 +5886,7 @@ static INT32 TeamPanelMoveRange(SOLDIERTYPE const& s)
 	if (!shown) return 0;
 	// the tank and the 3D helicopter: always their roles, even empty ones; else up to
 	// the last one shown
-	if (HasHelicopterRole(s)) return std::min<INT32>(NUM_HELICOPTER_ROLES, size);
+	if (HasHelicopterRole(s)) return std::min<INT32>(HelicopterCrewSeats(GetVehicle(s.iVehicleId)), size);
 	return IsTankCrewMember(s) ? std::min<INT32>(NUM_TANK_ROLES, size) : last + 1;
 }
 

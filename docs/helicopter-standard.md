@@ -53,6 +53,8 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 | `name_tro`, `name_trs` | tail rotor, sharp and smeared | 32 x 16 each |
 | `name_msl` | missiles still on the wings | 32 for each number left |
 | `name_dor` | sliding door open, cabin and winch, over the hull, only while soldiers go down ropes (only with such doors) | 2 directions (4, 20) x 16 phases |
+| `name_pyl` | what of the hull stands over the main rotor, once more over it (only with a second main rotor) | 32 |
+| `name_rro`, `name_rrs` | the second main rotor, as `_mro` and `_mrs` | 64; 4 levels x 16 |
 | `name_lgt` | lamps | 32 |
 | the gun, its `.muzzle.json` and `_fla_00` to `_fla_55` | gun under the hull, its muzzle, its flash by the barrel's step | 32 for each step |
 | the missile in flight | | 32 x its angles down |
@@ -72,11 +74,14 @@ The head of the file describes every key. A block to begin with is the Apache's;
 |---|---|
 | `"rotor"` | `blades`, `hub`, `radius`, `degreesPerSecond`, `smear` (at most 180 / blades), `clockwise` (seen from above; default false) |
 | `"tailRotor"` | `repeatsAfter` (180 for four blades in two pairs or two, 120 for three), `degreesPerSecond` |
+| `"rearRotor"` | instead of it a second main rotor: its `hub`; the same blades and speed the other way, always between the first one's |
+| `"sideGuns"` | a gun in a window of each side: `side`, `picture` (32 directions x angles, with the files of a gun under a nose); no `"turret"` then |
 | `"flightHeights"` | one height, 200 px; more in a list work |
 | `"gunItem"`, `"gunArc"` | the gun of weapons.json; without it the machine is unarmed |
 | `"rockets"` | launcher, a point for each missile, pictures; without it there are none |
 | `"minutesPerSector"`, `"fuelPerSector"` | the flight between sectors: 10 and 600; the tank holds 10000 |
 | `"minCrew"` | how many of the first seats must be manned to fly: 1 to the seats, 2 when left out |
+| `"crewRoles"` | the names of these seats, as many as `minCrew`; when left out, Pilot and 2nd Pilot (Gunner) |
 | `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
 
 Points are metres `[forward, right, up]` from the vehicle's middle on the ground (`vehicle_points.py`).

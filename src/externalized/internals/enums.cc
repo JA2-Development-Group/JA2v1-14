@@ -633,6 +633,7 @@ const char* Internals::getBodyTypeName(enum SoldierBodyType type)
 		case URAL4320:							return "URAL4320";
 		case AH64D:								return "AH64D";
 		case MI24V:								return "MI24V";
+		case MH47E:								return "MH47E";
 		default:								return "???";
 	}
 }
@@ -683,6 +684,7 @@ SoldierBodyType Internals::getBodyTypeEnumFromString(const ST::string& s)
 	else if (s == "URAL4320") return SoldierBodyType::URAL4320;
 	else if (s == "AH64D") return SoldierBodyType::AH64D;
 	else if (s == "MI24V") return SoldierBodyType::MI24V;
+	else if (s == "MH47E") return SoldierBodyType::MH47E;
 	else throw DataError(ST::format("unknown body type value: {}", s));
 }
 

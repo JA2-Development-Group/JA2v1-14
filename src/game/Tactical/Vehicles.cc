@@ -1506,7 +1506,7 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 
 bool IsModelHelicopterType(UINT8 const vehicle_type)
 {
-	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI;
+	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI || vehicle_type == MH47_HELI;
 }
 
 
@@ -1555,7 +1555,8 @@ bool HasHelicopterRole(SOLDIERTYPE const& s)
 	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
 	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
 	if (!IsModelHelicopter(v)) return false;
-	return v.pPassengers[HELICOPTER_PILOT] == &s || v.pPassengers[HELICOPTER_GUNNER] == &s;
+	INT32 const crew = std::min<INT32>(HelicopterCrewSeats(v), GetVehicleSeats(v));
+	return std::find(v.pPassengers, v.pPassengers + crew, &s) != v.pPassengers + crew;
 }
 
 
@@ -1569,7 +1570,7 @@ static INT32 HelicopterMinCrew(VEHICLETYPE const& v)
 
 
 // The first seats belong to its crew: those with a role, and all it needs to fly
-static INT32 HelicopterCrewSeats(VEHICLETYPE const& v)
+INT32 HelicopterCrewSeats(VEHICLETYPE const& v)
 {
 	return std::max<INT32>(HelicopterMinCrew(v), NUM_HELICOPTER_ROLES);
 }
@@ -1594,7 +1595,8 @@ ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asle
 	for (INT32 seat = 0; seat != crew; ++seat)
 	{
 		if (IsCrewSeatAble(v, seat, ignore_asleep)) continue;
-		ST::string const place =
+		std::vector<ST::string> const& roles = GCM->getVehicle(v.ubVehicleType)->helicopter_look->crew_roles;
+		ST::string const place = size_t(seat) < roles.size() ? ST::format("the seat of the {}", roles[seat]) :
 			seat == HELICOPTER_PILOT  ? ST::string("the Pilot's seat") :
 			seat == HELICOPTER_GUNNER ? ST::string("the seat of the 2nd Pilot (Gunner)") : ST::format("seat {}", seat + 1);
 		return ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place);
@@ -2363,8 +2365,8 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 	if (IsTankVehicle(v) && GetTankCrewMember(v, TANK_GUNNER) == &s) return false;
 	// the turret Hummer's Gunner too: he fires the turret only (H2 A)
 	if (IsTurretHummer(v) && v.pPassengers[HUMMER_GUNNER] == &s) return false;
-	// and a helicopter's (docs/ah-64d-apache-pipeline-plan.md, L12)
-	if (IsModelHelicopter(v) && v.pPassengers[HELICOPTER_GUNNER] == &s) return false;
+	// and a helicopter's (docs/ah-64d-apache-pipeline-plan.md, L12), as all of its crew
+	if (HasHelicopterRole(s)) return false;
 	return v.ubVehicleType != HELICOPTER;
 }
 
@@ -2378,7 +2380,7 @@ bool SelectsTankAsGunner(SOLDIERTYPE const& s)
 bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
 {
 	if (SelectsTankAsGunner(s)) return true;
-	if (HasHelicopterRole(s)) return pVehicleList[s.iVehicleId].pPassengers[HELICOPTER_GUNNER] == &s;
+	if (HasHelicopterRole(s)) return pVehicleList[s.iVehicleId].pPassengers[HELICOPTER_PILOT] != &s;
 	if (!HasHummerRole(s)) return false;
 	return pVehicleList[s.iVehicleId].pPassengers[HUMMER_GUNNER] == &s;
 }

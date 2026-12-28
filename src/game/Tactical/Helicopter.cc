@@ -639,6 +639,29 @@ RotorPicture MainRotorPicture(HelicopterState const& h, HelicopterLook const& lo
 }
 
 
+RotorPicture RearRotorPicture(HelicopterState const& h, HelicopterLook const& look, UINT8 const hull_frame, UINT16 const smear_levels)
+{
+	HelicopterState rear = h;
+	rear.rotor = -h.rotor;
+	return MainRotorPicture(rear, look, hull_frame, smear_levels);
+}
+
+
+UINT8 HelicopterSideGunRest(UINT8 const hull_frame, bool const right)
+{
+	return (hull_frame + (right ? 8 : 24)) % 32;
+}
+
+
+bool HelicopterSideGunOverHull(UINT8 const hull_frame, bool const right)
+{
+	// (the windows are before the hull's middle: at 16 and 17, with the nose to the viewer,
+	// the gun is still in front; measured in all directions, docs/mh-47e-chinook-pipeline-plan.md, B4)
+	UINT8 const mirrored = right ? hull_frame % 32 : (32 - hull_frame % 32) % 32;
+	return 1 <= mirrored && mirrored <= 17;
+}
+
+
 RotorPicture TailRotorPicture(HelicopterState const& h, HelicopterLook const& look, UINT8 const hull_frame, UINT16 const phases)
 {
 	INT32 const phase = INT32(std::lround(h.tail / look.tail_repeat * phases)) % std::max<INT32>(phases, 1);
@@ -2647,6 +2670,55 @@ TEST(Helicopter, RotorTurnsEitherWay)
 }
 
 
+// docs/mh-47e-chinook-pipeline-plan.md, G1: two main rotors, geared to each other
+TEST(Helicopter, RearRotorTurnsTheOtherWay)
+{
+	HelicopterLook look = TestHelicopter();
+	look.blades = 3;
+	look.rotor_smear = 60;
+	HelicopterState h;
+	h.order = HELI_ENGINES_ON;
+	for (UINT8 hull = 0; hull != 32; ++hull)
+	{
+		// (at 0 both stand alike)
+		h.rotor = 0;
+		h.spin  = 0;
+		EXPECT_EQ(RearRotorPicture(h, look, hull, 4).frame, MainRotorPicture(h, look, hull, 4).frame);
+		INT32 const start = MainRotorPhase(0, 3, hull);
+		h.spin = 1;
+		for (INT32 i = 0; i != 100; ++i)
+		{
+			AdvanceHelicopter(h, look, 0.0137);
+			RotorPicture const front = MainRotorPicture(h, look, hull, 0);
+			RotorPicture const rear  = RearRotorPicture(h, look, hull, 0);
+			ASSERT_LT(rear.frame, HELI_ROTOR_PHASES);
+			// as far from there, each its way
+			EXPECT_EQ((front.frame + rear.frame - 2 * start + 4 * HELI_ROTOR_PHASES) % HELI_ROTOR_PHASES, 0);
+			EXPECT_TRUE(RearRotorPicture(h, look, hull, 4).smeared);
+			EXPECT_LT(RearRotorPicture(h, look, hull, 4).frame, 4 * HELI_SMEAR_PHASES);
+		}
+	}
+}
+
+
+TEST(Helicopter, SideGuns)
+{
+	EXPECT_EQ(HelicopterSideGunRest(0, true), 8);
+	EXPECT_EQ(HelicopterSideGunRest(0, false), 24);
+	EXPECT_EQ(HelicopterSideGunRest(30, true), 6);
+	// (its nose up on the screen and to the right, down and to the left)
+	EXPECT_TRUE(HelicopterSideGunOverHull(8, true));
+	EXPECT_FALSE(HelicopterSideGunOverHull(8, false));
+	EXPECT_TRUE(HelicopterSideGunOverHull(24, false));
+	EXPECT_FALSE(HelicopterSideGunOverHull(24, true));
+	EXPECT_TRUE(HelicopterSideGunOverHull(16, true));
+	EXPECT_TRUE(HelicopterSideGunOverHull(16, false));
+	EXPECT_FALSE(HelicopterSideGunOverHull(0, true));
+	EXPECT_FALSE(HelicopterSideGunOverHull(0, false));
+	for (UINT8 f = 0; f != 32; ++f) EXPECT_EQ(HelicopterSideGunOverHull(f, true), HelicopterSideGunOverHull((32 - f) % 32, false));
+}
+
+
 // The wheels fold and come out near the ground; one that falls keeps them folded
 TEST(Helicopter, WheelsFold)
 {
@@ -2694,6 +2766,26 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(parse(least + R"(, "minCrew": 1)").min_crew, 1);
 	EXPECT_EQ(parse(least + R"(, "minCrew": 3)").min_crew, 3);
 	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 0)"));
+	// (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	EXPECT_TRUE(h.crew_roles.empty());
+	EXPECT_EQ(parse(least + R"(, "minCrew": 3, "crewRoles": ["Pilot", "Co-Pilot", "Crew Chief"])").crew_roles[2], "Crew Chief");
+	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 3, "crewRoles": ["Pilot", "Co-Pilot"])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "crewRoles": ["Pilot", ""])"));
+	EXPECT_FALSE(h.has_rear_rotor);
+	HelicopterLook const two = parse(R"("rearRotor": { "hub": [-5.5, 0, 5.3] }, "flightHeights": [100])");
+	EXPECT_TRUE(two.has_rear_rotor);
+	EXPECT_DOUBLE_EQ(two.rear_hub.forward, -5.5);
+	EXPECT_ANY_THROW(parse(least + R"(, "rearRotor": { "hub": [-5.5, 0, 5.3] })")); // one or the other
+	EXPECT_ANY_THROW(parse(R"("rearRotor": { "hub": [-25, 0, 5.3] }, "flightHeights": [100])"));
+	EXPECT_TRUE(h.side_guns.empty());
+	HelicopterLook const guns = parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti" }, { "side": "right", "picture": "b.sti" }])");
+	ASSERT_EQ(guns.side_guns.size(), 2u);
+	EXPECT_FALSE(guns.side_guns[0].right);
+	EXPECT_TRUE(guns.side_guns[1].right);
+	EXPECT_EQ(guns.side_guns[1].picture, "b.sti");
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti" }, { "side": "left", "picture": "b.sti" }])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "front", "picture": "a.sti" }])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "" }])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 256)"));
 	EXPECT_DOUBLE_EQ(h.rope_point.up, 1);
 	EXPECT_DOUBLE_EQ(parse(least + R"(, "ropePoint": [3.2, 0, 0.7])").rope_point.forward, 3.2);

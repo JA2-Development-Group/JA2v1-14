@@ -54,6 +54,8 @@
  *     0 = always sharp, "clockwise" it turns so seen from above (default false: anticlockwise);
  *   - tailRotor: "repeatsAfter" the degrees after which it looks the same (180 for two crossed pairs, 120 for three
  *     blades), "degreesPerSecond" its own speed at the main rotor's full speed (1-7200, default 1350);
+ *   - rearRotor: instead of a tailRotor a second main rotor: "hub" as the first one's; the same blades as fast the other
+ *     way, always passing half way between the first one's (docs/mh-47e-chinook-pipeline-plan.md);
  *   - spinUpMs, spinDownMs: the time the engines take to bring both rotors to full speed and to a stop (100-60000, default 4500);
  *   - climbMs: the time of a climb from the ground to the lowest flight height (100-60000, default 2600), the other
  *     heights at the same speed;
@@ -76,6 +78,7 @@
  *   - minCrew: so many people fit for it must be in its first seats - the Pilot's, the 2nd Pilot's (Gunner) and so on - or
  *     it doesn't start its engines, take off or fly, on both screens; passengers don't replace them (1 to its seats,
  *     default 2);
+ *   - crewRoles: the names of these seats, as many as minCrew, shown in the team panel (none: Pilot, 2nd Pilot (Gunner));
  *   - dropsSoldiers: soldiers aboard beyond its crew can go down ropes in a sector with enemies, at the map's edge
  *     or at a chosen place (default false: it only enters and hovers at the edge; needs more than 2 seats);
  *   - ropePoint: the lower edge of its hull where their rope hangs, [forward, right, up] metres from the vehicle's middle on
@@ -87,6 +90,8 @@
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
  *     whole helicopter turns first. The barrel goes down to the target by itself, as far as its pictures show it.
+ *   - sideGuns: guns in the windows of its sides, at most one on each: "side" "left" or "right", "picture" 32 directions x
+ *     angles, as the "turret"; they stick straight out;
  *   - rockets: the missiles under its wings, its second weapon (needs a gunItem; CTRL+Q or the weapon's box changes over;
  *     none: without them). The whole helicopter turns to the target, one missile leaves a shot, and new ones are put on
  *     only on the ground with the engines off:
@@ -100,7 +105,8 @@
  *       (0-200, default 32: 12 tiles take 0.65 s, 50 tiles 1.5 s).
  *   Its pictures lie next to the hull, found by its name: <hull>_shd the shadow, _trk the wheels, _lgt the lamps, _mro and _mrs
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings; _air the
- *   hull with its wheels folded, shown from 40 pixels of height on, and _air_shd its shadow (none: the wheels stay out).
+ *   hull with its wheels folded, shown from 40 pixels of height on, and _air_shd its shadow (none: the wheels stay out);
+ *   _pyl what of the hull stands over the main rotor, _rro and _rrs the rearRotor.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -830,6 +836,72 @@
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 8,
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 350,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
+    },
+    // Boeing MH-47E Chinook, the third helicopter (docs/mh-47e-chinook-pipeline-plan.md): a crew of four and 26 soldiers. Two
+    // main rotors geared to each other, a gun in a window of each side
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav", // on its wheels
+        "profile": "PROF_MH47",
+        "kind": "helicopter",
+        "hull": "anims/vehicles/mh47.sti",
+        "helicopter": {
+            "rotor": {
+                "blades": 3,
+                "hub": [4.876, 0, 4.269],
+                "radius": 8.25,
+                "degreesPerSecond": 1013, // the same share of the way between two blades as the Apache's
+                "smear": 60 // half of the way between two blades, as the Apache's
+            },
+            "rearRotor": { "hub": [-5.576, 0, 5.296] }, // on the pylon; it turns the other way
+            "spinUpMs": 4500,
+            "spinDownMs": 4500,
+            "climbMs": 5200,
+            "flightHeights": [200],
+            "hoverSway": 1.6,
+            "engineAp": 10,
+            "takeOffAp": 10,
+            "landingAp": 10,
+            "flightSpeed": 10, // tiles a second
+            "flightApPerTile": 0.5,
+            "flightFuelPer100Tiles": 600,
+            "hoverFuelPerMinute": 60,
+            "minutesPerSector": 10, // on the strategic map by air
+            "fuelPerSector": 600,
+            "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
+            "landingCostMapEdges": 0, // the player's own machine
+            "landingCostAnywhere": 0,
+            "minCrew": 4, // it starts and flies only with all four; its passengers don't replace them
+            "crewRoles": ["Pilot", "Co-Pilot", "Crew Chief (Gunner)", "Flight Engineer (Gunner)"],
+            "rotorSound": "sounds/heli1.wav",
+            // the M134 Miniguns behind the cabin's front windows
+            "sideGuns": [
+                { "side": "left", "picture": "anims/vehicles/mh47_gun_l.sti" },
+                { "side": "right", "picture": "anims/vehicles/mh47_gun_r.sti" }
+            ]
+        },
+        "brightness": { "day": 1.05, "night": 0.35 },
+        // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres
+        "effects": {
+            "exhaust": "turbine",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-5.46, -0.99, 3.32], [-5.46, 0.99, 3.32]], // on both sides of the pylon
+            "trackPoints": [[-4.35, -1.36, 0], [-4.35, 1.36, 0]], // behind the rear wheels
+            "trackFrontPoints": [[2.54, -1.68, 0], [2.54, 1.69, 0]],
+            "trackLink": 2.181, // a whole turn of a wheel: radius 0.0296 x 11.73 m a unit x 2 pi
+            "lampPoints": [[4.74, 0, 0.73]], // the landing light under the cockpit
+            "sightPoint": [5.9, 0, 2.3], // the crew look from the cockpit; in the air its height is added
+            "nightSight": 8 // as the Apache's
+        },
+        "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 30, // with the crew
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,

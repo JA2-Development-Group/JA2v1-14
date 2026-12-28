@@ -87,6 +87,7 @@ enum SoldierBodyType
 	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
 	AH64D,          // the AH-64D Apache Longbow, a helicopter (docs/ah-64d-apache-pipeline-plan.md, G1)
 	MI24V,          // the Mil Mi-24V Hind-E, the same kind (docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MH47E,          // the MH-47E Chinook, the same kind, two main rotors (docs/mh-47e-chinook-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -107,7 +108,7 @@ inline bool IsModelTruckBody(UINT8 const body)
 // (docs/ah-64d-apache-pipeline-plan.md); Skyrider's HELICOPTERBODY is none
 inline bool IsModelHelicopterBody(UINT8 const body)
 {
-	return body == AH64D || body == MI24V;
+	return body == AH64D || body == MI24V || body == MH47E;
 }
 
 // Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
@@ -684,6 +685,11 @@ enum AnimationSurfaceTypes
 	MI24_BASIC,
 	MI24_GUN,
 	MI24_DIE,
+	// the MH-47E's: no gun under its nose, two in its side windows (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MH47_BASIC,
+	MH47_GUN_L,
+	MH47_GUN_R,
+	MH47_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -868,9 +874,9 @@ constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 // shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md);
 // a turret drawn bigger gives its own in its offsets file (muzzle_reach)
 constexpr INT16 TANK_MUZZLE_REACH = 47;
-// the widest frame of a turret layer (flash, recoil): 31 z-strips of 20 pixels,
-// one left for a frame not starting on a strip's edge
-constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 31 * 20 - 20;
+// the widest frame of a turret layer (flash, recoil, rotor): 39 z-strips of 20 pixels
+// (ZStripInfo), one left for a frame not starting on a strip's edge
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 39 * 20 - 20;
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1
@@ -1064,11 +1070,21 @@ enum class HelicopterLayer
 	// door, the cabin behind it and the winch, HELI_DROP_HULLS x HELI_DOOR_PHASES; without
 	// the file the doors stay shut (docs/mi-24v-sliding-doors-plan.md)
 	DOORS,
+	// <hull>_pyl, what of the hull stands over the main rotor (the pylon of a second one),
+	// 32 directions, drawn again over that rotor (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	PYLON,
+	// <hull>_rro, <hull>_rrs: the second main rotor ("rearRotor" of vehicles.json), as _mro and _mrs
+	REAR_ROTOR,
+	REAR_ROTOR_SMEARED,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;
 constexpr UINT16 HELI_SMEAR_PHASES = 16;
 SGPVObject* GetHelicopterLayer(UINT16 hull_surface, HelicopterLayer layer);
+// The guns in its side windows (vehicles.json "sideGuns"), each a surface like the gun under a
+// nose: 32 directions x angles, its offsets, muzzle, flashes and shadow by its file's name;
+// INVALID_ANIMATION_SURFACE for a hull without
+UINT16 HelicopterSideGunSurface(UINT16 hull_surface, bool right);
 // The flash of its missiles' launch (vehicles.json "rockets" "flash"), its anchor on the
 // missile's rail: for each of the 32 directions one from the left wing, then one from
 // the right, frames_per_side pictures each
