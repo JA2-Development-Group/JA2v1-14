@@ -10,6 +10,7 @@
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Game_Clock.h"
+#include "Render_Fun.h"
 #include "RenderWorld.h"
 #include "Tile_Animation.h"
 #include "Merc_Entering.h"
@@ -644,6 +645,34 @@ static void StepOffHeliRamp(SOLDIERTYPE& s, GridNo const tile, bool const walks_
 }
 
 
+// Where he is put at once: the free tile nearest to this one, out of doors if there is any; the
+// tile itself if there is none (the game's own search ends 7 tiles from it, and puts all the
+// others on one tile)
+static GridNo NearestFreeHeliSpot(SOLDIERTYPE const& s, GridNo const wanted)
+{
+	for (bool const indoors : { false, true })
+	{
+		GridNo best      = NOWHERE;
+		double best_away = 1e9;
+		for (INT32 dy = -HELI_RAMP_FAR_TILES; dy <= HELI_RAMP_FAR_TILES; ++dy)
+		{
+			for (INT32 dx = -HELI_RAMP_FAR_TILES; dx <= HELI_RAMP_FAR_TILES; ++dx)
+			{
+				INT32 const x = wanted % WORLD_COLS + dx, y = wanted / WORLD_COLS + dy;
+				if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y || std::hypot(dx, dy) >= best_away) continue;
+				GridNo const g = GridNo(y * WORLD_COLS + x);
+				if (!indoors && gbHeliDropLevel == FIRST_LEVEL && GetRoom(g) != NO_ROOM) continue;
+				if (!HeliDropSpotIsFree(s, g, gbHeliDropLevel)) continue;
+				best      = g;
+				best_away = std::hypot(dx, dy);
+			}
+		}
+		if (best != NOWHERE) return best;
+	}
+	return wanted;
+}
+
+
 // Those not yet on the ground are put there at once
 static void EndHelicopterRunAtOnce()
 {
@@ -652,23 +681,7 @@ static void EndHelicopterRunAtOnce()
 		// (their spots may be under it now, or taken by those before: each the free one nearest
 		// to the ramp's end; on a roof only there, for the game looks for others on the ground)
 		GridNo const end = gHeliRampPlace.files[gHeliRampPlace.files[0] == NOWHERE ? 1 : 0];
-		auto const spot = [end](SOLDIERTYPE const& s)
-		{
-			GridNo best      = end;
-			double best_away = 1e9;
-			for (INT32 dy = -HELI_RAMP_FAR_TILES; dy <= HELI_RAMP_FAR_TILES; ++dy)
-			{
-				for (INT32 dx = -HELI_RAMP_FAR_TILES; dx <= HELI_RAMP_FAR_TILES; ++dx)
-				{
-					INT32 const x = end % WORLD_COLS + dx, y = end / WORLD_COLS + dy;
-					if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y || std::hypot(dx, dy) >= best_away) continue;
-					if (!HeliDropSpotIsFree(s, GridNo(y * WORLD_COLS + x), gbHeliDropLevel)) continue;
-					best      = GridNo(y * WORLD_COLS + x);
-					best_away = std::hypot(dx, dy);
-				}
-			}
-			return best;
-		};
+		auto const spot = [end](SOLDIERTYPE const& s) { return NearestFreeHeliSpot(s, end); };
 		// those who are on it
 		for (HeliRampFile& f : gHeliRampFiles)
 		{
@@ -687,6 +700,12 @@ static void EndHelicopterRunAtOnce()
 	{
 		// Add merc to sector
 		SOLDIERTYPE& s = *gHeliSeats[cnt];
+		if (gpHeliDropFrom)
+		{
+			// (there may be many of them, and its wreck may lie on their spot)
+			s.usStrategicInsertionData = NearestFreeHeliSpot(s, gsGridNoSweetSpot);
+			gubHeliDropInsertionCode   = INSERTION_CODE_GRIDNO;
+		}
 		PutHeliDropMercInSector(s);
 
 		// Check for merc arrives quotes...

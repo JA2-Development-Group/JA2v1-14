@@ -363,12 +363,13 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_FALSE(transport.rockets.flash.empty());
 	EXPECT_EQ(cm->getItemByName("ATAKA_9M120")->getItemIndex(), 4019);
 	// docs/mh-47e-chinook-pipeline-plan.md G1: the third one, two main rotors, a crew of four
-	// and 26 soldiers
+	// and 30 soldiers
 	VehicleModel const& chinook = *cm->getVehicle(MH47_HELI);
 	EXPECT_EQ(chinook.profile, 245);
 	EXPECT_EQ(chinook.hull, "anims/vehicles/mh47.sti");
 	EXPECT_TRUE(chinook.turret.empty());
-	EXPECT_EQ(chinook.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(chinook.seats, 34);
+	EXPECT_LE(chinook.seats, MAX_PASSENGERS_IN_VEHICLE);
 	EXPECT_EQ(chinook.armour_type, apache.armour_type);
 	EXPECT_DOUBLE_EQ(chinook.effects.units_per_metre, apache.effects.units_per_metre);
 	EXPECT_EQ(chinook.effects.exhaust_points.size(), 2u);

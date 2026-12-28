@@ -12,7 +12,7 @@ different, new or has to be decided. No game code exists for the Chinook yet.
 | Model | good; rotor blades about 20 % too short, everything else within what can be left (M1) |
 | Guns at the game's size | A can hardly be seen; **F (2 x thicker, 1.5 x longer) recommended**, the same as chosen for the Mi-24V; D is the slimmer choice (W1) |
 | Crew of four | `"minCrew": 4` works already; new are the names of the seats and a gunner for each gun |
-| 30 people | works: the Ural has 30 seats already; 4 + 26 |
+| 30 people | works: the Ural has 30 seats already; 4 + 26 (since 2026-12-28 34 seats: 4 + 30) |
 | Two weapon slots | yes, the panel's section "Systems" has two fields; each gun gets its own |
 | Ramp variant A and B | both, from the same new layers, only in two directions of the hull |
 | Three soldiers at once | yes: the ropes hang about one tile apart, so the three come down on neighbouring tiles |
@@ -130,7 +130,7 @@ walk down in two files and step onto the tile. Then extensions and ramp go back.
 - On the **ground** it has to stand on its wheels: hovering at 0 px it would stand in people and walls. It needs a free landing place there (D2).
 
 **B, fast rope.** It hovers at the ropes' height, the ramp opens, the extensions stay folded on it, the operators stand at the outer ropes. Three
-soldiers go down together, each on his rope; the next three follow when all three ropes are free. 26 soldiers are 9 rounds instead of 26.
+soldiers go down together, each on his rope; the next three follow when all three ropes are free. 30 soldiers are 10 rounds instead of 30.
 The three spots are neighbouring tiles; if one is not free, the nearest free one is taken, or that rope is left out. The animation `HELIDROP`
 is used as it is; what is new is that the game keeps three men and ropes instead of one.
 
@@ -312,8 +312,17 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
 
   From the others it blows up and leaves no wreck, as the Mi-24V does.
 - Run in a game without a window: hit by an enemy's rocket while hovering and in flight, on the ground, over houses, over water (no wreck, as
-  by rule), with people beneath and beside it; shot down with three men on the ropes and with four on the ramp: all of them alive on the
-  ground. Each wreck had all its 147 tiles taken and closed to walking. The counter of running attacks was back at 0 each time.
+  by rule), with people beneath and beside it; shot down with three men on the ropes and with four on the ramp. The four on the ramp lived.
+  The three on the ropes lived in one run and died in another, where it came down on them: whoever is where it crashes dies (the rule of all
+  helicopters). Each wreck had all its 147 tiles taken and closed to walking. The counter of running attacks was back at 0 each time.
+
+**34 seats (2026-12-28).** A vehicle may have up to 84 seats now (30 before, `MAX_PASSENGERS_IN_VEHICLE`), the MH-47E has 34: its crew of four
+and 30 soldiers. Save version 127, a new game is needed.
+- Run with a full one, no window: the 31st soldier is refused, all 30 are down over the ramp in 40 s and down the ropes in 57 s.
+- **Cured on the way:** when a drop ended at once (ESC, or shot down) those still aboard were put near the wanted spot by the game's own search,
+  which ends 7 tiles from it; with the wreck there it found none and put them all on one tile (6 men in G5 already, 23 of 30 now). Each gets the
+  nearest free tile of his own now, up to 12 tiles away, out of doors if there is any (`NearestFreeHeliSpot()`), for all helicopters with a model.
+  Run with 30: ESC over the ropes and over the ramp, shot down over the ground and over a roof; with the Mi-24V: ESC.
 
 ## 10. Risks
 

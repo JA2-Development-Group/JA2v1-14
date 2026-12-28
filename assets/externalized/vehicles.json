@@ -12,7 +12,7 @@
  * - profile: Profile associated to the vehicle.
  * - movementType: Determines if the vehicle can travel through map sectors and how fast. Must be one of FOOT, CAR, TRUCK, TRACKED or AIR.
  * - armourType: Determines the vehicle's protection against damage. Use the internal name of any armour items.
- * - seats: Maximum number of soldiers allowed in the vehicle. Must not be greater than 30.
+ * - seats: Maximum number of soldiers allowed in the vehicle. Must not be greater than 84.
  * - repairPointsDivisor: Repair points that restore one point of the vehicle's condition (1-100, default 10).
  * - slotLimitMultiplier: The vehicle's cargo pockets hold this many times a merc's limit of an item (1-100, default 1); not for weapons, brass knuckles or money.
  * - tacticalFuelPer100Tiles: Fuel (of 10000, a full tank) 100 tiles of driving on the tactical map cost on a road, twice that off the road (0-10000, default 200).
@@ -657,7 +657,7 @@
         "movementType": "CAR",
         "moveSpeed": 0.8, // its tactical driving tempo (docs/vehicle-flash-and-move-speed-plan.md)
         "armourType": "FLAK_JACKET_Y",
-        "seats": 20, // the most any vehicle can have: 30
+        "seats": 20, // the most any vehicle can have: 84
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,
@@ -687,7 +687,7 @@
         "movementType": "CAR",
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
-        "seats": 30, // the most any vehicle can have
+        "seats": 30,
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,
@@ -854,7 +854,7 @@
         "travelTimePerSector": 40,
         "fuelPerTravelMinute": 10
     },
-    // Boeing MH-47E Chinook, the third helicopter (docs/mh-47e-chinook-pipeline-plan.md): a crew of four and 26 soldiers. Two
+    // Boeing MH-47E Chinook, the third helicopter (docs/mh-47e-chinook-pipeline-plan.md): a crew of four and 30 soldiers. Two
     // main rotors geared to each other, a gun in a window of each side
     {
         "enterSound": "sounds/into vehicle.wav",
@@ -919,7 +919,7 @@
         "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
-        "seats": 30, // with the crew
+        "seats": 34, // with the crew of four
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 350,

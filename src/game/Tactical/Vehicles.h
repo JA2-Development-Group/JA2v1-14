@@ -14,7 +14,7 @@
 // yet). One of the places is kept for the helicopter. At most 27: the team
 // list's INT8 entries (MAX_CHARACTER_COUNT).
 #define MAX_VEHICLES 27
-#define MAX_PASSENGERS_IN_VEHICLE 30
+#define MAX_PASSENGERS_IN_VEHICLE 84
 // the tank's capacity (sBreathRed); a gas can at 100% holds half of it
 #define VEHICLE_FULL_TANK 10000
 
