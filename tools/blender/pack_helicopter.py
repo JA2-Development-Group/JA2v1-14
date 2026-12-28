@@ -61,6 +61,11 @@ launch_ms (mfl_KK_S_FF.png, --missile-fire), with --missile NAME:
 open: hull_KK.png with KK of --doors-frames), RENDER_DIR the same with the door shut:
 - <hull>_dor.png + .png.json: each of those directions x the phases, only what differs from
   the shut hull, drawn over it (docs/mi-24v-sliding-doors-plan.md).
+- --layer _NAME: that name instead of _dor (a ramp's _rmp, its extensions' _rmx, ...).
+- with --cut-hull _NAME also <hull>_NAME.png + .png.json: the hull (of --frames-from) in
+  those directions without what is seen of the shut one but not of an opening one, such as
+  a tail that opens downwards. A picture over the hull cannot take that away: the game
+  draws this one instead while it is open (docs/mh-47e-chinook-pipeline-plan.md, B5).
 
 The sharp frames are cut at half alpha and in the palette of the hull
 (--palette-from), graded as the hull (as pack_gear.py); the smeared ones have the
@@ -188,6 +193,8 @@ def main():
     p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
     p.add_argument('--doors', metavar='DIR,DIR,...', help='the renders with the sliding doors open further and further')
     p.add_argument('--doors-frames', default='8,24', help="the hull's frames in them")
+    p.add_argument('--layer', default='_dor', help="with --doors: the layer's name")
+    p.add_argument('--cut-hull', metavar='_NAME', help='with --doors: also the hull without what vanishes when it opens')
     p.add_argument('--max-width', type=int, default=MAX_FRAME_WIDTH, help='the widest frame allowed, if the game takes more')
     a = p.parse_args()
     globals()['MAX_FRAME_WIDTH'] = a.max_width
@@ -259,21 +266,38 @@ def main():
         return [stronger(phases.smeared(q * n // count - s // 2, s), g) for s, g in zip(smears, strengths) for q in range(count)]
 
     if a.doors:
-        def opened(k):
+        def solid(im):
+            return im.convert('RGBA').getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+
+        opened, cut = [], []
+        directions = numbers(a.doors_frames, int)
+        for k in directions:
             shut, ax, ay = scaled(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)
-            for d in a.doors.split(','):
-                im = scaled(os.path.join(d, f'hull_{k:02d}.png'), ss, anchor)[0]
+            phases = [scaled(os.path.join(d, f'hull_{k:02d}.png'), ss, anchor)[0] for d in a.doors.split(',')]
+            gone = Image.new('L', shut.size, 0)
+            for im in phases:
+                gone = ImageChops.lighter(gone, ImageChops.subtract(solid(shut), solid(im)))
+            print(f'direction {k}: {gone.histogram()[255]} pixels of the shut hull vanish')
+            for im in phases:
                 # (a little more around it: the renders differ by their noise too)
                 off = max_channel(ImageChops.difference(im.convert('RGB'), shut.convert('RGB'))).point(lambda v: 255 if v >= 10 else 0)
                 off = off.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MaxFilter(3))
+                if a.cut_hull:
+                    off = ImageChops.lighter(off, gone)
+                alpha = solid(im)
                 im = im.convert('RGBA')
-                alpha = im.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
                 im.putalpha(ImageChops.multiply(alpha, off))
-                yield sharp(im, ax, ay)
-
-        directions = numbers(a.doors_frames, int)
-        n = len(a.doors.split(','))
-        write_rows([f for k in directions for f in opened(k)], n, n, a.out_dir, a.hull + '_dor', flat)
+                opened.append(sharp(im, ax, ay))
+            if a.cut_hull:
+                im, ax, ay = scaled(os.path.join(a.frames_from, f'hull_{k:02d}.png'), finfo['supersample'] / scale, finfo['anchor'])
+                alpha = ImageChops.subtract(solid(im), gone)
+                im = im.convert('RGBA')
+                im.putalpha(alpha)
+                cut.append(sharp(im, ax, ay))
+        n = len(opened) // len(directions)
+        write_rows(opened, n, n, a.out_dir, a.hull + a.layer, flat)
+        if cut:
+            write_rows(cut, 1, 1, a.out_dir, a.hull + a.cut_hull, flat)
         return
     if 'rotor' in info:
         n = info['rotor']['phases']

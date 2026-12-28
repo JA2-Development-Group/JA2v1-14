@@ -113,6 +113,7 @@ used where it fits, otherwise "Engineer (Gunner)" (92 px in the panel's font). W
 | `_rmp` | upper door, ramp, hold behind them | 2 x 16 |
 | `_rmx` | extensions unfolding from the ramp's surface | 2 x 8 |
 | `_rop` | operators, hooks (variant B only) | 2 x 1 |
+| `_rmh` | hull without the tail's lower part, instead of the hull while open (added in B5) | 2 x 1 |
 
 The ropes are drawn by the game, as the Mi-24V's. So about 50 small pictures instead of new hull sets; shut, no layer is drawn.
 
@@ -219,6 +220,21 @@ Each ends with previews or a build with unit tests, then the user's check in the
   the whole arc: at most 4 % of a gun wrong on average (worst single position 48 %, right gun in direction 1).
 - Trunnions for G2 (forward, right, up): left [3.993, -1.419, 2.248], right [3.969, 1.419, 2.248].
 - The guns are not in the hull's picture: G1 has to draw them too, at rest straight out to their side.
+
+**B5 done 2026-12-28** (the user chose the brighter ramp, A; `mh47/b5`, packed files in `mh47/b5/game`, not in the game before G3 and G4):
+`parts.py` takes ramp, hold, extension, operator and hook out of the open rear model (`parts.blend`), `ramp.py` cuts the opening out of our hull
+and fits them, `run.sh` renders, `pack.sh` packs, `check.py` puts the layers together against the renders, `film.py` makes the film.
+
+- The cut runs from the lip under the tail's cap down to the hinge; the upper door is the cap's lower part, the ramp's outer side our own belly.
+- The ramp opens to 16 degrees below level, its extensions then reach the ground; operators are 1.5 m, about 48 px as a merc.
+- `_rmp` 2 x 16 (113 px at the widest), `_rmx` 2 x 8, `_rop` 2 x 1, all as planned, each only what differs from the picture under it.
+- **`_rmh`, new, 2 x 1:** the hull without the tail's lower part. Open, 252 pixels of the shut tail are gone, and no picture over the hull can take
+  them away. While the ramp is not shut the game draws `_rmh` instead of the hull, then the wheels, `_rmp`, `_rmx` or `_rop`.
+- Put together so, all 26 states in both directions have the render's outline but for 7 pixels at the most.
+- **Directions:** the renders' frames 4 and 28 are the game's hull directions 0 and 24 (the Mi-24V's 8 and 24 are 4 and 20). Order in the files: 0, 24.
+- **For G3:** the hooks are at forward -7.07, right -0.66, 0, +0.66, up 2.04 m. The ropes are 0.66 m apart, closer than tiles: the men have to
+  come down on tiles beside each other all the same.
+- `pack_helicopter.py`: `--layer` names the layer of `--doors`, `--cut-hull` makes the hull without what vanishes.
 
 **G1 done 2026-12-28** (468 unit tests; checked in the game without a window by `mh47/g1`; the user's check is still to come):
 
