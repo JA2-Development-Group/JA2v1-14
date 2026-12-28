@@ -23,6 +23,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
+UNSLF = os.environ.get("JA2_UNSLF", "K:/JA2v1-14_Data/UNSLF")  # the extracted .slf files
 sys.path.insert(0, os.path.join(REPO, "tools", "sti_editor"))
 import sti  # noqa: E402  (tools/sti_editor/sti.py)
 
@@ -197,7 +198,7 @@ def cmd_render(a):
     with open(a.layout, encoding="utf-8") as fp:
         layout = json.load(fp)
     data = a.data_dir
-    font_dirs = a.font_dir or [os.path.join(data, "Fonts"), os.path.join(data, "UNSLF", "fonts")]
+    font_dirs = a.font_dir or [os.path.join(data, "Fonts"), os.path.join(UNSLF, "fonts")]
     table = a.table or os.path.join(REPO, "assets", "externalized", "translation_tables", f"translation-table-{a.table_lang}.json")
     fonts = Fonts(font_dirs, table)
     strings = {}
@@ -265,7 +266,7 @@ def cmd_render(a):
 
 def cmd_metrics(a):
     data = a.data_dir
-    font_dirs = a.font_dir or [os.path.join(data, "Fonts"), os.path.join(data, "UNSLF", "fonts")]
+    font_dirs = a.font_dir or [os.path.join(data, "Fonts"), os.path.join(UNSLF, "fonts")]
     table = a.table or os.path.join(REPO, "assets", "externalized", "translation_tables", f"translation-table-{a.table_lang}.json")
     fonts = Fonts(font_dirs, table)
     font = fonts.get(a.font)
@@ -292,7 +293,7 @@ def main():
 
     def common(sp):
         sp.add_argument("--data-dir", required=True, help="the game's Data directory")
-        sp.add_argument("--font-dir", action="append", help="where to look for fonts, in order (default: DATA/Fonts, DATA/UNSLF/fonts)")
+        sp.add_argument("--font-dir", action="append", help="where to look for fonts, in order (default: DATA/Fonts, UNSLF/fonts)")
         sp.add_argument("--table", help="glyph translation table (default: assets/externalized/translation_tables)")
         sp.add_argument("--table-lang", default="eng", help="translation table suffix (eng, fr, rus, rus-gold, chs)")
 
