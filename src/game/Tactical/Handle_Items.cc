@@ -28,6 +28,7 @@
 #include "Interface_Dialogue.h"
 #include "Quests.h"
 #include "Message.h"
+#include "Helicopter.h"
 #include "Vehicles.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
@@ -189,7 +190,7 @@ static BOOLEAN HandItemWorks(SOLDIERTYPE* pSoldier, INT8 bSlot);
 static void StartBombMessageBox(SOLDIERTYPE* pSoldier, INT16 sGridNo);
 
 
-ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLevel, const UINT16 usHandItem, const BOOLEAN fFromUI)
+ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLevel, UINT16 usHandItem, const BOOLEAN fFromUI)
 {
 	Soldier soldier{s};
 	soldier.removePendingAction();
@@ -198,6 +199,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	// G1, G8); the turret Hummer too (docs/hummer-turret-plan.md)
 	if (IsPlayerArmedVehicle(*s))
 	{
+		// (its gun on that side; the cursor has already chosen it for the same place)
+		if (HelicopterTakesSideGun(*s, usGridNo)) usHandItem = s->inv[HANDPOS].usItem;
 		if (!GetVehicleGunner(*s))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], s->name));

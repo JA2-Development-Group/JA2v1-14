@@ -45,7 +45,9 @@
 #include "Interface_Utils.h"
 #include "Interface_Items.h"
 #include "Vehicles.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
+#include "VehicleModel.h"
 #include "WordWrap.h"
 #include "Interface_Control.h"
 #include "VObject_Blitters.h"
@@ -2068,8 +2070,10 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 {
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
-	// laid out for the cannon in the main hand (the helicopter: for its missiles)
-	if (!IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s))
+	// laid out for the cannon in the main hand (the helicopter: for its missiles, or
+	// the gun of its right side: the left one is always above it)
+	HelicopterSideGun const* const side_gun = HelicopterSideGunInHand(s);
+	if (side_gun ? !side_gun->right : !IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);

@@ -91,7 +91,10 @@
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
  *     whole helicopter turns first. The barrel goes down to the target by itself, as far as its pictures show it.
  *   - sideGuns: guns in the windows of its sides, at most one on each: "side" "left" or "right", "picture" 32 directions x
- *     angles, as the "turret"; they stick straight out;
+ *     angles, as the "turret". With "item", a gun of weapons.json (both or none; no gunItem or rockets then), they fire:
+ *     the one on the target's side by itself, "arc" degrees to the nose and to the tail from straight out (30-80,
+ *     default 60; to a target beyond the helicopter turns first), by the one in the seat "gunner" (2 is the
+ *     Co-Pilot's, the default). Without an item they only stick straight out;
  *   - rockets: the missiles under its wings, its second weapon (needs a gunItem; CTRL+Q or the weapon's box changes over;
  *     none: without them). The whole helicopter turns to the target, one missile leaves a shot, and new ones are put on
  *     only on the ground with the engines off:
@@ -881,8 +884,8 @@
             "rotorSound": "sounds/heli1.wav",
             // the M134 Miniguns behind the cabin's front windows
             "sideGuns": [
-                { "side": "left", "picture": "anims/vehicles/mh47_gun_l.sti" },
-                { "side": "right", "picture": "anims/vehicles/mh47_gun_r.sti" }
+                { "side": "left", "picture": "anims/vehicles/mh47_gun_l.sti", "item": "M134", "arc": 60, "gunner": 3 },
+                { "side": "right", "picture": "anims/vehicles/mh47_gun_r.sti", "item": "M134", "arc": 60, "gunner": 4 }
             ]
         },
         "brightness": { "day": 1.05, "night": 0.35 },

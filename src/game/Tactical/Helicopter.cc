@@ -13,6 +13,8 @@
 #include "Helicopter_Rockets.h"
 #include "Helicopter_Travel.h"
 #include "Interface.h"
+#include "Interface_Items.h"
+#include "Interface_Panels.h"
 #include "Isometric_Utils.h"
 #include "LOS.h"
 #include "Map_Screen_Helicopter.h"
@@ -83,6 +85,8 @@ constexpr double HELI_TILE_HEIGHT = 24.4949;
 // so long it points at its target after the last shot; a shot waits no longer for it
 constexpr UINT32 HELI_GUN_AIMED_MS = 4000;
 constexpr UINT32 HELI_GUN_WAIT_MS  = 6000;
+// the flash of a shot is over by then
+constexpr INT32  HELI_GUN_FLASH_MS = 400;
 
 // ---- its missiles (Helicopter_Rockets.h): the hull points at their target
 // from the air no nearer than so many tiles: they would have to dive too steeply
@@ -159,6 +163,9 @@ struct HelicopterClock
 	UINT32 gun_time   = 0; // the clock of its last step
 	UINT8  gun_hull   = 0xff; // the hull's direction it last turned with
 	bool   fires      = false; // the last update's HelicopterFires()
+	// the side gun that waits: how far it is from straight out, clockwise, and its angle
+	INT8   idle_gun_turn = 0;
+	UINT8  idle_gun_step = 0;
 	// soldiers go down a rope out of it
 	bool   drops       = false;
 	UINT8  drop_hull   = 0; // one of HELI_DROP_HULLS
@@ -1263,23 +1270,75 @@ UINT8 NextHelicopterGunDirection(UINT8 const gun, UINT8 const wanted, UINT8 cons
 bool HasHelicopterGun(SOLDIERTYPE const& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	return look && look->gun_item != 0;
+	return look && (look->gun_item != 0 || HelicopterSideGunInHand(s));
+}
+
+
+size_t HelicopterArmedSideGuns(SOLDIERTYPE const& s)
+{
+	HelicopterLook const* const look = HelicopterLookOf(s);
+	// (all of them have an item, or none)
+	return look && !look->side_guns.empty() && look->side_guns.front().item != 0 ? look->side_guns.size() : 0;
+}
+
+
+// (a number out of a file may be anything)
+static size_t SideGunInHandIndex(SOLDIERTYPE const& s)
+{
+	return s.ubHandSideGun < HelicopterArmedSideGuns(s) ? s.ubHandSideGun : 0;
+}
+
+
+HelicopterSideGun const* HelicopterSideGunInHand(SOLDIERTYPE const& s)
+{
+	return HelicopterArmedSideGuns(s) != 0 ? &HelicopterLookOf(s)->side_guns[SideGunInHandIndex(s)] : NULL;
 }
 
 
 namespace {
 
-// the arc of its gun to each side, in steps of the 32 directions
-INT32 HelicopterGunArc(HelicopterLook const& look)
+INT32 GunArcSteps(double const degrees)
 {
-	return std::min(INT32(look.gun_arc * 32 / 360 + 0.01), 16);
+	return std::min(INT32(degrees * 32 / 360 + 0.01), 16);
 }
 
 
-// a direction so many steps to the side of the hull's, within the arc
-UINT8 WithinGunArc(UINT8 const direction, UINT8 const hull, INT32 const arc)
+// Where a gun hangs on the hull
+struct HelicopterGunMount
 {
-	return UINT8((hull + std::clamp(HelicopterGunSide(direction, hull), -arc, arc) + 32) % 32);
+	UINT8 rest; // its direction at rest, the middle of its arc: the nose's, or straight out
+	INT32 arc;  // so many steps of the 32 directions to each side of it
+};
+
+
+HelicopterGunMount SideGunMount(HelicopterSideGun const& gun, UINT8 const hull)
+{
+	return { HelicopterSideGunRest(hull % 32, gun.right), GunArcSteps(gun.arc) };
+}
+
+
+// the mount of the gun that fires
+HelicopterGunMount GunMount(SOLDIERTYPE const& s, HelicopterLook const& look)
+{
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	return side ? SideGunMount(*side, s.ubHiResDirection) : HelicopterGunMount{ UINT8(s.ubHiResDirection % 32), GunArcSteps(look.gun_arc) };
+}
+
+
+// the direction, or the nearest to it within the mount's arc
+UINT8 WithinGunArc(UINT8 const direction, HelicopterGunMount const& m)
+{
+	return UINT8((m.rest + std::clamp(HelicopterGunSide(direction, m.rest), -m.arc, m.arc) + 32) % 32);
+}
+
+
+// the way the hull turns to a target beyond the arc, one of the game's 8 directions:
+// its nose to it, or the side with the gun
+UINT8 HullForGun(SOLDIERTYPE const& s, GridNo const target)
+{
+	UINT8 const to = UINT8(GetDirectionFromGridNo(target, &s));
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	return side ? UINT8((to + (side->right ? 6 : 2)) % 8) : to;
 }
 
 
@@ -1296,28 +1355,29 @@ bool HelicopterIsSteady(SOLDIERTYPE const& s, HelicopterLook const& look)
 // what the gun should do now: point at its target, or ahead and level
 void PointHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock const& c)
 {
-	UINT8 const hull = s.ubHiResDirection % 32;
+	HelicopterGunMount const mount = GunMount(s, look);
 	if (c.gun_target == NOWHERE || HelicopterRocketsReady(s))
 	{
-		s.ubTurretDesiredDirection = hull;
+		s.ubTurretDesiredDirection = mount.rest;
 		s.ubGunDesiredStep         = 0;
 		return;
 	}
-	s.ubTurretDesiredDirection = WithinGunArc(TankTurretDirectionTo(s, c.gun_target), hull, HelicopterGunArc(look));
+	s.ubTurretDesiredDirection = WithinGunArc(TankTurretDirectionTo(s, c.gun_target), mount);
 	double const height = s.helicopter.height - (c.gun_level > 0 ? WALL_HEIGHT : 0);
-	s.ubGunDesiredStep = GetTankGunStepAt(BodyTurretSurface(s.ubBodyType),
+	s.ubGunDesiredStep = GetTankGunStepAt(HelicopterGunSurface(s),
 		HelicopterGunAngle(height, TilesBetween(s.sGridNo, c.gun_target)));
 }
 
 
 void UpdateHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterClock& c, UINT32 const now)
 {
-	if (look.gun_item == 0) return;
+	if (!HasHelicopterGun(s)) return;
 	// it hangs on the hull and turns with it
 	UINT8 const hull = s.ubHiResDirection % 32;
 	if (c.gun_hull < 32) s.ubTurretDirection = UINT8((s.ubTurretDirection + hull - c.gun_hull + 32) % 32);
 	c.gun_hull = hull;
-	s.ubTurretDirection = WithinGunArc(s.ubTurretDirection, hull, HelicopterGunArc(look));
+	HelicopterGunMount const mount = GunMount(s, look);
+	s.ubTurretDirection = WithinGunArc(s.ubTurretDirection, mount);
 
 	bool const fires = HelicopterFires(s);
 	if (fires != c.fires) fInterfacePanelDirty = DIRTYLEVEL2; // (the buttons of the flight)
@@ -1330,14 +1390,17 @@ void UpdateHelicopterGun(SOLDIERTYPE& s, HelicopterLook const& look, HelicopterC
 		!HelicopterGunReaches(s, c.gun_target) && HelicopterMayTurn(s) && !HelicopterIsOnItsWay(s) &&
 		!(HelicopterRocketsReady(s) && HelicopterDrawnInAir(s)))
 	{
-		EVENT_SetSoldierDesiredDirection(&s, GetDirectionFromGridNo(c.gun_target, &s));
+		EVENT_SetSoldierDesiredDirection(&s, HullForGun(s, c.gun_target));
 	}
 	PointHelicopterGun(s, look, c);
 
 	if (now - c.gun_time < TankTurretStepMs(s)) return;
 	c.gun_time = now;
-	s.ubTurretDirection = NextHelicopterGunDirection(s.ubTurretDirection, s.ubTurretDesiredDirection, hull);
+	s.ubTurretDirection = NextHelicopterGunDirection(s.ubTurretDirection, s.ubTurretDesiredDirection, mount.rest);
 	s.ubGunStep         = NextGunStep(s.ubGunStep, s.ubGunDesiredStep);
+	// the other gun swings back
+	c.idle_gun_turn += c.idle_gun_turn > 0 ? -1 : c.idle_gun_turn < 0 ? 1 : 0;
+	c.idle_gun_step  = NextGunStep(c.idle_gun_step, 0);
 }
 
 }
@@ -1347,8 +1410,13 @@ bool HelicopterGunReaches(SOLDIERTYPE const& s, GridNo const target)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
 	if (!look) return false;
-	INT32 const side = std::abs(HelicopterGunSide(TankTurretDirectionTo(s, target), s.ubHiResDirection));
-	if (!HelicopterRocketsReady(s)) return side <= HelicopterGunArc(*look);
+	UINT8 const to = TankTurretDirectionTo(s, target);
+	if (!HelicopterRocketsReady(s))
+	{
+		HelicopterGunMount const mount = GunMount(s, *look);
+		return std::abs(HelicopterGunSide(to, mount.rest)) <= mount.arc;
+	}
+	INT32 const side = std::abs(HelicopterGunSide(to, s.ubHiResDirection));
 	// its missiles leave the way the hull points: the nearest of its directions
 	return side <= HELI_ROCKET_ARC ||
 		(s.ubHiResDirection % 32 == s.bDirection * 4 && s.bDirection == GetDirectionFromGridNo(target, &s));
@@ -1393,6 +1461,11 @@ ST::string HelicopterCannotFire(SOLDIERTYPE const& s, GridNo const target)
 	}
 	if (HelicopterGunReaches(s, target) || HelicopterMayTurn(s)) return ST::string();
 	if (rockets) return "The missiles need the target ahead, and on the ground with its engines on the helicopter can't turn.";
+	if (HelicopterSideGun const* const side = HelicopterSideGunInHand(s))
+	{
+		return ST::format("The helicopter's side guns turn {} degrees forward and back, and on the ground with its engines on the helicopter can't turn.",
+			INT32(std::lround(side->arc)));
+	}
 	return ST::format("The helicopter's gun turns {} degrees to each side, and on the ground with its engines on the helicopter can't turn.",
 		INT32(std::lround(look->gun_arc)));
 }
@@ -1401,7 +1474,7 @@ ST::string HelicopterCannotFire(SOLDIERTYPE const& s, GridNo const target)
 void AimHelicopterGun(SOLDIERTYPE& s, GridNo const target)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	if (!look || look->gun_item == 0 || target < 0 || WORLD_MAX <= target) return;
+	if (!look || !HasHelicopterGun(s) || target < 0 || WORLD_MAX <= target) return;
 	HelicopterClock& c = g_helicopter_clocks[s.ubID];
 	c.gun_target = target;
 	c.gun_level  = s.bTargetLevel;
@@ -1424,6 +1497,102 @@ bool HelicopterGunOnTarget(SOLDIERTYPE const& s)
 	}
 	return HelicopterGunReaches(s, c.gun_target) &&
 		s.ubTurretDirection == s.ubTurretDesiredDirection && s.ubGunStep == s.ubGunDesiredStep;
+}
+
+
+size_t HelicopterSideGunFor(HelicopterLook const& look, UINT8 const direction, UINT8 const hull, size_t const in_hand)
+{
+	auto const beyond = [&](size_t const gun)
+	{
+		HelicopterGunMount const mount = SideGunMount(look.side_guns[gun], hull);
+		return std::max(std::abs(HelicopterGunSide(direction, mount.rest)) - mount.arc, 0);
+	};
+	size_t best = in_hand;
+	for (size_t i = 0; i != look.side_guns.size(); ++i)
+	{
+		if (beyond(i) < beyond(best)) best = i;
+	}
+	return best;
+}
+
+
+bool HelicopterTakesSideGun(SOLDIERTYPE& s, GridNo const target)
+{
+	if (HelicopterArmedSideGuns(s) < 2 || target < 0 || WORLD_MAX <= target || target == s.sGridNo) return false;
+	// (not in the middle of its fire, nor while the flash of the last shot shows)
+	bool machine_gun;
+	if (HelicopterFires(s) || gTacticalStatus.ubAttackBusyCount > 0 || InItemDescriptionBox()) return false;
+	if (INT32 const ms = TankTurretFlashTime(s, machine_gun); 0 <= ms && ms < HELI_GUN_FLASH_MS) return false;
+
+	HelicopterLook const& look = *HelicopterLookOf(s);
+	size_t const old = SideGunInHandIndex(s);
+	size_t const gun = HelicopterSideGunFor(look, TankTurretDirectionTo(s, target), s.ubHiResDirection % 32, old);
+	if (gun == old) return false;
+
+	// each of them stays as it points
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+	UINT8 direction, step;
+	HelicopterSideGunAim(s, gun, direction, step);
+	INT32 const old_turn = HelicopterGunSide(s.ubTurretDirection, SideGunMount(look.side_guns[old], s.ubHiResDirection).rest);
+	c.idle_gun_turn     = INT8(old_turn);
+	c.idle_gun_step     = s.ubGunStep;
+	c.gun_target        = NOWHERE;
+	s.ubHandSideGun     = UINT8(gun);
+	s.ubTurretDirection = direction;
+	s.ubGunStep         = step;
+	PointHelicopterGun(s, look, c);
+	SwapVehicleWeapons(s);
+	return true;
+}
+
+
+void HelicopterSideGunAim(SOLDIERTYPE const& s, size_t const gun, UINT8& direction, UINT8& step)
+{
+	HelicopterLook const& look = *HelicopterLookOf(s);
+	HelicopterGunMount const mount = SideGunMount(look.side_guns[gun], s.ubHiResDirection);
+	size_t const armed = HelicopterArmedSideGuns(s);
+	if (armed != 0 && gun == SideGunInHandIndex(s))
+	{
+		direction = WithinGunArc(s.ubTurretDirection, mount);
+		step      = s.ubGunStep;
+		return;
+	}
+	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
+	direction = UINT8((mount.rest + (armed != 0 ? c.idle_gun_turn : 0) + 32) % 32);
+	step      = armed != 0 ? c.idle_gun_step : 0;
+}
+
+
+UINT8 HelicopterGunRest(SOLDIERTYPE const& s)
+{
+	return GunMount(s, *HelicopterLookOf(s)).rest;
+}
+
+
+INT32 HelicopterGunSeat(SOLDIERTYPE const& s)
+{
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	return side ? INT32(side->gunner) : INT32(HELICOPTER_GUNNER);
+}
+
+
+INT32 HelicopterGunDirectionOf(SOLDIERTYPE const& s, INT32 const seat)
+{
+	for (size_t i = 0; i != HelicopterArmedSideGuns(s); ++i)
+	{
+		if (HelicopterLookOf(s)->side_guns[i].gunner != seat) continue;
+		UINT8 direction, step;
+		HelicopterSideGunAim(s, i, direction, step);
+		return direction;
+	}
+	return HelicopterArmedSideGuns(s) == 0 && HasHelicopterGun(s) && seat == HELICOPTER_GUNNER ? s.ubTurretDirection % 32 : -1;
+}
+
+
+UINT16 HelicopterGunSurface(SOLDIERTYPE const& s)
+{
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	return side ? HelicopterSideGunSurface(BodyHullSurface(s.ubBodyType), side->right) : BodyTurretSurface(s.ubBodyType);
 }
 
 
@@ -2719,6 +2888,32 @@ TEST(Helicopter, SideGuns)
 }
 
 
+// docs/mh-47e-chinook-pipeline-plan.md, G2
+TEST(Helicopter, SideGunForATarget)
+{
+	HelicopterLook look;
+	look.side_guns.resize(2);
+	look.side_guns[0].right = false;
+	look.side_guns[1].right = true;
+	for (UINT8 const hull : { 0, 5, 30 })
+	{
+		for (size_t const in_hand : { 0, 1 })
+		{
+			auto const gun = [&](INT32 const ahead) { return HelicopterSideGunFor(look, UINT8((hull + ahead + 32) % 32), hull, in_hand); };
+			// all of the right side, and all of the left one
+			for (INT32 i = 1; i != 16; ++i)
+			{
+				EXPECT_EQ(gun(i), 1u) << i;
+				EXPECT_EQ(gun(-i), 0u) << i;
+			}
+			// before the nose and behind the tail: the one in hand
+			EXPECT_EQ(gun(0), in_hand);
+			EXPECT_EQ(gun(16), in_hand);
+		}
+	}
+}
+
+
 // The wheels fold and come out near the ground; one that falls keeps them folded
 TEST(Helicopter, WheelsFold)
 {
@@ -2785,6 +2980,18 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_EQ(guns.side_guns[1].picture, "b.sti");
 	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti" }, { "side": "left", "picture": "b.sti" }])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "front", "picture": "a.sti" }])"));
+	// (G2) their arcs and gunners; the items are looked up with the vehicle
+	EXPECT_DOUBLE_EQ(guns.side_guns[0].arc, 60);
+	EXPECT_EQ(guns.side_guns[0].gunner, HELICOPTER_GUNNER);
+	HelicopterLook const armed = parse(least + R"(, "minCrew": 4, "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X", "arc": 45, "gunner": 3 }, { "side": "right", "picture": "b.sti", "item": "X", "gunner": 4 }])");
+	EXPECT_DOUBLE_EQ(armed.side_guns[0].arc, 45);
+	EXPECT_EQ(armed.side_guns[0].gunner, 2);
+	EXPECT_EQ(armed.side_guns[1].gunner, 3);
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X", "gunner": 3 }])")); // a crew of two
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X", "gunner": 1 }])")); // the Pilot
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X", "arc": 90 }])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X" }, { "side": "right", "picture": "b.sti" }])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "gunItem": "Y", "sideGuns": [{ "side": "left", "picture": "a.sti", "item": "X" }])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "sideGuns": [{ "side": "left", "picture": "" }])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "minCrew": 256)"));
 	EXPECT_DOUBLE_EQ(h.rope_point.up, 1);

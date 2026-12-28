@@ -8,6 +8,7 @@
 #include "Weapons.h"
 #include "Soldier_Control.h"
 #include "Overhead.h"
+#include "Helicopter.h"
 #include "Handle_UI.h"
 #include "Animation_Control.h"
 #include "Points.h"
@@ -103,6 +104,10 @@ BOOLEAN GetMouseRecalcAndShowAPFlags(MouseMoveState* const puiCursorFlags, BOOLE
 // Functions for cursor determination
 UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLEAN const activated)
 {
+	// a helicopter with a gun on each side: the one on the target's side
+	// (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	HelicopterTakesSideGun(*s, gUIFullTarget ? gUIFullTarget->sGridNo : map_pos);
+
 	MouseMoveState cursor_flags;
 	BOOLEAN        show_APs;
 	BOOLEAN const  recalc = GetMouseRecalcAndShowAPFlags(&cursor_flags, &show_APs);

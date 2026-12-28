@@ -305,14 +305,29 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 			JsonObject const g = v.toObject();
 			ST::string const side = g.GetString("side");
 			if (side != "left" && side != "right") throw DataError(ST::format("sideGuns: side must be \"left\" or \"right\", not \"{}\"", side));
-			HelicopterSideGun const gun{ side == "right", g.GetString("picture") };
+			HelicopterSideGun gun;
+			gun.right   = side == "right";
+			gun.picture = g.GetString("picture");
+			// (the hull comes round to one of 8 directions, and no gun fires through it)
+			gun.arc     = HelicopterNumber(g, "arc", gun.arc, 30, 80);
+			unsigned const gunner = g.getOptionalUInt("gunner", gun.gunner + 1);
+			if (gunner < 2 || gunner > std::max<unsigned>(2, h.min_crew))
+			{
+				throw DataError(ST::format("sideGuns: the gunner's seat must be one of the crew's after the Pilot's, not {}", gunner));
+			}
+			gun.gunner = uint8_t(gunner - 1);
 			if (gun.picture.empty() || gun.picture.size() > 49) throw DataError("sideGuns: the picture's name must have 1 to 49 characters");
 			for (HelicopterSideGun const& other : h.side_guns)
 			{
 				if (other.right == gun.right) throw DataError(ST::format("sideGuns: two on the {} side", side));
+				if (g.has("item") != o["sideGuns"].toVec()[0].toObject().has("item")) throw DataError("sideGuns: only one of them has an item");
 			}
 			h.side_guns.push_back(gun);
 		}
+	}
+	if (!h.side_guns.empty() && o["sideGuns"].toVec()[0].toObject().has("item") && (o.has("gunItem") || o.has("rockets")))
+	{
+		throw DataError("sideGuns with an item are its two weapons: no gunItem or rockets then");
 	}
 	if (o.has("rockets")) h.rockets = ParseHelicopterRockets(o["rockets"].toObject());
 	return h;
@@ -561,6 +576,18 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 					throw DataError(ST::format("gunItem: '{}' does not refer to a gun", name));
 				}
 				helicopterLook->gun_item = gun->getItemIndex();
+			}
+			for (size_t i = 0; i != helicopterLook->side_guns.size(); ++i)
+			{
+				JsonObject const g = h["sideGuns"].toVec()[i].toObject();
+				if (!g.has("item")) continue;
+				ST::string const name = g.GetString("item");
+				ItemModel const* const gun = itemSystem->getItemByName(name);
+				if (!gun || !gun->isGun())
+				{
+					throw DataError(ST::format("sideGuns: '{}' does not refer to a gun", name));
+				}
+				helicopterLook->side_guns[i].item = gun->getItemIndex();
 			}
 			if (h.has("rockets"))
 			{

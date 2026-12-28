@@ -19,6 +19,7 @@
 #include "SGPFile.h"
 #include "policy/GamePolicy.h"
 #include "Rotting_Corpses.h"
+#include "Helicopter.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Game_Clock.h"
@@ -1115,6 +1116,8 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 	if (IsPlayerTankBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
 	if (IsHummerBody(s.ubBodyType) && HasVehicleTurret(s)) return TankTurretSurface(hull_surface);
 	// a helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G1)
+	// ... or the one of its two side guns that fires (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	if (HelicopterSideGun const* const side = HelicopterSideGunInHand(s)) return HelicopterSideGunSurface(hull_surface, side->right);
 	if (IsModelHelicopterBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
 	return INVALID_ANIMATION_SURFACE;
 }

@@ -602,6 +602,7 @@ SOLDIERTYPE* ChangeSoldierTeam(SOLDIERTYPE* const old_s, UINT8 const team)
 	{
 		new_s->inv[i] = old_s->inv[i];
 	}
+	new_s->ubHandSideGun = old_s->ubHandSideGun;
 
 	// Loop through all active merc slots, change any attacker's target if they
 	// were once on this guy.

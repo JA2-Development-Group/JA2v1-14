@@ -58,6 +58,7 @@ extern const char g_version_number[16];
 // 124: the Mi-24V helicopter: a new vehicle type, body, corpse type and animation surfaces
 // (docs/mi-24v-hind-e-pipeline-plan.md).
 // 125: the MH-47E Chinook, the same (docs/mh-47e-chinook-pipeline-plan.md).
-constexpr UINT32 SAVE_GAME_VERSION = 125;
+// 126: which of its two side guns a helicopter has in its first hand (the same plan, G2).
+constexpr UINT32 SAVE_GAME_VERSION = 126;
 
 #endif

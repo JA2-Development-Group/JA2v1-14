@@ -233,6 +233,18 @@ Each ends with previews or a build with unit tests, then the user's check in the
 
 A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
 
+**G2 done 2026-12-28** (469 unit tests; all three helicopters checked in the game without a window by `mh47/g2`; the user's check is still to come):
+
+- The list of mounts is `"sideGuns"` itself: each entry got `item`, `arc` and `gunner`. The nose gun keeps `"gunItem"`, so nothing changed in the
+  data of the Apache and the Mi-24V.
+- The gun on the target's side comes into the first hand by itself, already under the cursor, so the chance, the AP and the rounds shown are its
+  own. Before the nose or behind the tail the gun in hand stays and the helicopter turns that side to the target.
+- "Systems": the left gun always in the upper box, the right one in the lower. CTRL+Q and the boxes only say that the gun is chosen by the target.
+- R loads the gun in hand, and when that one is full the other one. Both gunners pay the AP of each attack.
+- Each gun has its own direction and angle; the one that waits swings back straight out. Each gunner looks his gun's way.
+- On the ground with the engines on the helicopter can't turn: only targets within the arcs, else a message.
+- Which gun is in hand is saved: `SAVE_GAME_VERSION` 126, new game.
+
 ## 10. Risks
 
 - **Fitting the ramp** (B5) is the hardest art step: two models of different proportions. If the seams show, the opening gets a plain dark frame.

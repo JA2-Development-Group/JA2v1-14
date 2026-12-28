@@ -39,6 +39,7 @@
 #include "GameInstance.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "ItemModel.h"
 #include "MagazineModel.h"
@@ -2110,12 +2111,19 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier )
 	BOOLEAN fRet;
 
 	CHECKF( pSoldier );
-	pObj = &(pSoldier->inv[HANDPOS]);
+	// (a helicopter's two side guns: the other one when this one is full)
+	INT8 bHand = HANDPOS;
+	if (HelicopterArmedSideGuns(*pSoldier) == 2)
+	{
+		auto const full = [&](INT8 const slot) { OBJECTTYPE const& o = pSoldier->inv[slot]; return o.ubGunShotsLeft >= GCM->getWeapon(o.usItem)->ubMagSize; };
+		if (full(HANDPOS) && !full(SECONDHANDPOS)) bHand = SECONDHANDPOS;
+	}
+	pObj = &(pSoldier->inv[bHand]);
 
 	if (GCM->getItem(pObj->usItem)->getItemClass() == IC_GUN || GCM->getItem(pObj->usItem)->getItemClass() == IC_LAUNCHER)
 	{
 		// (a passenger shooting from inside: from the vehicle's cargo, too)
-		OBJECTTYPE* pAmmo = FindAmmoObjToReload( pSoldier, HANDPOS, NO_SLOT );
+		OBJECTTYPE* pAmmo = FindAmmoObjToReload( pSoldier, bHand, NO_SLOT );
 		if (pAmmo != NULL)
 		{
 			// reload using this ammo!

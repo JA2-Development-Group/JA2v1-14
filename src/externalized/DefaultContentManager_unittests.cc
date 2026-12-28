@@ -384,6 +384,19 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_TRUE(flight.crew_roles.empty());
 	ASSERT_EQ(tandem.side_guns.size(), 2u);
 	EXPECT_NE(tandem.side_guns[0].right, tandem.side_guns[1].right);
+	// G2: a Minigun on each side, each with its own gunner, and belts of its size
+	EXPECT_EQ(tandem.gun_item, 0);
+	EXPECT_EQ(tandem.side_guns[0].gunner, 2);
+	EXPECT_EQ(tandem.side_guns[1].gunner, 3);
+	for (HelicopterSideGun const& gun : tandem.side_guns)
+	{
+		WeaponModel const& m134 = *cm->getWeapon(gun.item);
+		EXPECT_EQ(m134.getInternalName(), "M134");
+		EXPECT_TRUE(m134.canBurst());
+		EXPECT_DOUBLE_EQ(gun.arc, 60);
+		EXPECT_EQ(std::count_if(cm->getMagazines().begin(), cm->getMagazines().end(),
+			[&](MagazineModel const* const mag) { return m134.matches(mag) && mag->capacity == m134.ubMagSize; }), 3);
+	}
 	EXPECT_EQ(tandem.flight_heights, flight.flight_heights);
 	EXPECT_EQ(tandem.panel, flight.panel);
 	// left and right in turn, the lower ones first

@@ -132,6 +132,8 @@ void ShutdownTEAMPanel();
 void RenderTEAMPanel(DirtyLevel);
 // The player's tank changes the weapon it fires: not while it drives or shoots
 void SwapTankWeapons(SOLDIERTYPE&);
+// ... without asking whether it may
+void SwapVehicleWeapons(SOLDIERTYPE&);
 
 
 void SetSMPanelCurrentMerc(SOLDIERTYPE* s);

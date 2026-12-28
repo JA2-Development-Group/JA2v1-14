@@ -6,6 +6,7 @@
 #include "GamePolicy.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
@@ -197,9 +198,13 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 	}
 	else if (IsModelHelicopter(v))
 	{
-		// the Pilot the hull's way, the Gunner the gun's (G5; without one the hull's too)
+		// the Pilot the hull's way, the Gunner the gun's (G5; without one the hull's too);
+		// with a gun on each side their gunners each his own's
 		if (!HasHelicopterRole(s)) return -1;
-		hull = v.pPassengers[HELICOPTER_GUNNER] != &s;
+		SOLDIERTYPE const& heli = GetSoldierStructureForVehicle(v);
+		INT32 const seat = INT32(std::find(v.pPassengers, v.pPassengers + HelicopterCrewSeats(v), &s) - v.pPassengers);
+		INT32 const gun  = HasOwnTurretDirection(heli) ? HelicopterGunDirectionOf(heli, seat) : -1;
+		return INT8(((gun >= 0 ? gun : VehicleHullDirection(heli)) + 2) / 4 % 8);
 	}
 	else
 	{

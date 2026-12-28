@@ -1620,8 +1620,20 @@ static void LayoutSMPanelSlots()
 
 void SwapTankWeapons(SOLDIERTYPE& s)
 {
+	// a gun in each side window: the one on the target's side fires
+	// (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	if (HelicopterSideGunInHand(s))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, "The gun on the target's side fires by itself.");
+		return;
+	}
 	if (IsVehicleMoving(s) || gTacticalStatus.ubAttackBusyCount > 0) return;
+	SwapVehicleWeapons(s);
+}
 
+
+void SwapVehicleWeapons(SOLDIERTYPE& s)
+{
 	// not SwapHandItems(), which moves the main hand's item out for a two handed
 	// one; no raising or lowering either, a mounted gun is always ready
 	SwapObjs(&s.inv[HANDPOS], &s.inv[SECONDHANDPOS]);

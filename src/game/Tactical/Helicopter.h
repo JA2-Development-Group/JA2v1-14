@@ -17,6 +17,7 @@
 #include <vector>
 
 struct HelicopterLook;
+struct HelicopterSideGun;
 struct SOLDIERTYPE;
 struct VEHICLETYPE;
 struct VehiclePoint;
@@ -322,8 +323,35 @@ double HelicopterGunAngle(double height, double tiles);
 // The gun's next direction and that towards which it turns: one step to the side
 UINT8 NextHelicopterGunDirection(UINT8 gun, UINT8 wanted, UINT8 hull);
 
-// it has one: vehicles.json "gunItem"
+// it has one: vehicles.json "gunItem", or "sideGuns" with an item
 bool HasHelicopterGun(SOLDIERTYPE const&);
+
+// ---- guns in its side windows (vehicles.json "sideGuns", docs/mh-47e-chinook-pipeline-plan.md,
+// G2). Each has its own item, gunner, direction and angle, and turns to both sides of
+// straight out. The one in HANDPOS is the one that fires: ubTurretDirection and
+// ubGunStep are its; the other one waits in SECONDHANDPOS and swings back.
+// All below about "the gun" is about the one in HANDPOS.
+
+// The one in HANDPOS; NULL: it has none that fires
+HelicopterSideGun const* HelicopterSideGunInHand(SOLDIERTYPE const&);
+// How many of them fire
+size_t HelicopterArmedSideGuns(SOLDIERTYPE const&);
+// Which of them fires at something in that direction: the one whose arc holds it, else the
+// one that needs the smaller turn of the hull; as good as each other: in_hand
+size_t HelicopterSideGunFor(HelicopterLook const&, UINT8 direction, UINT8 hull, size_t in_hand);
+// The gun on the target's side comes into HANDPOS; true: it was the other one before
+bool HelicopterTakesSideGun(SOLDIERTYPE&, GridNo target);
+// Where one of them points, one of the 32 directions, and its angle's picture
+void HelicopterSideGunAim(SOLDIERTYPE const&, size_t gun, UINT8& direction, UINT8& step);
+// Its direction at rest: the nose's, or straight out of its window
+UINT8 HelicopterGunRest(SOLDIERTYPE const&);
+// The seat of the one who fires the gun
+INT32 HelicopterGunSeat(SOLDIERTYPE const&);
+// The direction of the gun of the one in that seat; -1: he has none
+INT32 HelicopterGunDirectionOf(SOLDIERTYPE const&, INT32 seat);
+// The gun's pictures (the turret layer)
+UINT16 HelicopterGunSurface(SOLDIERTYPE const&);
+
 // its gun reaches a target there without a turn of the hull
 bool HelicopterGunReaches(SOLDIERTYPE const&, GridNo target);
 // Why it can't fire at a target there now, for the player; empty: it can

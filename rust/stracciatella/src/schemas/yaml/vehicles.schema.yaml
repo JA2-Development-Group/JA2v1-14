@@ -283,6 +283,18 @@ items:
               picture:
                 description: 32 directions x angles, as the picture of the gun under a nose ("turret").
                 type: string
+              item:
+                description: A gun of weapons.json that it fires; both or none, and no gunItem or rockets then (none - it only sticks out).
+                type: string
+              arc:
+                description: The degrees it turns to the nose and to the tail from straight out (default 60).
+                type: number
+                minimum: 30
+                maximum: 80
+              gunner:
+                description: The seat of the one who fires it, one of the crew's; 2 is the Co-Pilot's, the default.
+                type: integer
+                minimum: 2
             required:
             - side
             - picture

@@ -478,7 +478,8 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	HelicopterPictures p{};
 	UINT8 const hull = UINT8(s.usAniFrame % 32);
 
-	UINT16 const gun_surface = VehicleTurretSurface(s, hull_surface);
+	// (its side guns are layers of their own, below)
+	UINT16 const gun_surface = HelicopterSideGunInHand(s) ? UINT16(INVALID_ANIMATION_SURFACE) : VehicleTurretSurface(s, hull_surface);
 	UINT16 const turn = TankTurretFrame(VehicleTurretDirection(s));
 	p.gun.vo    = GetTankTurretObject(gun_surface);
 	p.gun.frame = VehicleTurretFrame(s, gun_surface); // (at its angle)
@@ -492,16 +493,18 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, turn, p.gun.dx, p.gun.dy, 0xFFFF, p.wheels_up);
 
 	// its flash, a few frames after each shot, has its angle's own pictures
-	bool machine_gun = false;
-	INT32 const ms = p.gun.vo ? TankTurretFlashTime(s, machine_gun) : -1;
-	UINT16 per_dir = 0;
-	SGPVObject* const flash = ms >= 0 ? GetTankGunFlash(gun_surface, s.ubGunStep, per_dir) : NULL;
-	if (flash)
+	auto const show_flash = [&](UINT16 const surface, HelicopterPictures::Layer const& gun)
 	{
+		bool machine_gun = false;
+		INT32 const ms = gun.vo ? TankTurretFlashTime(s, machine_gun) : -1;
+		UINT16 per_dir = 0;
+		SGPVObject* const flash = ms >= 0 ? GetTankGunFlash(surface, s.ubGunStep, per_dir) : NULL;
+		if (!flash) return;
 		INT32 const f = TankTurretFlashFrame(UINT32(turn) * per_dir, per_dir, UINT32(ms),
 			[&](UINT32 const i) { return flash->FrameDurationOr(i, TURRET_FLASH_MG_MS); });
-		if (f >= 0) p.flash = { flash, UINT16(f), p.gun.dx, p.gun.dy };
-	}
+		if (f >= 0) p.flash = { flash, UINT16(f), gun.dx, gun.dy };
+	};
+	show_flash(gun_surface, p.gun);
 	// (frame 0 points up on the screen, 8 to the right, 16 down)
 	p.flash_over_hull = turn >= 8 && turn <= 24;
 
@@ -581,7 +584,7 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		p.pylon = { GetHelicopterLayer(hull_surface, HelicopterLayer::PYLON), hull, 0, 0 };
 	}
 
-	// the guns in its windows, straight out and level (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	// the guns in its windows, each as it points (docs/mh-47e-chinook-pipeline-plan.md, G2)
 	for (size_t i = 0; i != std::min(look.side_guns.size(), std::size(p.side_guns)); ++i)
 	{
 		bool   const right   = look.side_guns[i].right;
@@ -589,12 +592,19 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		HelicopterPictures::Layer& g = p.side_guns[i];
 		g.vo = GetTankTurretObject(surface);
 		if (!g.vo) continue;
-		UINT16 const direction = HelicopterSideGunRest(hull, right);
-		g.frame = GetTankGunSteps(surface) != 0 ? TankGunFrame(surface, direction, 0) : direction;
+		UINT8 aim, step;
+		HelicopterSideGunAim(s, i, aim, step);
+		UINT16 const direction = TankTurretFrame(aim);
+		g.frame = GetTankGunSteps(surface) != 0 ? TankGunFrame(surface, direction, step) : direction;
 		if (g.frame >= g.vo->SubregionCount()) g.vo = NULL;
 		GetTankTurretOffset(surface, hull, g.dx, g.dy);
 		p.side_gun_over_hull[i] = HelicopterSideGunOverHull(hull, right);
 		p.side_gun_shadows[i]   = { GetVehicleTurretShadow(surface), direction, g.dx, g.dy };
+		if (HelicopterSideGunInHand(s) == &look.side_guns[i])
+		{
+			show_flash(surface, g);
+			p.flash_over_hull = p.side_gun_over_hull[i];
+		}
 	}
 
 	RotorPicture t = TailRotorPicture(s.helicopter, look, hull, tail ? UINT16(tail->SubregionCount() / 32) : 0);

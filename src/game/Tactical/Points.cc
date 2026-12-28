@@ -13,6 +13,7 @@
 #include "Dialogue_Control.h"
 #include "Interface_Dialogue.h"
 #include "Items.h"
+#include "Helicopter.h"
 #include "Vehicles.h"
 #include "Weapons.h"
 #include <algorithm>
@@ -535,7 +536,11 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 	{
 		if (SOLDIERTYPE* const g = VehicleAttackAPOwner(*pSoldier))
 		{
+			// (a gun on each side: the same from both gunners, one of them fires at a time;
+			// docs/mh-47e-chinook-pipeline-plan.md, G2)
+			SOLDIERTYPE* const other = HelicopterOtherGunner(*pSoldier);
 			DeductPoints(g, sAPCost, 0);
+			if (other) DeductPoints(other, sAPCost, 0);
 			fInterfacePanelDirty = DIRTYLEVEL2;
 			return;
 		}

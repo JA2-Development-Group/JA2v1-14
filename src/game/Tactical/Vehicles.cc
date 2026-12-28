@@ -7,6 +7,7 @@
 #include "SaveLoadGame.h"
 #include "Vehicles.h"
 #include "Handle_UI.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "Interface_Panels.h"
 #include "Helicopter_Travel.h"
@@ -1613,11 +1614,23 @@ SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
 }
 
 
-SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const& v)
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const& v, INT32 const seat)
 {
-	if (!IsModelHelicopter(v) || !IsCrewSeatAble(v, HELICOPTER_GUNNER, false)) return NULL;
-	SOLDIERTYPE* const s = v.pPassengers[HELICOPTER_GUNNER];
+	if (!IsModelHelicopter(v) || !IsCrewSeatAble(v, seat, false)) return NULL;
+	SOLDIERTYPE* const s = v.pPassengers[seat];
 	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
+SOLDIERTYPE* HelicopterOtherGunner(SOLDIERTYPE const& s)
+{
+	if (HelicopterArmedSideGuns(s) != 2) return NULL;
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	for (HelicopterSideGun const& gun : HelicopterLookOf(s)->side_guns)
+	{
+		if (gun.gunner != HelicopterGunSeat(s)) return v.pPassengers[gun.gunner];
+	}
+	return NULL;
 }
 
 
@@ -1753,8 +1766,16 @@ bool IsPlayerArmedHelicopter(SOLDIERTYPE const& s)
 void EquipPlayerHelicopter(SOLDIERTYPE& s)
 {
 	HelicopterLook const& look = *HelicopterLookOf(s);
-	UINT16 const gun      = look.gun_item;
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	UINT16 const gun      = side ? side->item : look.gun_item;
 	UINT16 const launcher = look.rockets.item;
+	if (HelicopterArmedSideGuns(s) == 2)
+	{
+		// the gun of its other side (docs/mh-47e-chinook-pipeline-plan.md, G2)
+		UINT16 const other = look.side_guns[side == &look.side_guns[0] ? 1 : 0].item;
+		if (s.inv[SECONDHANDPOS].usItem != other) CreateItem(other, 100, &s.inv[SECONDHANDPOS]);
+		s.inv[SECONDHANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	}
 	// (also again on boarding: either of them may be in either hand, and the launcher
 	// stays as empty as it is)
 	if (s.inv[HANDPOS].usItem != gun && (launcher == 0 || s.inv[HANDPOS].usItem != launcher))
@@ -1811,7 +1832,7 @@ void EquipPlayerHelicopter(SOLDIERTYPE& s)
 
 bool HasTwoVehicleWeapons(SOLDIERTYPE const& s)
 {
-	return IsPlayerTank(s) || (IsPlayerArmedHelicopter(s) && HelicopterRocketLauncher(s) != NULL);
+	return IsPlayerTank(s) || (IsPlayerArmedHelicopter(s) && (HelicopterRocketLauncher(s) != NULL || HelicopterArmedSideGuns(s) == 2));
 }
 
 
@@ -1828,7 +1849,7 @@ SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
 	if (!helicopter && !IsPlayerTurretHummer(vs)) return NULL;
 	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
 	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
-	return helicopter ? GetHelicopterGunner(v) : GetHummerGunner(v);
+	return helicopter ? GetHelicopterGunner(v, HelicopterGunSeat(vs)) : GetHummerGunner(v);
 }
 
 

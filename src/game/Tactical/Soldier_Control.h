@@ -807,6 +807,9 @@ struct SOLDIERTYPE
 	// a 3D helicopter's engines, rotors and height (Helicopter.h; saved in the
 	// spare bytes at the end)
 	HelicopterState helicopter;
+	// which of its "sideGuns" (vehicles.json) it has in HANDPOS, the other one is in
+	// SECONDHANDPOS (saved; not part of the state above, which begins anew in each sector)
+	UINT8 ubHandSideGun;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,

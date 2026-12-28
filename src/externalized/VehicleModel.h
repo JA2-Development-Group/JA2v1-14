@@ -138,6 +138,9 @@ struct HelicopterSideGun
 {
 	bool       right = false; // "side": "left" or "right"
 	ST::string picture;       // 32 directions x angles, as the gun under a nose
+	uint16_t   item  = 0;     // "item", of the class gun; 0: none of them fires
+	double     arc   = 60;    // "arc": the degrees it turns from straight out to the nose and to the tail
+	uint8_t    gunner = 1;    // "gunner" less one: the seat of the one who fires it
 };
 
 struct HelicopterLook

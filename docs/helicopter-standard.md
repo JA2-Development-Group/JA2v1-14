@@ -75,7 +75,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 | `"rotor"` | `blades`, `hub`, `radius`, `degreesPerSecond`, `smear` (at most 180 / blades), `clockwise` (seen from above; default false) |
 | `"tailRotor"` | `repeatsAfter` (180 for four blades in two pairs or two, 120 for three), `degreesPerSecond` |
 | `"rearRotor"` | instead of it a second main rotor: its `hub`; the same blades and speed the other way, always between the first one's |
-| `"sideGuns"` | a gun in a window of each side: `side`, `picture` (32 directions x angles, with the files of a gun under a nose); no `"turret"` then |
+| `"sideGuns"` | a gun in a window of each side: `side`, `picture` (32 directions x angles, with the files of a gun under a nose); no `"turret"` then. With `item` (a gun of weapons.json; both or none, then no `"gunItem"` and `"rockets"`) they fire: `arc` 60 degrees to the nose and tail from straight out, `gunner` the seat of the one who fires it (2 = Co-Pilot) |
 | `"flightHeights"` | one height, 200 px; more in a list work |
 | `"gunItem"`, `"gunArc"` | the gun of weapons.json; without it the machine is unarmed |
 | `"rockets"` | launcher, a point for each missile, pictures; without it there are none |

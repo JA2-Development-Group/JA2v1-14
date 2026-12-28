@@ -278,8 +278,10 @@ std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const&);
 // It takes off and flies only with "minCrew" (vehicles.json) people fit for it in its first
 // seats; passengers don't replace them. Why it can't; empty: it can, or is no helicopter
 ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const&, bool ignore_asleep);
-// Someone in its Gunner's seat who can do the job, as GetHummerGunner(), or NULL
-SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&);
+// Someone in its Gunner's seat (HelicopterGunSeat()) who can do the job, as GetHummerGunner(), or NULL
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&, INT32 seat = HELICOPTER_GUNNER);
+// The one at its other side gun, able or not, or NULL
+SOLDIERTYPE* HelicopterOtherGunner(SOLDIERTYPE const& helicopter);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives

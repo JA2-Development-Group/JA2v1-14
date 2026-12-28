@@ -83,6 +83,7 @@
 #include "VObject.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "Vehicle_Particles.h"
 #include "WCheck.h"
@@ -4446,7 +4447,8 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 			GetTankTurretObject(HUMVEE_TURRET) != NULL;
 	}
 	// and a helicopter with a gun (docs/ah-64d-apache-pipeline-plan.md, G5)
-	return (IsModelCarBody(s.ubBodyType) || HasHelicopterGun(s)) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
+	if (HasHelicopterGun(s)) return GetTankTurretObject(HelicopterGunSurface(s)) != NULL;
+	return IsModelCarBody(s.ubBodyType) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
 }
 
 
@@ -4684,7 +4686,8 @@ bool TankTurretOnTarget(SOLDIERTYPE const& s)
 
 void ResetTankTurret(SOLDIERTYPE& s)
 {
-	s.ubTurretDirection        = s.ubHiResDirection % 32;
+	// (a gun in a helicopter's side window: straight out)
+	s.ubTurretDirection        = HasHelicopterGun(s) ? HelicopterGunRest(s) : UINT8(s.ubHiResDirection % 32);
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
 	// an elevating gun at rest
 	UINT16 const gun = ElevatingGunSurface(s);
