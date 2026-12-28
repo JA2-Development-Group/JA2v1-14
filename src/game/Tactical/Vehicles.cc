@@ -1590,6 +1590,34 @@ std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const& v)
 }
 
 
+INT32 VehicleCrewSeats(VEHICLETYPE const& v)
+{
+	INT32 const crew =
+		v.ubVehicleType == HELICOPTER ? 0 :
+		IsTankVehicle(v)              ? INT32(NUM_TANK_ROLES) :
+		IsModelHelicopter(v)          ? HelicopterCrewSeats(v) :
+		IsTurretHummer(v)             ? INT32(NUM_HUMMER_ROLES) : 1;
+	return std::min<INT32>(crew, GetVehicleSeats(v));
+}
+
+
+// The people in seats beyond the first crew ones; without any, those in the first ones
+static std::vector<SOLDIERTYPE*> PassengersElseCrew(SOLDIERTYPE* const* const seats, INT32 const crew, INT32 const all)
+{
+	std::vector<SOLDIERTYPE*> out;
+	auto const add = [&](INT32 const from, INT32 const to) { std::copy_if(seats + from, seats + to, std::back_inserter(out), [](SOLDIERTYPE const* const s) { return s != NULL; }); };
+	add(crew, all);
+	if (out.empty()) add(0, crew);
+	return out;
+}
+
+
+std::vector<SOLDIERTYPE*> WhoLeavesVehicleTogether(VEHICLETYPE const& v)
+{
+	return PassengersElseCrew(v.pPassengers, VehicleCrewSeats(v), GetVehicleSeats(v));
+}
+
+
 ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asleep)
 {
 	INT32 const crew = HelicopterMinCrew(v);
@@ -2444,6 +2472,32 @@ SOLDIERTYPE* GetHelicopterSoldier()
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
+
+// docs/mh-47e-chinook-pipeline-plan.md, "Everyone out"
+TEST(Vehicles, PassengersLeaveBeforeTheCrew)
+{
+	SOLDIERTYPE people[6]{};
+	using List = std::vector<SOLDIERTYPE*>;
+	// a crew of two, four passengers' seats, one of them empty
+	SOLDIERTYPE* seats[6] = { &people[0], &people[1], &people[2], NULL, &people[4], NULL };
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[2], &people[4] }));
+	// the crew once they are out
+	seats[2] = seats[4] = NULL;
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[0], &people[1] }));
+	// somebody got in meanwhile: the passenger again
+	seats[5] = &people[5];
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[5] }));
+	// a crew's seat is empty, and nobody at all
+	seats[0] = seats[5] = NULL;
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[1] }));
+	seats[1] = NULL;
+	EXPECT_TRUE(PassengersElseCrew(seats, 2, 6).empty());
+	// all seats are the crew's, and none is
+	seats[0] = &people[0];
+	seats[3] = &people[3];
+	EXPECT_EQ(PassengersElseCrew(seats, 6, 6), (List{ &people[0], &people[3] }));
+	EXPECT_EQ(PassengersElseCrew(seats, 0, 6), (List{ &people[0], &people[3] }));
+}
 
 TEST(Vehicles, FreeVehicleSlot)
 {

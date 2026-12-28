@@ -282,6 +282,14 @@ ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const&, bool ignore_asleep);
 SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&, INT32 seat = HELICOPTER_GUNNER);
 // The one at its other side gun, able or not, or NULL
 SOLDIERTYPE* HelicopterOtherGunner(SOLDIERTYPE const& helicopter);
+// How many of a vehicle's first seats are its crew's: all of a tank's, the Driver's and the
+// Gunner's of a turret Hummer, a 3D helicopter's crew, the Driver's of every other one;
+// none in Skyrider's helicopter, whose pilot is no merc. The seats after them are the
+// passengers'
+INT32 VehicleCrewSeats(VEHICLETYPE const&);
+// Who gets out when all are told to at once: the passengers, and the crew only when there
+// are none aboard. Asked anew each time, by the seats they sit in now
+std::vector<SOLDIERTYPE*> WhoLeavesVehicleTogether(VEHICLETYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives

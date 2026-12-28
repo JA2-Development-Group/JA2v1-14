@@ -1620,15 +1620,10 @@ static void LayoutSMPanelSlots()
 
 void SwapTankWeapons(SOLDIERTYPE& s)
 {
-	// a gun in each side window: the one on the target's side fires
-	// (docs/mh-47e-chinook-pipeline-plan.md, G2)
-	if (HelicopterSideGunInHand(s))
-	{
-		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, "The gun on the target's side fires by itself.");
-		return;
-	}
 	if (IsVehicleMoving(s) || gTacticalStatus.ubAttackBusyCount > 0) return;
-	SwapVehicleWeapons(s);
+	// a gun in each side window: the other one (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	if (HelicopterSideGunInHand(s)) TakeOtherHelicopterSideGun(s);
+	else SwapVehicleWeapons(s);
 }
 
 
@@ -4551,7 +4546,7 @@ static SOLDIERTYPE* gBigTeamPanelVehicles[BIG_TEAMPANEL_MAX_VEHICLES];
 static INT32        giBigTeamPanelNumVehicles = 0;
 static MOUSE_REGION gBigTeamPanelVehicleFace[BIG_TEAMPANEL_MAX_VEHICLES];
 // the seat belt in the second hand's window (the low panel: the first's) --
-// everyone aboard gets out
+// the passengers get out, without any the crew
 static MOUSE_REGION gBigTeamPanelVehicleExit[BIG_TEAMPANEL_MAX_VEHICLES];
 // the player's tank: the weapon it fires in the first hand's window (the low
 // panel has no room beside the seat belt), a click changes it
@@ -4579,18 +4574,20 @@ static INT32 BigTeamVehicleExitY()
 }
 
 
-// Everyone aboard this vehicle gets out at once, all into the squad of the
-// first one out (as one by one with the passengers' seat belts otherwise)
+// All passengers of this vehicle get out at once, its crew when there are none
+// (WhoLeavesVehicleTogether()), all into the squad of the first one out (as one by
+// one with the passengers' seat belts otherwise)
 static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 {
 	VEHICLETYPE const& v = GetVehicle(vs.bVehicleID);
-	std::vector<SOLDIERTYPE*> aboard;
-	CFOR_EACH_PASSENGER(v, i) aboard.push_back(*i);
+	std::vector<SOLDIERTYPE*> const aboard = WhoLeavesVehicleTogether(v);
 
-	INT8 squad = -1;
+	INT8 squad     = -1;
+	bool may_leave = false;
 	for (SOLDIERTYPE* const s : aboard)
 	{
-		if (!MayExitVehicleInTactical(*s, aboard.size() == 1)) continue;
+		if (!MayExitVehicleInTactical(*s, false)) continue;
+		may_leave = true;
 		if (!ExitVehicle(s)) break; // no place left around it: the rest stay inside
 		ChargeVehicleExit(*s);
 		if (squad == -1)
@@ -4602,6 +4599,8 @@ static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 			AddCharacterToSquad(s, squad); // (a full squad: he keeps his own)
 		}
 	}
+	// (none of them may: why, the crew doesn't leave instead)
+	if (!may_leave && !aboard.empty()) MayExitVehicleInTactical(*aboard.front(), true);
 	if (squad != -1 && guiCurrentScreen == GAME_SCREEN) SetCurrentSquad(squad, TRUE);
 }
 
@@ -5060,7 +5059,7 @@ static void BigTeamVehicleFaceCallbackSecondary(MOUSE_REGION* const r, UINT32)
 }
 
 
-// a vehicle's seat belt: everyone aboard gets out
+// a vehicle's seat belt: the passengers get out, without any the crew
 static void BigTeamVehicleExitCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
@@ -5503,7 +5502,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			SetFontDestBuffer(FRAME_BUFFER);
 
 			// someone aboard: the seat belt (the passengers' exit picture),
-			// everyone out at once
+			// the passengers out at once, without any the crew
 			ST::string exit_help;
 			// (the helicopter's: those aboard in the sector)
 			bool const aboard = IsHelicopterSoldier(v) ? !HelicopterPassengersInSector(v).empty() :
@@ -5682,6 +5681,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 					SetFontDestBuffer(guiSAVEBUFFER);
 					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
 					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, FiresArc(*v) ? "ARC" : "DIRECT");
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
+				// a helicopter with a gun on each side: which one fires, there too; a click on
+				// the window or Ctrl+Q changes it
+				if (HelicopterArmedSideGuns(*v) > 1)
+				{
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
+					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, HelicopterSideGunInHand(*v)->right ? "Right" : "Left");
 					SetFontDestBuffer(FRAME_BUFFER);
 					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
 				}

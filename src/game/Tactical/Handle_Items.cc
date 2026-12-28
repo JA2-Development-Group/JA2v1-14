@@ -199,8 +199,6 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	// G1, G8); the turret Hummer too (docs/hummer-turret-plan.md)
 	if (IsPlayerArmedVehicle(*s))
 	{
-		// (its gun on that side; the cursor has already chosen it for the same place)
-		if (HelicopterTakesSideGun(*s, usGridNo)) usHandItem = s->inv[HANDPOS].usItem;
 		if (!GetVehicleGunner(*s))
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], s->name));

@@ -135,9 +135,10 @@ constexpr double HELI_RAMP_NEAR_TILES = 6;
 // a place with room for one file only counts as so many tiles farther away
 constexpr double HELI_RAMP_FILE_WORTH = 3;
 static_assert(HELI_MOST_ROPES == HelicopterLook::MOST_ROPES);
-// ---- the side gun that covers them: its bursts and the pauses between them
+// ---- the side guns that cover them: its bursts and the pauses between them
 constexpr UINT32 HELI_COVER_BURST_MS  = 550;
 constexpr UINT32 HELI_COVER_PAUSE_MS  = 700; // both as much again at most
+constexpr UINT32 HELI_COVER_DELAY_MS  = 200; // the second gun begins so much after the first at most
 // so many steps of the 32 it swings to each side of straight out, so many down
 constexpr INT32  HELI_COVER_SWING     = 3;
 constexpr INT32  HELI_COVER_DOWN      = 2;
@@ -208,16 +209,21 @@ struct HelicopterClock
 	bool   ramp        = false;
 	double extensions  = 0;       // 0 folded - 1 on the ground
 	std::vector<HelicopterDropView::Walker> walkers;
-	// the side gun that covers them: how it points, as idle_gun_*, and the way it swings to
-	INT32  cover_gun     = -1;    // -1: none
-	INT8   cover_turn    = 0;
-	UINT8  cover_step    = 0;
-	INT8   cover_to_turn = 0;
-	UINT8  cover_to_step = 0;
-	UINT32 cover_time    = 0;     // the clock of its last step
-	bool   cover_fires   = false;
-	UINT32 cover_since   = 0;     // the clock of its burst's or pause's beginning ...
-	UINT32 cover_ms      = 0;     // ... and how long that lasts
+	// a side gun that covers them: how it points, as idle_gun_*, and the way it swings to
+	struct Cover
+	{
+		bool   on      = false;
+		INT8   turn    = 0;
+		UINT8  step    = 0;
+		INT8   to_turn = 0;
+		UINT8  to_step = 0;
+		UINT32 time    = 0;     // the clock of its last step
+		bool   fires   = false;
+		UINT32 since   = 0;     // the clock of its burst's or pause's beginning ...
+		UINT32 ms      = 0;     // ... and how long that lasts
+		UINT32 delay   = 0;     // how long after the first gun this one begins
+	};
+	Cover  cover[2];            // of each of "sideGuns"
 	// its fall
 	bool           falls     = false; // fall is set
 	bool           holds     = false; // it is counted in ubAttackBusyCount
@@ -1185,41 +1191,33 @@ void MoveHelicopterWalkers(std::vector<HelicopterDropView::Walker>& walkers, dou
 }
 
 
-// The gun on the viewer's side covers those who go down: short bursts, each a little
-// elsewhere; when all are down it swings back
-void UpdateHelicopterCover(SOLDIERTYPE const& s, HelicopterLook const& look, HelicopterClock& c, UINT32 const now)
+// One of its side guns covers those who go down: short bursts, each a little elsewhere;
+// when all are down it swings back. The hull hides what lies behind it. With a first gun
+// it fires together with that one, a moment after it
+void UpdateHelicopterCover(SOLDIERTYPE const& s, HelicopterSideGun const& gun, HelicopterClock::Cover& g, HelicopterClock::Cover const* const first, bool const covers, UINT32 const now)
 {
-	bool const covers = c.drops && c.door_opens && c.door >= 1;
-	if (covers && c.cover_gun < 0)
+	if (covers && !g.on)
 	{
-		for (size_t i = 0; i != look.side_guns.size(); ++i)
-		{
-			if (look.side_guns[i].item == 0 || !HelicopterSideGunOverHull(UINT8((s.ubHiResDirection + 4) % 32), look.side_guns[i].right)) continue;
-			c.cover_gun     = INT32(i);
-			c.cover_turn    = c.cover_to_turn = 0;
-			c.cover_step    = c.cover_to_step = 0;
-			c.cover_fires   = false;
-			c.cover_since   = now;
-			c.cover_ms      = 0;
-		}
+		g       = HelicopterClock::Cover{};
+		g.on    = true;
+		g.since = now;
 	}
-	if (c.cover_gun < 0) return;
-	HelicopterSideGun const& gun = look.side_guns[c.cover_gun];
-	UINT16 const surface = HelicopterSideGunSurface(BodyHullSurface(s.ubBodyType), gun.right);
+	if (!g.on) return;
 
 	if (!covers)
 	{
-		c.cover_fires   = false;
-		c.cover_to_turn = 0;
-		c.cover_to_step = 0;
-		if (c.cover_turn == 0 && c.cover_step == 0) c.cover_gun = -1;
+		g.fires   = false;
+		g.to_turn = 0;
+		g.to_step = 0;
+		if (g.turn == 0 && g.step == 0) g.on = false;
 	}
-	else if (now - c.cover_since >= c.cover_ms)
+	else if (now - g.since >= g.ms && (g.fires || !first || (first->fires && now - first->since >= g.delay)))
 	{
-		c.cover_fires = !c.cover_fires;
-		c.cover_since = now;
-		c.cover_ms    = c.cover_fires ? HELI_COVER_BURST_MS + Random(HELI_COVER_BURST_MS) : HELI_COVER_PAUSE_MS + Random(HELI_COVER_PAUSE_MS);
-		if (c.cover_fires)
+		g.fires = !g.fires;
+		g.since = now;
+		g.ms    = g.fires ? HELI_COVER_BURST_MS + Random(HELI_COVER_BURST_MS) : first ? HELI_COVER_PAUSE_MS / 2 : HELI_COVER_PAUSE_MS + Random(HELI_COVER_PAUSE_MS);
+		g.delay = Random(HELI_COVER_DELAY_MS);
+		if (g.fires)
 		{
 			// (its weapon's sound of the longest burst there is)
 			ST::string const& sound = GCM->getWeapon(gun.item)->burstSound;
@@ -1233,15 +1231,29 @@ void UpdateHelicopterCover(SOLDIERTYPE const& s, HelicopterLook const& look, Hel
 		}
 		else
 		{
-			c.cover_to_turn = INT8(INT32(Random(2 * HELI_COVER_SWING + 1)) - HELI_COVER_SWING);
-			c.cover_to_step = UINT8(std::min<INT32>(1 + Random(HELI_COVER_DOWN), std::max<INT32>(GetTankGunSteps(surface), 1) - 1));
+			UINT16 const surface = HelicopterSideGunSurface(BodyHullSurface(s.ubBodyType), gun.right);
+			g.to_turn = INT8(INT32(Random(2 * HELI_COVER_SWING + 1)) - HELI_COVER_SWING);
+			g.to_step = UINT8(std::min<INT32>(1 + Random(HELI_COVER_DOWN), std::max<INT32>(GetTankGunSteps(surface), 1) - 1));
 		}
 	}
 
-	if (now - c.cover_time < TankTurretStepMs(s)) return;
-	c.cover_time  = now;
-	c.cover_turn += c.cover_turn < c.cover_to_turn ? 1 : c.cover_turn > c.cover_to_turn ? -1 : 0;
-	c.cover_step  = NextGunStep(c.cover_step, c.cover_to_step);
+	if (now - g.time < TankTurretStepMs(s)) return;
+	g.time  = now;
+	g.turn += g.turn < g.to_turn ? 1 : g.turn > g.to_turn ? -1 : 0;
+	g.step  = NextGunStep(g.step, g.to_step);
+}
+
+
+void UpdateHelicopterCover(SOLDIERTYPE const& s, HelicopterLook const& look, HelicopterClock& c, UINT32 const now)
+{
+	bool const covers = c.drops && c.door_opens && c.door >= 1;
+	HelicopterClock::Cover const* first = NULL;
+	for (size_t i = 0; i != std::min(look.side_guns.size(), std::size(c.cover)); ++i)
+	{
+		if (look.side_guns[i].item == 0) continue;
+		UpdateHelicopterCover(s, look.side_guns[i], c.cover[i], first, covers, now);
+		if (!first) first = &c.cover[i];
+	}
 }
 
 }
@@ -1250,7 +1262,8 @@ void UpdateHelicopterCover(SOLDIERTYPE const& s, HelicopterLook const& look, Hel
 INT32 HelicopterCoverFlashTime(SOLDIERTYPE const& s, size_t const side_gun)
 {
 	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
-	return c.cover_fires && c.cover_gun == INT32(side_gun) ? INT32(GetJA2Clock() - c.cover_since) : -1;
+	if (side_gun >= std::size(c.cover) || !c.cover[side_gun].on || !c.cover[side_gun].fires) return -1;
+	return INT32(GetJA2Clock() - c.cover[side_gun].since);
 }
 
 
@@ -1948,6 +1961,15 @@ ST::string HelicopterCannotFire(SOLDIERTYPE const& s, GridNo const target)
 	if (rockets) return "The missiles need the target ahead, and on the ground with its engines on the helicopter can't turn.";
 	if (HelicopterSideGun const* const side = HelicopterSideGunInHand(s))
 	{
+		// (the player chooses the gun)
+		for (HelicopterSideGun const& other : look->side_guns)
+		{
+			if (other.right == side->right || HelicopterArmedSideGuns(s) < 2) continue;
+			HelicopterGunMount const mount = SideGunMount(other, s.ubHiResDirection);
+			if (std::abs(HelicopterGunSide(TankTurretDirectionTo(s, target), mount.rest)) > mount.arc) continue;
+			return ST::format("The target is on the {} gun's side: change the gun (Ctrl+Q). On the ground with its engines on the helicopter can't turn.",
+				other.right ? "right" : "left");
+		}
 		return ST::format("The helicopter's side guns turn {} degrees forward and back, and on the ground with its engines on the helicopter can't turn.",
 			INT32(std::lround(side->arc)));
 	}
@@ -1985,34 +2007,17 @@ bool HelicopterGunOnTarget(SOLDIERTYPE const& s)
 }
 
 
-size_t HelicopterSideGunFor(HelicopterLook const& look, UINT8 const direction, UINT8 const hull, size_t const in_hand)
+void TakeOtherHelicopterSideGun(SOLDIERTYPE& s)
 {
-	auto const beyond = [&](size_t const gun)
-	{
-		HelicopterGunMount const mount = SideGunMount(look.side_guns[gun], hull);
-		return std::max(std::abs(HelicopterGunSide(direction, mount.rest)) - mount.arc, 0);
-	};
-	size_t best = in_hand;
-	for (size_t i = 0; i != look.side_guns.size(); ++i)
-	{
-		if (beyond(i) < beyond(best)) best = i;
-	}
-	return best;
-}
-
-
-bool HelicopterTakesSideGun(SOLDIERTYPE& s, GridNo const target)
-{
-	if (HelicopterArmedSideGuns(s) < 2 || target < 0 || WORLD_MAX <= target || target == s.sGridNo) return false;
+	if (HelicopterArmedSideGuns(s) < 2) return;
 	// (not in the middle of its fire, nor while the flash of the last shot shows)
 	bool machine_gun;
-	if (HelicopterFires(s) || gTacticalStatus.ubAttackBusyCount > 0 || InItemDescriptionBox()) return false;
-	if (INT32 const ms = TankTurretFlashTime(s, machine_gun); 0 <= ms && ms < HELI_GUN_FLASH_MS) return false;
+	if (HelicopterFires(s) || gTacticalStatus.ubAttackBusyCount > 0 || InItemDescriptionBox()) return;
+	if (INT32 const ms = TankTurretFlashTime(s, machine_gun); 0 <= ms && ms < HELI_GUN_FLASH_MS) return;
 
 	HelicopterLook const& look = *HelicopterLookOf(s);
 	size_t const old = SideGunInHandIndex(s);
-	size_t const gun = HelicopterSideGunFor(look, TankTurretDirectionTo(s, target), s.ubHiResDirection % 32, old);
-	if (gun == old) return false;
+	size_t const gun = 1 - old;
 
 	// each of them stays as it points
 	HelicopterClock& c = g_helicopter_clocks[s.ubID];
@@ -2027,7 +2032,6 @@ bool HelicopterTakesSideGun(SOLDIERTYPE& s, GridNo const target)
 	s.ubGunStep         = step;
 	PointHelicopterGun(s, look, c);
 	SwapVehicleWeapons(s);
-	return true;
 }
 
 
@@ -2037,10 +2041,10 @@ void HelicopterSideGunAim(SOLDIERTYPE const& s, size_t const gun, UINT8& directi
 	HelicopterGunMount const mount = SideGunMount(look.side_guns[gun], s.ubHiResDirection);
 	size_t const armed = HelicopterArmedSideGuns(s);
 	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
-	if (c.cover_gun == INT32(gun))
+	if (gun < std::size(c.cover) && c.cover[gun].on)
 	{
-		direction = UINT8((mount.rest + c.cover_turn + 32) % 32);
-		step      = c.cover_step;
+		direction = UINT8((mount.rest + c.cover[gun].turn + 32) % 32);
+		step      = c.cover[gun].step;
 		return;
 	}
 	if (armed != 0 && gun == SideGunInHandIndex(s))
@@ -3587,32 +3591,6 @@ TEST(Helicopter, SideGuns)
 	EXPECT_FALSE(HelicopterSideGunOverHull(0, true));
 	EXPECT_FALSE(HelicopterSideGunOverHull(0, false));
 	for (UINT8 f = 0; f != 32; ++f) EXPECT_EQ(HelicopterSideGunOverHull(f, true), HelicopterSideGunOverHull((32 - f) % 32, false));
-}
-
-
-// docs/mh-47e-chinook-pipeline-plan.md, G2
-TEST(Helicopter, SideGunForATarget)
-{
-	HelicopterLook look;
-	look.side_guns.resize(2);
-	look.side_guns[0].right = false;
-	look.side_guns[1].right = true;
-	for (UINT8 const hull : { 0, 5, 30 })
-	{
-		for (size_t const in_hand : { 0, 1 })
-		{
-			auto const gun = [&](INT32 const ahead) { return HelicopterSideGunFor(look, UINT8((hull + ahead + 32) % 32), hull, in_hand); };
-			// all of the right side, and all of the left one
-			for (INT32 i = 1; i != 16; ++i)
-			{
-				EXPECT_EQ(gun(i), 1u) << i;
-				EXPECT_EQ(gun(-i), 0u) << i;
-			}
-			// before the nose and behind the tail: the one in hand
-			EXPECT_EQ(gun(0), in_hand);
-			EXPECT_EQ(gun(16), in_hand);
-		}
-	}
 }
 
 

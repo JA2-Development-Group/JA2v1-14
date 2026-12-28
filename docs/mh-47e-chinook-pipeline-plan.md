@@ -97,8 +97,8 @@ from the first one: opposite direction, half a pitch shifted. Nothing more to sa
 
 **Second gun.** `"gunItem"` becomes a list of mounts: item, point, side, arc, seat of its gunner, own pictures.
 
-- Left gun = Crew Chief, right gun = Flight Engineer. The gun on the target's side fires. If the target is before the nose or
-  behind the tail, the hull turns first. One gun fires at a time, both use the same action points.
+- Left gun = Crew Chief, right gun = Flight Engineer. The player chooses which one fires (CTRL+Q or a click on the weapon's window; until
+  2026-12-28 the one on the target's side did by itself). If the target is beyond its arc, the hull turns first. One gun fires at a time, both use the same action points.
 - Each has its own ammunition, condition, direction and place in "Systems". The M134 (item 2005, 7.62 x 51, belts of 1,000) exists.
 - Flash: a single flame forward along the barrels, no side jets.
 - A gun on the far side is drawn under the hull, the near one over it.
@@ -253,9 +253,9 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
 
 - The list of mounts is `"sideGuns"` itself: each entry got `item`, `arc` and `gunner`. The nose gun keeps `"gunItem"`, so nothing changed in the
   data of the Apache and the Mi-24V.
-- The gun on the target's side comes into the first hand by itself, already under the cursor, so the chance, the AP and the rounds shown are its
-  own. Before the nose or behind the tail the gun in hand stays and the helicopter turns that side to the target.
-- "Systems": the left gun always in the upper box, the right one in the lower. CTRL+Q and the boxes only say that the gun is chosen by the target.
+- The gun in the first hand fires, the chance, the AP and the rounds shown are its own. For a target beyond its arc the helicopter turns that
+  side to it. (At first the gun on the target's side came into the hand by itself; see "The player's gun" below.)
+- "Systems": the left gun always in the upper box, the right one in the lower. CTRL+Q and the boxes change the gun.
 - R loads the gun in hand, and when that one is full the other one. Both gunners pay the AP of each attack.
 - Each gun has its own direction and angle; the one that waits swings back straight out. Each gunner looks his gun's way.
 - On the ground with the engines on the helicopter can't turn: only targets within the arcs, else a message.
@@ -269,9 +269,25 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
   free one beside it, else that rope stays empty. If fewer than three have room there, it hovers up to 6 tiles away where more have. They go
   0.22 s after each other; the next ones follow when all ropes are up. It waits 2.5 s at most for those before to walk off, then it moves.
 - Before his rope a man comes along the ramp; what the tail hides of him is not drawn.
-- **Covering fire:** the gun on the viewer's side, bursts of 0.55 to 1.1 s, pauses of 0.7 to 1.4 s, each a little elsewhere; only while
+- **Covering fire:** both guns together, the second at most 0.2 s after the first
+  (until 2026-12-28 only the one on the viewer's side), bursts of 0.55 to 1.1 s, pauses of 0.7 to 1.4 s, each a little elsewhere; only while
   the ramp is open for them. No round leaves its belt, no bullet flies, the AI hears nothing.
 - ESC, a hit and the time limit put everybody on the ground at once, as before. Nothing of it is saved, `SAVE_GAME_VERSION` stays.
+
+**After the user's check, 2026-12-28** (475 unit tests; verified in the game by the user):
+
+- **Both guns cover** those who go down, together: the second gun's burst begins at most 0.2 s after the first's, each with its own sound and swing. The gun behind the helicopter is drawn
+  before the hull and its flash with it, so the hull hides as much of them as lies behind it. Still a picture and a sound only.
+- **The player's gun:** as the Apache's cannon and missiles, CTRL+Q or a click on the weapon's window changes from one gun to the other, and
+  the chosen one stays. `Left` or `Right` in that window's top left corner says which one it is, in the row of LIGHTS ON/OFF. Each gun
+  has its own rounds, and its own gunner fires it. On the ground with the engines on, where the helicopter can't turn, a message says so when the other gun
+  reaches the target.
+- **Everyone out:** the seat belt under a vehicle's portrait lets the passengers out first and the crew only when there are none aboard. This is
+  every vehicle's rule, docs/vehicle-inventory-plan.md, "Everyone out at once".
+- **The guns' proportions:** they were 1.5 times as long as the model's; they get the model's own length, and are thicker only. Of A (twice)
+  and B (1.5 times), compared in the game, the user chose B. Made by `b6_guns.py` and `b6_all.sh`, pictures in `b6/b/game`; the burnt
+  wreck has the same guns (`g5/g5_wreck_b6.py`, `g5/b6.sh`, `g5/game_b6`); it keeps its footprint, though the
+  shorter barrels would need 1 to 3 tiles fewer: how far it finds room goes by their number.
 
 **G4 done 2026-12-28** (473 unit tests; checked in the game without a window; the user's check is still to come):
 

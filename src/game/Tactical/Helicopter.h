@@ -371,9 +371,9 @@ HelicopterDropView HelicopterDropShown(SOLDIERTYPE const&);
 bool IsOnHelicopterRope(SOLDIERTYPE const& man);
 // one of "ropePoints", on the side to the viewer
 VehiclePoint HelicopterRopePoint(HelicopterLook const&, size_t rope, UINT8 hull);
-// Meanwhile the side gun on the viewer's side fires short bursts to cover them: a flash and
-// a sound only, no bullets, no ammunition and nobody hears it. The time of its flash, over
-// and over during a burst; -1: this gun doesn't fire
+// Meanwhile its side guns together fire short bursts to cover them: a flash and a
+// sound only, no bullets, no ammunition and nobody hears it. The time of this gun's flash,
+// over and over during a burst; -1: it doesn't fire
 INT32 HelicopterCoverFlashTime(SOLDIERTYPE const&, size_t side_gun);
 // How far above his animation's place a man on the rope is, in the frame it shows: at first
 // so far that his rope begins at the winch (gap pixels higher), then he slides down
@@ -416,11 +416,9 @@ bool HasHelicopterGun(SOLDIERTYPE const&);
 HelicopterSideGun const* HelicopterSideGunInHand(SOLDIERTYPE const&);
 // How many of them fire
 size_t HelicopterArmedSideGuns(SOLDIERTYPE const&);
-// Which of them fires at something in that direction: the one whose arc holds it, else the
-// one that needs the smaller turn of the hull; as good as each other: in_hand
-size_t HelicopterSideGunFor(HelicopterLook const&, UINT8 direction, UINT8 hull, size_t in_hand);
-// The gun on the target's side comes into HANDPOS; true: it was the other one before
-bool HelicopterTakesSideGun(SOLDIERTYPE&, GridNo target);
+// The player takes the other one: it comes into HANDPOS and stays the one that fires (to a
+// target on the other side the hull turns)
+void TakeOtherHelicopterSideGun(SOLDIERTYPE&);
 // Where one of them points, one of the 32 directions, and its angle's picture
 void HelicopterSideGunAim(SOLDIERTYPE const&, size_t gun, UINT8& direction, UINT8& step);
 // Its direction at rest: the nose's, or straight out of its window

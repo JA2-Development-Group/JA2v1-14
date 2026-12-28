@@ -146,7 +146,7 @@ Nothing to do for a new machine, the rules hold for every helicopter:
   With sliding doors (`_dor`) it is the hook of the winch over the right door, and `"doorway"` says where the opening is.
   Details: docs/mi-24v-sliding-doors-plan.md, section 6.
 - **Several ropes:** `"ropePoints"`, up to three hooks, so many soldiers go down at once; `"dropDirections"`, the two directions of the hull
-  for it (default 4 and 20, broadside; with a ramp 0 and 24). With armed `"sideGuns"` the one on the viewer's side covers them, flash and
+  for it (default 4 and 20, broadside; with a ramp 0 and 24). With armed `"sideGuns"` all of them cover the soldiers, flash and
   sound only. Details: docs/mh-47e-chinook-pipeline-plan.md, G3.
 - **Arrives** hovering at the map's edge if enemies are there or the sector is on the screen, otherwise it has landed.
 - **Leaves** in the air over the map's edge, in combat too.

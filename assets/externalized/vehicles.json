@@ -100,7 +100,7 @@
  *     whole helicopter turns first. The barrel goes down to the target by itself, as far as its pictures show it.
  *   - sideGuns: guns in the windows of its sides, at most one on each: "side" "left" or "right", "picture" 32 directions x
  *     angles, as the "turret". With "item", a gun of weapons.json (both or none; no gunItem or rockets then), they fire:
- *     the one on the target's side by itself, "arc" degrees to the nose and to the tail from straight out (30-80,
+ *     the one the player chose (CTRL+Q or the weapon's box changes over), "arc" degrees to the nose and to the tail from straight out (30-80,
  *     default 60; to a target beyond the helicopter turns first), by the one in the seat "gunner" (2 is the
  *     Co-Pilot's, the default). Without an item they only stick straight out;
  *   - rockets: the missiles under its wings, its second weapon (needs a gunItem; CTRL+Q or the weapon's box changes over;
