@@ -296,6 +296,11 @@ std::vector<GridNo> HelicopterDropSpots(SOLDIERTYPE const&, GridNo first, Helico
 GridNo HelicopterDropCentre(SOLDIERTYPE const&, GridNo wanted, HelicopterFreeSpot const&);
 // so many of them can go down at once; 0: not one of these helicopters
 size_t HelicopterRopes(SOLDIERTYPE const&);
+// Where it goes for the drop is known (it flies there, or is there)
+bool HelicopterKnowsDropPlace(SOLDIERTYPE const&);
+// The player skips the drop, or it takes too long: it is there at once, as after a whole
+// drop -- over its place at its flight height, or landed for its ramp --, its door shut
+void HelicopterIsThereAtOnce(SOLDIERTYPE&, INT8 level);
 // All are down: it climbs to its flight height again and stays there; one that has landed for
 // its ramp stays on the ground, its engines on
 void HelicopterEndsDrop(SOLDIERTYPE&);

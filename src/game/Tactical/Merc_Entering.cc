@@ -676,6 +676,13 @@ static GridNo NearestFreeHeliSpot(SOLDIERTYPE const& s, GridNo const wanted)
 // Those not yet on the ground are put there at once
 static void EndHelicopterRunAtOnce()
 {
+	// one still on its way, or on its way down, doesn't come after them: it is there first
+	// (while they get out of it, it hangs or stands there already)
+	if (gpHeliDropFrom && (gbCurDrop == 0 || HelicopterIsOnItsWay(*gpHeliDropFrom)))
+	{
+		HelicopterIsThereAtOnce(*gpHeliDropFrom, gbHeliDropLevel);
+	}
+
 	if (gfHeliOverRamp)
 	{
 		// (their spots may be under it now, or taken by those before: each the free one nearest
@@ -945,6 +952,13 @@ void HandleHeliDrop( )
 		if (!esc) gfHeliEscHeldAtStart = FALSE;
 		if (esc && !gfHeliEscHeldAtStart)
 		{
+			// (pressed at the very start: first it has to know where it goes; without room
+			// for its ramp it is asked again, for the ropes)
+			for (INT32 i = 0; i != 2 && gpHeliDropFrom && HelicopterMayDrop(*gpHeliDropFrom) && !HelicopterKnowsDropPlace(*gpHeliDropFrom); ++i)
+			{
+				HandleModelHelicopterDrop();
+			}
+			if (!gfHandleHeli) return;
 			EndHelicopterRunAtOnce();
 			return;
 		}

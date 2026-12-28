@@ -2773,6 +2773,44 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 }
 
 
+bool HelicopterKnowsDropPlace(SOLDIERTYPE const& s)
+{
+	return g_helicopter_clocks[s.ubID].drops;
+}
+
+
+void HelicopterIsThereAtOnce(SOLDIERTYPE& s, INT8 const level)
+{
+	HelicopterLook const* const look = HelicopterLookOf(s);
+	if (!look || !HelicopterMayDrop(s) || !HelicopterKnowsDropPlace(s)) return;
+	HelicopterState& h = s.helicopter;
+	HelicopterClock& c = g_helicopter_clocks[s.ubID];
+
+	// the way it doesn't fly any more takes its fuel too
+	double const tiles = TilesBetween(s.sGridNo, c.drop_grid);
+	c.fuel += tiles * look->flight_fuel_per_100_tiles / 100;
+	if (look->flight_speed > 0) c.fuel += tiles / look->flight_speed * look->hover_fuel_per_minute / 60;
+	if (HelicopterIsOnItsWay(s)) EndHelicopterFlight(s, c);
+
+	EVENT_SetSoldierPosition(&s, c.drop_grid, SSP_NONE);
+	TurnHelicopterHull(s, c.drop_hull);
+	bool const was_up = !HelicopterOnGround(s);
+	if (h.order == HELI_FLYING && c.ramp && level == FIRST_LEVEL && HelicopterMayLandHere(s)) h.order = HELI_ENGINES_ON;
+	h.height     = FLOAT(HelicopterWantedHeight(h, *look, 0));
+	h.climb      = 0;
+	c.turn       = 0;
+	c.sway       = 0;
+	c.door       = 0;
+	c.extensions = 0;
+	ShowHelicopterHeight(s, h.height);
+	UpdateMercStructureInfo(&s);
+	if (was_up && HelicopterOnGround(s)) HelicopterTouchesDown(s);
+	c.storey = INT32(HelicopterHeightUnits(s) / WALL_HEIGHT_UNITS);
+	HelicopterCrewLooks(s);
+	fInterfacePanelDirty = DIRTYLEVEL2;
+}
+
+
 void ResetHelicopter(SOLDIERTYPE& s)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;

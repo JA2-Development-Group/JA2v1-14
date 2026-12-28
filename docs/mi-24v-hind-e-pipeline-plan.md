@@ -190,7 +190,7 @@ The Apache needed nine game stages; the mechanisms exist, so four are enough. A 
 - Only two directions of the hull are used, facing right or left on the screen (`HELI_DROP_HULLS`, since the MH-47E `"dropDirections"` of vehicles.json), so that neither nose nor
   tail hides the soldier. It takes the nearer one, at the map's edge the one that keeps it on the map.
 - During the drop it needs no AP, nobody sees or hears it, it does not land by itself. ESC puts the rest on the ground at
-  once, so does the loss of the helicopter, or 45 seconds without getting over a spot.
+  once, so does the loss of the helicopter, or 45 seconds without getting over a spot (what the helicopter does then: helicopter-standard.md, section 1).
 - Code: `HelicopterHoversForDrop()` / `HelicopterEndsDrop()` in Helicopter.cc, `HandleModelHelicopterDrop()` in Merc_Entering.cc. Skyrider's
   drop keeps his shadow and sound; both share sending a soldier down and the end of the run.
 - The box above enemies needed nothing: `"dropsSoldiers"` turns its two drop buttons on.

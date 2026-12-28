@@ -32,6 +32,19 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 - **With the crew alone** nobody goes down the ropes: Map Edges and Anywhere are greyed out.
 - In the code: `WhyHelicopterCrewCantFly()` (Vehicles.cc), empty when it may fly; `CarCanTravel()` asks it too.
 
+**ESC during a drop** (decided 2026-12-28, "variant B"; 45 seconds without getting to the place do the same):
+
+- **Before the first soldier gets out**, on the way or on the way down, the helicopter is at its place at once, then the soldiers, each on his
+  own free tile. It is as after a whole drop: over its place at its flight height, or landed with its engines on if the drop goes over the ramp on
+  the ground; the hull turned as for the drop, the door shut. The way it did not fly takes its fuel. Before, it flew on to a place where
+  nobody was left to drop.
+- **Later** it hangs or stands there already and only the soldiers left aboard are put on the ground. One that flies to the spots of the next
+  ones is there at once too.
+- In the code: `HelicopterIsThereAtOnce()` (Helicopter.cc), called by `EndHelicopterRunAtOnce()` (Merc_Entering.cc). The place comes from
+  the same data as the drop itself, a new helicopter needs nothing for it. Not saved.
+- Run without a window: the Mi-24V and the MH-47E, ropes and ramp, ground and a roof, ESC in the first frame, on the way, on the way down and
+  half way through the drop.
+
 ## 2. The model and the pictures
 
 1. **Look at the model first:** one model for all parts, real length, number of blades, holes and garbled letters to repair.
@@ -155,6 +168,7 @@ Details: docs/helicopter-panel-plan.md.
 5. Between sectors: through free and through enemy airspace, over enemies (towns, roads, wilderness), into a battle, over the map's edge, an empty tank, refuelling; with landing
    among enemies off: it waits above, flies on, and lands when the enemies are gone or the fuel is; with it on: every
    button of the box, ESC, the check box off and on again, a load while it waits, a sector where the battle goes on.
+   ESC in a drop: right after choosing the place, on the way down, with some of them out.
 6. Save and load on the ground, in the air, on the way between sectors.
 7. Condition: 40 and take-off, a mechanic on the ground and while it hovers, landings among enemies, Waldo in Drassen. CTRL+H (cheats) hits what is
    under the cursor, a helicopter in the air too, also the selected one (`FlyingHelicopterAtCursor()`).
