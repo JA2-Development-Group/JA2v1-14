@@ -24,6 +24,7 @@
 #include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Map_Inventory.h"
 #include "Meanwhile.h"
+#include "Merc_Entering.h"
 #include "StrategicMap.h"
 #include "Animation_Data.h"
 #include "JAScreens.h"
@@ -617,7 +618,11 @@ static void AdjustWorldCenterFromRadarCoords(INT16 sRadarX, INT16 sRadarY)
 	FromScreenToCellCoordinates( sScreenX, sScreenY, &sTempX_W, &sTempY_W );
 
 	// Adjust these to world center
+	// (in a helicopter's drop nothing but the player moves the camera, and here he does)
+	BOOLEAN const ignores = gfIgnoreScrolling;
+	if (IsHelicopterRunActive()) gfIgnoreScrolling = FALSE;
 	SetRenderCenter( gCenterWorldX + sTempX_W, gCenterWorldY + sTempY_W);
+	gfIgnoreScrolling = ignores;
 }
 
 
@@ -626,11 +631,7 @@ void LookWhereRadarIsPressed(INT32 const x, INT32 const y)
 	MOUSE_REGION const& r = gRadarRegion;
 	if (!fRenderRadarScreen || !(r.uiFlags & MSYS_REGION_ENABLED) || InOverheadMap()) return;
 	if (x < r.RegionTopLeftX || r.RegionBottomRightX < x || y < r.RegionTopLeftY || r.RegionBottomRightY < y) return;
-
-	BOOLEAN const ignores = gfIgnoreScrolling;
-	gfIgnoreScrolling = FALSE;
 	AdjustWorldCenterFromRadarCoords(x - r.RegionTopLeftX - RADAR_WINDOW_WIDTH / 2, y - r.RegionTopLeftY - RADAR_WINDOW_HEIGHT / 2);
-	gfIgnoreScrolling = ignores;
 }
 
 

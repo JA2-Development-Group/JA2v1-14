@@ -37,7 +37,7 @@ void InitRadarScreen(void);
 void RenderRadarScreen(void);
 void MoveRadarScreen(void);
 // The camera goes where this point of the screen is on the radar map, if it is on it: for a locked
-// UI, whose own mouse region lies over the radar's.
+// UI, whose own mouse region may lie over the radar's (or under it, then the radar's gets the click).
 void LookWhereRadarIsPressed(INT32 x, INT32 y);
 
 // toggle rendering flag of radar screen
