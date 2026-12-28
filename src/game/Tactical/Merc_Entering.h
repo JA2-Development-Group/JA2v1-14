@@ -12,7 +12,10 @@ void StartHelicopterRun( INT16 sGridNoSweetSpot );
 // sector, north. INSERTION_CODE_GRIDNO: each at his own
 // usStrategicInsertionData. level 1: onto a roof. helicopter: the 3D one they come out
 // of, hovering in the sector; it flies there itself and stays. None: Skyrider's shadow.
-void StartHelicopterRunAt(INT16 sGridNoSweetSpot, SGPSector const& sector, UINT8 insertion_code, INT8 level = 0, SOLDIERTYPE* helicopter = nullptr);
+// over_ramp: they walk out over its ramp near the spot, not down ropes.
+void StartHelicopterRunAt(INT16 sGridNoSweetSpot, SGPSector const& sector, UINT8 insertion_code, INT8 level = 0, SOLDIERTYPE* helicopter = nullptr, bool over_ramp = false);
+// may this one get out there: not in deep water, nobody there or on his way there
+bool HeliDropSpotIsFree(SOLDIERTYPE const&, GridNo, INT8 level);
 bool IsHelicopterRunActive();
 
 

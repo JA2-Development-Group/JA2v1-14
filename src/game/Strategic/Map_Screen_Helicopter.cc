@@ -1939,6 +1939,72 @@ static bool PutHelicopterPassengersOnRope(HeliDropHere const& d, std::vector<Gri
 }
 
 
+// Out of a 3D helicopter with a ramp (docs/mh-47e-chinook-pipeline-plan.md, G4) the player
+// chooses, when the place is known, whether they go down ropes or walk out over the ramp;
+// that one is greyed where it has no room for it
+enum HeliDropWay
+{
+	HELI_DROP_WAY_UNKNOWN,
+	HELI_DROP_WAY_ASKED,
+	HELI_DROP_WAY_ROPES,
+	HELI_DROP_WAY_RAMP
+};
+static HeliDropWay g_drop_way    = HELI_DROP_WAY_UNKNOWN;
+static GridNo      g_drop_centre = NOWHERE; // of the chosen place
+
+static void EndHeliLandingSelection(bool world_gone);
+static bool gfHeliLandingSelection = false;
+
+
+static void HeliDropWayChosen(MessageBoxReturnValue const choice)
+{
+	if (g_drop_way != HELI_DROP_WAY_ASKED) return;
+	if (gfHeliLandingSelection)
+	{
+		// (the box has let the time go on)
+		PauseGame();
+		LockPauseState(LOCK_PAUSE_START_HELI);
+	}
+	g_drop_way =
+		choice == MSG_BOX_RETURN_YES ? HELI_DROP_WAY_ROPES :
+		choice == MSG_BOX_RETURN_NO  ? HELI_DROP_WAY_RAMP  :
+		// back to the map to choose another place; at the map's edge there is none
+		gfHeliLandingSelection       ? HELI_DROP_WAY_UNKNOWN : HELI_DROP_WAY_ROPES;
+}
+
+
+// True: it is known how they get out (g_drop_way, ropes for one without a ramp)
+static bool IsHeliDropWayKnown(HeliDropHere const& d, GridNo const centre, INT8 const level)
+{
+	if (!d.model || d.aboard.empty() || !HelicopterHasRampWay(*d.model))
+	{
+		g_drop_way = HELI_DROP_WAY_ROPES;
+		return true;
+	}
+	if (g_drop_way == HELI_DROP_WAY_ROPES || g_drop_way == HELI_DROP_WAY_RAMP) return true;
+	if (g_drop_way == HELI_DROP_WAY_ASKED || gfInMsgBox) return false;
+
+	SOLDIERTYPE const& s = *d.aboard.front();
+	bool const ramp = HelicopterRampPlaceNear(*d.model, centre, level,
+		[&](GridNo const g) { return HeliDropSpotIsFree(s, g, level); }).grid != NOWHERE;
+	g_drop_way    = HELI_DROP_WAY_ASKED;
+	g_drop_centre = centre;
+	gzUserDefinedButton1   = pHeliLandingZoneStrings[5];
+	gzUserDefinedButton2   = pHeliLandingZoneStrings[6];
+	gubUserDisabledButtons = ramp ? 0 : MSG_BOX_BUTTON2_DISABLED;
+	DoScreenIndependantMessageBox(pHeliLandingZoneStrings[3], MSG_BOX_FLAG_GENERIC_CANCEL, HeliDropWayChosen, MSG_BOX_BASIC_BIG_BUTTONS);
+	return false;
+}
+
+
+static bool TakeHeliDropWay() // true: over the ramp
+{
+	bool const ramp = g_drop_way == HELI_DROP_WAY_RAMP;
+	g_drop_way = HELI_DROP_WAY_UNKNOWN;
+	return ramp;
+}
+
+
 // "Anywhere" (stage 3 of landing among enemies): in the loaded sector it
 // landed in that way, the player picks the spot -- the game paused, the
 // whole map with its buildings only (nobody drawn, RenderWorld.cc), scrolling,
@@ -1947,7 +2013,6 @@ static bool PutHelicopterPassengersOnRope(HeliDropHere const& d, std::vector<Gri
 // one can stand on, on the ground or on a flat roof; a click on one of them
 // puts those aboard down a rope there, the map's placement limits not
 // applying.
-static bool                gfHeliLandingSelection = false;
 static MOUSE_REGION        gHeliLandingRegion;
 static std::vector<GridNo> gHeliLandingCircle;
 static GridNo              gsHeliLandingCircleCentre = NOWHERE;
@@ -2010,9 +2075,6 @@ void HelicopterRunFinished()
 	// now everybody looks around, a fight starting as usual
 	if (gfWorldLoaded) AllTeamsLookForAll(TRUE);
 }
-
-
-static void EndHeliLandingSelection(bool world_gone);
 
 
 void CancelHeliLandingSelection()
@@ -2114,6 +2176,7 @@ static void EndHeliLandingSelection(bool const world_gone)
 {
 	if (!gfHeliLandingSelection) return;
 	gfHeliLandingSelection = false;
+	g_drop_way             = HELI_DROP_WAY_UNKNOWN;
 	EraseHeliLandingCircle(world_gone);
 	MSYS_RemoveRegion(&gHeliLandingRegion);
 	UnLockPauseState();
@@ -2122,12 +2185,14 @@ static void EndHeliLandingSelection(bool const world_gone)
 
 
 // a click: those aboard down a rope at the spot (each his own free spot
-// nearest to it)
+// nearest to it), or over the ramp near it
 static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 {
 	HeliDropHere              const drop   = GetHeliDropHere();
 	std::vector<SOLDIERTYPE*> const& aboard = drop.aboard;
 	if (aboard.empty() || !HeliLandingSpotOK(*aboard.front(), centre, level)) return;
+	if (!IsHeliDropWayKnown(drop, centre, level)) return;
+	bool const over_ramp = TakeHeliDropWay();
 
 	// free spots by distance, in a wider square than the circle
 	std::vector<GridNo> spots{ centre };
@@ -2153,7 +2218,7 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	if (!PutHelicopterPassengersOnRope(drop, spots)) return;
 	gfHeliEnemyDropRunning = true;
 	gfModelHeliDropRunning = drop.model != nullptr;
-	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level, drop.model);
+	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level, drop.model, over_ramp);
 	HeliDropDone(drop);
 }
 
@@ -2176,6 +2241,12 @@ static void HandleHeliAnywhereSelection()
 {
 	if (gfHeliLandingSelection)
 	{
+		if (g_drop_way == HELI_DROP_WAY_ROPES || g_drop_way == HELI_DROP_WAY_RAMP)
+		{
+			LandHelicopterPassengersAt(g_drop_centre, gbHeliLandingCircleLevel);
+			g_drop_way = HELI_DROP_WAY_UNKNOWN;
+			return;
+		}
 		UpdateHeliLandingCircle();
 		return;
 	}
@@ -2205,9 +2276,7 @@ static void HandleHeliMapEdgesDrop()
 {
 	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive()) return;
 	HeliDropHere const drop = GetHeliDropHere();
-	if (drop.zone != HELI_LANDING_ZONE_MAP_EDGES) return;
-
-	if (!PutHelicopterPassengersOnRope(drop, {})) return;
+	if (drop.zone != HELI_LANDING_ZONE_MAP_EDGES || drop.aboard.empty()) return;
 
 	// the entry point -- the map's centre when it hasn't got that one
 	UINT8  code = static_cast<UINT8>(drop.edge);
@@ -2226,9 +2295,12 @@ static void HandleHeliMapEdgesDrop()
 		g    = gMapInformation.sCenterGridNo;
 	}
 	InternalLocateGridNo(g, TRUE);
+	if (!IsHeliDropWayKnown(drop, g, FIRST_LEVEL)) return;
+	bool const over_ramp = TakeHeliDropWay();
+	if (!PutHelicopterPassengersOnRope(drop, {})) return;
 	gfHeliEnemyDropRunning = true;
 	gfModelHeliDropRunning = drop.model != nullptr;
-	StartHelicopterRunAt(g, gWorldSector, code, FIRST_LEVEL, drop.model);
+	StartHelicopterRunAt(g, gWorldSector, code, FIRST_LEVEL, drop.model, over_ramp);
 	HeliDropDone(drop);
 }
 

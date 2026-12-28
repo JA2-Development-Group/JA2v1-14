@@ -406,6 +406,22 @@ static GridNo              gHeliRoundLast  = NOWHERE; // the spot below the firs
 static UINT32              guiHeliLastSent = 0;
 constexpr UINT32           HELI_ROPES_APART_MS = 220; // each a little after the one before him
 constexpr UINT32           HELI_WALK_OFF_MS    = 2500; // so long it waits for the ones before to walk off
+// over its ramp (G4): where it stands for that, and those who walk on it now, by their files
+static bool                gfHeliOverRamp    = false;
+static HelicopterRampPlace gHeliRampPlace;
+static UINT32              guiHeliRampLooked = 0;
+struct HeliRampFile
+{
+	std::vector<SOLDIERTYPE*> walkers; // the first one is the farthest
+	UINT32                    waits_since = 0; // the clock since when he stands at its end; 0: he doesn't
+};
+static HeliRampFile        gHeliRampFiles[2];
+static size_t              gHeliRampNextFile = 0;
+constexpr UINT32           HELI_RAMP_LOOK_MS  = 500;
+constexpr UINT32           HELI_RAMP_APART_MS = 650;  // each so long after the one before him
+constexpr UINT32           HELI_RAMP_STUCK_MS = 3000; // his tile isn't free: then he gets out beside it
+constexpr INT32            HELI_RAMP_FAR_TILES = 12;  // so far from its end those are put who can't walk out
+constexpr INT32            HELI_RAMP_OFF_TILES = 5;   // they walk so far off its end
 
 
 // one of the run's mercs onto the map
@@ -453,7 +469,7 @@ bool IsHelicopterRunActive()
 }
 
 
-void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level, SOLDIERTYPE* const helicopter)
+void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level, SOLDIERTYPE* const helicopter, bool const over_ramp)
 {
 	INT16 sX, sY;
 
@@ -500,6 +516,11 @@ void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector,
 	gHeliRound.clear();
 	gfHeliRoundGoes = false;
 	gHeliRoundLast  = NOWHERE;
+	gfHeliOverRamp    = helicopter && over_ramp;
+	gHeliRampPlace    = HelicopterRampPlace{};
+	guiHeliRampLooked = 0;
+	gHeliRampNextFile = 0;
+	for (HeliRampFile& f : gHeliRampFiles) f = HeliRampFile{};
 	gfHandleHeli = TRUE;
 	gfHeliEscHeldAtStart = _KeyDown(SDLK_ESCAPE);
 
@@ -510,6 +531,18 @@ void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector,
 
 
 static void HandleFirstHeliDropOfGame(void);
+
+
+static void HeliDropMercHasArrived(SOLDIERTYPE& s)
+{
+	// IF the first guy down, set squad!
+	if ( gfFirstGuyDown )
+	{
+		gfFirstGuyDown = FALSE;
+		SetCurrentSquad(s.bAssignment, TRUE );
+	}
+	ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
+}
 
 
 // The next one onto his rope
@@ -526,14 +559,7 @@ static void SendNextMercDownRope()
 
 	// Change insertion code
 	PutHeliDropMercInSector(s);
-
-	// IF the first guy down, set squad!
-	if ( gfFirstGuyDown )
-	{
-		gfFirstGuyDown = FALSE;
-		SetCurrentSquad(s.bAssignment, TRUE );
-	}
-	ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
+	HeliDropMercHasArrived(s);
 
 	gbCurDrop++;
 
@@ -568,9 +594,94 @@ static void EndHelicopterRun(SOLDIERTYPE* const select = nullptr)
 }
 
 
+// He leaves the ramp for the map, on this tile or beside it, and walks on
+static void StepOffHeliRamp(SOLDIERTYPE& s, GridNo const tile, bool const walks_on)
+{
+	// (one who crouched when he got aboard)
+	if (gAnimControl[s.usAnimState].ubEndHeight != ANIM_STAND) EVENT_InitNewSoldierAnim(&s, STANDING, 0, TRUE);
+	UINT8 const code = gubHeliDropInsertionCode;
+	gubHeliDropInsertionCode   = INSERTION_CODE_GRIDNO;
+	s.usStrategicInsertionData = tile;
+	PutHeliDropMercInSector(s);
+	gubHeliDropInsertionCode   = code;
+	HeliDropMercHasArrived(s);
+	HandleMercArrivesQuotes(s);
+	if (!walks_on || s.sGridNo == NOWHERE) return;
+
+	UINT8 const away = OppositeDirection(HelicopterGameDirection(gHeliRampPlace.hull));
+	EVENT_SetSoldierDirection(&s, away);
+	EVENT_SetSoldierDesiredDirection(&s, away);
+
+	// to a free tile some way behind the ramp, never right before its end
+	GridNo const middle = WORLD_COLS / 2 * WORLD_COLS + WORLD_COLS / 2;
+	INT32  const beside = middle + DirectionInc(away);
+	INT32  const ax     = beside % WORLD_COLS - WORLD_COLS / 2;
+	INT32  const ay     = beside / WORLD_COLS - WORLD_COLS / 2;
+	INT32  const ox     = tile % WORLD_COLS;
+	INT32  const oy     = tile / WORLD_COLS;
+	std::vector<std::pair<double, GridNo>> to;
+	for (INT32 r = -HELI_RAMP_OFF_TILES; r <= HELI_RAMP_OFF_TILES; ++r)
+	{
+		for (INT32 c = -HELI_RAMP_OFF_TILES; c <= HELI_RAMP_OFF_TILES; ++c)
+		{
+			INT32 const x = ox + HELI_RAMP_OFF_TILES * ax + c;
+			INT32 const y = oy + HELI_RAMP_OFF_TILES * ay + r;
+			if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y) continue;
+			INT32 const ahead = (x - ox) * ax + (y - oy) * ay;
+			INT32 const aside = std::abs((x - ox) * ay - (y - oy) * ax);
+			if (ahead < 1 || (ahead <= 3 && aside <= 2)) continue;
+			GridNo const g = GridNo(y * WORLD_COLS + x);
+			if (HeliDropSpotIsFree(s, g, gbHeliDropLevel)) to.emplace_back(std::hypot(c, r), g);
+		}
+	}
+	std::stable_sort(to.begin(), to.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+	for (size_t i = 0; i != std::min<size_t>(to.size(), 40); ++i)
+	{
+		if (FindBestPath(&s, to[i].second, gbHeliDropLevel, WALKING, NO_COPYROUTE, 0) == 0) continue;
+		EVENT_GetNewSoldierPath(&s, to[i].second, WALKING);
+		return;
+	}
+}
+
+
 // Those not yet on the ground are put there at once
 static void EndHelicopterRunAtOnce()
 {
+	if (gfHeliOverRamp)
+	{
+		// (their spots may be under it now, or taken by those before: each the free one nearest
+		// to the ramp's end; on a roof only there, for the game looks for others on the ground)
+		GridNo const end = gHeliRampPlace.files[gHeliRampPlace.files[0] == NOWHERE ? 1 : 0];
+		auto const spot = [end](SOLDIERTYPE const& s)
+		{
+			GridNo best      = end;
+			double best_away = 1e9;
+			for (INT32 dy = -HELI_RAMP_FAR_TILES; dy <= HELI_RAMP_FAR_TILES; ++dy)
+			{
+				for (INT32 dx = -HELI_RAMP_FAR_TILES; dx <= HELI_RAMP_FAR_TILES; ++dx)
+				{
+					INT32 const x = end % WORLD_COLS + dx, y = end / WORLD_COLS + dy;
+					if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y || std::hypot(dx, dy) >= best_away) continue;
+					if (!HeliDropSpotIsFree(s, GridNo(y * WORLD_COLS + x), gbHeliDropLevel)) continue;
+					best      = GridNo(y * WORLD_COLS + x);
+					best_away = std::hypot(dx, dy);
+				}
+			}
+			return best;
+		};
+		// those who are on it
+		for (HeliRampFile& f : gHeliRampFiles)
+		{
+			for (SOLDIERTYPE* const s : f.walkers) StepOffHeliRamp(*s, end == NOWHERE ? gsGridNoSweetSpot : spot(*s), false);
+			f.walkers.clear();
+		}
+		for (; end != NOWHERE && gbCurDrop < gbNumHeliSeatsOccupied; gbCurDrop++)
+		{
+			SOLDIERTYPE& s = *gHeliSeats[gbCurDrop];
+			StepOffHeliRamp(s, spot(s), false);
+		}
+	}
+
 	// Loop through all mercs not yet placed
 	for (INT32 cnt = gbCurDrop; cnt < gbNumHeliSeatsOccupied; cnt++)
 	{
@@ -611,12 +722,11 @@ static void SendNextMercDownModelRope(SOLDIERTYPE& heli, size_t const rope)
 }
 
 
-// may this one go down there: not in deep water, nobody there or on his way there
-static bool HeliDropSpotIsFree(SOLDIERTYPE const& s, GridNo const g)
+bool HeliDropSpotIsFree(SOLDIERTYPE const& s, GridNo const g, INT8 const level)
 {
 	if (g < 0 || WORLD_MAX <= g) return false;
-	if (gbHeliDropLevel == SECOND_LEVEL ? !FlatRoofAboveGridNo(g) : DeepWater(g)) return false;
-	if (!NewOKDestination(&s, g, TRUE, gbHeliDropLevel)) return false;
+	if (level == SECOND_LEVEL ? !FlatRoofAboveGridNo(g) : DeepWater(g)) return false;
+	if (!NewOKDestination(&s, g, TRUE, level)) return false;
 	CFOR_EACH_IN_TEAM(o, OUR_TEAM)
 	{
 		if (o != &s && o->bInSector && o->sGridNo != NOWHERE && o->sGridNo != o->sFinalDestination && o->sFinalDestination == g) return false;
@@ -652,7 +762,7 @@ static void HandleSeveralRopes(SOLDIERTYPE& heli)
 		if (tall->ubBodyType == REGFEMALE) tall = gHeliSeats[i];
 	}
 	SOLDIERTYPE const& s = *tall;
-	auto const free = [&s](GridNo const g) { return HeliDropSpotIsFree(s, g); };
+	auto const free = [&s](GridNo const g) { return HeliDropSpotIsFree(s, g, gbHeliDropLevel); };
 	GridNo const wanted = gsGridNoSweetSpot;
 	if (gHeliRound.empty() || !free(gHeliRound[0]))
 	{
@@ -679,12 +789,81 @@ static void HandleSeveralRopes(SOLDIERTYPE& heli)
 }
 
 
+// Out of one with a ramp (docs/mh-47e-chinook-pipeline-plan.md, G4): it lands, or hovers at
+// the roof's edge, and they walk out in two files. True: all are out.
+static bool HandleHeliRamp(SOLDIERTYPE& heli)
+{
+	UINT32 const now = GetJA2Clock();
+	SOLDIERTYPE const& first = *gHeliSeats[std::min<INT32>(gbCurDrop, gbNumHeliSeatsOccupied - 1)];
+	auto const free = [&first](GridNo const g) { return HeliDropSpotIsFree(first, g, gbHeliDropLevel); };
+	if (gbCurDrop < gbNumHeliSeatsOccupied && !HelicopterRampIsDecided(heli) && (guiHeliRampLooked == 0 || now - guiHeliRampLooked >= HELI_RAMP_LOOK_MS))
+	{
+		// (somebody may have walked there meanwhile)
+		guiHeliRampLooked = now;
+		if (!HelicopterRampPlaceIsFree(heli, gHeliRampPlace, gbHeliDropLevel, free))
+		{
+			gHeliRampPlace = HelicopterRampPlaceNear(heli, gsGridNoSweetSpot, gbHeliDropLevel, free);
+			if (gHeliRampPlace.grid == NOWHERE)
+			{
+				// no room any more: down the ropes
+				gfHeliOverRamp = false;
+				HelicopterEndsDrop(heli);
+				return false;
+			}
+		}
+	}
+
+	bool walking = false;
+	for (size_t i = 0; i != std::size(gHeliRampFiles); ++i)
+	{
+		HeliRampFile& f = gHeliRampFiles[i];
+		if (f.walkers.empty()) continue;
+		walking = true;
+		SOLDIERTYPE& s = *f.walkers.front();
+		if (HelicopterRampEnds(heli, i) != &s) continue;
+		GridNo const tile = gHeliRampPlace.files[i];
+		if (!HeliDropSpotIsFree(s, tile, gbHeliDropLevel))
+		{
+			if (f.waits_since == 0) f.waits_since = now;
+			if (now - f.waits_since < HELI_RAMP_STUCK_MS) continue;
+		}
+		f.waits_since = 0;
+		f.walkers.erase(f.walkers.begin());
+		StepOffHeliRamp(s, tile, true);
+		HelicopterRampIsLeft(heli, s);
+		guiHeliDropWaitsSince = now;
+	}
+
+	if (gbCurDrop >= gbNumHeliSeatsOccupied) return !walking;
+	if (!HelicopterOpensRamp(heli, gHeliRampPlace, gbHeliDropLevel)) return false;
+	if (now - guiHeliLastSent < HELI_RAMP_APART_MS) return false;
+	size_t file = gHeliRampNextFile;
+	if (gHeliRampPlace.files[file] == NOWHERE) file = 1 - file;
+	// (never more in one file than have room on the ramp)
+	if (gHeliRampFiles[file].walkers.size() >= 3) return false;
+	SOLDIERTYPE& s = *gHeliSeats[gbCurDrop++];
+	gHeliRampFiles[file].walkers.push_back(&s);
+	HelicopterSendsOverRamp(heli, s, file);
+	gHeliRampNextFile     = 1 - file;
+	guiHeliLastSent       = now;
+	guiHeliDropWaitsSince = now;
+	return false;
+}
+
+
 // The run out of a 3D helicopter (docs/mi-24v-hind-e-pipeline-plan.md, stage G3): it
 // hovers over the spot of each of them, one after another, and stays when all are down
 static void HandleModelHelicopterDrop()
 {
 	gfIgnoreScrolling = TRUE;
 	SOLDIERTYPE& heli = *gpHeliDropFrom;
+	if (gfHeliOverRamp && HelicopterMayDrop(heli) && GetJA2Clock() - guiHeliDropWaitsSince <= HELI_DROP_LONGEST_WAIT_MS &&
+		!HandleHeliRamp(heli)) return;
+	if (gfHeliOverRamp && std::any_of(std::begin(gHeliRampFiles), std::end(gHeliRampFiles), [](HeliRampFile const& f) { return !f.walkers.empty(); }))
+	{
+		EndHelicopterRunAtOnce(); // (it was hit)
+		return;
+	}
 	if (!gHeliOnRopes.empty()) // (Soldier_Ani.cc says when the rope is up again)
 	{
 		guiHeliDropWaitsSince = GetJA2Clock();

@@ -1895,17 +1895,20 @@ void FillZStripsAtDistance(DB_STRUCTURE const& s, ETRLEObject const& e, ZStripIn
 }
 
 
-void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx, bool const under_hull)
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx, bool const under_hull, INT16 const slot)
 {
-	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
-	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
-	if (!zi) return;
+	INT16 const to = slot < 0 ? z_index : slot;
+	if (!vo->ppZStripInfo || z_index < 0 || to >= vo->SubregionCount()) return;
+	std::unique_ptr<ZStripInfo>& zi = vo->ppZStripInfo[to];
+	if (!zi && slot < 0) return;
 	auto const it = gTurretLayerStructure.find(vo);
 	if (it == gTurretLayerStructure.end()) return;
 	STRUCTURE_FILE_REF const* const sfr = it->second;
 	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
 	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
 	if (!db) return;
+	// (AddZStripInfoToVObject() leaves the first one out with fewer frames than directions)
+	if (!zi) zi = std::make_unique<ZStripInfo>();
 	// the frame's rectangle from the hull's anchor
 	ETRLEObject e = vo->SubregionProperties(frame);
 	e.sOffsetX += dx;
@@ -2090,6 +2093,7 @@ HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
 	{ "_rmp", "ramp",                32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_rmp"); } },
 	{ "_rmh", "hull with its ramp open", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rmh"); } },
 	{ "_rop", "operators at the ropes", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rop"); } },
+	{ "_rmx", "ramp's extensions",   2 * HELI_RAMP_EXTENSION_PHASES, 2 * HELI_RAMP_EXTENSION_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_rmx"); } },
 };
 
 }
@@ -3808,7 +3812,7 @@ TEST(AnimationData, Ah64Files)
 	s.ubHiResDirection = 9;
 	EXPECT_EQ(VehicleTurretDirection(s), 9);
 	// the layers by the hull's name, in the order of HelicopterLayer
-	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop" };
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop", "_rmx" };
 	ASSERT_EQ(std::size(files), size_t(HelicopterLayer::NUM));
 	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
 	{

@@ -357,12 +357,12 @@ static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(UINT16* pBuf
 // an equal one) and still burns through as the hull behind walls. In the dirty
 // pass it registers its own background rectangle. dx: the turret's offset
 // right of the hull's anchor (x includes it), for z-strips that line up with
-// the hull's.
+// the hull's. is_hull: drawn in the hull's place, as deep as that one.
 static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y, INT16 const dx,
 	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
 	bool const z_strips, BOOLEAN const fObscuredBlitter, UINT16 const sZLevel, INT16 const z_index,
 	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES,
-	UINT16 const z_above = 1)
+	UINT16 const z_above = 1, bool const is_hull = false)
 {
 	if (uiFlags & TILES_DIRTY)
 	{
@@ -377,20 +377,22 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
-	SetTankLayerZStrips(vo, frame, z_index, dx, z_above == 0); // the strips of this frame's own rectangle, from the hull's anchor
+	// (a layer with fewer frames than the hull has directions keeps the strips in its first one)
+	INT16 const slot = z_index < vo->SubregionCount() ? z_index : INT16(0);
+	SetTankLayerZStrips(vo, frame, z_index, dx, z_above == 0 && !is_hull, slot); // the strips of this frame's own rectangle, from the hull's anchor
 	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
 		RGBAShade const& shade = pRGBAShade ? *pRGBAShade : RGBA_SHADE_NONE;
-		Blt32BPPDataTo16BPPBufferShadeZStrips(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, Z_SUBLAYERS, shade, NULL, fObscuredBlitter);
+		Blt32BPPDataTo16BPPBufferShadeZStrips(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, Z_SUBLAYERS, shade, NULL, fObscuredBlitter);
 	}
 	else if (fObscuredBlitter)
 	{
-		Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, pShadeTable);
 	}
 	else
 	{
-		Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, pShadeTable);
 	}
 }
 
@@ -459,6 +461,9 @@ struct HelicopterPictures
 	Layer ramp;      // the open ramp in its tail and the hold, over the hull and its wheels
 	Layer ramp_hull; // the hull in place of its own till the ramp is shut
 	Layer ramp_crew; // the operators at the ropes on it
+	Layer ramp_extensions; // from its end down to the ground
+	std::vector<Layer> walkers; // (no pictures) the feet of each of drop.walkers
+	INT32 ramp_end_y; // that way's end, on the ground
 	Layer hooks[HELI_MOST_ROPES]; // (no pictures) the winch's hook, or each rope's
 	Layer pylon;    // what of the hull stands over the main rotor, once more over it
 	Layer rear_rotor; // the second main rotor, over the pylon
@@ -563,7 +568,22 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 				p.ramp      = { ramp, f, 0, 0 };
 				p.ramp_hull = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_HULL), UINT16(side), 0, 0 };
 				if (p.drop.ready) p.ramp_crew = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_CREW), UINT16(side), 0, 0 };
+				if (p.drop.extensions != 0)
+				{
+					p.ramp_extensions = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_EXTENSIONS),
+						UINT16(side * HELI_RAMP_EXTENSION_PHASES + p.drop.extensions - 1), 0, 0 };
+				}
 			}
+		}
+		if (!look.ramp_way.empty())
+		{
+			for (HelicopterDropView::Walker const& w : p.drop.walkers)
+			{
+				place(HelicopterRampPoint(look, fx.units_per_metre, w.file, w.cells), p.walkers.emplace_back());
+			}
+			HelicopterPictures::Layer end;
+			place(VehiclePoint{ look.ramp_way.back().forward, 0, 0 }, end);
+			p.ramp_end_y = end.dy;
 		}
 		for (size_t i = 0; i != look.rope_points.size(); ++i) place(HelicopterRopePoint(look, i, s.ubHiResDirection), p.hooks[i]);
 	}
@@ -760,6 +780,124 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 }
 
 
+// A man beside or in a helicopter; hull: what of it hides him, at dx, dy on the screen (no
+// picture: nothing); z: not where something nearer than sZLevel is, NULL: over everything
+static void DrawManBehindHull(UINT16* const buf, UINT32 const pitch, UINT16* const z, UINT16 const sZLevel, SOLDIERTYPE const& man,
+	SGPVObject* const vo, UINT16 const frame, INT32 const x_, INT32 const y_, UINT8 const shade_level, SGPRect clip, HelicopterPictures::Layer const& hull)
+{
+	// what is there now comes back where the hull hides him
+	std::vector<UINT16> behind;
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	INT32 const x0 = std::max<INT32>(clip.iLeft, x_ + e.sOffsetX), x1 = std::min<INT32>(clip.iRight,  x_ + e.sOffsetX + e.usWidth);
+	INT32 const y0 = std::max<INT32>(clip.iTop,  y_ + e.sOffsetY), y1 = std::min<INT32>(clip.iBottom, y_ + e.sOffsetY + e.usHeight);
+	if (hull.vo && x0 < x1)
+	{
+		for (INT32 y = y0; y < y1; ++y) behind.insert(behind.end(), &buf[y * (pitch / 2) + x0], &buf[y * (pitch / 2) + x1]);
+	}
+	if (vo->IsRGBA())
+	{
+		Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, z, sZLevel, vo, x_, y_, frame, &clip, man.rgbaShades[shade_level], &man.rgbaRecolour, false, false, false);
+	}
+	else if (z)
+	{
+		Blt8BPPDataTo16BPPBufferTransShadowZNBClip(buf, pitch, z, sZLevel, vo, x_, y_, frame, &clip, man.pShades[shade_level]);
+	}
+	else
+	{
+		Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, vo, x_, y_, frame, &clip, man.pShades[shade_level]);
+	}
+	if (behind.empty()) return;
+	RotorShadowMask const* const m = GetRotorShadowMask(hull.vo, hull.frame);
+	if (!m) return;
+	for (INT32 y = std::max<INT32>(y0, hull.dy + m->y); y < std::min<INT32>(y1, hull.dy + m->y + m->h); ++y)
+	{
+		for (INT32 x = std::max<INT32>(x0, hull.dx + m->x); x < std::min<INT32>(x1, hull.dx + m->x + m->w); ++x)
+		{
+			if (m->share[size_t(y - hull.dy - m->y) * m->w + (x - hull.dx - m->x)] < 128) continue;
+			buf[y * (pitch / 2) + x] = behind[size_t(y - y0) * (x1 - x0) + (x - x0)];
+		}
+	}
+}
+
+
+// Those who walk out over the ramp (docs/mh-47e-chinook-pipeline-plan.md, G4): they are not on
+// the map yet, their pictures go along the ramp; those just off it on a roof, too, as they
+// stand there. x, y: the hull's anchor on the screen; the farthest first.
+class HelicopterWalkersPicture
+{
+	public:
+		HelicopterWalkersPicture(SOLDIERTYPE const& s, HelicopterPictures const& p, INT32 const x, INT32 const y) :
+			hull_{ p.ramp_hull.vo, p.ramp_hull.frame, INT16(x), INT16(y) }
+		{
+			UINT8 const node = s.pLevelNode ? s.pLevelNode->ubShadeLevel : DEFAULT_SHADE_LEVEL;
+			for (size_t i = 0; i != p.walkers.size(); ++i)
+			{
+				HelicopterDropView::Walker const& w = p.drop.walkers[i];
+				Man m{ const_cast<SOLDIERTYPE*>(w.man), NULL, 0, x + p.walkers[i].dx, y + p.walkers[i].dy, CharacterShadeLevel(node, false), w.off };
+				if (w.off)
+				{
+					// (on the ground he is drawn as everybody)
+					if (m.man->bLevel == 0 || !m.man->pLevelNode) continue;
+					UINT16 const surface = GetSoldierAnimationSurface(m.man);
+					if (surface == INVALID_ANIMATION_SURFACE) continue;
+					m.vo    = gAnimSurfaceDatabase[surface].hVideoObject;
+					m.frame = m.man->usAniFrame;
+					m.shade = CharacterShadeLevel(m.man->pLevelNode->ubShadeLevel, false);
+					float dx, dy;
+					FloatFromCellToScreenCoordinates(m.man->dXPos - s.dXPos, m.man->dYPos - s.dYPos, &dx, &dy);
+					m.x = x + INT32(std::lround(dx));
+					m.y = y + INT32(std::lround(dy)) + s.sHeightAdjustment + gpWorldLevelData[s.sGridNo].sHeight -
+						m.man->sHeightAdjustment - gpWorldLevelData[m.man->sGridNo].sHeight;
+				}
+				else
+				{
+					UINT16 const surface = LoadSoldierAnimationSurface(*m.man, WALKING);
+					if (surface == INVALID_ANIMATION_SURFACE) continue;
+					AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+					if (a.uiNumFramesPerDir == 0 || a.uiNumDirections != 8) continue;
+					UINT8 const direction = OppositeDirection(HelicopterGameDirection(s.ubHiResDirection));
+					m.vo    = a.hVideoObject;
+					m.frame = UINT16(UINT32(w.cells / WALK_CELLS_A_FRAME) % a.uiNumFramesPerDir + a.uiNumFramesPerDir * OneCDirection(direction));
+				}
+				if (m.vo && m.frame < m.vo->SubregionCount()) men_.push_back(m);
+			}
+			std::stable_sort(men_.begin(), men_.end(), [](Man const& a, Man const& b) { return a.y < b.y; });
+		}
+
+		void AddTo(HelicopterArea& area) const
+		{
+			for (Man const& m : men_)
+			{
+				ETRLEObject const& e = m.vo->SubregionProperties(m.frame);
+				area.Add(m.x + e.sOffsetX, m.y + e.sOffsetY, e.usWidth, e.usHeight);
+			}
+		}
+
+		void Draw(UINT16* const buf, UINT32 const pitch, UINT16* const z = NULL, UINT16 const sZLevel = 0) const
+		{
+			for (Man const& m : men_)
+			{
+				DrawManBehindHull(buf, pitch, z, sZLevel, *m.man, m.vo, m.frame, m.x, m.y, m.shade, gClippingRect,
+					m.off ? HelicopterPictures::Layer{} : hull_);
+			}
+		}
+
+	private:
+		static constexpr double WALK_CELLS_A_FRAME = 1.6; // the animation WALKING
+		struct Man
+		{
+			SOLDIERTYPE* man;
+			SGPVObject*  vo;
+			UINT16       frame;
+			INT32        x, y;
+			UINT8        shade;
+			bool         off;
+		};
+		std::vector<Man>          men_;
+		HelicopterPictures::Layer hull_;
+};
+
+
 // Out of an open sliding door or down a ramp: a rope from its hook, and the man in the
 // doorway or on the ramp and then on the rope. His animation's rope ends lower than the winch: the rest is a line.
 class HelicopterRopePicture
@@ -837,34 +975,8 @@ class HelicopterRopePicture
 				clip.iRight  = UINT16(right);
 				clip.iBottom = UINT16(bottom);
 			}
-			// under its tail the hull hides him: what is there now comes back
-			std::vector<UINT16> behind;
-			ETRLEObject const& e = vo_->SubregionProperties(frame_);
-			INT32 const x0 = std::max<INT32>(clip.iLeft, x_ + e.sOffsetX), x1 = std::min<INT32>(clip.iRight,  x_ + e.sOffsetX + e.usWidth);
-			INT32 const y0 = std::max<INT32>(clip.iTop,  y_ + e.sOffsetY), y1 = std::min<INT32>(clip.iBottom, y_ + e.sOffsetY + e.usHeight);
-			if (hull_.vo && x0 < x1)
-			{
-				for (INT32 y = y0; y < y1; ++y) behind.insert(behind.end(), &buf[y * (pitch / 2) + x0], &buf[y * (pitch / 2) + x1]);
-			}
-			if (vo_->IsRGBA())
-			{
-				Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, NULL, 0, vo_, x_, y_, frame_, &clip, man_->rgbaShades[level], &man_->rgbaRecolour, false, false, false);
-			}
-			else
-			{
-				Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, vo_, x_, y_, frame_, &clip, shades);
-			}
-			if (behind.empty()) return;
-			RotorShadowMask const* const m = GetRotorShadowMask(hull_.vo, hull_.frame);
-			if (!m) return;
-			for (INT32 y = std::max<INT32>(y0, hull_.dy + m->y); y < std::min<INT32>(y1, hull_.dy + m->y + m->h); ++y)
-			{
-				for (INT32 x = std::max<INT32>(x0, hull_.dx + m->x); x < std::min<INT32>(x1, hull_.dx + m->x + m->w); ++x)
-				{
-					if (m->share[size_t(y - hull_.dy - m->y) * m->w + (x - hull_.dx - m->x)] < 128) continue;
-					buf[y * (pitch / 2) + x] = behind[size_t(y - y0) * (x1 - x0) + (x - x0)];
-				}
-			}
+			// (under its tail the hull hides him)
+			DrawManBehindHull(buf, pitch, NULL, 0, *man_, vo_, frame_, x_, y_, level, clip, hull_);
 		}
 
 	private:
@@ -965,7 +1077,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 		side_guns(false);
 		add(p.gun);
 		if (!p.flash_over_hull) add(p.flash);
-		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.lamps, &p.ramp, &p.ramp_crew }) add(*l);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.lamps, &p.ramp, &p.ramp_extensions, &p.ramp_crew }) add(*l);
 		side_guns(true);
 		if (!p.launch_over_missiles) add(p.launch);
 		add(p.missiles);
@@ -987,15 +1099,23 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 		std::stable_sort(ropes.begin(), ropes.end(), [](HelicopterRopePicture const& a, HelicopterRopePicture const& b) { return a.HookY() < b.HookY(); });
 	}
 
+	std::optional<HelicopterWalkersPicture> walkers;
+	if (in_air && !p.walkers.empty()) walkers.emplace(s, p, x, y);
+
 	if (uiFlags & TILES_DIRTY)
 	{
 		HelicopterArea area;
 		for (size_t i = 0; i != n; ++i) area.Add(*layers[i], x, y);
+		if (walkers) walkers->AddTo(area);
 		for (HelicopterRopePicture const& r : ropes) r.AddTo(area);
 		area.Register(uiDirtyFlags);
 		return;
 	}
-	auto const draw_ropes = [&] { for (HelicopterRopePicture const& r : ropes) r.Draw(pDestBuf, uiDestPitchBYTES); };
+	auto const draw_ropes = [&]
+	{
+		for (HelicopterRopePicture const& r : ropes) r.Draw(pDestBuf, uiDestPitchBYTES);
+		if (walkers) walkers->Draw(pDestBuf, uiDestPitchBYTES);
+	};
 	for (size_t i = 0; i != n; ++i)
 	{
 		if (i == before_rotor) draw_ropes();
@@ -2250,6 +2370,13 @@ zlevel_topmost:
 								!gGameSettings.fOptions[TOPTION_TOGGLE_WIREFRAME])
 						{
 						}
+						else if (helicopter && heli.ramp_hull.vo)
+						{
+							// (its own hull has parts that vanish when the ramp opens)
+							RenderTankTurret(heli.ramp_hull.vo, heli.ramp_hull.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0, true);
+						}
 						else if (uiFlags & TILES_DIRTY)
 						{
 							if (!(uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC))
@@ -2769,6 +2896,29 @@ zlevel_topmost:
 						// and the flash of the one that leaves, unshaded, on their far or near side
 						if (helicopter)
 						{
+							// its open ramp and those who walk out over it (docs/mh-47e-chinook-pipeline-plan.md, G4);
+							// a tile nearer than the hull, for the grass under it
+							for (HelicopterPictures::Layer const* const l : { &heli.ramp, &heli.ramp_extensions })
+							{
+								if (l->vo && l->frame < l->vo->SubregionCount()) RenderTankTurret(l->vo, l->frame, layer_x, layer_y, 0,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above + 10 * Z_SUBLAYERS);
+							}
+							if (!heli.walkers.empty())
+							{
+								HelicopterWalkersPicture const men(*helicopter, heli, layer_x, layer_y);
+								if (uiFlags & TILES_DIRTY)
+								{
+									HelicopterArea area;
+									men.AddTo(area);
+									area.Register(uiDirtyFlags);
+								}
+								else
+								{
+									// (as deep as those who stand at its end: before all of the helicopter)
+									men.Draw(pDestBuf, uiDestPitchBYTES, gpZBuffer, UINT16(sZLevel + heli.ramp_end_y * Z_SUBLAYERS));
+								}
+							}
 							for (size_t i = 0; i != std::size(heli.side_guns); ++i)
 							{
 								HelicopterPictures::Layer const& g = heli.side_guns[i];

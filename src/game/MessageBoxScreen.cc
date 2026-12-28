@@ -326,11 +326,10 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 			gMsgBox.uiYESButton = MakeButton(gzUserDefinedButton1,        x,          MSG_BOX_RETURN_YES);
 			gMsgBox.uiNOButton  = MakeButton(gzUserDefinedButton2,        x + dx,     MSG_BOX_RETURN_NO);
 			gMsgBox.uiOKButton  = MakeButton(pMessageStrings[MSG_CANCEL], x + dx * 2, MSG_BOX_RETURN_CANCEL);
-			if (!wide_button) break;
-
 			if (gubUserDisabledButtons & MSG_BOX_BUTTON1_DISABLED) DisableButton(gMsgBox.uiYESButton);
 			if (gubUserDisabledButtons & MSG_BOX_BUTTON2_DISABLED) DisableButton(gMsgBox.uiNOButton);
 			gubUserDisabledButtons = 0;
+			if (!wide_button) break;
 
 			gMsgBox.iWideButtonImages = LoadWideButtonImage();
 			gMsgBox.uiWideButton = CreateIconAndTextButton(gMsgBox.iWideButtonImages, gzUserDefinedWideButton, FONT12ARIAL,

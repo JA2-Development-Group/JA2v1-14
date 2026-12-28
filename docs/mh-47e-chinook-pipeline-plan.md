@@ -273,6 +273,23 @@ A new body and type raise `SAVE_GAME_VERSION` (124 to 125): new game.
   the ramp is open for them. No round leaves its belt, no bullet flies, the AI hears nothing.
 - ESC, a hit and the time limit put everybody on the ground at once, as before. Nothing of it is saved, `SAVE_GAME_VERSION` stays.
 
+**G4 done 2026-12-28** (473 unit tests; checked in the game without a window; the user's check is still to come):
+
+- By data only: `"rampWay"` in vehicles.json, the way of one file from the hold over the ramp and its extension to the ground; the other
+  file is its mirror image. Layer `_rmx`, the extensions: 2 x 8 phases, 1.2 s. The pictures need the ramp of G3, too.
+- **The choice** comes when the place is known: after the click in "Anywhere", or on entering at the map's edge. A box with Ropes, Ramp and
+  Cancel; Ramp is greyed where it has no room. Cancel or ESC goes back to choosing the place; at the map's edge it means the ropes.
+- **On the ground** it lands with the ramp's end at the spot, or up to 6 tiles from it where there is room, hull 0 or 24. It stays there with its
+  engines on until it is ordered off. A landing among enemies may damage it as any other one.
+- **On a roof** it hovers 50 px high, one storey, the ramp's end on the roof, the hull outside the building.
+- **The men** walk in two files, 0.65 s after each other, and are drawn with the helicopter until they step on the map behind its end. Then
+  they walk off to a free tile some 5 tiles away, so the next ones have room. The hull hides what is in the hold.
+- If the place is lost before it is there (somebody walked into it) another is looked for; if there is none, they go down the ropes.
+- ESC, a hit and the time limit put everybody on the map at once, those on the ramp too, beside its end.
+- On the ground the hull without its shut tail (`_rmh`) is drawn in the hull's place and as deep as that; the ramp a tile nearer, for the
+  grass under it.
+- Nothing of it is saved, `SAVE_GAME_VERSION` stays.
+
 ## 10. Risks
 
 - **Fitting the ramp** (B5) is the hardest art step: two models of different proportions. If the seams show, the opening gets a plain dark frame.

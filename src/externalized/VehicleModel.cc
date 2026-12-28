@@ -320,6 +320,17 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 			if (!(m >= 0 && m <= 10)) throw DataError("doorway: 0-10 metres from the ropePoint");
 		}
 	}
+	if (o.has("rampWay"))
+	{
+		for (JsonValue const& v : o["rampWay"].toVec()) h.ramp_way.push_back(rope(v));
+		if (h.ramp_way.size() < 2 || h.ramp_way.size() > 8) throw DataError("rampWay: 2 to 8 points");
+		for (size_t i = 0; i != h.ramp_way.size(); ++i)
+		{
+			if (h.ramp_way[i].right < 0) throw DataError("rampWay: right is the distance of both files from the middle");
+			if (i != 0 && h.ramp_way[i].forward >= h.ramp_way[i - 1].forward) throw DataError("rampWay goes backwards from the hold");
+		}
+		if (h.ramp_way.back().up != 0) throw DataError("rampWay ends on the ground");
+	}
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
 	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);

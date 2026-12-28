@@ -1887,7 +1887,9 @@
         "Map Edges",
         "Anywhere",
         "Select a Drop Zone for the Soldiers",
-        "Enter Sector and Hover at Map Edge"
+        "Enter Sector and Hover at Map Edge",
+        "Ropes",
+        "Ramp"
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",

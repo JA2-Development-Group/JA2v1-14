@@ -279,6 +279,17 @@ items:
             type: number
             minimum: 0
             maximum: 10
+        rampWay:
+          description: The way over the ramp in its tail (the pictures "_rmp", with extensions "_rmx") for soldiers who walk out, points from the hold to the ground behind it, [forward, right, up] in metres; right is the distance of each of the two files from the middle. The player may then choose the ramp instead of the ropes (none - ropes only).
+          type: array
+          minItems: 2
+          maxItems: 8
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              type: number
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string

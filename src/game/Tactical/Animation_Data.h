@@ -892,8 +892,9 @@ INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::functio
 // under_hull: the layer lies under the hull (a helicopter's gun): then also a frame
 // wholly to one side of the vehicle's middle is as far away as the hull there
 // (FillZStripsAtDistance()), else it would come out through it. The layers over the
-// hull begin with the middle's own depth, as the game always did.
-void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0, bool under_hull = false);
+// hull begin with the middle's own depth, as the game always did. slot: the frame that
+// keeps the strips, when a layer has fewer frames than the hull (a ramp's); -1: z_index.
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0, bool under_hull = false, INT16 slot = -1);
 void FillZStripsAtDistance(DB_STRUCTURE const&, ETRLEObject const&, ZStripInfo&);
 // docs/tank-recoil-plan.md: the share (0-1) of the layered tank's recoil ms
 // after a cannon shot: out to 1 in back ms (eased out), held hold ms, back to
@@ -1084,10 +1085,14 @@ enum class HelicopterLayer
 	RAMP_HULL,
 	// <hull>_rop: the operators and the hooks of the ropes, on the open ramp while soldiers go down
 	RAMP_CREW,
+	// <hull>_rmx: its extensions, which unfold from the open ramp down to the ground,
+	// x HELI_RAMP_EXTENSION_PHASES; one without them has a ramp that reaches the ground
+	RAMP_EXTENSIONS,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;
 constexpr UINT16 HELI_SMEAR_PHASES = 16;
+constexpr UINT16 HELI_RAMP_EXTENSION_PHASES = 8;
 SGPVObject* GetHelicopterLayer(UINT16 hull_surface, HelicopterLayer layer);
 // The guns in its side windows (vehicles.json "sideGuns"), each a surface like the gun under a
 // nose: 32 directions x angles, its offsets, muzzle, flashes and shadow by its file's name;

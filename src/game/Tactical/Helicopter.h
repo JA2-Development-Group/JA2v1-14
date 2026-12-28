@@ -9,11 +9,13 @@
 // In the air it flies to any tile of the map in a straight line, over everything
 // (stage G4): not along a path with the walking animations, but by the same clock.
 
+#include "Isometric_Utils.h"
 #include "JA2Types.h"
 #include "Types.h"
 
 #include <string_theory/string>
 
+#include <array>
 #include <functional>
 #include <vector>
 
@@ -163,6 +165,15 @@ std::vector<GridNo> HelicopterDropSpots(HelicopterLook const&, double units_per_
 // NOWHERE: nothing free there
 GridNo HelicopterDropCentre(HelicopterLook const&, double units_per_metre, UINT8 hull, GridNo wanted, HelicopterFreeSpot const&);
 
+// Over the ramp in its tail instead ("rampWay", docs/mh-47e-chinook-pipeline-plan.md, G4): on
+// the ground it lands for that, at a roof it hovers one storey high, the ramp's end on the
+// roof's edge. They walk out in two files, 0 on its right side.
+// How long the way is, in world cells along the hull; where one is after so many of them
+double HelicopterRampLength(HelicopterLook const&, double units_per_metre);
+VehiclePoint HelicopterRampPoint(HelicopterLook const&, double units_per_metre, size_t file, double cells);
+// The tiles the files step onto when it stands on that one; NOWHERE: outside of the world
+std::array<GridNo, 2> HelicopterRampTiles(HelicopterLook const&, double units_per_metre, UINT8 hull, GridNo base);
+
 struct RotorPicture
 {
 	bool   smeared; // from the layer of the smeared pictures
@@ -285,8 +296,34 @@ std::vector<GridNo> HelicopterDropSpots(SOLDIERTYPE const&, GridNo first, Helico
 GridNo HelicopterDropCentre(SOLDIERTYPE const&, GridNo wanted, HelicopterFreeSpot const&);
 // so many of them can go down at once; 0: not one of these helicopters
 size_t HelicopterRopes(SOLDIERTYPE const&);
-// All are down: it climbs to its flight height again and stays there
+// All are down: it climbs to its flight height again and stays there; one that has landed for
+// its ramp stays on the ground, its engines on
 void HelicopterEndsDrop(SOLDIERTYPE&);
+
+// It has a ramp one can walk over
+bool HelicopterHasRampWay(SOLDIERTYPE const&);
+struct HelicopterRampPlace
+{
+	GridNo                grid = NOWHERE; // the tile it stands on or over; NOWHERE: there is none
+	UINT8                 hull = 0;       // one of "dropDirections"
+	std::array<GridNo, 2> files{ { NOWHERE, NOWHERE } }; // NOWHERE: that file isn't used
+};
+// How far from the wanted spot the ramp's end may be, tiles
+constexpr INT32 HELI_RAMP_TILES = 10;
+// Where the ramp comes nearest to the wanted spot, on the ground or on a roof (level 1)
+HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const&, GridNo wanted, INT8 level, HelicopterFreeSpot const&);
+// Is there still room for it (files that aren't free any more are taken out)
+bool HelicopterRampPlaceIsFree(SOLDIERTYPE const&, HelicopterRampPlace&, INT8 level, HelicopterFreeSpot const&);
+// It flies there, lands or hovers and opens the ramp; to be asked again until true
+bool HelicopterOpensRamp(SOLDIERTYPE&, HelicopterRampPlace const&, INT8 level);
+// It is as good as there: on its way down to the ground or its ramp opens
+bool HelicopterRampIsDecided(SOLDIERTYPE const&);
+// This one comes out of the hold in this file
+void HelicopterSendsOverRamp(SOLDIERTYPE&, SOLDIERTYPE const& man, size_t file);
+// Who has come to the end of the way in this file; null: nobody
+SOLDIERTYPE const* HelicopterRampEnds(SOLDIERTYPE const&, size_t file);
+// He stands on his tile now
+void HelicopterRampIsLeft(SOLDIERTYPE&, SOLDIERTYPE const& man);
 
 // Its sliding doors (docs/mi-24v-sliding-doors-plan.md), a helicopter with the pictures
 // "_dor" has them: open only while soldiers go down out of it, on the side to the viewer.
@@ -311,9 +348,21 @@ struct HelicopterDropView
 		SOLDIERTYPE const* man; // in the doorway or on the rope
 	};
 	Rope ropes[HELI_MOST_ROPES];
+	// over the ramp: how far its extensions are unfolded, 0 to HELI_RAMP_EXTENSION_PHASES, ...
+	UINT8 extensions;
+	// ... and who walks on it or stands before it
+	struct Walker
+	{
+		SOLDIERTYPE const* man;
+		size_t             file;
+		double             cells; // so far along the way
+		bool               off;   // on the map already
+	};
+	std::vector<Walker> walkers;
 };
 HelicopterDropView HelicopterDropShown(SOLDIERTYPE const&);
-// He is drawn with the helicopter he comes out of: in front of its hull
+// He is drawn with the helicopter he comes out of: in front of its hull (one that has just
+// stepped off the ramp onto a roof, too)
 bool IsOnHelicopterRope(SOLDIERTYPE const& man);
 // one of "ropePoints", on the side to the viewer
 VehiclePoint HelicopterRopePoint(HelicopterLook const&, size_t rope, UINT8 hull);

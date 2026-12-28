@@ -55,6 +55,7 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 | `name_dor` | sliding door open, cabin and winch, over the hull, only while soldiers go down ropes (only with such doors) | 2 directions (4, 20) x 16 phases |
 | `name_rmp` | a ramp in the tail instead of doors: upper door, ramp, hold; only while soldiers go down ropes | the 2 `dropDirections` x 16 phases |
 | `name_rmh`, `name_rop` | with it: the hull without the shut tail, instead of the hull; the operators and hooks at the ropes | 2 each |
+| `name_rmx` | with it: the extensions from the ramp's end to the ground, for those who walk out | the 2 `dropDirections` x 8 phases |
 | `name_pyl` | what of the hull stands over the main rotor, once more over it (only with a second main rotor) | 32 |
 | `name_rro`, `name_rrs` | the second main rotor, as `_mro` and `_mrs` | 64; 4 levels x 16 |
 | `name_lgt` | lamps | 32 |
@@ -84,6 +85,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 | `"minutesPerSector"`, `"fuelPerSector"` | the flight between sectors: 10 and 600; the tank holds 10000 |
 | `"minCrew"` | how many of the first seats must be manned to fly: 1 to the seats, 2 when left out |
 | `"crewRoles"` | the names of these seats, as many as `minCrew`; when left out, Pilot and 2nd Pilot (Gunner) |
+| `"rampWay"` | soldiers may walk out over the ramp: the way of one file, [forward, right, up] in metres, 2 to 8 points from the hold backwards to the ground (up 0); the other file is its mirror image |
 | `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
 
 Points are metres `[forward, right, up]` from the vehicle's middle on the ground (`vehicle_points.py`).

@@ -167,6 +167,7 @@ the box off (section 6), and the player is asked, as at Skyrider's:
   `HeliDropHere`): at the edge, or in the circle at the chosen place. The helicopter itself is
   drawn: it hovers low over each soldier's spot in turn, then climbs back and stays. The first type that uses it is the
   Mi-24V (docs/mi-24v-hind-e-pipeline-plan.md, G3).
+- **One with a ramp** (`"rampWay"`, docs/mh-47e-chinook-pipeline-plan.md, G4) asks once more when the place is known: Ropes, Ramp or Cancel.
 - Nobody is asked when it can't fly on (little fuel, condition below 50): it goes in at once, as before.
 - Skyrider's own box is as it was.
 - **Two old faults found on the way.** A passenger who had crouched when he got aboard never came down the rope and the run waited

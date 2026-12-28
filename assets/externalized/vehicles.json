@@ -90,6 +90,10 @@
  *   - doorway: that open door, [back, front, down, up] metres from the ropePoint to its edges (0-10, default all 0):
  *     whoever goes down next crouches in it first; of a ramp (the pictures "_rmp") front is the way he comes along it
  *     and down its floor below the ropePoints;
+ *   - rampWay: 2 to 8 points of the way over its ramp (the pictures "_rmp", with extensions "_rmx"), from the hold to the
+ *     ground behind it, [forward, right, up] metres, right being the distance of each of the two files from the middle: the
+ *     player may then choose the ramp instead of the ropes. It lands for that and stays there, on a roof it hovers at the
+ *     edge (none: ropes only);
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -890,6 +894,8 @@
             "ropePoints": [[-7.07, 0, 2.04], [-7.07, -0.66, 2.04], [-7.07, 0.66, 2.04]],
             "dropDirections": [0, 24], // the tail to the viewer
             "doorway": [0, 1.2, 1.09, 0],
+            // over the ramp ("_rmp", "_rmx"): the hold, the hinge, the ramp's end, the extensions' tips
+            "rampWay": [[-3.2, 0.7, 1.06], [-4.75, 0.7, 1.06], [-6.85, 0.75, 0.45], [-7.69, 0.77, 0]],
             "rotorSound": "sounds/heli1.wav",
             // the M134 Miniguns behind the cabin's front windows
             "sideGuns": [
