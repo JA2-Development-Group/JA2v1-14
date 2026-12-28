@@ -132,12 +132,18 @@ UINT8 VehicleHeadlightDirection(UINT8 hires_direction);
 // ground in front of it (by the terrain) and a short light at night
 // (game.json vehicle_particles shot_dust, shot_light).
 void StartVehicleShotEffects(SOLDIERTYPE const&);
-// A shot's light at night there (world units), if game.json's shot_light allows it.
-void StartVehicleShotLight(double world_x, double world_y);
-// The shots' lights go out after 150 ms.
+// A shot's light at night there (world units), if game.json's shot_light allows it,
+// for so long (0: a shot's 150 ms).
+void StartVehicleShotLight(double world_x, double world_y, UINT32 ms = 0);
+// The lights whose time is over go out.
 void UpdateVehicleShotLights();
 // A helicopter falls (Helicopter.h): a puff of black smoke out of each of its engines.
 void PuffFallingHelicopter(SOLDIERTYPE const&);
+// It is shot down in the air: one explosion in the middle of its engines, where it
+// smokes from then on. A picture, a sound and a light at night only: it hurts nobody.
+void BlastFallingHelicopter(SOLDIERTYPE const&);
+// Its explosion burns on where the engines are now.
+void MoveFallingHelicopterBlast(SOLDIERTYPE const&);
 // It came down there: its wreck smokes for about a minute, not saved
 // (docs/ah-64d-apache-pipeline-plan.md, G8). Each tactical pass: the next puffs.
 void StartHelicopterWreckSmoke(SOLDIERTYPE const&);

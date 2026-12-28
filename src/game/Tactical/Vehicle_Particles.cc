@@ -6,6 +6,7 @@
 #include "GamePolicy.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "ExplosionAnimationModel.h"
 #include "Helicopter.h"
 #include "Helicopter_Rockets.h"
 #include "Isometric_Utils.h"
@@ -18,6 +19,7 @@
 #include "Overhead_Types.h"
 #include "Random.h"
 #include "Soldier_Control.h"
+#include "Sound_Control.h"
 #include "Tile_Animation.h"
 #include "TileDef.h"
 #include "Tile_Cache.h"
@@ -849,7 +851,7 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 }
 
 
-void StartVehicleShotLight(double const world_x, double const world_y)
+void StartVehicleShotLight(double const world_x, double const world_y, UINT32 const ms)
 {
 	if (!gamepolicy(vehicle_particles_shot_light) || ubAmbientLightLevel < MIN_AMB_LEVEL_FOR_MERC_LIGHTS) return;
 	INT32 const x = INT32(std::lround(world_x)) / CELL_X_SIZE;
@@ -859,7 +861,7 @@ void StartVehicleShotLight(double const world_x, double const world_y)
 	if (!l) return;
 	LightSpritePower(l, TRUE);
 	LightSpritePosition(l, INT16(x), INT16(y));
-	g_shot_lights.push_back(ShotLight{ l, GetJA2Clock() + SHOT_LIGHT_MS });
+	g_shot_lights.push_back(ShotLight{ l, GetJA2Clock() + (ms != 0 ? ms : SHOT_LIGHT_MS) });
 }
 
 
@@ -897,6 +899,17 @@ constexpr UINT32 WRECK_SMOKE_LAST    = 600;
 // the engines of a wreck on its belly are lower than on its wheels
 constexpr double WRECK_ENGINES_LOWER = 0.65;
 
+// explosion-animations.json BLAST_2 (ZGRAV_C): a helicopter shot down in the air
+constexpr UINT8  AIR_BLAST          = 2;
+constexpr UINT32 AIR_BLAST_LIGHT_MS = 1200;
+// it stays with its helicopter: by the soldier's number, till the clock's end
+struct AirBlast
+{
+	ANITILE* tile;
+	UINT32   end;
+};
+std::map<UINT16, AirBlast> g_air_blasts;
+
 // where its engines blow out, or its middle
 std::vector<VehiclePoint> EnginePlaces(SOLDIERTYPE const& s, double const lower)
 {
@@ -911,6 +924,20 @@ std::vector<VehiclePoint> EnginePlaces(SOLDIERTYPE const& s, double const lower)
 	}
 	if (places.empty()) places.push_back(VehiclePoint{ 0, 0, 20 });
 	return places;
+}
+
+// the middle of the places it smokes from: forward, right: in the world; up: pixels
+VehiclePoint MiddleOfEngines(SOLDIERTYPE const& s)
+{
+	std::vector<VehiclePoint> const places = EnginePlaces(s, 1);
+	VehiclePoint m{ s.dXPos, s.dYPos, double(s.sHeightAdjustment) };
+	for (VehiclePoint const& p : places)
+	{
+		m.forward += p.forward / places.size();
+		m.right   += p.right / places.size();
+		m.up      += p.up / places.size();
+	}
+	return m;
 }
 
 void PuffWreckSmoke(double const x, double const y, double const height, bool const over)
@@ -929,6 +956,60 @@ void PuffFallingHelicopter(SOLDIERTYPE const& s)
 	{
 		PuffWreckSmoke(s.dXPos + p.forward, s.dYPos + p.right, p.up + s.sHeightAdjustment, HelicopterDrawnInAir(s));
 	}
+}
+
+
+void BlastFallingHelicopter(SOLDIERTYPE const& s)
+{
+	g_air_blasts.erase(s.ubID);
+	VehiclePoint const at = MiddleOfEngines(s);
+	if (at.forward < 0 || at.right < 0) return;
+	GridNo const grid = MAPROWCOLTOPOS(INT32(at.right) / CELL_Y_SIZE, INT32(at.forward) / CELL_X_SIZE);
+	if (!GridNoOnVisibleWorldTile(grid)) return;
+
+	try
+	{
+		// not an ANITILE_EXPLOSION: that one hurts, counts as an attack and stops the sight
+		ExplosionAnimationModel const* const blast = GCM->getExplosionAnimation(AIR_BLAST);
+		ANITILE_PARAMS p{};
+		p.uiFlags         = ANITILE_FORWARD;
+		p.ubLevelID       = ANI_TOPMOST_LEVEL;
+		p.sDelay          = blast->getBlastSpeed();
+		p.sGridNo         = grid;
+		p.sX              = INT16(std::lround(at.forward));
+		p.sY              = INT16(std::lround(at.right));
+		p.sZ              = INT16(std::lround(at.up));
+		p.ubKeyFrame1     = blast->getTransparentKeyframe();
+		p.uiKeyFrame1Code = ANI_KEYFRAME_BEGIN_TRANSLUCENCY;
+		p.zCachedFile     = blast->getGraphics().c_str();
+		ANITILE* const a = CreateAnimationTile(&p);
+		// (each of its frames lasts at least its delay, so it surely exists till then)
+		g_air_blasts[s.ubID] = AirBlast{ a, a->uiTimeLastUpdate + UINT32(a->usNumFrames) * UINT32(p.sDelay) };
+		std::vector<ST::string> const& sounds = blast->getSounds();
+		if (!sounds.empty()) PlayLocationJA2Sample(grid, sounds[Random(UINT32(sounds.size()))], HIGHVOLUME, 1);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("the blast of a falling helicopter: {}", e.what());
+	}
+	StartVehicleShotLight(at.forward, at.right, AIR_BLAST_LIGHT_MS);
+}
+
+
+void MoveFallingHelicopterBlast(SOLDIERTYPE const& s)
+{
+	auto const i = g_air_blasts.find(s.ubID);
+	if (i == g_air_blasts.end()) return;
+	if (INT32(i->second.end - GetJA2Clock()) <= 0)
+	{
+		g_air_blasts.erase(i);
+		return;
+	}
+	ANITILE& a = *i->second.tile;
+	VehiclePoint const at = MiddleOfEngines(s);
+	a.sRelativeX = INT16(std::lround(at.forward));
+	a.sRelativeY = INT16(std::lround(at.right));
+	a.pLevelNode->sRelativeZ = INT16(std::lround(at.up));
 }
 
 
@@ -969,6 +1050,7 @@ void UpdateWreckSmoke()
 void ResetVehicleParticles()
 {
 	g_wreck_smokes.clear();
+	g_air_blasts.clear();
 	ResetHelicopterFalls();
 	ResetHelicopterRockets();
 	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);

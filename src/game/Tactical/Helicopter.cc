@@ -111,6 +111,8 @@ constexpr INT32  HELI_WRECK_TILES        = 91;
 constexpr INT32  HELI_WRECK_TILES_A_TILE = 7;
 // a puff of smoke so often
 constexpr UINT32 HELI_FALL_PUFF_MS = 70;
+// the first one so long after the explosion that starts the fall, not to hide its flash
+constexpr double HELI_FALL_SMOKE_AFTER = 0.4;
 // ---- soldiers go down a rope out of it (stage G3 of the Mi-24V)
 // the rope in their animation (HELIDROP): its top above their spot, pixels, and how far
 // it hangs left of the spot's middle on the screen
@@ -2588,6 +2590,7 @@ void UpdateHelicopterFall(SOLDIERTYPE& s, HelicopterLook const& look, Helicopter
 	}
 	h.height = FLOAT(std::max(0.0, p.z - gpWorldLevelData[s.sGridNo].sHeight));
 	ShowHelicopterHeight(s, h.height);
+	MoveFallingHelicopterBlast(s);
 	if (c.fall_time >= c.fall.seconds)
 	{
 		HelicopterCrashes(s, c);
@@ -2595,7 +2598,7 @@ void UpdateHelicopterFall(SOLDIERTYPE& s, HelicopterLook const& look, Helicopter
 	}
 	h.spin = FLOAT(std::max<double>(std::min<double>(h.spin, HELI_FALL_SPIN), h.spin - passed * 0.25));
 	TurnRotors(h, look, passed);
-	if (now - c.puff >= HELI_FALL_PUFF_MS)
+	if (c.fall_time >= HELI_FALL_SMOKE_AFTER && now - c.puff >= HELI_FALL_PUFF_MS)
 	{
 		c.puff = now;
 		PuffFallingHelicopter(s);
@@ -2627,6 +2630,7 @@ bool StartHelicopterFall(SOLDIERTYPE& s, SOLDIERTYPE* const att)
 	h.climb = 0;
 	if (in_the_way) UpdateMercStructureInfo(&s);
 	PlanHelicopterFall(s, c, vx, vy);
+	BlastFallingHelicopter(s);
 	HelicopterSays("The helicopter is shot down!");
 	LocateSoldier(&s, FALSE);
 	fInterfacePanelDirty = DIRTYLEVEL2;

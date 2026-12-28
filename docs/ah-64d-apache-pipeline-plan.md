@@ -736,6 +736,8 @@ it vanishes above. The wreck is the Ural's (`URAL_DIE` / `URAL_DEAD`).
   as for every vehicle: explosion, wreck, cargo, crew.
 - **The smoke:** a new particle, `wreck_smoke` (`make_puffs.py`): out of both engines during the fall, over the wreck for 60
   seconds, thinner after 35. It is not saved. A machine destroyed on the ground smokes, too.
+- **The explosion in the air** (2026-12-28, every 3D helicopter): one `BLAST_2` (`zgrav_c`) when the fall begins, in the middle of the engines'
+  exhausts, moving with them; the smoke follows 0.4 seconds later. No damage and no attack of its own, see docs/helicopter-standard.md, section 5b.
 - **Saves:** version 123, a new game is needed. A game saved during the fall goes on falling from the same height after a load.
 
 **Checked in the running game** (2026-12-26, sector A9, 200 px unless said otherwise):

@@ -159,6 +159,13 @@ One key: `"panel"`, a 1920x284 picture in the interface folder with the blocks i
 panel (the Hummer's, if it has no rockets). Prices of a drop among enemies: `"landingCostMapEdges"`, `"landingCostAnywhere"`.
 Details: docs/helicopter-panel-plan.md.
 
+## 5b. Shot down in the air
+
+Nothing to do for a new machine. When its points are gone (below 15, as every vehicle's) it explodes once in the air and falls. The
+explosion is in the middle of its `"exhaustPoints"` (`"effects"`), the places it smokes from, and burns on there while the hull turns and
+falls; the smoke begins 0.4 s later. It is a picture (`BLAST_2`, `zgrav_c`), a sound and a light at night only: the damage comes from the
+impact. A machine destroyed on the ground has no such explosion. Code: `BlastFallingHelicopter()` in Vehicle_Particles.cc.
+
 ## 6. What to check in the game
 
 1. All 32 directions: no gap between the layers, the shadow in its place, wheels without a jump.
