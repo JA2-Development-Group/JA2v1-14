@@ -83,6 +83,7 @@ def main():
                    help="as the hull's pack_frames.py --brightness (its palette is that many times as bright)")
     p.add_argument('--match-contrast', type=float, default=1.0, help='with --match-colours: as pack_frames.py')
     p.add_argument('--highlights', type=int, metavar='K', help='with --match-colours: as pack_frames.py')
+    p.add_argument('--max-width', type=int, default=600, help='the widest frame allowed, if the game takes more')
     p.add_argument('--hull-only', action='store_true', help='the hull alone, of a render without a running gear')
     p.add_argument('--soft-edge', action='store_true', help='full colour with softened edges (pack_frames.py)')
     p.add_argument('--preview', help='an animated GIF of a few directions driving (hull + running gear)')
@@ -187,8 +188,8 @@ def write_rows(frames, a_row, a_direction, a, name, flat):
         json.dump({'animation': {'framesPerDirection': a_direction}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
     print(f'{name}.png: {len(frames)} frames ({a_direction} a direction), widest {widest} px, sheet {width}x{height}')
-    if widest > 600:
-        raise SystemExit('a running gear frame is wider than 600 px (the game\'s z-strips)')
+    if widest > a.max_width:
+        raise SystemExit(f'a running gear frame is wider than {a.max_width} px (the game\'s z-strips)')
 
 
 def pack_lights(a, info, scale):

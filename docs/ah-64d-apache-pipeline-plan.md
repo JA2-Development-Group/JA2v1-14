@@ -10,7 +10,7 @@ user chose B, the flame with two side jets. The Hellfires, G6, are done and chec
 is in section 13. The hits in the air, G7, are done and checked in the game by the user on 2026-12-26. The crash and
 the wreck, G8, are done and checked in the game by the user on 2026-12-26 (section 14); so is G9, the strategic map (section 15).
 
-The road from the generated model `E:/ToBeMerged/Animations/VEHICLES/helicopters/AH-64D Apache Longbow.blend` to a
+The road from the generated model `F:/JA2v1-14-Data/Vehicles/AH-64D Apache Longbow.blend` to a
 helicopter that drives on its wheels with the rotors standing, starts its engines, takes off, hovers, flies, shoots
 a 30 mm gun and Hellfires from the ground and from the air, and lands.
 
@@ -21,7 +21,7 @@ Used as they are: the vehicles' colours (docs/vehicle-colour-standard.md), wheel
 downscaling (docs/downscale-standard.md), code shadow, particles, and the last truck's process
 (docs/ural-4320-pipeline-plan.md).
 
-Work folder: `E:/ToBeMerged/Animations/VEHICLES/helicopters/ah64/`. Previews in its `trial/`:
+Work folder: `F:/JA2v1-14-Data/Vehicles/ah64/` (moved there 2026-12-29). Previews in its `trial/`:
 
 | File | Shows |
 |---|---|

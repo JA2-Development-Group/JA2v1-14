@@ -321,6 +321,17 @@ MODELS = {
         'belly_flash': 'flame',        # the Miniguns': forward only
         'lens_scale': 0.30,            # LENS is for vehicles of about 3.5 metres a unit
     },
+    'mi26': {
+        # the Mi-26 Halo (docs/mi-26-halo-pipeline-plan.md, 2026-12-29):
+        # mi26_hull.blend (Hull + wheels + main and tail rotor + lamp lenses + empties),
+        # made by helicopters/mi26/b1_*.py and b2_hull.py; render at 4200 pixels or more
+        'hull_front_deg': 90,
+        'hull_middle': (0.0294, 0.0),  # the hull's bounding box: x -0.7967..0.8555
+        # 20.41 real metres a unit x 0.9025
+        'metres_per_unit': 18.42,
+        'rotor_blades': 8,
+        'lens_scale': .3,
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -577,6 +588,9 @@ def render_gear(scene, a, hull, turret, pivot, frames, gear):
         o.hide_render = True
     for k in () if a.steer_only else frames:
         pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        if RESOLUTION > 3000:      # small wheels in a huge picture: only the part round them
+            frame_border(scene, gear)
+            r.use_crop_to_border = False
         for f in range(a.gear):
             set_gear_phase(scene, f / a.gear)
             r.filepath = os.path.join(a.out, f'trk_{k:02d}_{f:02d}.png')
@@ -584,6 +598,7 @@ def render_gear(scene, a, hull, turret, pivot, frames, gear):
         print('running gear frames of direction', k, flush=True)
     if a.steer:
         render_steered(scene, a, pivot, frames, gear, steered)
+    r.use_border = False
     hull.is_holdout = False
     set_gear_phase(scene, 0.0)
 

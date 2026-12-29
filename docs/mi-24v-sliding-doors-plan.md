@@ -84,5 +84,5 @@ All stages done and verified in the game by the user, 2026-12-27.
 - **With the crew alone** the box above enemies has its two drops greyed out: both pilots stay aboard, since a helicopter flies
   only with its whole crew (docs/helicopter-standard.md, section 1).
 
-Trial files: `E:/ToBeMerged/Animations/VEHICLES/helicopters/mi24/d1/` (`door_try.py`, `film.py`). The film in it is put
+Trial files: `F:/JA2v1-14-Data/Vehicles/mi24/d1/` (`door_try.py`, `film.py`). The film in it is put
 together from the trial's pictures and the game's own frames; nothing has been run in the game.

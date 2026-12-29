@@ -13,11 +13,14 @@ fills there. A tile's four cubes are one storey, 50 pixels:
 - where the vehicle's lowest point is less than --solid-under metres above the
   ground it is solid down to the ground: a body on its wheels is hit from any side;
 - where all of it is above the storey (a tail boom) only the top cube is filled:
-  one sees and shoots through under it.
+  one sees and shoots through under it;
+- with --leave-over what hangs higher than that many metres is no part of it at all:
+  one walks under the tail boom (docs/mi-26-halo-pipeline-plan.md, F1),
+  nor what then has no hold on the rest (its skid).
 
 The structure's head (armour, flags) comes from the original TNK2_ROT.JSD.
 
-Usage: make_shape_jsd.py PLAN.json TNK2_ROT.JSD OUT.JSD [--share 0.3] [--solid-under 1.2] [--preview]
+Usage: make_shape_jsd.py PLAN.json TNK2_ROT.JSD OUT.JSD [--share 0.3] [--solid-under 1.2] [--leave-over M] [--preview]
 """
 
 import argparse
@@ -48,7 +51,19 @@ def cell_masks(plan, solid_under):
     return out
 
 
-def build(plan, tnk2, share, solid_under):
+def joined(tiles):
+    """Only the tiles that hang together with the base tile, corners count."""
+    left = {(t['x'], t['y']) for t in tiles}
+    seen, todo = set(), [(0, 0)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in left and (x, y) not in seen:
+            seen.add((x, y))
+            todo += [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    return [t for t in tiles if (t['x'], t['y']) in seen]
+
+
+def build(plan, tnk2, share, solid_under, whole=True):
     masks = cell_masks(plan, solid_under)
     reach = max(max(abs(f), abs(r)) for f, r in masks) // 5 + 2
     head0 = tnk2[0]['head']
@@ -76,6 +91,8 @@ def build(plan, tnk2, share, solid_under):
                 if base:                      # the full height: aimed at, and what holds the structure
                     shape = bytearray([(1 << CUBES) - 1] * 25)
                 tiles.append({'x': x, 'y': y, 'shape': bytes(shape), 'flags': 0, 'hit': 0})
+        if not whole:
+            tiles = joined(tiles)
         tiles.sort(key=lambda t: (t['x'] != 0 or t['y'] != 0, t['y'], t['x']))   # base tile first
         if len(tiles) > 255:
             raise SystemExit(f'{len(tiles)} tiles, a structure has 255 at most')
@@ -113,11 +130,14 @@ def main():
     p.add_argument('out', help='the new JSD to write')
     p.add_argument('--share', type=float, default=0.3, help='the part of a tile under the vehicle that makes it the vehicle\'s')
     p.add_argument('--solid-under', type=float, default=1.2, help='metres above the ground below which a cell is solid down to it')
+    p.add_argument('--leave-over', type=float, metavar='M', help='metres above the ground from which on a cell is left out')
     p.add_argument('--preview', action='store_true', help='print the 8 footprints')
     a = p.parse_args()
     with open(a.plan) as f:
         plan = json.load(f)
-    data, footprints = build(plan, tank.read_jsd(a.tnk2), a.share, a.solid_under)
+    if a.leave_over is not None:
+        plan['cells'] = [c for c in plan['cells'] if c[2] <= a.leave_over]
+    data, footprints = build(plan, tank.read_jsd(a.tnk2), a.share, a.solid_under, a.leave_over is None)
     with open(a.out, 'wb') as f:
         f.write(data)
     if a.preview:

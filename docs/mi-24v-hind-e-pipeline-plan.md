@@ -20,9 +20,9 @@ holds only what is different or has to be decided. No game code exists for the M
 
 ## 2. The model (measured)
 
-`E:\ToBeMerged\Animations\Vehicles\helicopters\Mil Mi-24V Hind-E.blend`: one mesh, 1,460,764 triangles, one material (colour and
+`F:\JA2v1-14-Data\Vehicles\Mil Mi-24V Hind-E.blend` (moved there 2026-12-29): one mesh, 1,460,764 triangles, one material (colour and
 normal 4096). Nose -X, right +Y, up Z; the machine's middle plane is at y = -0.034. The user's file is never changed; the work is in
-`helicopters/mi24/`. Quality is good: five blades, three tail blades, camouflage sand and green over light blue, dark panes.
+`mi24/` beside it. Quality is good: five blades, three tail blades, camouflage sand and green over light blue, dark panes.
 
 Scale by the fuselage: 1.806 units = 17.51 m, so 9.695 m a unit, 8.75 in the game (x 0.9025).
 
@@ -42,7 +42,7 @@ are separate parts anyway, so they cost nothing.
 **Size in the game:** the hull without boom and gun is under the 600 px limit, the rotor of 17.3 m about 575 px. The gun is a layer
 of its own, so its length does not count. The boom would have gone over the limit.
 
-## 3. The trial (done, `helicopters/mi24/`)
+## 3. The trial (done, `mi24/`)
 
 - `b1_try.py`: 700,000 faces, middle plane on y = 0, boom cut at its root (x -0.819) and closed by a low dome in its own paint; on the
   Apache the aerial on the fin was taken off and closed the same way. The paint smeared on the windscreen beside the root goes when the
