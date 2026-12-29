@@ -2,7 +2,7 @@
 
 2026-12-29, branch `Additional_Animations_Airplanes`. Base: docs/helicopter-standard.md (steps, files, data) and
 docs/mh-47e-chinook-pipeline-plan.md (crew of four, ramp, 84 seats). This plan holds only what is different, new or has to be
-decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4, G1 and G2 are done (sections 9a to 9f); next G3.
+decided. **Decided 2026-12-29: all decisions A.** All stages, B1 to B4 and G1 to G3, are done (sections 9a to 9g).
 
 ## 1. The answers in short
 
@@ -297,7 +297,7 @@ Work folder `mi26/b4`: `rear.py` builds the mechanism on `b2/mi26_hull.blend` be
 ## 9e. Stage G1, as built (2026-12-29)
 
 **Type.** Vehicle type 19 `MI26_HELI`, body `MI26`, profile 246, 84 seats, `minCrew` 4, no weapons and no drop yet (G2). Save version 128:
-a new game is needed. Its dead body shows the Chinook's wreck until G3. In A9 it stands where a civilian with profile 246 is placed in
+a new game is needed. Its dead body showed the Chinook's wreck until G3. In A9 it stands where a civilian with profile 246 is placed in
 the map editor; it needs room of about 40 x 10 tiles.
 
 **Wide pictures.** Layers may be 1,240 px wide (`MAX_TANK_LAYER_FRAME_WIDTH`), `pbZChange` has 64 strips. How far around the view a
@@ -339,6 +339,43 @@ men who walk in the hold.
 **Checked without a window** (80 men each): ground, roof in A10, map edge, no room at the chosen place, no room in the whole
 sector, ESC as the drop begins and ESC 28 s after it: always 80 men on 80 different tiles, or 80 aboard where there was no
 room. The Chinook still drops six men over its ramp. Not checked: the look in the player's own game.
+
+## 9g. Stage G3, as built (2026-12-29)
+
+**The wreck.** `mi26_wreck` in `Anims/CORPSES`: 8 directions, 1,083 px at the widest with its shadow. The user chose A: on its belly, the
+tail boom torn off and lying beside it, as the Apache's and the Mi-24V's; B had the fuselage broken in two behind the main legs.
+The main legs are gone, their four wheels lie beside it, two pieces of blades and half of the stabiliser too. The engines, the hold's roof
+and the sides have holes with a black shell behind them.
+
+**Footprint.** `Tilecache/MI26_WRECK.jsd` from the wreck's own shape: 186 tiles in the straight directions, 198 in the others, the
+hanging blades and the tail included; 255 is the most.
+
+**Files.** `mi26/g3`: `g3_wreck.py` (model), `g3_run.sh VERSION FRAMES` (model, pictures, shadows; about 75 s a direction),
+`g3_pack.sh` (picture and footprint, colours as the other wrecks).
+
+**Code.** The hit, the fall, the explosion, the smoke and the people beneath are the common rules. For the wreck itself only its
+name for `MI26_DIE` and `MI26_DEAD`.
+
+**Two people on one tile, cured for all helicopters.** `HeliDropSpotIsFree()` knew the end of another one's way, but not the step he
+was taking: one put on that tile shared it with him. `TileBesideWreck()`, which pushes people out from under a wreck, asks the same
+function now.
+
+**How far it may lie** from where it was hit: `HelicopterCrashTiles()` gives 21 to 23 tiles, by its direction. Share of all places
+on the map from which it finds room (measured with 23):
+
+| Map | 8 tiles | 16 tiles | 23 tiles |
+|---|---|---|---|
+| A9 | 89% | | 98% |
+| A11 | 76% | 92% | 97% |
+| A10 | 28% | 59% | 85% |
+| A8 | 16% | 38% | 58% |
+
+From the others it blows up and leaves no wreck, as the others do.
+
+**Checked without a screen.** Shot down 25 s into the drop with 84 aboard: A11 and A8 80 alive on 80 tiles, A10 79 on 79 (one had
+15 life and died in the blast); the crew dead every time. Shot at in the hover by an enemy with a rocket launcher, in flight, on the
+ground, among houses and above people (those beneath die): the wreck lies there, all of its 186 tiles solid. Over water: no wreck. The
+MH-47E shot down in its drop as before.
 
 ## 10. Risks
 

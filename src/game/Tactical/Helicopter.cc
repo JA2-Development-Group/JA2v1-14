@@ -18,6 +18,7 @@
 #include "Isometric_Utils.h"
 #include "LOS.h"
 #include "Map_Screen_Helicopter.h"
+#include "Merc_Entering.h"
 #include "Message.h"
 #include "OppList.h"
 #include "Overhead.h"
@@ -2591,7 +2592,8 @@ GridNo TileBesideWreck(SOLDIERTYPE const& p, GridNo const base, DB_STRUCTURE_REF
 			{
 				under = base + footprint.ppTile[i]->sPosRelToBase == g;
 			}
-			if (under || !NewOKDestination(&p, g, TRUE, 0)) continue;
+			// (nor where another one is walking to)
+			if (under || !HeliDropSpotIsFree(p, g, 0)) continue;
 			best    = g;
 			nearest = away;
 		}
@@ -3988,6 +3990,7 @@ TEST(Helicopter, WreckFootprintName)
 	EXPECT_EQ(HelicopterWreckFootprintName(AH64_DEAD), "ah64_wreck");
 	EXPECT_EQ(HelicopterWreckFootprintName(MI24_DEAD), "mi24_wreck");
 	EXPECT_EQ(HelicopterWreckFootprintName(MH47_DEAD), "mh47_wreck");
+	EXPECT_EQ(HelicopterWreckFootprintName(MI26_DEAD), "mi26_wreck");
 }
 
 

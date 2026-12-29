@@ -782,7 +782,9 @@ bool HeliDropSpotIsFree(SOLDIERTYPE const& s, GridNo const g, INT8 const level)
 	if (!NewOKDestination(&s, g, TRUE, level)) return false;
 	CFOR_EACH_IN_TEAM(o, OUR_TEAM)
 	{
-		if (o != &s && o->bInSector && o->sGridNo != NOWHERE && o->sGridNo != o->sFinalDestination && o->sFinalDestination == g) return false;
+		if (o == &s || !o->bInSector || o->sGridNo == NOWHERE || o->sGridNo == o->sFinalDestination) continue;
+		// (neither the end of his way nor the step he is taking: he would come to stand on it, too)
+		if (o->sFinalDestination == g || o->sDestination == g) return false;
 	}
 	return true;
 }
