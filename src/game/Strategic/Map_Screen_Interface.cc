@@ -1477,12 +1477,19 @@ void UpdateMapScreenAssignmentPositions( void )
 }
 
 
-void RandomMercInGroupSaysQuote(GROUP const& g, UINT16 const quote_num)
+void MercInGroupSaysQuote(GROUP const& g, UINT16 const quote_num)
 {
 	/* If traversing tactically, don't do this, unless time compression was
 	 * required for some reason (don't go to sector) */
 	if ((gfTacticalTraversal || g.ubSector.z > 0) && !IsTimeBeingCompressed())
 	{
+		return;
+	}
+
+	SOLDIERTYPE* const driver = VehicleSpeakerInGroup(g);
+	if (driver && !driver->fMercAsleep)
+	{
+		TacticalCharacterDialogue(driver, quote_num);
 		return;
 	}
 

@@ -1320,6 +1320,19 @@ SOLDIERTYPE* VehicleDriver(VEHICLETYPE const& v)
 }
 
 
+SOLDIERTYPE* VehicleSpeakerInGroup(GROUP const& g)
+{
+	CFOR_EACH_PLAYER_IN_GROUP(i, &g)
+	{
+		SOLDIERTYPE& s = *i->pSoldier;
+		if (s.bAssignment != VEHICLE || s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) continue;
+		if (VehicleDriver(pVehicleList[s.iVehicleId]) != &s) continue;
+		if (s.bLife >= OKLIFE && !IsMechanical(s) && !AM_AN_EPC(&s)) return &s;
+	}
+	return NULL;
+}
+
+
 static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const& v)
 {
 	FOR_EACH_SOLDIER(s)

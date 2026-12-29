@@ -548,7 +548,8 @@ INT32 GetNumberOfMercsInUpdateList();
 
 extern MOUSE_REGION gMapStatusBarsRegion;
 
-void RandomMercInGroupSaysQuote(GROUP const&, UINT16 quote_num);
+// (in a vehicle its Driver or Pilot, on foot anybody)
+void MercInGroupSaysQuote(GROUP const&, UINT16 quote_num);
 
 void MakeDialogueEventShowContractMenu(SOLDIERTYPE&);
 

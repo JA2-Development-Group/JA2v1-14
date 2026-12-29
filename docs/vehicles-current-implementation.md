@@ -392,6 +392,10 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
   a tank, and any vehicle past the 6 translated names, is named by its
   profile. The tank panel shows its profile's nickname as the model and is
   rebuilt for the tank shown.
+- **Who speaks on arrival** (2026-12-29): in every vehicle its Driver or
+  Pilot (`VehicleSpeakerInGroup()`), no longer a random passenger: on
+  arrival in a sector, on meeting enemies there and as reinforcements. On
+  foot, or when he can't speak, still anybody; Skyrider speaks himself.
 - **Testing:** `TANK_IN_A9_FOR_TESTING` puts all four tanks in A9 (TEMP,
   off before a merge).
 - **Shadow** (2026-12-12, docs/vehicle-code-shadow-plan.md): a layered

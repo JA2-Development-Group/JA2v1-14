@@ -642,6 +642,12 @@ static void PrepareForPreBattleInterface(GROUP* pPlayerDialogGroup, GROUP* pInit
 			mercs_in_group[ubNumMercs++] = pSoldier;
 		}
 	}
+	// In a vehicle its Driver or Pilot speaks, on foot anybody
+	if (SOLDIERTYPE* const driver = VehicleSpeakerInGroup(*pPlayerDialogGroup))
+	{
+		mercs_in_group[0] = driver;
+		ubNumMercs        = 1;
+	}
 
 	//Set music
 	SetMusicMode( MUSIC_TACTICAL_ENEMYPRESENT );
@@ -1476,7 +1482,7 @@ static void HandleNonCombatGroupArrival(GROUP& g, bool const main_group, bool co
 				// If traversing tactically, or we never left (just canceling), don't do this
 				if (!gfTacticalTraversal && !never_left)
 				{
-					RandomMercInGroupSaysQuote(g, QUOTE_MERC_REACHED_DESTINATION);
+					MercInGroupSaysQuote(g, QUOTE_MERC_REACHED_DESTINATION);
 				}
 			}
 		}
@@ -2392,6 +2398,7 @@ void HandleArrivalOfReinforcements(GROUP const* const g)
 			throw std::logic_error("reinforcements come from same sector");
 
 		bool first = true;
+		SOLDIERTYPE const* const driver = VehicleSpeakerInGroup(*g);
 		CFOR_EACH_PLAYER_IN_GROUP(p, g)
 		{
 			SOLDIERTYPE& s = *p->pSoldier;
@@ -2400,7 +2407,8 @@ void HandleArrivalOfReinforcements(GROUP const* const g)
 
 			// Do arrives quote. Not a vehicle: it is in the group too, but has no face, and
 			// on the map screen the game would stay paused and locked after its "quote"
-			if (!first || IsMechanical(s)) continue;
+			// (in a vehicle its Driver or Pilot says it)
+			if (!first || IsMechanical(s) || (driver && driver != &s)) continue;
 			TacticalCharacterDialogue(&s, QUOTE_MERC_REACHED_DESTINATION);
 			first = false;
 		}
