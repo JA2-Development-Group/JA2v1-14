@@ -1322,8 +1322,11 @@ SOLDIERTYPE* VehicleDriver(VEHICLETYPE const& v)
 
 SOLDIERTYPE* VehicleSpeaker(VEHICLETYPE const& v)
 {
-	SOLDIERTYPE* const d = VehicleDriver(v);
-	return d && d->bLife >= OKLIFE && !IsMechanical(*d) && !AM_AN_EPC(d) ? d : NULL;
+	auto const able = [](SOLDIERTYPE const* const s) { return s && s->bLife >= OKLIFE && !IsMechanical(*s) && !AM_AN_EPC(s); };
+	SOLDIERTYPE* const commander = v.fValid && IsTankVehicle(v) ? GetTankCrewMember(v, TANK_COMMANDER) : NULL;
+	if (able(commander)) return commander;
+	SOLDIERTYPE* const driver = VehicleDriver(v);
+	return able(driver) ? driver : NULL;
 }
 
 

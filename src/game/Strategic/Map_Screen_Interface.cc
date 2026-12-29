@@ -1486,10 +1486,10 @@ void MercInGroupSaysQuote(GROUP const& g, UINT16 const quote_num)
 		return;
 	}
 
-	SOLDIERTYPE* const driver = VehicleSpeakerInGroup(g);
-	if (driver && !driver->fMercAsleep)
+	SOLDIERTYPE* const speaker = VehicleSpeakerInGroup(g);
+	if (speaker && !speaker->fMercAsleep)
 	{
-		TacticalCharacterDialogue(driver, quote_num);
+		TacticalCharacterDialogue(speaker, quote_num);
 		return;
 	}
 

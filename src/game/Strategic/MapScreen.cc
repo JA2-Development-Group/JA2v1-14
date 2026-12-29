@@ -9257,7 +9257,7 @@ static void HandleNewDestConfirmation(const SGPSector& sMap)
 	}
 	else
 	{
-		// (the Driver has to be awake first, to confirm it)
+		// (he has to be awake first, to confirm it)
 		WakeUpAnySleepingSelectedMercsOnFootOrDriving();
 		RandomAwakeSelectedMercConfirmsStrategicMove( );
 
@@ -9288,16 +9288,16 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		SOLDIERTYPE* pSoldier = c->merc;
 		INT32        index    = iCounter;
 
-		// For a vehicle and everybody aboard its Driver or Pilot speaks
+		// For a vehicle and everybody aboard its Commander, Driver or Pilot speaks
 		bool const vehicle = pSoldier->uiStatusFlags & SOLDIER_VEHICLE;
 		if (vehicle || pSoldier->bAssignment == VEHICLE)
 		{
-			SOLDIERTYPE* const driver = VehicleSpeaker(GetVehicle(vehicle ? pSoldier->bVehicleID : pSoldier->iVehicleId));
-			if (driver && driver != pSoldier && !driver->fMercAsleep)
+			SOLDIERTYPE* const speaker = VehicleSpeaker(GetVehicle(vehicle ? pSoldier->bVehicleID : pSoldier->iVehicleId));
+			if (speaker && speaker != pSoldier && !speaker->fMercAsleep)
 			{
-				if (std::find(selected_merc, selected_merc + ubNumMercs, driver) != selected_merc + ubNumMercs) continue;
-				pSoldier = driver;
-				for (index = 0; index < MAX_CHARACTER_COUNT && gCharactersList[index].merc != driver; ++index) {}
+				if (std::find(selected_merc, selected_merc + ubNumMercs, speaker) != selected_merc + ubNumMercs) continue;
+				pSoldier = speaker;
+				for (index = 0; index < MAX_CHARACTER_COUNT && gCharactersList[index].merc != speaker; ++index) {}
 				// (already counted, or to come, as one of the selected)
 				if (index < MAX_CHARACTER_COUNT && gCharactersList[index].selected) continue;
 				index = MAX_CHARACTER_COUNT;
@@ -9321,7 +9321,7 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		ubChosenMerc = (UINT8)Random( ubNumMercs );
 
 		// select that merc so that when he speaks we're showing his portrait and not someone else
-		// (not a Driver the player didn't select: only his vehicle or its passengers)
+		// (not a speaker the player didn't select: only his vehicle or its passengers)
 		if (ubSelectedMercIndex[ubChosenMerc] < MAX_CHARACTER_COUNT)
 		{
 			ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
