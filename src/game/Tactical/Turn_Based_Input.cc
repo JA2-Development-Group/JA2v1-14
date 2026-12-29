@@ -54,6 +54,7 @@
 #include "Soldier_Functions.h"
 #include "English.h"
 #include "Random.h"
+#include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
 #include "RenderWorld.h"
 #include "Viewport_Zoom.h"
@@ -1373,9 +1374,10 @@ static void HandleModNone(UINT32 const key, UIEventKind* const new_event)
 	{
 		case SDLK_TAB:
 			// Nothing in hand and either not in SM panel, or the matching button
-			// is enabled if we are in SM panel
-			if (!gpItemPointer &&
-				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[UPDOWN_BUTTON]->Enabled()))
+			// is enabled if we are in SM panel. Always while the place of a drop
+			// is chosen: ground or roof, whosever inventory is open
+			if (IsHeliLandingSelectionActive() || (!gpItemPointer &&
+				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[UPDOWN_BUTTON]->Enabled())))
 			{
 				UIHandleChangeLevel(0);
 			}

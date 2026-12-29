@@ -32,6 +32,8 @@
 #include "Meanwhile.h"
 #include "Overhead.h"
 #include "Interface.h"
+#include "Interface_Control.h"
+#include "Interface_Items.h"
 #include "Interface_Panels.h"
 #include "MessageBoxScreen.h"
 #include "SaveLoadGameStates.h"
@@ -2030,7 +2032,8 @@ static bool TakeHeliDropWay() // true: over the ramp
 // tiles 6 wide in the LOS display's green (SPECIALTILE_COVER_5) on the tiles
 // one can stand on, on the ground or on a flat roof; a click on one of them
 // puts those aboard down a rope there, the map's placement limits not
-// applying.
+// applying. The panels work meanwhile: inventories open and close, items
+// can be passed.
 static MOUSE_REGION        gHeliLandingRegion;
 static std::vector<GridNo> gHeliLandingCircle;
 static GridNo              gsHeliLandingCircleCentre = NOWHERE;
@@ -2149,16 +2152,35 @@ static void EraseHeliLandingCircle(bool const world_gone)
 }
 
 
+static void HeliLandingRegionCallback(MOUSE_REGION*, UINT32 reason);
+static void DefineHeliLandingRegion()
+{
+	// above the viewport's region, under all buttons, strips and boxes, and
+	// not a pixel over the panel
+	MSYS_DefineRegion(&gHeliLandingRegion, 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y - 1,
+		MSYS_PRIORITY_NORMAL + 1, CURSOR_NORMAL, TacticalViewPortMovementCallback, HeliLandingRegionCallback);
+}
+
+
+// An inventory is taller than the team panel: over its upper part the region
+// would take the clicks meant for it (the portrait that closes it)
+static void FitHeliLandingRegionToPanel()
+{
+	if (gHeliLandingRegion.RegionBottomRightY == gsVIEWPORT_WINDOW_END_Y - 1) return;
+	MSYS_RemoveRegion(&gHeliLandingRegion);
+	DefineHeliLandingRegion();
+}
+
+
 // the circle under the mouse, at the interface's level
 static void UpdateHeliLandingCircle()
 {
 	GridNo centre = NOWHERE;
 	INT16  x;
 	INT16  y;
-	MOUSE_REGION const& r = gHeliLandingRegion;
-	bool const over = r.RegionTopLeftX <= gusMouseXPos && gusMouseXPos < r.RegionBottomRightX &&
-		r.RegionTopLeftY <= gusMouseYPos && gusMouseYPos < r.RegionBottomRightY;
-	if (over)
+	// (no place is chosen with an item on the cursor or its box open)
+	bool const busy = gpItemPointer || InItemDescriptionBox() || InItemStackPopup() || InKeyRingPopup();
+	if (gHeliLandingRegion.uiFlags & MSYS_MOUSE_IN_AREA && !busy)
 	{
 		// GetMouseXY() works only while the viewport's region has the mouse --
 		// ours, above it, has it now
@@ -2241,6 +2263,8 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	}
 
 	EndHeliLandingSelection(false);
+	// (orders are locked during the drop, an open inventory could not be closed)
+	if (gsCurInterfacePanel == SM_PANEL) SetNewPanel(0);
 	if (!PutHelicopterPassengersOnRope(drop, spots)) return;
 	gfHeliEnemyDropRunning = true;
 	gfModelHeliDropRunning = drop.model != nullptr;
@@ -2273,6 +2297,7 @@ static void HandleHeliAnywhereSelection()
 			g_drop_way = HELI_DROP_WAY_UNKNOWN;
 			return;
 		}
+		FitHeliLandingRegionToPanel();
 		UpdateHeliLandingCircle();
 		return;
 	}
@@ -2284,8 +2309,7 @@ static void HandleHeliAnywhereSelection()
 	// always starting on the ground (the roofs' level, left from before or
 	// a loaded game, would hide the circle where there are no buildings)
 	ChangeInterfaceLevel(I_GROUND_LEVEL);
-	MSYS_DefineRegion(&gHeliLandingRegion, 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y,
-		MSYS_PRIORITY_HIGH, CURSOR_NORMAL, TacticalViewPortMovementCallback, HeliLandingRegionCallback);
+	DefineHeliLandingRegion();
 	PauseGame();
 	LockPauseState(LOCK_PAUSE_START_HELI);
 	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[drop.model ? 3 : 0]);

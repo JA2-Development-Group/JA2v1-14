@@ -32,6 +32,15 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 - **With the crew alone** nobody goes down the ropes: Map Edges and Anywhere are greyed out.
 - In the code: `WhyHelicopterCrewCantFly()` (Vehicles.cc), empty when it may fly; `CarCanTravel()` asks it too.
 
+**Inventories while the place of a drop is chosen** (the green circle, decided 2026-12-29):
+
+- The helicopter's inventory and any merc's open and close as usual. A click on the panel never chooses a place.
+- TAB changes between the ground and the roofs whosever inventory is open, also where the panel's own level button is off (a vehicle, a merc
+  aboard).
+- With an item on the cursor, or an item's box, a stack or the key ring open, there is no circle and no place can be clicked.
+- The click that begins the drop closes the inventory: orders are locked until the last soldier is out.
+- In the code: `FitHeliLandingRegionToPanel()` (Map_Screen_Helicopter.cc), the same for Skyrider and every helicopter; a new one needs nothing.
+
 **ESC during a drop** (decided 2026-12-28, "variant B"; 45 seconds without getting to the place do the same):
 
 - **Before the first soldier gets out**, on the way or on the way down, the helicopter is at its place at once, then the soldiers, each on his
