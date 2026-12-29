@@ -4628,6 +4628,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case AH64_HELI:       return 0;
 		case MI24_HELI:       return 0;
 		case MH47_HELI:       return 0;
+		case MI26_HELI:       return 0;
 		default:              return 3;
 	}
 }

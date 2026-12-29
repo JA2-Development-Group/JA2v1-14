@@ -5570,6 +5570,7 @@ struct Format16
 	Channel16 r{ gusRedMask,   gusRedShift   };
 	Channel16 g{ gusGreenMask, gusGreenShift };
 	Channel16 b{ gusBlueMask,  gusBlueShift  };
+	bool      is_565 = r.mask == 0xF800 && r.shift == 8 && g.mask == 0x07E0 && g.shift == 3 && b.mask == 0x001F && b.shift == -3;
 
 	UINT16 Pack(UINT32 const red, UINT32 const green, UINT32 const blue) const
 	{
@@ -5750,6 +5751,22 @@ UINT16 DitheredPixel(Format16 const& f, UINT16 const dst, UINT32 const r, UINT32
 {
 	static UINT8 const BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 	UINT32   const t = BAYER[y & 3][x & 3];
+	if (f.is_565)
+	{
+		// the same with its shifts known: a helicopter's rotor and its shadow are some
+		// hundred thousand of these pixels in each frame (docs/mi-26-halo-pipeline-plan.md)
+		UINT32 const rest = 255 - alpha;
+		auto const blend = [&](UINT32 const src, UINT32 const d0)
+		{
+			UINT32 const v = src * alpha + d0 * rest + 127;
+			return (v + 1 + (v >> 8)) >> 8; // v / 255
+		};
+		UINT32 const red   = std::min(31U, (blend(r, UINT32(dst) >> 8 & 0xF8) * 2 + t) >> 4);
+		UINT32 const green = std::min(63U, (blend(g, UINT32(dst) >> 3 & 0xFC) * 4 + t) >> 4);
+		UINT32 const blue  = std::min(31U, (blend(b, UINT32(dst) << 3 & 0xF8) * 2 + t) >> 4);
+		UINT16 const px = UINT16(red << 11 | green << 5 | blue);
+		return px != 0 ? AvoidUiKeys(px) : BLACK_SUBSTITUTE;
+	}
 	UINT32   const dr = f.r.Unpack(dst), dg = f.g.Unpack(dst), db = f.b.Unpack(dst);
 	return f.Pack(
 		DitheredChannel(f.r, dr, r, alpha, t),

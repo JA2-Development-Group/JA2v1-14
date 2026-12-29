@@ -1015,6 +1015,7 @@ TEST(WeaponsTest, RocketLaunchers)
 	EXPECT_TRUE(HasTankPanel(AH64_HELI)); // two weapons: the tank's panel
 	EXPECT_TRUE(HasTankPanel(MI24_HELI));
 	EXPECT_TRUE(HasTankPanel(MH47_HELI)); // by its own picture
+	EXPECT_TRUE(HasTankPanel(MI26_HELI));
 	EXPECT_TRUE(HasTankPanel(TANK_CAR));
 	EXPECT_FALSE(HasTankPanel(HUMMER));
 	EXPECT_FALSE(HasTankPanel(HELICOPTER));

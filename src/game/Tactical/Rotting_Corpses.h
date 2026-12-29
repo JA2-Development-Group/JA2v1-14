@@ -87,6 +87,7 @@ enum RottingCorpseDefines
 	AH64_DEAD,  // the AH-64D helicopter's (docs/ah-64d-apache-pipeline-plan.md, G8)
 	MI24_DEAD,  // the Mi-24V helicopter's (docs/mi-24v-hind-e-pipeline-plan.md, G4)
 	MH47_DEAD,  // the MH-47E helicopter's (docs/mh-47e-chinook-pipeline-plan.md, G5)
+	MI26_DEAD,  // the Mi-26 helicopter's (docs/mi-26-halo-pipeline-plan.md; until G3 the MH-47E's picture)
 
 	NUM_CORPSES
 };

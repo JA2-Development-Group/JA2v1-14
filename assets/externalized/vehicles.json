@@ -925,5 +925,65 @@
         "tacticalFuelPer100Tiles": 350,
         "travelTimePerSector": 40,
         "fuelPerTravelMinute": 10
+    },
+    // Mil Mi-26 Halo, the fourth helicopter, the largest (docs/mi-26-halo-pipeline-plan.md): unarmed, a crew of four and 80 soldiers
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav", // on its wheels
+        "profile": "PROF_MI26",
+        "kind": "helicopter",
+        "hull": "anims/vehicles/mi26.sti",
+        "helicopter": {
+            "rotor": {
+                "blades": 8,
+                "hub": [3.99, 0, 7.03],
+                "radius": 14.45,
+                "degreesPerSecond": 380, // the same share of the way between two blades as the Apache's
+                "smear": 22.5, // half of the way between two blades, as the Apache's
+                "clockwise": true
+            },
+            "tailRotor": { "repeatsAfter": 72, "degreesPerSecond": 540 },
+            "spinUpMs": 4500,
+            "spinDownMs": 4500,
+            "climbMs": 5200,
+            "flightHeights": [200],
+            "hoverSway": 1.6,
+            "engineAp": 10,
+            "takeOffAp": 10,
+            "landingAp": 10,
+            "flightSpeed": 10, // tiles a second
+            "flightApPerTile": 0.5,
+            "flightFuelPer100Tiles": 1000,
+            "hoverFuelPerMinute": 100,
+            "minutesPerSector": 10, // on the strategic map by air
+            "fuelPerSector": 1000, // a much heavier machine than the others
+            "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
+            "landingCostMapEdges": 0, // the player's own machine
+            "landingCostAnywhere": 0,
+            "minCrew": 4, // it starts and flies only with all four; its passengers don't replace them
+            "crewRoles": ["Pilot", "Co-Pilot", "Crew Chief", "Flight Engineer"],
+            "rotorSound": "sounds/heli1.wav"
+        },
+        "brightness": { "day": 1.05, "night": 0.35 },
+        // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres
+        "effects": {
+            "exhaust": "turbine",
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[5.59, -1.82, 5.03], [5.59, 1.82, 5.03]], // on both sides below the rotor
+            "trackPoints": [[2.88, -3.24, 0], [2.88, 3.24, 0]], // the middle of each pair of main wheels
+            "trackLink": 3.176, // a whole turn of a main wheel: radius 0.02744 x 18.42 m a unit x 2 pi
+            "lampPoints": [[12.7, 0, 1.19]], // the landing light under the nose
+            "sightPoint": [12, 0, 2.4], // the crew look from the cockpit (2.4 is the highest there can be); in the air its height is added
+            "nightSight": 8 // as the Apache's
+        },
+        "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 84, // with the crew of four, the most any vehicle can have
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 500,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
     }
 ]

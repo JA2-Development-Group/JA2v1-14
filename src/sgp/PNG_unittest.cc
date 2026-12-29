@@ -2295,6 +2295,39 @@ TEST(PNG, ditheredBlendKeepsTheColour)
 }
 
 
+TEST(PNG, ditheredBlendIsExact)
+{
+	// the shift-only way of the usual 5-6-5 pixels against the plain formula
+	RGB565Format const format;
+	static UINT32 const bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+	auto const channel = [](INT32 const level, INT32 const bits, INT32 const src, INT32 const alpha, INT32 const t)
+	{
+		INT32 const step = 1 << (8 - bits), d0 = level * step;
+		INT32 const v    = (src * alpha + d0 * (255 - alpha) + 127) / 255;
+		INT32 const up   = (v - d0) * 16 + t * step;
+		INT32 const by   = 16 * step;
+		return std::clamp(level + (up >= 0 ? up / by : -((by - 1 - up) / by)), 0, (1 << bits) - 1);
+	};
+	int wrong = 0;
+	for (INT32 alpha = 1; alpha < 255; ++alpha)
+	{
+		for (INT32 src = 0; src <= 255; src += 5)
+		{
+			for (INT32 level = 0; level != 64; ++level)
+			{
+				UINT32 const x = (level + src) & 3, y = (alpha + level / 4) & 3;
+				INT32  const t = INT32(bayer[y][x]);
+				INT32  const rb = level >> 1;
+				UINT16 const px = UINT16(channel(rb, 5, src, alpha, t) << 11 | channel(level, 6, 255 - src, alpha, t) << 5 | channel(31 - rb, 5, src, alpha, t));
+				UINT16 const is = DitheredBlend16(UINT16(rb << 11 | level << 5 | (31 - rb)), UINT8(src), UINT8(255 - src), UINT8(src), UINT32(alpha), x, y);
+				if (is != (px != 0 ? AvoidUiKeys(px) : is)) ++wrong;
+			}
+		}
+	}
+	EXPECT_EQ(wrong, 0);
+}
+
+
 TEST(PNG, softShadowDarkensByItsShares)
 {
 	// a flying helicopter's shadow (docs/ah-64d-apache-pipeline-plan.md, section 5)

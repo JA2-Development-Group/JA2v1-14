@@ -2,7 +2,7 @@
 
 2026-12-29, branch `Additional_Animations_Airplanes`. Base: docs/helicopter-standard.md (steps, files, data) and
 docs/mh-47e-chinook-pipeline-plan.md (crew of four, ramp, 84 seats). This plan holds only what is different, new or has to be
-decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4 are done (sections 9a to 9d); no game code yet.
+decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4 and G1 are done (sections 9a to 9e); next G2.
 
 ## 1. The answers in short
 
@@ -293,6 +293,27 @@ Work folder `mi26/b4`: `rear.py` builds the mechanism on `b2/mi26_hull.blend` be
 - **Tool:** `pack_helicopter.py --doors` has `--alone` for parts rendered one by one, with a list of folders for each direction divided by `;`.
 - Rendering takes about 36 s a state at 4,200 px, 35 minutes in all.
 - Not confirmed by a source: that the real doors open before the ramp; it is derived from photographs.
+
+## 9e. Stage G1, as built (2026-12-29)
+
+**Type.** Vehicle type 19 `MI26_HELI`, body `MI26`, profile 246, 84 seats, `minCrew` 4, no weapons and no drop yet (G2). Save version 128:
+a new game is needed. Its dead body shows the Chinook's wreck until G3. In A9 it stands where a civilian with profile 246 is placed in
+the map editor; it needs room of about 40 x 10 tiles.
+
+**Wide pictures.** Layers may be 1,240 px wide (`MAX_TANK_LAYER_FRAME_WIDTH`), `pbZChange` has 64 strips. How far around the view a
+helicopter's tile is still looked for comes from its rotor's hub and radius (`HelicopterReach`); corpses and rockets keep the old reach.
+
+**Drawing speed.** Its rotor and its shadow are some hundred thousand see-through pixels in each frame. `DitheredPixel` has a way with
+shifts only for the usual 5-6-5 pixels, exactly the same result (test `PNG.ditheredBlendIsExact`). A full frame with the Mi-26 in the
+middle, software renderer, no window: 40 ms before, 28 ms after. All helicopters gain.
+
+**Turning beside obstacles (all vehicles).** The path finder accepts a turn on the tile to either side; the vehicle always turned to the
+quicker one. With that side blocked the hull stopped askew, drove on sideways and lost its footprint. Now it turns to the side with
+room (`VehicleTurnSide`). Seen with the Mi-26 because of its length; any vehicle could do it.
+
+**Checked without a window:** refusal with one to three crew, 84 aboard, take-off, all eight directions, over houses, saving and loading
+in the air (each of the 71 with a profile in the seat again), landing, 16 tiles driven between the other vehicles with two turns the
+long way. Not checked: the strategic flight, night, 84 people with profiles.
 
 ## 10. Risks
 

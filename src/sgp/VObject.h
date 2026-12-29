@@ -13,9 +13,9 @@
 // Z-buffer info structure for properly assigning Z values
 struct ZStripInfo
 {
-	// change to the Z value in each strip (after the first); 40 strips of 20
-	// pixels since the MH-47E's rotors (frames up to 760 pixels wide)
-	INT8  pbZChange[40];
+	// change to the Z value in each strip (after the first); 64 strips of 20
+	// pixels since the Mi-26 (frames up to 1240 pixels wide)
+	INT8  pbZChange[64];
 	INT8  bInitialZChange;    // difference in Z value between the leftmost and base strips
 	UINT8 ubFirstZStripWidth; // # of pixels in the leftmost strip
 	UINT8 ubNumberOfZChanges; // number of strips (after the first)

@@ -60,6 +60,8 @@ extern const char g_version_number[16];
 // 125: the MH-47E Chinook, the same (docs/mh-47e-chinook-pipeline-plan.md).
 // 126: which of its two side guns a helicopter has in its first hand (the same plan, G2).
 // 127: up to 84 people in a vehicle instead of 30: what follows them in its record has moved.
-constexpr UINT32 SAVE_GAME_VERSION = 127;
+// 128: the Mi-26 helicopter: a new vehicle type, body, corpse type and animation surfaces
+// (docs/mi-26-halo-pipeline-plan.md).
+constexpr UINT32 SAVE_GAME_VERSION = 128;
 
 #endif

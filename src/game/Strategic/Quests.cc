@@ -1089,7 +1089,8 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(URAL_CAR)->profile) != NULL ||
 				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(AH64_HELI)->profile) != NULL ||
 				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(MI24_HELI)->profile) != NULL ||
-				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(MH47_HELI)->profile) != NULL;
+				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(MH47_HELI)->profile) != NULL ||
+				FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(MI26_HELI)->profile) != NULL;
 			break;
 
 		case FACT_PLAYER_KILLED_BOXERS:

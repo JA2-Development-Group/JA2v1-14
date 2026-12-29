@@ -352,7 +352,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // URAL4320 (the same)
 	AP_MAXIMUM,         // AH64D (the same)
 	AP_MAXIMUM,         // MI24V (the same)
-	AP_MAXIMUM          // MH47E (the same)
+	AP_MAXIMUM,         // MH47E (the same)
+	AP_MAXIMUM          // MI26 (the same)
 };
 
 
@@ -4129,6 +4130,12 @@ static void EVENT_InternalSetSoldierDesiredDirection(SOLDIERTYPE* const pSoldier
 	{
 		const UINT8 hires_desired_dir = Dir2ExtDir(pSoldier->bDesiredDirection);
 		pSoldier->bTurningIncrement = QuickestDirection(pSoldier->ubHiResDirection, hires_desired_dir, 16);
+		// (its way was found with the turn to whichever side there is room for its footprint)
+		if (pSoldier->uiStatusFlags & SOLDIER_MULTITILE && !IsTwoAxisTank(*pSoldier))
+		{
+			pSoldier->bTurningIncrement = VehicleTurnSide(pSoldier->bDirection, pSoldier->bDesiredDirection, pSoldier->bTurningIncrement,
+				[pSoldier](UINT8 const d) { return OKToAddMercToWorld(pSoldier, INT8(d)); });
+		}
 	}
 	else
 	{

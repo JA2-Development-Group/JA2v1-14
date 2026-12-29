@@ -5659,6 +5659,38 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 #endif
 
 
+// How far from its tile something of a vehicle on the ground may be seen, in pixels: beside
+// it, below and above it, and how high what throws the farthest shadow is. The numbers
+// here hold for every vehicle but a larger helicopter.
+struct VehicleReach
+{
+	INT32 beside = 520;
+	INT32 below  = 270;
+	INT32 above  = 430;
+	INT32 height = 170;
+};
+
+
+// A helicopter's: as far as its main rotors' blades turn (and no part of its hull or its
+// tail rotor is farther away)
+static VehicleReach HelicopterReach(HelicopterLook const& look, double const units_per_metre)
+{
+	VehicleReach r;
+	auto const add = [&](VehiclePoint const& hub)
+	{
+		double const units  = (std::hypot(hub.forward, hub.right) + look.rotor_radius) * units_per_metre;
+		double const height = hub.up * units_per_metre / 10 * 24.4949; // as VehiclePointPlace()
+		r.beside = std::max(r.beside, INT32(std::ceil(units * 2 * std::sqrt(2))));
+		r.below  = std::max(r.below,  INT32(std::ceil(units * std::sqrt(2) + height * SUN_SHADOW_Y))); // the shadow
+		r.above  = std::max(r.above,  INT32(std::ceil(units * std::sqrt(2) + height)));
+		r.height = std::max(r.height, INT32(std::ceil(height)));
+	};
+	add(look.hub);
+	if (look.has_rear_rotor) add(look.rear_hub);
+	return r;
+}
+
+
 static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
 {
 	INT16 sTempPosX_W, sTempPosY_W;
@@ -5746,15 +5778,14 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	/////////////////////////////////////////
 	// The moving things are looked for farther away where a vehicle, a wreck or a 3D
 	// helicopter needs it: its tile is beyond the first offsets, but something of it, of its
-	// gun, flash or rotor or of their shadows may be seen (the rotors are at most 610 pixels
-	// wide, their hubs 210 beside the tile and 170 above the ground; the higher it flies, the farther away is its tile below the view and its shadow
-	// to the left)
+	// gun, flash or rotor or of their shadows may be seen (VehicleReach; the higher it flies,
+	// the farther away is its tile below the view and its shadow to the left)
 	INT32 side  = STATIC_REACH_X;
 	INT32 above = STATIC_REACH_DOWN + sDown;
 	INT32 below = STATIC_REACH_UP - gsRenderHeight;
 	FarTiles& f = g_far_tiles;
 	f.wanted = false;
-	auto const reach = [&](INT16 const grid, INT32 const flight)
+	auto const reach = [&](INT16 const grid, INT32 const flight, VehicleReach const& r)
 	{
 		if (grid == NOWHERE) return;
 		INT32 x;
@@ -5764,9 +5795,9 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 		INT32 const over   = sTop - y;
 		INT32 const under  = y - sBottom;
 		if (beside < VIEWPORT_XOFFSET_S && over < VIEWPORT_YOFFSET_S && under < VIEWPORT_YOFFSET_S) return; // found anyway
-		if (beside > 520 + INT32((170 + flight) * -SUN_SHADOW_X)) return;
-		if (over   > 270 + gsRenderHeight) return;
-		if (under  > 430 + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
+		if (beside > r.beside + INT32((r.height + flight) * -SUN_SHADOW_X)) return;
+		if (over   > r.below + gsRenderHeight) return;
+		if (under  > r.above + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
 		f.wanted = true;
 		side  = std::max(side,  beside / WORLD_TILE_X * WORLD_TILE_X + WORLD_TILE_X);
 		above = std::max(above, over   / WORLD_TILE_Y * WORLD_TILE_Y + WORLD_TILE_Y);
@@ -5774,13 +5805,16 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	};
 	CFOR_EACH_SOLDIER(s)
 	{
-		if (s->uiStatusFlags & SOLDIER_VEHICLE && s->bInSector) reach(s->sGridNo, s->sHeightAdjustment);
+		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !s->bInSector) continue;
+		HelicopterLook const* const look = HelicopterLookOf(*s);
+		reach(s->sGridNo, s->sHeightAdjustment, look ?
+			HelicopterReach(*look, GCM->getVehicle(GetVehicle(s->bVehicleID).ubVehicleType)->effects.units_per_metre) : VehicleReach());
 	}
 	CFOR_EACH_ROTTING_CORPSE(c)
 	{
-		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE) reach(c->def.sGridNo, 0);
+		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE) reach(c->def.sGridNo, 0, VehicleReach());
 	}
-	ForEachHelicopterRocket(reach);
+	ForEachHelicopterRocket([&](GridNo const grid, INT32 const height) { reach(grid, height, VehicleReach()); });
 	if (!f.wanted) return;
 	FromScreenToCellCoordinates(INT16(g_ui.m_tacticalMapCenterX - (sLeft - side)), INT16(g_ui.m_tacticalMapCenterY - (sTop - above)), &sTempPosX_W, &sTempPosY_W);
 	f.start_x_m = INT32(floor(DOUBLE(sRenderCenterX_W - sTempPosX_W + CELL_X_SIZE) / CELL_X_SIZE));

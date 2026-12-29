@@ -407,6 +407,29 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_NEAR(std::abs(tandem.rope_points[1].right) * chinook.effects.units_per_metre, 10, 2);
 	EXPECT_EQ(tandem.flight_heights, flight.flight_heights);
 	EXPECT_EQ(tandem.panel, flight.panel);
+	// docs/mi-26-halo-pipeline-plan.md G1: the fourth one, unarmed, a crew of four and 80 soldiers
+	VehicleModel const& halo = *cm->getVehicle(MI26_HELI);
+	EXPECT_EQ(halo.profile, 246);
+	EXPECT_EQ(halo.hull, "anims/vehicles/mi26.sti");
+	EXPECT_TRUE(halo.turret.empty());
+	EXPECT_EQ(halo.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(halo.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(halo.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(halo.effects.exhaust_points.size(), 2u);
+	HelicopterLook const& large = *halo.helicopter_look;
+	EXPECT_EQ(large.blades, 8);
+	EXPECT_TRUE(large.rotor_clockwise);
+	EXPECT_FALSE(large.has_rear_rotor);
+	EXPECT_DOUBLE_EQ(large.rotor_smear, 180.0 / large.blades);
+	EXPECT_GT(large.rotor_radius, 1.7 * tandem.rotor_radius);
+	EXPECT_EQ(large.min_crew, 4);
+	EXPECT_EQ(large.crew_roles, (std::vector<ST::string>{ "Pilot", "Co-Pilot", "Crew Chief", "Flight Engineer" }));
+	EXPECT_EQ(large.gun_item, 0);
+	EXPECT_EQ(large.rockets.item, 0);
+	EXPECT_TRUE(large.side_guns.empty());
+	EXPECT_FALSE(large.drops_soldiers); // (G2: over its ramp only)
+	EXPECT_EQ(large.flight_heights, flight.flight_heights);
+	EXPECT_EQ(large.panel, flight.panel);
 	// left and right in turn, the lower ones first
 	for (size_t i = 0; i != 8; ++i)
 	{

@@ -88,6 +88,7 @@ enum SoldierBodyType
 	AH64D,          // the AH-64D Apache Longbow, a helicopter (docs/ah-64d-apache-pipeline-plan.md, G1)
 	MI24V,          // the Mil Mi-24V Hind-E, the same kind (docs/mi-24v-hind-e-pipeline-plan.md, G1)
 	MH47E,          // the MH-47E Chinook, the same kind, two main rotors (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MI26,           // the Mil Mi-26 Halo, the same kind, the largest (docs/mi-26-halo-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -108,7 +109,7 @@ inline bool IsModelTruckBody(UINT8 const body)
 // (docs/ah-64d-apache-pipeline-plan.md); Skyrider's HELICOPTERBODY is none
 inline bool IsModelHelicopterBody(UINT8 const body)
 {
-	return body == AH64D || body == MI24V || body == MH47E;
+	return body == AH64D || body == MI24V || body == MH47E || body == MI26;
 }
 
 // Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
@@ -690,6 +691,9 @@ enum AnimationSurfaceTypes
 	MH47_GUN_L,
 	MH47_GUN_R,
 	MH47_DIE,
+	// the Mi-26's: unarmed (docs/mi-26-halo-pipeline-plan.md, G1)
+	MI26_BASIC,
+	MI26_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -874,9 +878,9 @@ constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 // shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md);
 // a turret drawn bigger gives its own in its offsets file (muzzle_reach)
 constexpr INT16 TANK_MUZZLE_REACH = 47;
-// the widest frame of a turret layer (flash, recoil, rotor): 39 z-strips of 20 pixels
+// the widest frame of a turret layer (flash, recoil, rotor): 63 z-strips of 20 pixels
 // (ZStripInfo), one left for a frame not starting on a strip's edge
-constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 39 * 20 - 20;
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 63 * 20 - 20;
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1

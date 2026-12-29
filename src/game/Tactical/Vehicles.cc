@@ -1507,7 +1507,8 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 
 bool IsModelHelicopterType(UINT8 const vehicle_type)
 {
-	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI || vehicle_type == MH47_HELI;
+	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI || vehicle_type == MH47_HELI ||
+		vehicle_type == MI26_HELI;
 }
 
 
@@ -2112,6 +2113,22 @@ bool IsVehicleMoving(SOLDIERTYPE const& vs)
 }
 
 
+INT8 VehicleTurnSide(UINT8 const from, UINT8 const to, INT8 const quickest, std::function<bool(UINT8)> const& has_room)
+{
+	if (from == to || quickest == 0) return quickest;
+	auto const free = [&](INT8 const side)
+	{
+		for (UINT8 d = from; d != to;)
+		{
+			d = UINT8(d + MAXDIR + side) % MAXDIR;
+			if (!has_room(d)) return false;
+		}
+		return true;
+	};
+	return !free(quickest) && free(INT8(-quickest)) ? INT8(-quickest) : quickest;
+}
+
+
 bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs)
 {
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || vs.bLife <= 0) return false;
@@ -2528,5 +2545,17 @@ TEST(Vehicles, FreeVehicleSlot)
 	list.push_back(vehicle(JEEP_CAR));
 	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
 	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), -1);
+}
+
+TEST(Vehicles, TurnsToTheSideWithRoom)
+{
+	auto const all_but = [](int const blocked) { return [blocked](UINT8 const d) { return d != blocked; }; };
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(-1)), -1);
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(4)), 1);  // over 6, 7, 0, 1 and 2
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(7)), -1);
+	EXPECT_EQ(VehicleTurnSide(7, 1, 1, all_but(0)), -1);
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(3)), -1); // nowhere: as before
+	EXPECT_EQ(VehicleTurnSide(2, 2, 1, all_but(-1)), 1);
+	EXPECT_EQ(VehicleTurnSide(2, 4, 0, all_but(3)), 0);
 }
 #endif

@@ -6,6 +6,7 @@
 
 #include <string_theory/string>
 
+#include <functional>
 #include <vector>
 
 
@@ -47,6 +48,7 @@ enum{
 	AH64_HELI,   // the AH-64D Apache Longbow (body AH64D, docs/ah-64d-apache-pipeline-plan.md, G1)
 	MI24_HELI,   // the Mil Mi-24V Hind-E (body MI24V, docs/mi-24v-hind-e-pipeline-plan.md, G1)
 	MH47_HELI,   // the MH-47E Chinook (body MH47E, docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MI26_HELI,   // the Mil Mi-26 Halo (body MI26, docs/mi-26-halo-pipeline-plan.md, G1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -190,6 +192,11 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs);
 // is this vehicle driving on the tactical map now? (D13: nobody gets in or
 // out and no items are passed then)
 bool IsVehicleMoving(SOLDIERTYPE const& vs);
+
+/** To which side a vehicle turns on its tile, 1 or -1: the quickest one, or the other
+ * if only on that side its footprint has room in every direction on the way.
+ * @param from, to of the 8 directions */
+INT8 VehicleTurnSide(UINT8 from, UINT8 to, INT8 quickest, std::function<bool(UINT8 direction)> const& has_room);
 // the vehicle types that drive in tactical (D1: Hummer, ice cream truck, tank; also
 // the Eldorado and the Jeep)
 bool VehicleDrivesInTactical(VEHICLETYPE const&);

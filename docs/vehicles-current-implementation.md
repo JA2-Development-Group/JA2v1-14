@@ -616,7 +616,7 @@ eleventh vehicle read past the array of movement groups.
 ## 23. Later changes: up to 84 people in a vehicle instead of 10
 
 `MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is the most `seats` in vehicles.json may say, for each vehicle by itself: 30 since
-2026-12-24, 84 since 2026-12-28 (80 passengers and a crew of four, for a later Mi-26). The M923A2 has 20, the Ural-4320 30, the
+2026-12-24, 84 since 2026-12-28 (80 passengers and a crew of four: the Mi-26 Halo, docs/mi-26-halo-pipeline-plan.md). The M923A2 has 20, the Ural-4320 30, the
 MH-47E 34 with its crew, the others keep theirs. The saved record has room for 100, and more than 99 people never fit: the
 player's team has 100 slots, vehicles included.
 
@@ -701,7 +701,7 @@ new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsMode
   life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
   vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
 - **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`), the Mi-24V's `MI24_DEAD` / `MI24_DIE`
-  (`mi24_wreck`, `MI24_WRECK.jsd`), the MH-47E's `MH47_DEAD` / `MH47_DIE` (`mh47_wreck`, `MH47_WRECK.jsd`). All smoke for a minute.
+  (`mi24_wreck`, `MI24_WRECK.jsd`), the MH-47E's `MH47_DEAD` / `MH47_DIE` (`mh47_wreck`, `MH47_WRECK.jsd`); the Mi-26's `MI26_DEAD` / `MI26_DIE` use the same picture until its own. All smoke for a minute.
   `HelicopterCrashTiles()`: how far from the hit it may lie, by its footprint's size. On the ground
   `MakeRoomForHelicopterWreck()` pushes people out of its footprint. Every vehicle's wreck closes its tiles to paths in `AddRottingCorpse()`.
 - **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group always goes by air: `TravellingHelicopter()` is asked, not the
