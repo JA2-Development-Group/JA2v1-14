@@ -2,7 +2,7 @@
 
 2026-12-29, branch `Additional_Animations_Airplanes`. Base: docs/helicopter-standard.md (steps, files, data) and
 docs/mh-47e-chinook-pipeline-plan.md (crew of four, ramp, 84 seats). This plan holds only what is different, new or has to be
-decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B3 are done (sections 9a to 9c); no game code yet.
+decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4 are done (sections 9a to 9d); no game code yet.
 
 ## 1. The answers in short
 
@@ -266,6 +266,33 @@ Packed into `mi26/b2/game` with `b2_pack.sh rotor tail`; `b3_all.sh` makes the s
   `tailRotor` repeatsAfter 72, degreesPerSecond 540.
 - Seen in stills and in the film: spinning up, take-off, hover through all 32 directions, landing, stopping. Drawing speed is measured in G1.
 - Times at 4,200 px: main rotor 11 minutes, tail rotor 20, packing 8.
+
+## 9d. Stage B4, as built (2026-12-29)
+
+Work folder `mi26/b4`: `rear.py` builds the mechanism on `b2/mi26_hull.blend` before `render_tank_32.py` runs, `run.sh` renders, `pack.sh` packs into
+`b4/game`, `check.py` and `film.py` show it. Only the two directions of a drop are drawn (render frames 4 and 28).
+
+| File | Frames | Widest | Shows |
+|---|---|---|---|
+| `mi26_rmh` | 2 x 1 | 824 px | the hull without its doors and ramp |
+| `mi26_cld` | 2 x 16 | 69 px | the door on the far side |
+| `mi26_cln` | 2 x 16 | 174 px | the door on the near side |
+| `mi26_rmp` | 2 x 16 | 153 px | ramp and hold |
+| `mi26_rmx` | 2 x 8 | 178 px | ramp, hold and extensions in one picture |
+
+- **Mechanism:** the doors' outer skin is our own hull's, cut along its seams; their ribs, the deck, the extensions and the hold come from the user's
+  open model. The doors swing out by 112 degrees (88 and 135 were tried: this shows both the ramp and the ribs of the far door). The ramp goes from
+  11.3 degrees up to 15.4 degrees down, the extensions lie folded on it and turn over its edge. No ropes, no operators.
+- **Order of drawing (G1, G2).** Everything shut: the plain hull. Doors moving (1 to 15): `_rmh`, `_rmp` 1, `_cld`, `_cln`. Doors open (16):
+  `_cld` 16, `_rmp` (or `_rmx`, which takes its place), the soldiers, `_rmh`, `_cln` 16. The hull comes after the soldiers here: one still
+  inside is hidden by it, and the near door covers a man on the ramp.
+- **Times** (D3): doors 2.0 s, ramp 2.4 s, extensions 1.2 s; shutting in reverse.
+- **Checked:** the packed layers put together differ from renders of the whole helicopter by at most 11 pixels (four states, both directions).
+  Two faults found and mended: with the wheels hidden the helicopter stood a few pixels too low (the render stands it on its lowest visible
+  part, so the wheels now stay in and are only not seen), and the opened doors glared in the sun (their skin is dull now).
+- **Tool:** `pack_helicopter.py --doors` has `--alone` for parts rendered one by one, with a list of folders for each direction divided by `;`.
+- Rendering takes about 36 s a state at 4,200 px, 35 minutes in all.
+- Not confirmed by a source: that the real doors open before the ramp; it is derived from photographs.
 
 ## 10. Risks
 

@@ -62,6 +62,13 @@ launch_ms (mfl_KK_S_FF.png, --missile-fire), with --missile NAME:
 open: hull_KK.png with KK of --doors-frames), RENDER_DIR the same with the door shut:
 - <hull>_dor.png + .png.json: each of those directions x the phases, only what differs from
   the shut hull, drawn over it (docs/mi-24v-sliding-doors-plan.md).
+
+--alone: the renders of --doors show one part alone, cut by what is in front of it, so
+several moving parts can overlap (docs/mi-26-halo-pipeline-plan.md, B4). One list of
+renders for each of --doors-frames, divided by ';', where a direction has a part of its
+own (the door on the viewer's side is the left or the right one). RENDER_DIR is the hull
+without any of the parts; --cut-hull writes it, with the pixels of --frames-from
+wherever the two hardly differ.
 - --layer _NAME: that name instead of _dor (a ramp's _rmp, its extensions' _rmx, ...).
 - with --cut-hull _NAME also <hull>_NAME.png + .png.json: the hull (of --frames-from) in
   those directions without what is seen of the shut one but not of an opening one, such as
@@ -195,6 +202,7 @@ def main():
     p.add_argument('--level-gun', action='store_true', help='only its first angle')
     p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
     p.add_argument('--doors', metavar='DIR,DIR,...', help='the renders with the sliding doors open further and further')
+    p.add_argument('--alone', action='store_true', help='with --doors: they show the moving part alone')
     p.add_argument('--doors-frames', default='8,24', help="the hull's frames in them")
     p.add_argument('--layer', default='_dor', help="with --doors: the layer's name")
     p.add_argument('--cut-hull', metavar='_NAME', help='with --doors: also the hull without what vanishes when it opens')
@@ -274,6 +282,29 @@ def main():
 
         opened, cut = [], []
         directions = numbers(a.doors_frames, int)
+        if a.alone:
+            lists = [part.split(',') for part in a.doors.split(';')]
+            if len(lists) == 1:
+                lists *= len(directions)
+            if len(lists) != len(directions) or len({len(v) for v in lists}) != 1:
+                raise SystemExit('--alone: one list of renders, or one as long for each of --doors-frames')
+            for k, renders in zip(directions, lists):
+                opened += [sharp(*scaled(os.path.join(d, f'hull_{k:02d}.png'), ss, anchor)) for d in renders]
+                if a.cut_hull:
+                    bare, ax, ay = scaled(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)
+                    whole, wx, wy = scaled(os.path.join(a.frames_from, f'hull_{k:02d}.png'), finfo['supersample'] / scale, finfo['anchor'])
+                    if (wx, wy, whole.size) != (ax, ay, bare.size):
+                        raise SystemExit('--alone: RENDER_DIR and --frames-from differ in size')
+                    same = max_channel(ImageChops.difference(bare.convert('RGB'), whole.convert('RGB'))).point(lambda v: 255 if v < 16 else 0)
+                    same = ImageChops.multiply(same.filter(ImageFilter.MedianFilter(3)), ImageChops.multiply(solid(whole), solid(bare)))
+                    print(f"direction {k}: {solid(bare).histogram()[255] - same.histogram()[255]} pixels of the hull are not the whole one's")
+                    bare, whole = bare.convert('RGBA'), whole.convert('RGBA')
+                    bare.paste(whole, (0, 0), same)
+                    cut.append(sharp(bare, ax, ay))
+            write_rows(opened, len(lists[0]), len(lists[0]), a.out_dir, a.hull + a.layer, flat)
+            if cut:
+                write_rows(cut, 1, 1, a.out_dir, a.hull + a.cut_hull, flat)
+            return
         for k in directions:
             shut, ax, ay = scaled(os.path.join(a.render_dir, f'hull_{k:02d}.png'), ss, anchor)
             phases = [scaled(os.path.join(d, f'hull_{k:02d}.png'), ss, anchor)[0] for d in a.doors.split(',')]
