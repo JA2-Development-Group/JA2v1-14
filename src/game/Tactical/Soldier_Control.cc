@@ -6591,8 +6591,9 @@ BOOLEAN InternalDoMercBattleSound(SOLDIERTYPE* s, BattleSound battle_snd_id, boo
 
 	if (s->uiStatusFlags & SOLDIER_VEHICLE)
 	{
-		// Pick a passenger from vehicle....
-		s = PickRandomPassengerFromVehicle(s);
+		// An order is confirmed by its Driver or Pilot; else pick a passenger from vehicle....
+		SOLDIERTYPE* const driver = battle_snd_id == BATTLE_SOUND_OK1 ? VehicleSpeaker(GetVehicle(s->bVehicleID)) : NULL;
+		s = driver ? driver : PickRandomPassengerFromVehicle(s);
 		if (!s) return FALSE;
 	}
 

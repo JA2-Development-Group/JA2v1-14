@@ -91,6 +91,7 @@
 #include "VObject_Blitters.h"
 #include "VSurface.h"
 
+#include <algorithm>
 #include <map>
 #include <string>
 #include <string_theory/format>
@@ -9256,6 +9257,8 @@ static void HandleNewDestConfirmation(const SGPSector& sMap)
 	}
 	else
 	{
+		// (the Driver has to be awake first, to confirm it)
+		WakeUpAnySleepingSelectedMercsOnFootOrDriving();
 		RandomAwakeSelectedMercConfirmsStrategicMove( );
 
 		// tell player the route was CONFIRMED
@@ -9282,14 +9285,32 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		const MapScreenCharacterSt* const c = &gCharactersList[iCounter];
 		if (!c->selected) continue;
 
-		SOLDIERTYPE* const pSoldier = c->merc;
+		SOLDIERTYPE* pSoldier = c->merc;
+		INT32        index    = iCounter;
+
+		// For a vehicle and everybody aboard its Driver or Pilot speaks
+		bool const vehicle = pSoldier->uiStatusFlags & SOLDIER_VEHICLE;
+		if (vehicle || pSoldier->bAssignment == VEHICLE)
+		{
+			SOLDIERTYPE* const driver = VehicleSpeaker(GetVehicle(vehicle ? pSoldier->bVehicleID : pSoldier->iVehicleId));
+			if (driver && driver != pSoldier && !driver->fMercAsleep)
+			{
+				if (std::find(selected_merc, selected_merc + ubNumMercs, driver) != selected_merc + ubNumMercs) continue;
+				pSoldier = driver;
+				for (index = 0; index < MAX_CHARACTER_COUNT && gCharactersList[index].merc != driver; ++index) {}
+				// (already counted, or to come, as one of the selected)
+				if (index < MAX_CHARACTER_COUNT && gCharactersList[index].selected) continue;
+				index = MAX_CHARACTER_COUNT;
+			}
+		}
+
 		if (pSoldier->bLife >= OKLIFE &&
 				!IsMechanical(*pSoldier)  &&
 				!AM_AN_EPC(pSoldier)      &&
 				!pSoldier->fMercAsleep)
 		{
 			selected_merc[ubNumMercs] = pSoldier;
-			ubSelectedMercIndex[ ubNumMercs ] = (UINT8)iCounter;
+			ubSelectedMercIndex[ ubNumMercs ] = (UINT8)index;
 
 			ubNumMercs++;
 		}
@@ -9300,7 +9321,11 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		ubChosenMerc = (UINT8)Random( ubNumMercs );
 
 		// select that merc so that when he speaks we're showing his portrait and not someone else
-		ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
+		// (not a Driver the player didn't select: only his vehicle or its passengers)
+		if (ubSelectedMercIndex[ubChosenMerc] < MAX_CHARACTER_COUNT)
+		{
+			ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
+		}
 
 		DoMercBattleSound(selected_merc[ubChosenMerc], BATTLE_SOUND_OK1);
 		//TacticalCharacterDialogue(selected_merc[ubChosenMerc], ubQuoteNum);

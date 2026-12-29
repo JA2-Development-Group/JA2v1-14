@@ -208,8 +208,10 @@ bool IsDrivingVehicleBody(SOLDIERTYPE const&);
 bool VehicleAPFromDriver(SOLDIERTYPE const& vehicle);
 // its driver (the tank's Driver role, else the first seat), NULL if none
 SOLDIERTYPE* VehicleDriver(VEHICLETYPE const&);
-// Who speaks for a group that arrives in a vehicle: its Driver or Pilot. NULL on foot, in
+// Who speaks for a vehicle (arrival, confirmed orders): its Driver or Pilot. NULL in
 // Skyrider's helicopter (he speaks himself), and when the Driver can't speak
+SOLDIERTYPE* VehicleSpeaker(VEHICLETYPE const&);
+// the same for a group, NULL on foot
 SOLDIERTYPE* VehicleSpeakerInGroup(GROUP const&);
 // the vehicle's AP = its able driver's, 0 without one
 void SyncVehicleAPFromDriver(SOLDIERTYPE& vehicle);
