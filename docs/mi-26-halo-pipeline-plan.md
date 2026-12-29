@@ -377,6 +377,11 @@ From the others it blows up and leaves no wreck, as the others do.
 ground, among houses and above people (those beneath die): the wreck lies there, all of its 186 tiles solid. Over water: no wreck. The
 MH-47E shot down in its drop as before.
 
+**Testing with a full team.** `MERCS_HIRED_FOR_TESTING` (Game_Init.h, 90 now, **0 before a merge**): a new game begins with 90 A.I.M. mercs
+hired, for two weeks, free of charge and with their equipment, and Expert is chosen in its options. They land in A9 at 7:00 on ropes;
+ESC puts them all down at once. Not 100: the vehicles share the team's 100 places, so 90 leave room for ten. With the team full nobody
+can take another vehicle; it used to be a crash, now a message (`AddSoldierToVehicle()`).
+
 ## 10. Risks
 
 - **Room on the maps** (section 6) is the greatest one; measured in G1 on several sectors before the drop is built.

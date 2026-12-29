@@ -17,6 +17,7 @@
 #include "SGPStrings.h"
 #include "Text.h"
 #include "GameRes.h"
+#include "Game_Init.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -190,7 +191,7 @@ void InitGameOptions()
 
 	//Init the game options
 	gGameOptions.fSciFi            = TRUE;
-	gGameOptions.ubDifficultyLevel = DIF_LEVEL_EASY;
+	gGameOptions.ubDifficultyLevel = MERCS_HIRED_FOR_TESTING ? DIF_LEVEL_HARD : DIF_LEVEL_EASY;
 	//gGameOptions.fTurnTimeLimit  = FALSE;
 	gGameOptions.ubGameSaveMode    = DIF_CAN_SAVE;
 

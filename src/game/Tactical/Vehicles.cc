@@ -249,6 +249,12 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool& selects)
 		}
 		if (vs->bTeam != OUR_TEAM)
 		{
+			// (it takes a place of the team, too: without one it would be gone)
+			if (PlayerTeamFull())
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Your team is full: there is no place for another vehicle.");
+				return false;
+			}
 			// Change sides
 			vs = ChangeSoldierTeam(vs, OUR_TEAM);
 			// add it to mapscreen list
