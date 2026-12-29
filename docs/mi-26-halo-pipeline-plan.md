@@ -328,7 +328,7 @@ never free (150 s for 80), and no roof was ever accepted.
 
 **Room (D1).** The nearest place with room is taken: first near the circle, at the map's edge up to the whole sector. None
 near the chosen place: message, and the choice stays open. None in the whole sector: message, all stay aboard, the helicopter
-waits as the player's own. The part of the footprint behind the hinge may hang over the roof the soldiers walk to. A full
+waits as the player's own. At a roof the hull hangs one storey high and may be over any flat roof (section 9i). A full
 roof sends the rest to the ground beside it; when no tile is left, the rest go back aboard with a message.
 
 **Pictures.** `_cld` far door, `_cln` near door, `_rmh` hull with the open tail, `_rmp` ramp, `_rmx` extensions. The far door
@@ -393,6 +393,20 @@ of the hull and both sides of the fin. The small red marks at the doors are no s
   soot). Same size, offsets and palette. **Not touched:** rotors, shadows, wheels, lamps, ramp, doors, structures, code.
 - **Tools** in `mi26/stars/`: `unstar.py` (the hull), `wreck.py` (the same texels in the wreck), `pack_rmh.py`, `pack_wreck_keep.py`,
   `final.sh` (renders, packing, checks). The grade is still worked out from the old renders, so no other colour moves. The model with stars is kept as `b2/mi26_hull_stars.blend`.
+
+## 9i. Room at a roof, corrected (2026-12-29)
+
+**The fault.** No circle came on 46 of the 139 flat roofs of all surface sectors (C13: the large roof not at all, the one in the west on
+10 of 99 tiles). The game marks bushes and burnt stumps as trees too, and any tree below the hull refused the place, though the
+hull hangs one storey (50 px) high. Only the Mi-26 showed it: the others have ropes. The number of soldiers has no part in it.
+
+**The rule now**, for every helicopter with a ramp, at a roof only (on the ground nothing has changed):
+- a tree is in the way only if its picture is higher than a storey,
+- the hull may hang over flat roofs, the neighbours' and the one the soldiers walk to; all are one storey high,
+- before the hinge a slant roof, things and people on a roof are still in the way; behind the hinge they are not, as before.
+
+**Result:** 8 roofs without a circle are left (C4, I14, O4, D5, G1, B14, E9, H1): high trees, slant roofs, the edge of the map. Run
+without a window with 80 men each: both roofs in C13 and one in C5 with the hull over the neighbour's roof: 80 men on 80 tiles.
 
 ## 10. Risks
 

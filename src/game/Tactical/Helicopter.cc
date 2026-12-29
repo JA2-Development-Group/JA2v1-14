@@ -10,6 +10,7 @@
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "HImage.h"
 #include "Helicopter_Rockets.h"
 #include "Helicopter_Travel.h"
 #include "Interface.h"
@@ -39,6 +40,7 @@
 #include "Timer_Control.h"
 #include "VehicleModel.h"
 #include "Vehicle_Particles.h"
+#include "VObject.h"
 #include "Vehicles.h"
 #include "WeaponModels.h"
 #include "WorldDef.h"
@@ -1490,6 +1492,42 @@ bool HelicopterHasRampWay(SOLDIERTYPE const& s)
 }
 
 
+// The game calls bushes and burnt stumps trees, too. At a roof it hangs one storey high: only
+// those whose picture is higher than that are in its way
+static bool HighTreeAt(GridNo const grid)
+{
+	FOR_EACH_STRUCTURE(s, grid, STRUCTURE_TREE)
+	{
+		STRUCTURE* const base = FindBaseStructure(s);
+		if (!base) return true;
+		LEVELNODE const* node = gpWorldLevelData[base->sGridNo].pStructHead;
+		while (node && node->pStructureData != base) node = node->pNext;
+		if (!node || node->usIndex >= NUMBEROFTILES) return true;
+		TILE_ELEMENT const& tile = gTileDatabase[node->usIndex];
+		if (-tile.hTileSurface->SubregionProperties(tile.usRegionIndex).sOffsetY > WALL_HEIGHT) return true;
+	}
+	return false;
+}
+
+
+// ... and slant roofs; all the flat ones are one storey high, it hangs over them
+static bool SlantRoofAt(GridNo const grid)
+{
+	return TypeRangeExistsInRoofLayer(grid, FIRSTSLANTROOF, LASTSLANTROOF) != nullptr;
+}
+
+
+// something or somebody on the roof there
+static bool RoofIsTakenAt(GridNo const grid)
+{
+	FOR_EACH_STRUCTURE(s, grid, STRUCTURE_BLOCKSMOVES)
+	{
+		if (s->sCubeOffset >= STRUCTURE_ON_ROOF) return true;
+	}
+	return false;
+}
+
+
 // nothing high stands where its clamshell doors open; over a roof only trees are higher
 static bool HelicopterRampDoorsAreFree(HelicopterLook const& look, double const units_per_metre, HelicopterRampPlace const& p, INT8 const level)
 {
@@ -1498,7 +1536,6 @@ static bool HelicopterRampDoorsAreFree(HelicopterLook const& look, double const 
 	double const half = CELL_X_SIZE / 2.0 / units_per_metre; // (half a tile, no tile is left out)
 	INT32  const n    = INT32(std::ceil((d.front - d.back) / half));
 	INT32  const m    = INT32(std::ceil(2 * d.side / half));
-	StructureFlags const high = level == FIRST_LEVEL ? STRUCTURE_ROOF | STRUCTURE_WALLSTUFF | STRUCTURE_TREE : STRUCTURE_TREE;
 	for (INT32 i = 0; i <= n; ++i)
 	{
 		for (INT32 k = 0; k <= m; ++k)
@@ -1509,7 +1546,8 @@ static bool HelicopterRampDoorsAreFree(HelicopterLook const& look, double const 
 			INT32 const column = p.grid % WORLD_COLS + INT32(std::lround(dx / CELL_X_SIZE));
 			INT32 const row    = p.grid / WORLD_COLS + INT32(std::lround(dy / CELL_Y_SIZE));
 			if (row < 0 || WORLD_ROWS <= row || column < 0 || WORLD_COLS <= column) return false;
-			if (FindStructure(GridNo(row * WORLD_COLS + column), high)) return false;
+			GridNo const g = GridNo(row * WORLD_COLS + column);
+			if (level == FIRST_LEVEL ? FindStructure(g, STRUCTURE_ROOF | STRUCTURE_WALLSTUFF | STRUCTURE_TREE) != nullptr : HighTreeAt(g)) return false;
 		}
 	}
 	return true;
@@ -1543,10 +1581,10 @@ bool HelicopterRampPlaceIsFree(SOLDIERTYPE const& s, HelicopterRampPlace& p, INT
 	UINT8 const direction = HelicopterGameDirection(p.hull);
 	if (level == FIRST_LEVEL) return HelicopterMayLandAt(s, p.grid, direction);
 
-	// its hull beside the house, over anything lower than its roof
+	// its hull beside the house or over flat roofs, over anything not higher than those
 	GridNo const tip = p.files[0] != NOWHERE ? p.files[0] : p.files[1];
 	if (HelicopterRampRoofHeight(p.grid, tip) < HelicopterClearHeight(*HelicopterLookOf(s))) return false;
-	// (what of it is behind the hinge of a ramp between clamshell doors hangs above that roof)
+	// (behind the hinge of a ramp between clamshell doors there may be a slant roof, things and people)
 	auto const& doors = HelicopterLookOf(s)->ramp_doors;
 	double x, y;
 	INT16  up;
@@ -1558,7 +1596,8 @@ bool HelicopterRampPlaceIsFree(SOLDIERTYPE const& s, HelicopterRampPlace& p, INT
 		DB_STRUCTURE_TILE const& t = *footprint->ppTile[i];
 		INT32 const g = p.grid + t.sPosRelToBase;
 		bool  const above = t.bXPosRelToBase * x + t.bYPosRelToBase * y < behind;
-		if (g < 0 || WORLD_MAX <= g || FindStructure(GridNo(g), above ? STRUCTURE_TREE : STRUCTURE_ROOF | STRUCTURE_TREE)) return false;
+		if (g < 0 || WORLD_MAX <= g || HighTreeAt(GridNo(g)) ||
+			(!above && (SlantRoofAt(GridNo(g)) || RoofIsTakenAt(GridNo(g))))) return false;
 	}
 	return true;
 }

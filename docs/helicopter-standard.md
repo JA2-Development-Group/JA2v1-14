@@ -109,7 +109,7 @@ The head of the file describes every key. A block to begin with is the Apache's;
 | `"minCrew"` | how many of the first seats must be manned to fly: 1 to the seats, 2 when left out |
 | `"crewRoles"` | the names of these seats, as many as `minCrew`; when left out, Pilot and Co-Pilot (Gunner) |
 | `"rampWay"` | soldiers may walk out over the ramp: the way of one file, [forward, right, up] in metres, 2 to 8 points from the hold backwards to the ground (up 0); the other file is its mirror image. **The last point must lie behind the footprint** (Mi-26: an extra point), or the soldiers wait for tiles that are never free. Without a `ropePoint`: the ramp is the only way out |
-| `"rampDoors"` | clamshell doors behind the ramp: [front, back, side] in metres, the space they need free of walls, trees and roof edges; pictures `name_cld`, `name_cln`, `name_rmh` |
+| `"rampDoors"` | clamshell doors behind the ramp: [front, back, side] in metres, the space they need free of walls, trees and roofs on the ground, of high trees at a roof; pictures `name_cld`, `name_cln`, `name_rmh` |
 | `"seats"`, `"sightPoint"`, brightness, exhausts, lamps | as every 3D vehicle |
 
 Points are metres `[forward, right, up]` from the vehicle's middle on the ground (`vehicle_points.py`).
