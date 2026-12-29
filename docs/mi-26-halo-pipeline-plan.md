@@ -2,7 +2,7 @@
 
 2026-12-29, branch `Additional_Animations_Airplanes`. Base: docs/helicopter-standard.md (steps, files, data) and
 docs/mh-47e-chinook-pipeline-plan.md (crew of four, ramp, 84 seats). This plan holds only what is different, new or has to be
-decided. **Decided 2026-12-29: all decisions A.** Stages B1 and B2 are done (sections 9a, 9b); no game code yet.
+decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B3 are done (sections 9a to 9c); no game code yet.
 
 ## 1. The answers in short
 
@@ -95,7 +95,7 @@ As the standard, with these differences:
 - The two clamshell doors are layers of their own because **soldiers walk between them**: the far one is drawn before the soldiers, the near one after them.
 - All of these only for the two directions of the drop, hull 0 and 24, as the Chinook's. In the trial both show the ramp, the extensions, one
   door's inside and the other's outside. The tail boom does not hide the ramp.
-- **Smear:** at most 22.5 degrees (half of a pitch). The speed is about 340 degrees a second, the same share of a pitch per picture as the Apache's and the Chinook's;
+- **Smear:** at most 22.5 degrees (half of a pitch). The speed is 380 degrees a second, the same share of a pitch per picture as the Apache's and the Chinook's;
   with eight blades it looks calm, as the real one does.
 - **Memory:** a picture of this rotor has about 3.2 times the Chinook's pixels. `_mrs` would need some 125 MB (Chinook 40). In B3 the number
   of smears is chosen so that it stays near 60 to 80 MB; seen at the game's size.
@@ -244,6 +244,28 @@ Packed files in `mi26/b2/game`, not yet in the game; scripts `b2_hull.py`, `b2_r
   `make_shape_jsd.py --leave-over`. The Chinook's footprint comes out byte for byte as before.
 - Times at 4,200 px: lamps 8 minutes, shadow 6, hull and wheels 29, packing 8.
 - Points for `vehicles.json` (exhausts, tracks, lamp, both hubs): `b2/log/points.txt`.
+
+## 9c. Stage B3, as built (2026-12-29)
+
+Packed into `mi26/b2/game` with `b2_pack.sh rotor tail`; `b3_all.sh` makes the stills and the film (`b3_film.py`, the layers moved as `Helicopter.cc` does).
+
+| File | Frames | Widest | In memory |
+|---|---|---|---|
+| `mi26_mro` | 64 phases of 45 degrees | 1,061 px | palette, compressed (2.6 MB as PNG) |
+| `mi26_mrs` | 3 levels x 16 | 1,063 px | 102 MB |
+| `mi26_tro` | 32 x 16 phases of 72 degrees | 245 px | palette, compressed (2.2 MB as PNG) |
+| `mi26_trs` | 32 x 8 | 254 px | 36 MB, and 9 MB for its outline |
+
+- **Three levels of smear** (5.6, 11.25 and 22.5 degrees), chosen by the user on 2026-12-29 over two (68 MB) for a softer change from sharp
+  blades; four would be 136 MB. The 60 to 80 MB aimed at in section 4 are given up for it. They begin at 18, 35 and 71 % of the full speed.
+  The engine reads the number of levels from the file and needs no change.
+- **No outline for `_mrs`:** the game keeps another byte a pixel for one, which the main rotor never uses; `"outline": false` saves 25 MB here.
+  `pack_helicopter.py` now writes it for every `_mrs` and `_rrs`; the files of the other helicopters are as they were.
+- **Tail rotor smeared in 8 phases** (`--tail-smear-phases 8`) in place of 16: half the memory; the engine counts them from the file.
+- **For `vehicles.json` (G1):** `rotor` blades 8, hub [3.99, 0, 7.03], degreesPerSecond 380, smear 22.5, clockwise true;
+  `tailRotor` repeatsAfter 72, degreesPerSecond 540.
+- Seen in stills and in the film: spinning up, take-off, hover through all 32 directions, landing, stopping. Drawing speed is measured in G1.
+- Times at 4,200 px: main rotor 11 minutes, tail rotor 20, packing 8.
 
 ## 10. Risks
 

@@ -330,6 +330,7 @@ MODELS = {
         # 20.41 real metres a unit x 0.9025
         'metres_per_unit': 18.42,
         'rotor_blades': 8,
+        'tail_rotor_repeat': 72,       # degrees: five blades
         'lens_scale': .3,
     },
     'm109': {
@@ -590,7 +591,6 @@ def render_gear(scene, a, hull, turret, pivot, frames, gear):
         pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         if RESOLUTION > 3000:      # small wheels in a huge picture: only the part round them
             frame_border(scene, gear)
-            r.use_crop_to_border = False
         for f in range(a.gear):
             set_gear_phase(scene, f / a.gear)
             r.filepath = os.path.join(a.out, f'trk_{k:02d}_{f:02d}.png')

@@ -8,7 +8,7 @@ Usage: pack_helicopter.py RENDER_DIR OUT_DIR --hull ah64_rot --palette-from HULL
                      --match-colours PICTURE --frames-from RENDER_DIR
                      [--saturation 1.6] [--highlights K] [--brightness 1.0] [--scale 13/10]
                      [--smears 4,8,16,32] [--strength 1.05,1.2,1.7,2.8] [--smear-phases 16]
-                     [--rear-rotor] [--max-width 640] [--tail-smears 8] [--tail-strength 1.7] [--gun ah64_gun] [--level-gun]
+                     [--rear-rotor] [--max-width 640] [--tail-smears 8] [--tail-strength 1.7] [--tail-smear-phases 8] [--gun ah64_gun] [--level-gun]
                      [--missile ah64_hf]
 
 What RENDER_DIR's render.json names is packed.
@@ -25,7 +25,8 @@ rotor (mro_PP.png) and tail_rotor (tro_KK_PP.png):
   <hull>_rro and <hull>_rrs;
 - <hull>_tro.png + .png.json: the tail rotor, 32 directions x the phases of its
   repeat, the offsets from the hull's anchor;
-- <hull>_trs.png + .png.json: the tail rotor smeared, 32 directions x levels x phases.
+- <hull>_trs.png + .png.json: the tail rotor smeared, 32 directions x levels x phases
+  (--tail-smear-phases: fewer than the sharp one's, for a large one's memory).
 
 A blade smeared over n phases covers a pixel for 1 / n of the time and nearly
 disappears; the eye and photos show it stronger: --strength multiplies its alpha.
@@ -138,8 +139,9 @@ def cropped(im, ax, ay, least=1):
     return im.crop(box), box[0] - ax, box[1] - ay
 
 
-def write_rows(frames, a_row, a_direction, out_dir, name, flat=None):
-    """A sheet of a_row frames a row and its .png.json (as pack_gear.py's)."""
+def write_rows(frames, a_row, a_direction, out_dir, name, flat=None, outline=True):
+    """A sheet of a_row frames a row and its .png.json (as pack_gear.py's); outline: False
+    where the game never draws one (it would keep another byte a pixel for it)."""
     rows = [frames[i:i + a_row] for i in range(0, len(frames), a_row)]
     width = max(sum(im.width for im, _, _ in row) for row in rows)
     heights = [max(im.height for im, _, _ in row) for row in rows]
@@ -158,7 +160,7 @@ def write_rows(frames, a_row, a_direction, out_dir, name, flat=None):
         y += h
     sheet.save(os.path.join(out_dir, name + '.png'), **({'transparency': 0} if flat else {}))
     with open(os.path.join(out_dir, name + '.png.json'), 'w') as f:
-        json.dump({'animation': {'framesPerDirection': a_direction}, 'frames': rects}, f, indent=1)
+        json.dump({**({} if outline else {'outline': False}), 'animation': {'framesPerDirection': a_direction}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
     print(f'{name}.png: {len(frames)} frames ({a_direction} a direction), widest {widest} px, sheet {width}x{sum(heights)}')
     if widest > MAX_FRAME_WIDTH:
@@ -188,6 +190,7 @@ def main():
     p.add_argument('--rear-rotor', action='store_true', help="the rotor is a tandem's rear one: _rro, _rrs")
     p.add_argument('--tail-smears', default='8')
     p.add_argument('--tail-strength', default='1.7')
+    p.add_argument('--tail-smear-phases', type=int, help='frames of a level, as many as rendered without it')
     p.add_argument('--gun', metavar='NAME', help="the gun's file name, e.g. ah64_gun")
     p.add_argument('--level-gun', action='store_true', help='only its first angle')
     p.add_argument('--missile', metavar='NAME', help="the flying missile's or its launch flash's file name, e.g. ah64_hf")
@@ -308,21 +311,22 @@ def main():
         if smears[-1] * 2 != n or any(v * 2 != w for v, w in zip(smears, smears[1:])):
             raise SystemExit(f'--smears {a.smears}: each twice the one before, the last half of the {n} phases')
         blurred = levels(Phases([graded(im) for im, _, _ in got]), smears, numbers(a.strength, float), a.smear_phases)
-        write_rows([cropped(im, ax, ay, 2) for im in blurred], a.smear_phases, a.smear_phases, a.out_dir, a.hull + ('_rrs' if a.rear_rotor else '_mrs'))
+        write_rows([cropped(im, ax, ay, 2) for im in blurred], a.smear_phases, a.smear_phases, a.out_dir, a.hull + ('_rrs' if a.rear_rotor else '_mrs'), outline=False)
     if 'tail_rotor' in info:
         n = info['tail_rotor']['phases']
         smears = numbers(a.tail_smears, int)
         if smears[-1] * 2 != n or any(v * 2 != w for v, w in zip(smears, smears[1:])):
             raise SystemExit(f'--tail-smears {a.tail_smears}: each twice the one before, the last half of the {n} phases')
+        few = a.tail_smear_phases or n
         cut, blurred = [], []
         for k in range(DIRECTIONS):
             got = [scaled(os.path.join(a.render_dir, f'tro_{k:02d}_{i:02d}.png'), ss, anchor) for i in range(n)]
             ax, ay = got[0][1:]
             cut += [sharp(im, ax, ay) for im, _, _ in got]
             blurred += [cropped(im, ax, ay, 2) for im in levels(Phases([graded(im) for im, _, _ in got]), smears,
-                                                              numbers(a.tail_strength, float), n)]
+                                                              numbers(a.tail_strength, float), few)]
         write_rows(cut, n, n, a.out_dir, a.hull + '_tro', flat)
-        write_rows(blurred, n * len(smears), n * len(smears), a.out_dir, a.hull + '_trs')
+        write_rows(blurred, few * len(smears), few * len(smears), a.out_dir, a.hull + '_trs')
     if 'missiles' in info:
         n = info['missiles']
         got = [sharp(*scaled(os.path.join(a.render_dir, f'msl_{k:02d}_{i:02d}.png'), ss, anchor))
