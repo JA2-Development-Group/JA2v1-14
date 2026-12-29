@@ -1889,7 +1889,9 @@
         "Select a Drop Zone for the Soldiers",
         "Enter Sector and Hover at Map Edge",
         "Corde",
-        "Rampa"
+        "Rampa",
+        "Qui non c'è spazio per la rampa dell'elicottero.",
+        "In questo settore non c'è spazio per la rampa dell'elicottero: tutti restano a bordo."
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",

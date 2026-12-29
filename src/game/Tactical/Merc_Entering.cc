@@ -32,6 +32,7 @@
 #include "GamePolicy.h"
 #include "GameInstance.h"
 #include "Helicopter.h"
+#include "Vehicles.h"
 #include "PathAI.h"
 #include "Soldier_Add.h"
 #include "ContentManager.h"
@@ -421,13 +422,26 @@ static size_t              gHeliRampNextFile = 0;
 constexpr UINT32           HELI_RAMP_LOOK_MS  = 500;
 constexpr UINT32           HELI_RAMP_APART_MS = 650;  // each so long after the one before him
 constexpr UINT32           HELI_RAMP_STUCK_MS = 3000; // his tile isn't free: then he gets out beside it
-constexpr INT32            HELI_RAMP_FAR_TILES = 12;  // so far from its end those are put who can't walk out
-constexpr INT32            HELI_RAMP_OFF_TILES = 5;   // they walk so far off its end
+constexpr INT32            HELI_RAMP_FAR_TILES = 12;  // so far from its end those are put who can't walk out, ...
+constexpr INT32            HELI_RAMP_FARTHEST_TILES = 48; // ... or, with no room there, so far
+constexpr INT32            HELI_RAMP_OFF_TILES = 5;   // they walk so far off its end, more than 40 of them farther
+
+
+static GridNo NearestFreeHeliSpot(SOLDIERTYPE const&, GridNo wanted);
 
 
 // one of the run's mercs onto the map
 static void PutHeliDropMercInSector(SOLDIERTYPE& s)
 {
+	// too many of them for the roof: the others go to the ground beside it
+	if (gfHeliOverRamp && gbHeliDropLevel == SECOND_LEVEL && !HeliDropSpotIsFree(s, s.usStrategicInsertionData, SECOND_LEVEL))
+	{
+		gbHeliDropLevel = FIRST_LEVEL;
+		s.usStrategicInsertionData = NearestFreeHeliSpot(s, s.usStrategicInsertionData);
+		PutHeliDropMercInSector(s);
+		gbHeliDropLevel = SECOND_LEVEL;
+		return;
+	}
 	// INSERTION_CODE_GRIDNO: his own spot is already in usStrategicInsertionData
 	s.ubStrategicInsertionCode = gubHeliDropInsertionCode;
 	// onto a roof: on its level before the spot is looked for
@@ -595,6 +609,14 @@ static void EndHelicopterRun(SOLDIERTYPE* const select = nullptr)
 }
 
 
+// They walk to a square behind the ramp, so far on each side of its middle: three tiles there
+// for each of them
+static INT32 HeliRampOffTiles()
+{
+	return std::max(HELI_RAMP_OFF_TILES, INT32(std::ceil((std::sqrt(3.0 * gbNumHeliSeatsOccupied) - 1) / 2)));
+}
+
+
 // He leaves the ramp for the map, on this tile or beside it, and walks on
 static void StepOffHeliRamp(SOLDIERTYPE& s, GridNo const tile, bool const walks_on)
 {
@@ -620,13 +642,14 @@ static void StepOffHeliRamp(SOLDIERTYPE& s, GridNo const tile, bool const walks_
 	INT32  const ay     = beside / WORLD_COLS - WORLD_COLS / 2;
 	INT32  const ox     = tile % WORLD_COLS;
 	INT32  const oy     = tile / WORLD_COLS;
+	INT32  const off    = HeliRampOffTiles();
 	std::vector<std::pair<double, GridNo>> to;
-	for (INT32 r = -HELI_RAMP_OFF_TILES; r <= HELI_RAMP_OFF_TILES; ++r)
+	for (INT32 r = -off; r <= off; ++r)
 	{
-		for (INT32 c = -HELI_RAMP_OFF_TILES; c <= HELI_RAMP_OFF_TILES; ++c)
+		for (INT32 c = -off; c <= off; ++c)
 		{
-			INT32 const x = ox + HELI_RAMP_OFF_TILES * ax + c;
-			INT32 const y = oy + HELI_RAMP_OFF_TILES * ay + r;
+			INT32 const x = ox + off * ax + c;
+			INT32 const y = oy + off * ay + r;
 			if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y) continue;
 			INT32 const ahead = (x - ox) * ax + (y - oy) * ay;
 			INT32 const aside = std::abs((x - ox) * ay - (y - oy) * ax);
@@ -650,13 +673,17 @@ static void StepOffHeliRamp(SOLDIERTYPE& s, GridNo const tile, bool const walks_
 // others on one tile)
 static GridNo NearestFreeHeliSpot(SOLDIERTYPE const& s, GridNo const wanted)
 {
-	for (bool const indoors : { false, true })
+	for (INT32 i = 0; i != 4; ++i)
 	{
+		bool  const indoors = i % 2 != 0;
+		INT32 const far     = i < 2 ? HELI_RAMP_FAR_TILES : HELI_RAMP_FARTHEST_TILES;
+		// (never to a roof far away)
+		if (i >= 2 && gbHeliDropLevel == SECOND_LEVEL) break;
 		GridNo best      = NOWHERE;
 		double best_away = 1e9;
-		for (INT32 dy = -HELI_RAMP_FAR_TILES; dy <= HELI_RAMP_FAR_TILES; ++dy)
+		for (INT32 dy = -far; dy <= far; ++dy)
 		{
-			for (INT32 dx = -HELI_RAMP_FAR_TILES; dx <= HELI_RAMP_FAR_TILES; ++dx)
+			for (INT32 dx = -far; dx <= far; ++dx)
 			{
 				INT32 const x = wanted % WORLD_COLS + dx, y = wanted / WORLD_COLS + dy;
 				if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y || std::hypot(dx, dy) >= best_away) continue;
@@ -815,6 +842,20 @@ static void HandleSeveralRopes(SOLDIERTYPE& heli)
 }
 
 
+// There is no place for its ramp any more, and it has no ropes: all aboard again
+static void HeliRampRunIsOff(SOLDIERTYPE& heli)
+{
+	std::vector<SOLDIERTYPE*> const men(&gHeliSeats[gbCurDrop], &gHeliSeats[gbNumHeliSeatsOccupied]);
+	EndHelicopterRun(&heli);
+	for (SOLDIERTYPE* const s : men)
+	{
+		if (!PutSoldierInVehicle(*s, GetVehicle(heli.bVehicleID))) continue;
+		UpdateMercInSector(*s, gHeliDropSector);
+	}
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[8]);
+}
+
+
 // Out of one with a ramp (docs/mh-47e-chinook-pipeline-plan.md, G4): it lands, or hovers at
 // the roof's edge, and they walk out in two files. True: all are out.
 static bool HandleHeliRamp(SOLDIERTYPE& heli)
@@ -828,7 +869,14 @@ static bool HandleHeliRamp(SOLDIERTYPE& heli)
 		guiHeliRampLooked = now;
 		if (!HelicopterRampPlaceIsFree(heli, gHeliRampPlace, gbHeliDropLevel, free))
 		{
-			gHeliRampPlace = HelicopterRampPlaceNear(heli, gsGridNoSweetSpot, gbHeliDropLevel, free);
+			bool const ropes = HelicopterRopes(heli) != 0;
+			gHeliRampPlace = ropes ? HelicopterRampPlaceNear(heli, gsGridNoSweetSpot, gbHeliDropLevel, free) :
+				HelicopterRampPlaceAnywhere(heli, gsGridNoSweetSpot, gbHeliDropLevel, free);
+			if (gHeliRampPlace.grid == NOWHERE && !ropes)
+			{
+				HeliRampRunIsOff(heli);
+				return false;
+			}
 			if (gHeliRampPlace.grid == NOWHERE)
 			{
 				// no room any more: down the ropes
@@ -855,7 +903,9 @@ static bool HandleHeliRamp(SOLDIERTYPE& heli)
 		}
 		f.waits_since = 0;
 		f.walkers.erase(f.walkers.begin());
-		StepOffHeliRamp(s, tile, true);
+		// (many of them on a small roof: another free tile up there)
+		bool const free_tile = HeliDropSpotIsFree(s, tile, gbHeliDropLevel);
+		StepOffHeliRamp(s, free_tile ? tile : NearestFreeHeliSpot(s, tile), free_tile);
 		HelicopterRampIsLeft(heli, s);
 		guiHeliDropWaitsSince = now;
 	}
@@ -866,7 +916,7 @@ static bool HandleHeliRamp(SOLDIERTYPE& heli)
 	size_t file = gHeliRampNextFile;
 	if (gHeliRampPlace.files[file] == NOWHERE) file = 1 - file;
 	// (never more in one file than have room on the ramp)
-	if (gHeliRampFiles[file].walkers.size() >= 3) return false;
+	if (gHeliRampFiles[file].walkers.size() >= HelicopterRampRoom(heli)) return false;
 	SOLDIERTYPE& s = *gHeliSeats[gbCurDrop++];
 	gHeliRampFiles[file].walkers.push_back(&s);
 	HelicopterSendsOverRamp(heli, s, file);

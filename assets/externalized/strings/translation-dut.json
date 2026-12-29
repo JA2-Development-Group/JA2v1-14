@@ -1889,7 +1889,9 @@
         "Select a Drop Zone for the Soldiers",
         "Enter Sector and Hover at Map Edge",
         "Touwen",
-        "Laadklep"
+        "Laadklep",
+        "Hier is geen ruimte voor de laadklep van de helikopter.",
+        "In deze sector is geen ruimte voor de laadklep van de helikopter: iedereen blijft aan boord."
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",

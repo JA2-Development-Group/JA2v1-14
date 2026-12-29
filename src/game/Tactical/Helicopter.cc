@@ -127,11 +127,14 @@ constexpr double HELI_ROPE_REST       = 30;
 constexpr double HELI_ROPE_UP_SPEED   = 130; // pixels a second
 constexpr double HELI_DOOR_SECONDS    = 1.0;
 constexpr double HELI_RAMP_SECONDS    = 2.4;
+constexpr double HELI_CLAMSHELL_SECONDS = 2.0;
 constexpr double HELI_EXTENSION_SECONDS = 1.2;
 // ---- over the ramp (stage G4 of the MH-47E)
 // the animation WALKING: so many cells a second; two in one file are so far apart
 constexpr double HELI_RAMP_WALK_SPEED = 1.6 / 0.075;
 constexpr double HELI_RAMP_WALK_GAP   = 14;
+// one in each file for so many cells of the way
+constexpr double HELI_RAMP_MAN_CELLS  = 18;
 // those so near to the ramp's end on a roof are drawn over it, tiles
 constexpr double HELI_RAMP_NEAR_TILES = 6;
 // a place with room for one file only counts as so many tiles farther away
@@ -210,6 +213,7 @@ struct HelicopterClock
 	// ... or over its ramp
 	bool   ramp        = false;
 	double extensions  = 0;       // 0 folded - 1 on the ground
+	double clamshell   = 0;       // the doors behind the ramp, 0 shut - 1 open
 	std::vector<HelicopterDropView::Walker> walkers;
 	// a side gun that covers them: how it points, as idle_gun_*, and the way it swings to
 	struct Cover
@@ -1135,6 +1139,12 @@ bool HelicopterHasDoors(SOLDIERTYPE const& s)
 }
 
 
+static bool HelicopterHasClamshell(SOLDIERTYPE const& s)
+{
+	return GetHelicopterLayer(BodyHullSurface(s.ubBodyType), HelicopterLayer::RAMP_DOOR_FAR) != NULL;
+}
+
+
 // who is in its doorway or on this rope now
 SOLDIERTYPE const* HelicopterRopeMan(HelicopterClock const& c, size_t const rope = 0)
 {
@@ -1156,7 +1166,7 @@ void ForgetHelicopterRopes(HelicopterClock& c)
 
 
 // the ropes go with the men's animations and up after them, the door as it is ordered
-void MoveHelicopterDoor(HelicopterClock& c, double const passed, double const door_seconds = HELI_DOOR_SECONDS)
+void MoveHelicopterDoor(HelicopterClock& c, double const passed, double const door_seconds = HELI_DOOR_SECONDS, double const clamshell_seconds = 0)
 {
 	for (size_t i = 0; i != std::size(c.ropes); ++i)
 	{
@@ -1174,7 +1184,13 @@ void MoveHelicopterDoor(HelicopterClock& c, double const passed, double const do
 	}
 	bool const opens = c.drops && (c.door_opens || !HelicopterRopesAreUp(c));
 	// (a ramp's extensions unfold when it is open and are folded before it shuts)
-	if (opens || c.extensions <= 0) c.door = std::clamp(c.door + (opens ? passed : -passed) / door_seconds, 0.0, 1.0);
+	// (clamshell doors are open before it and shut after it; without them that takes no time)
+	if (opens || c.door <= 0)
+	{
+		double const step = clamshell_seconds > 0 ? passed / clamshell_seconds : 1;
+		c.clamshell = std::clamp(c.clamshell + (opens ? step : -step), 0.0, 1.0);
+	}
+	if (opens ? c.clamshell >= 1 : c.extensions <= 0) c.door = std::clamp(c.door + (opens ? passed : -passed) / door_seconds, 0.0, 1.0);
 	bool const unfold = opens && c.ramp && c.door >= 1;
 	c.extensions = std::clamp(c.extensions + (unfold ? passed : -passed) / HELI_EXTENSION_SECONDS, 0.0, 1.0);
 }
@@ -1311,7 +1327,7 @@ bool HelicopterShutsDoor(SOLDIERTYPE& s)
 {
 	HelicopterClock& c = g_helicopter_clocks[s.ubID];
 	c.door_opens = false;
-	return HelicopterRopesAreUp(c) && c.extensions <= 0 && c.door <= 0;
+	return HelicopterRopesAreUp(c) && c.extensions <= 0 && c.door <= 0 && c.clamshell <= 0;
 }
 
 
@@ -1319,9 +1335,9 @@ HelicopterDropView HelicopterDropShown(SOLDIERTYPE const& s)
 {
 	HelicopterClock const& c = g_helicopter_clocks[s.ubID];
 	// (it starts and stops softly)
-	double const door = c.door * c.door * (3 - 2 * c.door);
-	HelicopterDropView v{ UINT8(std::lround(door * HELI_DOOR_PHASES)), c.drops && !c.ramp && c.door >= 1, {},
-		UINT8(std::lround(c.extensions * HELI_RAMP_EXTENSION_PHASES)), {} };
+	auto const phase = [](double const share) { return UINT8(std::lround(share * share * (3 - 2 * share) * HELI_DOOR_PHASES)); };
+	HelicopterDropView v{ phase(c.door), c.drops && !c.ramp && c.door >= 1, {},
+		UINT8(std::lround(c.extensions * HELI_RAMP_EXTENSION_PHASES)), phase(c.clamshell), {} };
 	if (c.drops && c.ramp) v.walkers = c.walkers;
 	for (size_t i = 0; i != std::size(v.ropes); ++i) v.ropes[i] = { c.drops ? c.ropes[i].out : 0, HelicopterRopeMan(c, i) };
 	return v;
@@ -1384,7 +1400,7 @@ static bool HelicopterComesToDropPlace(SOLDIERTYPE& s, HelicopterClock& c)
 			// first the ropes are in, for a longer way the door is shut too
 			if (!HelicopterRopesAreUp(c)) return false;
 			if (c.ramp || TilesBetween(s.sGridNo, c.drop_grid) > HELI_DROP_SLIDE_TILES) c.door_opens = false;
-			if (!c.door_opens && c.door > 0) return false;
+			if (!c.door_opens && (c.door > 0 || c.clamshell > 0)) return false;
 			h.vx   = 0;
 			h.vy   = 0;
 			c.turn = 0;
@@ -1403,7 +1419,7 @@ static bool HelicopterComesToDropPlace(SOLDIERTYPE& s, HelicopterClock& c)
 bool HelicopterHoversForDrop(SOLDIERTYPE& s, SOLDIERTYPE const& next, GridNo const spot, INT8 const level)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
-	if (!look || spot < 0 || WORLD_MAX <= spot) return false;
+	if (!look || look->rope_points.empty() || spot < 0 || WORLD_MAX <= spot) return false;
 	HelicopterClock& c = g_helicopter_clocks[s.ubID];
 	double const upm = HelicopterUnitsPerMetre(s);
 	auto const&  hulls = look->drop_directions;
@@ -1473,6 +1489,32 @@ bool HelicopterHasRampWay(SOLDIERTYPE const& s)
 }
 
 
+// nothing high stands where its clamshell doors open; over a roof only trees are higher
+static bool HelicopterRampDoorsAreFree(HelicopterLook const& look, double const units_per_metre, HelicopterRampPlace const& p, INT8 const level)
+{
+	auto const& d = look.ramp_doors;
+	if (d.side <= 0) return true;
+	double const half = CELL_X_SIZE / 2.0 / units_per_metre; // (half a tile, no tile is left out)
+	INT32  const n    = INT32(std::ceil((d.front - d.back) / half));
+	INT32  const m    = INT32(std::ceil(2 * d.side / half));
+	StructureFlags const high = level == FIRST_LEVEL ? STRUCTURE_ROOF | STRUCTURE_WALLSTUFF | STRUCTURE_TREE : STRUCTURE_TREE;
+	for (INT32 i = 0; i <= n; ++i)
+	{
+		for (INT32 k = 0; k <= m; ++k)
+		{
+			double dx, dy;
+			INT16  up;
+			VehiclePointPlace(VehiclePoint{ d.front + (d.back - d.front) * i / n, d.side * (2.0 * k / m - 1), 0 }, p.hull, units_per_metre, dx, dy, up);
+			INT32 const column = p.grid % WORLD_COLS + INT32(std::lround(dx / CELL_X_SIZE));
+			INT32 const row    = p.grid / WORLD_COLS + INT32(std::lround(dy / CELL_Y_SIZE));
+			if (row < 0 || WORLD_ROWS <= row || column < 0 || WORLD_COLS <= column) return false;
+			if (FindStructure(GridNo(row * WORLD_COLS + column), high)) return false;
+		}
+	}
+	return true;
+}
+
+
 bool HelicopterRampPlaceIsFree(SOLDIERTYPE const& s, HelicopterRampPlace& p, INT8 const level, HelicopterFreeSpot const& free)
 {
 	if (p.grid == NOWHERE || !GridNoOnVisibleWorldTile(p.grid)) return false;
@@ -1495,7 +1537,7 @@ bool HelicopterRampPlaceIsFree(SOLDIERTYPE const& s, HelicopterRampPlace& p, INT
 		GridNo const next = GridNo(g + back);
 		if (GridNoOnVisibleWorldTile(next) && free(next)) leads_on = true;
 	}
-	if (!leads_on) return false;
+	if (!leads_on || !HelicopterRampDoorsAreFree(*HelicopterLookOf(s), HelicopterUnitsPerMetre(s), p, level)) return false;
 
 	UINT8 const direction = HelicopterGameDirection(p.hull);
 	if (level == FIRST_LEVEL) return HelicopterMayLandAt(s, p.grid, direction);
@@ -1503,17 +1545,25 @@ bool HelicopterRampPlaceIsFree(SOLDIERTYPE const& s, HelicopterRampPlace& p, INT
 	// its hull beside the house, over anything lower than its roof
 	GridNo const tip = p.files[0] != NOWHERE ? p.files[0] : p.files[1];
 	if (HelicopterRampRoofHeight(p.grid, tip) < HelicopterClearHeight(*HelicopterLookOf(s))) return false;
+	// (what of it is behind the hinge of a ramp between clamshell doors hangs above that roof)
+	auto const& doors = HelicopterLookOf(s)->ramp_doors;
+	double x, y;
+	INT16  up;
+	VehiclePointPlace(VehiclePoint{ 1, 0, 0 }, p.hull, 1, x, y, up);
+	double const behind = doors.side > 0 ? doors.front * HelicopterUnitsPerMetre(s) / CELL_X_SIZE : -1e9;
 	DB_STRUCTURE_REF const* const footprint = HelicopterFootprint(s, direction);
 	for (UINT8 i = 0; footprint && i != footprint->pDBStructure->ubNumberOfTiles; ++i)
 	{
-		INT32 const g = p.grid + footprint->ppTile[i]->sPosRelToBase;
-		if (g < 0 || WORLD_MAX <= g || FindStructure(GridNo(g), STRUCTURE_ROOF | STRUCTURE_TREE)) return false;
+		DB_STRUCTURE_TILE const& t = *footprint->ppTile[i];
+		INT32 const g = p.grid + t.sPosRelToBase;
+		bool  const above = t.bXPosRelToBase * x + t.bYPosRelToBase * y < behind;
+		if (g < 0 || WORLD_MAX <= g || FindStructure(GridNo(g), above ? STRUCTURE_TREE : STRUCTURE_ROOF | STRUCTURE_TREE)) return false;
 	}
 	return true;
 }
 
 
-HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const& s, GridNo const wanted, INT8 const level, HelicopterFreeSpot const& free)
+HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const& s, GridNo const wanted, INT8 const level, HelicopterFreeSpot const& free, INT32 const most_tiles)
 {
 	HelicopterRampPlace best;
 	if (!HelicopterHasRampWay(s) || wanted < 0 || WORLD_MAX <= wanted) return best;
@@ -1529,12 +1579,12 @@ HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const& s, GridNo const w
 		INT32  const x    = wanted % WORLD_COLS - INT32(std::lround(dx / CELL_X_SIZE));
 		INT32  const y    = wanted / WORLD_COLS - INT32(std::lround(dy / CELL_Y_SIZE));
 		double const turn = 0.1 * std::abs((hull - s.ubHiResDirection + 48) % 32 - 16);
-		for (INT32 row = std::max(0, y - HELI_RAMP_TILES); row <= std::min(WORLD_ROWS - 1, y + HELI_RAMP_TILES); ++row)
+		for (INT32 row = std::max(0, y - most_tiles); row <= std::min(WORLD_ROWS - 1, y + most_tiles); ++row)
 		{
-			for (INT32 column = std::max(0, x - HELI_RAMP_TILES); column <= std::min(WORLD_COLS - 1, x + HELI_RAMP_TILES); ++column)
+			for (INT32 column = std::max(0, x - most_tiles); column <= std::min(WORLD_COLS - 1, x + most_tiles); ++column)
 			{
 				double score = std::hypot(column - x, row - y);
-				if (score > HELI_RAMP_TILES || score + turn >= best_score) continue;
+				if (score > most_tiles || score + turn >= best_score) continue;
 				HelicopterRampPlace p;
 				p.grid  = GridNo(row * WORLD_COLS + column);
 				p.hull  = hull;
@@ -1548,6 +1598,29 @@ HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const& s, GridNo const w
 		}
 	}
 	return best;
+}
+
+
+HelicopterRampPlace HelicopterRampPlaceAnywhere(SOLDIERTYPE const& s, GridNo const wanted, INT8 const level, HelicopterFreeSpot const& free)
+{
+	for (INT32 tiles = HELI_RAMP_TILES;; tiles *= 2)
+	{
+		HelicopterRampPlace const p = HelicopterRampPlaceNear(s, wanted, level, free, tiles);
+		if (p.grid != NOWHERE || tiles >= 2 * std::max(WORLD_ROWS, WORLD_COLS)) return p;
+	}
+}
+
+
+// so many have room behind each other on a way of so many cells
+static size_t HelicopterRampRoom(double const length)
+{
+	return std::max<size_t>(1, size_t(length / HELI_RAMP_MAN_CELLS));
+}
+
+
+size_t HelicopterRampRoom(SOLDIERTYPE const& s)
+{
+	return HelicopterRampRoom(HelicopterRampLength(*HelicopterLookOf(s), HelicopterUnitsPerMetre(s)));
 }
 
 
@@ -2731,7 +2804,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		fInterfacePanelDirty = DIRTYLEVEL2;
 	}
 	MoveHelicopter(s, *look, c, passed, now);
-	MoveHelicopterDoor(c, passed, HelicopterHasRamp(s) ? HELI_RAMP_SECONDS : HELI_DOOR_SECONDS);
+	MoveHelicopterDoor(c, passed, HelicopterHasRamp(s) ? HELI_RAMP_SECONDS : HELI_DOOR_SECONDS, HelicopterHasClamshell(s) ? HELI_CLAMSHELL_SECONDS : 0);
 	if (c.drops && c.ramp)
 	{
 		MoveHelicopterWalkers(c.walkers, HelicopterRampLength(*look, HelicopterUnitsPerMetre(s)), passed);
@@ -2810,6 +2883,7 @@ void HelicopterIsThereAtOnce(SOLDIERTYPE& s, INT8 const level)
 	c.sway       = 0;
 	c.door       = 0;
 	c.extensions = 0;
+	c.clamshell  = 0;
 	ShowHelicopterHeight(s, h.height);
 	UpdateMercStructureInfo(&s);
 	if (was_up && HelicopterOnGround(s)) HelicopterTouchesDown(s);
@@ -3240,12 +3314,54 @@ TEST(Helicopter, ExtensionsOfTheRamp)
 	pass(2.7);
 	EXPECT_EQ(c.door, 0);
 	EXPECT_EQ(c.extensions, 0);
+	EXPECT_EQ(c.clamshell, 0);
 	// for ropes they stay folded
 	c.door_opens = true;
 	c.ramp       = false;
 	pass(5);
 	EXPECT_EQ(c.door, 1);
 	EXPECT_EQ(c.extensions, 0);
+}
+
+
+TEST(Helicopter, ClamshellDoorsBehindTheRamp)
+{
+	HelicopterClock c;
+	c.drops = c.ramp = c.door_opens = true;
+	auto const pass = [&](double const seconds)
+	{
+		for (INT32 i = 0; i != INT32(std::lround(seconds * 40)); ++i) MoveHelicopterDoor(c, 0.025, HELI_RAMP_SECONDS, HELI_CLAMSHELL_SECONDS);
+	};
+	pass(1.9);
+	EXPECT_GT(c.clamshell, 0.9);
+	EXPECT_LT(c.clamshell, 1);
+	EXPECT_EQ(c.door, 0);
+	pass(2.3);
+	EXPECT_EQ(c.clamshell, 1);
+	EXPECT_GT(c.door, 0.8);
+	EXPECT_LT(c.door, 1);
+	EXPECT_EQ(c.extensions, 0);
+	pass(1.6);
+	EXPECT_EQ(c.extensions, 1);
+	// all of it back in the other order
+	c.door_opens = false;
+	pass(3.4);
+	EXPECT_EQ(c.extensions, 0);
+	EXPECT_GT(c.door, 0);
+	EXPECT_EQ(c.clamshell, 1);
+	pass(0.8);
+	EXPECT_EQ(c.door, 0);
+	EXPECT_GT(c.clamshell, 0.5);
+	pass(2);
+	EXPECT_EQ(c.clamshell, 0);
+}
+
+
+TEST(Helicopter, RoomOnTheRamp)
+{
+	EXPECT_EQ(HelicopterRampRoom(0), 1u);
+	EXPECT_EQ(HelicopterRampRoom(4.49 * 13), 3u); // the Chinook
+	EXPECT_EQ(HelicopterRampRoom(8.3 * 13), 5u);  // the Mi-26
 }
 
 
@@ -3694,6 +3810,15 @@ TEST(Helicopter, DataIsChecked)
 	EXPECT_ANY_THROW(parse(least + R"(, "dropDirections": [4])"));
 	EXPECT_TRUE(h.ramp_way.empty());
 	EXPECT_EQ(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]])").ramp_way.size(), 2u);
+	// a ramp alone: no ropes
+	EXPECT_EQ(h.rope_points.size(), 1u);
+	EXPECT_TRUE(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]])").rope_points.empty());
+	EXPECT_EQ(parse(least + R"(, "ropePoint": [0, 0, 1], "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]])").rope_points.size(), 1u);
+	EXPECT_EQ(h.ramp_doors.side, 0);
+	EXPECT_DOUBLE_EQ(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]], "rampDoors": [-3, -8, 2.5])").ramp_doors.side, 2.5);
+	EXPECT_ANY_THROW(parse(least + R"(, "rampDoors": [-3, -8, 2.5])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]], "rampDoors": [-8, -3, 2.5])"));
+	EXPECT_ANY_THROW(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.8, 0]], "rampDoors": [-3, -8])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "rampWay": [[-3, 0.7, 0]])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-2, 0.7, 0]])"));
 	EXPECT_ANY_THROW(parse(least + R"(, "rampWay": [[-3, 0.7, 1], [-7, 0.7, 0.4]])"));

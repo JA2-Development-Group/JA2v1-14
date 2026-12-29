@@ -1092,6 +1092,11 @@ enum class HelicopterLayer
 	// <hull>_rmx: its extensions, which unfold from the open ramp down to the ground,
 	// x HELI_RAMP_EXTENSION_PHASES; one without them has a ramp that reaches the ground
 	RAMP_EXTENSIONS,
+	// <hull>_cld, <hull>_cln: two clamshell doors behind the ramp (docs/mi-26-halo-pipeline-plan.md, B4),
+	// the far one and the near one, x HELI_DOOR_PHASES: they open before the ramp goes down and shut
+	// after it. The extensions' pictures show the ramp, too, then
+	RAMP_DOOR_FAR,
+	RAMP_DOOR_NEAR,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;

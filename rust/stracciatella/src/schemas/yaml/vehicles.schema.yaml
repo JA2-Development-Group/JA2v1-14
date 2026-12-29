@@ -280,7 +280,7 @@ items:
             minimum: 0
             maximum: 10
         rampWay:
-          description: The way over the ramp in its tail (the pictures "_rmp", with extensions "_rmx") for soldiers who walk out, points from the hold to the ground behind it, [forward, right, up] in metres; right is the distance of each of the two files from the middle. The player may then choose the ramp instead of the ropes (none - ropes only).
+          description: The way over the ramp in its tail (the pictures "_rmp", with extensions "_rmx") for soldiers who walk out, points from the hold to the ground behind it, [forward, right, up] in metres; right is the distance of each of the two files from the middle. The player may then choose the ramp instead of the ropes (none - ropes only). Without a ropePoint or ropePoints there are no ropes and no choice.
           type: array
           minItems: 2
           maxItems: 8
@@ -290,6 +290,13 @@ items:
             maxItems: 3
             items:
               type: number
+        rampDoors:
+          description: Where the clamshell doors behind its ramp (the pictures "_cld" and "_cln") are when they are open, [front, back, side] in metres from the vehicle's middle. No walls and trees may stand there (none - not looked at).
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: number
         rotorSound:
           description: The rotor's sound, repeated while it turns (none - silent).
           type: string

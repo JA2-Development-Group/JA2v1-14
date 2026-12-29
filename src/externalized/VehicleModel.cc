@@ -330,6 +330,20 @@ HelicopterLook ParseHelicopterLook(JsonObject const& o)
 			if (i != 0 && h.ramp_way[i].forward >= h.ramp_way[i - 1].forward) throw DataError("rampWay goes backwards from the hold");
 		}
 		if (h.ramp_way.back().up != 0) throw DataError("rampWay ends on the ground");
+		// (then there are no ropes)
+		if (!o.has("ropePoint") && !o.has("ropePoints")) h.rope_points.clear();
+	}
+	if (o.has("rampDoors"))
+	{
+		std::vector<JsonValue> const v = o["rampDoors"].toVec();
+		if (v.size() != 3) throw DataError("rampDoors is [front, back, side]");
+		h.ramp_doors = { JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (h.ramp_way.empty()) throw DataError("rampDoors without a rampWay");
+		if (!(std::fabs(h.ramp_doors.front) <= 20 && std::fabs(h.ramp_doors.back) <= 20 &&
+			h.ramp_doors.front > h.ramp_doors.back && h.ramp_doors.side > 0 && h.ramp_doors.side <= 10))
+		{
+			throw DataError("rampDoors: the front before the back, both at most 20 metres away, the side 0-10 metres");
+		}
 	}
 	h.rotor_sound = o.getOptionalString("rotorSound", "");
 	// (the hull comes round to one of 8 directions: some 25 degrees may be left)

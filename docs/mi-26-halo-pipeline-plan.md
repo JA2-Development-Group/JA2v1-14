@@ -2,7 +2,7 @@
 
 2026-12-29, branch `Additional_Animations_Airplanes`. Base: docs/helicopter-standard.md (steps, files, data) and
 docs/mh-47e-chinook-pipeline-plan.md (crew of four, ramp, 84 seats). This plan holds only what is different, new or has to be
-decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4 and G1 are done (sections 9a to 9e); next G2.
+decided. **Decided 2026-12-29: all decisions A.** Stages B1 to B4, G1 and G2 are done (sections 9a to 9f); next G3.
 
 ## 1. The answers in short
 
@@ -314,6 +314,31 @@ room (`VehicleTurnSide`). Seen with the Mi-26 because of its length; any vehicle
 **Checked without a window:** refusal with one to three crew, 84 aboard, take-off, all eight directions, over houses, saving and loading
 in the air (each of the 71 with a profile in the seat again), landing, 16 tiles driven between the other vehicles with two turns the
 long way. Not checked: the strategic flight, night, 84 people with profiles.
+
+## 9f. Stage G2, as built (2026-12-29)
+
+**The drop.** One way out only, over the ramp, on the ground (landed, engines on) or on a flat roof (hovering at the ramp's
+height). No ropes, no operators, no box that asks for the way. Order: clamshell doors 2.0 s, ramp, extensions; then two files
+of soldiers; at the end the same backwards. 80 men are out 54 s after the first one walks.
+
+**Data.** A `rampWay` without `ropePoint` = ramp only. `rampDoors` [front, back, side] is the space the clamshell doors need:
+no wall, tree or roof edge may stand there. The Mi-26's footprint reaches over the ramp's end, so `rampWay` has a fifth point
+(-5.5 m), the first tile behind the footprint. With its end inside the footprint every man waited 3 s for a tile that is
+never free (150 s for 80), and no roof was ever accepted.
+
+**Room (D1).** The nearest place with room is taken: first near the circle, at the map's edge up to the whole sector. None
+near the chosen place: message, and the choice stays open. None in the whole sector: message, all stay aboard, the helicopter
+waits as the player's own. The part of the footprint behind the hinge may hang over the roof the soldiers walk to. A full
+roof sends the rest to the ground beside it; when no tile is left, the rest go back aboard with a message.
+
+**Pictures.** `_cld` far door, `_cln` near door, `_rmh` hull with the open tail, `_rmp` ramp, `_rmx` extensions. The far door
+is drawn before the open ramp, but after it while the doors move. Each of these layers lies one depth step before the one
+drawn before it; at the same depth the near door was drawn as dots where it covers the ramp. Hull and near door hide the
+men who walk in the hold.
+
+**Checked without a window** (80 men each): ground, roof in A10, map edge, no room at the chosen place, no room in the whole
+sector, ESC as the drop begins and ESC 28 s after it: always 80 men on 80 different tiles, or 80 aboard where there was no
+room. The Chinook still drops six men over its ramp. Not checked: the look in the player's own game.
 
 ## 10. Risks
 

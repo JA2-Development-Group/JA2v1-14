@@ -219,6 +219,9 @@ struct HelicopterLook
 	// ground behind it, metres; "right" is how far each of the two files goes from the middle.
 	// Empty: they don't walk out (docs/mh-47e-chinook-pipeline-plan.md, G4)
 	std::vector<VehiclePoint> ramp_way;
+	// "rampDoors": the ground below its open clamshell doors, metres: no walls and trees may stand
+	// there; all 0: none (docs/mi-26-halo-pipeline-plan.md, G2)
+	struct { double front = 0, back = 0, side = 0; } ramp_doors;
 	// the rotor's sound, repeated while it turns; empty: silent
 	ST::string   rotor_sound;
 	// "gunItem": the gun under its nose (the "turret" picture), an item of the class

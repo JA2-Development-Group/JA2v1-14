@@ -1973,9 +1973,29 @@ static void HeliDropWayChosen(MessageBoxReturnValue const choice)
 }
 
 
+// Out of this one they can only walk over its ramp (docs/mi-26-halo-pipeline-plan.md, G2)
+static bool HeliDropsOverRampOnly(HeliDropHere const& d)
+{
+	return d.model && !d.aboard.empty() && HelicopterRopes(*d.model) == 0;
+}
+
+
+static bool HeliRampHasRoomNear(HeliDropHere const& d, GridNo const centre, INT8 const level)
+{
+	SOLDIERTYPE const& s = *d.aboard.front();
+	return HelicopterRampPlaceNear(*d.model, centre, level,
+		[&](GridNo const g) { return HeliDropSpotIsFree(s, g, level); }).grid != NOWHERE;
+}
+
+
 // True: it is known how they get out (g_drop_way, ropes for one without a ramp)
 static bool IsHeliDropWayKnown(HeliDropHere const& d, GridNo const centre, INT8 const level)
 {
+	if (HeliDropsOverRampOnly(d))
+	{
+		g_drop_way = HELI_DROP_WAY_RAMP;
+		return true;
+	}
 	if (!d.model || d.aboard.empty() || !HelicopterHasRampWay(*d.model))
 	{
 		g_drop_way = HELI_DROP_WAY_ROPES;
@@ -1984,9 +2004,7 @@ static bool IsHeliDropWayKnown(HeliDropHere const& d, GridNo const centre, INT8 
 	if (g_drop_way == HELI_DROP_WAY_ROPES || g_drop_way == HELI_DROP_WAY_RAMP) return true;
 	if (g_drop_way == HELI_DROP_WAY_ASKED || gfInMsgBox) return false;
 
-	SOLDIERTYPE const& s = *d.aboard.front();
-	bool const ramp = HelicopterRampPlaceNear(*d.model, centre, level,
-		[&](GridNo const g) { return HeliDropSpotIsFree(s, g, level); }).grid != NOWHERE;
+	bool const ramp = HeliRampHasRoomNear(d, centre, level);
 	g_drop_way    = HELI_DROP_WAY_ASKED;
 	g_drop_centre = centre;
 	gzUserDefinedButton1   = pHeliLandingZoneStrings[5];
@@ -2157,8 +2175,11 @@ static void UpdateHeliLandingCircle()
 	gbHeliLandingCircleLevel  = level;
 	if (centre == NOWHERE) return;
 
-	std::vector<SOLDIERTYPE*> const aboard = GetHeliDropHere().aboard;
+	HeliDropHere const drop = GetHeliDropHere();
+	std::vector<SOLDIERTYPE*> const& aboard = drop.aboard;
 	if (aboard.empty()) return;
+	// (no circle where one that has only a ramp finds no room for it)
+	if (HeliDropsOverRampOnly(drop) && !HeliRampHasRoomNear(drop, centre, level)) return;
 	for (GridNo const g : HeliLandingCircleTiles(centre))
 	{
 		if (!HeliLandingSpotOK(*aboard.front(), g, level)) continue;
@@ -2191,6 +2212,11 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	HeliDropHere              const drop   = GetHeliDropHere();
 	std::vector<SOLDIERTYPE*> const& aboard = drop.aboard;
 	if (aboard.empty() || !HeliLandingSpotOK(*aboard.front(), centre, level)) return;
+	if (HeliDropsOverRampOnly(drop) && !HeliRampHasRoomNear(drop, centre, level))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[7]);
+		return;
+	}
 	if (!IsHeliDropWayKnown(drop, centre, level)) return;
 	bool const over_ramp = TakeHeliDropWay();
 
@@ -2295,6 +2321,17 @@ static void HandleHeliMapEdgesDrop()
 		g    = gMapInformation.sCenterGridNo;
 	}
 	InternalLocateGridNo(g, TRUE);
+	if (HeliDropsOverRampOnly(drop))
+	{
+		SOLDIERTYPE const& s = *drop.aboard.front();
+		if (HelicopterRampPlaceAnywhere(*drop.model, g, FIRST_LEVEL, [&](GridNo const t) { return HeliDropSpotIsFree(s, t, FIRST_LEVEL); }).grid == NOWHERE)
+		{
+			// they stay aboard, it hovers there as the player's own
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[8]);
+			HeliDropDone(drop);
+			return;
+		}
+	}
 	if (!IsHeliDropWayKnown(drop, g, FIRST_LEVEL)) return;
 	bool const over_ramp = TakeHeliDropWay();
 	if (!PutHelicopterPassengersOnRope(drop, {})) return;

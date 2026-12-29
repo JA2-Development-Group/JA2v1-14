@@ -93,7 +93,10 @@
  *   - rampWay: 2 to 8 points of the way over its ramp (the pictures "_rmp", with extensions "_rmx"), from the hold to the
  *     ground behind it, [forward, right, up] metres, right being the distance of each of the two files from the middle: the
  *     player may then choose the ramp instead of the ropes. It lands for that and stays there, on a roof it hovers at the
- *     edge (none: ropes only);
+ *     edge (none: ropes only). The last point lies behind its footprint. Without a ropePoint or ropePoints there are no ropes and no choice: it goes to the nearest
+ *     place with room for the ramp, and where there is none all stay aboard;
+ *   - rampDoors: [front, back, side] metres: where its clamshell doors (the pictures "_cld" and "_cln") are when they are open,
+ *     from the front to the back and to each side; no walls and trees may stand there (none: not looked at);
  *   - rotorSound: the rotor's sound, repeated while it turns, louder with its speed (none: silent);
  *   - gunItem: the gun under its nose, a gun of weapons.json (none: unarmed; the "turret" picture then only follows the hull);
  *   - gunArc: the degrees that gun turns to each side of the nose (30-180, default 90); to a target further round the
@@ -118,7 +121,8 @@
  *   the main rotor sharp and blurred, _tro and _trs the tail rotor, _msl the missiles under the wings; _air the
  *   hull with its wheels folded, shown from 40 pixels of height on, and _air_shd its shadow (none: the wheels stay out);
  *   _pyl what of the hull stands over the main rotor, _rro and _rrs the rearRotor; _rmp a ramp in its tail with 16
- *   pictures of its way down for each of the dropDirections, _rmh the hull without the shut tail and _rop the crew at the ropes.
+ *   pictures of its way down for each of the dropDirections, _rmh the hull without the shut tail and _rop the crew at the ropes;
+ *   _cld and _cln the far and the near one of two clamshell doors behind that ramp, 16 pictures for each of the dropDirections.
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -962,6 +966,12 @@
             "landingCostAnywhere": 0,
             "minCrew": 4, // it starts and flies only with all four; its passengers don't replace them
             "crewRoles": ["Pilot", "Co-Pilot", "Crew Chief", "Flight Engineer"],
+            "dropsSoldiers": true, // over its ramp only: no ropes
+            "dropDirections": [0, 24], // the tail to the viewer
+            // over the ramp ("_rmp", "_rmx"): the hold, the hinge, the ramp's end, the extensions' tips
+            // and the first tile behind its footprint
+            "rampWay": [[2.6, 0.55, 1.1], [-0.6, 0.6, 1.1], [-3.12, 0.7, 0.41], [-4.4, 0.75, 0], [-5.5, 0.78, 0]],
+            "rampDoors": [-0.6, -5.9, 3], // its open clamshell doors ("_cld", "_cln")
             "rotorSound": "sounds/heli1.wav"
         },
         "brightness": { "day": 1.05, "night": 0.35 },

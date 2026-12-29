@@ -427,7 +427,15 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(large.gun_item, 0);
 	EXPECT_EQ(large.rockets.item, 0);
 	EXPECT_TRUE(large.side_guns.empty());
-	EXPECT_FALSE(large.drops_soldiers); // (G2: over its ramp only)
+	// they walk out over its ramp, never down a rope
+	EXPECT_TRUE(large.drops_soldiers);
+	EXPECT_TRUE(large.rope_points.empty());
+	EXPECT_EQ(large.ramp_way.size(), 5u);
+	EXPECT_EQ(large.drop_directions[0], 0);
+	EXPECT_EQ(large.drop_directions[1], 24);
+	EXPECT_GT(large.ramp_doors.side, 0);
+	EXPECT_EQ(tandem.rope_points.size(), 3u);
+	EXPECT_EQ(tandem.ramp_doors.side, 0);
 	EXPECT_EQ(large.flight_heights, flight.flight_heights);
 	EXPECT_EQ(large.panel, flight.panel);
 	// left and right in turn, the lower ones first

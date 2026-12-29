@@ -294,7 +294,8 @@ bool HelicopterHoversForDrop(SOLDIERTYPE&, SOLDIERTYPE const& next, GridNo spot,
 // The same two for this helicopter, as it hangs or is going to
 std::vector<GridNo> HelicopterDropSpots(SOLDIERTYPE const&, GridNo first, HelicopterFreeSpot const&);
 GridNo HelicopterDropCentre(SOLDIERTYPE const&, GridNo wanted, HelicopterFreeSpot const&);
-// so many of them can go down at once; 0: not one of these helicopters
+// so many of them can go down at once; 0: not one of these helicopters, or they only walk out
+// over its ramp ("rampWay" without "ropePoints")
 size_t HelicopterRopes(SOLDIERTYPE const&);
 // Where it goes for the drop is known (it flies there, or is there)
 bool HelicopterKnowsDropPlace(SOLDIERTYPE const&);
@@ -316,7 +317,11 @@ struct HelicopterRampPlace
 // How far from the wanted spot the ramp's end may be, tiles
 constexpr INT32 HELI_RAMP_TILES = 10;
 // Where the ramp comes nearest to the wanted spot, on the ground or on a roof (level 1)
-HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const&, GridNo wanted, INT8 level, HelicopterFreeSpot const&);
+HelicopterRampPlace HelicopterRampPlaceNear(SOLDIERTYPE const&, GridNo wanted, INT8 level, HelicopterFreeSpot const&, INT32 most_tiles = HELI_RAMP_TILES);
+// The same farther and farther away, up to the whole sector: for one without ropes
+HelicopterRampPlace HelicopterRampPlaceAnywhere(SOLDIERTYPE const&, GridNo wanted, INT8 level, HelicopterFreeSpot const&);
+// So many have room on it one behind the other
+size_t HelicopterRampRoom(SOLDIERTYPE const&);
 // Is there still room for it (files that aren't free any more are taken out)
 bool HelicopterRampPlaceIsFree(SOLDIERTYPE const&, HelicopterRampPlace&, INT8 level, HelicopterFreeSpot const&);
 // It flies there, lands or hovers and opens the ramp; to be asked again until true
@@ -355,6 +360,8 @@ struct HelicopterDropView
 	Rope ropes[HELI_MOST_ROPES];
 	// over the ramp: how far its extensions are unfolded, 0 to HELI_RAMP_EXTENSION_PHASES, ...
 	UINT8 extensions;
+	// ... its clamshell doors, 0 to HELI_DOOR_PHASES, ...
+	UINT8 clamshell;
 	// ... and who walks on it or stands before it
 	struct Walker
 	{

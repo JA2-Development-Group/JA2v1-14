@@ -2098,6 +2098,8 @@ HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
 	{ "_rmh", "hull with its ramp open", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rmh"); } },
 	{ "_rop", "operators at the ropes", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rop"); } },
 	{ "_rmx", "ramp's extensions",   2 * HELI_RAMP_EXTENSION_PHASES, 2 * HELI_RAMP_EXTENSION_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_rmx"); } },
+	{ "_cld", "far clamshell door",  32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_cld"); } },
+	{ "_cln", "near clamshell door", 32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_cln"); } },
 };
 
 }
@@ -3827,7 +3829,7 @@ TEST(AnimationData, Ah64Files)
 	s.ubHiResDirection = 9;
 	EXPECT_EQ(VehicleTurretDirection(s), 9);
 	// the layers by the hull's name, in the order of HelicopterLayer
-	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop", "_rmx" };
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop", "_rmx", "_cld", "_cln" };
 	ASSERT_EQ(std::size(files), size_t(HelicopterLayer::NUM));
 	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
 	{
