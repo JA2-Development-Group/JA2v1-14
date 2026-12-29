@@ -52,7 +52,7 @@ is clearly higher. The track is from general knowledge, not confirmed by a page 
 
 Other findings:
 
-- **1990s:** red stars, brown and green over light blue, round windows, no modern fairings: right for that time.
+- **1990s:** red stars (since removed, section 9h), brown and green over light blue, round windows, no modern fairings: right for that time.
 - The blades droop evenly; one good blade is copied eight times, as on the others.
 - The closed rear of the complete model has only faint seams; they are taken over from the other two.
 - In the open model the hold is open right through to the cockpit; its windows are holes: a dark inside and glass, as on the Chinook.
@@ -182,7 +182,7 @@ First letter = recommended; **all A were chosen on 2026-12-29.**
 | **S1** | size in the game | **true scale**, hull 1,110 px | 85 %, hull 945 px: more room on the maps, but the Chinook then looks too large beside it | |
 | **M1** | height | corrected to the real 8.15 m | as in the model, 24 % too high | half of it |
 | **M2** | wheels | real tyres, track and wheelbase | as in the model | |
-| **M3** | red stars | stay | go | |
+| **M3** | red stars | stay | go | first A, since 2026-12-29 **B: go** (section 9h) |
 | **F1** | footprint on the ground | without the tail boom, one walks under it | with it | |
 | **D1** | no room for the ramp | the nearest place with room; if there is none a message, all stay aboard | they are put on the map at once, without a picture | |
 | **D2** | soldiers on the ramp | two files, about a minute for 80 | three files, about 40 s; new code | |
@@ -381,6 +381,18 @@ MH-47E shot down in its drop as before.
 hired, for two weeks, free of charge and with their equipment, and Expert is chosen in its options. They land in A9 at 7:00 on ropes;
 ESC puts them all down at once. Not 100: the vehicles share the team's 100 places, so 90 leave room for ten. With the team full nobody
 can take another vehicle; it used to be a crash, now a message (`AddSoldierToVehicle()`).
+
+## 9h. The red stars removed (2026-12-29)
+
+The user's decision: no political or national markings on the Mi-26, so nobody can take them for a statement. There were four stars: both sides
+of the hull and both sides of the fin. The small red marks at the doors are no symbols and stay.
+
+- **In the texture**, not in the model: colour picture, normal map (the outline stood out in relief) and roughness map (it shone). The camouflage's
+  two colours are continued from around each star; panel lines and grain are kept. The shape is unchanged.
+- **Made again:** the hull's 32 pictures (`mi26`), the hull of the drop (`mi26_rmh`) and the wreck (`mi26_wreck`, where the outlines showed under the
+  soot). Same size, offsets and palette. **Not touched:** rotors, shadows, wheels, lamps, ramp, doors, structures, code.
+- **Tools** in `mi26/stars/`: `unstar.py` (the hull), `wreck.py` (the same texels in the wreck), `pack_rmh.py`, `pack_wreck_keep.py`,
+  `final.sh` (renders, packing, checks). The grade is still worked out from the old renders, so no other colour moves. The model with stars is kept as `b2/mi26_hull_stars.blend`.
 
 ## 10. Risks
 
