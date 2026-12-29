@@ -638,8 +638,9 @@ static bool IsSoldierValidForSightings(SOLDIERTYPE const& s)
 	      || s.uiStatusFlags & SOLDIER_DEAD
 	      || s.bLife <= 0 // should be redundant, but who knows?
 	      || (s.bAssignment == VEHICLE && s.iVehicleId == iHelicopterVehicleId)
-	      // a rope drop among enemies: nobody until all are down
-	      || IsHeliEnemyDropRunning());
+	      // a drop out of a helicopter: nobody until all are down
+	      || IsHeliDropGoingOn()
+	      || IsPartOfHeliDropAhead(s));
 }
 
 

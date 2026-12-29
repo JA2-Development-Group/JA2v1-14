@@ -282,10 +282,15 @@ bool WouldHelicopterLandAmongEnemies();
 bool IsHeliLandingSelectionActive();
 // ... given up (tactical left)
 void CancelHeliLandingSelection();
-// A rope drop among enemies (Map Edges / Anywhere) is going on: until its
-// helicopter run is over nobody sees anybody (OppList.cc), so no fight starts
-// with some of them still on the rope
-bool IsHeliEnemyDropRunning();
+// A drop out of any helicopter comes before everything else: from the loading of its sector,
+// through the choice of the place, the flight there and the drop itself, until all are down
+// (or ESC). Meanwhile nobody sees or hears anybody (OppList.cc), no fight and no interrupt
+// starts. In a battle that goes on already it begins in the player's turn
+bool IsHeliDropGoingOn();
+// ... and until then the helicopter and those aboard see nobody and nobody sees them
+bool IsPartOfHeliDropAhead(SOLDIERTYPE const&);
+// A fight for any other reason than sight waits for its end: this team begins then
+void PutOffFightUntilHeliDropIsOver(UINT8 team);
 // Merc_Entering.cc: a helicopter run is over
 void HelicopterRunFinished();
 // "Silent Skyrider" (the strategic heli panel's toggle): no routine quotes

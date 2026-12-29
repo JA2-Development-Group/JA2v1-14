@@ -289,7 +289,7 @@ bool ResumeHelicopterFlight(SOLDIERTYPE&);
 bool HelicopterMayDrop(SOLDIERTYPE const&);
 // It flies to where the rope reaches this soldier's spot, on the ground or on a roof
 // (level 1), and goes down for it; to be asked again until true: it hovers there. It
-// costs no AP, nobody sees or hears anything meanwhile (IsHeliEnemyDropRunning()).
+// costs no AP, nobody sees or hears anything meanwhile (IsHeliDropGoingOn()).
 bool HelicopterHoversForDrop(SOLDIERTYPE&, SOLDIERTYPE const& next, GridNo spot, INT8 level);
 // The same two for this helicopter, as it hangs or is going to
 std::vector<GridNo> HelicopterDropSpots(SOLDIERTYPE const&, GridNo first, HelicopterFreeSpot const&);

@@ -2,6 +2,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "Soldier_Control.h"
+#include "Map_Screen_Helicopter.h"
 #include "Overhead.h"
 #include "Animation_Control.h"
 #include "Points.h"
@@ -449,6 +450,13 @@ void DisplayHiddenTurnbased( SOLDIERTYPE * pActingSoldier )
 	if (TurnBasedWhenSpottedOnly() && !AnEnemySeesAMerc())
 	{
 		SetEnemyPresence();
+		return;
+	}
+
+	// a drop out of a helicopter comes first (as in EnterCombatMode)
+	if (IsHeliDropGoingOn())
+	{
+		PutOffFightUntilHeliDropIsOver(pActingSoldier->bTeam);
 		return;
 	}
 

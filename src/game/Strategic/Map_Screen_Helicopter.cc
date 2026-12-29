@@ -26,6 +26,8 @@
 #include "Helicopter_Travel.h"
 #include "Isometric_Utils.h"
 #include "Structure_Wrap.h"
+#include "Tactical_Placement_GUI.h"
+#include "TeamTurns.h"
 #include "TileDat.h"
 #include "Viewport_Zoom.h"
 #include "WorldMan.h"
@@ -1864,6 +1866,29 @@ void PrepareHelicopterDrop(VEHICLETYPE const& v, HeliLandingZone const zone, INT
 }
 
 
+// A place for a drop in the loaded sector has been bought and the helicopter is there, all the
+// same whether its body and those aboard have been put into the sector already: from the
+// loading of the sector until the run starts
+static bool IsHeliDropAhead()
+{
+	if (gWorldSector.z != 0) return false;
+	if (gHeliLandingZone != HELI_LANDING_ZONE_NONE && giHeliEnemyLandingSector == gWorldSector.AsByte() &&
+		iHelicopterVehicleId != -1 && !fHelicopterDestroyed)
+	{
+		VEHICLETYPE const& v = GetHelicopter();
+		if (!v.fBetweenSectors && v.sSector == gWorldSector) return true;
+	}
+
+	if (g_model_drop.zone == HELI_LANDING_ZONE_NONE || g_model_drop.sector != gWorldSector.AsByte()) return false;
+	if (g_model_drop.vehicle < 0 || g_model_drop.vehicle >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[g_model_drop.vehicle];
+	if (!v.fValid || v.fDestroyed || v.fBetweenSectors || !(v.sSector == gWorldSector) || !IsModelHelicopter(v)) return false;
+	SOLDIERTYPE const& vs = GetSoldierStructureForVehicle(v);
+	// (while it waits above for another battle to end, it is no part of the sector)
+	return vs.bLife > 0 && !(vs.helicopter.flags & HELI_HOLDS_ABOVE);
+}
+
+
 // Those who go down ropes in the loaded sector now, where, and out of what: Skyrider's
 // passengers, or the soldiers of a 3D helicopter that hovers there
 struct HeliDropHere
@@ -2051,21 +2076,64 @@ static bool gfHeliEnemyDropRunning = false;
 static bool gfModelHeliDropRunning = false;
 
 
-bool IsHeliEnemyDropRunning()
+// the team whose turn a fight put off by the drop starts with
+static INT8 gbFightPutOffBy = -1;
+
+
+// In a battle that goes on already everything is locked for the player in the others' turn: the
+// drop begins in the player's own
+static bool HeliDropWaitsForPlayersTurn()
 {
-	return gfHeliEnemyDropRunning;
+	return gTacticalStatus.uiFlags & INCOMBAT && (gTacticalStatus.ubCurrentTeam != OUR_TEAM || gfHiddenInterrupt);
+}
+
+
+bool IsHeliDropGoingOn()
+{
+	return gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
+}
+
+
+bool IsPartOfHeliDropAhead(SOLDIERTYPE const& s)
+{
+	if (!IsHeliDropAhead()) return false;
+	if (g_model_drop.zone == HELI_LANDING_ZONE_NONE || g_model_drop.sector != gWorldSector.AsByte()) return false; // (Skyrider's never count)
+	return s.uiStatusFlags & SOLDIER_VEHICLE ? s.bVehicleID == g_model_drop.vehicle :
+		s.bAssignment == VEHICLE && s.iVehicleId == g_model_drop.vehicle;
+}
+
+
+void PutOffFightUntilHeliDropIsOver(UINT8 const team)
+{
+	if (gbFightPutOffBy == -1) gbFightPutOffBy = static_cast<INT8>(team);
+}
+
+
+// The drop is over (or called off): everybody looks around, a fight starting as usual
+static void SightIsBackAfterHeliDrop()
+{
+	INT8 const team = gbFightPutOffBy;
+	gbFightPutOffBy = -1;
+	if (!gfWorldLoaded) return;
+	AllTeamsLookForAll(TRUE);
+	if (team != -1) EnterCombatMode(static_cast<UINT8>(team)); // (nothing if one has started)
 }
 
 
 void HelicopterRunFinished()
 {
-	if (!gfHeliEnemyDropRunning) return;
+	if (!gfHeliEnemyDropRunning)
+	{
+		// (Skyrider's flight at the start of a game)
+		SightIsBackAfterHeliDrop();
+		return;
+	}
 	gfHeliEnemyDropRunning = false;
 	if (gfModelHeliDropRunning)
 	{
 		// (the player's own helicopter stays where it hovers)
 		gfModelHeliDropRunning = false;
-		if (gfWorldLoaded) AllTeamsLookForAll(TRUE);
+		SightIsBackAfterHeliDrop();
 		return;
 	}
 
@@ -2093,8 +2161,35 @@ void HelicopterRunFinished()
 		MakeHeliReturnToBase();
 	}
 
-	// now everybody looks around, a fight starting as usual
-	if (gfWorldLoaded) AllTeamsLookForAll(TRUE);
+	SightIsBackAfterHeliDrop();
+}
+
+
+// Everything is held back for the drop, so none may be ahead forever: one that finds nobody to
+// put down, or no helicopter, for some frames of the tactical screen is called off
+static void CallOffImpossibleHeliDrop()
+{
+	static INT32 frames = 0;
+	if (guiCurrentScreen != GAME_SCREEN || gfTacticalPlacementGUIActive || IsHelicopterRunActive() || !IsHeliDropAhead() ||
+		!GetHeliDropHere().aboard.empty())
+	{
+		frames = 0;
+		return;
+	}
+	if (++frames < 100) return;
+	frames = 0;
+	EndHeliLandingSelection(false);
+	g_model_drop     = ModelHeliDrop{};
+	gHeliLandingZone = HELI_LANDING_ZONE_NONE;
+	SightIsBackAfterHeliDrop();
+}
+
+
+// The run of those who sit on its seats now has begun
+static void HeliDropHasBegun(HeliDropHere const& d)
+{
+	HeliDropDone(d);
+	if (!IsHelicopterRunActive()) HelicopterRunFinished(); // (nobody on the seats)
 }
 
 
@@ -2269,7 +2364,7 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 	gfHeliEnemyDropRunning = true;
 	gfModelHeliDropRunning = drop.model != nullptr;
 	StartHelicopterRunAt(centre, gWorldSector, INSERTION_CODE_GRIDNO, level, drop.model, over_ramp);
-	HeliDropDone(drop);
+	HeliDropHasBegun(drop);
 }
 
 
@@ -2291,6 +2386,12 @@ static void HandleHeliAnywhereSelection()
 {
 	if (gfHeliLandingSelection)
 	{
+		if (HeliDropWaitsForPlayersTurn() && g_drop_way == HELI_DROP_WAY_UNKNOWN)
+		{
+			// (the turn has been ended meanwhile: again in the next one)
+			EndHeliLandingSelection(false);
+			return;
+		}
 		if (g_drop_way == HELI_DROP_WAY_ROPES || g_drop_way == HELI_DROP_WAY_RAMP)
 		{
 			LandHelicopterPassengersAt(g_drop_centre, gbHeliLandingCircleLevel);
@@ -2301,7 +2402,7 @@ static void HandleHeliAnywhereSelection()
 		UpdateHeliLandingCircle();
 		return;
 	}
-	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive()) return;
+	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive() || HeliDropWaitsForPlayersTurn()) return;
 	HeliDropHere const drop = GetHeliDropHere();
 	if (drop.zone != HELI_LANDING_ZONE_ANYWHERE || drop.aboard.empty()) return;
 
@@ -2324,7 +2425,7 @@ static void HandleHeliAnywhereSelection()
 // all into one squad
 static void HandleHeliMapEdgesDrop()
 {
-	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive()) return;
+	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive() || HeliDropWaitsForPlayersTurn()) return;
 	HeliDropHere const drop = GetHeliDropHere();
 	if (drop.zone != HELI_LANDING_ZONE_MAP_EDGES || drop.aboard.empty()) return;
 
@@ -2353,16 +2454,22 @@ static void HandleHeliMapEdgesDrop()
 			// they stay aboard, it hovers there as the player's own
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[8]);
 			HeliDropDone(drop);
+			SightIsBackAfterHeliDrop();
 			return;
 		}
 	}
 	if (!IsHeliDropWayKnown(drop, g, FIRST_LEVEL)) return;
 	bool const over_ramp = TakeHeliDropWay();
-	if (!PutHelicopterPassengersOnRope(drop, {})) return;
+	if (!PutHelicopterPassengersOnRope(drop, {}))
+	{
+		HeliDropDone(drop);
+		SightIsBackAfterHeliDrop();
+		return;
+	}
 	gfHeliEnemyDropRunning = true;
 	gfModelHeliDropRunning = drop.model != nullptr;
 	StartHelicopterRunAt(g, gWorldSector, code, FIRST_LEVEL, drop.model, over_ramp);
-	HeliDropDone(drop);
+	HeliDropHasBegun(drop);
 }
 
 
@@ -2372,6 +2479,7 @@ void UpdateHelicopterInTactical()
 	if (!s)
 	{
 		g_heli_tactical = HELI_TACTICAL_NONE;
+		CallOffImpossibleHeliDrop();
 		HandleHeliMapEdgesDrop(); // (a 3D helicopter's)
 		HandleHeliAnywhereSelection();
 		UpdateHelicopterPassengersView();
@@ -2387,6 +2495,7 @@ void UpdateHelicopterInTactical()
 		if (wanted != HELI_TACTICAL_NONE) PutHelicopterInTactical(*s, wanted);
 	}
 	UpdateHelicopterPassengersInTactical(*s);
+	CallOffImpossibleHeliDrop();
 	HandleHeliMapEdgesDrop();
 	HandleHeliAnywhereSelection();
 	UpdateSkyriderInTactical(*s);
@@ -2401,6 +2510,7 @@ void ResetHelicopterInTactical()
 {
 	// the circle's tiles went with the world
 	EndHeliLandingSelection(true);
+	gbFightPutOffBy        = -1;
 	gfHeliEnemyDropRunning = false;
 	gfModelHeliDropRunning = false;
 	// (the sector's civilians go with the world; his profile isn't there now)

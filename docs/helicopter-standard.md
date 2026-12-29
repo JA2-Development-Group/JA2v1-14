@@ -41,6 +41,17 @@ machines) must be in the first seats, or it does not fly; passengers never repla
 - The click that begins the drop closes the inventory: orders are locked until the last soldier is out.
 - In the code: `FitHeliLandingRegionToPanel()` (Map_Screen_Helicopter.cc), the same for Skyrider and every helicopter; a new one needs nothing.
 
+**A drop comes before everything else** (2026-12-29, every helicopter, Skyrider too, ropes and ramp):
+
+- `IsHeliDropGoingOn()` (`Map_Screen_Helicopter.cc`) holds from the loading of the sector, through the choice of the place, the
+  flight there and the drop itself, until the last one is down, or ESC. Before, it began only with the click on the place.
+- Meanwhile nobody sees or hears anybody (`IsSoldierValidForSightings()`, `OppList.cc`) and no fight begins: `EnterCombatMode()`
+  and `DisplayHiddenTurnbased()` only note which team wanted it.
+- `HelicopterRunFinished()` ends it, also after ESC: everybody looks around at once, and a fight that was put off begins.
+- In a battle that goes on already, the drop waits for the player's turn (the mouse is locked in the others'). Until then only the
+  helicopter and those aboard are left out of the sight (`IsPartOfHeliDropAhead()`).
+- A drop that finds nobody to put down for 100 frames is called off, so that the sight never stays switched off.
+
 **ESC during a drop** (decided 2026-12-28, "variant B"; 45 seconds without getting to the place do the same):
 
 - **Before the first soldier gets out**, on the way or on the way down, the helicopter is at its place at once, then the soldiers, each on his

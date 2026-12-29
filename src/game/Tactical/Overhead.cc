@@ -4215,6 +4215,12 @@ void EnterCombatMode( UINT8 ubStartingTeam )
 		return;
 	}
 
+	if (IsHeliDropGoingOn())
+	{
+		PutOffFightUntilHeliDropIsOver(ubStartingTeam);
+		return;
+	}
+
 	SLOGD("Entering combat mode" );
 
 	// ATE: Added here to guarentee we have fEnemyInSector
