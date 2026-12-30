@@ -41,6 +41,7 @@
 #include "Keys.h"
 #include "Lighting.h"
 #include "LOS.h"
+#include "Aeroplane_Strike.h"
 #include "Map_Screen_Helicopter.h"
 #include "MapScreen.h"
 #include "Meanwhile.h"
@@ -4651,6 +4652,10 @@ BOOLEAN CheckForEndOfBattle( BOOLEAN fAnEnemyRetreated )
 		// no way are we going to exit boxing prematurely, thank you! :-)
 		return( FALSE );
 	}
+
+	// nobody wins or loses a sector during an air strike, least of all with nobody of the
+	// player's there; with some it is checked again right after (Aeroplane_Strike.cc)
+	if (IsAeroplaneStrikeGoingOn()) return FALSE;
 
 	// We can only check for end of battle if in combat mode or there are enemies
 	// present (they might bleed to death or run off the map!)

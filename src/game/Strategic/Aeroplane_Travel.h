@@ -51,6 +51,13 @@ bool AeroplaneFliesOver(GROUP const&, SGPSector const&);
 bool AeroplaneReachesSector(GROUP&);
 // The game's clock ran while it waits in the air, its fuel for that is spent already
 void AeroplaneWaits(GROUP&);
+// It is above its target, and the strike is not over yet
+bool AeroplaneIsToStrike(GROUP const&);
+// The strike is over or called off: it goes home
+void AeroplaneHasStruck(GROUP&);
+// This sector is about to be struck: an aeroplane is above it for that, or arrives this very minute.
+// Whoever else arrives there waits outside till it is over
+bool AeroplaneStrikesFirst(SGPSector const&);
 // A click on the sector it waits above, an airfield without enemies: the player is asked. False: not now
 bool AskForAeroplaneLanding(SOLDIERTYPE const&);
 

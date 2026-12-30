@@ -22,6 +22,7 @@
 #include "Merc_Entering.h"
 #include "Cursors.h"
 #include "Handle_UI.h"
+#include "Aeroplane_Strike.h"
 #include "Aeroplane_TakeOff.h"
 #include "Helicopter.h"
 #include "Helicopter_Travel.h"
@@ -34,6 +35,7 @@
 #include "WorldMan.h"
 #include "Meanwhile.h"
 #include "Overhead.h"
+#include "Place_Choice.h"
 #include "Interface.h"
 #include "Interface_Control.h"
 #include "Interface_Items.h"
@@ -2060,11 +2062,6 @@ static bool TakeHeliDropWay() // true: over the ramp
 // puts those aboard down a rope there, the map's placement limits not
 // applying. The panels work meanwhile: inventories open and close, items
 // can be passed.
-static MOUSE_REGION        gHeliLandingRegion;
-static std::vector<GridNo> gHeliLandingCircle;
-static GridNo              gsHeliLandingCircleCentre = NOWHERE;
-static INT8                gbHeliLandingCircleLevel  = 0;
-
 bool IsHeliLandingSelectionActive()
 {
 	return gfHeliLandingSelection;
@@ -2091,7 +2088,7 @@ static bool HeliDropWaitsForPlayersTurn()
 
 bool IsHeliDropGoingOn()
 {
-	return AeroplaneTakeOffGoesOn() || gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
+	return AeroplaneTakeOffGoesOn() || IsAeroplaneStrikeGoingOn() || gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
 }
 
 
@@ -2239,82 +2236,20 @@ static std::vector<GridNo> HeliLandingCircleTiles(GridNo const centre)
 }
 
 
-static void EraseHeliLandingCircle(bool const world_gone)
+// The circle to mark, at the interface's level
+static std::vector<std::pair<GridNo, INT8>> HeliLandingArea(GridNo const centre, INT8 const level)
 {
-	if (!world_gone)
-	{
-		for (GridNo const g : gHeliLandingCircle)
-		{
-			if (gbHeliLandingCircleLevel == SECOND_LEVEL) RemoveOnRoof(g, SPECIALTILE_COVER_5);
-			else                                          RemoveObject(g, SPECIALTILE_COVER_5);
-		}
-	}
-	gHeliLandingCircle.clear();
-	gsHeliLandingCircleCentre = NOWHERE;
-	SetRenderFlags(RENDER_FLAG_FULL);
-}
-
-
-static void HeliLandingRegionCallback(MOUSE_REGION*, UINT32 reason);
-static void DefineHeliLandingRegion()
-{
-	// above the viewport's region, under all buttons, strips and boxes, and
-	// not a pixel over the panel
-	MSYS_DefineRegion(&gHeliLandingRegion, 0, 0, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y - 1,
-		MSYS_PRIORITY_NORMAL + 1, CURSOR_NORMAL, TacticalViewPortMovementCallback, HeliLandingRegionCallback);
-}
-
-
-// An inventory is taller than the team panel: over its upper part the region
-// would take the clicks meant for it (the portrait that closes it)
-static void FitHeliLandingRegionToPanel()
-{
-	if (gHeliLandingRegion.RegionBottomRightY == gsVIEWPORT_WINDOW_END_Y - 1) return;
-	MSYS_RemoveRegion(&gHeliLandingRegion);
-	DefineHeliLandingRegion();
-}
-
-
-// the circle under the mouse, at the interface's level
-static void UpdateHeliLandingCircle()
-{
-	GridNo centre = NOWHERE;
-	INT16  x;
-	INT16  y;
-	// (no place is chosen with an item on the cursor or its box open)
-	bool const busy = gpItemPointer || InItemDescriptionBox() || InItemStackPopup() || InKeyRingPopup();
-	if (gHeliLandingRegion.uiFlags & MSYS_MOUSE_IN_AREA && !busy)
-	{
-		// GetMouseXY() works only while the viewport's region has the mouse --
-		// ours, above it, has it now
-		UINT32 const flags = gViewportRegion.uiFlags;
-		gViewportRegion.uiFlags |= MSYS_MOUSE_IN_AREA;
-		if (GetMouseXY(&x, &y)) centre = MAPROWCOLTOPOS(y, x);
-		gViewportRegion.uiFlags = flags;
-	}
-	INT8 const level = static_cast<INT8>(gsInterfaceLevel);
-	if (centre == gsHeliLandingCircleCentre && level == gbHeliLandingCircleLevel) return;
-
-	EraseHeliLandingCircle(false);
-	gsHeliLandingCircleCentre = centre;
-	gbHeliLandingCircleLevel  = level;
-	if (centre == NOWHERE) return;
-
+	std::vector<std::pair<GridNo, INT8>> area;
 	HeliDropHere const drop = GetHeliDropHere();
 	std::vector<SOLDIERTYPE*> const& aboard = drop.aboard;
-	if (aboard.empty()) return;
+	if (aboard.empty()) return area;
 	// (no circle where one that has only a ramp finds no room for it)
-	if (HeliDropsOverRampOnly(drop) && !HeliRampHasRoomNear(drop, centre, level)) return;
+	if (HeliDropsOverRampOnly(drop) && !HeliRampHasRoomNear(drop, centre, level)) return area;
 	for (GridNo const g : HeliLandingCircleTiles(centre))
 	{
-		if (!HeliLandingSpotOK(*aboard.front(), g, level)) continue;
-		LEVELNODE* const n = level == SECOND_LEVEL ?
-			AddOnRoofToHead(g, SPECIALTILE_COVER_5) :
-			AddObjectToHead(g, SPECIALTILE_COVER_5);
-		n->uiFlags |= LEVELNODE_REVEAL;
-		gHeliLandingCircle.push_back(g);
+		if (HeliLandingSpotOK(*aboard.front(), g, level)) area.emplace_back(g, level);
 	}
-	SetRenderFlags(RENDER_FLAG_FULL);
+	return area;
 }
 
 
@@ -2323,10 +2258,7 @@ static void EndHeliLandingSelection(bool const world_gone)
 	if (!gfHeliLandingSelection) return;
 	gfHeliLandingSelection = false;
 	g_drop_way             = HELI_DROP_WAY_UNKNOWN;
-	EraseHeliLandingCircle(world_gone);
-	MSYS_RemoveRegion(&gHeliLandingRegion);
-	UnLockPauseState();
-	UnPauseGame();
+	EndPlaceChoice(world_gone);
 }
 
 
@@ -2376,20 +2308,6 @@ static void LandHelicopterPassengersAt(GridNo const centre, INT8 const level)
 }
 
 
-static void HeliLandingRegionCallback(MOUSE_REGION* const r, UINT32 const reason)
-{
-	if (reason & (MSYS_CALLBACK_REASON_WHEEL_UP | MSYS_CALLBACK_REASON_WHEEL_DOWN))
-	{
-		ViewportZoomHandleWheel(reason & MSYS_CALLBACK_REASON_WHEEL_UP);
-		return;
-	}
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && gsHeliLandingCircleCentre != NOWHERE)
-	{
-		LandHelicopterPassengersAt(gsHeliLandingCircleCentre, gbHeliLandingCircleLevel);
-	}
-}
-
-
 static void HandleHeliAnywhereSelection()
 {
 	if (gfHeliLandingSelection)
@@ -2402,12 +2320,11 @@ static void HandleHeliAnywhereSelection()
 		}
 		if (g_drop_way == HELI_DROP_WAY_ROPES || g_drop_way == HELI_DROP_WAY_RAMP)
 		{
-			LandHelicopterPassengersAt(g_drop_centre, gbHeliLandingCircleLevel);
+			LandHelicopterPassengersAt(g_drop_centre, static_cast<INT8>(gsInterfaceLevel));
 			g_drop_way = HELI_DROP_WAY_UNKNOWN;
 			return;
 		}
-		FitHeliLandingRegionToPanel();
-		UpdateHeliLandingCircle();
+		UpdatePlaceChoice();
 		return;
 	}
 	if (guiCurrentScreen != GAME_SCREEN || IsHelicopterRunActive() || HeliDropWaitsForPlayersTurn()) return;
@@ -2415,15 +2332,8 @@ static void HandleHeliAnywhereSelection()
 	if (drop.zone != HELI_LANDING_ZONE_ANYWHERE || drop.aboard.empty()) return;
 
 	gfHeliLandingSelection = true;
-	// always starting on the ground (the roofs' level, left from before or
-	// a loaded game, would hide the circle where there are no buildings)
-	ChangeInterfaceLevel(I_GROUND_LEVEL);
-	DefineHeliLandingRegion();
-	PauseGame();
-	LockPauseState(LOCK_PAUSE_START_HELI);
+	BeginPlaceChoice({ HeliLandingArea, LandHelicopterPassengersAt, true });
 	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pHeliLandingZoneStrings[drop.model ? 3 : 0]);
-	SetRenderFlags(RENDER_FLAG_FULL);
-	UpdateHeliLandingCircle();
 }
 
 

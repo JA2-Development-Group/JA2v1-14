@@ -1,6 +1,7 @@
 #include "StrategicMap.h"
 
 #include "AI.h"
+#include "Aeroplane_Strike.h"
 #include "Aeroplane_Travel.h"
 #include "Ambient_Control.h"
 #include "Animated_ProgressBar.h"
@@ -821,7 +822,8 @@ static void EnterSector(const SGPSector& sector)
 	{
 		SetSectorFlag(sector, SF_ALREADY_VISITED);
 		// game progress counts only a real visit, not a watched militia battle (P4)
-		if (!gfWatchingMilitiaBattle)
+		// or an air strike with nobody of ours there
+		if (!gfWatchingMilitiaBattle && !IsAeroplaneStrikeAlone())
 		{
 			SetSectorFlag(sector, SF_PROGRESS_VISITED);
 			HandleGameProgressMilestones();

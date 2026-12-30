@@ -31,6 +31,7 @@
 #include "Vehicle_Particles.h"
 #include "Vehicles.h"
 #include "Map_Screen_Helicopter.h"
+#include "Place_Choice.h"
 #include "Rotting_Corpses.h"
 #include "Shading.h"
 #include "Lighting.h"
@@ -2011,7 +2012,7 @@ zlevel_topmost:
 								// Skip if we cannot see the guy!
 								if (s.bLastRenderVisibleValue == -1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) goto next_node;
 								// ... and everybody while a helicopter landing spot is picked
-								if (IsHeliLandingSelectionActive()) goto next_node;
+								if (PlaceChoiceHidesPeople()) goto next_node;
 
 								// Get animation surface....
 								UINT16 const usAnimSurface = GetSoldierAnimationSurface(&s);

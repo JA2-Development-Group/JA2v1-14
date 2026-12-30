@@ -100,6 +100,30 @@ void RequestWatchMilitiaBattle(const SGPSector& sector)
 }
 
 
+void ShowPanelWithoutMercs()
+{
+	// there is no merc: at 1366x768 the watched battle's bar (WATCH_BAR_FILE:
+	// radar, sector, clock, EXIT and PAUSE), otherwise the low team panel
+	// (bottom_bar_low_big_1366x768.png)
+	if (!g_low_team_panel_forced) g_saved_low_team_panel = g_ui.isLowTeamPanel();
+	g_low_team_panel_forced = true;
+	g_ui.setLowTeamPanel(true);
+	g_ui.setWatchBar(true);
+	RebuildTacticalTeamPanel();
+}
+
+
+void LoadSectorWithoutMercs(SGPSector const& sector)
+{
+	ShowPanelWithoutMercs();
+	// loading it unloads the sector loaded before (from the pre-battle panel:
+	// the mercs' sector), which must not end the watching that begins
+	g_watch_starting = true;
+	SetCurrentWorldSector(sector);
+	g_watch_starting = false;
+}
+
+
 void HandleWatchMilitiaBattleRequest()
 {
 	if (!g_watch_requested || guiCurrentScreen != MAP_SCREEN) return;
@@ -109,20 +133,7 @@ void HandleWatchMilitiaBattleRequest()
 	// team is there: the militia fight, the player watches
 	gfWatchingMilitiaBattle = TRUE;
 
-	// there is no merc: at 1366x768 the watched battle's bar (WATCH_BAR_FILE:
-	// radar, sector, clock, EXIT and PAUSE), otherwise the low team panel
-	// (bottom_bar_low_big_1366x768.png)
-	if (!g_low_team_panel_forced) g_saved_low_team_panel = g_ui.isLowTeamPanel();
-	g_low_team_panel_forced = true;
-	g_ui.setLowTeamPanel(true);
-	g_ui.setWatchBar(true);
-	RebuildTacticalTeamPanel();
-
-	// loading it unloads the sector loaded before (from the pre-battle panel:
-	// the mercs' sector), which must not end the watching that begins
-	g_watch_starting = true;
-	SetCurrentWorldSector(g_watch_sector);
-	g_watch_starting = false;
+	LoadSectorWithoutMercs(g_watch_sector);
 }
 
 

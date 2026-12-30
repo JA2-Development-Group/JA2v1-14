@@ -1,5 +1,6 @@
 #include "MapScreen.h"
 #include "Aeroplane.h"
+#include "Aeroplane_Strike.h"
 #include "Aeroplane_Travel.h"
 #include "Animated_ProgressBar.h"
 #include "Campaign.h"
@@ -2926,6 +2927,7 @@ ScreenID MapScreenHandle(void)
 
 	HandleHeliEnterLandingSector();
 	HandleHelicopterEntersSector();
+	HandleAeroplaneStrike();
 
 	if( gfFirstMapscreenFrame )
 	{

@@ -235,10 +235,13 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 		ST_ssize_t const nl{ text.find("\n") };
 		if (nl != -1)
 		{
-			ST::string const line1{ text.substr(0, nl) };
+			ST::string       line1{ text.substr(0, nl) };
 			ST::string const line2{ text.substr(nl + 1) };
-			label  = line1 + " " + line2;
 			wrap_w = std::max(StringPixLength(line1, FONT12ARIAL), StringPixLength(line2, FONT12ARIAL));
+			// (with spaces up to the end of the line: else a part of the second line up to a
+			// hyphen, as in "Kh-29T", would go up to a short first one)
+			do line1 += " "; while (StringPixLength(line1, FONT12ARIAL) <= wrap_w);
+			label = line1 + line2;
 		}
 
 		auto const btn{ CreateIconAndTextButton(

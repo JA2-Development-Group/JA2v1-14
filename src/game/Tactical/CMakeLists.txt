@@ -24,6 +24,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Items.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_UI.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_Strike.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_TakeOff.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Airfields.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter.cc
@@ -56,6 +57,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/OppList.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Overhead.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/PathAI.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Place_Choice.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Points.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/QArray.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Real_Time_Input.cc

@@ -7,6 +7,7 @@
 #include "GameInstance.h"
 #include "Helicopter.h"
 #include "Helicopter_Rockets.h"
+#include "Interface.h"
 #include "Items.h"
 #include "Map_Screen_Helicopter.h"
 #include "Message.h"
@@ -99,6 +100,31 @@ INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const& s, size_t const rack)
 INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const& s)
 {
 	return AeroplaneWeaponsLeft(s, 0) + AeroplaneWeaponsLeft(s, 1);
+}
+
+
+UINT16 AeroplaneWeaponOf(SOLDIERTYPE const& s, size_t const rack)
+{
+	AeroplaneLook const* const look = AeroplaneLookOf(s);
+	return look && rack < AeroplaneLook::RACKS ? HelicopterMissileItem(look->racks[rack].item) : UINT16(NOTHING);
+}
+
+
+UINT16 AeroplaneReleasesWeapon(SOLDIERTYPE& s, size_t const rack)
+{
+	if (AeroplaneWeaponsLeft(s, rack) == 0) return NOTHING;
+	OBJECTTYPE&  o    = s.inv[g_rack_hands[rack]];
+	for (INT32 k = MAX_ATTACHMENTS - 1; k >= 0; --k)
+	{
+		UINT16 const item = o.usAttachItem[k];
+		if (item == NOTHING || !ValidLaunchable(item, o.usItem)) continue;
+		o.usAttachItem[k]    = NOTHING;
+		o.bAttachStatus[k]   = 0;
+		o.ubGunShotsLeft     = LaunchablesInLauncher(o);
+		fInterfacePanelDirty = DIRTYLEVEL2;
+		return item;
+	}
+	return NOTHING;
 }
 
 

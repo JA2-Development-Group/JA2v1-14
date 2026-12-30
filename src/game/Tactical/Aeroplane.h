@@ -40,6 +40,10 @@ INT32 AeroplaneRackOf(SOLDIERTYPE const&, UINT16 item);
 // how many weapons hang on it, and on both
 INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const&, size_t rack);
 INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const&);
+// the weapon this rack takes; NOTHING: it has none
+UINT16 AeroplaneWeaponOf(SOLDIERTYPE const&, size_t rack);
+// One leaves its rack: the item; NOTHING: the rack is empty
+UINT16 AeroplaneReleasesWeapon(SOLDIERTYPE&, size_t rack);
 // Which of them hang there, a bit each in the order of their pictures (<hull>_wpn, <hull>_wps):
 // the first rack's left and right one, then the second one's. The left one leaves first.
 UINT8 AeroplaneWeaponsShown(INT32 first_rack, INT32 second_rack);

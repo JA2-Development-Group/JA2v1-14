@@ -17,7 +17,9 @@
 #include "Overhead.h"
 #include "ScreenIDs.h"
 #include "Group_Orders.h"
+#include "Aeroplane_Strike.h"
 #include "Helicopter_Travel.h"
+#include "Place_Choice.h"
 #include "Interface.h"
 #include "Points.h"
 #include "Interactive_Tiles.h"
@@ -1377,7 +1379,7 @@ static void HandleModNone(UINT32 const key, UIEventKind* const new_event)
 			// Nothing in hand and either not in SM panel, or the matching button
 			// is enabled if we are in SM panel. Always while the place of a drop
 			// is chosen: ground or roof, whosever inventory is open
-			if (IsHeliLandingSelectionActive() || (!gpItemPointer &&
+			if (IsPlaceChoiceGoingOn() || (!gpItemPointer &&
 				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[UPDOWN_BUTTON]->Enabled())))
 			{
 				UIHandleChangeLevel(0);
@@ -2362,6 +2364,7 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 		// CHECK ESC KEYS HERE....
 		if (InputEvent.usEvent == KEY_DOWN && InputEvent.usParam == SDLK_ESCAPE)
 		{
+			if (AeroplaneStrikeEscapes()) continue;
 			//EscapeUILock( );
 			// Cancel out of spread burst...
 			gfBeginBurstSpreadTracking = FALSE;

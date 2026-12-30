@@ -1157,6 +1157,17 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	SGPSector cSector(g.ubNext.x, g.ubNext.y, g.ubSector.z);
 	static const SGPSector sanMona(5, 4);
 
+	// An air strike comes first: whoever is to go into its sector waits outside for a minute, and
+	// again until it is over
+	if (!never_left && g.fBetweenSectors && !IsAeroplaneGroup(g) && AeroplaneStrikesFirst(cSector) &&
+		!HelicopterFliesOver(g, cSector) && !HelicopterWouldHoldAbove(g, cSector))
+	{
+		g.setArrivalTime(GetWorldTotalMin() + 1);
+		if (!AddStrategicEvent(EVENT_GROUP_ARRIVAL, g.uiArrivalTime, g.ubGroupID))
+			SLOGA("GroupArrivedAtSector: Failed to add movement event.");
+		return;
+	}
+
 	// (one that never left has flown nothing: no fuel for it)
 	if (never_left && TravellingHelicopter(g)) g.uiTraverseTime = 0;
 	else if (!HelicopterReachesAirspace(g, cSector)) return; // shot down
@@ -1527,6 +1538,7 @@ static void HandleOtherGroupsArrivingSimultaneously(const SGPSector& sSector)
 {
 	UINT32 const now = GetWorldTotalSeconds();
 	gubNumGroupsArrivedSimultaneously = 0;
+	if (AeroplaneStrikesFirst(sSector)) return; // (they wait for its end)
 restart:
 	for (STRATEGICEVENT* i = gpEventList; i && i->uiTimeStamp <= now; i = i->next)
 	{

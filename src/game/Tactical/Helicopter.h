@@ -57,6 +57,8 @@ enum HelicopterFlightFlags : UINT8
 	AEROPLANE_GOES_HOME   = HELI_LANDS_ITSELF,
 	// or back to the sector it left, for its way was cancelled
 	AEROPLANE_TURNED_BACK = HELI_BRAKES,
+	// above its target, whose strike has not been over yet (Aeroplane_Strike.cc)
+	AEROPLANE_STRIKES     = HELI_ENTERS,
 	// the SAM site over the sector it is reaching has had its shot
 	HELI_SHOT_AT         = 0x80
 };

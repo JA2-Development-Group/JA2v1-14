@@ -374,7 +374,7 @@ hooks of the 3D helicopters (`Helicopter_Travel.cc`), so the time, the fuel per 
 
 - **Orders:** the way is planned on the map as for the others, over every sector. It is refused when the fuel does not last there and from there to the nearest
   airfield without enemies, when the aeroplane is too damaged, or when it has no weapons left (then only an airfield will do). Each refusal has its message.
-- **Above the target** it says that there are no air strikes yet and flies home. The strike itself comes with G4 and G5.
+- **Above the target** it said that there are no air strikes yet and flew home (until G4, section 11h).
 - **Home** is the nearest airfield without enemies its fuel reaches; else the nearest it reaches; else the nearest. It is chosen again in every sector on the way,
   so an airfield lost meanwhile changes the destination, with a message.
 - **Calling it back:** a cancelled way lets it wait above its airfield, or, away from it, fly home. Too much damage on the way makes it break off.
@@ -385,6 +385,29 @@ hooks of the 3D helicopters (`Helicopter_Travel.cc`), so the time, the fuel per 
   the middle one is blocked. It stands there at once; the landing to be seen comes with G6.
 - **Checked** in trial runs without a window: there and back; cancelling; B13 with "Yes" and "No"; the home airfield lost before the target and on the way home; no
   airfield left, up to the enemies' first turn; the refusals; SAM misses, hits and a loss; saving and loading in flight. Not checked: the same by mouse in the game.
+
+## 11h. Stage G4, as built (2026-12-30)
+
+The strike without the pictures of its flight: the weapon goes off where the player clicks. The code is in `src/game/Tactical/Aeroplane_Strike.h/.cc` and names no type.
+No data file and no save format changed.
+
+- **The choice of a place** is now one mechanism, `Place_Choice.h/.cc`, taken out of the helicopters' drop: green area, free map, radar map, Esc. The drop uses it too.
+- **The box** comes when the target's map is there. A weapon that is missing is grey; CANCEL sends the aeroplane home with all its weapons. Esc during the
+  choice of the place goes back to the box. The names of the weapons come from the racks' items.
+- **The green area** is the explosion's real reach, on roofs too. The explosion is on the ground, so the building goes down; those on its roofs are hit as well.
+- **A sector without mercs** is loaded as a watched militia battle is: no battle screen, no change of owner, not counted as visited. After 3 seconds of
+  looking at the result the map is left and the strategic one comes back. The dead stay dead in the strategic numbers.
+- **The last enemy killed from the air:** the sector stays the enemy's until somebody of the player's goes in. With somebody of the player's there it is won at once.
+- **Priority:** the strike counts as a "sequence going on", as the drop does. Groups that would arrive meanwhile wait outside, a minute at a time. In turn-based
+  combat it waits for the player's turn. If a battle goes on in another loaded sector, it waits until that one is over, with a message.
+- **An airfield emptied by a strike** counts as one without enemies, so the aeroplane may land there although the sector is not the player's yet.
+- **Texts on buttons of two lines** now break exactly where they should; before, "Kh-29T" was torn at its hyphen.
+- **Checked** in trial runs without a window: missile and bomb; an empty sector, one with enemies, a town (walls within 8 tiles 168 -> 125), one with a merc in it;
+  the last enemy with and without a merc there; CANCEL; Esc; a missing weapon; a group arriving in the same minute; saving and loading before the box;
+  a strike due during the enemies' turn; the Chinook's drop with the shared choice of the place.
+- **Not checked:** the same by mouse in the game; turn-based combat that goes on after the strike (in the trials it had ended by the game's own rule, as nobody
+  saw anybody); the strike that waits for a battle in another sector.
+- **Not there yet:** the flight, the weapons' pictures, the enlarged explosions and the 25 % chance of damage come with B5 and G5.
 
 ## 12. Risks
 

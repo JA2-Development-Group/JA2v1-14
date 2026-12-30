@@ -135,7 +135,7 @@ bool GoesHome(GROUP& g, ST::string const& why)
 	if (!home.sector.IsValid()) return false;
 
 	UINT8& flags = PlaneOf(g).helicopter.flags;
-	flags = UINT8((flags | AEROPLANE_GOES_HOME) & ~AEROPLANE_TURNED_BACK);
+	flags = UINT8((flags | AEROPLANE_GOES_HOME) & ~(AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES));
 	v.pMercPath = ClearStrategicPathList(v.pMercPath, v.ubMovementGroup);
 	bool const here = home.legs == 0;
 	if (!here) v.pMercPath = BuildAStrategicPath(g.ubSector.AsStrategicIndex(), home.sector.AsStrategicIndex(), g, FALSE);
@@ -277,7 +277,7 @@ void AeroplaneGetsOrder(GROUP& g)
 {
 	if (!IsAeroplaneGroup(g) || !HelicopterHoldsAbove(g)) return;
 	// (at the end of its way it asks whether to land, if that is an airfield)
-	PlaneOf(g).helicopter.flags &= ~(AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | HELI_HAS_ASKED);
+	PlaneOf(g).helicopter.flags &= ~(AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES | HELI_HAS_ASKED);
 }
 
 
@@ -337,7 +337,12 @@ bool AeroplaneReachesSector(GROUP& g)
 		return false;
 	}
 	if (turned_back) return GoesHome(g, {});
-	return GoesHome(g, ST::format("is above {}. Air strikes are not in the game yet.", g.ubSector.AsShortString()));
+	if (AeroplaneWeaponsLeft(s) == 0) return GoesHome(g, "has no weapons left.");
+	Circles(g);
+	flags |= AEROPLANE_STRIKES;
+	Says(ST::format("{} is above {}, ready for its air strike.", NameOf(g), g.ubSector.AsShortString()));
+	StopTimeCompression();
+	return false;
 }
 
 
@@ -346,6 +351,13 @@ void AeroplaneWaits(GROUP& g)
 	SOLDIERTYPE const& s = PlaneOf(g);
 	UINT8 const flags = s.helicopter.flags;
 	bool  const free  = IsFreeAirfield(g.ubSector);
+	if (AeroplaneIsToStrike(g))
+	{
+		// (it circles while another battle goes on)
+		if (HelicopterTooDamaged(s))                                               SetOff(g, GoesHome(g, "breaks off: it is too damaged."));
+		else if (s.sBreathRed <= HomeOf(g).legs * FuelPerLeg(g) + SPARE_FUEL) SetOff(g, GoesHome(g, "runs low on fuel."));
+		return;
+	}
 	if (flags & AEROPLANE_GOES_HOME || HelicopterTooDamaged(s) || !(free || GCM->findAirfieldBySector(g.ubSector.AsByte())))
 	{
 		// (its way was cancelled before it had left the sector)
@@ -355,6 +367,45 @@ void AeroplaneWaits(GROUP& g)
 	INT32 const keeps = std::max(WAITS_TILL_FUEL, free ? 0 : HomeOf(g).legs * FuelPerLeg(g) + SPARE_FUEL);
 	if (s.sBreathRed <= keeps) SetOff(g, GoesHome(g, "runs low on fuel."));
 	else if (free && !(flags & HELI_HAS_ASKED)) AsksForLanding(g);
+}
+
+
+bool AeroplaneIsToStrike(GROUP const& g)
+{
+	return !g.fBetweenSectors && IsAeroplaneGroup(g) && HelicopterHoldsAbove(g) && PlaneOf(g).helicopter.flags & AEROPLANE_STRIKES;
+}
+
+
+void AeroplaneHasStruck(GROUP& g)
+{
+	SetOff(g, GoesHome(g, {}));
+}
+
+
+// It is about to reach this sector, its target
+static bool ComesToStrike(GROUP const& g, SGPSector const& where)
+{
+	if (!g.fBetweenSectors || g.ubNext != where || !IsAeroplaneGroup(g) || IsFreeAirfield(where)) return false;
+	SOLDIERTYPE const& s = PlaneOf(g);
+	if (s.helicopter.flags & (AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK) || HelicopterTooDamaged(s) || AeroplaneWeaponsLeft(s) == 0) return false;
+	PathSt const* p = GetVehicleFromMvtGroup(g).pMercPath;
+	if (!p) return false;
+	while (p->pNext) p = p->pNext;
+	return INT16(p->uiSectorId) == where.AsStrategicIndex();
+}
+
+
+bool AeroplaneStrikesFirst(SGPSector const& where)
+{
+	if (where.z != 0) return false;
+	FOR_EACH_PLAYER_GROUP(i)
+	{
+		GROUP const& g = *i;
+		if (!g.fVehicle) continue;
+		if (g.ubSector == where && AeroplaneIsToStrike(g))                          return true;
+		if (g.uiArrivalTime <= GetWorldTotalMin() && ComesToStrike(g, where)) return true;
+	}
+	return false;
 }
 
 

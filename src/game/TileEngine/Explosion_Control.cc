@@ -774,6 +774,24 @@ static BOOLEAN DamageSoldierFromBlast(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* 
 }
 
 
+INT16 ReduceDamageAmount(INT16 damage, UINT8 radius, UINT32 distance);
+
+void BlastReachesRoofs(SOLDIERTYPE* const owner, GridNo const centre, UINT16 const item)
+{
+	ExplosiveBlastEffect const* const blast = GCM->getExplosive(item)->getBlastEffect();
+	if (!blast) return;
+	FOR_EACH_SOLDIER(s)
+	{
+		if (!s->bInSector || s->bLife <= 0 || s->bLevel != SECOND_LEVEL) continue;
+		INT32 const dist = PythSpacesAway(centre, s->sGridNo);
+		if (dist > blast->radius) continue;
+		INT16 const most = blast->damage + INT16(blast->damage * PreRandom(100) / 100);
+		DamageSoldierFromBlast(s, owner, centre, ReduceDamageAmount(most, blast->radius, dist), 0, dist, item);
+		s->ubMiscSoldierFlags &= ~SOLDIER_MISC_HURT_BY_EXPLOSION;
+	}
+}
+
+
 BOOLEAN DishOutGasDamage(SOLDIERTYPE* const pSoldier, const SmokeEffectModel* smokeEffect, INT16 const sSubsequent, BOOLEAN const fRecompileMovementCosts, SOLDIERTYPE* const owner)
 {
 	INT8 bPosOfMask = NO_SLOT;

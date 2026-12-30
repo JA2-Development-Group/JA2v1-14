@@ -32,6 +32,7 @@
 #include "Cursor_Control.h"
 #include "Strategic_Turns.h"
 #include "Merc_Entering.h"
+#include "Aeroplane_Strike.h"
 #include "Aeroplane_TakeOff.h"
 #include "Helicopter.h"
 #include "Helicopter_Travel.h"
@@ -218,6 +219,7 @@ void InternalLeaveTacticalScreen(ScreenID const uiNewScreen)
 
 	// a helicopter landing spot being picked: given up, picked again next time
 	CancelHeliLandingSelection();
+	AeroplaneStrikeLeavesScreen();
 
 	// unload the sector they teleported out of
 	if ( !gfAutomaticallyStartAutoResolve )
@@ -426,6 +428,7 @@ ScreenID MainGameScreenHandle(void)
 	// the helicopter in the loaded sector, landed or hovering, or no longer
 	UpdateHelicopterInTactical();
 	HandleHelicopterEntersSector();
+	HandleAeroplaneStrike();
 
 	if ( !ARE_IN_FADE_IN( ) )
 	{

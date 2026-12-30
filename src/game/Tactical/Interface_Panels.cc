@@ -1,4 +1,5 @@
 #include "Interface_Panels.h"
+#include "Aeroplane_Strike.h"
 #include "Aeroplane.h"
 #include "Viewport_Layers.h"
 #include "SaveLoadGameStates.h"
@@ -5360,6 +5361,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLeve
 // none for another squad.
 static std::vector<ST::string> TeamPanelRoles()
 {
+	if (IsAeroplaneStrikeAlone()) return {}; // (nobody is there, the crew is in the air)
 	if (gfHelicopterPassengersView) return {};
 	INT32 const squad = CurrentSquad();
 	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return {};

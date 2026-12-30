@@ -54,6 +54,8 @@ void InternalIgniteExplosion(SOLDIERTYPE* owner, INT16 sX, INT16 sY, INT16 sZ, I
 
 
 void SpreadEffect(INT16 sGridNo, UINT8 ubRadius, UINT16 usItem, SOLDIERTYPE* owner, BOOLEAN fSubsequent, INT8 bLevel, const SMOKEEFFECT* s);
+// ... and those on the roofs around, for an explosion on the ground beneath them
+void BlastReachesRoofs(SOLDIERTYPE* owner, GridNo centre, UINT16 item);
 void SpreadEffectSmoke(const SMOKEEFFECT* s, BOOLEAN subsequent, INT8 level);
 
 void DecayBombTimers( void );

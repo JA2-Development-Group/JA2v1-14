@@ -230,7 +230,8 @@ static ST::string WhyHelicopterCantHold(GROUP const& g, INT32 const fuel)
 // The player has chosen to enter the sector it waits above, or is about to reach
 static bool HelicopterMayEnter(GROUP const& g)
 {
-	return HelicopterSoldierOf(g).helicopter.flags & HELI_ENTERS;
+	// (an aeroplane never does, for it this flag is AEROPLANE_STRIKES)
+	return HelicopterSoldierOf(g).helicopter.flags & HELI_ENTERS && !IsAeroplaneGroup(g);
 }
 
 

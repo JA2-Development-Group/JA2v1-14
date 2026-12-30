@@ -3015,6 +3015,7 @@ void HelicopterLeavesSector(SOLDIERTYPE& s)
 
 void HelicopterForgetsBattle(SOLDIERTYPE& s)
 {
+	if (IsModelAeroplaneBody(s.ubBodyType)) return; // (for it this flag is AEROPLANE_STRIKES)
 	if (s.helicopter.flags & HELI_COMES_TO_BATTLE && !s.bInSector && !EnemiesAwaitHelicopter(s))
 	{
 		s.helicopter.flags &= ~HELI_COMES_TO_BATTLE;
