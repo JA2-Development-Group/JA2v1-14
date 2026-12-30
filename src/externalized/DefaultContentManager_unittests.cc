@@ -270,7 +270,9 @@ TEST(ExternalizedData, tankVehicleKind)
 	// flight height chosen in the game; Skyrider's helicopter is not of this kind
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), IsModelHelicopterType(v));
+		// (an aeroplane goes through the helicopters' machinery, docs/su-24m-fencer-pipeline-plan.md)
+		EXPECT_EQ(cm->getVehicle(v)->isAeroplane(), IsModelAeroplaneType(v));
+		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), IsModelHelicopterType(v) && !IsModelAeroplaneType(v));
 		EXPECT_EQ(cm->getVehicle(v)->helicopter_look.has_value(), IsModelHelicopterType(v));
 	}
 	VehicleModel const& apache = *cm->getVehicle(AH64_HELI);
@@ -434,6 +436,26 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(large.drop_directions[0], 0);
 	EXPECT_EQ(large.drop_directions[1], 24);
 	EXPECT_GT(large.ramp_doors.side, 0);
+	// docs/su-24m-fencer-pipeline-plan.md G1: the first aeroplane, two of a crew, two missiles, two bombs
+	VehicleModel const& fencer = *cm->getVehicle(SU24_PLANE);
+	EXPECT_EQ(fencer.profile, 247);
+	EXPECT_EQ(fencer.hull, "anims/vehicles/su24.sti");
+	EXPECT_TRUE(fencer.turret.empty());
+	EXPECT_EQ(fencer.seats, 2);
+	EXPECT_DOUBLE_EQ(fencer.effects.track_link, 2.963);
+	EXPECT_DOUBLE_EQ(fencer.effects.units_per_metre, apache.effects.units_per_metre);
+	HelicopterLook const& plane = *fencer.helicopter_look;
+	EXPECT_EQ(plane.min_crew, 2);
+	EXPECT_EQ(plane.crew_roles, (std::vector<ST::string>{ "Pilot", "Navigator" }));
+	EXPECT_EQ(plane.gun_item, 0);
+	EXPECT_EQ(plane.rockets.item, 0);
+	EXPECT_DOUBLE_EQ(plane.rotor_radius, 0);
+	EXPECT_FALSE(plane.drops_soldiers);
+	EXPECT_FALSE(large.aeroplane.has_value());
+	ASSERT_TRUE(plane.aeroplane.has_value());
+	EXPECT_EQ(plane.aeroplane->racks[0].item, cm->getWeaponByName("KH29T_RACK")->getItemIndex());
+	EXPECT_EQ(plane.aeroplane->racks[1].item, cm->getWeaponByName("KAB1500L_RACK")->getItemIndex());
+	for (AeroplaneRack const& r : plane.aeroplane->racks) EXPECT_LT(r.points[0].right, r.points[1].right); // left, right
 	EXPECT_EQ(tandem.rope_points.size(), 3u);
 	EXPECT_EQ(tandem.ramp_doors.side, 0);
 	EXPECT_EQ(large.flight_heights, flight.flight_heights);

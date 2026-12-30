@@ -1,4 +1,5 @@
 #include "Interface_Panels.h"
+#include "Aeroplane.h"
 #include "Viewport_Layers.h"
 #include "SaveLoadGameStates.h"
 #include "AIMSort.h"
@@ -1012,6 +1013,8 @@ struct HeliInvPanel
 	INT32 cost_map_edges, cost_anywhere;
 	INT32 minutes_per_sector;
 	INT32 forced_text;             // HELI_SM_TXT_FORCED_RETURN or _LANDING
+	bool  aeroplane = false;       // wings for blades, what a take-off needs for the landing options
+	INT32 crew      = 0;
 	bool  checked[NUM_HELI_INV_CHECKS];
 };
 
@@ -1052,16 +1055,22 @@ static void DrawHeliPanelTexts(SGPVSurface* const dst, INT16 const x0, INT16 con
 	HeliInvBlockShift const mt = p.mt;
 
 	// centred in a box, both ways
+	auto const text = [&](INT32 const i) -> ST::string const&
+	{
+		if (p.aeroplane && i == HELI_SM_TXT_BLADES)          return pAeroplaneInventoryStrings[0];
+		if (p.aeroplane && i == HELI_SM_TXT_LANDING_OPTIONS) return pAeroplaneInventoryStrings[1];
+		return pHeliInventoryStrings[i];
+	};
 	auto const centred = [&](INT32 const i, SGPFont const font, HeliInvBlockShift const b, INT16 const bx, INT16 const by, INT16 const bw, INT16 const bh)
 	{
-		ST::string const& str = pHeliInventoryStrings[i];
+		ST::string const& str = text(i);
 		FindFontCenterCoordinates(x0 + b.x + bx, y0 + b.y + by, bw, bh, str, font, &x, &y);
 		MPrint(x, y, str);
 	};
 	// centred across a box, at a given height
 	auto const title = [&](INT32 const i, HeliInvBlockShift const b, INT16 const bx, INT16 const bw, INT16 const ty)
 	{
-		ST::string const& str = pHeliInventoryStrings[i];
+		ST::string const& str = text(i);
 		MPrint(x0 + b.x + bx + (bw - StringPixLength(str, FONT14ARIAL)) / 2, y0 + b.y + ty, str);
 	};
 	auto const line = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const ly)
@@ -1069,11 +1078,15 @@ static void DrawHeliPanelTexts(SGPVSurface* const dst, INT16 const x0, INT16 con
 		MPrint(x0 + b.x + lx, y0 + b.y + ly, pHeliInventoryStrings[i]);
 	};
 	// a label, and its value right-aligned to x + w (10 px from the wall)
-	auto const label_value_of = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
+	auto const text_value = [&](ST::string const& label, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
 	{
-		line(i, b, lx, ly);
+		MPrint(x0 + b.x + lx, y0 + b.y + ly, label);
 		FindFontRightCoordinates(x0 + b.x + lx, y0 + b.y + ly, w, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
 		MPrint(x, y0 + b.y + ly, value);
+	};
+	auto const label_value_of = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
+	{
+		text_value(pHeliInventoryStrings[i], b, lx, w, ly, value);
 	};
 	auto const label_value = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly)
 	{
@@ -1099,10 +1112,24 @@ static void DrawHeliPanelTexts(SGPVSurface* const dst, INT16 const x0, INT16 con
 	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
 	// landing options (box 481,107 188x148): the enemy sectors option centred,
 	// its check box under it, the two landing places at the bottom
-	ST::string const& enemy = pHeliInventoryStrings[HELI_SM_TXT_ENEMY_SECTORS];
-	MPrint(x0 + fl.x + 481 + (188 - StringPixLength(enemy, FONT12ARIAL)) / 2, y0 + fl.y + 143, enemy);
+	// (an aeroplane lands only at airfields: what it takes off with instead,
+	// docs/su-24m-fencer-pipeline-plan.md, U1)
+	if (p.aeroplane)
+	{
+		auto const& t = pAeroplaneInventoryStrings;
+		text_value(t[2],  fl, 491, 168, 143, t[3]);
+		text_value(t[4],  fl, 491, 168, 165, st_format_printf(t[5], AEROPLANE_TAKE_OFF_WEAPONS));
+		text_value(t[6],  fl, 491, 168, 187, st_format_printf(t[7], AEROPLANE_TAKE_OFF_FUEL / 100));
+		text_value(t[8],  fl, 491, 168, 209, st_format_printf(t[9], p.crew));
+		text_value(t[10], fl, 491, 168, 231, t[11]);
+	}
+	else
+	{
+		ST::string const& enemy = pHeliInventoryStrings[HELI_SM_TXT_ENEMY_SECTORS];
+		MPrint(x0 + fl.x + 481 + (188 - StringPixLength(enemy, FONT12ARIAL)) / 2, y0 + fl.y + 143, enemy);
+	}
 	// ... those three only while its check box is checked
-	if (p.checked[HELI_INV_CHECK_ENEMY_LANDING])
+	if (!p.aeroplane && p.checked[HELI_INV_CHECK_ENEMY_LANDING])
 	{
 		label_value_of(HELI_SM_TXT_MAP_EDGES,   fl, 491, 168, 193, HeliLandingPrice(HELI_SM_TXT_MAP_EDGES_COST, p.cost_map_edges));
 		label_value_of(HELI_SM_TXT_ANYWHERE,    fl, 491, 168, 213, HeliLandingPrice(HELI_SM_TXT_ANYWHERE_COST,  p.cost_anywhere));
@@ -1446,6 +1473,8 @@ static void UpdateModelHeliSMPanelSurface(SOLDIERTYPE const& s, HelicopterLook c
 	p.cost_anywhere      = look.landing_cost_anywhere;
 	p.minutes_per_sector = look.minutes_per_sector;
 	p.forced_text        = HELI_SM_TXT_FORCED_LANDING;
+	p.aeroplane          = look.aeroplane.has_value();
+	p.crew               = look.min_crew;
 	DrawHeliPanelTexts(dst, 0, 0, p);
 
 	// SYSTEMS (Armament and Fuel) and VEHICLE DETAILS (Specifications)
@@ -3157,7 +3186,12 @@ static void UpdateHeliSMPanelCheckboxes()
 		else      HideButton(b);
 	};
 	for (GUIButtonRef const b : giSMHeliCheckbox)      update(b, free && IsHeliSMPanel(gpSMCurrentMerc));
-	for (GUIButtonRef const b : giSMModelHeliCheckbox) update(b, free && ModelHeliPanelOf(gpSMCurrentMerc));
+	HelicopterLook const* const model = ModelHeliPanelOf(gpSMCurrentMerc);
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		// (an aeroplane has no landings among enemies to choose)
+		update(giSMModelHeliCheckbox[i], free && model && !(i == HELI_INV_CHECK_ENEMY_LANDING && model->aeroplane));
+	}
 }
 
 
@@ -3656,7 +3690,7 @@ static void SMInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 
 	// the tank's weapons stay where they are, its gun only takes magazines (the
 	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*gpSMCurrentMerc) &&
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && HasBuiltInWeapons(*gpSMCurrentMerc) &&
 		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	//if we are in the shop keeper interface
@@ -4629,6 +4663,7 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case MI24_HELI:       return 0;
 		case MH47_HELI:       return 0;
 		case MI26_HELI:       return 0;
+		case SU24_PLANE:      return 0;
 		default:              return 3;
 	}
 }
@@ -6580,7 +6615,7 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerArmedVehicle(*s))
+	if (HasBuiltInWeapons(*s))
 	{
 		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
@@ -6619,7 +6654,7 @@ static void TMClickSecondHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerArmedVehicle(*s))
+	if (HasBuiltInWeapons(*s))
 	{
 		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}

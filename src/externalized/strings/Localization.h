@@ -154,6 +154,7 @@ constexpr std::size_t pMilitiaRecruitStrings_SIZE = 60;
 constexpr std::size_t pMilitiaWatchStrings_SIZE = 4;
 constexpr std::size_t pWeaponAttachmentStrings_SIZE = 8;
 constexpr std::size_t pHeliInventoryStrings_SIZE = 35;
+constexpr std::size_t pAeroplaneInventoryStrings_SIZE = 12;
 constexpr std::size_t pHeliLandingZoneStrings_SIZE = 9;
 constexpr std::size_t pWaldoHeliRepairStrings_SIZE = 3;
 constexpr std::size_t pHummerInventoryStrings_SIZE = 25;
@@ -355,6 +356,7 @@ struct L10n_t
 	STRARRAY(pMilitiaWatchStrings);
 	STRARRAY(pWeaponAttachmentStrings);
 	STRARRAY(pHeliInventoryStrings);
+	STRARRAY(pAeroplaneInventoryStrings);
 	STRARRAY(pHeliLandingZoneStrings);
 	STRARRAY(pWaldoHeliRepairStrings);
 	STRARRAY(pHummerInventoryStrings);

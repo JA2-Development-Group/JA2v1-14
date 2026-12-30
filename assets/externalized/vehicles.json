@@ -22,7 +22,8 @@
  *   else game.json gun_stack_size); 0-94, default 0 = the gun's stack size.
  * - gunStackSmallPocket: Guns of one kind in one small cargo pocket, only for guns that fit a small pocket at all (1-94, default 1).
  * - kind: "tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter
- *   (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), else "vehicle" (default).
+ *   (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), "aeroplane" for a combat aeroplane
+ *   (docs/su-24m-fencer-pipeline-plan.md), else "vehicle" (default).
  * - tank: only and always for a "kind": "tank", its body and look (docs/four-tanks-plan.md; read at the game's start):
  *   - body: its body type, a player's tank body (TANK_PLAYER .. TANK_PLAYER6), each tank its own;
  *   - graphics: "layers" (a hull and a turret turning on their own, docs/tank-hull-and-turret-layers-plan.md)
@@ -123,6 +124,22 @@
  *   _pyl what of the hull stands over the main rotor, _rro and _rrs the rearRotor; _rmp a ramp in its tail with 16
  *   pictures of its way down for each of the dropDirections, _rmh the hull without the shut tail and _rop the crew at the ropes;
  *   _cld and _cln the far and the near one of two clamshell doors behind that ramp, 16 pictures for each of the dropDirections.
+ * - aeroplane: only and always for a "kind": "aeroplane", its engines and weapons (docs/su-24m-fencer-pipeline-plan.md):
+ *   - spinUpMs, spinDownMs: the time its engines take to run up and to stop (100-60000, default 4500); it taxies only with
+ *     its engines running, once they have run up;
+ *   - engineAp: turn-based AP of the Pilot for starting or stopping them (0-100, default 10);
+ *   - engineSound: their sound, repeated while they run, louder with their speed (none: silent);
+ *   - minutesPerSector, fuelPerSector: on the strategic map, the minutes and the fuel of a sector (1-250, default 2; 0-10000 of a
+ *     tank of 10000, default 150);
+ *   - panel, minCrew, crewRoles: as a helicopter's; its crew takes all its seats, it carries nobody else;
+ *   - racks: exactly two, the first for its missiles, the second for its bombs; new ones are loaded only on the ground with the
+ *     engines off, and they are used only by an air strike from the air:
+ *     - item: the rack, a rocket launcher of weapons.json with a "calibre" of its own and an ubMagSize of 2;
+ *     - points: the middle of its two weapons, the left one and the right one, [forward, right, up] metres from the vehicle's
+ *       middle; the left one leaves first.
+ *   Its pictures lie next to the hull, found by its name: _shd, _trk, _lgt as a helicopter's; _wpn each hanging weapon (32
+ *   directions x 4: the first rack's left and right one, the second one's left and right), _wps the shadow of each set of them
+ *   (32 x 16), _noz the small flames in its nozzles while the engines run (32 x 8, full colour).
  * - effects: optional, the vehicle's particles (docs/vehicle-particles-plan.md, purely visual): "exhaust" "none" (default),
  *   "diesel" or "turbine"; "unitsPerMetre" world units a metre (10 x the pictures' scale, default 10); "exhaustPoints",
  *   "trackPoints" (the tracks' rear ends), "trackFrontPoints": [forward, right, up] metres from the vehicle's middle on
@@ -136,7 +153,7 @@
  *   "pictureShift" [x, y]: screen pixels the picture's ground middle lies off the vehicle's place (default [0, 0];
  *   the classic Hummer's art, docs/m1025-separate-vehicle-plan.md), added to every point.
  * - hull, turret: optional, only the M1025 and the Tigr-M: their hull's and roof turret's pictures, the M923A2's and
- *   the Ural-4320's hull, and a helicopter's hull and the gun under its nose (a tank's are in its "tank"); the wheels, lamps, shadows,
+ *   the Ural-4320's hull, an aeroplane's hull, and a helicopter's hull and the gun under its nose (a tank's are in its "tank"); the wheels, lamps, shadows,
  *   flash, muzzle and offsets files are found by these names.
  * - turretStepMs: optional, a tank's or the Hummer's turret's step (1/32 of a turn) in ms (0-2000; 0 or missing:
  *   game.json vehicle_turret_step_ms; docs/turret-turn-speed.md); a helicopter's gun: also a step of its barrel down or up.
@@ -990,6 +1007,50 @@
         "moveSpeed": 0.8,
         "armourType": "FLAK_JACKET_Y",
         "seats": 84, // with the crew of four, the most any vehicle can have
+        "repairPointsDivisor": 10,
+        "slotLimitMultiplier": 8,
+        "tacticalFuelPer100Tiles": 500,
+        "travelTimePerSector": 40,
+        "fuelPerTravelMinute": 10
+    },
+    // Sukhoi Su-24M Fencer-D, the first combat aeroplane (docs/su-24m-fencer-pipeline-plan.md): a crew of two, two missiles, two bombs
+    {
+        "enterSound": "sounds/into vehicle.wav",
+        "moveSound": "sounds/driving 01.wav", // on its wheels, under the sound of its engines
+        "profile": "PROF_SU24",
+        "kind": "aeroplane",
+        "hull": "anims/vehicles/su24.sti",
+        "aeroplane": {
+            "spinUpMs": 6000,
+            "spinDownMs": 6000,
+            "engineAp": 10,
+            "engineSound": "sounds/m1a2_turbine.wav", // until it has its own
+            "minutesPerSector": 2, // on the strategic map
+            "fuelPerSector": 150,
+            "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
+            "minCrew": 2, // both seats: it starts its engines and flies only with the two
+            "crewRoles": ["Pilot", "Navigator"],
+            "racks": [
+                { "item": "KH29T_RACK",    "points": [[-3.6, -4.19, 1.96], [-3.6, 4.19, 1.96]] },   // KH29T of explosives.json, under the wings
+                { "item": "KAB1500L_RACK", "points": [[-2.01, -2.35, 1.93], [-2.01, 2.35, 1.93]] }  // KAB1500L, under the hull
+            ]
+        },
+        "brightness": { "day": 1.05, "night": 0.35 },
+        // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres
+        "effects": {
+            "exhaust": "turbine", // while the engines run
+            "unitsPerMetre": 13,
+            "exhaustPoints": [[-10.42, -0.49, 2.09], [-10.42, 0.49, 2.09]], // both nozzles
+            "trackPoints": [[-3.09, -1.49, 0], [-3.09, 1.5, 0]], // the middle of each pair of main wheels
+            "trackLink": 2.963, // a whole turn of a main wheel: radius 0.0367 x 12.85 m a unit x 2 pi
+            "lampPoints": [[5.25, 0, 0.78]], // the landing light on the nose leg
+            "sightPoint": [6, 0, 2.4], // the crew look from the cockpit (2.4 is the highest there can be)
+            "nightSight": 8 // as the Apache's
+        },
+        "movementType": "CAR", // on the ground of a sector; on the strategic map it flies
+        "moveSpeed": 0.8,
+        "armourType": "FLAK_JACKET_Y",
+        "seats": 2,
         "repairPointsDivisor": 10,
         "slotLimitMultiplier": 8,
         "tacticalFuelPer100Tiles": 500,

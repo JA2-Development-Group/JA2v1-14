@@ -1,4 +1,5 @@
 #include "Helicopter_Travel.h"
+#include "Aeroplane.h"
 
 #include "Assignments.h"
 #include "Campaign_Types.h"
@@ -120,6 +121,11 @@ PathSt* PlotHelicopterPath(GROUP const& g, PathSt const* const so_far, INT16 con
 	if (!look) return nullptr;
 
 	SOLDIERTYPE const& s = HelicopterSoldierOf(g);
+	if (IsPlayerAeroplane(s))
+	{
+		g_path_refusal = AeroplaneStaysInSectorText();
+		return nullptr;
+	}
 	if (HelicopterTooDamaged(s))
 	{
 		g_path_refusal = g.fBetweenSectors || HelicopterHoldsAbove(g) ?
@@ -152,6 +158,7 @@ ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const& s)
 	if (!IsHelicopterTraveller(s)) return {};
 	SOLDIERTYPE const& h = GetSoldierStructureForVehicle(
 		pVehicleList[s.uiStatusFlags & SOLDIER_VEHICLE ? s.bVehicleID : s.iVehicleId]);
+	if (IsPlayerAeroplane(h)) return AeroplaneStaysInSectorText();
 	if (HelicopterTooDamaged(h)) return DamagedHelicopterText(h);
 	ST::string const crew = WhyHelicopterCrewCantFly(GetVehicle(h.bVehicleID), true);
 	if (!crew.empty()) return crew;

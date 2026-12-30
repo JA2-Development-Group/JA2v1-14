@@ -1,4 +1,5 @@
 #include "Font.h"
+#include "Aeroplane.h"
 #include "ItemModel.h"
 #include "Items.h"
 #include "Action_Items.h"
@@ -220,6 +221,13 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[4], s->name));
 			return ITEM_HANDLE_REFUSAL;
 		}
+	}
+
+	// an aeroplane's weapons are for its strike from the air only
+	if (IsPlayerAeroplane(*s))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The aeroplane uses its weapons only in the air.");
+		return ITEM_HANDLE_REFUSAL;
 	}
 
 	// nobody uses anything from inside the tank (tank cannon plan, G7); the

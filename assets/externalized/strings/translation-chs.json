@@ -1882,6 +1882,20 @@
         "$%d/hour",
         "Forced landing:"
     ],
+    "pAeroplaneInventoryStrings": [
+        "Wings",
+        "Take-off Conditions",
+        "Place:",
+        "airfield runway",
+        "Weapons on board:",
+        "at least %d",
+        "Fuel:",
+        "at least %d%%",
+        "Crew in their seats:",
+        "%d",
+        "Combat:",
+        "none"
+    ],
     "pHeliLandingZoneStrings": [
         "Choose Landing Zone",
         "Map Edges",

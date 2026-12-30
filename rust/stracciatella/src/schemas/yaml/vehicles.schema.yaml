@@ -44,7 +44,7 @@ items:
       $ref: types/uint8.schema.yaml
     hull:
       title: Hull picture
-      description: Only for the M1025, the Tigr-M, the M923A2, the Ural-4320 and a helicopter, their hull's picture; its wheels, lamps and shadow, a helicopter's rotors and missiles too, are found by its name (a tank's hull is in "tank").
+      description: Only for the M1025, the Tigr-M, the M923A2, the Ural-4320, a helicopter and an aeroplane, their hull's picture; its wheels, lamps and shadow, a helicopter's rotors and missiles too, are found by its name (a tank's hull is in "tank").
       $ref: types/resource-path.schema.yaml
     turret:
       title: Turret picture
@@ -58,12 +58,13 @@ items:
       maximum: 94
     kind:
       title: Kind
-      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), else "vehicle" (default).'
+      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), "aeroplane" for a combat aeroplane (docs/su-24m-fencer-pipeline-plan.md), else "vehicle" (default).'
       type: string
       enum:
       - vehicle
       - tank
       - helicopter
+      - aeroplane
     helicopter:
       title: Helicopter's rotors and flight
       description: 'Only and always for a "kind": "helicopter" (docs/ah-64d-apache-pipeline-plan.md).'
@@ -391,6 +392,83 @@ items:
       required:
       - rotor
       - flightHeights
+      additionalProperties: false
+    aeroplane:
+      title: Aeroplane's engines and weapons
+      description: 'Only and always for a "kind": "aeroplane" (docs/su-24m-fencer-pipeline-plan.md).'
+      type: object
+      properties:
+        spinUpMs:
+          description: The milliseconds its engines take to run up (default 4500). It taxies only once they have.
+          type: integer
+          minimum: 100
+          maximum: 60000
+        spinDownMs:
+          description: The milliseconds they take to stop (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        engineAp:
+          description: Turn-based AP of the Pilot for starting or stopping the engines (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        engineSound:
+          description: Their sound, repeated while they run, louder with their speed (none - silent).
+          type: string
+        minutesPerSector:
+          description: Minutes a sector takes on the strategic map (default 2).
+          type: integer
+          minimum: 1
+          maximum: 250
+        fuelPerSector:
+          description: Fuel of a tank of 10000 a sector takes on the strategic map (default 150).
+          type: integer
+          minimum: 0
+          maximum: 10000
+        panel:
+          description: Its own inventory panel on the tactical screen, as a helicopter's.
+          type: string
+        minCrew:
+          description: Its crew, in all its seats; it starts its engines and flies only with all of them (default 2).
+          type: integer
+          minimum: 1
+          maximum: 255
+        crewRoles:
+          description: The names of these seats, as many as minCrew.
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        racks:
+          description: Its missiles, then its bombs. New ones are loaded only on the ground with the engines off.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            properties:
+              item:
+                description: The rack, a rocket launcher of weapons.json (internalType LAW) with a calibre and an ubMagSize of 2.
+                type: string
+              points:
+                description: The middle of its left and its right weapon, [forward, right, up] in metres from the vehicle's middle; the left one leaves first.
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: number
+            required:
+            - item
+            - points
+            additionalProperties: false
+      required:
+      - racks
       additionalProperties: false
     tank:
       title: Tank's body and look

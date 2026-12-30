@@ -62,6 +62,8 @@ extern const char g_version_number[16];
 // 127: up to 84 people in a vehicle instead of 30: what follows them in its record has moved.
 // 128: the Mi-26 helicopter: a new vehicle type, body, corpse type and animation surfaces
 // (docs/mi-26-halo-pipeline-plan.md).
-constexpr UINT32 SAVE_GAME_VERSION = 128;
+// 129: the Su-24M, the first aeroplane: a new vehicle type, body, corpse type and animation
+// surfaces (docs/su-24m-fencer-pipeline-plan.md).
+constexpr UINT32 SAVE_GAME_VERSION = 129;
 
 #endif

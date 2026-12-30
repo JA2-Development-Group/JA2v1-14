@@ -179,6 +179,7 @@ L10n_t::L10n_t(SGPFile * const translationFile)
 	GetArray(pMilitiaWatchStrings);
 	GetArray(pWeaponAttachmentStrings);
 	GetArray(pHeliInventoryStrings);
+	GetArray(pAeroplaneInventoryStrings);
 	GetArray(pHeliLandingZoneStrings);
 	GetArray(pWaldoHeliRepairStrings);
 	GetArray(pHummerInventoryStrings);

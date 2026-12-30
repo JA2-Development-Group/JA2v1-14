@@ -1,4 +1,5 @@
 #include "Handle_Items.h"
+#include "Aeroplane.h"
 #include "Real_Time_Input.h"
 #include "Soldier_Find.h"
 #include "Structure.h"
@@ -3224,9 +3225,11 @@ void SayWhyVehicleCantDrive(SOLDIERTYPE const& s)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
 		return;
 	}
-	if (!out_of_fuel && !HelicopterIsParked(s))
+	if (!out_of_fuel && !AircraftMayDrive(s))
 	{
-		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, HelicopterOnGround(s) ?
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
+			IsModelAeroplaneBody(s.ubBodyType) ? "The aeroplane taxies only with its engines running: Page Up starts them." :
+			HelicopterOnGround(s) ?
 			"The helicopter drives only with its engines off and its rotors still." :
 			"The helicopter flies to another place when it is up in the air.");
 		return;
@@ -3578,9 +3581,9 @@ void HandleTBSwapHands()
 	{
 		SwapTankWeapons(*pSoldier);
 	}
-	else if (pSoldier && IsPlayerArmedHelicopter(*pSoldier))
+	else if (pSoldier && HasBuiltInWeapons(*pSoldier))
 	{
-		// (without missiles its gun stays in its mount)
+		// (without missiles its gun stays in its mount, an aeroplane's racks in theirs)
 	}
 	else if (pSoldier && !AM_A_ROBOT(pSoldier))
 	{

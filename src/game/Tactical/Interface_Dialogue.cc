@@ -4066,7 +4066,7 @@ add_log:
 					}
 				}
 				// the 3D cars, the trucks and the helicopters too (docs/m1025-separate-vehicle-plan.md D5)
-				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI, MI24_HELI, MH47_HELI, MI26_HELI })
+				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI, MI24_HELI, MH47_HELI, MI26_HELI, SU24_PLANE })
 				{
 					SOLDIERTYPE* const car = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(type)->profile);
 					if (car && (!pSoldier || (pSoldier->sBreathRed == 10000 && car->sBreathRed != 10000)))

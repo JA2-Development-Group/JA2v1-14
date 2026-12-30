@@ -2074,6 +2074,96 @@
             "type": "NEW_ITEMS",
             "subIndex": 411
         }
+    },
+	// the Su-24M's weapons for its racks KH29T_RACK and KAB1500L_RACK (docs/su-24m-fencer-pipeline-plan.md, A3): the missile
+	// 680 kg, the laser guided bomb 1500 kg
+    {
+        "itemIndex": 4020,
+        "internalName": "KH29T",
+        "itemClass": "BOMB",
+        "animation": "BLAST_4",
+        "calibre": "KH29T",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 411
+            },
+            "big": {
+                "path": "bigitems/new_item4011.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 180,
+            "radius": 8
+        },
+        "stunEffect": {
+            "breathDamage": 100,
+            "radius": 8
+        },
+        "noise": 100,
+        "volatility": 0,
+        "ubWeight": 6800,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 411
+        }
+    },
+    {
+        "itemIndex": 4021,
+        "internalName": "KAB1500L",
+        "itemClass": "BOMB",
+        "animation": "BLAST_4",
+        "calibre": "KAB1500L",
+        "cursor": "INVALID",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_items.sti",
+                "subImageIndex": 411
+            },
+            "big": {
+                "path": "bigitems/new_item4011.sti"
+            }
+        },
+        "blastEffect": {
+            "damage": 250,
+            "radius": 16
+        },
+        "stunEffect": {
+            "breathDamage": 100,
+            "radius": 16
+        },
+        "noise": 100,
+        "volatility": 0,
+        "ubWeight": 15000,
+        "ubPerPocket": 100,
+        "ubBigPerPocket": 1,
+        "ubSmallPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": "blocked",
+        "shopStockUnlockAtProgress": "blocked",
+        "bReliability": 0,
+        "bRepairEase": -5,
+        "bDamageable": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bNotBuyable": true,
+        "tileGraphic": {
+            "type": "NEW_ITEMS",
+            "subIndex": 411
+        }
     }
 	
 	

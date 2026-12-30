@@ -14,9 +14,10 @@ class ItemSystem;
 
 // vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
 // rules (crew of 4 with roles, Armament box, cannon), a helicopter its Pilot,
-// Gunner, rotors and flight (docs/ah-64d-apache-pipeline-plan.md), any other
-// vehicle neither
-enum class VehicleKind : uint8_t { VEHICLE, TANK, HELICOPTER };
+// Gunner, rotors and flight (docs/ah-64d-apache-pipeline-plan.md), an aeroplane
+// its crew, engines and racks (docs/su-24m-fencer-pipeline-plan.md), any other
+// vehicle none of them
+enum class VehicleKind : uint8_t { VEHICLE, TANK, HELICOPTER, AEROPLANE };
 
 // vehicles.json "tank" (docs/four-tanks-plan.md, stage 2): a tank's body and
 // look
@@ -144,6 +145,23 @@ struct HelicopterSideGun
 	uint8_t    gunner = 1;    // "gunner" less one: the seat of the one who fires it
 };
 
+// one of the "racks" of an aeroplane: the places under its wings and its hull for one kind of weapon
+// (docs/su-24m-fencer-pipeline-plan.md, G1)
+struct AeroplaneRack
+{
+	// "item": a reloadable rocket launcher of weapons.json; as many weapons as its ubMagSize
+	uint16_t                  item = 0;
+	// "points": the middle of each weapon, in the order they leave
+	std::vector<VehiclePoint> points;
+};
+
+// vehicles.json "aeroplane": what an aeroplane has and a helicopter has not
+struct AeroplaneLook
+{
+	static constexpr size_t RACKS = 2;
+	std::array<AeroplaneRack, RACKS> racks;
+};
+
 struct HelicopterLook
 {
 	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
@@ -231,10 +249,16 @@ struct HelicopterLook
 	// "sideGuns": at most one on each side
 	std::vector<HelicopterSideGun> side_guns;
 	HelicopterRockets rockets;
+	// only an aeroplane's: it has no rotors, guns or drops, and its engines are the
+	// "rotor" here (their time to start and stop, their sound)
+	std::optional<AeroplaneLook> aeroplane;
 };
 
 // "helicopter" of vehicles.json; std::runtime_error (DataError) when wrong
 HelicopterLook ParseHelicopterLook(JsonObject const&);
+
+// "aeroplane" of vehicles.json, the items of its racks left out; the same when wrong
+HelicopterLook ParseAeroplaneLook(JsonObject const&);
 
 class VehicleModel
 {
@@ -269,10 +293,12 @@ public:
 
 	bool isTank()       const { return kind == VehicleKind::TANK; }
 	bool isHelicopter() const { return kind == VehicleKind::HELICOPTER; }
+	bool isAeroplane()  const { return kind == VehicleKind::AEROPLANE; }
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
-	// a helicopter's rotors and flight (only for "kind": "helicopter")
+	// a helicopter's rotors and flight, an aeroplane's engines and racks (only for
+	// "kind": "helicopter" and "aeroplane")
 	std::optional<HelicopterLook> helicopter_look;
 	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
 	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the

@@ -1,5 +1,6 @@
 #include "Helicopter.h"
 
+#include "Aeroplane.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Campaign_Types.h"
@@ -246,9 +247,9 @@ struct HelicopterClock
 HelicopterClock g_helicopter_clocks[TOTAL_SOLDIERS];
 
 
-void HelicopterSays(ST::string const& text)
+void HelicopterSays(SOLDIERTYPE const& s, ST::string const& text)
 {
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, text);
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, AircraftText(s, text));
 }
 
 
@@ -313,7 +314,7 @@ bool HelicopterObeys(SOLDIERTYPE const& s, bool const explain)
 	if (gTacticalStatus.uiFlags & INCOMBAT &&
 		(gTacticalStatus.ubCurrentTeam != OUR_TEAM || !OK_INTERRUPT_MERC(&s))) return false;
 	if (CarCanMove(GetVehicle(s.bVehicleID))) return true;
-	if (explain) HelicopterSays("The helicopter needs somebody fit to fly in the Pilot's seat.");
+	if (explain) HelicopterSays(s, "The helicopter needs somebody fit to fly in the Pilot's seat.");
 	return false;
 }
 
@@ -323,7 +324,7 @@ bool HelicopterObeys(SOLDIERTYPE const& s, bool const explain)
 bool HelicopterCrewFlies(SOLDIERTYPE const& s, bool const explain)
 {
 	ST::string const why = WhyHelicopterCrewCantFly(GetVehicle(s.bVehicleID), false);
-	if (!why.empty() && explain) HelicopterSays(why);
+	if (!why.empty() && explain) HelicopterSays(s, why);
 	return why.empty();
 }
 
@@ -879,7 +880,7 @@ bool HasGroundFootprint(SOLDIERTYPE const& s)
 
 bool HelicopterMayTurn(SOLDIERTYPE const& s)
 {
-	return HelicopterIsParked(s) || !HasGroundFootprint(s);
+	return AircraftMayDrive(s) || !HasGroundFootprint(s);
 }
 
 
@@ -1048,13 +1049,13 @@ bool HelicopterFlyTo(SOLDIERTYPE& s, GridNo const to)
 	if (!HelicopterLookOf(s)) return false;
 	if (!HelicopterFlies(s))
 	{
-		HelicopterSays("The helicopter flies to another place when it is up in the air.");
+		HelicopterSays(s, "The helicopter flies to another place when it is up in the air.");
 		return false;
 	}
 	if (!HelicopterObeys(s, true) || !HelicopterCrewFlies(s, true)) return false;
 	if (s.sBreathRed <= 0)
 	{
-		HelicopterSays("The helicopter has no fuel.");
+		HelicopterSays(s, "The helicopter has no fuel.");
 		return false;
 	}
 	bool const on_its_way = HelicopterIsOnItsWay(s);
@@ -1758,17 +1759,24 @@ void HelicopterUp(SOLDIERTYPE& s)
 	CheckHeightStep(h, *look);
 	if (h.order == HELI_FLYING && h.height_step + 1u >= look->flight_heights.size())
 	{
-		HelicopterSays("The helicopter flies at its greatest height.");
+		HelicopterSays(s, "The helicopter flies at its greatest height.");
 		return;
 	}
 	if (s.sBreathRed <= 0)
 	{
-		HelicopterSays("The helicopter has no fuel.");
+		HelicopterSays(s, "The helicopter has no fuel.");
 		return;
 	}
-	if (h.order != HELI_FLYING && h.height <= 0 && HelicopterTooDamaged(s))
+	bool const aeroplane = IsModelAeroplaneBody(s.ubBodyType);
+	if (aeroplane && h.order != HELI_ENGINES_OFF)
 	{
-		HelicopterSays(ST::format("The helicopter is too damaged to take off: condition {}, it needs {}.",
+		AeroplaneTakesOff(s);
+		return;
+	}
+	// (an aeroplane may taxy as it is)
+	if (!aeroplane && h.order != HELI_FLYING && h.height <= 0 && HelicopterTooDamaged(s))
+	{
+		HelicopterSays(s, ST::format("The helicopter is too damaged to take off: condition {}, it needs {}.",
 			s.bLife, GetHelicopterFlightMinCondition()));
 		return;
 	}
@@ -1777,14 +1785,14 @@ void HelicopterUp(SOLDIERTYPE& s)
 		case HELI_ENGINES_OFF:
 			if (IsVehicleMoving(s))
 			{
-				HelicopterSays("The helicopter must stand still before its engines start.");
+				HelicopterSays(s, "The helicopter must stand still before its engines start.");
 				return;
 			}
 			if (!PayForHelicopter(s, look->engine_ap)) return;
 			// the rest of a way it had no AP for is given up: it doesn't drive any more
 			if (s.fNoAPToFinishMove) SoldierGotoStationaryStance(&s);
 			h.order = HELI_ENGINES_ON;
-			HelicopterSays("Helicopter: engines on.");
+			HelicopterSays(s, "Helicopter: engines on.");
 			break;
 
 		case HELI_ENGINES_ON:
@@ -1794,13 +1802,13 @@ void HelicopterUp(SOLDIERTYPE& s)
 			h.height_step = 0;
 			WaldoStopsWorkOn(s);
 			UpdateMercStructureInfo(&s);
-			HelicopterSays(ST::format("Helicopter: take-off, {}.", FlightHeightText(*look, 0)));
+			HelicopterSays(s, ST::format("Helicopter: take-off, {}.", FlightHeightText(*look, 0)));
 			break;
 
 		default:
 			if (!PayForHelicopter(s, look->take_off_ap)) return;
 			++h.height_step;
-			HelicopterSays(ST::format("Helicopter: {}.", FlightHeightText(*look, h.height_step)));
+			HelicopterSays(s, ST::format("Helicopter: {}.", FlightHeightText(*look, h.height_step)));
 			break;
 	}
 	fInterfacePanelDirty = DIRTYLEVEL2;
@@ -1819,38 +1827,43 @@ void HelicopterDown(SOLDIERTYPE& s)
 			if (h.height <= 0) // not off the ground yet
 			{
 				h.order = HELI_ENGINES_ON;
-				HelicopterSays("Helicopter: stays on the ground.");
+				HelicopterSays(s, "Helicopter: stays on the ground.");
 			}
 			else if (h.height_step != 0)
 			{
 				if (!PayForHelicopter(s, look->landing_ap)) return;
 				--h.height_step;
-				HelicopterSays(ST::format("Helicopter: {}.", FlightHeightText(*look, h.height_step)));
+				HelicopterSays(s, ST::format("Helicopter: {}.", FlightHeightText(*look, h.height_step)));
 			}
 			else
 			{
 				if (HelicopterIsOnItsWay(s))
 				{
-					HelicopterSays("The helicopter lands when it hovers over its place.");
+					HelicopterSays(s, "The helicopter lands when it hovers over its place.");
 					return;
 				}
 				if (!HasGroundFootprint(s) && !HelicopterMayLandHere(s))
 				{
-					HelicopterSays("The helicopter can't land here: the ground must be free, level and dry.");
+					HelicopterSays(s, "The helicopter can't land here: the ground must be free, level and dry.");
 					return;
 				}
 				if (!PayForHelicopter(s, look->landing_ap)) return;
 				h.order = HELI_ENGINES_ON;
 				UpdateMercStructureInfo(&s); // nobody walks under it any more
-				HelicopterSays("Helicopter: landing.");
+				HelicopterSays(s, "Helicopter: landing.");
 			}
 			break;
 
 		case HELI_ENGINES_ON:
 			if (h.height > 0) return; // it lands already
+			if (IsVehicleMoving(s)) // (an aeroplane taxies with them)
+			{
+				HelicopterSays(s, "The helicopter must stand still before its engines stop.");
+				return;
+			}
 			if (!PayForHelicopter(s, look->engine_ap)) return;
 			h.order = HELI_ENGINES_OFF;
-			HelicopterSays("Helicopter: engines off.");
+			HelicopterSays(s, "Helicopter: engines off.");
 			break;
 
 		default:
@@ -2415,7 +2428,7 @@ void HelicopterLandsByItself(SOLDIERTYPE& s, HelicopterClock& c, UINT32 const no
 		h.order = HELI_ENGINES_ON;
 		c.landing_said = false;
 		UpdateMercStructureInfo(&s);
-		HelicopterSays(ST::format("{}: it lands.", why));
+		HelicopterSays(s, ST::format("{}: it lands.", why));
 		fInterfacePanelDirty = DIRTYLEVEL2;
 		return;
 	}
@@ -2434,7 +2447,7 @@ void HelicopterLandsByItself(SOLDIERTYPE& s, HelicopterClock& c, UINT32 const no
 	h.flags  = HELI_ON_ITS_WAY | HELI_LANDS_ITSELF;
 	c.turn   = 0;
 	s.bDesiredDirection = s.bDirection;
-	if (!c.landing_said) HelicopterSays(ST::format("{}: it looks for a place to land.", why));
+	if (!c.landing_said) HelicopterSays(s, ST::format("{}: it looks for a place to land.", why));
 	c.landing_said = true;
 }
 
@@ -2462,7 +2475,7 @@ void HelicopterTouchesDown(SOLDIERTYPE& s)
 	// among enemies it may be damaged, as Skyrider's
 	if (NumEnemiesInSector(s.sSector) == 0 || PreRandom(100) >= HELI_ENEMY_LANDING_DAMAGE_CHANCE || s.bLife <= 1) return;
 	s.bLife = INT8(std::max(1, s.bLife - HELI_ENEMY_LANDING_DAMAGE));
-	HelicopterSays(ST::format("The landing among enemies has damaged the helicopter: condition {}.", s.bLife));
+	HelicopterSays(s, ST::format("The landing among enemies has damaged the helicopter: condition {}.", s.bLife));
 	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 
@@ -2745,7 +2758,7 @@ bool StartHelicopterFall(SOLDIERTYPE& s, SOLDIERTYPE* const att)
 	if (in_the_way) UpdateMercStructureInfo(&s);
 	PlanHelicopterFall(s, c, vx, vy);
 	BlastFallingHelicopter(s);
-	HelicopterSays("The helicopter is shot down!");
+	HelicopterSays(s, "The helicopter is shot down!");
 	LocateSoldier(&s, FALSE);
 	fInterfacePanelDirty = DIRTYLEVEL2;
 	return true;
@@ -2841,7 +2854,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 	else if (h.order == HELI_ENGINES_ON && h.height <= 0 && s.sBreathRed <= 0)
 	{
 		h.order = HELI_ENGINES_OFF;
-		HelicopterSays("The helicopter has no fuel: its engines stop.");
+		HelicopterSays(s, "The helicopter has no fuel: its engines stop.");
 		fInterfacePanelDirty = DIRTYLEVEL2;
 	}
 	MoveHelicopter(s, *look, c, passed, now);
@@ -2861,6 +2874,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 	bool const in_the_way = HasGroundFootprint(s);
 	bool const on_ground  = HelicopterOnGround(s);
 	bool const parked     = HelicopterIsParked(s);
+	bool const may_drive  = AircraftMayDrive(s);
 	bool const goes_down_for_rope = c.drops &&
 		(!(h.flags & HELI_ON_ITS_WAY) || TilesBetween(s.sGridNo, h.target) <= HELI_DROP_DOWN_TILES);
 	AdvanceHelicopter(h, *look, passed, goes_down_for_rope ? c.drop_height : 0);
@@ -2872,7 +2886,7 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 		c.footprint_try = now;
 		UpdateMercStructureInfo(&s);
 	}
-	if (HelicopterOnGround(s) != on_ground || HelicopterIsParked(s) != parked) fInterfacePanelDirty = DIRTYLEVEL2;
+	if (HelicopterOnGround(s) != on_ground || HelicopterIsParked(s) != parked || AircraftMayDrive(s) != may_drive) fInterfacePanelDirty = DIRTYLEVEL2;
 	if (HelicopterOnGround(s) && !on_ground) HelicopterTouchesDown(s);
 
 	// at rest in the air it sways a little
@@ -2965,6 +2979,7 @@ void HelicopterArrives(SOLDIERTYPE& s, bool const loaded)
 {
 	if (!IsModelHelicopterBody(s.ubBodyType)) return;
 	s.helicopter = HelicopterState{};
+	if (IsModelAeroplaneBody(s.ubBodyType)) return; // (it never hovers)
 	if (loaded)                    s.helicopter.flags |= HELI_COMES_FLYING;
 	if (EnemiesAwaitHelicopter(s)) s.helicopter.flags |= HELI_COMES_TO_BATTLE;
 }

@@ -1,4 +1,5 @@
 #include "Soldier_Create.h"
+#include "Aeroplane.h"
 #include "ItemModel.h"
 #include "AmmoTypeModel.h"
 #include "MagazineModel.h"
@@ -188,6 +189,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case MI24V:
 				case MH47E:
 				case MI26:
+				case SU24M:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -442,6 +444,7 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case MI24V:
 		case MH47E:
 		case MI26:
+		case SU24M:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -506,6 +509,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 					s->bNeutral = TRUE;
 					break;
 
+				case SU24M:
+					ubVehicleID = SU24_PLANE;
+					s->bNeutral = TRUE;
+					break;
+
 				case ELDORADO:
 					ubVehicleID = ELDORADO_CAR;
 					s->bNeutral = TRUE;
@@ -564,6 +572,8 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			if (IsPlayerTurretHummer(*s) && !gfEditMode) EquipPlayerHummer(*s);
 			// a helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G5)
 			if (IsPlayerArmedHelicopter(*s) && !gfEditMode) EquipPlayerHelicopter(*s);
+			// an aeroplane's racks (docs/su-24m-fencer-pipeline-plan.md, G1)
+			if (IsPlayerAeroplane(*s) && !gfEditMode) EquipPlayerAeroplane(*s);
 			break;
 		}
 

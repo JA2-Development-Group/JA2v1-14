@@ -901,6 +901,8 @@ TEST(WeaponsTest, LauncherDrums)
 	// a rocket launcher only when it holds more than one (docs/ah-64d-apache-pipeline-plan.md, G6)
 	EXPECT_EQ(LauncherDrumSize(idx("HELLFIRE_LAUNCHER")), 8);
 	EXPECT_EQ(LauncherDrumSize(idx("ATAKA_LAUNCHER")), 8);
+	EXPECT_EQ(LauncherDrumSize(idx("KH29T_RACK")), 2);
+	EXPECT_EQ(LauncherDrumSize(idx("KAB1500L_RACK")), 2);
 	EXPECT_EQ(LauncherDrumSize(idx("RPG7")), 0);
 	EXPECT_EQ(LauncherDrumSize(idx("CARLGUSTAF_M3")), 0);
 	EXPECT_EQ(LauncherDrumSize(idx("JAVELIN")), 0);
@@ -1016,6 +1018,7 @@ TEST(WeaponsTest, RocketLaunchers)
 	EXPECT_TRUE(HasTankPanel(MI24_HELI));
 	EXPECT_TRUE(HasTankPanel(MH47_HELI)); // by its own picture
 	EXPECT_TRUE(HasTankPanel(MI26_HELI));
+	EXPECT_TRUE(HasTankPanel(SU24_PLANE));
 	EXPECT_TRUE(HasTankPanel(TANK_CAR));
 	EXPECT_FALSE(HasTankPanel(HUMMER));
 	EXPECT_FALSE(HasTankPanel(HELICOPTER));
@@ -1031,6 +1034,9 @@ TEST(WeaponsTest, RocketLaunchers)
 		EXPECT_FALSE(ValidLaunchable(idx("ATAKA_9M120"), o.usItem));
 		EXPECT_TRUE(ValidLaunchable(idx("ATAKA_9M120"), idx("ATAKA_LAUNCHER")));
 		EXPECT_FALSE(ValidLaunchable(idx("AGM114_HELLFIRE"), idx("ATAKA_LAUNCHER")));
+		EXPECT_TRUE(ValidLaunchable(idx("KH29T"), idx("KH29T_RACK")));
+		EXPECT_TRUE(ValidLaunchable(idx("KAB1500L"), idx("KAB1500L_RACK")));
+		EXPECT_FALSE(ValidLaunchable(idx("KH29T"), idx("KAB1500L_RACK")));
 		for (INT8 i = 0; i != 8; ++i)
 		{
 			OBJECTTYPE missile;

@@ -1,4 +1,5 @@
 #include "Animation_Data.h"
+#include "Aeroplane.h"
 #include "Directories.h"
 #include "ItemModel.h"
 #include "Lighting.h"
@@ -141,6 +142,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/mi24_wreck.sti",
 	ANIMSDIR "/corpses/mh47_wreck.sti",
 	ANIMSDIR "/corpses/mi26_wreck.sti",
+	ANIMSDIR "/corpses/mi26_wreck.sti", // SU24_DEAD (borrowed until it has its own)
 };
 
 
@@ -223,6 +225,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/mi24_wreck.sti",
 	ANIMSDIR "/corpses/mh47_wreck.sti",
 	ANIMSDIR "/corpses/mi26_wreck.sti",
+	ANIMSDIR "/corpses/mi26_wreck.sti", // SU24_DEAD (borrowed until it has its own)
 };
 
 
@@ -249,7 +252,8 @@ bool IsModelWreck(UINT8 const corpse_type)
 		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
 		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD || corpse_type == M923_DEAD ||
 		corpse_type == URAL_DEAD || corpse_type == AH64_DEAD || corpse_type == MI24_DEAD ||
-		corpse_type == MH47_DEAD || corpse_type == MI26_DEAD;
+		corpse_type == MH47_DEAD || corpse_type == MI26_DEAD ||
+		corpse_type == SU24_DEAD;
 }
 
 
@@ -866,7 +870,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 		FOR_EACH_SOLDIER_INV_SLOT(pObj, s)
 		{
 			// the weapons of the player's tank (the turret Hummer's roof gun) stay in the wreck
-			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && IsPlayerArmedVehicle(s)) )
+			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && HasBuiltInWeapons(s)) )
 			{
 				// Check if it's supposed to be dropped
 				if (!(pObj->fFlags & OBJECT_UNDROPPABLE)

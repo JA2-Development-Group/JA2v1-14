@@ -410,6 +410,7 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 3.0f },// MI24V (the same)
 	{ -10, 3.0f },// MH47E (the same)
 	{ -10, 3.0f },// MI26 (the same)
+	{ -10, 3.0f },// SU24M (the same)
 };
 
 
@@ -2631,6 +2632,14 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[MI26][TANK_BURST]  = MI26_BASIC;
 	gubAnimSurfaceIndex[MI26][VEHICLE_DIE] = MI26_DIE;
 	gubAnimSurfaceCorpseID[MI26][STANDING] = MI26_DEAD;
+
+	// the Su-24M, an aeroplane (docs/su-24m-fencer-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[SU24M][STANDING]    = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][WALKING]     = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][TANK_SHOOT]  = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][TANK_BURST]  = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][VEHICLE_DIE] = SU24_DIE;
+	gubAnimSurfaceCorpseID[SU24M][STANDING] = SU24_DEAD;
 }
 
 
@@ -2911,6 +2920,7 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case MI24V:
 		case MH47E:
 		case MI26:
+		case SU24M:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -3638,6 +3648,8 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	for (UINT16 const state : { STANDING, WALKING, TANK_SHOOT, TANK_BURST }) EXPECT_EQ(gubAnimSurfaceIndex[MI26][state], MI26_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[MI26][VEHICLE_DIE], MI26_DIE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[MI26][STANDING], MI26_DEAD);
+	for (UINT16 const state : { STANDING, WALKING }) EXPECT_EQ(gubAnimSurfaceIndex[SU24M][state], SU24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[SU24M][STANDING], SU24_DEAD);
 }
 
 #endif

@@ -333,6 +333,17 @@ MODELS = {
         'tail_rotor_repeat': 72,       # degrees: five blades
         'lens_scale': .3,
     },
+    'su24': {
+        # the Su-24M Fencer-D (docs/su-24m-fencer-pipeline-plan.md, 2026-12-30), an aeroplane:
+        # su24_hull.blend (Hull + wheels + two turning wings with their pylons + weapons),
+        # made by helicopters/su24/b1_*.py; render at 4200 pixels or more
+        'hull_front_deg': 90,
+        'hull_middle': (0.0005, 0.0),  # the hull's bounding box: x -0.9418..0.9428
+        # 12.96 real metres a unit x 0.9025
+        'metres_per_unit': 11.70,
+        'lens_scale': .3,
+        'jet_nozzle': (.027, .026),    # radius, how far inside the fire is (units; jet_flames.py)
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -514,6 +525,19 @@ def args():
     p.add_argument('--belly-fire', metavar='DEG,DEG,...',
                    help="its gun's muzzle flash alone at these angles: fla_KK_EE_FF.png, the gun as holdout")
     p.add_argument('--gun-object', default='gun', help='with --belly-gun, --belly-fire: another object of the file')
+    p.add_argument('--each', action='store_true',
+                   help='with --missiles: each weapon alone (SS its number), then all together; with --shadow: '
+                        "the hull's shadow without them (hull_shd_KK.png) and each one's own (msl_shd_KK_SS.png)")
+    p.add_argument('--film', metavar='OBJECT.PROPERTY=FROM,TO;...',
+                   help='an aeroplane\'s moving parts, --film-steps pictures a direction while these properties go from FROM to TO')
+    p.add_argument('--film-steps', type=int, metavar='N', help='with --film: how many pictures')
+    p.add_argument('--film-only', metavar='STEP,STEP,...', help='with --film: only these of them (a test)')
+    p.add_argument('--film-set', metavar='OBJECT.PROPERTY=VALUE;...', help='with --film: properties that stay as they are')
+    p.add_argument('--film-parts', metavar='PREFIX,PREFIX,...', default='', help='with --film: the objects that move; without it the whole vehicle')
+    p.add_argument('--film-apart', metavar='PREFIX,PREFIX,...', default='', help='with --film: objects left out, drawn over the film by the game')
+    p.add_argument('--film-layers', default='base,part,weapons', help='with --film: which of them to render; jet: '
+                   'only the flames (jet_flames.py), with --film "jet.power=0,1;jet.phase=0,1"')
+    p.add_argument('--jet-style', default='lilac', help="with --film-layers jet: one of jet_flames.py's STYLES")
     p.add_argument('--missile-fly', metavar='DEG,DEG,...',
                    help='a missile in flight at these angles below the horizon: fly_KK_EE_FF.png')
     p.add_argument('--missile-fire', action='store_true',
@@ -686,17 +710,124 @@ def missiles_of(hull):
 
 
 def render_missiles(scene, a, hull, gear, pivot, frames):
-    """32 hull directions x the missiles left on the pylons (1 ... all of them)."""
+    """32 hull directions x the missiles left on the pylons (1 ... all of them);
+    with --each every one of them alone, then all together."""
     missiles = missiles_of(hull)
+    shown = [missiles[-left:] for left in range(1, len(missiles) + 1)]
+    if a.each:
+        shown = [[o] for o in missiles] + [missiles]
     for k in frames:
         pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         frame_border(scene, missiles)
-        for left in range(1, len(missiles) + 1):
-            show_only(scene, missiles[-left:], [hull] + gear)
-            scene.render.filepath = os.path.join(a.out, f'msl_{k:02d}_{left - 1:02d}.png')
+        for i, some in enumerate(shown):
+            show_only(scene, some, [hull] + gear)
+            scene.render.filepath = os.path.join(a.out, f'msl_{k:02d}_{i:02d}.png')
             bpy.ops.render.render(write_still=True)
         print('missiles of direction', k, flush=True)
     scene.render.use_border = False
+
+
+def set_controls(scene, values):
+    """{'object.property': value} into the file's control objects, their drivers evaluated."""
+    for key, value in values.items():
+        name, _, prop = key.partition('.')
+        o = scene.objects.get(name)
+        if o is None or prop not in o:
+            raise SystemExit(f'no property {prop} of an object {name}')
+        o[prop] = float(value)
+        o.update_tag()
+    scene.frame_set(scene.frame_current)
+    bpy.context.view_layer.update()
+
+
+def render_cropped(scene, a, name, parts, corners):
+    """Only the rectangle round the parts is rendered and written; its upper left corner in
+    the whole picture is noted (a whole picture of 4200 pixels takes longer to write than to render)."""
+    frame_border(scene, parts)
+    r = scene.render
+    size = r.resolution_x
+    x0, x1 = math.floor(r.border_min_x * size), math.ceil(r.border_max_x * size)
+    y0, y1 = math.floor(r.border_min_y * size), math.ceil(r.border_max_y * size)
+    # a quarter of a pixel more, or rounding down makes it a pixel smaller now and then
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = ((v + .25) / size for v in (x0, x1, y0, y1))
+    r.use_crop_to_border = True
+    r.filepath = os.path.join(a.out, name + '.png')
+    bpy.ops.render.render(write_still=True)
+    corners[name] = [x0, size - y1, x1 - x0, y1 - y0]
+    r.use_border = r.use_crop_to_border = False
+
+
+def between(scene, left, right):
+    """The line in the picture that parts two weapons hanging side by side: a point on it and its
+    direction (pixels, y down), the left one's side of it as the sign of the cross product."""
+    size = scene.render.resolution_x
+
+    def at(o, x):
+        p = world_to_camera_view(scene, scene.camera, o.matrix_world @ mathutils.Vector((x, 0, 0)))
+        return mathutils.Vector((p.x * size, (1 - p.y) * size))
+    d = at(left, .1) - at(left, -.1)
+    a, b = at(left, 0), at(right, 0)
+    mid = (a + b) / 2
+    q = a - mid
+    return [mid.x, mid.y, d.x, d.y, 1 if d.x * q.y - d.y * q.x > 0 else -1]
+
+
+def render_film(scene, a, m, hull, turret, pivot, frames, gear):
+    """An aeroplane's sweeping wings, rising nose, folding wheels (docs/su-24m-fencer-pipeline-plan.md,
+    stage B3): per direction the vehicle without its moving parts (base_KK), and per step the moving
+    parts (part_KK_SSS) and the weapons, left and right of a kind in one picture (wpn_KK_SSS_P; between()
+    tells which is which), what is in front of them cut away. With
+    --shadow the same parts' shadows, with --lights the lamps' glow (lgt_KK_SSS)."""
+    ranges = {k: [float(x) for x in v.split(',')] for k, _, v in (q.partition('=') for q in a.film.split(';'))}
+    set_controls(scene, {k: v for k, _, v in (q.partition('=') for q in (a.film_set or '').split(';') if q)})
+    n = a.film_steps
+    steps = [int(v) for v in a.film_only.split(',')] if a.film_only else range(n)
+    weapons = missiles_of(hull)
+    others = [o for o in [hull] + descendants(hull) if o.type == 'MESH' and o not in weapons]
+    apart = tuple(q for q in a.film_apart.split(',') if q)
+    if apart:
+        others = [o for o in others if not o.name.startswith(apart)]
+    prefixes = tuple(q for q in a.film_parts.split(',') if q)
+    moving = [o for o in others if o.name.startswith(prefixes)] if prefixes else others
+    still = [o for o in others if o not in moving]
+    layers = a.film_layers.split(',')
+    corners, cuts = {}, {}
+    if 'jet' in layers:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import jet_flames
+        jet = jet_flames.JetFlames(hull, a.jet_style, *m['jet_nozzle'])
+    if a.lights:
+        render_lights(scene, a, m, hull, turret, pivot, [], gear)
+        for o in others:
+            o.is_holdout = True
+        glows = [o for o in descendants(hull) if o.name.endswith(('_on', '_halo'))]
+    for k in frames:
+        pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+        for s in steps:
+            set_controls(scene, {key: v[0] + (v[1] - v[0]) * s / max(1, n - 1) for key, v in ranges.items()})
+            if 'jet' in layers:
+                jet.update()
+                flames = jet.objects()
+                show_only(scene, flames, others + weapons)
+                render_cropped(scene, a, f'jet_{k:02d}_{s:03d}', flames, corners)
+                continue
+            if a.lights:
+                render_cropped(scene, a, f'lgt_{k:02d}_{s:03d}', glows, corners)
+                continue
+            if s == steps[0] and still and 'base' in layers:
+                show_only(scene, still)
+                render_cropped(scene, a, f'base_{k:02d}', still, corners)
+            if 'part' in layers:
+                show_only(scene, moving, () if a.shadow else still)
+                render_cropped(scene, a, f'part_{k:02d}_{s:03d}', moving, corners)
+            for i in range(0, len(weapons) if 'weapons' in layers else 0, 2):
+                pair = weapons[i:i + 2]
+                name = f'wpn_{k:02d}_{s:03d}_{i // 2}'
+                show_only(scene, pair, () if a.shadow else others)
+                render_cropped(scene, a, name, pair, corners)
+                cuts[name] = between(scene, *pair)
+        print('film of direction', k, flush=True)
+    return {'steps': n, 'weapons': len(weapons), 'base': bool(still), 'corners': corners, 'cuts': cuts}
 
 
 def render_belly_gun(scene, a, m, pivot, frames, metres):
@@ -2243,8 +2374,8 @@ def main():
     hull = scene.objects.get('Hull') or mesh_objects(scene)[0]
     apart = [o for o in descendants(hull) if o.type == 'MESH' and o.name.startswith(APART)]
     for o in apart:   # a helicopter's parts have layers of their own; its shadow holds the missiles
-        o.hide_render = not (a.shadow and o.name.startswith('missile_'))
-    layers = a.rotor or a.tail_rotor or a.pylon or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire
+        o.hide_render = not (a.shadow and o.name.startswith('missile_')) or a.each
+    layers = a.rotor or a.tail_rotor or a.pylon or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire or a.film
     if layers and not apart:
         raise SystemExit("--rotor, --tail-rotor, --pylon, --missiles, --belly-gun, --belly-fire, --missile-fly, --missile-fire: "
                          "the Hull has no such parts (a helicopter's)")
@@ -2386,6 +2517,16 @@ def main():
             r.filepath = os.path.join(a.out, name)
             bpy.ops.render.render(write_still=True)
             print('rendered', r.filepath, flush=True)
+    if a.shadow and a.each and not a.film:      # each weapon's own shadow: the game's picture has any set of them
+        for i, o in enumerate(missiles_of(hull)):
+            show_only(scene, [o])
+            for k in frames:
+                pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
+                frame_border(scene, [o])
+                r.filepath = os.path.join(a.out, f'msl_shd_{k:02d}_{i:02d}.png')
+                bpy.ops.render.render(write_still=True)
+            print('shadow of', o.name, flush=True)
+        r.use_border = False
 
     elevations = []
     if a.gun:
@@ -2429,7 +2570,9 @@ def main():
         fly_angles = render_missile_fly(scene, a, hull, pivot, frames, metres)
     if a.missile_fire:
         launch_ms = render_missile_fire(scene, a, m, hull, gear, pivot, frames, metres)
-    if a.lights:
+    if a.film:
+        film = render_film(scene, a, m, hull, turret, pivot, frames, gear)
+    elif a.lights:
         for o in gear:
             o.hide_render = False
         render_lights(scene, a, m, hull, turret, pivot, frames, gear)
@@ -2483,8 +2626,11 @@ def main():
             del info[key]
     if a.gear:
         info['gear_phases'] = a.gear
+    if a.film:
+        info['film'] = film
     if a.missiles:
         info['missiles'] = len(missiles_of(hull))
+        info['each'] = a.each
     if a.rotor:
         at = hull.matrix_basis.translation + scene.objects[a.rotor_object].location
         info['rotor'] = {'phases': a.rotor, 'blades': m['rotor_blades'],

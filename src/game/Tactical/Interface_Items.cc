@@ -1,4 +1,5 @@
 #include "Assignments.h"
+#include "Aeroplane.h"
 #include "Viewport_Layers.h"
 #include "Directories.h"
 #include "Font.h"
@@ -2071,9 +2072,9 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
 	// laid out for the cannon in the main hand (the helicopter: for its missiles, or
-	// the gun of its right side: the left one is always above it)
+	// the gun of its right side: the left one is always above it; an aeroplane: its missiles)
 	HelicopterSideGun const* const side_gun = HelicopterSideGunInHand(s);
-	if (side_gun ? !side_gun->right : !IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s))
+	if (side_gun ? !side_gun->right : !IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s) && !IsPlayerAeroplane(s))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);
@@ -2209,7 +2210,7 @@ static void INVRenderINVPanelItem(SOLDIERTYPE const& s, INT16 const pocket, Dirt
 
 		// If it's the second hand and this hand cannot contain anything, remove the
 		// second hand position graphic
-		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !HasTwoVehicleWeapons(s))
+		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !HasTwoVehicleWeapons(s) && !IsPlayerAeroplane(s))
 		{
 			// Checked once -- secondary_gun_hidden_big.sti is optional.
 			static bool const big_cover_exists = GCM->doesGameResExists(INTERFACEDIR "/secondary_gun_hidden_big.sti");

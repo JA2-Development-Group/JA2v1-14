@@ -1,4 +1,5 @@
 #include "Animation_Control.h"
+#include "Aeroplane.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
 #include "Debug.h"
@@ -474,6 +475,10 @@ struct HelicopterPictures
 	Layer rear_rotor; // the second main rotor, over the pylon
 	Layer side_guns[2];        // in the windows of its sides
 	Layer side_gun_shadows[2];
+	// an aeroplane's (docs/su-24m-fencer-pipeline-plan.md, G1):
+	Layer weapons[AEROPLANE_WEAPONS]; // those that hang there; none hides another
+	Layer weapon_shadow;              // theirs together
+	Layer nozzles;                    // the flames in its nozzles
 	Layer side_flashes[2];     // theirs while they cover those who go down, under the hull or over it as they are
 	bool  side_gun_over_hull[2]; // that side faces the viewer
 	HelicopterDropView drop; // the door, the ropes and who goes down
@@ -673,6 +678,21 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		}
 	}
 
+	if (look.aeroplane)
+	{
+		SGPVObject* const weapons = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPONS);
+		SGPVObject* const shadows = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPON_SHADOWS);
+		SGPVObject* const flames  = GetHelicopterLayer(hull_surface, HelicopterLayer::NOZZLES);
+		UINT8 const shown = AeroplaneWeaponsShown(s);
+		for (size_t i = 0; i != AEROPLANE_WEAPONS; ++i)
+		{
+			if (shown & 1 << i) p.weapons[i] = { weapons, UINT16(hull * AEROPLANE_WEAPONS + i), 0, 0 };
+		}
+		if (shown) p.weapon_shadow = { shadows, UINT16((hull << AEROPLANE_WEAPONS) + shown), 0, 0 };
+		INT32 const phase = AeroplaneNozzlePhase(s, GetJA2Clock());
+		if (phase >= 0) p.nozzles = { flames, UINT16(hull * AEROPLANE_NOZZLE_PHASES + phase), 0, 0 };
+	}
+
 	RotorPicture t = TailRotorPicture(s.helicopter, look, hull, tail ? UINT16(tail->SubregionCount() / 32) : 0);
 	p.tail.vo = tail;
 	if (t.smeared && tail_smeared)
@@ -752,6 +772,7 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 	{
 		{ &p.side_gun_shadows[0], flight },
 		{ &p.side_gun_shadows[1], flight },
+		{ &p.weapon_shadow,       flight },
 		{ &p.rotor,               flight + p.hub_height },
 		{ &p.rear_rotor,          flight + p.rear_hub_height },
 	};
@@ -1082,7 +1103,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[28];
+	HelicopterPictures::Layer const* layers[28 + AEROPLANE_WEAPONS + 1];
 	size_t before_rotor = 0; // after so many of them the ropes
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
@@ -1111,6 +1132,8 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 		side_guns(true);
 		if (!p.launch_over_missiles) add(p.launch);
 		add(p.missiles);
+		for (HelicopterPictures::Layer const& l : p.weapons) add(l);
+		add(p.nozzles);
 		if (p.launch_over_missiles) add(p.launch);
 		if (p.flash_over_hull) add(p.flash);
 		if (!p.tail_in_front) add(p.tail);
@@ -1150,7 +1173,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	{
 		if (i == before_rotor) draw_ropes();
 		HelicopterPictures::Layer const& l = *layers[i];
-		bool const shines = &l == &p.lamps || &l == &p.flash || &l == &p.launch || &l == &p.side_flashes[0] || &l == &p.side_flashes[1]; // (not shaded)
+		bool const shines = &l == &p.lamps || &l == &p.flash || &l == &p.launch || &l == &p.nozzles || &l == &p.side_flashes[0] || &l == &p.side_flashes[1]; // (not shaded)
 		if (l.vo->IsRGBA())
 		{
 			RGBAShade const& shade = pRGBAShade && !shines ? *pRGBAShade : RGBA_SHADE_NONE;
@@ -2979,6 +3002,17 @@ zlevel_topmost:
 								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
 							if (heli.launch_over_missiles) launch_flash();
+							// an aeroplane's hanging weapons (the hull's parts in front of them are cut out), then
+							// the flames in its nozzles, unshaded
+							for (HelicopterPictures::Layer const& w : heli.weapons)
+							{
+								if (w.vo) RenderTankTurret(w.vo, w.frame, layer_x, layer_y, 0,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+							}
+							if (heli.nozzles.vo) RenderTankTurret(heli.nozzles.vo, heli.nozzles.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.nozzles.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
 						}
 						if (helicopter && heli.tail.vo && heli.tail.frame < heli.tail.vo->SubregionCount()) RenderTankTurret(heli.tail.vo, heli.tail.frame, layer_x, layer_y, 0,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,

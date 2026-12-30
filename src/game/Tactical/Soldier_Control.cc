@@ -1,4 +1,5 @@
 #include "Group_Orders.h"
+#include "Aeroplane.h"
 #include "Soldier_Control.h"
 #include "Militia_Watch.h"
 #include "AI.h"
@@ -353,7 +354,8 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_MAXIMUM,         // AH64D (the same)
 	AP_MAXIMUM,         // MI24V (the same)
 	AP_MAXIMUM,         // MH47E (the same)
-	AP_MAXIMUM          // MI26 (the same)
+	AP_MAXIMUM,         // MI26 (the same)
+	AP_MAXIMUM          // SU24M (the same)
 };
 
 
@@ -3599,7 +3601,12 @@ BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGrid
 
 	// a helicopter in the air flies there, over everything; on the ground it drives only
 	// with its rotors still
-	if (!HelicopterIsParked(*pSoldier)) return HelicopterFlyTo(*pSoldier, sDestGridNo);
+	// (an aeroplane only with its engines running)
+	if (IsModelAeroplaneBody(pSoldier->ubBodyType))
+	{
+		if (!AircraftMayDrive(*pSoldier)) return FALSE;
+	}
+	else if (!HelicopterIsParked(*pSoldier)) return HelicopterFlyTo(*pSoldier, sDestGridNo);
 
 	// Ifd this code, make true if a player
 	if ( fFromUI == 3 )

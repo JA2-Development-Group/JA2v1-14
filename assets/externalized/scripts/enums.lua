@@ -1341,7 +1341,8 @@ SoldierBodyType = {
 	MI24V = 42,
 	MH47E = 43,
 	MI26 = 44,
-	TOTALBODYTYPES = 45,
+	SU24M = 45,
+	TOTALBODYTYPES = 46,
 }
 
 TileType = {

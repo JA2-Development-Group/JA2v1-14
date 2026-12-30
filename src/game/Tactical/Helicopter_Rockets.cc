@@ -1,4 +1,5 @@
 #include "Helicopter_Rockets.h"
+#include "Aeroplane.h"
 
 #include "Animation_Data.h"
 #include "Bullets.h"
@@ -352,14 +353,15 @@ UINT8 HelicopterRocketsLeft(SOLDIERTYPE const& s)
 
 bool HelicopterRocketsReady(SOLDIERTYPE const& s)
 {
-	return IsHelicopterRocketLauncher(s, s.inv[HANDPOS].usItem);
+	HelicopterRockets const* const r = HelicopterRocketsOf(s);
+	return r && r->item == s.inv[HANDPOS].usItem;
 }
 
 
 bool IsHelicopterRocketLauncher(SOLDIERTYPE const& s, UINT16 const item)
 {
 	HelicopterRockets const* const r = HelicopterRocketsOf(s);
-	return r && r->item == item;
+	return (r && r->item == item) || AeroplaneRackOf(s, item) != -1;
 }
 
 
@@ -376,7 +378,9 @@ UINT16 HelicopterMissileItem(UINT16 const launcher)
 bool HelicopterMayTakeRockets(SOLDIERTYPE const& s, bool const explain)
 {
 	if (HelicopterIsParked(s)) return true;
-	if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The missiles are loaded on the ground with the engines off.");
+	if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, IsPlayerAeroplane(s) ?
+		"The aeroplane's weapons are loaded on the ground with the engines off." :
+		"The missiles are loaded on the ground with the engines off.");
 	return false;
 }
 

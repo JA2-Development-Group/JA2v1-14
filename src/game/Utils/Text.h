@@ -139,6 +139,7 @@ extern FLOAT GetWeightBasedOnMetricOption( UINT32 uiObjectWeight );
 #define pMilitiaWatchStrings                                (g_langRes->pMilitiaWatchStrings)
 #define pWeaponAttachmentStrings                            (g_langRes->pWeaponAttachmentStrings)
 #define pHeliInventoryStrings                               (g_langRes->pHeliInventoryStrings)
+#define pAeroplaneInventoryStrings                          (g_langRes->pAeroplaneInventoryStrings)
 #define pHeliLandingZoneStrings                             (g_langRes->pHeliLandingZoneStrings)
 #define pWaldoHeliRepairStrings                             (g_langRes->pWaldoHeliRepairStrings)
 #define pHummerInventoryStrings                             (g_langRes->pHummerInventoryStrings)

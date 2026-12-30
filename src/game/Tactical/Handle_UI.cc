@@ -3904,7 +3904,9 @@ static BOOLEAN MakeSoldierTurn(SOLDIERTYPE* const pSoldier, const GridNo pos)
 	// a helicopter on the ground turns on its wheels: not while its rotors turn
 	if (!HelicopterMayTurn(*pSoldier))
 	{
-		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The helicopter turns with its engines off and its rotors still, or in the air.");
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, IsModelAeroplaneBody(pSoldier->ubBodyType) ?
+			"The aeroplane turns only with its engines running: Page Up starts them." :
+			"The helicopter turns with its engines off and its rotors still, or in the air.");
 		return FALSE;
 	}
 

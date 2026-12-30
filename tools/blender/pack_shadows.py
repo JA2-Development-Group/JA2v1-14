@@ -59,24 +59,51 @@ def load_shadows(render_dir, part, info, scale, frames, angle=''):
     return out
 
 
-def write_sheet(masks, out_dir, name):
+def weapons_shadow(hull, render_dir, info, scale, frames, count):
+    """render_tank_32.py --shadow --each: per direction what every set of the weapons
+    adds to the hull's own shadow (bit i of the frame: weapon i hangs there). The two
+    never overlap, so nothing is darkened twice."""
+    each = [load_shadows(render_dir, 'msl', info, scale, frames, f'_{i:02d}') for i in range(count)]
+    out = []
+    for k in range(FRAMES):
+        for some in range(1 << count):
+            parts = [each[i][k] for i in range(count) if some >> i & 1 and each[i][k]]
+            if not parts:
+                out.append(None)
+                continue
+            x, y = min(p[1] for p in parts), min(p[2] for p in parts)
+            whole = Image.new('L', (max(p[1] + p[0].width for p in parts) - x, max(p[2] + p[0].height for p in parts) - y), 0)
+            for value, some_parts in ((255, parts), (0, [hull[k]] if hull[k] else [])):
+                for m, ox, oy in some_parts:
+                    whole.paste(value, (ox - x, oy - y, ox - x + m.width, oy - y + m.height), m)
+            box = whole.getbbox()
+            out.append((whole.crop(box), x + box[0], y + box[1]) if box else None)
+    return out
+
+
+def write_sheet(masks, out_dir, name, columns=0):
     """The masks side by side, palette index 254 where the shadow is; a
     missing frame is one transparent pixel."""
     frames = [m if m else (Image.new('L', (1, 1), 0), 0, 0) for m in masks]
-    width = sum(m.width for m, _, _ in frames)
-    height = max(m.height for m, _, _ in frames)
+    columns = columns or len(frames)
+    rows = [frames[i:i + columns] for i in range(0, len(frames), columns)]
+    width = max(sum(m.width for m, _, _ in row) for row in rows)
+    height = sum(max(m.height for m, _, _ in row) for row in rows)
     sheet = Image.new('P', (width, height), 0)
     pal = [0, 0, 0] * 256
     sheet.putpalette(pal)
     rects = []
-    x = 0
-    for m, ox, oy in frames:
-        sheet.paste(SHADOW_INDEX, (x, 0, x + m.width, m.height), m)
-        rects.append({'x': x, 'y': 0, 'w': m.width, 'h': m.height, 'offsetX': ox, 'offsetY': oy})
-        x += m.width
+    y = 0
+    for row in rows:
+        x = 0
+        for m, ox, oy in row:
+            sheet.paste(SHADOW_INDEX, (x, y, x + m.width, y + m.height), m)
+            rects.append({'x': x, 'y': y, 'w': m.width, 'h': m.height, 'offsetX': ox, 'offsetY': oy})
+            x += m.width
+        y += max(m.height for m, _, _ in row)
     sheet.save(os.path.join(out_dir, name + '.png'), transparency=0)
     with open(os.path.join(out_dir, name + '.png.json'), 'w') as f:
-        json.dump({'animation': {'framesPerDirection': 1}, 'frames': rects}, f, indent=1)
+        json.dump({'animation': {'framesPerDirection': max(1, len(frames) // FRAMES)}, 'frames': rects}, f, indent=1)
     print(f'{name}.png: {sum(1 for m in masks if m)} frames, widest {max(r["w"] for r in rects)} px')
 
 
@@ -158,6 +185,7 @@ def main():
     p.add_argument('--preview')
     p.add_argument('--game-dir', help='the installed colour pictures, for --preview')
     p.add_argument('--classic', metavar='STI', help='with --preview: an original vehicle STI beside it')
+    p.add_argument('--weapons', type=int, default=0, metavar='N', help="also <hull>_wps: what each set of its N weapons adds to the hull's shadow, 2^N a direction")
     a = p.parse_args()
     num, _, den = a.scale.partition('/')
     scale = float(num) / float(den or 1)
@@ -169,6 +197,8 @@ def main():
     turret = load_shadows(a.render_dir, 'turret', info, scale, frames) if a.turret else [None] * FRAMES
     if a.hull:
         write_sheet(hull, a.out_dir, a.hull + '_shd')
+    if a.hull and a.weapons:
+        write_sheet(weapons_shadow(hull, a.render_dir, info, scale, frames, a.weapons), a.out_dir, a.hull + '_wps', 1 << a.weapons)
     if a.turret:
         write_sheet(turret, a.out_dir, a.turret + '_shd')
     if a.preview:

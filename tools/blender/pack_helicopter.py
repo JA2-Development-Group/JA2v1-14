@@ -31,7 +31,7 @@ rotor (mro_PP.png) and tail_rotor (tro_KK_PP.png):
 A blade smeared over n phases covers a pixel for 1 / n of the time and nearly
 disappears; the eye and photos show it stronger: --strength multiplies its alpha.
 
-missiles (msl_KK_SS.png):
+missiles (msl_KK_SS.png; rendered with --each: <hull>_wpn, each weapon alone):
 - <hull>_msl.png + .png.json: 32 directions x how many are left (frame SS: SS + 1),
   the offsets from the hull's anchor.
 
@@ -362,7 +362,7 @@ def main():
         n = info['missiles']
         got = [sharp(*scaled(os.path.join(a.render_dir, f'msl_{k:02d}_{i:02d}.png'), ss, anchor))
                for k in range(DIRECTIONS) for i in range(n)]
-        write_rows(got, n, n, a.out_dir, a.hull + '_msl', flat)
+        write_rows(got, n, n, a.out_dir, a.hull + ('_wpn' if info.get('each') else '_msl'), flat)
     if 'gun_angles' in info and a.gun:
         n = 1 if a.level_gun else len(info['gun_angles'])
         got = [sharp(*scaled(os.path.join(a.render_dir, f'gun_{k:02d}_{i:02d}.png'), ss, anchor))

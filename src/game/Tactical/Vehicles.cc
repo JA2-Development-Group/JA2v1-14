@@ -1,4 +1,5 @@
 #include "ItemModel.h"
+#include "Aeroplane.h"
 #include "MagazineModel.h"
 #include "WeaponModels.h"
 #include "Items.h"
@@ -266,6 +267,7 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool& selects)
 		// (docs/hummer-turret-plan.md, H4)
 		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
 		if (IsPlayerArmedHelicopter(*vs)) EquipPlayerHelicopter(*vs);
+		if (IsPlayerAeroplane(*vs)) EquipPlayerAeroplane(*vs);
 
 		// with a crew, the player's tank can fire and be fought (G5), and so can a
 		// helicopter (docs/ah-64d-apache-pipeline-plan.md, G7)
@@ -1536,7 +1538,13 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 bool IsModelHelicopterType(UINT8 const vehicle_type)
 {
 	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI || vehicle_type == MH47_HELI ||
-		vehicle_type == MI26_HELI;
+		vehicle_type == MI26_HELI || IsModelAeroplaneType(vehicle_type);
+}
+
+
+bool IsModelAeroplaneType(UINT8 const vehicle_type)
+{
+	return vehicle_type == SU24_PLANE;
 }
 
 
@@ -1657,7 +1665,8 @@ ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asle
 		ST::string const place = size_t(seat) < roles.size() ? ST::format("the seat of the {}", roles[seat]) :
 			seat == HELICOPTER_PILOT  ? ST::string("the Pilot's seat") :
 			seat == HELICOPTER_GUNNER ? ST::string("the seat of the Co-Pilot (Gunner)") : ST::format("seat {}", seat + 1);
-		return ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place);
+		return AircraftText(IsModelAeroplaneType(v.ubVehicleType),
+			ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place));
 	}
 	return {};
 }
@@ -2019,6 +2028,7 @@ bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
 bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
 {
 	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
+	if (IsPlayerAeroplane(s)) return AeroplaneRackOf(s, s.inv[slot].usItem) != -1 && ValidLaunchable(ammo.usItem, s.inv[slot].usItem);
 	bool const two = HasTwoVehicleWeapons(s);
 	if ((!IsPlayerTurretHummer(s) && !IsPlayerArmedHelicopter(s)) || (slot != HANDPOS && (!two || slot != SECONDHANDPOS))) return false;
 	UINT16 const gun = s.inv[slot].usItem;
@@ -2170,7 +2180,7 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs)
 
 	// a helicopter only with its engines off and its rotors still, or it flies there
 	if (HelicopterFlies(vs)) return HelicopterMayFly(vs);
-	if (!HelicopterIsParked(vs)) return false;
+	if (!AircraftMayDrive(vs)) return false; // (an aeroplane only with them running)
 
 	return IsTankVehicle(v) ? TankCanMove(v) : CarCanMove(v);
 }

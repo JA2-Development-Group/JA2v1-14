@@ -49,6 +49,7 @@ enum{
 	MI24_HELI,   // the Mil Mi-24V Hind-E (body MI24V, docs/mi-24v-hind-e-pipeline-plan.md, G1)
 	MH47_HELI,   // the MH-47E Chinook (body MH47E, docs/mh-47e-chinook-pipeline-plan.md, G1)
 	MI26_HELI,   // the Mil Mi-26 Halo (body MI26, docs/mi-26-halo-pipeline-plan.md, G1)
+	SU24_PLANE,  // the Sukhoi Su-24M Fencer-D, an aeroplane (body SU24M, docs/su-24m-fencer-pipeline-plan.md, G1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -265,6 +266,8 @@ bool IsModelTruckType(UINT8 vehicle_type);
 // a helicopter drawn from a 3D model: the AH-64D (docs/ah-64d-apache-pipeline-plan.md);
 // not Skyrider's HELICOPTER
 bool IsModelHelicopterType(UINT8 vehicle_type);
+// ... an aeroplane, which is one of the above too (docs/su-24m-fencer-pipeline-plan.md, Aeroplane.h)
+bool IsModelAeroplaneType(UINT8 vehicle_type);
 // any vehicle but a tank drawn from a 3D model: the cars, the trucks and the helicopters
 // above; a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
 bool IsModelVehicleType(UINT8 vehicle_type);

@@ -6258,6 +6258,96 @@
             "subIndex": 1205
         }
     },
+	// the Su-24M's racks (docs/su-24m-fencer-pipeline-plan.md, G1): two missiles KH29T under its wings and two bombs KAB1500L
+	// under its hull (explosives.json). They are used only by its air strike
+    {
+        "itemIndex": 2216,
+        "internalName": "KH29T_RACK",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1205
+            },
+            "big": {
+                "path": "bigitems/gun2205.sti"
+            }
+        },
+        "ubWeight": 1300,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "KH29T",
+        "ubMagSize": 2,
+        "ubReadyTime": 0,
+        "ubAPCostPerSingleShot": 15,
+        "ubAPCostPerReload": 15,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1205
+        }
+    },
+    {
+        "itemIndex": 2217,
+        "internalName": "KAB1500L_RACK",
+        "internalType": "LAW",
+        "inventoryGraphics": {
+            "small": {
+                "path": "interface/md_new_guns.sti",
+                "subImageIndex": 1205
+            },
+            "big": {
+                "path": "bigitems/gun2205.sti"
+            }
+        },
+        "ubWeight": 1300,
+        "ubPerPocket": 0,
+        "usPrice": 0,
+        "enemyDropUnlockAtProgress": 0,
+        "shopStockUnlockAtProgress": 0,
+        "bReliability": 5,
+        "bRepairEase": -5,
+        "calibre": "KAB1500L",
+        "ubMagSize": 2,
+        "ubReadyTime": 0,
+        "ubAPCostPerSingleShot": 15,
+        "ubAPCostPerReload": 15,
+        "ubBulletSpeed": 40,
+        "ubDeadliness": 100,
+        "usRange": 1000,
+        "ubAttackVolume": 100,
+        "ubHitVolume": 10,
+        "sound": "sounds/weapons/rocket launcher.wav",
+        "bDamageable": true,
+        "bRepairable": true,
+        "bWaterDamages": true,
+        "bMetal": true,
+        "bSinks": true,
+        "bShowStatus": true,
+        "bNotBuyable": true,
+        "bTwoHanded": true,
+        "tileGraphic": {
+            "type": "NEW_GUNS",
+            "subIndex": 1205
+        }
+    },
 	
 	
 	

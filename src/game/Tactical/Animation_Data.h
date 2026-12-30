@@ -89,6 +89,7 @@ enum SoldierBodyType
 	MI24V,          // the Mil Mi-24V Hind-E, the same kind (docs/mi-24v-hind-e-pipeline-plan.md, G1)
 	MH47E,          // the MH-47E Chinook, the same kind, two main rotors (docs/mh-47e-chinook-pipeline-plan.md, G1)
 	MI26,           // the Mil Mi-26 Halo, the same kind, the largest (docs/mi-26-halo-pipeline-plan.md, G1)
+	SU24M,          // the Sukhoi Su-24M Fencer-D, an aeroplane (docs/su-24m-fencer-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -105,11 +106,19 @@ inline bool IsModelTruckBody(UINT8 const body)
 	return body == M923A2 || body == URAL4320;
 }
 
-// A helicopter drawn from a 3D model, with its own rotors and flight height
-// (docs/ah-64d-apache-pipeline-plan.md); Skyrider's HELICOPTERBODY is none
+// An aeroplane drawn from a 3D model (docs/su-24m-fencer-pipeline-plan.md, Aeroplane.h)
+inline bool IsModelAeroplaneBody(UINT8 const body)
+{
+	return body == SU24M;
+}
+
+// An aircraft drawn from a 3D model, with its own engines, rotors and flight height
+// (docs/ah-64d-apache-pipeline-plan.md): a helicopter, or an aeroplane, which follows
+// the helicopters' rules but where Aeroplane.h says otherwise; Skyrider's
+// HELICOPTERBODY is none
 inline bool IsModelHelicopterBody(UINT8 const body)
 {
-	return body == AH64D || body == MI24V || body == MH47E || body == MI26;
+	return body == AH64D || body == MI24V || body == MH47E || body == MI26 || IsModelAeroplaneBody(body);
 }
 
 // Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
@@ -694,6 +703,9 @@ enum AnimationSurfaceTypes
 	// the Mi-26's: unarmed (docs/mi-26-halo-pipeline-plan.md, G1)
 	MI26_BASIC,
 	MI26_DIE,
+	// the Su-24M's (docs/su-24m-fencer-pipeline-plan.md, G1)
+	SU24_BASIC,
+	SU24_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -1097,6 +1109,13 @@ enum class HelicopterLayer
 	// after it. The extensions' pictures show the ramp, too, then
 	RAMP_DOOR_FAR,
 	RAMP_DOOR_NEAR,
+	// An aeroplane's (docs/su-24m-fencer-pipeline-plan.md, B2 and B4; Aeroplane.h).
+	// <hull>_wpn: its hanging weapons, 32 hull directions x AEROPLANE_WEAPONS
+	WEAPONS,
+	// <hull>_wps: their shadow, 32 x each set of them (a bit each); with <hull>_shd the whole shadow
+	WEAPON_SHADOWS,
+	// <hull>_noz: the small flames in its nozzles, 32 x AEROPLANE_NOZZLE_PHASES, full colour with alpha
+	NOZZLES,
 	NUM
 };
 constexpr UINT16 HELI_ROTOR_PHASES = 64;
