@@ -59,7 +59,10 @@ struct AeroplaneStrikeScene
 bool LoadAeroplaneStrikePictures(SOLDIERTYPE const&, size_t rack);
 void FreeAeroplaneStrikePictures();
 
-// It begins; the weapon, the left (0) or the right (1) of its rack, is no longer the aeroplane's.
+// Where the target lies on the whole map, not in the view: tiles right of its middle, negative: left
+int StrikeTargetFromMiddle(GridNo target);
+
+// It begins, from the edge of the map farther from the target; the weapon, the left (0) or the right (1) of its rack, is no longer the aeroplane's.
 // weapons_left: AeroplaneWeaponsShown()
 void BeginAeroplaneStrikeFlight(SOLDIERTYPE const&, size_t rack, size_t weapon, UINT8 weapons_left, GridNo target);
 // each frame, with the seconds since the last one

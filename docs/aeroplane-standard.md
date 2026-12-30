@@ -28,6 +28,7 @@ Rules the player meets, the same for each:
 - **Take-off:** only on a runway, along it, with a weapon and 85 % of the fuel, condition 50 or more, not in combat. Each refusal has its message.
 - **Between sectors** it flies over everything, needs the fuel for the way there and to an airfield, and goes home by itself after the strike or when it is damaged.
 - **A strike** comes before everything else, as a helicopter's drop: groups wait outside, no fight begins. With enemies in the sector 25 % for a hit of 10 points.
+  It comes from the left or right edge of the whole map, the one farther from the target, so it is seen for longer (`StrikeTargetFromMiddle()`).
 - **Landing** on the nearest airfield without enemies; without any it lands among them (50 points of damage to it and its crew).
 
 ## 2. The model and the pictures

@@ -78,6 +78,7 @@ struct Flight
 	UINT8   shown       = 0; // the ones that stay
 	GridNo  target      = NOWHERE;
 	bool    to_left     = false;
+	double  way_in      = 0; // from the edge of the view it comes over to the target, pixels
 	double  aside       = 0; // the aeroplane on the ground from the target, pixels down the screen
 	double  now         = 0;
 	double  begins      = 0;
@@ -152,14 +153,16 @@ void MoveCamera(Flight& f)
 }
 
 
-// Where the view goes to, and how high the aeroplane then flies
+// Where the view goes to, how far it is from its edge to the target, and how high the aeroplane then flies
 double FrameTheStrike(Flight& f, double const height)
 {
 	if (ViewportZoomPercent() > 100) ViewportZoomReset();
 	double const width  = WorldLayerRight();
 	double const beyond = std::clamp(-(f.course.Aeroplane(f.course.Release()) + f.course.weapon_ahead) + BESIDE_RELEASE - width / 2, LEAST_BEYOND, width * MOST_BEYOND);
+	double const above  = ABOVE_AEROPLANE + std::max(0.0, -f.aside); // (it flies beside the target, its weapon goes over that)
+	double const raised = gpWorldLevelData[f.target].sHeight - gsRenderHeight; // (on a hill it is drawn higher)
 	double const x      = width / 2 + (f.to_left ? -beyond : beyond) - g_ui.m_tacticalMapCenterX;
-	double const y      = std::min(height + ABOVE_AEROPLANE, WorldLayerBottom() - BELOW_TARGET) - g_ui.m_tacticalMapCenterY;
+	double const y      = std::min(height + above, WorldLayerBottom() - BELOW_TARGET) + raised - g_ui.m_tacticalMapCenterY;
 	INT16 cell_x, cell_y, dx, dy;
 	ConvertGridNoToCenterCellXY(f.target, &cell_x, &cell_y);
 	FromScreenToCellCoordinates(INT16(std::lround(x)), INT16(std::lround(y)), &dx, &dy);
@@ -175,7 +178,13 @@ double FrameTheStrike(Flight& f, double const height)
 
 	INT16 target_x, target_y;
 	FromCellToScreenCoordinates(cell_x - f.to_x, cell_y - f.to_y, &target_x, &target_y);
-	double const room = g_ui.m_tacticalMapCenterY + target_y - ABOVE_AEROPLANE;
+	double const room = g_ui.m_tacticalMapCenterY + target_y - raised - above;
+
+	// (in the view where it is now and in the one it goes to)
+	INT16 now_x, now_y;
+	FromCellToScreenCoordinates(cell_x - f.from_x, cell_y - f.from_y, &now_x, &now_y);
+	auto const way = [&](INT16 const from_middle) { return width / 2 + (f.to_left ? -from_middle : from_middle); };
+	f.way_in = std::max(way(now_x), way(target_x));
 	return std::clamp(room, std::min(LEAST_HEIGHT, height), height);
 }
 
@@ -366,6 +375,13 @@ void FreeAeroplaneStrikePictures()
 }
 
 
+int StrikeTargetFromMiddle(GridNo const target)
+{
+	// (the map's middle on the screen, the line from its upper to its lower corner, InitRenderParams())
+	return target % WORLD_COLS - target / WORLD_COLS;
+}
+
+
 void BeginAeroplaneStrikeFlight(SOLDIERTYPE const& s, size_t const rack, size_t const weapon, UINT8 const weapons_left, GridNo const target)
 {
 	AeroplaneLook const& look = LookOf(s);
@@ -379,7 +395,9 @@ void BeginAeroplaneStrikeFlight(SOLDIERTYPE const& s, size_t const rack, size_t 
 	f.weapon   = rack * 2 + weapon;
 	f.shown    = weapons_left;
 	f.target   = target;
-	f.to_left  = Random(2) != 0;
+	// from the edge farther from the target, so it is seen for longer; in the very middle by chance
+	int const from_middle = StrikeTargetFromMiddle(target);
+	f.to_left  = from_middle != 0 ? from_middle < 0 : Random(2) != 0;
 
 	// across the screen: to the right is north-east on the map, to the left south-west
 	double dx, dy;
@@ -387,13 +405,14 @@ void BeginAeroplaneStrikeFlight(SOLDIERTYPE const& s, size_t const rack, size_t 
 	VehiclePointPlace(r.points[weapon], f.to_left ? 20 : 4, fx.units_per_metre, dx, dy, up);
 	double const across = 2 * (dx - dy) * (f.to_left ? -1 : 1);
 	f.course  = { look.strike.speed, look.strike.height, across, look.strike.height + up, r.fall, r.release, r.motor };
+	f.aside   = -(dx + dy); // (its weapon goes over the target)
 	f.course.height        = FrameTheStrike(f, look.strike.height);
 	f.course.weapon_height = f.course.height + up;
-	f.aside   = -(dx + dy); // (its weapon goes over the target)
 
 	// it comes from outside the view and leaves it, also where the map's edge has kept the view back
 	double const longest = (WorldLayerRight() * (0.5 + MOST_BEYOND) + HALF_AEROPLANE) / look.strike.speed;
-	f.begins  = -std::max(longest, look.strike.sound.empty() ? 0.0 : look.strike.sound_peak);
+	double const comes   = std::max(longest, (f.way_in + HALF_AEROPLANE) / look.strike.speed);
+	f.begins  = -std::max(comes, look.strike.sound.empty() ? 0.0 : look.strike.sound_peak);
 	f.ends    = longest;
 	f.now     = f.begins;
 	BuildScene(f);
@@ -480,6 +499,19 @@ TEST(AeroplaneStrikeFlight, Course)
 		EXPECT_EQ(c.AeroplaneStep(9), STRIKE_STEPS - 1);
 	}
 	EXPECT_NEAR(bomb.WeaponAt(bomb.Release() + 0.5).along, -450, 1e-6);
+}
+
+
+TEST(AeroplaneStrikeFlight, SideOfTheMap)
+{
+	auto const at = [](int const x, int const y) { return StrikeTargetFromMiddle(GridNo(y * WORLD_COLS + x)); };
+	EXPECT_EQ(at(80, 80), 0);
+	EXPECT_EQ(at(40, 40), 0); // the upper and the lower part of the map make no difference
+	EXPECT_EQ(at(120, 120), 0);
+	EXPECT_GT(at(81, 80), 0);
+	EXPECT_LT(at(80, 81), 0);
+	EXPECT_EQ(at(150, 80), 70);  // near the right edge
+	EXPECT_EQ(at(10, 80), -70);  // near the left one
 }
 
 #endif

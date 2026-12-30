@@ -168,7 +168,7 @@ Different by data: minutes and fuel per sector. New:
 - **Place:** the drop's mechanism (circle, scrolling, zoom, levels), with two changes: any tile may be aimed at, since buildings are the target, and
   the green area shows the real radius of the chosen weapon. A click fires; Esc goes back to the box.
 - **Flight:** from the left or right edge to the other, wings at 45, afterburner and 69 degrees after the release. About 900 px a second, 4 to 5 seconds in all, 500 px
-  up, shadow on the ground. Which side: by chance (or away from the player's own men, decision A2).
+  up, shadow on the ground. Which side: from the edge of the map farther from the target (since 2026-12-30; before by chance, A2).
 - **Missile:** drops from the pylon, its motor lights, dives. **Bomb:** falls in a curve with the aeroplane's speed. Both hit exactly the chosen place:
   they are guided weapons.
 - **The explosion** is the game's own, so walls, vehicles, fuel, items, people and loyalty react as always:
@@ -438,7 +438,7 @@ No data file and no save format changed.
 - **New** `Aeroplane_StrikeFlight.h/.cc`: `AeroplaneStrikeCourse` says for any moment where the aeroplane and its weapon are (no game state, unit
   test), the rest loads the pictures, moves the view, plays the sounds and lists what to draw. `Aeroplane_Strike.cc` got two phases: `LOADS` (one
   sheet a frame, after the weapon has been chosen; about 2.5 seconds for the missile, 3 for the bomb) and `FLIES`. All of it is freed after the strike.
-- **The flight:** the side by chance (A2), one weapon a pass, the left one first; it leaves the rack when the place is chosen. The game's clock stands and
+- **The flight:** from the edge of the whole map farther from the target, in the very middle by chance (the user's wish of 2026-12-30, in place of A2), one weapon a pass, the left one first; it leaves the rack when the place is chosen. The game's clock stands and
   the interface is locked till the weapon hits, then the fight goes on while the aeroplane leaves. Some 5.2 seconds from the click to its leaving.
 - **The view** goes to the target in 1.1 seconds, so that aeroplane, release and target are all in it; a zoom of more than 100 % is reset. At the map's
   upper edge the view can't go further: the aeroplane flies lower there, down to 260 pixels. A target in the very first rows shows only the
