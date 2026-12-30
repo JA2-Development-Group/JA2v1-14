@@ -13,6 +13,7 @@
 #include "Campaign_Types.h"
 #include "SaveLoadGame.h"
 #include "WorldDef.h"
+#include "Roof_Destruction.h"
 #include "Rotting_Corpses.h"
 #include "Overhead.h"
 #include "Keys.h"
@@ -295,6 +296,8 @@ void SaveCurrentSectorsInformationToTempItemFile()
 
 	// If we haven't been to tactical yet
 	if (!gWorldSector.IsValid()) return;
+
+	FinishRoofCollapse();
 
 	SaveBloodSmellAndRevealedStatesFromMapToTempFile();
 

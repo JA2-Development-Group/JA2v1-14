@@ -2,7 +2,7 @@
 
 Branch `Additional_Animations_Airplanes`, 2026-12-30. Status: decisions
 D1-D10 all A (2026-12-30); stage 1 done, verified in the game by the user 2026-12-30;
-stages 2-4 open.
+stage 2 done, verified in the game by the user 2026-12-30; stages 3-4 open.
 
 Wanted: explosions destroy roofs as they destroy walls, by their strength and reach,
 whatever caused them (charges, shells of tanks and howitzers, rockets of helicopters,
@@ -164,6 +164,28 @@ and no removed one keeps it, the upper level can't be walked on where the roof i
 person, a body and items came down to the ground (the person to the next tile where
 somebody stood below), and the hole was the same after saving, loading and coming back to
 the sector. After the KAB single tiles still hang in the air: that is stage 2.
+
+**Stage 2, as built.** `SpreadEffect()` takes the distances to the supports before a blast
+does anything (`RememberRoofSupport()`, 0.2 ms for the whole map) and starts a clock of half
+a second after it; further blasts in the pause start it again and keep the first distances.
+Then `UnsupportedRoofs()` finds what falls and it goes the same way as the roofs broken by
+a blast. Three waves of the vehicles' shot dust, the sound of a collapsing cave, dark
+stones (`FIRSTEXPLDEBRIS` 22-24) on half of the tiles under every hole, also under one made
+by the blast itself. Saving the sector in the pause lets the roof fall at once, without the
+show. The tiles with too few neighbours fall only if they have lost one.
+
+*D10:* found while writing it: no wall in this engine is brought down by bullets (they
+never lower a structure's hit points) or by vehicles. Only explosions do it, and that
+includes explosive rounds, cannon shells, rockets and barrels set off by a shot. All of
+them pass through `SpreadEffect()`, so nothing else had to be connected.
+
+*Limit:* a piece that was already hanging in the air in a saved game from stage 1 had no
+support before the next blast either, so it does not fall by the rule.
+
+Trials at B13, 120 tiles: all walls removed 120 fall; those of the eastern half 57; C4 at
+the corner 5 to 6 by the blast and 5 to 6 more by the collapse; KAB-1500L in the middle 104
+and 6 (10 stay, on four corners still standing); KAB at the corner 50 and 2. Save, load,
+leave and return: the same roof.
 
 ## 7. Tests
 

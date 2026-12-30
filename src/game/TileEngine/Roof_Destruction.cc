@@ -6,11 +6,13 @@
 #include "ContentManager.h"
 #include "GamePolicy.h"
 #include "Handle_Items.h"
+#include "FOV.h"
 #include "Handle_UI.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
 #include "Map_Screen_Helicopter.h"
+#include "OppList.h"
 #include "Overhead.h"
 #include "PathAI.h"
 #include "Random.h"
@@ -22,20 +24,40 @@
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
 #include "Soldier_Tile.h"
+#include "Sound_Control.h"
 #include "StrategicMap.h"
 #include "Structure.h"
+#include "Structure_Internals.h"
 #include "TileDef.h"
+#include "Timer_Control.h"
+#include "Vehicle_Particles.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <queue>
 #include <stdexcept>
 #include <vector>
 
 
 static std::vector<GridNo> g_broken;           // roofs the present explosion breaks
 static bool                g_somebody_in_air;  // UpdateRoofFalls() has work
+
+static std::vector<UINT16> g_support_before;   // the distances before the first blast not looked at yet, else empty
+static UINT32              g_collapse_time;
+
+static std::vector<INT32>  g_dust;             // tiles the dust rises from
+static UINT32              g_dust_waves;       // still to come
+static UINT32              g_dust_time;        // of the next one
+
+static UINT16 const ROOF_REACH       = 2;      // tiles beyond the last support (decision D1)
+static UINT32 const COLLAPSE_DELAY   = 500;    // ms after the blast (D7)
+static UINT32 const MAX_DUST_PUFFS   = 30;     // in one wave of dust over a collapse
+static UINT32 const DUST_WAVES       = 3;
+static UINT32 const DUST_WAVE_PAUSE  = 200;    // ms
+static UINT16 const RUBBLE_PICTURE   = 22;     // of FIRSTEXPLDEBRIS: dark stones, three pictures
+static UINT32 const RUBBLE_PERCENT   = 50;     // of the tiles under a hole
 
 
 // the pictures of a flat roof, as in the editor (NewSmooth.cc)
@@ -170,6 +192,14 @@ static void RemoveWhatIsOnTheRoof(GridNo const grid_no, std::vector<RoofChange>&
 }
 
 
+static void PutRubble(GridNo const grid_no)
+{
+	if (Random(100) >= RUBBLE_PERCENT || TypeRangeExistsInObjectLayer(grid_no, FIRSTEXPLDEBRIS, SECONDEXPLDEBRIS)) return;
+	ApplyMapChangesToMapTempFile app;
+	AddObjectToHead(grid_no, GetTileIndexFromTypeSubIndex(FIRSTEXPLDEBRIS, RUBBLE_PICTURE + Random(3)));
+}
+
+
 // the roof ends here now: a picture with the rims it has and those it needs
 static void ReshapeRoof(GridNo const grid_no, UINT8 const new_rims, std::vector<RoofChange>& changes)
 {
@@ -220,6 +250,7 @@ bool RemoveBrokenRoofs()
 		}
 		// the marker under a merc on the roof lies in the same layer
 		RemoveRoof(grid_no, FIRSTPOINTERS11);
+		PutRubble(grid_no);
 		gone.push_back(grid_no);
 		AddTileToRecompileArea(grid_no);
 	}
@@ -248,6 +279,207 @@ bool RemoveBrokenRoofs()
 	UpdateRoofFalls();
 	SetRenderFlags(RENDER_FLAG_FULL);
 	return true;
+}
+
+
+std::vector<UINT16> RoofSupportDistances(std::vector<bool> const& roof, std::vector<bool> const& support, INT32 const columns)
+{
+	INT32 const n = INT32(roof.size());
+	std::vector<UINT16> distance(n, NO_ROOF_THERE);
+	std::queue<INT32> open;
+	for (INT32 i = 0; i != n; ++i)
+	{
+		if (!roof[i]) continue;
+		distance[i] = support[i] ? 0 : ROOF_UNSUPPORTED;
+		if (support[i]) open.push(i);
+	}
+	while (!open.empty())
+	{
+		INT32 const i = open.front();
+		open.pop();
+		for (INT32 const step : { -columns, columns, -1, 1 })
+		{
+			INT32 const k = i + step;
+			if (k < 0 || n <= k || distance[k] != ROOF_UNSUPPORTED) continue;
+			distance[k] = distance[i] + 1;
+			open.push(k);
+		}
+	}
+	return distance;
+}
+
+
+std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 const columns, UINT16 const reach)
+{
+	INT32 const n = INT32(roof.size());
+	std::vector<INT32> fallen;
+	for (;;)
+	{
+		// with each tile that falls the way to the support may get longer for others
+		std::vector<UINT16> const now = RoofSupportDistances(roof, support, columns);
+		size_t const old_size = fallen.size();
+		for (INT32 i = 0; i != n; ++i)
+		{
+			if (!roof[i] || support[i]) continue;
+
+			bool falls = now[i] > std::max(reach, before[i]);
+			if (!falls)
+			{
+				INT32 neighbours     = 0;
+				INT32 neighbours_was = 0;
+				for (INT32 const step : { -columns, columns, -1, 1 })
+				{
+					INT32 const k = i + step;
+					if (k < 0 || n <= k) continue;
+					neighbours     += now[k]    != NO_ROOF_THERE;
+					neighbours_was += before[k] != NO_ROOF_THERE;
+				}
+				falls = neighbours < 2 && neighbours < neighbours_was;
+			}
+			if (falls) fallen.push_back(i);
+		}
+		if (fallen.size() == old_size) return fallen;
+		for (size_t i = old_size; i != fallen.size(); ++i) roof[fallen[i]] = false;
+	}
+}
+
+
+// a standing wall or door of the ground floor on this side of the tile that it stands on
+static bool WallHolds(GridNo const grid_no, bool const south, bool const east)
+{
+	if (grid_no < 0) return false;
+	for (STRUCTURE* s = gpWorldLevelData[grid_no].pStructureHead; s; s = s->pNext)
+	{
+		if (!(s->fFlags & STRUCTURE_WALLSTUFF) || s->sCubeOffset != 0) continue;
+		if (StructureHeight(s) < PROFILE_Z_SIZE) continue;
+		switch (s->ubWallOrientation)
+		{
+			case INSIDE_TOP_LEFT:
+			case OUTSIDE_TOP_LEFT:
+				if (south) return true;
+				break;
+
+			case INSIDE_TOP_RIGHT:
+			case OUTSIDE_TOP_RIGHT:
+				if (east) return true;
+				break;
+
+			default:
+				if (south && east) return true;
+				break;
+		}
+	}
+	return false;
+}
+
+
+static void LookAtRoofs(std::vector<bool>& roof, std::vector<bool>& support)
+{
+	roof.assign(WORLD_MAX, false);
+	support.assign(WORLD_MAX, false);
+	for (INT32 i = 0; i != WORLD_MAX; ++i)
+	{
+		GridNo const g = GridNo(i);
+		if (!gpWorldLevelData[g].pRoofHead || !FlatRoof(g)) continue;
+		roof[g]    = true;
+		support[g] = WallHolds(g, true, true) || WallHolds(g - WORLD_COLS, true, false) || WallHolds(g - 1, false, true);
+	}
+}
+
+
+void RememberRoofSupport()
+{
+	if (gWorldSector.z != 0 || !g_support_before.empty()) return;
+	std::vector<bool> roof;
+	std::vector<bool> support;
+	LookAtRoofs(roof, support);
+	g_support_before = RoofSupportDistances(roof, support, WORLD_COLS);
+}
+
+
+void ScheduleRoofCollapse()
+{
+	if (!g_support_before.empty()) g_collapse_time = GetJA2Clock() + COLLAPSE_DELAY;
+}
+
+
+static void UpdateDust()
+{
+	if (g_dust_waves == 0 || INT32(GetJA2Clock() - g_dust_time) < 0) return;
+	--g_dust_waves;
+	g_dust_time = GetJA2Clock() + DUST_WAVE_PAUSE;
+	for (INT32 const g : g_dust)
+	{
+		if (Random(UINT32(g_dust.size())) >= MAX_DUST_PUFFS) continue;
+		INT16 x;
+		INT16 y;
+		ConvertGridNoToCenterCellXY(GridNo(g), &x, &y);
+		SpawnVehicleParticle(VehicleParticle::SHOT_DUST, x, y, INT16(Random(WALL_HEIGHT / 2)));
+	}
+	if (g_dust_waves == 0) g_dust.clear();
+}
+
+
+static void ShowCollapse(std::vector<INT32> const& fallen)
+{
+	g_dust       = fallen;
+	g_dust_waves = DUST_WAVES;
+	g_dust_time  = GetJA2Clock();
+	PlayLocationJA2Sample(GridNo(fallen[fallen.size() / 2]), CAVE_COLLAPSE, fallen.size() < 4 ? MIDVOLUME : HIGHVOLUME, 1);
+}
+
+
+static void Collapse(bool const show)
+{
+	if (g_support_before.empty()) return;
+	std::vector<UINT16> const before = std::move(g_support_before);
+	g_support_before.clear();
+
+	std::vector<bool> roof;
+	std::vector<bool> support;
+	LookAtRoofs(roof, support);
+	std::vector<INT32> const fallen = UnsupportedRoofs(before, std::move(roof), support, WORLD_COLS, ROOF_REACH);
+	if (fallen.empty()) return;
+
+	if (show) ShowCollapse(fallen);
+
+	gsRecompileAreaTop    = gsRecompileAreaBottom = INT16(fallen[0] / WORLD_COLS);
+	gsRecompileAreaLeft   = gsRecompileAreaRight  = INT16(fallen[0] % WORLD_COLS);
+	g_broken.assign(fallen.begin(), fallen.end());
+	RemoveBrokenRoofs();
+	RecompileLocalMovementCostsInAreaWithFlags();
+	gsRecompileAreaTop  = gsRecompileAreaBottom = 0;
+	gsRecompileAreaLeft = gsRecompileAreaRight  = 0;
+
+	if (!show) return;
+	AllTeamsLookForAll(NO_INTERRUPTS);
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector) RevealRoofsAndItems(s, FALSE);
+	}
+}
+
+
+void UpdateRoofCollapse()
+{
+	if (!g_support_before.empty() && INT32(GetJA2Clock() - g_collapse_time) >= 0) Collapse(true);
+	UpdateDust();
+}
+
+
+void FinishRoofCollapse()
+{
+	Collapse(false);
+}
+
+
+void ResetRoofCollapse()
+{
+	g_support_before.clear();
+	g_broken.clear();
+	g_dust.clear();
+	g_dust_waves = 0;
+	g_somebody_in_air = false;
 }
 
 
@@ -338,6 +570,7 @@ void UpdateRoofFalls()
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
+#include <string>
 
 TEST(RoofDestruction, rims)
 {
@@ -369,6 +602,95 @@ TEST(RoofDestruction, strengthAndReach)
 	EXPECT_TRUE( BlastBreaksFlatRoof(90, 40, 1, 1, 99));
 	// a roof of no strength needs a blast nevertheless
 	EXPECT_FALSE(BlastBreaksFlatRoof(0, 0, 0, 3, 0));
+}
+
+
+namespace
+{
+	// '#' roof, 'W' roof with a wall, '.' none
+	struct Roofs
+	{
+		std::vector<bool> roof;
+		std::vector<bool> support;
+		INT32             columns;
+
+		Roofs(std::vector<std::string> const& rows) : columns(INT32(rows[0].size()))
+		{
+			for (std::string const& r : rows)
+			{
+				for (char const c : r)
+				{
+					roof.push_back(c != '.');
+					support.push_back(c == 'W');
+				}
+			}
+		}
+
+		std::vector<UINT16> Distances() const { return RoofSupportDistances(roof, support, columns); }
+
+		// what is left of it, by rows
+		std::vector<std::string> After(Roofs const& before) const
+		{
+			std::vector<bool> left = roof;
+			for (INT32 const i : UnsupportedRoofs(before.Distances(), roof, support, columns, 2)) left[i] = false;
+			std::vector<std::string> rows;
+			for (size_t i = 0; i != left.size(); ++i)
+			{
+				if (i % columns == 0) rows.emplace_back();
+				rows.back() += !left[i] ? '.' : support[i] ? 'W' : '#';
+			}
+			return rows;
+		}
+	};
+	using Rows = std::vector<std::string>;
+}
+
+
+TEST(RoofDestruction, supportDistances)
+{
+	Roofs const r({ "......", ".W###.", "......", ".##..." });
+	std::vector<UINT16> const d = r.Distances();
+	EXPECT_EQ(d[0], NO_ROOF_THERE);
+	EXPECT_EQ(d[7], 0);
+	EXPECT_EQ(d[10], 3);
+	EXPECT_EQ(d[19], ROOF_UNSUPPORTED);
+}
+
+
+TEST(RoofDestruction, unsupportedFalls)
+{
+	Rows const hall{ "..........", ".WWWWWWWW.", ".W######W.", ".W######W.", ".W######W.", ".W######W.", ".W######W.", ".WWWWWWWW.", ".........." };
+	// a hall wider than the reach stays, and a shed that never had walls
+	EXPECT_EQ(Roofs(hall).After(Roofs(hall)), hall);
+	Rows const shed{ "......", ".####.", ".####.", "......" };
+	EXPECT_EQ(Roofs(shed).After(Roofs(shed)), shed);
+
+	// one wall gone: the roof ends two tiles from the others
+	Rows const house{ "........", ".WWWWWW.", ".W####W.", ".W####W.", ".W####W.", ".W####W.", ".WWWWWW.", "........" };
+	Rows const open { "........", ".WWWWWW.", ".######.", ".######.", ".######.", ".######.", ".######.", "........" };
+	Rows const left { "........", ".WWWWWW.", ".######.", ".######.", "........", "........", "........", "........" };
+	EXPECT_EQ(Roofs(open).After(Roofs(house)), left);
+
+	// all walls gone: all of it
+	Rows const bare{ "........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........" };
+	Rows const none(8, "........");
+	EXPECT_EQ(Roofs(bare).After(Roofs(house)), none);
+
+	// a hole in the middle takes nothing with it
+	Rows const hole{ "........", ".WWWWWW.", ".W####W.", ".W#..#W.", ".W#..#W.", ".W####W.", ".WWWWWW.", "........" };
+	EXPECT_EQ(Roofs(hole).After(Roofs(house)), hole);
+
+	// the neighbour's house stays
+	Rows const two      { "..........", ".WWWW.WWW.", ".W##W.W#W.", ".WWWW.WWW.", ".........." };
+	Rows const one_bare { "..........", ".####.WWW.", ".####.W#W.", ".####.WWW.", ".........." };
+	Rows const one      { "..........", "......WWW.", "......W#W.", "......WWW.", ".........." };
+	EXPECT_EQ(Roofs(one_bare).After(Roofs(two)), one);
+
+	// a tile left alone at the end of a strip falls, one with a wall stays
+	Rows const strip_was{ ".....", ".W##.", ".W##.", "....." };
+	Rows const strip    { ".....", ".W##.", ".W...", "....." };
+	Rows const strip_end{ ".....", ".W...", ".W...", "....." };
+	EXPECT_EQ(Roofs(strip).After(Roofs(strip_was)), strip_end);
 }
 
 

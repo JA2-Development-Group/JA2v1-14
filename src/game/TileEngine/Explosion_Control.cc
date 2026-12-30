@@ -1403,6 +1403,9 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 		fSmokeEffect = explosive->getSmokeEffect() != NULL && smoke != NULL;
 	}
 
+	bool const blast = usItem != NOTHING && GCM->getExplosive(usItem)->getBlastEffect() && !smoke;
+	if (blast) RememberRoofSupport();
+
 	// Set values for recompile region to optimize area we need to recompile for MPs
 	gsRecompileAreaTop = sGridNo / WORLD_COLS;
 	gsRecompileAreaLeft = sGridNo % WORLD_COLS;
@@ -1545,6 +1548,8 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 
 	// everybody has got the blast: now the roofs go
 	if (RemoveBrokenRoofs()) fRecompileMovement = TRUE;
+	// what these or the walls held falls a little later
+	if (blast) ScheduleRoofCollapse();
 
 	// Recompile movement costs...
 	if ( fRecompileMovement )
@@ -2061,6 +2066,7 @@ static void AddBombToQueue(UINT32 const world_bomb_idx, UINT32 const timestamp)
 
 void HandleExplosionQueue()
 {
+	UpdateRoofCollapse();
 	UpdateRoofFalls();
 
 	if (!gfExplosionQueueActive) return;

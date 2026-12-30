@@ -4,6 +4,8 @@
 #include "JA2Types.h"
 #include "Types.h"
 
+#include <vector>
+
 // Explosions destroy flat roofs (docs/roof-destruction-plan.md), whatever caused them.
 
 // The sides of a roof tile that end in the air, where its picture has a raised rim.
@@ -40,6 +42,31 @@ bool RemoveBrokenRoofs();
 // Whoever is left on the roof level without a roof comes down to the ground. People who
 // are climbing or falling just then come down later, in UpdateRoofFalls().
 void UpdateRoofFalls();
+
+// Roofs without support fall (section 4, step 2 of the plan). A tile is held by a standing
+// wall or door of full height at one of its sides, or through other roof tiles by such a
+// one farther away.
+
+// Steps through roof tiles to the nearest support, by tile.
+UINT16 const NO_ROOF_THERE    = 0xFFFF;
+UINT16 const ROOF_UNSUPPORTED = 0xFFFE;
+std::vector<UINT16> RoofSupportDistances(std::vector<bool> const& roof, std::vector<bool> const& support, INT32 columns);
+
+// The tiles that fall: those that are now farther from a support than both the reach and
+// their distance before, and what is left of the edge with fewer than two neighbours and
+// no wall of its own. A hall or a shed that was so from the beginning stays.
+std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 columns, UINT16 reach);
+
+// Before a blast does anything to the structures ...
+void RememberRoofSupport();
+// ... and after it: what has lost its support falls about half a second later.
+void ScheduleRoofCollapse();
+// Each tactical update: lets it fall when it is time.
+void UpdateRoofCollapse();
+// The sector is about to be saved: at once, without dust and sound.
+void FinishRoofCollapse();
+// The sector goes.
+void ResetRoofCollapse();
 
 // For the map's file of changes: the roof's picture without the things on it.
 void RemoveRoofTile(GridNo, UINT16 tile_index);

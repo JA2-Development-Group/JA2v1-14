@@ -40,6 +40,7 @@
 #include "Random.h"
 #include "Render_Fun.h"
 #include "RenderWorld.h"
+#include "Roof_Destruction.h"
 #include "Rotting_Corpses.h"
 #include "Scheduling.h"
 #include "SGPFile.h"
@@ -2619,6 +2620,7 @@ void FreeLevelNodeList(LEVELNODE** const head)
 void TrashWorld(void)
 {
 	ResetCamouflageRings(); // their tiles go with the world
+	ResetRoofCollapse();
 	if (!gfWorldLoaded) return;
 
 	TrashWorldItems();
