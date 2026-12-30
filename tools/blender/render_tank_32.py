@@ -344,6 +344,15 @@ MODELS = {
         'lens_scale': .3,
         'jet_nozzle': (.027, .026),    # radius, how far inside the fire is (units; jet_flames.py)
     },
+    'su24_weapon': {
+        # one of its weapons in the air (stage B5: su24_kh29.blend, su24_kab1500.blend, made by
+        # helicopters/su24/b5_weapon.py): the Hull is the weapon, its middle on the anchor
+        'hull_front_deg': 90,
+        'hull_middle': (0.0, 0.0),
+        'hull_bottom': 0.0,
+        'metres_per_unit': 11.70,
+        'jet_nozzle': (.0085, .004),
+    },
     'm109': {
         # the M109A6 Paladin (docs/m109a6-paladin-pipeline-plan.md, stage B2,
         # 2026-12-21): m109_hull.blend (Hull + lamp lenses + empties) and
@@ -528,8 +537,9 @@ def args():
     p.add_argument('--each', action='store_true',
                    help='with --missiles: each weapon alone (SS its number), then all together; with --shadow: '
                         "the hull's shadow without them (hull_shd_KK.png) and each one's own (msl_shd_KK_SS.png)")
-    p.add_argument('--film', metavar='OBJECT.PROPERTY=FROM,TO;...',
-                   help='an aeroplane\'s moving parts, --film-steps pictures a direction while these properties go from FROM to TO')
+    p.add_argument('--film', metavar='OBJECT.PROPERTY=FROM,TO[@FIRST:LAST];...',
+                   help='an aeroplane\'s moving parts, --film-steps pictures a direction while these properties go from FROM to TO '
+                        '(with @ softly between these two steps)')
     p.add_argument('--film-steps', type=int, metavar='N', help='with --film: how many pictures')
     p.add_argument('--film-only', metavar='STEP,STEP,...', help='with --film: only these of them (a test)')
     p.add_argument('--film-set', metavar='OBJECT.PROPERTY=VALUE;...', help='with --film: properties that stay as they are')
@@ -772,13 +782,29 @@ def between(scene, left, right):
     return [mid.x, mid.y, d.x, d.y, 1 if d.x * q.y - d.y * q.x > 0 else -1]
 
 
+def film_range(text):
+    """FROM,TO or FROM,TO@FIRST:LAST -> (from, to, None or the steps between which it moves)"""
+    values, _, window = text.partition('@')
+    start, end = (float(x) for x in values.split(','))
+    return start, end, tuple(int(x) for x in window.split(':')) if window else None
+
+
+def film_value(value, step, n):
+    """Evenly over all n steps; with a window only within it, beginning and ending softly."""
+    start, end, window = value
+    if window is None:
+        return start + (end - start) * step / max(1, n - 1)
+    t = min(1, max(0, (step - window[0]) / (window[1] - window[0])))
+    return start + (end - start) * t * t * (3 - 2 * t)
+
+
 def render_film(scene, a, m, hull, turret, pivot, frames, gear):
     """An aeroplane's sweeping wings, rising nose, folding wheels (docs/su-24m-fencer-pipeline-plan.md,
     stage B3): per direction the vehicle without its moving parts (base_KK), and per step the moving
     parts (part_KK_SSS) and the weapons, left and right of a kind in one picture (wpn_KK_SSS_P; between()
     tells which is which), what is in front of them cut away. With
     --shadow the same parts' shadows, with --lights the lamps' glow (lgt_KK_SSS)."""
-    ranges = {k: [float(x) for x in v.split(',')] for k, _, v in (q.partition('=') for q in a.film.split(';'))}
+    ranges = {k: film_range(v) for k, _, v in (q.partition('=') for q in a.film.split(';'))}
     set_controls(scene, {k: v for k, _, v in (q.partition('=') for q in (a.film_set or '').split(';') if q)})
     n = a.film_steps
     steps = [int(v) for v in a.film_only.split(',')] if a.film_only else range(n)
@@ -804,7 +830,7 @@ def render_film(scene, a, m, hull, turret, pivot, frames, gear):
     for k in frames:
         pivot.rotation_euler = (0, 0, math.radians(45 - k * 11.25))
         for s in steps:
-            set_controls(scene, {key: v[0] + (v[1] - v[0]) * s / max(1, n - 1) for key, v in ranges.items()})
+            set_controls(scene, {key: film_value(v, s, n) for key, v in ranges.items()})
             if 'jet' in layers:
                 jet.update()
                 flames = jet.objects()
@@ -2376,13 +2402,14 @@ def main():
     for o in apart:   # a helicopter's parts have layers of their own; its shadow holds the missiles
         o.hide_render = not (a.shadow and o.name.startswith('missile_')) or a.each
     layers = a.rotor or a.tail_rotor or a.pylon or a.missiles or a.belly_gun or a.belly_fire or a.missile_fly or a.missile_fire or a.film
-    if layers and not apart:
+    if layers and not apart and not a.film:
         raise SystemExit("--rotor, --tail-rotor, --pylon, --missiles, --belly-gun, --belly-fire, --missile-fly, --missile-fire: "
                          "the Hull has no such parts (a helicopter's)")
     # standing on its lowest point, its running gear's included (stage B3's
     # wheels and tracks are the Hull's children)
     hull_zmin = min(bounds_z(o)[0] for o in [hull] + [c for c in descendants(hull) if c.type == 'MESH'
                                                         and not c.hide_render])
+    hull_zmin = m.get('hull_bottom', hull_zmin)     # what flies is placed by its middle
     gear = gear_objects(hull)
     if a.gear and not gear:
         raise SystemExit('--gear: the Hull has no running gear (wheel_*, sprocket_*, idler_*, track_*)')

@@ -409,6 +409,30 @@ No data file and no save format changed.
   saw anybody); the strike that waits for a battle in another sector.
 - **Not there yet:** the flight, the weapons' pictures, the enlarged explosions and the 25 % chance of damage come with B5 and G5.
 
+## 11i. Stage B5, as built (2026-12-30)
+
+- **Work files** in `helicopters/su24/`: `b5_hull.py` (B3's aeroplane with `bank["angle"]`), `b5_run.sh`, `b5_weapon.py`, `b5_fly.sh`, `b5_merge.py`,
+  `b5_pack.sh`, `b5_points.py`, `b5_check.py`, `b5_film.py`; the game's files in `b5/game/`. Nothing is in the game yet.
+- **Which way it flies:** across the screen, to the right (direction 8) or to the left (24). Every sheet holds direction 8 first, then 24.
+- **The aeroplane:** `su24_stk_prt`, `_wpn`, `_psh`, `_wsh`, `_lgt`, `_jet`, 121 steps a direction at 60 a second. Step 0 is the approach: level, 45 degrees, the wheels in,
+  the engines without afterburner. The release starts the steps: the wings go to 69 degrees (steps 4-110), it banks 12 degrees towards the eye (0-100), the
+  afterburner lights in 26 steps. No edge of the aeroplane moves more than a pixel between two steps.
+- **Missile and bomb in the air:** `su24_kh_prt`, `su24_kab_prt` with their shadows (`_psh`): 61 pictures a direction, 0-60 degrees below the horizon by one degree, the
+  weapon's middle on the anchor. `su24_kh_jet`: the motor's flame, frame = (direction x 6 + phase) x 61 + degrees, the phases a loop. Its trail is the
+  Hellfire's (`vp_rocket_trail`).
+- **Where they hang** at 45 degrees (`b5/points.json`; metres forward, right, up from the anchor): Kh-29T [-3.718, -4.194, 1.963] and [-3.718, 4.194, 1.963], KAB-1500L [-2.005, -2.346, 1.928] and [-2.005, 2.346, 1.928].
+  One of these metres is 28.28 x 1.3 pixels. Placed by them, the flying weapon's edges are 0-4 pixels from the hanging one's.
+- **The Kh-29T's explosion** `su24_kh_blast`: the Hellfire's `ZGRAV_A` 1.8 times as large (`tools/vehicle_particles/enlarge_blast.py`: Real-ESRGAN takes away the grain of
+  256 colours), 66 frames of 40 ms, the last ones thinning out.
+- **The bomb's** `su24_bomb` (`tools/vehicle_particles/make_blast.py`): some 2,000 puffs of fire, soot, earth and dust, moved in three dimensions; flash, ball of fire,
+  a ring of dust about 12 tiles far, smoke that rises and stays, 9.4 seconds, 108 frames of 30 to 140 ms. The sheet just fits under the game's 2^26 pixels.
+- **The strike as shown in the films** (G5 takes these over): 900 px a second, 500 px up. The bomb goes a second before the aeroplane is over the target and falls in
+  a parabola (53 degrees at the end). The missile goes 1.45 seconds before, falls for 0.2, lights its motor and hits after 0.95 (32 degrees).
+- **Memory:** 490 MB of pictures for both weapons, 268 of them the bomb's explosion; G5 loads them for the strike only, and of the weapons' only the chosen one's.
+- **New in the tools:** `render_tank_32.py --film` takes `FROM,TO@FIRST:LAST` (softly between two steps) and films of a vehicle without separate parts;
+  model `su24_weapon`.
+- **Not checked:** the pictures in the game itself, how long the bomb's explosion takes to load, night.
+
 ## 12. Risks
 
 - **Sector without mercs** (section 8): touches many old places. So it has a stage nearly to itself, G4, before the strike's pictures.
