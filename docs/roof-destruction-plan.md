@@ -2,7 +2,8 @@
 
 Branch `Additional_Animations_Airplanes`, 2026-12-30. Status: decisions
 D1-D10 all A (2026-12-30); stage 1 done, verified in the game by the user 2026-12-30;
-stage 2 done, verified in the game by the user 2026-12-30; stages 3-4 open.
+stage 2 done, verified in the game by the user 2026-12-30; stage 4 done,
+verified in the game by the user 2026-12-30; stage 3 open.
 
 Wanted: explosions destroy roofs as they destroy walls, by their strength and reach,
 whatever caused them (charges, shells of tanks and howitzers, rockets of helicopters,
@@ -186,6 +187,32 @@ Trials at B13, 120 tiles: all walls removed 120 fall; those of the eastern half 
 the corner 5 to 6 by the blast and 5 to 6 more by the collapse; KAB-1500L in the middle 104
 and 6 (10 stay, on four corners still standing); KAB at the corner 50 and 2. Save, load,
 leave and return: the same roof.
+
+**Stage 4, as built** (before stage 3, chosen by the user). The roofs of the hangars
+(`h-roof.sti`, tilesets 17, 19 and 48) are slanted roofs for the engine too, so both work
+the same way.
+
+- *Blast:* every tile of a piece that is hit takes the damage from the piece's hit points
+  (100-153), as with any structure of several tiles. At zero the whole piece of four tiles
+  goes, with the chimney, items, smoke and the see-through ceiling. Damage that did not
+  break it stays and is kept in the map's file of changes.
+- *Collapse:* a piece holds if a wall stands on any of its four tiles, or if a held
+  neighbour of the same slope is at most two pieces away. The other slope does not hold it.
+  The single piece at the end of a slope needs no neighbours. Half a second, dust, sound
+  and rubble are those of stage 2.
+- *Gables:* the triangle over the end wall is a picture without a structure, on the tile
+  beside the base of its piece (342 of 343 in all maps). It goes together with that piece.
+- *No new pictures:* the holes have straight edges; the slope left behind shows its timber.
+
+Trials: hangars at B13, a house with a slanted roof at C13. C4 at the long wall: 5 pieces
+go, the rest is held by the walls; three more charges in the same hole change nothing. C4
+at the end: 3 pieces and their gable. KAB-1500L or all walls removed: nothing hangs. All
+the walls of one long side of the hangar removed: 6 pieces in the middle of that slope
+fall, its ends hang on the end walls. Four hand grenades: no piece lost. Save, load, leave
+and return, saving in the pause and a person inside: right each time, no structure without
+its picture and no gable alone. The flat roofs fall as before.
+
+Not checked: a collapse during turn-based combat.
 
 ## 7. Tests
 

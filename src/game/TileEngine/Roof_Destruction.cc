@@ -41,17 +41,47 @@
 #include <vector>
 
 
+// A piece of a slanted roof lies on four tiles in a row, west or north of its base tile;
+// the pieces of one slope lie side by side.
+enum PieceAxis { PIECE_ALONG_X, PIECE_ALONG_Y, NUM_PIECE_AXES };
+
+struct SlantedPiece
+{
+	GridNo    base;
+	PieceAxis axis;
+	bool operator ==(SlantedPiece const& o) const { return base == o.base && axis == o.axis; }
+};
+
+// The roofs of the map: which there are and which have a wall of their own.
+struct RoofGrid
+{
+	std::vector<bool> roof    = std::vector<bool>(WORLD_MAX, false);
+	std::vector<bool> support = std::vector<bool>(WORLD_MAX, false);
+};
+struct RoofsOfMap
+{
+	RoofGrid flat;
+	RoofGrid slanted[NUM_PIECE_AXES]; // by the base tiles of the pieces
+};
+// ... and how far each is from a support
+struct SupportOfMap
+{
+	std::vector<UINT16> flat; // empty: not looked at
+	std::vector<UINT16> slanted[NUM_PIECE_AXES];
+};
+
 static std::vector<GridNo> g_broken;           // roofs the present explosion breaks
+static std::vector<SlantedPiece> g_broken_pieces;
 static bool                g_somebody_in_air;  // UpdateRoofFalls() has work
 
-static std::vector<UINT16> g_support_before;   // the distances before the first blast not looked at yet, else empty
+static SupportOfMap        g_support_before;   // before the first blast not looked at yet, else empty
 static UINT32              g_collapse_time;
 
 static std::vector<INT32>  g_dust;             // tiles the dust rises from
 static UINT32              g_dust_waves;       // still to come
 static UINT32              g_dust_time;        // of the next one
 
-static UINT16 const ROOF_REACH       = 2;      // tiles beyond the last support (decision D1)
+static UINT16 const ROOF_REACH       = 2;      // tiles (or pieces) beyond the last support (decision D1)
 static UINT32 const COLLAPSE_DELAY   = 500;    // ms after the blast (D7)
 static UINT32 const MAX_DUST_PUFFS   = 30;     // in one wave of dust over a collapse
 static UINT32 const DUST_WAVES       = 3;
@@ -108,10 +138,67 @@ static LEVELNODE* FlatRoof(GridNo const grid_no)
 }
 
 
+static bool IsSlantedRoof(LEVELNODE const& n)
+{
+	if (n.usIndex >= NUMBEROFTILES) return false;
+	UINT32 const type = GetTileType(n.usIndex);
+	return FIRSTSLANTROOF <= type && type <= SECONDSLANTROOF && n.pStructureData;
+}
+
+
+// the tiles of a piece, from its base tile
+static std::vector<GridNo> TilesOfPiece(STRUCTURE const& base)
+{
+	std::vector<GridNo> tiles;
+	DB_STRUCTURE_REF const& ref = *base.pDBStructureRef;
+	for (UINT8 i = 0; i != ref.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const g = base.sGridNo + ref.ppTile[i]->sPosRelToBase;
+		if (0 <= g && g < WORLD_MAX) tiles.push_back(GridNo(g));
+	}
+	return tiles;
+}
+
+
+static PieceAxis AxisOfPiece(STRUCTURE const& base)
+{
+	DB_STRUCTURE_REF const& ref = *base.pDBStructureRef;
+	return ref.pDBStructure->ubNumberOfTiles > 1 && std::abs(ref.ppTile[1]->sPosRelToBase) == 1 ? PIECE_ALONG_X : PIECE_ALONG_Y;
+}
+
+
+static LEVELNODE* FindPiece(SlantedPiece const& p)
+{
+	for (LEVELNODE* n = gpWorldLevelData[p.base].pRoofHead; n; n = n->pNext)
+	{
+		if (IsSlantedRoof(*n) && AxisOfPiece(*n->pStructureData) == p.axis) return n;
+	}
+	return nullptr;
+}
+
+
+static void BlastHitsSlantedRoof(GridNo const grid_no, INT32 const damage)
+{
+	if (damage <= 0) return;
+	for (STRUCTURE* s = gpWorldLevelData[grid_no].pStructureHead; s; s = s->pNext)
+	{
+		if (!(s->fFlags & STRUCTURE_SLANTED_ROOF)) continue;
+		STRUCTURE* const base = FindBaseStructure(s);
+		if (!base) continue;
+		// (told of the base tile, so that the map's file of changes keeps the damage)
+		if (DamageStructure(base, UINT8(std::min(damage, 255)), STRUCTURE_DAMAGE_EXPLOSION, base->sGridNo, 0, 0, nullptr) != STRUCTURE_DESTROYED) continue;
+		SlantedPiece const piece{ base->sGridNo, AxisOfPiece(*base) };
+		if (std::find(g_broken_pieces.begin(), g_broken_pieces.end(), piece) == g_broken_pieces.end()) g_broken_pieces.push_back(piece);
+	}
+}
+
+
 void BlastHitsRoof(GridNo const grid_no, INT32 const damage, UINT32 const dist, UINT32 const reach)
 {
 	// a roof under the ground is only the darkness over a cave or a cellar
-	if (gWorldSector.z != 0 || !FlatRoof(grid_no)) return;
+	if (gWorldSector.z != 0) return;
+	BlastHitsSlantedRoof(grid_no, damage);
+	if (!FlatRoof(grid_no)) return;
 	if (!BlastBreaksFlatRoof(damage, gamepolicy(flat_roof_strength), dist, reach, Random(100))) return;
 	if (std::find(g_broken.begin(), g_broken.end(), grid_no) == g_broken.end()) g_broken.push_back(grid_no);
 }
@@ -229,12 +316,69 @@ static void ReshapeRoof(GridNo const grid_no, UINT8 const new_rims, std::vector<
 }
 
 
+// The triangle of the gable wall under the end of a slanted roof is a picture without a
+// structure in the roof layer, on the tile beside the base of the piece it carries.
+static void RemoveGableOf(SlantedPiece const& p, std::vector<RoofChange>& changes)
+{
+	INT32 const g = p.base + (p.axis == PIECE_ALONG_X ? 1 : WORLD_COLS);
+	if (g >= WORLD_MAX) return;
+	for (LEVELNODE const* n = gpWorldLevelData[g].pRoofHead; n;)
+	{
+		LEVELNODE const* const next  = n->pNext;
+		UINT16           const index = n->usIndex;
+		if (index < NUMBEROFTILES && GetTileFlags(index) & AFRAME_TILE)
+		{
+			// two pictures for each axis (sub-indices count from 1)
+			bool const along_x = GetSubIndexFromTileIndex(index) - 1 <= WALL_AFRAME2;
+			if (along_x == (p.axis == PIECE_ALONG_X))
+			{
+				RemoveRoofTile(GridNo(g), index);
+				changes.push_back({ GridNo(g), index, SLM_REMOVE_ROOF });
+			}
+		}
+		n = next;
+	}
+}
+
+
+static bool RemoveBrokenPieces(std::vector<RoofChange>& changes)
+{
+	std::vector<SlantedPiece> const broken = std::move(g_broken_pieces);
+	g_broken_pieces.clear();
+
+	bool gone = false;
+	for (SlantedPiece const& p : broken)
+	{
+		// (a few maps have two pieces in one place)
+		while (LEVELNODE const* const n = FindPiece(p))
+		{
+			UINT16 const index = n->usIndex;
+			std::vector<GridNo> const tiles = TilesOfPiece(*n->pStructureData);
+			RemoveRoofTile(p.base, index);
+			changes.push_back({ p.base, index, SLM_REMOVE_ROOF });
+			for (GridNo const g : tiles)
+			{
+				RemoveWhatIsOnTheRoof(g, changes);
+				// the ceiling where a roof is seen through (not kept in the map's file)
+				RemoveAllRoofsOfTypeRange(g, SLANTROOFCEILING, SLANTROOFCEILING);
+				PutRubble(g);
+				AddTileToRecompileArea(g);
+			}
+			gone = true;
+		}
+		RemoveGableOf(p, changes);
+	}
+	return gone;
+}
+
+
 bool RemoveBrokenRoofs()
 {
 	std::vector<GridNo> const broken = std::move(g_broken);
 	g_broken.clear();
 
 	std::vector<RoofChange> changes;
+	bool const pieces_gone = RemoveBrokenPieces(changes);
 	std::vector<GridNo>     gone;
 	for (GridNo const grid_no : broken)
 	{
@@ -254,7 +398,7 @@ bool RemoveBrokenRoofs()
 		gone.push_back(grid_no);
 		AddTileToRecompileArea(grid_no);
 	}
-	if (gone.empty()) return false;
+	if (gone.empty() && !pieces_gone) return false;
 
 	static struct { INT16 step; UINT8 rim; } const sides[] =
 	{
@@ -309,7 +453,7 @@ std::vector<UINT16> RoofSupportDistances(std::vector<bool> const& roof, std::vec
 }
 
 
-std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 const columns, UINT16 const reach)
+std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 const columns, UINT16 const reach, bool const edges_fall)
 {
 	INT32 const n = INT32(roof.size());
 	std::vector<INT32> fallen;
@@ -323,7 +467,7 @@ std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vect
 			if (!roof[i] || support[i]) continue;
 
 			bool falls = now[i] > std::max(reach, before[i]);
-			if (!falls)
+			if (!falls && edges_fall)
 			{
 				INT32 neighbours     = 0;
 				INT32 neighbours_was = 0;
@@ -373,33 +517,52 @@ static bool WallHolds(GridNo const grid_no, bool const south, bool const east)
 }
 
 
-static void LookAtRoofs(std::vector<bool>& roof, std::vector<bool>& support)
+static bool HasWall(GridNo const g)
 {
-	roof.assign(WORLD_MAX, false);
-	support.assign(WORLD_MAX, false);
+	return WallHolds(g, true, true) || WallHolds(g - WORLD_COLS, true, false) || WallHolds(g - 1, false, true);
+}
+
+
+static RoofsOfMap LookAtRoofs()
+{
+	RoofsOfMap m;
 	for (INT32 i = 0; i != WORLD_MAX; ++i)
 	{
 		GridNo const g = GridNo(i);
-		if (!gpWorldLevelData[g].pRoofHead || !FlatRoof(g)) continue;
-		roof[g]    = true;
-		support[g] = WallHolds(g, true, true) || WallHolds(g - WORLD_COLS, true, false) || WallHolds(g - 1, false, true);
+		if (!gpWorldLevelData[g].pRoofHead) continue;
+		if (FlatRoof(g))
+		{
+			m.flat.roof[g]    = true;
+			m.flat.support[g] = HasWall(g);
+		}
+		for (LEVELNODE const* n = gpWorldLevelData[g].pRoofHead; n; n = n->pNext)
+		{
+			if (!IsSlantedRoof(*n)) continue;
+			RoofGrid& pieces = m.slanted[AxisOfPiece(*n->pStructureData)];
+			std::vector<GridNo> const tiles = TilesOfPiece(*n->pStructureData);
+			pieces.roof[g]    = true;
+			pieces.support[g] = std::any_of(tiles.begin(), tiles.end(), HasWall);
+		}
 	}
+	return m;
 }
 
 
 void RememberRoofSupport()
 {
-	if (gWorldSector.z != 0 || !g_support_before.empty()) return;
-	std::vector<bool> roof;
-	std::vector<bool> support;
-	LookAtRoofs(roof, support);
-	g_support_before = RoofSupportDistances(roof, support, WORLD_COLS);
+	if (gWorldSector.z != 0 || !g_support_before.flat.empty()) return;
+	RoofsOfMap const m = LookAtRoofs();
+	g_support_before.flat = RoofSupportDistances(m.flat.roof, m.flat.support, WORLD_COLS);
+	for (int axis = 0; axis != NUM_PIECE_AXES; ++axis)
+	{
+		g_support_before.slanted[axis] = RoofSupportDistances(m.slanted[axis].roof, m.slanted[axis].support, WORLD_COLS);
+	}
 }
 
 
 void ScheduleRoofCollapse()
 {
-	if (!g_support_before.empty()) g_collapse_time = GetJA2Clock() + COLLAPSE_DELAY;
+	if (!g_support_before.flat.empty()) g_collapse_time = GetJA2Clock() + COLLAPSE_DELAY;
 }
 
 
@@ -431,21 +594,30 @@ static void ShowCollapse(std::vector<INT32> const& fallen)
 
 static void Collapse(bool const show)
 {
-	if (g_support_before.empty()) return;
-	std::vector<UINT16> const before = std::move(g_support_before);
-	g_support_before.clear();
+	if (g_support_before.flat.empty()) return;
+	SupportOfMap const before = std::move(g_support_before);
+	g_support_before = SupportOfMap{};
 
-	std::vector<bool> roof;
-	std::vector<bool> support;
-	LookAtRoofs(roof, support);
-	std::vector<INT32> const fallen = UnsupportedRoofs(before, std::move(roof), support, WORLD_COLS, ROOF_REACH);
+	RoofsOfMap const m = LookAtRoofs();
+	std::vector<INT32> fallen = UnsupportedRoofs(before.flat, m.flat.roof, m.flat.support, WORLD_COLS, ROOF_REACH);
+	g_broken.assign(fallen.begin(), fallen.end());
+	// A piece is held by a wall under it or by its neighbours in the same slope, not by the
+	// other slope: that one only leans against it.
+	for (int axis = 0; axis != NUM_PIECE_AXES; ++axis)
+	{
+		for (INT32 const i : UnsupportedRoofs(before.slanted[axis], m.slanted[axis].roof, m.slanted[axis].support, WORLD_COLS, ROOF_REACH, false))
+		{
+			SlantedPiece const piece{ GridNo(i), PieceAxis(axis) };
+			g_broken_pieces.push_back(piece);
+			for (GridNo const g : TilesOfPiece(*FindPiece(piece)->pStructureData)) fallen.push_back(g);
+		}
+	}
 	if (fallen.empty()) return;
 
 	if (show) ShowCollapse(fallen);
 
 	gsRecompileAreaTop    = gsRecompileAreaBottom = INT16(fallen[0] / WORLD_COLS);
 	gsRecompileAreaLeft   = gsRecompileAreaRight  = INT16(fallen[0] % WORLD_COLS);
-	g_broken.assign(fallen.begin(), fallen.end());
 	RemoveBrokenRoofs();
 	RecompileLocalMovementCostsInAreaWithFlags();
 	gsRecompileAreaTop  = gsRecompileAreaBottom = 0;
@@ -462,7 +634,7 @@ static void Collapse(bool const show)
 
 void UpdateRoofCollapse()
 {
-	if (!g_support_before.empty() && INT32(GetJA2Clock() - g_collapse_time) >= 0) Collapse(true);
+	if (!g_support_before.flat.empty() && INT32(GetJA2Clock() - g_collapse_time) >= 0) Collapse(true);
 	UpdateDust();
 }
 
@@ -475,8 +647,9 @@ void FinishRoofCollapse()
 
 void ResetRoofCollapse()
 {
-	g_support_before.clear();
+	g_support_before = SupportOfMap{};
 	g_broken.clear();
+	g_broken_pieces.clear();
 	g_dust.clear();
 	g_dust_waves = 0;
 	g_somebody_in_air = false;
@@ -691,6 +864,31 @@ TEST(RoofDestruction, unsupportedFalls)
 	Rows const strip    { ".....", ".W##.", ".W...", "....." };
 	Rows const strip_end{ ".....", ".W...", ".W...", "....." };
 	EXPECT_EQ(Roofs(strip).After(Roofs(strip_was)), strip_end);
+}
+
+
+TEST(RoofDestruction, unsupportedPiecesFall)
+{
+	// the pieces of one slope side by side, each with its wall under the eaves
+	auto const after = [](std::string const& was, std::string const& now)
+	{
+		Roofs const before({ was });
+		Roofs const r({ now });
+		std::string left = now;
+		for (INT32 const i : UnsupportedRoofs(before.Distances(), r.roof, r.support, r.columns, 2, false)) left[i] = '.';
+		return left;
+	};
+	// the end of a slope is no reason to fall
+	EXPECT_EQ(after(".WWWWWWWWW.", ".WWWWWWWWW."), ".WWWWWWWWW.");
+	// a short gap in the wall is bridged, a long one is not
+	EXPECT_EQ(after(".WWWWWWWWW.", ".WWW###WWW."), ".WWW###WWW.");
+	EXPECT_EQ(after(".WWWWWWWWW.", ".W#######W."), ".W##...##W.");
+	EXPECT_EQ(after(".WWWWWWWWW.", ".WWWW#####."), ".WWWW##....");
+	// two hold on beside a hole, the third is too far
+	EXPECT_EQ(after(".WWWWWWWWW.", ".WW#.###WW."), ".WW#..##WW.");
+	EXPECT_EQ(after(".WWWWWWWWW.", ".####.####."), "...........");
+	// a shed without walls stays
+	EXPECT_EQ(after(".####.", ".####."), ".####.");
 }
 
 

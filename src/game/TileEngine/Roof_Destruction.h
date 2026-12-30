@@ -6,7 +6,8 @@
 
 #include <vector>
 
-// Explosions destroy flat roofs (docs/roof-destruction-plan.md), whatever caused them.
+// Explosions destroy roofs (docs/roof-destruction-plan.md), whatever caused them: flat ones
+// by the tile, slanted ones and those of the hangars by the piece of four tiles.
 
 // The sides of a roof tile that end in the air, where its picture has a raised rim.
 enum RoofSide : UINT8
@@ -32,6 +33,8 @@ UINT16 RoofPictureForRims(UINT8 rims);
 bool BlastBreaksFlatRoof(INT32 damage, UINT32 strength, UINT32 dist, UINT32 reach, UINT32 roll);
 
 // An explosion does this damage to structures on the tile: remembers the roof if it breaks.
+// The piece of a slanted roof over the tile loses hit points, as any structure of several
+// tiles once for each of them that is hit.
 void BlastHitsRoof(GridNo, INT32 damage, UINT32 dist, UINT32 reach);
 
 // The remembered roofs go, with all that was on them. To be called when the explosion has
@@ -54,8 +57,9 @@ std::vector<UINT16> RoofSupportDistances(std::vector<bool> const& roof, std::vec
 
 // The tiles that fall: those that are now farther from a support than both the reach and
 // their distance before, and what is left of the edge with fewer than two neighbours and
-// no wall of its own. A hall or a shed that was so from the beginning stays.
-std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 columns, UINT16 reach);
+// no wall of its own (not with the pieces of slanted roofs, which are nothing but edge).
+// A hall or a shed that was so from the beginning stays.
+std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 columns, UINT16 reach, bool edges_fall = true);
 
 // Before a blast does anything to the structures ...
 void RememberRoofSupport();
