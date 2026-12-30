@@ -465,6 +465,21 @@ HelicopterLook ParseAeroplaneLook(JsonObject const& o)
 		a.wing_span      = tiles("wingSpan", a.wing_span,       2, 60);
 		a.afterburner_sound = t.getOptionalString("afterburnerSound", "");
 	}
+	if (o.has("landing"))
+	{
+		JsonObject const l = o["landing"].toObject();
+		auto const number = [&](char const* const key, double const otherwise, double const least, double const most)
+		{
+			double const v = l.getOptionalDouble(key, otherwise);
+			if (!(v >= least && v <= most)) throw DataError(ST::format("landing: {} must be {}-{}, not {}", key, least, most, v));
+			return v;
+		};
+		a.landing_run         = number("run",        a.landing_run,       10, 150);
+		a.least_landing_run   = number("leastRun",   std::min(a.least_landing_run, a.landing_run), 10, a.landing_run);
+		a.landing_speed       = number("speed",      a.landing_speed,      5, 100);
+		a.landing_sound       = l.getOptionalString("sound", "");
+		a.landing_sound_touch = number("soundTouch", a.landing_sound_touch, 0, 20);
+	}
 	h.aeroplane = a;
 	return h;
 }

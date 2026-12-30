@@ -596,7 +596,7 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	M(MI26_BASIC,           ANIMSDIR "/vehicles/mi26.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(MI26_DIE,             ANIMSDIR "/corpses/mi26_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 	M(SU24_BASIC,           ANIMSDIR "/vehicles/su24.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
-	M(SU24_DIE,             ANIMSDIR "/corpses/mi26_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1), // (borrowed until it has its own)
+	M(SU24_DIE,             ANIMSDIR "/corpses/su24_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -2195,6 +2195,7 @@ void LoadTakeOffFilm(UINT16 const hull_surface, TakeOffFilm const film)
 		{ "_rot_prt", 196 }, { "_rot_wpn", 784 }, { "_rot_psh", 196 }, { "_rot_wsh", 784 }, { "_rot_lgt", 196 },
 		{ "_gup_hul", 4 }, { "_gup_prt", 244 }, { "_gup_wpn", 976 }, { "_gup_hsh", 4 }, { "_gup_psh", 244 }, { "_gup_wsh", 976 },
 		{ "_ign", 64 }, { "_abn", 64 }, { "_arot", 196 }, { "_aup", 64 },
+		{ "_irot", 196 }, { "_iup", 64 },
 	};
 	SGPVObject*& vo = gTakeOffFilms[size_t(film)];
 	auto const& f = files[size_t(film)];
@@ -3855,6 +3856,12 @@ TEST(AnimationData, HelicopterWreck)
 	EXPECT_EQ(gAnimSurfaceDatabase[MI26_DIE].uiNumDirections, 8u);
 	EXPECT_EQ(GetAnimationSurfaceColours(MI26_DIE), AnimationColours::FullColour);
 	EXPECT_TRUE(IsModelWreck(MI26_DEAD));
+	// the Su-24M: its own, too (docs/su-24m-fencer-pipeline-plan.md, G6)
+	EXPECT_STREQ(CorpseFileName(SU24_DEAD), ANIMSDIR "/corpses/su24_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(SU24_DEAD), gAnimSurfaceDatabase[SU24_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[SU24_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(SU24_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(SU24_DEAD));
 }
 
 

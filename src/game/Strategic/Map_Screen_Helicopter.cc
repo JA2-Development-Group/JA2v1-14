@@ -2088,7 +2088,7 @@ static bool HeliDropWaitsForPlayersTurn()
 
 bool IsHeliDropGoingOn()
 {
-	return AeroplaneTakeOffGoesOn() || IsAeroplaneStrikeGoingOn() || gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
+	return AeroplaneOnRunwayGoesOn() || IsAeroplaneStrikeGoingOn() || gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
 }
 
 

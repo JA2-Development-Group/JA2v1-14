@@ -904,6 +904,9 @@ enum class TakeOffFilm : UINT8
 	NOSE_PARTS, NOSE_WEAPONS, NOSE_PARTS_SHADOW, NOSE_WEAPONS_SHADOW, NOSE_LAMPS,
 	GEAR_HULL, GEAR_PARTS, GEAR_WEAPONS, GEAR_HULL_SHADOW, GEAR_PARTS_SHADOW, GEAR_WEAPONS_SHADOW,
 	FLAME_IGNITES, FLAME_BURNS, FLAME_NOSE, FLAME_CLIMBS,
+	OF_TAKE_OFF,
+	// the landing (G6) shows them backwards, without the afterburners but with the small flame
+	FLAME_IDLE_NOSE = OF_TAKE_OFF, FLAME_IDLE_CLIMB,
 	NUM
 };
 // A film drawn only over everything, without z-strips: exactly so many frames. NULL (the log says

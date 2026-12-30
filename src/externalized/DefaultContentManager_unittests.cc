@@ -455,6 +455,11 @@ TEST(ExternalizedData, tankVehicleKind)
 	ASSERT_TRUE(plane.aeroplane.has_value());
 	EXPECT_EQ(plane.aeroplane->racks[0].item, cm->getWeaponByName("KH29T_RACK")->getItemIndex());
 	EXPECT_EQ(plane.aeroplane->racks[1].item, cm->getWeaponByName("KAB1500L_RACK")->getItemIndex());
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_run, 60);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->least_landing_run, 45);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_speed, 30);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_sound_touch, 4);
+	EXPECT_EQ(plane.aeroplane->landing_sound, "sounds/su24_landing.wav");
 	for (AeroplaneRack const& r : plane.aeroplane->racks) EXPECT_LT(r.points[0].right, r.points[1].right); // left, right
 	EXPECT_EQ(tandem.rope_points.size(), 3u);
 	EXPECT_EQ(tandem.ramp_doors.side, 0);

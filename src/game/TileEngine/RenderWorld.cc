@@ -1,6 +1,7 @@
 #include "Animation_Control.h"
 #include "Aeroplane.h"
 #include "Aeroplane_StrikeFlight.h"
+#include "Aeroplane_Landing.h"
 #include "Aeroplane_TakeOff.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
@@ -685,7 +686,7 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		}
 	}
 
-	if (AeroplaneTakeOffMoment const* const m = AeroplaneTakeOffView(s))
+	if (AeroplaneTakeOffMoment const* const m = AeroplaneRunwayView(s))
 	{
 		using Film  = AeroplaneTakeOffMoment::Film;
 		using Flame = AeroplaneTakeOffMoment::Flame;
@@ -713,7 +714,7 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 			case Film::SWEEP:
 				p.hull            = film(TakeOffFilm::SWEEP_HULL, direction);
 				p.film_shadows[0] = film(TakeOffFilm::SWEEP_HULL_SHADOW, direction);
-				p.wheels          = film(TakeOffFilm::RUN_WHEELS, direction * TAKE_OFF_WHEEL_STEPS + AeroplaneTakeOffWheelStep());
+				p.wheels          = film(TakeOffFilm::RUN_WHEELS, direction * TAKE_OFF_WHEEL_STEPS + AeroplaneRunwayWheelStep());
 				set(TakeOffFilm::SWEEP_PARTS, TakeOffFilm::SWEEP_WEAPONS, TakeOffFilm::SWEEP_PARTS_SHADOW, TakeOffFilm::SWEEP_WEAPONS_SHADOW, TAKE_OFF_SWEEP_STEPS);
 				break;
 			case Film::NOSE:
@@ -739,6 +740,8 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 			case Flame::BURNS:   p.nozzles = film(TakeOffFilm::FLAME_BURNS,   direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
 			case Flame::NOSE:    p.nozzles = film(TakeOffFilm::FLAME_NOSE,    direction * TAKE_OFF_NOSE_STEPS  + m->flame_step); break;
 			case Flame::CLIMBS:  p.nozzles = film(TakeOffFilm::FLAME_CLIMBS,  direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::IDLE_NOSE:  p.nozzles = film(TakeOffFilm::FLAME_IDLE_NOSE,  direction * TAKE_OFF_NOSE_STEPS  + m->flame_step); break;
+			case Flame::IDLE_CLIMB: p.nozzles = film(TakeOffFilm::FLAME_IDLE_CLIMB, direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
 		}
 	}
 	else if (look.aeroplane)
@@ -1959,6 +1962,7 @@ zlevel_topmost:
 								if (uiRowFlags == TILES_DYNAMIC_AIR && !IsModelHelicopterBody(s.ubBodyType)) goto next_node;
 								if (uiRowFlags == TILES_DYNAMIC_AIR && HelicopterDrawnInAir(s) == (psLevelIDs[cnt] == RENDER_DYNAMIC_ROTORS)) goto next_node;
 								if (IsOnHelicopterRope(s)) goto next_node; // drawn with the helicopter
+								if (AeroplaneIsNotThereYet(s)) goto next_node; // its landing is still to be seen
 
 								// Set flag to set layer as used
 								uiAdditiveLayerUsedFlags |= uiRowFlags;
@@ -1967,7 +1971,7 @@ zlevel_topmost:
 								{
 									case TILES_DYNAMIC_MERCS:
 										// (it takes no tiles then, so it is not multi-tiled: drawn over everything, TILES_DYNAMIC_AIR)
-										if (AeroplaneIsTakingOff(s)) goto next_node;
+										if (AeroplaneIsOnRunwayFilm(s)) goto next_node;
 										// If we are multi-tiled, ignore here
 										if (s.uiStatusFlags & SOLDIER_MULTITILE) goto next_node;
 										// If we are at a higher level, no not do anything unless we are at the highmerc stage
@@ -4107,7 +4111,7 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 {
 	// The view goes from tile to tile. Only after an aeroplane that takes off it goes by cells:
 	// so fast an aeroplane would tremble in a view that jumps by whole tiles.
-	bool const by_cells = AeroplaneTakeOffGoesOn() || AeroplaneStrikeMovesCamera();
+	bool const by_cells = AeroplaneOnRunwayGoesOn() || AeroplaneStrikeMovesCamera();
 	if (!by_cells)
 	{
 		// Make sure it's a multiple of 5
@@ -6039,7 +6043,7 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	{
 		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !s->bInSector) continue;
 		HelicopterLook const* const look = HelicopterLookOf(*s);
-		if (AeroplaneIsTakingOff(*s) && s->sGridNo != NOWHERE)
+		if (AeroplaneIsOnRunwayFilm(*s) && s->sGridNo != NOWHERE)
 		{
 			// (its flame is long, and beyond the map's edge its tile stays behind)
 			INT32 const dx = std::abs(INT32(s->dXPos) - s->sGridNo % WORLD_COLS * CELL_X_SIZE);

@@ -10,6 +10,8 @@
 
 #include <string_theory/string>
 
+#include <vector>
+
 struct AeroplaneLook;
 struct SOLDIERTYPE;
 
@@ -25,7 +27,8 @@ constexpr UINT16 TAKE_OFF_WHEEL_STEPS = 16;  // a turn of the main wheels
 struct AeroplaneTakeOffMoment
 {
 	enum class Film  : UINT8 { SWEEP, NOSE, GEAR };
-	enum class Flame : UINT8 { IDLE, IGNITES, BURNS, NOSE, CLIMBS };
+	enum class Flame : UINT8 { IDLE, IGNITES, BURNS, NOSE, CLIMBS,
+		IDLE_NOSE, IDLE_CLIMB }; // of the landing (Aeroplane_Landing.h): the small flame with the nose up
 	Film   film;
 	UINT16 step;
 	Flame  flame;
@@ -69,10 +72,33 @@ GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const&, UINT8& hull);
 // It begins; the rest is up to HandleAeroplaneTakeOff(), each frame of the tactical screen
 void BeginAeroplaneTakeOff(SOLDIERTYPE&, double run, INT32 axis);
 void HandleAeroplaneTakeOff();
+bool IsAeroplaneTakingOffNow(); // till the question afterwards has been put
 
-// from the beginning till it has left the sector
-bool AeroplaneTakeOffGoesOn();
-bool AeroplaneIsTakingOff(SOLDIERTYPE const&);
-// what is to be seen of it now; NULL: it doesn't take off, or stands there as before
-AeroplaneTakeOffMoment const* AeroplaneTakeOffView(SOLDIERTYPE const&);
-UINT16 AeroplaneTakeOffWheelStep();
+// One takes off, from the beginning till it has left the sector, or lands till it stands
+bool AeroplaneOnRunwayGoesOn();
+bool AeroplaneIsOnRunwayFilm(SOLDIERTYPE const&);
+// what is to be seen of it now; NULL: it does neither, or stands there as before
+AeroplaneTakeOffMoment const* AeroplaneRunwayView(SOLDIERTYPE const&);
+UINT16 AeroplaneRunwayWheelStep();
+
+
+// ---- shared with the landing
+
+struct AeroplaneHeading { INT32 x, y; };
+AeroplaneHeading AeroplaneHeadingOf(INT32 axis); // tiles, of one of its four axes
+AeroplaneLook const& AeroplaneLookOf(SOLDIERTYPE const&);
+// how many tiles its main wheels stand behind its middle
+INT32 AeroplaneWheelsBehind(SOLDIERTYPE const&);
+// Why it can't run over the lane before that place for so many tiles; empty: it can
+ST::string WhyLaneIsBlocked(SOLDIERTYPE const&, GridNo place, INT32 axis, double run);
+// Why it can't take off standing there and pointing along that axis; empty: it can, run says how
+ST::string WhyNoRunFrom(SOLDIERTYPE const&, ST::string const& field, GridNo, INT32 axis, double& run);
+std::vector<Runway> AeroplaneRunways(AeroplaneLook const&); // of the loaded map, each once
+// It and its height at that place, world cells; beyond the map's edge its tile stays the last one there
+void PutAeroplaneAt(SOLDIERTYPE&, INT32 x, INT32 y, double height);
+// The light everybody of the player's has at night goes along with it
+void MoveAeroplaneLight(SOLDIERTYPE&);
+void SetAeroplaneCamera(INT32 x, INT32 y); // whole cells; nothing else moves it from then on
+// the time and the orders
+void LockGameForAeroplane();
+void UnlockGameAfterAeroplane();

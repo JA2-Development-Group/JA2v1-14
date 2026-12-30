@@ -1,4 +1,5 @@
 #include "Soldier_Create.h"
+#include "Aeroplane_Landing.h"
 #include "Aeroplane.h"
 #include "ItemModel.h"
 #include "AmmoTypeModel.h"
@@ -2500,6 +2501,7 @@ void OkayToUpgradeEliteToSpecialProfiledEnemy( SOLDIERCREATE_STRUCT *pp )
 
 void TrashAllSoldiers(int const team)
 {
+	if (team == -1) ResetAeroplaneLanding();
 	int const begin = team == -1 ? 0 : gTacticalStatus.Team[team].bFirstID;
 	int const end   = team == -1 ? MAX_NUM_SOLDIERS : gTacticalStatus.Team[team].bLastID + 1;
 

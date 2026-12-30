@@ -189,6 +189,13 @@ struct AeroplaneLook
 	double       wing_span     = 18;
 	// "afterburnerSound": when they light; empty: silent
 	ST::string   afterburner_sound;
+	// "landing" (stage G6), in tiles: "run" on the ground till it stands, "leastRun" where the runway is
+	// shorter; "speed" when its wheels touch it; "sound", "soundTouch" seconds of it before they do
+	double       landing_run        = 60;
+	double       least_landing_run  = 45;
+	double       landing_speed      = 30;
+	ST::string   landing_sound;
+	double       landing_sound_touch = 0;
 	AeroplaneStrikeLook strike;
 };
 

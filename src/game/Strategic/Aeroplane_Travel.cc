@@ -1,6 +1,7 @@
 #include "Aeroplane_Travel.h"
 
 #include "Aeroplane.h"
+#include "Aeroplane_Landing.h"
 #include "Aeroplane_TakeOff.h"
 #include "AirfieldModel.h"
 #include "Campaign_Types.h"
@@ -431,6 +432,7 @@ void AeroplaneLands(GROUP& g)
 		// (nothing bleeds: the wounds are bandaged)
 		if (among_enemies && p->bLife > 0) p->bLife = LifeAfterEmergencyLanding(p->bLife);
 	}
+	AeroplaneHasLandedIn(*all[0]);
 	if (!among_enemies) return;
 	Says(ST::format("{} makes an emergency landing at {}, among the enemies: it is badly damaged, its crew is wounded.", NameOf(g), PlaceName(g.ubSector)));
 	StopTimeCompression();

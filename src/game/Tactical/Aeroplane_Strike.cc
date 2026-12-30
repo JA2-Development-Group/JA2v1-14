@@ -381,7 +381,7 @@ void IsOver()
 bool ScreenIsBusy()
 {
 	return gfInMsgBox || gfPreBattleInterfaceActive || gfTacticalPlacementGUIActive || gfEnteringMapScreen || ARE_IN_FADE_IN() ||
-		gfFadeOut || AreInMeanwhile() || IsHelicopterRunActive() || AeroplaneTakeOffGoesOn() ||
+		gfFadeOut || AreInMeanwhile() || IsHelicopterRunActive() || AeroplaneOnRunwayGoesOn() ||
 		IsHeliLandingSelectionActive() || gTacticalStatus.fAutoBandageMode || gTacticalStatus.uiFlags & ENGAGED_IN_CONV;
 }
 

@@ -25,7 +25,7 @@ namespace {
 INT8 const g_rack_hands[AeroplaneLook::RACKS] = { HANDPOS, SECONDHANDPOS };
 
 
-AeroplaneLook const* AeroplaneLookOf(SOLDIERTYPE const& s)
+AeroplaneLook const* FindAeroplaneLook(SOLDIERTYPE const& s)
 {
 	HelicopterLook const* const look = HelicopterLookOf(s);
 	return look && look->aeroplane ? &*look->aeroplane : NULL;
@@ -36,13 +36,13 @@ AeroplaneLook const* AeroplaneLookOf(SOLDIERTYPE const& s)
 
 bool IsPlayerAeroplane(SOLDIERTYPE const& s)
 {
-	return AeroplaneLookOf(s) != NULL;
+	return FindAeroplaneLook(s) != NULL;
 }
 
 
 void EquipPlayerAeroplane(SOLDIERTYPE& s)
 {
-	AeroplaneLook const* const look = AeroplaneLookOf(s);
+	AeroplaneLook const* const look = FindAeroplaneLook(s);
 	if (!look) return;
 	for (size_t i = 0; i != AeroplaneLook::RACKS; ++i)
 	{
@@ -78,7 +78,7 @@ void EquipPlayerAeroplane(SOLDIERTYPE& s)
 
 INT32 AeroplaneRackOf(SOLDIERTYPE const& s, UINT16 const item)
 {
-	AeroplaneLook const* const look = AeroplaneLookOf(s);
+	AeroplaneLook const* const look = FindAeroplaneLook(s);
 	if (!look || item == NOTHING) return -1;
 	for (size_t i = 0; i != AeroplaneLook::RACKS; ++i)
 	{
@@ -90,7 +90,7 @@ INT32 AeroplaneRackOf(SOLDIERTYPE const& s, UINT16 const item)
 
 INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const& s, size_t const rack)
 {
-	AeroplaneLook const* const look = AeroplaneLookOf(s);
+	AeroplaneLook const* const look = FindAeroplaneLook(s);
 	if (!look || rack >= AeroplaneLook::RACKS) return 0;
 	OBJECTTYPE const& o = s.inv[g_rack_hands[rack]];
 	return o.usItem == look->racks[rack].item ? LaunchablesInLauncher(o) : 0;
@@ -105,7 +105,7 @@ INT32 AeroplaneWeaponsLeft(SOLDIERTYPE const& s)
 
 UINT16 AeroplaneWeaponOf(SOLDIERTYPE const& s, size_t const rack)
 {
-	AeroplaneLook const* const look = AeroplaneLookOf(s);
+	AeroplaneLook const* const look = FindAeroplaneLook(s);
 	return look && rack < AeroplaneLook::RACKS ? HelicopterMissileItem(look->racks[rack].item) : UINT16(NOTHING);
 }
 

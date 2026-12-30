@@ -85,6 +85,8 @@ void UpdateVehicleParticles(SOLDIERTYPE&);
 void UpdateVehicleTrack(SOLDIERTYPE const&);
 // its phase of phases (the layer's frames per direction)
 UINT8 VehicleTrackPhase(SOLDIERTYPE const&, UINT16 phases);
+// its wheels stand at the beginning of their turn, where it is now
+void RestVehicleTrack(SOLDIERTYPE const&);
 // the track's place after moving metres along a link of link metres, and its phase
 double VehicleTrackAdvance(double along, double metres, double link);
 UINT8 VehicleTrackPhaseOf(double along, double link, UINT16 phases);

@@ -142,7 +142,7 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/mi24_wreck.sti",
 	ANIMSDIR "/corpses/mh47_wreck.sti",
 	ANIMSDIR "/corpses/mi26_wreck.sti",
-	ANIMSDIR "/corpses/mi26_wreck.sti", // SU24_DEAD (borrowed until it has its own)
+	ANIMSDIR "/corpses/su24_wreck.sti",
 };
 
 
@@ -225,7 +225,7 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/mi24_wreck.sti",
 	ANIMSDIR "/corpses/mh47_wreck.sti",
 	ANIMSDIR "/corpses/mi26_wreck.sti",
-	ANIMSDIR "/corpses/mi26_wreck.sti", // SU24_DEAD (borrowed until it has its own)
+	ANIMSDIR "/corpses/su24_wreck.sti",
 };
 
 

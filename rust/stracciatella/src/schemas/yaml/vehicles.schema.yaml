@@ -551,6 +551,34 @@ items:
               description: The sound when its afterburners light (none - silent).
               type: string
           additionalProperties: false
+        landing:
+          description: Its landing on a runway, seen when its sector is loaded, in tiles.
+          type: object
+          properties:
+            run:
+              description: Its way on the ground from the touch-down till it stands (default 60).
+              type: number
+              minimum: 10
+              maximum: 150
+            leastRun:
+              description: The shortest such way, where the runway is shorter (default 45).
+              type: number
+              minimum: 10
+              maximum: 150
+            speed:
+              description: Its speed when its wheels touch the runway, tiles a second (default 30).
+              type: number
+              minimum: 5
+              maximum: 100
+            sound:
+              description: The sound of it (none - silent).
+              type: string
+            soundTouch:
+              description: After so many seconds of the sound its wheels touch the runway (default 0).
+              type: number
+              minimum: 0
+              maximum: 20
+          additionalProperties: false
       required:
       - racks
       additionalProperties: false

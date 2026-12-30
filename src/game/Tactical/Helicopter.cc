@@ -868,7 +868,7 @@ bool HelicopterOnGround(SOLDIERTYPE const& s)
 bool HelicopterDrawnInAir(SOLDIERTYPE const& s)
 {
 	// (from its beginning on: the runway before it is empty, its wings pass over what is beside it)
-	if (AeroplaneIsTakingOff(s)) return true;
+	if (AeroplaneIsOnRunwayFilm(s)) return true;
 	if (s.helicopter.height <= 0) return false;
 	HelicopterLook const* const look = HelicopterLookOf(s);
 	return look && s.helicopter.height >= HelicopterClearHeight(*look);
@@ -877,7 +877,7 @@ bool HelicopterDrawnInAir(SOLDIERTYPE const& s)
 
 bool HasGroundFootprint(SOLDIERTYPE const& s)
 {
-	if (AeroplaneIsTakingOff(s)) return false;
+	if (AeroplaneIsOnRunwayFilm(s)) return false;
 	if (s.helicopter.order == HELI_FALLING) return false;
 	return s.helicopter.order != HELI_FLYING || !HelicopterDrawnInAir(s);
 }
@@ -2821,9 +2821,9 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 
 	HelicopterState& h = s.helicopter;
 	h.flags &= HELI_FLIGHT_FLAGS; // (it is there now)
-	if (AeroplaneIsTakingOff(s))
+	if (AeroplaneIsOnRunwayFilm(s))
 	{
-		// (HandleAeroplaneTakeOff() moves it)
+		// (HandleAeroplaneTakeOff() or HandleAeroplaneLanding() moves it)
 		UpdateRotorSound(s, *look, c, now);
 		return;
 	}
@@ -4067,6 +4067,7 @@ TEST(Helicopter, WreckFootprintName)
 	EXPECT_EQ(HelicopterWreckFootprintName(MI24_DEAD), "mi24_wreck");
 	EXPECT_EQ(HelicopterWreckFootprintName(MH47_DEAD), "mh47_wreck");
 	EXPECT_EQ(HelicopterWreckFootprintName(MI26_DEAD), "mi26_wreck");
+	EXPECT_EQ(HelicopterWreckFootprintName(SU24_DEAD), "su24_wreck");
 }
 
 

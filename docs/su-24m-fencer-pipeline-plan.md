@@ -81,7 +81,7 @@ Frame numbers are chosen for smoothness, as asked, not for size.
 | `_gup_...` | wheels folding away in the climb | 4 x 61 |
 | `_stk` | the strike: whole aeroplane at 45, sweeping to 69 as it leaves, slight bank | 2 x about 60 |
 | `_kh`, `_kab` | missile and bomb in the air by angle of dive | as the Hellfire's |
-| `corpses/su24_wreck` | burnt wreck | 32 |
+| `corpses/su24_wreck` | burnt wreck | 8 |
 
 - **Why only four directions for the sweep and take-off:** runways run along the map's two axes, so an aeroplane on one points in one of four directions.
   This is what makes a quarter-degree step affordable: at 4 seconds for 45 to 16 degrees it gives 29 pictures a second and
@@ -335,7 +335,7 @@ helicopters' machinery, so boarding, repairs, hits, fuel, colours, wheel marks, 
 - **Page Up while the engines run** checks the crew, the condition, combat, the weapons and the fuel in the plan's order and says what is missing; the runway and
   the take-off itself come with G2. Until G3 it does not leave its sector.
 - **For testing only:** it stands in A9, with more of each weapon in its pockets (`CARS_IN_A9_FOR_TESTING`, 0 before a merge).
-- **Still borrowed:** the panel's picture, the engines' sound, the items' pictures (the Ataka's), the wreck (the Mi-26's, until G6).
+- **Still borrowed:** the panel's picture, the engines' sound, the items' pictures (the Ataka's). The wreck was the Mi-26's until G6.
 
 ## 11f. Stage G2, as built (2026-12-30)
 
@@ -350,7 +350,7 @@ Su-24M. The save format is unchanged.
 - **The sequence**, 11 s: wings 45 to 16 degrees, afterburners, run, nose up, climb, wheels in, over the map's edge. The camera follows by cells, not by tiles,
   so the aeroplane does not tremble. Time, orders and fights wait. The films are read in about 1 s and freed afterwards. Dust: the new particle `jet_blast`.
 - **Afterwards** it is above its airfield (`HELI_HOLDS_ABOVE`) and burns 36 % of its fuel an hour. With mercenaries left in the sector a box asks "Map" or "Stay";
-  with nobody left the strategic map opens. At 20 % fuel it is put back where it took off from, until the landing of G6. Flights to other sectors came with G3 (11g), where low fuel means a landing.
+  with nobody left the strategic map opens. At 20 % fuel it is put back where it took off from, and lands there (G6). Flights to other sectors came with G3 (11g), where low fuel means a landing.
 - **Drawing:** without a footprint an aeroplane is no longer "multi-tiled", so the mercenaries' layer drew it a second time under the films. It is left out there
   during a take-off. The code reads the same for helicopters in flight: their two pictures are alike, but their shadow may be drawn twice. Not checked, not changed.
 - **Checked** in trial runs without a window: north and south in A9, at night, with others, with nobody left, "Map" and "Stay", saving and loading above the
@@ -382,7 +382,7 @@ hooks of the 3D helicopters (`Helicopter_Travel.cc`), so the time, the fuel per 
 - **No airfield without enemies:** it lands among them. The aeroplane, pilot and navigator lose 50 points each, never below 15, and the wounds are bandaged. The battle
   begins with the crew aboard, without a retreat, as the aeroplane can't roll out of the sector.
 - **Its place** after a landing is on the runway, with the longest run ahead, so it can take off again. Every lane of the runway is tried, the middle one first: in B13
-  the middle one is blocked. It stands there at once; the landing to be seen comes with G6.
+  the middle one is blocked. With its sector on the screen the landing is seen (G6, section 11k).
 - **Checked** in trial runs without a window: there and back; cancelling; B13 with "Yes" and "No"; the home airfield lost before the target and on the way home; no
   airfield left, up to the enemies' first turn; the refusals; SAM misses, hits and a loss; saving and loading in flight. Not checked: the same by mouse in the game.
 
@@ -457,6 +457,30 @@ No data file and no save format changed.
   129 after), mercs in the sector, a hit from the ground. After the flight the screen is the same as drawn anew, pixel by pixel. One frame of about
   0.1 second when the bomb's damage is worked out.
 - **Not tried:** the sound by ear, a zoomed view, other resolutions.
+
+## 11k. Stage G6, as built (2026-12-30)
+
+The last stage: the landing to be seen, the wreck, and docs/aeroplane-standard.md for the next aeroplanes. The save format is unchanged.
+
+- **New** `Aeroplane_Landing.h/.cc`: `AeroplaneLandingCourse` says for any moment where the aeroplane is and which picture it shows (no game state, two unit
+  tests); the rest finds the way, reads the films, moves the view. What it shares with the take-off is now public in `Aeroplane_TakeOff.h`.
+- **When:** its sector is on the screen, or is entered within 15 minutes of the game after the arrival. Later, in combat, or without a free way, it stands there at once.
+- **The way:** the place on the runway stays G3's, the one with the longest run for the next take-off. It comes in over the other end, along the same lane, rolls 60 tiles
+  (45 at least), stops there and turns round. Where it has no room to turn it stops up to 40 tiles earlier.
+- **What is seen**, some 17 seconds: wings at 16 degrees, the wheels come out, touch-down with its nose up at 30 tiles a second and smoke from the tyres, the nose comes
+  down, it rolls out, the wings go to 45 degrees, it turns round, the engines stop. The take-off's films run backwards; only two small
+  sheets are new, `_irot` and `_iup`, the idle flames with the nose up. The films are read before it, about 1 s on an idle computer.
+- **Meanwhile** time and orders wait and nobody sees anybody, as during the take-off. Until its landing is seen the aeroplane is not drawn, and it gives no smoke and no light.
+- **Data:** `"landing"` in the `"aeroplane"` block (run, least run, speed, sound); the sound is made by `tools/vehicle_sounds/make_landing.py`.
+- **The wreck** `corpses/su24_wreck`: burnt, on its belly, the left wing torn off, the tail broken, pieces round it. 8 directions, not the 32 first planned: the game's
+  wrecks have no more. Its footprint is `SU24_WRECK.jsd`, 189 tiles. It smokes as the others.
+- **Hits:** the rest was there already. Between sectors the SAM rules (G3), over the target 25 % (G5), on the ground as every vehicle.
+- **I6 and N3:** nothing changed, their runways are still blocked (table in 11f), so it stands there at once until the maps are cleared.
+
+- **At night** the light that everybody of the player's has goes along with the aeroplane, at the take-off too; it used to stay where it had stood, with its crew's.
+- **Checked** in trials: B13 and A9, day and night, among enemies (the fight begins afterwards), entered late, low on fuel, after a cancelled strike, the next take-off
+  from there, destroyed after the landing. In both sectors the place where it stands lies at the map's upper edge, so the view cuts off part of it there.
+  Not tried: saving and loading between the arrival and the landing (it should stand there at once then).
 
 ## 12. Risks
 

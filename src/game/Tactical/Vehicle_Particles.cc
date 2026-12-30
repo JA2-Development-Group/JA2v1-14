@@ -4,6 +4,7 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Aeroplane_Landing.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "ExplosionAnimationModel.h"
@@ -415,6 +416,7 @@ UINT8 VehicleHullDirection(SOLDIERTYPE const& s)
 void UpdateVehicleParticles(SOLDIERTYPE& s)
 {
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
+	if (AeroplaneIsNotThereYet(s)) return;
 	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	// (a helicopter's exhaust is not its driving's: HelicopterParticles)
@@ -547,6 +549,17 @@ void UpdateVehicleTrack(SOLDIERTYPE const& s)
 		metres += half * std::min<UINT8>(turned, UINT8(32 - turned)) * (2 * 3.14159265358979323846 / 32);
 	}
 	t.along = VehicleTrackAdvance(t.along, metres, fx.track_link);
+}
+
+
+void RestVehicleTrack(SOLDIERTYPE const& s)
+{
+	VehicleTrackState t;
+	t.seen      = true;
+	t.x         = s.dXPos;
+	t.y         = s.dYPos;
+	t.direction = VehicleHullDirection(s);
+	g_vehicle_tracks[UINT16(s.ubID)] = t;
 }
 
 
@@ -714,7 +727,7 @@ UINT8 VehicleHeadlightDirection(UINT8 const hires_direction)
 
 void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 {
-	bool const on = VehicleHeadlightsOn(s);
+	bool const on = VehicleHeadlightsOn(s) && !AeroplaneIsNotThereYet(s);
 	auto it = g_vehicle_lights.find(UINT16(s.ubID));
 	if (it == g_vehicle_lights.end())
 	{

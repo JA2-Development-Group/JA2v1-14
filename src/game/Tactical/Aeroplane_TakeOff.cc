@@ -1,6 +1,7 @@
 #include "Aeroplane_TakeOff.h"
 
 #include "Aeroplane.h"
+#include "Aeroplane_Landing.h"
 #include "AirfieldModel.h"
 #include "Animation_Data.h"
 #include "Campaign_Types.h"
@@ -175,11 +176,9 @@ INT32 AeroplaneAxis(UINT8 const hires_direction)
 }
 
 
-namespace {
+using Heading = AeroplaneHeading;
 
-struct Heading { INT32 x, y; };
-
-Heading HeadingOf(INT32 const axis)
+Heading AeroplaneHeadingOf(INT32 const axis)
 {
 	switch (axis)
 	{
@@ -191,26 +190,27 @@ Heading HeadingOf(INT32 const axis)
 }
 
 
-AeroplaneLook const& LookOf(SOLDIERTYPE const& s)
+AeroplaneLook const& AeroplaneLookOf(SOLDIERTYPE const& s)
 {
 	return *HelicopterLookOf(s)->aeroplane;
 }
 
 
-VehicleModel const& ModelOf(SOLDIERTYPE const& s)
+static VehicleModel const& ModelOf(SOLDIERTYPE const& s)
 {
 	return *GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType);
 }
 
 
-// how many tiles its main wheels stand behind its middle
-INT32 WheelsBehind(SOLDIERTYPE const& s)
+INT32 AeroplaneWheelsBehind(SOLDIERTYPE const& s)
 {
 	auto const& e = ModelOf(s).effects;
 	if (e.track_points.empty()) return 0;
 	return INT32(std::lround(-e.track_points[0].forward * e.units_per_metre / CELL_X_SIZE));
 }
 
+
+namespace {
 
 enum class Obstacle { NONE, ON_THE_WAY, HIGH_BESIDE };
 
@@ -246,19 +246,42 @@ ST::string AirfieldNames()
 }
 
 
-namespace {
+ST::string WhyLaneIsBlocked(SOLDIERTYPE const& s, GridNo const place, INT32 const axis, double const run)
+{
+	INT32 const x      = place % WORLD_COLS;
+	INT32 const y      = place / WORLD_COLS;
+	Heading const h    = AeroplaneHeadingOf(axis);
+	INT32 const behind = AeroplaneWheelsBehind(s);
+	INT32 const wings  = INT32(std::ceil(AeroplaneLookOf(s).wing_span / 2 * ModelOf(s).effects.units_per_metre / CELL_X_SIZE));
+	INT32 const end    = INT32(std::ceil(run)) - behind + NOSE_TILES;
+	for (INT32 a = -behind; a <= end; ++a)
+	{
+		for (INT32 c = -wings; c <= wings; ++c)
+		{
+			// (its nose is up already where its wheels leave the ground: a low thing beyond the runway's end stays below it)
+			bool const lane = std::abs(c) <= LANE_HALF && a <= run - behind;
+			switch (ObstacleAt(s, x + h.x * a - h.y * c, y + h.y * a + h.x * c, lane))
+			{
+				case Obstacle::ON_THE_WAY:  return ST::format("Something stands on the runway in the aeroplane's way, {} tiles ahead.", std::max(0, a));
+				case Obstacle::HIGH_BESIDE: return ST::format("Something high stands too near to the runway for the aeroplane's wings, {} tiles ahead.", std::max(0, a));
+				case Obstacle::NONE:        break;
+			}
+		}
+	}
+	return {};
+}
 
-// Why it can't take off standing there and pointing along that axis (-1: along none)
+
 ST::string WhyNoRunFrom(SOLDIERTYPE const& s, ST::string const& field, GridNo const grid, INT32 const axis, double& run)
 {
-	AeroplaneLook const& look = LookOf(s);
+	AeroplaneLook const& look = AeroplaneLookOf(s);
 	INT32 const x = grid % WORLD_COLS;
 	INT32 const y = grid / WORLD_COLS;
 	// (where it points along none of them: is it on one at all?)
 	bool const on_runway = FindRunway(IsRunwaySurface, x, y, true,  WHEELS_HALF, look.runway_length, look.runway_width) ||
 	                       FindRunway(IsRunwaySurface, x, y, false, WHEELS_HALF, look.runway_length, look.runway_width);
-	Heading const h = HeadingOf(axis);
-	INT32 const behind = WheelsBehind(s);
+	Heading const h = AeroplaneHeadingOf(axis);
+	INT32 const behind = AeroplaneWheelsBehind(s);
 	INT32 const wx = x - h.x * behind;
 	INT32 const wy = y - h.y * behind;
 	std::optional<Runway> runway;
@@ -283,28 +306,11 @@ ST::string WhyNoRunFrom(SOLDIERTYPE const& s, ST::string const& field, GridNo co
 			std::max(0, free), INT32(std::ceil(look.least_run)));
 	}
 
-	INT32 const wings = INT32(std::ceil(look.wing_span / 2 * ModelOf(s).effects.units_per_metre / CELL_X_SIZE));
-	INT32 const end   = INT32(std::ceil(run)) - behind + NOSE_TILES;
-	for (INT32 a = -behind; a <= end; ++a)
-	{
-		for (INT32 c = -wings; c <= wings; ++c)
-		{
-			// (its nose is up already where its wheels leave the ground: a low thing beyond the runway's end stays below it)
-			bool const lane = std::abs(c) <= LANE_HALF && a <= run - behind;
-			switch (ObstacleAt(s, x + h.x * a - h.y * c, y + h.y * a + h.x * c, lane))
-			{
-				case Obstacle::ON_THE_WAY:  return ST::format("Something stands on the runway in the aeroplane's way, {} tiles ahead.", std::max(0, a));
-				case Obstacle::HIGH_BESIDE: return ST::format("Something high stands too near to the runway for the aeroplane's wings, {} tiles ahead.", std::max(0, a));
-				case Obstacle::NONE:        break;
-			}
-		}
-	}
-	return {};
+	return WhyLaneIsBlocked(s, grid, axis, run);
 }
 
 
-// The runways of the loaded map, each once
-std::vector<Runway> RunwaysOfMap(AeroplaneLook const& look)
+std::vector<Runway> AeroplaneRunways(AeroplaneLook const& look)
 {
 	std::vector<Runway> all;
 	for (bool const along_x : { true, false })
@@ -331,8 +337,6 @@ std::vector<Runway> RunwaysOfMap(AeroplaneLook const& look)
 	return all;
 }
 
-}
-
 
 ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
 {
@@ -348,13 +352,13 @@ ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
 
 GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const& s, UINT8& hull)
 {
-	AeroplaneLook const& look   = LookOf(s);
-	INT32         const  behind = WheelsBehind(s);
+	AeroplaneLook const& look   = AeroplaneLookOf(s);
+	INT32         const  behind = AeroplaneWheelsBehind(s);
 	GridNo best      = NOWHERE;
 	GridNo any       = NOWHERE; // it has room there, but could not take off
 	UINT8  any_hull  = hull;
 	double best_run  = 0;
-	for (Runway const& r : RunwaysOfMap(look))
+	for (Runway const& r : AeroplaneRunways(look))
 	{
 		INT32 const middle = (r.side_from + r.side_to) / 2;
 		INT32 const width  = r.side_to - r.side_from + 1;
@@ -365,7 +369,7 @@ GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const& s, UINT8& hull)
 			INT32 const lane  = middle + (i / 2 % 2 == 0 ? 1 : -1) * ((i / 2 + 1) / 2);
 			if (lane < r.side_from || r.side_to < lane) continue;
 			UINT8   const axis = UINT8(r.along_x ? (forth ? 8 : 24) : (forth ? 16 : 0));
-			Heading const h    = HeadingOf(axis);
+			Heading const h    = AeroplaneHeadingOf(axis);
 			// from the runway's beginning on: the first place is the one with the longest run
 			for (INT32 ahead = 0; ahead != r.Length(); ++ahead)
 			{
@@ -413,6 +417,65 @@ GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const& s, UINT8& hull)
 	}
 	hull = any_hull;
 	return any != NOWHERE ? any : GridNo(WORLD_ROWS / 2 * WORLD_COLS + WORLD_COLS / 2);
+}
+
+
+void SetAeroplaneCamera(INT32 const x, INT32 const y)
+{
+	auto const cell = [](INT32 const c) { return INT16(std::clamp(c, 0, INT32(WORLD_COLS * CELL_X_SIZE) - 1)); };
+	gTacticalStatus.sSlideTarget = NOWHERE;
+	gfIgnoreScrolling = FALSE;
+	SetRenderCenter(cell(x), cell(y));
+	gfIgnoreScrolling = TRUE; // (nothing else moves it)
+}
+
+
+void MoveAeroplaneLight(SOLDIERTYPE& s)
+{
+	PositionSoldierLight(&s);
+	// (those inside would keep theirs where they got in)
+	CFOR_EACH_PASSENGER(GetVehicle(s.bVehicleID), i) DeleteSoldierLight(*i);
+}
+
+
+void PutAeroplaneAt(SOLDIERTYPE& s, INT32 const x, INT32 const y, double const height)
+{
+	s.helicopter.height = FLOAT(height);
+	s.dHeightAdjustment = FLOAT(height);
+	s.sHeightAdjustment = INT16(std::lround(height));
+	bool const on_map = 0 <= x && x < WORLD_COLS * CELL_X_SIZE && 0 <= y && y < WORLD_ROWS * CELL_Y_SIZE;
+	if (on_map && GridNoOnVisibleWorldTile(INT16(y / CELL_Y_SIZE * WORLD_COLS + x / CELL_X_SIZE)))
+	{
+		GridNo const was = s.sGridNo;
+		if (x != INT32(s.dXPos) || y != INT32(s.dYPos)) EVENT_SetSoldierPositionXY(&s, FLOAT(x), FLOAT(y), SSP_NONE);
+		if (s.sGridNo != was) MoveAeroplaneLight(s);
+	}
+	else
+	{
+		s.dXPos = FLOAT(x);
+		s.dYPos = FLOAT(y);
+		s.sX    = INT16(x);
+		s.sY    = INT16(y);
+	}
+}
+
+
+void LockGameForAeroplane()
+{
+	InterruptTime();
+	PauseGame();
+	LockPauseState(LOCK_PAUSE_START_HELI);
+	guiPendingOverrideEvent = LU_BEGINUILOCK;
+}
+
+
+void UnlockGameAfterAeroplane()
+{
+	gfIgnoreScrolling = FALSE;
+	SetRenderCenter(gsRenderCenterX, gsRenderCenterY); // (in the middle of a tile again: not before all is over)
+	UnLockPauseState();
+	UnPauseGame();
+	guiPendingOverrideEvent = LU_ENDUILOCK;
 }
 
 
@@ -468,17 +531,13 @@ UINT16 HullSurface(SOLDIERTYPE const& s)
 // that it does not tremble on the screen.
 void MoveCamera(TakeOff& t, INT32 const x, INT32 const y)
 {
-	Heading const h     = HeadingOf(t.axis);
+	Heading const h     = AeroplaneHeadingOf(t.axis);
 	double  const share = Smooth(t.camera_seconds / CAMERA_EASES);
 	double  const fast  = Smooth(t.now.way / std::max(1.0, t.course.run));
 	double  const lead  = (CAMERA_LEAD + (CAMERA_LEAD_RUN - CAMERA_LEAD) * fast) * CELL_X_SIZE;
 	INT32   const cx    = x + INT32(std::lround(t.camera_x * (1 - share) + h.x * lead * share));
 	INT32   const cy    = y + INT32(std::lround(t.camera_y * (1 - share) + h.y * lead * share));
-	auto    const cell  = [](INT32 const c) { return INT16(std::clamp(c, 0, INT32(WORLD_COLS * CELL_X_SIZE) - 1)); };
-	gTacticalStatus.sSlideTarget = NOWHERE;
-	gfIgnoreScrolling = FALSE;
-	SetRenderCenter(cell(cx), cell(cy));
-	gfIgnoreScrolling = TRUE; // (nothing else moves it)
+	SetAeroplaneCamera(cx, cy);
 }
 
 
@@ -509,7 +568,7 @@ void MakeSmoke(TakeOff& t, SOLDIERTYPE const& s, INT32 const x, INT32 const y)
 {
 	auto const& e = ModelOf(s).effects;
 	if (e.exhaust_points.empty()) return;
-	Heading const h = HeadingOf(t.axis);
+	Heading const h = AeroplaneHeadingOf(t.axis);
 	double dx, dy;
 	INT16  height;
 	VehiclePointPlace(e.exhaust_points[0], UINT8(t.axis), e.units_per_metre, dx, dy, height);
@@ -527,25 +586,6 @@ void MakeSmoke(TakeOff& t, SOLDIERTYPE const& s, INT32 const x, INT32 const y)
 		INT32 const side = INT32(Random(37)) - 18;
 		SpawnVehicleParticle(VehicleParticle::JET_BLAST, INT16(x + dx - h.x * back - h.y * side), INT16(y + dy - h.y * back + h.x * side), 0);
 	}
-}
-
-
-void LockGame()
-{
-	InterruptTime();
-	PauseGame();
-	LockPauseState(LOCK_PAUSE_START_HELI);
-	guiPendingOverrideEvent = LU_BEGINUILOCK;
-}
-
-
-void UnlockGame()
-{
-	gfIgnoreScrolling = FALSE;
-	SetRenderCenter(gsRenderCenterX, gsRenderCenterY); // (in the middle of a tile again: not before the take-off is over)
-	UnLockPauseState();
-	UnPauseGame();
-	guiPendingOverrideEvent = LU_ENDUILOCK;
 }
 
 
@@ -596,7 +636,7 @@ void Leave(TakeOff& t)
 	t.phase = Phase::LEFT;
 	t.left_since = GetJA2Clock();
 	AeroplaneWaitsAboveAirfield(s);
-	UnlockGame();
+	UnlockGameAfterAeroplane();
 	SightIsBackAfterTakeOff(OthersAreHere());
 	fInterfacePanelDirty = DIRTYLEVEL2;
 }
@@ -607,38 +647,21 @@ void Run(TakeOff& t)
 	SOLDIERTYPE& s = *t.s;
 	double const nose_way = t.course.NoseWay();
 	t.now = t.course.At(t.seconds);
-	Heading const h = HeadingOf(t.axis);
+	Heading const h = AeroplaneHeadingOf(t.axis);
 	INT32 const way = INT32(std::lround(t.now.way * CELL_X_SIZE));
 	INT32 const x   = t.x + h.x * way;
 	INT32 const y   = t.y + h.y * way;
 	// (the camera stays still)
 	INT32 const tremble = t.now.shakes ? INT32(t.seconds * 25) % 2 : 0;
 
-	s.helicopter.height  = FLOAT(t.now.height);
-	s.dHeightAdjustment  = FLOAT(t.now.height);
-	s.sHeightAdjustment  = INT16(std::lround(t.now.height));
 	t.wheel_step = Step(TakeOffWheelTurn(t.wheels, t.now.way, nose_way, t.tiles_a_turn), TAKE_OFF_WHEEL_STEPS);
 
-	INT32 const px = x + h.x * tremble;
-	INT32 const py = y + h.y * tremble;
-	bool  const on_map = 0 <= px && px < WORLD_COLS * CELL_X_SIZE && 0 <= py && py < WORLD_ROWS * CELL_Y_SIZE;
-	if (on_map && GridNoOnVisibleWorldTile(INT16(py / CELL_Y_SIZE * WORLD_COLS + px / CELL_X_SIZE)))
-	{
-		if (px != INT32(s.dXPos) || py != INT32(s.dYPos)) EVENT_SetSoldierPositionXY(&s, FLOAT(px), FLOAT(py), SSP_NONE);
-	}
-	else
-	{
-		// beyond the map's edge its tile stays the last one there
-		s.dXPos = FLOAT(px);
-		s.dYPos = FLOAT(py);
-		s.sX    = INT16(px);
-		s.sY    = INT16(py);
-	}
+	PutAeroplaneAt(s, x + h.x * tremble, y + h.y * tremble, t.now.height);
 
 	if (!t.burns && t.now.flame != AeroplaneTakeOffMoment::Flame::IDLE)
 	{
 		t.burns = true;
-		ST::string const& sound = LookOf(s).afterburner_sound;
+		ST::string const& sound = AeroplaneLookOf(s).afterburner_sound;
 		if (!sound.empty()) PlayLocationJA2Sample(s.sGridNo, sound, HIGHVOLUME, 1);
 	}
 	if (t.burns) MakeSmoke(t, s, x, y);
@@ -651,7 +674,7 @@ void Run(TakeOff& t)
 
 void BeginAeroplaneTakeOff(SOLDIERTYPE& s, double const run, INT32 const axis)
 {
-	if (g_take_off.phase != Phase::NONE) return;
+	if (g_take_off.phase != Phase::NONE || AeroplaneLandingGoesOn()) return;
 	auto const& e = ModelOf(s).effects;
 	WaldoStopsWorkOn(s);
 	PointHelicopter(s, UINT8(axis));
@@ -661,7 +684,7 @@ void BeginAeroplaneTakeOff(SOLDIERTYPE& s, double const run, INT32 const axis)
 	t.phase  = Phase::LOADS;
 	t.s      = &s;
 	t.last   = GetJA2Clock();
-	t.course = { run, LookOf(s).lift_off_speed };
+	t.course = { run, AeroplaneLookOf(s).lift_off_speed };
 	t.axis   = axis;
 	t.from   = s.sGridNo;
 	t.x      = INT32(s.dXPos);
@@ -671,7 +694,7 @@ void BeginAeroplaneTakeOff(SOLDIERTYPE& s, double const run, INT32 const axis)
 	t.tiles_a_turn = e.track_link * e.units_per_metre / CELL_X_SIZE;
 	t.wheels       = double(VehicleTrackPhase(s, TAKE_OFF_WHEEL_STEPS)) / TAKE_OFF_WHEEL_STEPS;
 	UpdateMercStructureInfo(&s); // (nothing of it is in anybody's way now)
-	LockGame();
+	LockGameForAeroplane();
 	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "The aeroplane takes off.");
 }
 
@@ -708,7 +731,7 @@ void HandleAeroplaneTakeOff()
 	{
 		FreePictures(t);
 		t = TakeOff{};
-		UnlockGame();
+		UnlockGameAfterAeroplane();
 		return;
 	}
 	if (gCurrentUIMode != LOCKUI_MODE) guiPendingOverrideEvent = LU_BEGINUILOCK;
@@ -716,7 +739,7 @@ void HandleAeroplaneTakeOff()
 	t.camera_seconds += passed;
 	if (t.phase == Phase::LOADS)
 	{
-		if (t.film != size_t(TakeOffFilm::NUM))
+		if (t.film != size_t(TakeOffFilm::OF_TAKE_OFF))
 		{
 			LoadTakeOffFilm(HullSurface(s), TakeOffFilm(t.film));
 			++t.film;
@@ -734,27 +757,39 @@ void HandleAeroplaneTakeOff()
 }
 
 
-bool AeroplaneTakeOffGoesOn()
+static bool TakeOffGoesOn()
 {
 	return g_take_off.phase == Phase::LOADS || g_take_off.phase == Phase::RUNS;
 }
 
 
-bool AeroplaneIsTakingOff(SOLDIERTYPE const& s)
+bool IsAeroplaneTakingOffNow()
 {
-	return AeroplaneTakeOffGoesOn() && g_take_off.s == &s;
+	return g_take_off.phase != Phase::NONE;
 }
 
 
-AeroplaneTakeOffMoment const* AeroplaneTakeOffView(SOLDIERTYPE const& s)
+bool AeroplaneOnRunwayGoesOn()
 {
-	return g_take_off.phase == Phase::RUNS && g_take_off.s == &s ? &g_take_off.now : NULL;
+	return TakeOffGoesOn() || AeroplaneLandingGoesOn();
 }
 
 
-UINT16 AeroplaneTakeOffWheelStep()
+bool AeroplaneIsOnRunwayFilm(SOLDIERTYPE const& s)
 {
-	return g_take_off.wheel_step;
+	return (TakeOffGoesOn() && g_take_off.s == &s) || AeroplaneIsLanding(s);
+}
+
+
+AeroplaneTakeOffMoment const* AeroplaneRunwayView(SOLDIERTYPE const& s)
+{
+	return g_take_off.phase == Phase::RUNS && g_take_off.s == &s ? &g_take_off.now : AeroplaneLandingView(s);
+}
+
+
+UINT16 AeroplaneRunwayWheelStep()
+{
+	return g_take_off.phase == Phase::RUNS ? g_take_off.wheel_step : AeroplaneLandingWheelStep();
 }
 
 

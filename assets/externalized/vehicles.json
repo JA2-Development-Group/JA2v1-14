@@ -148,9 +148,13 @@
  *     leastRun, the shortest one where less runway is free ahead (default 45); speed when it leaves the ground, tiles a second
  *     (5-100, default 36); wingSpan with its wings spread, metres (default 18): nothing high may stand under them;
  *     afterburnerSound (none: silent).
+ *   - landing: optional, its landing on a runway, seen when its sector is loaded, in tiles: run, its way on the ground till it stands
+ *     (10-150, default 60), leastRun where the runway is shorter (default 45); speed when its wheels touch it, tiles a second (5-100,
+ *     default 30); sound (none: silent) and soundTouch, after so many seconds of it they do (0-20, default 0).
  *   Its films of the take-off lie next to the hull, too, 4 directions (up, right, down and left on the map) x the steps of each:
  *   _swp_ the wings spread, _run_ the turning wheels, _rot_ the nose comes up, _gup_ the wheels fold; _hul the hull, _prt what moves,
  *   _wpn each weapon, _hsh, _psh and _wsh their shadows; _ign, _abn, _arot and _aup the afterburners (none: it takes off as it stands).
+ *   The landing shows them backwards, with _irot and _iup, the small flames while the nose is up, in place of the afterburners.
  *   Those of the strike too, 2 directions (right and left on the screen) x 121 steps, 60 a second from the release on: _stk_prt all of
  *   it, _stk_wpn each weapon, _stk_psh and _stk_wsh their shadows, _stk_lgt the lamps, _stk_jet the afterburners.
  *   Its pictures lie next to the hull, found by its name: _shd, _trk, _lgt as a helicopter's; _wpn each hanging weapon (32
@@ -1054,6 +1058,13 @@
                 "speed": 36, // a second, when it leaves the ground
                 "wingSpan": 17.63, // metres, at 16 degrees
                 "afterburnerSound": "sounds/su24_afterburner.wav"
+            },
+            "landing": { // the same way back, in tiles
+                "run": 60, // from the touch-down till it stands
+                "leastRun": 45,
+                "speed": 30, // a second, when its wheels touch the runway
+                "sound": "sounds/su24_landing.wav",
+                "soundTouch": 4 // seconds of the sound before that
             },
             "racks": [
                 { "item": "KH29T_RACK", "points": [[-3.718, -4.194, 1.963], [-3.718, 4.194, 1.963]], // KH29T of explosives.json, under the wings
