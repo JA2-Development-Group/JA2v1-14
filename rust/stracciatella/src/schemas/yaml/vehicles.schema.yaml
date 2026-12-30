@@ -463,10 +463,56 @@ items:
                   maxItems: 3
                   items:
                     type: number
+              flight:
+                description: One of its weapons in the air, in an air strike.
+                type: object
+                properties:
+                  pictures:
+                    description: Its pictures without their endings _prt, _psh and _jet (2 directions x 61 degrees below the horizon, the last one x 6 phases of the motor's flame).
+                    type: string
+                  fallSeconds:
+                    description: Seconds from its release till it hits (default 1).
+                    type: number
+                    minimum: 0.2
+                    maximum: 5
+                  releaseSeconds:
+                    description: It is released so many seconds before the aeroplane is above the target. Missing - a bomb, it keeps the aeroplane's speed.
+                    type: number
+                    minimum: 0.2
+                    maximum: 8
+                  motorSeconds:
+                    description: Its motor lights so many seconds after the release. Missing - it has none.
+                    type: number
+                    minimum: 0
+                    maximum: 5
+                additionalProperties: false
             required:
             - item
             - points
             additionalProperties: false
+        strike:
+          description: Its flight over the target of an air strike.
+          type: object
+          properties:
+            speed:
+              description: Screen pixels a second (default 900).
+              type: number
+              minimum: 200
+              maximum: 3000
+            height:
+              description: Screen pixels above the ground (default 500).
+              type: number
+              minimum: 100
+              maximum: 1000
+            sound:
+              description: The sound of its flight (none - silent).
+              type: string
+            soundPeak:
+              description: After so many seconds of the sound the aeroplane is overhead (default 0).
+              type: number
+              minimum: 0
+              maximum: 10
+          additionalProperties: false
         takeOff:
           description: Its take-off from a runway of an airfield (airfields.json), in tiles.
           type: object

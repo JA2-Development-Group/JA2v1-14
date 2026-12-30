@@ -433,6 +433,31 @@ No data file and no save format changed.
   model `su24_weapon`.
 - **Not checked:** the pictures in the game itself, how long the bomb's explosion takes to load, night.
 
+## 11j. Stage G5, as built (2026-12-30)
+
+- **New** `Aeroplane_StrikeFlight.h/.cc`: `AeroplaneStrikeCourse` says for any moment where the aeroplane and its weapon are (no game state, unit
+  test), the rest loads the pictures, moves the view, plays the sounds and lists what to draw. `Aeroplane_Strike.cc` got two phases: `LOADS` (one
+  sheet a frame, after the weapon has been chosen; about 2.5 seconds for the missile, 3 for the bomb) and `FLIES`. All of it is freed after the strike.
+- **The flight:** the side by chance (A2), one weapon a pass, the left one first; it leaves the rack when the place is chosen. The game's clock stands and
+  the interface is locked till the weapon hits, then the fight goes on while the aeroplane leaves. Some 5.2 seconds from the click to its leaving.
+- **The view** goes to the target in 1.1 seconds, so that aeroplane, release and target are all in it; a zoom of more than 100 % is reset. At the map's
+  upper edge the view can't go further: the aeroplane flies lower there, down to 260 pixels. A target in the very first rows shows only the
+  aeroplane's shadow, the end of the weapon's way and the explosion.
+- **Drawing** (`RenderWorld.cc`): the shadows after the layer AIR, so that they lie on roofs and trees, the rest above everything. The missile's smoke has the
+  aeroplane's shade, the explosions their own colours at night too.
+- **Explosions:** `BLAST_KH29T` and `BLAST_KAB1500L` in `explosion-animations.json`. An explosion whose picture has frame times of its own keeps to them
+  whatever the frame rate (`Tile_Animation.cc`).
+- **Hit from the ground:** with enemies in the sector 25 %, once a strike, when it has left the view: 10 points of its condition and a message. It never falls below
+  the 15 it needs to fly home.
+- **Data** (`vehicles.json`, `aeroplane`): `flight` of each rack (pictures, seconds of the fall, the release, the motor) and `strike` (speed, height, sound), so another
+  aeroplane needs no code for its strike. The racks' points are B5's exact ones.
+- **New files of the game's data:** `anims/vehicles/su24_stk_*`, `kh29t_*`, `kab1500l_*`, `tilecache/blast_kh29t`, `blast_kab1500l`, `sounds/su24_strike.wav`
+  (`tools/vehicle_sounds/make_flyby.py`). Without a picture the strike goes on and the log says which one is missing.
+- **Tried in the game** (trial runs, 1920 x 1080): both weapons, both sides, day and night, the map's edge, a house in D13 (168 parts of walls before,
+  129 after), mercs in the sector, a hit from the ground. After the flight the screen is the same as drawn anew, pixel by pixel. One frame of about
+  0.1 second when the bomb's damage is worked out.
+- **Not tried:** the sound by ear, a zoomed view, other resolutions.
+
 ## 12. Risks
 
 - **Sector without mercs** (section 8): touches many old places. So it has a stage nearly to itself, G4, before the strike's pictures.

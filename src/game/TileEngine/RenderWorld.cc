@@ -1,5 +1,6 @@
 #include "Animation_Control.h"
 #include "Aeroplane.h"
+#include "Aeroplane_StrikeFlight.h"
 #include "Aeroplane_TakeOff.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
@@ -2649,11 +2650,12 @@ zlevel_topmost:
 									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, shade, pRGBARecolour, false, false, false);
 								}
 							}
-							else if (hVObject->IsRGBA() && (uiAniTileFlags & ANITILE_LIT))
+							else if (hVObject->IsRGBA() && (uiAniTileFlags & (ANITILE_LIT | ANITILE_EXPLOSION)))
 							{
 								// Full colour tile cache animations shaded by the ground's light
 								// (docs/vehicle-particles-plan.md): as the full colour objects below,
-								// with the shade, dithered (no green tint while fading out)
+								// with the shade, dithered (no green tint while fading out); explosions
+								// too, which shine by themselves
 								SGPRect const* const clip = &gClippingRect;
 								if (fPixelate)
 								{
@@ -3597,6 +3599,91 @@ static void RenderMarkedWorld(void)
 }
 
 
+// An aeroplane's strike over the map (Aeroplane_StrikeFlight.h): it stands on no tile and comes from
+// beyond the map's edges. Its shadows on all that lies below, or the rest over everything
+static void RenderAeroplaneStrike(bool const shadows, UINT32 const uiFlags)
+{
+	using Kind = AeroplaneStrikeScene::Kind;
+	AeroplaneStrikeScene const* const scene = AeroplaneStrikeSceneNow();
+	if (!scene) return;
+
+	// the target's middle on the screen
+	INT16 cell_x, cell_y, dx, dy;
+	ConvertGridNoToCenterCellXY(scene->target, &cell_x, &cell_y);
+	FromCellToScreenCoordinates(cell_x - gsRenderCenterX, cell_y - gsRenderCenterY, &dx, &dy);
+	INT32 const x0 = g_ui.m_tacticalMapCenterX + dx - gsRenderWorldOffsetX;
+	INT32 const y0 = g_ui.m_tacticalMapCenterY + dy - gsRenderWorldOffsetY + gsRenderHeight - gpWorldLevelData[scene->target].sHeight;
+
+	SGPVSurface::Lockable lock;
+	UINT16* buf   = NULL;
+	UINT32  pitch = 0;
+	if (!(uiFlags & TILES_DIRTY))
+	{
+		lock.Lock(WorldTarget());
+		buf   = lock.Buffer<UINT16>();
+		pitch = lock.Pitch();
+	}
+	BackgroundFlags const dirty = BGND_FLAG_SINGLE | BGND_FLAG_ANIMATED;
+
+	if (shadows)
+	{
+		for (Kind const kind : { Kind::WEAPON_SHADOW, Kind::AEROPLANE_SHADOW })
+		{
+			HelicopterPictures p{};
+			size_t n = 0;
+			AeroplaneStrikeScene::Sprite const* one = NULL;
+			for (AeroplaneStrikeScene::Sprite const& s : scene->sprites)
+			{
+				if (s.kind != kind || n == std::size(p.film_shadows)) continue;
+				p.film_shadows[n++] = { s.vo, s.frame, 0, 0 };
+				one = &s; // (all of a kind are at one place)
+			}
+			if (!one) continue;
+			INT32 const height = INT32(std::lround(one->height));
+			RenderHelicopterShadow(p, x0 + INT32(std::lround(one->x)), y0 + INT32(std::lround(one->y)) - height, height,
+				uiFlags, dirty, NULL, 0, buf, pitch);
+		}
+		return;
+	}
+
+	// in the day's or the night's light, at its own brightness, as on the ground
+	SOLDIERTYPE const& s = *scene->aeroplane;
+	UINT8  const level      = CharacterShadeLevel(ubAmbientLightLevel, false);
+	double const brightness = TankBrightness(s, GetSoldierAnimationSurface(&s));
+	UINT16 const* const shade_table = s.pShades[level];
+	static UINT16 table[256];
+	if (shade_table) DarkenShadeTable(shade_table, brightness, table);
+	RGBAShade const rgba = DarkenedRGBAShade(s.rgbaShades[level], brightness);
+	// (the ground's own light would make white smoke bright blue at night)
+	RGBAShade const smoke_shade = s.rgbaShades[level];
+
+	HelicopterArea smoke; // (all of its puffs as one)
+	for (AeroplaneStrikeScene::Sprite const& i : scene->sprites)
+	{
+		if (i.kind == Kind::AEROPLANE_SHADOW || i.kind == Kind::WEAPON_SHADOW) continue;
+		INT32 const x = x0 + INT32(std::lround(i.x));
+		INT32 const y = y0 + INT32(std::lround(i.y - i.height));
+		if (uiFlags & TILES_DIRTY)
+		{
+			HelicopterArea area;
+			(i.kind == Kind::SMOKE ? smoke : area).Add({ i.vo, i.frame, 0, 0 }, x, y);
+			area.Register(dirty);
+		}
+		else if (i.vo->IsRGBA())
+		{
+			RGBAShade const& shade = i.kind == Kind::SHINES ? RGBA_SHADE_NONE : i.kind == Kind::SMOKE ? smoke_shade : rgba;
+			Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, NULL, 0, i.vo, x, y, i.frame, &gClippingRect, shade, NULL, false, false, false, true);
+		}
+		else
+		{
+			Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, i.vo, x, y, i.frame, &gClippingRect,
+				i.kind == Kind::SHINES || !shade_table ? i.vo->CurrentShade() : table);
+		}
+	}
+	smoke.Register(dirty);
+}
+
+
 static void RenderDynamicWorld(void)
 {
 	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, WorldLayerRight(), WorldRenderBottom());
@@ -3620,6 +3707,8 @@ static void RenderDynamicWorld(void)
 		RENDER_DYNAMIC_ROTORS,
 		RENDER_DYNAMIC_AIR,
 		RENDER_DYNAMIC_TOPMOST);
+	RenderAeroplaneStrike(true,  TILES_DIRTY);
+	RenderAeroplaneStrike(false, TILES_DIRTY);
 
 	// The tactical placement (1:1 view) has no tactical panel: its own panel
 	// is drawn over the world afterwards.
@@ -3649,9 +3738,11 @@ static void RenderDynamicWorld(void)
 	// the 3D helicopters: the rotors of those on the ground, then those in the air
 	RenderTiles(TILES_NONE, RENDER_DYNAMIC_ROTORS);
 	RenderTiles(TILES_NONE, RENDER_DYNAMIC_AIR);
+	RenderAeroplaneStrike(true, TILES_NONE);
 
 	// ATE: check here for mouse over structs.....
 	RenderView(TILES_DYNAMIC_CHECKFOR_INT_TILE, RENDER_DYNAMIC_TOPMOST);
+	RenderAeroplaneStrike(false, TILES_NONE);
 
 	SumAdditiveLayerOptimization();
 	ResetRenderParameters();
@@ -4016,7 +4107,7 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 {
 	// The view goes from tile to tile. Only after an aeroplane that takes off it goes by cells:
 	// so fast an aeroplane would tremble in a view that jumps by whole tiles.
-	bool const by_cells = AeroplaneTakeOffGoesOn();
+	bool const by_cells = AeroplaneTakeOffGoesOn() || AeroplaneStrikeMovesCamera();
 	if (!by_cells)
 	{
 		// Make sure it's a multiple of 5

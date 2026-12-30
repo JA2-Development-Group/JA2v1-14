@@ -129,7 +129,7 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     sheet.save(os.path.join(a.out_dir, a.name + '.png'))
     with open(os.path.join(a.out_dir, a.name + '.png.json'), 'w') as f:
-        json.dump({'outline': False, 'frames': rects}, f, separators=(',', ':'))
+        json.dump({'animation': {'framesPerDirection': len(rects)}, 'outline': False, 'frames': rects}, f, separators=(',', ':'))
     print(f'{a.name}.png: {len(cut)} frames, sheet {sheet.width}x{sheet.height}, largest {size[0]}x{size[1]}', flush=True)
 
 

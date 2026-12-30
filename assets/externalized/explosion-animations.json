@@ -144,5 +144,28 @@
         ],
         "transparentKeyframe": 28,
         "waterAnimation": "WATER_BLAST"
+    },
+    // of an aeroplane's air strike, on water as on land: PNG pictures with their own frame times
+    {
+        "id": 13,
+        "name": "BLAST_KH29T",
+        "blastSpeed": 40,
+        "damageKeyframe": 5,
+        "graphics": "tilecache/blast_kh29t.png",
+        "sounds": [
+            "sounds/explosion 12.wav"
+        ],
+        "transparentKeyframe": 255
+    },
+    {
+        "id": 14,
+        "name": "BLAST_KAB1500L",
+        "blastSpeed": 60,
+        "damageKeyframe": 8,
+        "graphics": "tilecache/blast_kab1500l.png",
+        "sounds": [
+            "sounds/explosion 12.wav"
+        ],
+        "transparentKeyframe": 255
     }
 ]

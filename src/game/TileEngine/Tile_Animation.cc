@@ -263,6 +263,15 @@ UINT32 GetAniTileFrameDelay(ANITILE const& a)
 }
 
 
+// its picture gives the time of each frame
+static bool HasOwnFrameTimes(ANITILE const& a)
+{
+	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return false;
+	TILE_IMAGERY const* const t = gpTileCache[a.sCachedTileID].pImagery;
+	return t && t->vo && t->vo->FrameDurationOr(a.sCurrentFrame, 0) != 0;
+}
+
+
 bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
 {
 	UINT32 elapsed = now - a.uiTimeLastUpdate;
@@ -336,7 +345,12 @@ void UpdateAniTiles( )
 
 		if ( (uiClock - pNode->uiTimeLastUpdate ) > GetAniTileFrameDelay(*pNode) && !( pNode->uiFlags & ANITILE_PAUSED ) )
 		{
+			// an explosion whose pictures have their own times keeps to the clock: what is over
+			// counts for the next frame (one frame an update all the same, none of the
+			// key frames is left out)
+			UINT32 const over = uiClock - pNode->uiTimeLastUpdate - GetAniTileFrameDelay(*pNode);
 			pNode->uiTimeLastUpdate = GetJA2Clock( );
+			if (pNode->uiFlags & ANITILE_EXPLOSION && HasOwnFrameTimes(*pNode)) pNode->uiTimeLastUpdate -= std::min<UINT32>(over, 100);
 
 			if ( pNode->uiFlags & ( ANITILE_OPTIMIZEFORSLOWMOVING ) )
 			{

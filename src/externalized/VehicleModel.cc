@@ -423,6 +423,30 @@ HelicopterLook ParseAeroplaneLook(JsonObject const& o)
 		size_t const n = a.racks[i].points.size();
 		// (the pictures of all its weapons together have four)
 		if (n != 2) throw DataError(ST::format("racks: 2 points each, not {}", n));
+		JsonObject const rack = racks[i].toObject();
+		if (rack.has("flight"))
+		{
+			JsonObject const f = rack["flight"].toObject();
+			AeroplaneRack&   r = a.racks[i];
+			r.pictures = f.getOptionalString("pictures", "");
+			r.fall     = f.getOptionalDouble("fallSeconds",    r.fall);
+			r.release  = f.getOptionalDouble("releaseSeconds", r.release);
+			r.motor    = f.getOptionalDouble("motorSeconds",   r.motor);
+			if (!(r.fall >= 0.2 && r.fall <= 5)) throw DataError(ST::format("racks: fallSeconds must be 0.2-5, not {}", r.fall));
+			if (r.release != 0 && !(r.release >= r.fall && r.release <= 8)) throw DataError(ST::format("racks: releaseSeconds must be fallSeconds-8, not {}", r.release));
+			if (!(r.motor < r.fall)) throw DataError(ST::format("racks: motorSeconds must be less than fallSeconds, not {}", r.motor));
+		}
+	}
+	if (o.has("strike"))
+	{
+		JsonObject const f = o["strike"].toObject();
+		a.strike.speed      = f.getOptionalDouble("speed",     a.strike.speed);
+		a.strike.height     = f.getOptionalDouble("height",    a.strike.height);
+		a.strike.sound      = f.getOptionalString("sound", "");
+		a.strike.sound_peak = f.getOptionalDouble("soundPeak", a.strike.sound_peak);
+		if (!(a.strike.speed >= 200 && a.strike.speed <= 3000)) throw DataError(ST::format("strike: speed must be 200-3000, not {}", a.strike.speed));
+		if (!(a.strike.height >= 100 && a.strike.height <= 1000)) throw DataError(ST::format("strike: height must be 100-1000, not {}", a.strike.height));
+		if (!(a.strike.sound_peak >= 0 && a.strike.sound_peak <= 10)) throw DataError(ST::format("strike: soundPeak must be 0-10, not {}", a.strike.sound_peak));
 	}
 	if (o.has("takeOff"))
 	{

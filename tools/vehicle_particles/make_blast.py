@@ -319,7 +319,7 @@ def main():
         raise SystemExit(f'a sheet of {sheet.shape[1]}x{sheet.shape[0]} is too large for the game (by {sheet.shape[0] * sheet.shape[1] / SHEET_PIXELS:.2f})')
     write_png(os.path.join(a.out_dir, a.name + '.png'), sheet)
     with open(os.path.join(a.out_dir, a.name + '.png.json'), 'w') as f:
-        json.dump({'outline': False, 'frames': rects}, f, separators=(',', ':'))
+        json.dump({'animation': {'framesPerDirection': len(rects)}, 'outline': False, 'frames': rects}, f, separators=(',', ':'))
     print(f'{a.name}.png: {len(got)} frames, {sum(ms) / 1000:.1f} s, sheet {sheet.shape[1]}x{sheet.shape[0]}, '
           f'{sheet.shape[0] * sheet.shape[1] / 1e6:.0f} Mpx', flush=True)
 

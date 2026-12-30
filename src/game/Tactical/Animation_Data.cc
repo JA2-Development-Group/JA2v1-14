@@ -2163,6 +2163,26 @@ SGPVObject* GetHelicopterLaunchFlash(UINT16 const hull_surface, ST::string const
 }
 
 
+SGPVObject* LoadVehicleFilm(ST::string const& file, UINT32 const frames)
+{
+	SGPVObject* const vo = LoadTankTurretFlash(file, NULL, "film", frames);
+	if (vo && vo->SubregionCount() != frames)
+	{
+		SLOGE("Aeroplane: film {}: {} frames, not {}, not used", file, vo->SubregionCount(), frames);
+		DeleteVideoObject(vo);
+		return NULL;
+	}
+	return vo;
+}
+
+
+SGPVObject* LoadVehicleFilm(UINT16 const hull_surface, char const* const suffix, UINT32 const frames)
+{
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	return LoadVehicleFilm(TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, suffix), frames);
+}
+
+
 static SGPVObject* gTakeOffFilms[size_t(TakeOffFilm::NUM)];
 
 
@@ -2177,15 +2197,8 @@ void LoadTakeOffFilm(UINT16 const hull_surface, TakeOffFilm const film)
 		{ "_ign", 64 }, { "_abn", 64 }, { "_arot", 196 }, { "_aup", 64 },
 	};
 	SGPVObject*& vo = gTakeOffFilms[size_t(film)];
-	if (vo || hull_surface >= NUMANIMATIONSURFACETYPES) return;
 	auto const& f = files[size_t(film)];
-	vo = LoadTankTurretFlash(TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, f.suffix), NULL, "take-off film", f.frames);
-	if (vo && vo->SubregionCount() != f.frames)
-	{
-		SLOGE("Aeroplane: take-off film {}: {} frames, not {}, not used", f.suffix, vo->SubregionCount(), f.frames);
-		DeleteVideoObject(vo);
-		vo = NULL;
-	}
+	if (!vo) vo = LoadVehicleFilm(hull_surface, f.suffix, f.frames);
 }
 
 

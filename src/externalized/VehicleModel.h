@@ -153,6 +153,23 @@ struct AeroplaneRack
 	uint16_t                  item = 0;
 	// "points": the middle of each weapon, in the order they leave
 	std::vector<VehiclePoint> points;
+	// "flight", in an air strike (stage G5). "pictures": of the weapon in the air, <pictures>_prt, _psh
+	// and _jet; "fallSeconds" till it hits; "releaseSeconds" before the aeroplane is above the target
+	// (0: a bomb, it keeps the aeroplane's speed); "motorSeconds" after the release (-1: it has none)
+	ST::string                pictures;
+	double                    fall    = 1;
+	double                    release = 0;
+	double                    motor   = -1;
+};
+
+// "strike": its flight over the target, screen pixels a second and above the ground; its sound, and
+// after how many seconds of it the aeroplane is overhead
+struct AeroplaneStrikeLook
+{
+	double     speed      = 900;
+	double     height     = 500;
+	ST::string sound;
+	double     sound_peak = 0;
 };
 
 // vehicles.json "aeroplane": what an aeroplane has and a helicopter has not
@@ -172,6 +189,7 @@ struct AeroplaneLook
 	double       wing_span     = 18;
 	// "afterburnerSound": when they light; empty: silent
 	ST::string   afterburner_sound;
+	AeroplaneStrikeLook strike;
 };
 
 struct HelicopterLook

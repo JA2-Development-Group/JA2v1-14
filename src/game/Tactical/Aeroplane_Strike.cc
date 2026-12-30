@@ -1,6 +1,7 @@
 #include "Aeroplane_Strike.h"
 
 #include "Aeroplane.h"
+#include "Aeroplane_StrikeFlight.h"
 #include "Aeroplane_TakeOff.h"
 #include "Aeroplane_Travel.h"
 #include "Campaign_Types.h"
@@ -35,6 +36,8 @@
 #include "Overhead.h"
 #include "Place_Choice.h"
 #include "PreBattle_Interface.h"
+#include "Queen_Command.h"
+#include "Random.h"
 #include "RenderWorld.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
@@ -62,8 +65,10 @@ enum class Phase
 {
 	NONE,
 	ASKS,   // for the weapon: the box comes with the next frames
+	LOADS,  // the pictures, one a frame
 	PLACE,  // the place is being picked
-	BLAST,  // it goes off
+	FLIES,  // the aeroplane comes, its weapon is on its way
+	BLAST,  // it goes off, the aeroplane leaves
 	LEAVES  // the interface is being unlocked
 };
 
@@ -74,6 +79,11 @@ struct Strike
 	size_t rack  = 0;
 	UINT32 since = 0; // of the phase, JA2's clock
 	UINT32 quiet = 0; // since when nothing explodes and nobody is being hit
+	UINT32 last  = 0; // the clock of the flight
+	UINT16 weapon  = NOTHING; // on its way ...
+	GridNo target  = NOWHERE; // ... to there
+	bool   shot_at = false;   // by enemies in the sector
+	bool   locked  = false;   // the game's clock and the interface
 };
 Strike g_strike;
 
@@ -87,6 +97,10 @@ constexpr UINT32 LOOK_MS       = 3000;
 // ... which can't take longer than this
 constexpr UINT32 LONGEST_MS    = 30000;
 constexpr UINT32 KEY_UP_MS     = 100;
+constexpr UINT32 LONGEST_STEP_MS = 100;
+// enemies in the sector shoot at it: the chance that they hit, and what that costs it
+constexpr UINT32 HIT_CHANCE      = 25;
+constexpr INT8   HIT_DAMAGE      = 10;
 
 
 SOLDIERTYPE& PlaneOf(GROUP const& g)
@@ -156,7 +170,7 @@ void WeaponChosen(MessageBoxReturnValue const answer)
 		return;
 	}
 	g_strike.rack = answer == MSG_BOX_RETURN_YES ? 0 : 1;
-	Enter(Phase::PLACE);
+	Enter(Phase::LOADS);
 }
 
 
@@ -168,6 +182,26 @@ void AsksForWeapon(SOLDIERTYPE const& plane)
 		(AeroplaneWeaponsLeft(plane, 0) > 0 ? 0 : MSG_BOX_BUTTON1_DISABLED) |
 		(AeroplaneWeaponsLeft(plane, 1) > 0 ? 0 : MSG_BOX_BUTTON2_DISABLED);
 	DoScreenIndependantMessageBox("Select Armament for Air Strike", MSG_BOX_FLAG_GENERIC_CANCEL, WeaponChosen, MSG_BOX_BASIC_BIG_BUTTONS);
+}
+
+
+// While it flies the game's clock stands and the interface is locked; the lock stays till all is over
+void LockGame()
+{
+	InterruptTime();
+	PauseGame();
+	LockPauseState(LOCK_PAUSE_START_HELI);
+	guiPendingOverrideEvent = LU_BEGINUILOCK;
+	g_strike.locked = true;
+}
+
+
+void UnlockTime()
+{
+	if (!g_strike.locked) return;
+	g_strike.locked = false;
+	UnLockPauseState();
+	UnPauseGame();
 }
 
 
@@ -205,19 +239,57 @@ void PlaceChosen(GridNo const where, INT8)
 	GROUP* const g = GetGroup(g_strike.group);
 	if (g_strike.phase != Phase::PLACE || !g || !GridNoOnVisibleWorldTile(where)) return;
 	SOLDIERTYPE& plane = PlaneOf(*g);
+	size_t const first  = AeroplaneWeaponsLeft(plane, g_strike.rack) >= 2 ? 0 : 1; // (the left one leaves first)
 	UINT16 const weapon = AeroplaneReleasesWeapon(plane, g_strike.rack);
 	EndPlaceChoice(false);
 	if (gsCurInterfacePanel == SM_PANEL) SetNewPanel(0);
-	Enter(Phase::BLAST);
-	if (weapon == NOTHING) return;
+	if (weapon == NOTHING)
+	{
+		Enter(Phase::LEAVES);
+		return;
+	}
 
 	// (no other target of its own from before)
 	plane.target        = nullptr;
 	plane.sTargetGridNo = where;
-	guiPendingOverrideEvent = LU_BEGINUILOCK;
+	g_strike.weapon  = weapon;
+	g_strike.target  = where;
+	g_strike.shot_at = NumEnemiesInSector(gWorldSector) != 0;
+	g_strike.last    = GetJA2Clock();
+	LockGame();
+	BeginAeroplaneStrikeFlight(plane, g_strike.rack, first, AeroplaneWeaponsShown(plane), where);
+	Enter(Phase::FLIES);
+}
+
+
+// The aeroplane flies on, to the edge of the view and beyond
+void FliesOn(SOLDIERTYPE& plane)
+{
+	UINT32 const now    = GetJA2Clock();
+	double const passed = std::min(now - g_strike.last, LONGEST_STEP_MS) / 1000.0;
+	g_strike.last = now;
+	if (AeroplaneStrikeFlightIsOver()) return;
+	UpdateAeroplaneStrikeFlight(passed);
+	if (!AeroplaneStrikeFlightIsOver() || !g_strike.shot_at) return;
+
+	// it has left
+	g_strike.shot_at = false;
+	if (PreRandom(100) >= HIT_CHANCE) return;
+	plane.bLife              = AeroplaneLifeAfterHit(plane.bLife);
+	fTeamPanelDirty          = TRUE;
+	fCharacterInfoPanelDirty = TRUE;
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("{} was hit from the ground on its way out: condition {}.",
+		VehicleLongName(GetVehicle(plane.bVehicleID).ubVehicleType), plane.bLife));
+}
+
+
+void WeaponHits(SOLDIERTYPE& plane)
+{
+	UnlockTime();
+	Enter(Phase::BLAST);
 	// on the ground: it is that the buildings stand on; those on the roofs get it too
-	IgniteExplosion(&plane, 0, where, weapon, FIRST_LEVEL);
-	BlastReachesRoofs(&plane, where, weapon);
+	IgniteExplosion(&plane, 0, g_strike.target, g_strike.weapon, FIRST_LEVEL);
+	BlastReachesRoofs(&plane, g_strike.target, g_strike.weapon);
 }
 
 
@@ -283,6 +355,7 @@ void GetsThere(GROUP const& g)
 void IsOver()
 {
 	GROUP* const g = GetGroup(g_strike.group);
+	FreeAeroplaneStrikePictures();
 	g_strike = Strike{};
 	g_alone  = false;
 	if (g && AeroplaneIsToStrike(*g)) AeroplaneHasStruck(*g);
@@ -324,6 +397,12 @@ bool IsWithinBlast(INT32 dx, INT32 dy, INT32 const radius)
 }
 
 
+INT8 AeroplaneLifeAfterHit(INT8 const life)
+{
+	return INT8(std::max<INT32>(std::min<INT32>(life, OKLIFE), life - HIT_DAMAGE));
+}
+
+
 bool IsAeroplaneStrikeAlone()
 {
 	return g_alone;
@@ -341,7 +420,7 @@ bool IsAeroplaneStrikeGoingOn()
 
 bool AeroplaneStrikeEscapes()
 {
-	if (g_strike.phase != Phase::PLACE) return false;
+	if (g_strike.phase != Phase::PLACE) return false; // (the pictures stay for the same choice again)
 	EndPlaceChoice(false);
 	Enter(Phase::ASKS);
 	return true;
@@ -352,8 +431,10 @@ void AeroplaneStrikeLeavesScreen()
 {
 	if (g_strike.phase == Phase::NONE) return;
 	EndPlaceChoice(false);
+	UnlockTime();
+	FreeAeroplaneStrikePictures();
 	// (a weapon that is gone is gone: it flies home)
-	if (g_strike.phase == Phase::BLAST || g_strike.phase == Phase::LEAVES)
+	if (g_strike.phase == Phase::FLIES || g_strike.phase == Phase::BLAST || g_strike.phase == Phase::LEAVES)
 	{
 		GROUP* const g = GetGroup(g_strike.group);
 		if (g && AeroplaneIsToStrike(*g)) AeroplaneHasStruck(*g);
@@ -386,7 +467,7 @@ void HandleAeroplaneStrike()
 		AeroplaneStrikeLeavesScreen();
 		return;
 	}
-	SOLDIERTYPE const& plane = PlaneOf(*g);
+	SOLDIERTYPE& plane = PlaneOf(*g);
 	switch (s.phase)
 	{
 		case Phase::ASKS:
@@ -395,11 +476,16 @@ void HandleAeroplaneStrike()
 			else if (passed >= KEY_UP_MS && !ScreenIsBusy()) AsksForWeapon(plane);
 			break;
 
+		case Phase::LOADS:
+			if (!LoadAeroplaneStrikePictures(plane, s.rack)) Enter(Phase::PLACE);
+			break;
+
 		case Phase::PLACE:
 			if (WaitsForPlayersTurn())
 			{
 				// (the turn has been ended meanwhile: again in the next one)
 				EndPlaceChoice(false);
+				FreeAeroplaneStrikePictures();
 				s = Strike{};
 			}
 			else if (IsPlaceChoiceGoingOn())
@@ -414,7 +500,14 @@ void HandleAeroplaneStrike()
 			}
 			break;
 
+		case Phase::FLIES:
+			FliesOn(plane);
+			if (AeroplaneStrikeWeaponHits()) WeaponHits(plane);
+			break;
+
 		case Phase::BLAST:
+			FliesOn(plane);
+			if (!AeroplaneStrikeFlightIsOver()) s.quiet = GetJA2Clock();
 			if ((gTacticalStatus.ubAttackBusyCount != 0 || gubElementsOnExplosionQueue != 0) && passed < LONGEST_MS) s.quiet = GetJA2Clock();
 			if (GetJA2Clock() - std::max(s.quiet, s.since) < LOOK_MS) break;
 			gTacticalStatus.ubAttackBusyCount = 0;
@@ -435,6 +528,15 @@ void HandleAeroplaneStrike()
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
+
+TEST(AeroplaneStrike, HitFromTheGround)
+{
+	EXPECT_EQ(AeroplaneLifeAfterHit(100), 90);
+	EXPECT_EQ(AeroplaneLifeAfterHit(20), OKLIFE);
+	EXPECT_EQ(AeroplaneLifeAfterHit(OKLIFE), OKLIFE);
+	EXPECT_EQ(AeroplaneLifeAfterHit(7), 7);
+}
+
 
 TEST(AeroplaneStrike, BlastArea)
 {

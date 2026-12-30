@@ -136,7 +136,13 @@
  *     engines off, and they are used only by an air strike from the air:
  *     - item: the rack, a rocket launcher of weapons.json with a "calibre" of its own and an ubMagSize of 2;
  *     - points: the middle of its two weapons, the left one and the right one, [forward, right, up] metres from the vehicle's
- *       middle; the left one leaves first;
+ *       middle, at the sweep of its wings in a strike; the left one leaves first;
+ *     - flight: one of them in the air, in a strike: pictures, their name without _prt, _psh (the shadow) and _jet (the motor's
+ *       flame): 2 directions, right and left, (x 6 phases of the flame) x 0-60 degrees below the horizon; fallSeconds till it
+ *       hits (0.2-5, default 1); releaseSeconds, so long before the aeroplane is above the target it is released (missing: a
+ *       bomb, it keeps the aeroplane's speed); motorSeconds after that its motor lights (missing: it has none);
+ *   - strike: optional, its flight over the target: speed, screen pixels a second (200-3000, default 900); height, pixels above the
+ *     ground (100-1000, default 500); sound (none: silent) and soundPeak, after so many seconds of it the aeroplane is overhead;
  *   - takeOff: optional, its take-off from a runway of an airfield (airfields.json), in tiles: runwayLength and runwayWidth, the least
  *     runway it uses (20-160, default 70; 3-40, default 6); run, its way till the main wheels leave the ground (10-150, default 70),
  *     leastRun, the shortest one where less runway is free ahead (default 45); speed when it leaves the ground, tiles a second
@@ -145,6 +151,8 @@
  *   Its films of the take-off lie next to the hull, too, 4 directions (up, right, down and left on the map) x the steps of each:
  *   _swp_ the wings spread, _run_ the turning wheels, _rot_ the nose comes up, _gup_ the wheels fold; _hul the hull, _prt what moves,
  *   _wpn each weapon, _hsh, _psh and _wsh their shadows; _ign, _abn, _arot and _aup the afterburners (none: it takes off as it stands).
+ *   Those of the strike too, 2 directions (right and left on the screen) x 121 steps, 60 a second from the release on: _stk_prt all of
+ *   it, _stk_wpn each weapon, _stk_psh and _stk_wsh their shadows, _stk_lgt the lamps, _stk_jet the afterburners.
  *   Its pictures lie next to the hull, found by its name: _shd, _trk, _lgt as a helicopter's; _wpn each hanging weapon (32
  *   directions x 4: the first rack's left and right one, the second one's left and right), _wps the shadow of each set of them
  *   (32 x 16), _noz the small flames in its nozzles while the engines run (32 x 8, full colour).
@@ -1048,9 +1056,12 @@
                 "afterburnerSound": "sounds/su24_afterburner.wav"
             },
             "racks": [
-                { "item": "KH29T_RACK",    "points": [[-3.6, -4.19, 1.96], [-3.6, 4.19, 1.96]] },   // KH29T of explosives.json, under the wings
-                { "item": "KAB1500L_RACK", "points": [[-2.01, -2.35, 1.93], [-2.01, 2.35, 1.93]] }  // KAB1500L, under the hull
-            ]
+                { "item": "KH29T_RACK", "points": [[-3.718, -4.194, 1.963], [-3.718, 4.194, 1.963]], // KH29T of explosives.json, under the wings
+                  "flight": { "pictures": "anims/vehicles/kh29t", "fallSeconds": 0.95, "releaseSeconds": 1.45, "motorSeconds": 0.2 } },
+                { "item": "KAB1500L_RACK", "points": [[-2.005, -2.346, 1.928], [-2.005, 2.346, 1.928]], // KAB1500L, under the hull
+                  "flight": { "pictures": "anims/vehicles/kab1500l", "fallSeconds": 1 } }
+            ],
+            "strike": { "speed": 900, "height": 500, "sound": "sounds/su24_strike.wav", "soundPeak": 2.7 }
         },
         "brightness": { "day": 1.05, "night": 0.35 },
         // from the model's empties (tools/blender/vehicle_points.py --wheels), the ground under the tyres

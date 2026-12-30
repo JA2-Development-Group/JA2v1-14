@@ -2081,7 +2081,7 @@
         "itemIndex": 4020,
         "internalName": "KH29T",
         "itemClass": "BOMB",
-        "animation": "BLAST_4",
+        "animation": "BLAST_KH29T",
         "calibre": "KH29T",
         "cursor": "INVALID",
         "inventoryGraphics": {
@@ -2125,7 +2125,7 @@
         "itemIndex": 4021,
         "internalName": "KAB1500L",
         "itemClass": "BOMB",
-        "animation": "BLAST_4",
+        "animation": "BLAST_KAB1500L",
         "calibre": "KAB1500L",
         "cursor": "INVALID",
         "inventoryGraphics": {

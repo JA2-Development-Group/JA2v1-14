@@ -906,6 +906,10 @@ enum class TakeOffFilm : UINT8
 	FLAME_IGNITES, FLAME_BURNS, FLAME_NOSE, FLAME_CLIMBS,
 	NUM
 };
+// A film drawn only over everything, without z-strips: exactly so many frames. NULL (the log says
+// why): it can't be used. For the hull of this surface, <hull><suffix>; or this very file
+SGPVObject* LoadVehicleFilm(UINT16 hull_surface, char const* suffix, UINT32 frames);
+SGPVObject* LoadVehicleFilm(ST::string const& file, UINT32 frames);
 void        LoadTakeOffFilm(UINT16 hull_surface, TakeOffFilm);
 SGPVObject* GetTakeOffFilm(TakeOffFilm); // NULL: not loaded
 void        UnloadTakeOffFilms();
