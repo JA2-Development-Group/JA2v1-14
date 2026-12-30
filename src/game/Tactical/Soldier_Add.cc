@@ -14,6 +14,8 @@
 #include "Render_Fun.h"
 #include "Meanwhile.h"
 #include "Exit_Grids.h"
+#include "Helicopter.h"
+#include "Aeroplane.h"
 #include "Debug.h"
 #include "Structure.h"
 #include "Vehicles.h"
@@ -914,7 +916,13 @@ static void InternalAddSoldierToSector(SOLDIERTYPE* const s, BOOLEAN calculate_d
 			//Add the soldier to the respective entrypoint.  This is an error condition.
 		}
 
-		if (s->uiStatusFlags & SOLDIER_VEHICLE)
+		if (IsPlayerAeroplane(*s) && s->sInsertionGridNo != NOWHERE && HelicopterMayLandAt(*s, s->sInsertionGridNo, s->ubInsertionDirection % 100))
+		{
+			// (on the runway to a tile: one tile aside its wheels may be off it)
+			gridno               = s->sInsertionGridNo;
+			calculated_direction = s->ubInsertionDirection % 100;
+		}
+		else if (s->uiStatusFlags & SOLDIER_VEHICLE)
 		{
 			gridno = FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst(s, STANDING, s->sInsertionGridNo, 12, &calculated_direction, FALSE, s->ubInsertionDirection);
 			// ATE: Override insertion direction

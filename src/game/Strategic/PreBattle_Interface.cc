@@ -1,3 +1,4 @@
+#include "Aeroplane_Travel.h"
 #include "HImage.h"
 #include "Cursors.h"
 #include "Directories.h"
@@ -251,6 +252,18 @@ static void CheckForRobotAndIfItsControlled(void);
 static void DoTransitionFromMapscreenToPreBattleInterface(void);
 static void GoToSectorCallback(GUI_BUTTON* btn, UINT32 reason);
 static void RetreatMercsCallback(GUI_BUTTON* btn, UINT32 reason);
+
+
+
+// An aeroplane on the ground with its crew aboard: it can't roll out of the sector
+static bool AeroplaneCrewInvolved()
+{
+	CFOR_EACH_PLAYER_GROUP(g)
+	{
+		if (IsAeroplaneGroup(*g) && PlayerGroupInvolvedInThisCombat(*g) && DoesVehicleGroupHaveAnyPassengers(*g)) return true;
+	}
+	return false;
+}
 
 
 void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi)
@@ -596,6 +609,7 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 		ST::string retreat_help;
 		if (gfAutomaticallyStartAutoResolve               ||
 				gfCantRetreatInPBI                            ||
+				AeroplaneCrewInvolved()                       ||
 				gubEnemyEncounterCode == ENEMY_AMBUSH_CODE    ||
 				gubEnemyEncounterCode == BLOODCAT_AMBUSH_CODE ||
 				gubEnemyEncounterCode == CREATURE_ATTACK_CODE)

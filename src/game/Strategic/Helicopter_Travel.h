@@ -57,9 +57,11 @@ void HandleHelicopterEntersSector();
 bool HelicopterHoldsAbove(GROUP const&);
 // this soldier is it or aboard it
 bool SoldierHoldsAbove(SOLDIERTYPE const&);
-// An aeroplane has taken off from this tile: it is above its airfield, no longer in the sector, and
-// burns fuel till it is sent elsewhere or has to come down there again
-void AeroplaneWaitsAboveAirfield(SOLDIERTYPE&, GridNo from);
+// It comes down into the sector it waits above: it arrives there within a minute
+void HelicopterEndsHold(GROUP&);
+// An aeroplane has taken off: it is above its airfield, no longer in the sector, and
+// burns fuel till it is sent elsewhere or goes down there again
+void AeroplaneWaitsAboveAirfield(SOLDIERTYPE&);
 
 // It reaches the airspace of this sector: a hostile SAM site there has one shot at it, as
 // at Skyrider, however often it arrives until it leaves again. False: it is down.

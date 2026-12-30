@@ -1,5 +1,6 @@
 #include "Helicopter_Travel.h"
 #include "Aeroplane.h"
+#include "Aeroplane_Travel.h"
 
 #include "Assignments.h"
 #include "Campaign_Types.h"
@@ -121,12 +122,7 @@ PathSt* PlotHelicopterPath(GROUP const& g, PathSt const* const so_far, INT16 con
 	if (!look) return nullptr;
 
 	SOLDIERTYPE const& s = HelicopterSoldierOf(g);
-	if (IsPlayerAeroplane(s))
-	{
-		// (its flights to other sectors come with stage G3)
-		g_path_refusal = HelicopterHoldsAbove(g) ? ST::string("The aeroplane's flights to other sectors are not in the game yet.") : AeroplaneStaysInSectorText();
-		return nullptr;
-	}
+	if (IsPlayerAeroplane(s)) return PlotAeroplanePath(g, so_far, from, to, g_path_refusal);
 	if (HelicopterTooDamaged(s))
 	{
 		g_path_refusal = g.fBetweenSectors || HelicopterHoldsAbove(g) ?
@@ -170,7 +166,7 @@ ST::string WhyHelicopterStaysInSector(SOLDIERTYPE const& s)
 
 bool HelicopterStaysOnItsWay(GROUP const& g)
 {
-	return TravellingHelicopter(g) && (HelicopterTooDamaged(HelicopterSoldierOf(g)) ||
+	return TravellingHelicopter(g) && !IsAeroplaneGroup(g) && (HelicopterTooDamaged(HelicopterSoldierOf(g)) ||
 		!WhyHelicopterCrewCantFly(GetVehicleFromMvtGroup(g), true).empty());
 }
 
@@ -215,6 +211,7 @@ static ST::string WhyHelicopterStops(GROUP const& g)
 bool HelicopterFliesOver(GROUP const& g, SGPSector const& reached)
 {
 	if (!g.fBetweenSectors || !TravellingHelicopter(g)) return false;
+	if (IsAeroplaneGroup(g)) return AeroplaneFliesOver(g, reached);
 	return NextOnHelicopterPath(g, reached).IsValid() && WhyHelicopterStops(g).empty() && !AnyMercInGroupCantContinueMoving(g);
 }
 
@@ -253,7 +250,7 @@ static bool HelicopterMayNotLandIn(GROUP const& g, SGPSector const& s)
 
 bool HelicopterWouldHoldAbove(GROUP const& g, SGPSector const& reached)
 {
-	if (!g.fBetweenSectors || !TravellingHelicopter(g) || !HelicopterMayNotLandIn(g, reached)) return false;
+	if (!g.fBetweenSectors || !TravellingHelicopter(g) || IsAeroplaneGroup(g) || !HelicopterMayNotLandIn(g, reached)) return false;
 	return WhyHelicopterCantHold(g, HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime)).empty();
 }
 
@@ -456,7 +453,7 @@ void HelicopterBeginsToHold(GROUP& g)
 
 // It comes down into the sector it waits above: it arrives there once more, by an
 // event of its own (this is called from the clock)
-static void HelicopterEndsHold(GROUP& g)
+void HelicopterEndsHold(GROUP& g)
 {
 	PutHelicopterAtTheEdge(g);
 	g.uiTraverseTime = 1;
@@ -467,7 +464,7 @@ static void HelicopterEndsHold(GROUP& g)
 
 void StopHelicopterAtSector(GROUP& g, SGPSector const& reached)
 {
-	if (!TravellingHelicopter(g)) return;
+	if (!TravellingHelicopter(g) || IsAeroplaneGroup(g)) return;
 	// (called while it still has that leg's fuel, or after it has paid for it)
 	INT32 const fuel  = HelicopterSoldierOf(g).sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime);
 	bool  const stays = HelicopterWouldHoldAbove(g, reached);
@@ -554,8 +551,10 @@ static bool HelicopterSurvivesSam(GROUP& g, SGPSector const& where)
 		HelicopterCrashesOnMap(g);
 		return false;
 	}
-	TravelSays(ST::format(HelicopterTooDamaged(s) ?
-		"A SAM hits {}: condition {}, it has to land." : "A SAM hits {}: condition {}.", HelicopterNameOf(g), s.bLife));
+	TravelSays(ST::format(
+		!HelicopterTooDamaged(s) ? "A SAM hits {}: condition {}." :
+		IsPlayerAeroplane(s)     ? "A SAM hits {}: condition {}, it can only fly home." :
+		                           "A SAM hits {}: condition {}, it has to land.", HelicopterNameOf(g), s.bLife));
 	return true;
 }
 
@@ -588,43 +587,15 @@ static void SpendHoverFuel(SOLDIERTYPE& s, HelicopterLook const& look, UINT32 co
 }
 
 
-// fuel of a tank of 10000 an aeroplane goes back to its airfield with
-constexpr INT32 AEROPLANE_COMES_DOWN_FUEL = 2000;
-
-
-void AeroplaneWaitsAboveAirfield(SOLDIERTYPE& s, GridNo const from)
+void AeroplaneWaitsAboveAirfield(SOLDIERTYPE& s)
 {
 	HelicopterLeavesSector(s);
-	s.helicopter.flags  = HELI_HOLDS_ABOVE;
-	s.helicopter.target = from;
+	s.helicopter.flags = HELI_HOLDS_ABOVE | HELI_HAS_ASKED;
 	fReBuildCharacterList    = TRUE;
 	fMapPanelDirty           = TRUE;
 	fTeamPanelDirty          = TRUE;
 	fCharacterInfoPanelDirty = TRUE;
 	TravelSays(ST::format("{} is in the air above {} and awaits its orders.", VehicleLongName(GetVehicle(s.bVehicleID).ubVehicleType), s.sSector.AsShortString()));
-}
-
-
-// (its landing on the runway comes with stage G6)
-static void AeroplaneComesDown(SOLDIERTYPE& s)
-{
-	GridNo const place = GridNo(s.helicopter.target);
-	TravelSays(ST::format("{} runs low on fuel and lands in {}.", VehicleLongName(GetVehicle(s.bVehicleID).ubVehicleType), s.sSector.AsShortString()));
-	StopTimeCompression();
-	s.helicopter = HelicopterState{};
-	std::vector<SOLDIERTYPE*> all{ &s };
-	CFOR_EACH_PASSENGER(GetVehicle(s.bVehicleID), i) all.push_back(*i);
-	for (SOLDIERTYPE* const p : all)
-	{
-		p->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-		p->usStrategicInsertionData = place;
-		p->ubInsertionDirection     = HelicopterGameDirection(s.ubHiResDirection);
-		if (gfWorldLoaded && p->sSector == gWorldSector) UpdateMercInSector(*p, gWorldSector);
-	}
-	fReBuildCharacterList    = TRUE;
-	fMapPanelDirty           = TRUE;
-	fTeamPanelDirty          = TRUE;
-	fCharacterInfoPanelDirty = TRUE;
 }
 
 
@@ -641,7 +612,7 @@ static void HelicoptersHoldAbove(UINT32 const seconds)
 		if (IsPlayerAeroplane(s))
 		{
 			SpendHoverFuel(s, look, seconds);
-			if (s.sBreathRed <= AEROPLANE_COMES_DOWN_FUEL) AeroplaneComesDown(s);
+			AeroplaneWaits(g);
 			continue;
 		}
 		INT32           const warns = 2 * look.fuel_per_sector;

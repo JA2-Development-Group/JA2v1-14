@@ -1,4 +1,5 @@
 #include "Strategic_Movement.h"
+#include "Aeroplane_Travel.h"
 #include "Animation_Data.h"
 #include "Auto_Resolve.h"
 #include "BloodCatSpawnsModel.h"
@@ -258,6 +259,7 @@ BOOLEAN GroupReversingDirectionsBetweenSectors(GROUP *pGroup, const SGPSector& s
 	pGroup->ubPrev = pGroup->ubNext;
 	pGroup->ubNext = pGroup->ubSector;
 	pGroup->ubSector = pGroup->ubPrev;
+	AeroplaneTurnsBack(*pGroup);
 
 	if( pGroup->fPlayer )
 	{
@@ -1091,7 +1093,7 @@ static INT16 VehicleFuelRemaining(SOLDIERTYPE const&);
 
 // A helicopter passes a sector high above it (docs/ah-64d-apache-pipeline-plan.md,
 // stage G9): only its place, its fuel and the way before it change
-static void FlyOverSector(GROUP& g, SGPSector const& sector)
+static void FlyOverSector(GROUP& g, SGPSector const& sector, bool const never_left)
 {
 	VEHICLETYPE& v = GetVehicleFromMvtGroup(g);
 	SpendVehicleFuel(GetSoldierStructureForVehicle(v), HelicopterFuelForLeg(g, g.uiTraverseTime));
@@ -1111,7 +1113,10 @@ static void FlyOverSector(GROUP& g, SGPSector const& sector)
 	fMapPanelDirty           = TRUE;
 	fTeamPanelDirty          = TRUE;
 	fCharacterInfoPanelDirty = TRUE;
+	// (one whose way was cancelled before it left finds out with the clock: that way is still being cleared)
+	bool const lands = !never_left && IsAeroplaneGroup(g) && AeroplaneReachesSector(g);
 	RebuildWayPointsForGroupPath(v.pMercPath, g);
+	if (lands) HelicopterEndsHold(g);
 }
 
 
@@ -1158,7 +1163,7 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 
 	if (HelicopterFliesOver(g, cSector))
 	{
-		FlyOverSector(g, cSector);
+		FlyOverSector(g, cSector, never_left);
 		return;
 	}
 	// ... or it stays above it: enemies are there and it may not land
@@ -1166,7 +1171,7 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	{
 		StopHelicopterAtSector(g, cSector);
 		ClearMercPathsAndWaypointsForAllInGroup(g);
-		FlyOverSector(g, cSector);
+		FlyOverSector(g, cSector, never_left);
 		HelicopterBeginsToHold(g);
 		return;
 	}
@@ -1351,6 +1356,8 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 
 				// (its way cancelled before it left: it stands in the sector, not in the air)
 				if (IsModelHelicopter(v)) HelicopterArrives(vs, here && !never_left);
+				bool const aeroplane = IsAeroplaneGroup(g);
+				if (aeroplane) AeroplaneLands(g);
 
 				// If this sector is currently loaded, add vehicle to the tactical engine
 				if (here) UpdateMercInSector(vs, gWorldSector);
@@ -1362,8 +1369,11 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 					SOLDIERTYPE& s = *i->pSoldier;
 					s.fBetweenSectors = FALSE;
 					s.sSector = cSector;
-					s.ubInsertionDirection = insertion_direction;
-					s.ubStrategicInsertionCode = strategic_insertion_code;
+					if (!aeroplane)
+					{
+						s.ubInsertionDirection = insertion_direction;
+						s.ubStrategicInsertionCode = strategic_insertion_code;
+					}
 
 					// If this sector is currently loaded, add passenger to the tactical engine
 					if (here) UpdateMercInSector(s, gWorldSector);
@@ -1851,7 +1861,8 @@ static void InitiateGroupMovementToNextSector(GROUP* pGroup)
 			SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 			vs.fBetweenSectors = TRUE;
 			RemoveSoldierFromTacticalSector(vs);
-			HelicopterLeavesSector(vs);
+			// (an aeroplane was above it already, and still goes where it was going)
+			if (!IsAeroplaneGroup(*pGroup) || !HelicopterHoldsAbove(*pGroup)) HelicopterLeavesSector(vs);
 		}
 		else if (SOLDIERTYPE* const hs = GetHelicopterSoldier())
 		{
@@ -2402,8 +2413,12 @@ void HandleArrivalOfReinforcements(GROUP const* const g)
 		CFOR_EACH_PLAYER_IN_GROUP(p, g)
 		{
 			SOLDIERTYPE& s = *p->pSoldier;
-			s.ubStrategicInsertionCode = strategic_insertion_code;
-			UpdateMercInSector(s, insertion);
+			// (an aeroplane stands on the runway already)
+			if (!IsAeroplaneTraveller(s))
+			{
+				s.ubStrategicInsertionCode = strategic_insertion_code;
+				UpdateMercInSector(s, insertion);
+			}
 
 			// Do arrives quote. Not a vehicle: it is in the group too, but has no face, and
 			// on the map screen the game would stay paused and locked after its "quote"

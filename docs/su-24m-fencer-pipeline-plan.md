@@ -350,7 +350,7 @@ Su-24M. The save format is unchanged.
 - **The sequence**, 11 s: wings 45 to 16 degrees, afterburners, run, nose up, climb, wheels in, over the map's edge. The camera follows by cells, not by tiles,
   so the aeroplane does not tremble. Time, orders and fights wait. The films are read in about 1 s and freed afterwards. Dust: the new particle `jet_blast`.
 - **Afterwards** it is above its airfield (`HELI_HOLDS_ABOVE`) and burns 36 % of its fuel an hour. With mercenaries left in the sector a box asks "Map" or "Stay";
-  with nobody left the strategic map opens. At 20 % fuel it is put back where it took off from, until the landing of G6. Flights to other sectors: G3.
+  with nobody left the strategic map opens. At 20 % fuel it is put back where it took off from, until the landing of G6. Flights to other sectors came with G3 (11g), where low fuel means a landing.
 - **Drawing:** without a footprint an aeroplane is no longer "multi-tiled", so the mercenaries' layer drew it a second time under the films. It is left out there
   during a take-off. The code reads the same for helicopters in flight: their two pictures are alike, but their shadow may be drawn twice. Not checked, not changed.
 - **Checked** in trial runs without a window: north and south in A9, at night, with others, with nobody left, "Map" and "Stay", saving and loading above the
@@ -366,6 +366,25 @@ Su-24M. The save format is unchanged.
 | N3 | x 44-113, y 42-47 | none | posts at x 46, 59, 72, 84, 96, 108 on y 41 and 48, one at (117,45), many trees on y 32-37 |
 
 I6 and N3 have to be cleared in the map editor before it can use them.
+
+## 11g. Stage G3, as built (2026-12-30)
+
+The aeroplane flies over the strategic map and comes home by itself. The code is in `src/game/Strategic/Aeroplane_Travel.h/.cc`; it names no type. It hangs on the
+hooks of the 3D helicopters (`Helicopter_Travel.cc`), so the time, the fuel per sector and the SAM rules are theirs. The save format is unchanged.
+
+- **Orders:** the way is planned on the map as for the others, over every sector. It is refused when the fuel does not last there and from there to the nearest
+  airfield without enemies, when the aeroplane is too damaged, or when it has no weapons left (then only an airfield will do). Each refusal has its message.
+- **Above the target** it says that there are no air strikes yet and flies home. The strike itself comes with G4 and G5.
+- **Home** is the nearest airfield without enemies its fuel reaches; else the nearest it reaches; else the nearest. It is chosen again in every sector on the way,
+  so an airfield lost meanwhile changes the destination, with a message.
+- **Calling it back:** a cancelled way lets it wait above its airfield, or, away from it, fly home. Too much damage on the way makes it break off.
+- **Landing at another airfield:** above one without enemies a box asks "Land there?". After "No" it waits; a click on its sector asks again; with little fuel it lands.
+- **No airfield without enemies:** it lands among them. The aeroplane, pilot and navigator lose 50 points each, never below 15, and the wounds are bandaged. The battle
+  begins with the crew aboard, without a retreat, as the aeroplane can't roll out of the sector.
+- **Its place** after a landing is on the runway, with the longest run ahead, so it can take off again. Every lane of the runway is tried, the middle one first: in B13
+  the middle one is blocked. It stands there at once; the landing to be seen comes with G6.
+- **Checked** in trial runs without a window: there and back; cancelling; B13 with "Yes" and "No"; the home airfield lost before the target and on the way home; no
+  airfield left, up to the enemies' first turn; the refusals; SAM misses, hits and a loss; saving and loading in flight. Not checked: the same by mouse in the game.
 
 ## 12. Risks
 

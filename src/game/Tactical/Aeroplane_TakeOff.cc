@@ -246,17 +246,14 @@ ST::string AirfieldNames()
 }
 
 
-ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
+namespace {
+
+// Why it can't take off standing there and pointing along that axis (-1: along none)
+ST::string WhyNoRunFrom(SOLDIERTYPE const& s, ST::string const& field, GridNo const grid, INT32 const axis, double& run)
 {
 	AeroplaneLook const& look = LookOf(s);
-	AirfieldModel const* const field = gWorldSector.z == 0 ? GCM->findAirfieldBySector(gWorldSector.AsByte()) : NULL;
-	if (!field) return ST::format("The aeroplane takes off only from an airfield: {}.", AirfieldNames());
-	if (s.sFinalDestination != s.sGridNo) return "The aeroplane has to stand still to take off.";
-	if (s.helicopter.spin < 1)            return "The aeroplane's engines are still running up.";
-
-	INT32 const x = s.sGridNo % WORLD_COLS;
-	INT32 const y = s.sGridNo / WORLD_COLS;
-	axis = AeroplaneAxis(s.ubHiResDirection);
+	INT32 const x = grid % WORLD_COLS;
+	INT32 const y = grid / WORLD_COLS;
 	// (where it points along none of them: is it on one at all?)
 	bool const on_runway = FindRunway(IsRunwaySurface, x, y, true,  WHEELS_HALF, look.runway_length, look.runway_width) ||
 	                       FindRunway(IsRunwaySurface, x, y, false, WHEELS_HALF, look.runway_length, look.runway_width);
@@ -272,9 +269,9 @@ ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
 			ST::string("The aeroplane has to stand along the runway, with its wheels on it.") :
 			ST::string("The aeroplane has to point along the runway to take off.");
 		return MapHasRunway(look.runway_length, look.runway_width) ?
-			ST::format("The aeroplane has to stand on the runway of {} to take off.", field->name) :
+			ST::format("The aeroplane has to stand on the runway of {} to take off.", field) :
 			ST::format("{} has no runway long enough: the aeroplane needs {} x {} tiles of a straight road.",
-				field->name, look.runway_length, look.runway_width);
+				field, look.runway_length, look.runway_width);
 	}
 
 	INT32 const at   = h.x != 0 ? wx : wy;
@@ -303,6 +300,119 @@ ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
 		}
 	}
 	return {};
+}
+
+
+// The runways of the loaded map, each once
+std::vector<Runway> RunwaysOfMap(AeroplaneLook const& look)
+{
+	std::vector<Runway> all;
+	for (bool const along_x : { true, false })
+	{
+		// (every runway crosses one of these lines)
+		INT32 const step = std::max(1, look.runway_length - 1);
+		for (INT32 a = step; a < (along_x ? WORLD_COLS : WORLD_ROWS); a += step)
+		{
+			for (INT32 c = 0; c < (along_x ? WORLD_ROWS : WORLD_COLS); ++c)
+			{
+				INT32 const x = along_x ? a : c;
+				INT32 const y = along_x ? c : a;
+				if (!IsRunwaySurface(x, y)) continue;
+				auto const r = FindRunway(IsRunwaySurface, x, y, along_x, WHEELS_HALF, look.runway_length, look.runway_width);
+				if (!r) continue;
+				bool const known = std::any_of(all.begin(), all.end(), [&](Runway const& o)
+				{
+					return o.along_x == r->along_x && o.from == r->from && o.to == r->to && o.side_from == r->side_from && o.side_to == r->side_to;
+				});
+				if (!known) all.push_back(*r);
+			}
+		}
+	}
+	return all;
+}
+
+}
+
+
+ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const& s, double& run, INT32& axis)
+{
+	AirfieldModel const* const field = gWorldSector.z == 0 ? GCM->findAirfieldBySector(gWorldSector.AsByte()) : NULL;
+	if (!field) return ST::format("The aeroplane takes off only from an airfield: {}.", AirfieldNames());
+	if (s.sFinalDestination != s.sGridNo) return "The aeroplane has to stand still to take off.";
+	if (s.helicopter.spin < 1)            return "The aeroplane's engines are still running up.";
+
+	axis = AeroplaneAxis(s.ubHiResDirection);
+	return WhyNoRunFrom(s, field->name, s.sGridNo, axis, run);
+}
+
+
+GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const& s, UINT8& hull)
+{
+	AeroplaneLook const& look   = LookOf(s);
+	INT32         const  behind = WheelsBehind(s);
+	GridNo best      = NOWHERE;
+	GridNo any       = NOWHERE; // it has room there, but could not take off
+	UINT8  any_hull  = hull;
+	double best_run  = 0;
+	for (Runway const& r : RunwaysOfMap(look))
+	{
+		INT32 const middle = (r.side_from + r.side_to) / 2;
+		INT32 const width  = r.side_to - r.side_from + 1;
+		// (its middle first, then the lanes beside it)
+		for (INT32 i = 0; i != 2 * width; ++i)
+		{
+			bool  const forth = i % 2 == 0;
+			INT32 const lane  = middle + (i / 2 % 2 == 0 ? 1 : -1) * ((i / 2 + 1) / 2);
+			if (lane < r.side_from || r.side_to < lane) continue;
+			UINT8   const axis = UINT8(r.along_x ? (forth ? 8 : 24) : (forth ? 16 : 0));
+			Heading const h    = HeadingOf(axis);
+			// from the runway's beginning on: the first place is the one with the longest run
+			for (INT32 ahead = 0; ahead != r.Length(); ++ahead)
+			{
+				if (AeroplaneRunLength(look, r.Length() - 1 - ahead) <= best_run && any != NOWHERE) break;
+				INT32 const at = forth ? r.from + ahead : r.to - ahead;
+				INT32 const x  = (r.along_x ? at : lane) + h.x * behind;
+				INT32 const y  = (r.along_x ? lane : at) + h.y * behind;
+				if (x < 0 || WORLD_COLS <= x || y < 0 || WORLD_ROWS <= y) continue;
+				GridNo const grid = GridNo(y * WORLD_COLS + x);
+				if (!HelicopterMayLandAt(s, grid, HelicopterGameDirection(axis))) continue;
+				if (any == NOWHERE)
+				{
+					any      = grid;
+					any_hull = axis;
+				}
+				double run = 0;
+				if (!WhyNoRunFrom(s, ST::string{}, grid, axis, run).empty() || run <= best_run) continue;
+				best     = grid;
+				best_run = run;
+				hull     = axis;
+				break;
+			}
+		}
+	}
+	if (best != NOWHERE) return best;
+	if (any == NOWHERE)
+	{
+		// no runway, or it is full: the free place nearest to the map's middle
+		INT32 best_away = INT32_MAX;
+		for (INT32 g = 0; g != WORLD_MAX; ++g)
+		{
+			INT32 const dx   = g % WORLD_COLS - WORLD_COLS / 2;
+			INT32 const dy   = g / WORLD_COLS - WORLD_ROWS / 2;
+			INT32 const away = dx * dx + dy * dy;
+			if (away >= best_away) continue;
+			for (UINT8 const axis : { 0, 8, 16, 24 })
+			{
+				if (!HelicopterMayLandAt(s, GridNo(g), HelicopterGameDirection(axis))) continue;
+				any       = GridNo(g);
+				any_hull  = axis;
+				best_away = away;
+				break;
+			}
+		}
+	}
+	hull = any_hull;
+	return any != NOWHERE ? any : GridNo(WORLD_ROWS / 2 * WORLD_COLS + WORLD_COLS / 2);
 }
 
 
@@ -485,7 +595,7 @@ void Leave(TakeOff& t)
 	for (SOLDIERTYPE* const c : crew) RemoveSoldierFromTacticalSector(*c);
 	t.phase = Phase::LEFT;
 	t.left_since = GetJA2Clock();
-	AeroplaneWaitsAboveAirfield(s, t.from);
+	AeroplaneWaitsAboveAirfield(s);
 	UnlockGame();
 	SightIsBackAfterTakeOff(OthersAreHere());
 	fInterfacePanelDirty = DIRTYLEVEL2;

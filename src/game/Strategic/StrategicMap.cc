@@ -1,6 +1,7 @@
 #include "StrategicMap.h"
 
 #include "AI.h"
+#include "Aeroplane_Travel.h"
 #include "Ambient_Control.h"
 #include "Animated_ProgressBar.h"
 #include "Animation_Control.h"
@@ -928,6 +929,7 @@ void UpdateMercsInSector()
 			if (gMapInformation.sCenterGridNo != -1 &&
 					gfBlitBattleSectorLocator           &&
 					s.bTeam != CIV_TEAM                 &&
+					!IsAeroplaneTraveller(s)            && // (it is on the runway)
 					(
 						gubEnemyEncounterCode == ENEMY_AMBUSH_CODE ||
 						gubEnemyEncounterCode == BLOODCAT_AMBUSH_CODE
@@ -1090,6 +1092,7 @@ check_entry:
 
 		case INSERTION_CODE_GRIDNO:
 			gridno = s.usStrategicInsertionData;
+			if (gridno == NOWHERE && IsAeroplaneTraveller(s)) gridno = AeroplaneInsertionTile(s);
 			break;
 
 		case INSERTION_CODE_PRIMARY_EDGEINDEX:

@@ -1,5 +1,6 @@
 #include "MapScreen.h"
 #include "Aeroplane.h"
+#include "Aeroplane_Travel.h"
 #include "Animated_ProgressBar.h"
 #include "Campaign.h"
 #include "Cheats.h"
@@ -7171,8 +7172,11 @@ static BOOLEAN CheckIfClickOnLastSectorInPath(const SGPSector& sector)
 			}
 			else	// no previous path
 			{
-				// then it means the route was UNCHANGED
-				BeginMapUIMessage(0, pMapPlotStrings[2]);
+				// then it means the route was UNCHANGED (or an aeroplane is to land where it is)
+				if (fPlotForHelicopter || bSelectedDestChar == -1 || !AskForAeroplaneLanding(*gCharactersList[bSelectedDestChar].merc))
+				{
+					BeginMapUIMessage(0, pMapPlotStrings[2]);
+				}
 			}
 		}
 	}
@@ -7229,6 +7233,7 @@ static void RebuildWayPointsForAllSelectedCharsGroups(void)
 		{
 			// rebuild it now
 			RebuildWayPointsForGroupPath(*ppMovePath, *GetGroup(ubGroupId));
+			if (GetLengthOfPath(*ppMovePath) > 1) AeroplaneGetsOrder(*GetGroup(ubGroupId));
 
 			// mark it as rebuilt
 			fGroupIDRebuilt[ ubGroupId ] = TRUE;

@@ -53,6 +53,10 @@ enum HelicopterFlightFlags : UINT8
 	HELI_HAS_ASKED       = HELI_COMES_FLYING,
 	// and has chosen to go in
 	HELI_ENTERS          = HELI_COMES_TO_BATTLE,
+	// an aeroplane above its sector (Aeroplane_Travel.cc) goes home to an airfield,
+	AEROPLANE_GOES_HOME   = HELI_LANDS_ITSELF,
+	// or back to the sector it left, for its way was cancelled
+	AEROPLANE_TURNED_BACK = HELI_BRAKES,
 	// the SAM site over the sector it is reaching has had its shot
 	HELI_SHOT_AT         = 0x80
 };

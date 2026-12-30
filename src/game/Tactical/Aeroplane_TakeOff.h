@@ -5,6 +5,7 @@
 // function of the time alone; its pictures are films loaded only for it (TakeOffFilm).
 
 #include "Airfields.h"
+#include "JA2Types.h"
 #include "Types.h"
 
 #include <string_theory/string>
@@ -60,6 +61,10 @@ INT32 AeroplaneAxis(UINT8 hires_direction);
 // Why it can't take off where it stands (after WhyAeroplaneCantTakeOff()); empty: it can, run and
 // axis say how
 ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const&, double& run, INT32& axis);
+
+// Where it stands after a landing in the loaded map and which way its hull points: on a runway, with
+// the longest run before it it could take off for again; else anywhere it has room
+GridNo AeroplanePlaceOnRunway(SOLDIERTYPE const&, UINT8& hull);
 
 // It begins; the rest is up to HandleAeroplaneTakeOff(), each frame of the tactical screen
 void BeginAeroplaneTakeOff(SOLDIERTYPE&, double run, INT32 axis);
