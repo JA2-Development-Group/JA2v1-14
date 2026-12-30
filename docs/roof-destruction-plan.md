@@ -3,7 +3,8 @@
 Branch `Additional_Animations_Airplanes`, 2026-12-30. Status: decisions
 D1-D10 all A (2026-12-30); stage 1 done, verified in the game by the user 2026-12-30;
 stage 2 done, verified in the game by the user 2026-12-30; stage 4 done,
-verified in the game by the user 2026-12-30; stage 3 open.
+verified in the game by the user 2026-12-30; stage 3 done, verified in the
+game by the user 2026-12-31. All stages are done.
 
 Wanted: explosions destroy roofs as they destroy walls, by their strength and reach,
 whatever caused them (charges, shells of tanks and howitzers, rockets of helicopters,
@@ -212,7 +213,40 @@ fall, its ends hang on the end walls. Four hand grenades: no piece lost. Save, l
 and return, saving in the pause and a person inside: right each time, no structure without
 its picture and no gable alone. The flat roofs fall as before.
 
-Not checked: a collapse during turn-based combat.
+**Stage 3, as built.** Everything here works for a blast and for a collapse, for flat and
+for slanted roofs.
+
+- *Falling with the roof (D4):* 15-30 damage and 30 breath points, on the same tile or the
+  nearest free one. It is a hit like any other (`EVENT_SoldierGotHit()` with
+  `FIRE_WEAPON_ROOF_FALL_SPECIAL`), so the animation, bleeding, death and morale are the
+  game's own and a turn waits for its end. The person falls down as after a blast and gets
+  up afterwards; armour does not help, the equipment stays whole.
+- *Rubble (D5):* 5-15 damage for everybody on the ground under a tile that went, once per
+  explosion. The best helmet takes 75% of it, others less by their protection and
+  condition. It makes them flinch, it knocks nobody down. Vehicles and their crews are not
+  hurt. Whoever the blast itself has just hurt is not hit by the roof it broke, only by a
+  part that falls later.
+- *Who did it:* the owner of the latest blast answers for deaths and for the reaction of
+  civilians and militia.
+- *Items, bodies, charges:* on the same tile on the ground. An armed charge stays armed.
+- *Smoke:* a cloud whose middle was on the lost roof goes on on the ground with the time it
+  has left; other smoke over the hole goes.
+- *Blood:* traces on the lost roof go, those on the ground below stay.
+- *AI:* `GenerateBuildings()` runs after every change of a roof and after loading a changed
+  sector. An enemy on the way to a climbing place that no longer leads anywhere chooses
+  again, and nobody starts to climb where there is no roof. The outline of a building is
+  followed around holes, and the search has an end for outlines that never close.
+- *Saving in the half second before a collapse:* the roof falls at once, and the damage
+  leaves everybody at least at 15 life points, so that nobody dies in the middle of saving.
+  It is the only case in which the fall is milder.
+
+Trials at B13 with people above and below: all walls removed, C4, KAB-1500L, half of the
+walls; an armed TNT charge (came down and went off by its signal), a smoke cloud, a helmet,
+a person with 16 life points (died of the fall), enemies on the roof and on the way to it,
+saving in the pause, save, load, leave and return, and turn-based combat over three turns.
+Nobody stayed in the air, the turns went on, and no climbing place led to a missing roof.
+
+*Limit:* the look of the animations was not judged in the trials, only their course.
 
 ## 7. Tests
 

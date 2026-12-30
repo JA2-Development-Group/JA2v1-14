@@ -39,8 +39,20 @@ void BlastHitsRoof(GridNo, INT32 damage, UINT32 dist, UINT32 reach);
 
 // The remembered roofs go, with all that was on them. To be called when the explosion has
 // hurt whom it hurts, before the movement costs are made again (it marks the tiles).
+// Those who stood on them fall and get hurt, those under them are hit by the rubble.
 // Returns true if anything has changed.
 bool RemoveBrokenRoofs();
+// ... and after the movement costs: where the AI can climb now. Whoever is on the way to a
+// roof that is gone chooses again.
+void UpdateClimbingAfterRoofs();
+
+// Life lost by a fall with the roof (decision D4) ...
+INT16 RoofFallDamage(UINT32 roll);
+UINT32 const ROOF_FALL_ROLLS = 16;
+// ... and by the rubble of a roof (D5).
+//   helmet  protection of the helmet, in percent of the best one
+INT16 RoofRubbleDamage(UINT32 roll, INT32 helmet);
+UINT32 const ROOF_RUBBLE_ROLLS = 11;
 
 // Whoever is left on the roof level without a roof comes down to the ground. People who
 // are climbing or falling just then come down later, in UpdateRoofFalls().
@@ -61,8 +73,9 @@ std::vector<UINT16> RoofSupportDistances(std::vector<bool> const& roof, std::vec
 // A hall or a shed that was so from the beginning stays.
 std::vector<INT32> UnsupportedRoofs(std::vector<UINT16> const& before, std::vector<bool> roof, std::vector<bool> const& support, INT32 columns, UINT16 reach, bool edges_fall = true);
 
-// Before a blast does anything to the structures ...
-void RememberRoofSupport();
+// Before a blast does anything to the structures (its owner answers for the harm done by
+// the falling roofs) ...
+void RememberRoofSupport(SOLDIERTYPE* owner);
 // ... and after it: what has lost its support falls about half a second later.
 void ScheduleRoofCollapse();
 // Each tactical update: lets it fall when it is time.

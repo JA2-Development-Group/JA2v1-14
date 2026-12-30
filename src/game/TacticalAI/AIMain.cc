@@ -1783,6 +1783,13 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			break;
 
 		case AI_ACTION_CLIMB_ROOF:
+			if (!(pSoldier->bLevel == 0 ? FindHigherLevel(pSoldier) : FindLowerLevel(pSoldier)))
+			{
+				// the roof isn't there any more, or the way is barred
+				CancelAIAction(pSoldier);
+				if (gfTurnBasedAI) EndAIGuysTurn(*pSoldier);
+				return( FALSE );
+			}
 			if (pSoldier->bLevel == 0)
 			{
 				BeginSoldierClimbUpRoof( pSoldier );

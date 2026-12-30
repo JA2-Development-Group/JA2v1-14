@@ -149,6 +149,8 @@ enum
 #define FIRE_WEAPON_SLEEP_DART_SPECIAL			6
 #define FIRE_WEAPON_BLINDED_BY_SPIT_SPECIAL		7
 #define FIRE_WEAPON_TOSSED_OBJECT_SPECIAL		8
+#define FIRE_WEAPON_ROOF_FALL_SPECIAL			9 // fell down with a roof (docs/roof-destruction-plan.md)
+#define FIRE_WEAPON_ROOF_RUBBLE_SPECIAL		10 // a roof fell on the person
 
 
 #define NO_INTERRUPTS					0

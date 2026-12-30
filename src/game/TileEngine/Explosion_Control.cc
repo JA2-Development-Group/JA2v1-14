@@ -1404,7 +1404,7 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 	}
 
 	bool const blast = usItem != NOTHING && GCM->getExplosive(usItem)->getBlastEffect() && !smoke;
-	if (blast) RememberRoofSupport();
+	if (blast) RememberRoofSupport(owner);
 
 	// Set values for recompile region to optimize area we need to recompile for MPs
 	gsRecompileAreaTop = sGridNo / WORLD_COLS;
@@ -1560,6 +1560,7 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 
 		RecompileLocalMovementCostsInAreaWithFlags();
 		RecompileLocalMovementCostsFromRadius( sGridNo, MAX_DISTANCE_EXPLOSIVE_CAN_DESTROY_STRUCTURES );
+		UpdateClimbingAfterRoofs();
 
 		// if anything has been done to change movement costs and this is a potential POW situation, check
 		// paths for POWs

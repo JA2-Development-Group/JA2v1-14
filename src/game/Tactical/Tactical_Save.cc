@@ -18,6 +18,7 @@
 #include "Overhead.h"
 #include "Keys.h"
 #include "Soldier_Profile.h"
+#include "Buildings.h"
 #include "Isometric_Utils.h"
 #include "Game_Clock.h"
 #include "Animation_Control.h"
@@ -510,6 +511,9 @@ void LoadCurrentSectorsInformationFromTempItemsFile()
 
 	// Init the world since we have modified the map
 	InitLoadedWorld();
+
+	// some roofs may be gone: where they can be climbed now
+	if (flags & SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS) GenerateBuildings();
 
 	guiTimeCurrentSectorWasLastLoaded = GetLastTimePlayerWasInSector();
 

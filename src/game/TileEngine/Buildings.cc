@@ -38,6 +38,27 @@ static BUILDING* CreateNewBuilding(UINT8* pubBuilding)
 }
 
 
+static bool IsPartOfRoof(INT16 const grid_no)
+{
+	return (gpWorldLevelData[grid_no].uiFlags & MAPELEMENT_REACHABLE) != 0;
+}
+
+
+// From a hole in the middle of a roof (a room without a roof, with more of this roof
+// behind it) to the first tile of the roof behind it, else NOWHERE.
+static INT16 RoofBehindHole(INT16 grid_no, INT8 const direction)
+{
+	while (GetRoom(grid_no) != NO_ROOM && !FindStructure(grid_no, STRUCTURE_ROOF))
+	{
+		INT16 const next = NewGridNo(grid_no, DirectionInc(direction));
+		if (next == grid_no) break;
+		if (IsPartOfRoof(next)) return next;
+		grid_no = next;
+	}
+	return NOWHERE;
+}
+
+
 static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 {
 	UINT32	uiLoop;
@@ -88,6 +109,12 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 		else
 		{
 			sTempGridNo = sNextTempGridNo;
+			// the outline to walk along is the outer one
+			if (!IsPartOfRoof(sTempGridNo))
+			{
+				INT16 const behind = RoofBehindHole(sTempGridNo, bDirection);
+				if (behind != NOWHERE) sTempGridNo = behind;
+			}
 		}
 	}
 
@@ -109,8 +136,14 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 
 	gpWorldLevelData[ sStartGridNo ].ubExtFlags[0] |= MAPELEMENT_EXT_ROOFCODE_VISITED;
 
-	while( 1 )
+	// (a destroyed roof may have an outline that never comes back to its start)
+	for( INT32 steps = 0; ; steps++ )
 	{
+		if (steps == WORLD_MAX)
+		{
+			SLOGW("The outline of the roof at {} has no end", sDesiredSpot);
+			break;
+		}
 
 		// if point to (2 clockwise) is not part of building and is not visited,
 		// or is starting point, turn!

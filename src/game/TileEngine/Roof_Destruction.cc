@@ -2,6 +2,8 @@
 
 #include "AI.h"
 #include "Animation_Control.h"
+#include "Buildings.h"
+#include "Campaign_Types.h"
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "GamePolicy.h"
@@ -10,6 +12,7 @@
 #include "Handle_UI.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
+#include "Items.h"
 #include "Logger.h"
 #include "Map_Screen_Helicopter.h"
 #include "OppList.h"
@@ -20,6 +23,7 @@
 #include "RenderWorld.h"
 #include "Rotting_Corpses.h"
 #include "SaveLoadMap.h"
+#include "Smell.h"
 #include "SmokeEffects.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
@@ -31,6 +35,7 @@
 #include "TileDef.h"
 #include "Timer_Control.h"
 #include "Vehicle_Particles.h"
+#include "Weapons.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
@@ -74,6 +79,11 @@ static std::vector<GridNo> g_broken;           // roofs the present explosion br
 static std::vector<SlantedPiece> g_broken_pieces;
 static bool                g_somebody_in_air;  // UpdateRoofFalls() has work
 
+static bool                g_roofs_changed;    // UpdateClimbingAfterRoofs() has work
+static bool                g_nobody_dies;      // the sector is being saved, no time for a death
+static SOLDIERTYPE*        g_blast_owner;      // of the latest blast
+static UINT32              g_blast_owner_id;   // ... as long as it is this person
+
 static SupportOfMap        g_support_before;   // before the first blast not looked at yet, else empty
 static UINT32              g_collapse_time;
 
@@ -88,6 +98,26 @@ static UINT32 const DUST_WAVES       = 3;
 static UINT32 const DUST_WAVE_PAUSE  = 200;    // ms
 static UINT16 const RUBBLE_PICTURE   = 22;     // of FIRSTEXPLDEBRIS: dark stones, three pictures
 static UINT32 const RUBBLE_PERCENT   = 50;     // of the tiles under a hole
+
+
+static INT16  const FALL_DAMAGE_MIN   = 15;    // D4: 15-30
+static INT16  const FALL_BREATH_LOSS  = 3000;  // 30 points
+static INT16  const RUBBLE_DAMAGE_MIN = 5;     // D5: 5-15
+static INT32  const BEST_HELMET_TAKES = 75;    // percent of the rubble's damage
+
+
+INT16 RoofFallDamage(UINT32 const roll)
+{
+	return FALL_DAMAGE_MIN + INT16(std::min(roll, ROOF_FALL_ROLLS - 1));
+}
+
+
+INT16 RoofRubbleDamage(UINT32 const roll, INT32 const helmet)
+{
+	INT32 const damage = RUBBLE_DAMAGE_MIN + INT32(std::min(roll, ROOF_RUBBLE_ROLLS - 1));
+	INT32 const taken  = std::clamp(helmet, 0, 100) * BEST_HELMET_TAKES;
+	return INT16(damage - damage * taken / 10000);
+}
 
 
 // the pictures of a flat roof, as in the editor (NewSmooth.cc)
@@ -262,7 +292,9 @@ static void RemoveWhatIsOnTheRoof(GridNo const grid_no, std::vector<RoofChange>&
 {
 	DropRoofItemsToGround(grid_no);
 	DropRoofCorpsesToGround(grid_no);
+	DropRoofSmokeToGround(grid_no);
 	RemoveSmokeEffectFromTile(grid_no, 1);
+	RemoveBlood(grid_no, 1);
 
 	// chimneys and the like
 	for (LEVELNODE* n = gpWorldLevelData[grid_no].pOnRoofHead; n;)
@@ -341,7 +373,7 @@ static void RemoveGableOf(SlantedPiece const& p, std::vector<RoofChange>& change
 }
 
 
-static bool RemoveBrokenPieces(std::vector<RoofChange>& changes)
+static bool RemoveBrokenPieces(std::vector<RoofChange>& changes, std::vector<GridNo>& open)
 {
 	std::vector<SlantedPiece> const broken = std::move(g_broken_pieces);
 	g_broken_pieces.clear();
@@ -362,6 +394,7 @@ static bool RemoveBrokenPieces(std::vector<RoofChange>& changes)
 				// the ceiling where a roof is seen through (not kept in the map's file)
 				RemoveAllRoofsOfTypeRange(g, SLANTROOFCEILING, SLANTROOFCEILING);
 				PutRubble(g);
+				open.push_back(g);
 				AddTileToRecompileArea(g);
 			}
 			gone = true;
@@ -372,13 +405,60 @@ static bool RemoveBrokenPieces(std::vector<RoofChange>& changes)
 }
 
 
+// A hit by the falling roof, as by any other weapon: with its animation, death, morale and
+// the turn waiting for its end.
+static void HurtByRoof(SOLDIERTYPE& s, INT16 damage, INT16 const breath, UINT8 const special)
+{
+	if (s.bLife == 0 || s.uiStatusFlags & SOLDIER_DEAD) return;
+	if (g_nobody_dies)
+	{
+		if (s.bLife <= OKLIFE) return;
+		damage = std::min<INT16>(damage, s.bLife - OKLIFE);
+	}
+
+	SOLDIERTYPE* owner = g_blast_owner;
+	if (owner && (!owner->bActive || !owner->bInSector || owner->uiUniqueSoldierIdValue != g_blast_owner_id)) owner = nullptr;
+
+	gTacticalStatus.ubAttackBusyCount++;
+	// (from too far for the death of somebody blown to pieces)
+	UINT16 const range = 10;
+	EVENT_SoldierGotHit(&s, STRUCTURE_EXPLOSION, damage, breath, s.bDirection, range, owner, special, ANIM_CROUCH, s.sGridNo);
+	if (owner && owner->bTeam == OUR_TEAM && s.bTeam != OUR_TEAM) ProcessImplicationsOfPCAttack(owner, &s, REASON_EXPLOSION);
+}
+
+
+static std::vector<SOLDIERTYPE*> PeopleUnder(std::vector<GridNo> const& open)
+{
+	std::vector<SOLDIERTYPE*> people;
+	FOR_EACH_SOLDIER(s)
+	{
+		if (!s->bInSector || s->bLevel != 0 || s->bLife == 0 || InHelicopter(*s)) continue;
+		if (s->uiStatusFlags & (SOLDIER_DEAD | SOLDIER_VEHICLE | SOLDIER_DRIVER | SOLDIER_PASSENGER)) continue;
+		// the blast itself has just hurt them, with the splinters of the roof
+		if (s->ubMiscSoldierFlags & SOLDIER_MISC_HURT_BY_EXPLOSION) continue;
+		if (std::find(open.begin(), open.end(), s->sGridNo) != open.end()) people.push_back(s);
+	}
+	return people;
+}
+
+
+static void RubbleHits(SOLDIERTYPE& s)
+{
+	OBJECTTYPE const& helmet     = s.inv[HELMETPOS];
+	INT32      const  best       = GCM->getMaxArmourPerClass(ARMOURCLASS_HELMET);
+	INT32      const  protection = helmet.usItem != NOTHING && best > 0 ? 100 * ExplosiveEffectiveArmour(&helmet) / best : 0;
+	HurtByRoof(s, RoofRubbleDamage(Random(ROOF_RUBBLE_ROLLS), protection), 0, FIRE_WEAPON_ROOF_RUBBLE_SPECIAL);
+}
+
+
 bool RemoveBrokenRoofs()
 {
 	std::vector<GridNo> const broken = std::move(g_broken);
 	g_broken.clear();
 
 	std::vector<RoofChange> changes;
-	bool const pieces_gone = RemoveBrokenPieces(changes);
+	std::vector<GridNo>     open; // tiles without the roof they had
+	bool const pieces_gone = RemoveBrokenPieces(changes, open);
 	std::vector<GridNo>     gone;
 	for (GridNo const grid_no : broken)
 	{
@@ -418,9 +498,13 @@ bool RemoveBrokenRoofs()
 	}
 
 	AddRoofChangesToMapTempFile(changes);
+	g_roofs_changed = true;
 
+	open.insert(open.end(), gone.begin(), gone.end());
+	std::vector<SOLDIERTYPE*> const under = PeopleUnder(open);
 	g_somebody_in_air = true;
 	UpdateRoofFalls();
+	for (SOLDIERTYPE* const s : under) RubbleHits(*s);
 	SetRenderFlags(RENDER_FLAG_FULL);
 	return true;
 }
@@ -548,8 +632,11 @@ static RoofsOfMap LookAtRoofs()
 }
 
 
-void RememberRoofSupport()
+void RememberRoofSupport(SOLDIERTYPE* const owner)
 {
+	g_blast_owner    = owner;
+	g_blast_owner_id = owner ? owner->uiUniqueSoldierIdValue : 0;
+
 	if (gWorldSector.z != 0 || !g_support_before.flat.empty()) return;
 	RoofsOfMap const m = LookAtRoofs();
 	g_support_before.flat = RoofSupportDistances(m.flat.roof, m.flat.support, WORLD_COLS);
@@ -620,6 +707,7 @@ static void Collapse(bool const show)
 	gsRecompileAreaLeft   = gsRecompileAreaRight  = INT16(fallen[0] % WORLD_COLS);
 	RemoveBrokenRoofs();
 	RecompileLocalMovementCostsInAreaWithFlags();
+	UpdateClimbingAfterRoofs();
 	gsRecompileAreaTop  = gsRecompileAreaBottom = 0;
 	gsRecompileAreaLeft = gsRecompileAreaRight  = 0;
 
@@ -641,7 +729,9 @@ void UpdateRoofCollapse()
 
 void FinishRoofCollapse()
 {
+	g_nobody_dies = true;
 	Collapse(false);
+	g_nobody_dies = false;
 }
 
 
@@ -653,6 +743,47 @@ void ResetRoofCollapse()
 	g_dust.clear();
 	g_dust_waves = 0;
 	g_somebody_in_air = false;
+	g_roofs_changed = false;
+	g_blast_owner = nullptr;
+}
+
+
+// (as the climbing itself: between two tiles beside each other, one with a roof)
+static bool RoofCanBeClimbed(GridNo const from, INT8 const level)
+{
+	if (from < 0 || WORLD_MAX <= from) return false;
+	bool const up = level == 0;
+	if (up ? FindStructure(from, STRUCTURE_ROOF) != nullptr : !FlatRoof(from)) return false;
+	for (INT32 const step : { -WORLD_COLS, WORLD_COLS, -1, 1 })
+	{
+		INT32 const g = from + step;
+		if (g < 0 || WORLD_MAX <= g) continue;
+		if (up ? FlatRoof(GridNo(g)) != nullptr : !FindStructure(GridNo(g), STRUCTURE_ROOF)) return true;
+	}
+	return false;
+}
+
+
+void UpdateClimbingAfterRoofs()
+{
+	if (!g_roofs_changed) return;
+	g_roofs_changed = false;
+
+	GenerateBuildings();
+
+	FOR_EACH_SOLDIER(s)
+	{
+		if (!s->bInSector || s->bLife < OKLIFE) continue;
+		if (s->bNextAction == AI_ACTION_MOVE_TO_CLIMB && !RoofCanBeClimbed(s->usNextActionData, s->bLevel))
+		{
+			s->bNextAction = AI_ACTION_NONE;
+		}
+		// (whoever is hit just now is stopped by that)
+		if (s->bAction != AI_ACTION_MOVE_TO_CLIMB || s->bBeingAttackedCount > 0) continue;
+		if (RoofCanBeClimbed(s->usActionData, s->bLevel)) continue;
+		CancelAIAction(s);
+		s->bNewSituation = IS_NEW_SITUATION;
+	}
 }
 
 
@@ -720,6 +851,8 @@ static void ComeDown(SOLDIERTYPE& s)
 	TeleportSoldier(s, to, true);
 
 	if (&s == GetSelectedMan() && gsInterfaceLevel != 0) ChangeInterfaceLevel(0);
+
+	HurtByRoof(s, RoofFallDamage(Random(ROOF_FALL_ROLLS)), FALL_BREATH_LOSS, FIRE_WEAPON_ROOF_FALL_SPECIAL);
 }
 
 
@@ -889,6 +1022,20 @@ TEST(RoofDestruction, unsupportedPiecesFall)
 	EXPECT_EQ(after(".WWWWWWWWW.", ".####.####."), "...........");
 	// a shed without walls stays
 	EXPECT_EQ(after(".####.", ".####."), ".####.");
+}
+
+
+TEST(RoofDestruction, fallAndRubbleDamage)
+{
+	EXPECT_EQ(RoofFallDamage(0), 15);
+	EXPECT_EQ(RoofFallDamage(ROOF_FALL_ROLLS - 1), 30);
+	EXPECT_EQ(RoofRubbleDamage(0, 0), 5);
+	EXPECT_EQ(RoofRubbleDamage(ROOF_RUBBLE_ROLLS - 1, 0), 15);
+	// the better the helmet the less gets through, but never nothing
+	EXPECT_EQ(RoofRubbleDamage(ROOF_RUBBLE_ROLLS - 1, 28), 12);
+	EXPECT_EQ(RoofRubbleDamage(ROOF_RUBBLE_ROLLS - 1, 100), 4);
+	EXPECT_EQ(RoofRubbleDamage(ROOF_RUBBLE_ROLLS - 1, 150), 4);
+	EXPECT_EQ(RoofRubbleDamage(0, 100), 2);
 }
 
 

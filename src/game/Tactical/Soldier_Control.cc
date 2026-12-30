@@ -2790,6 +2790,7 @@ void HeavyGunnerDies(SOLDIERTYPE* const s)
 
 static UINT8 CalcScreamVolume(SOLDIERTYPE* pSoldier, UINT8 ubCombinedLoss);
 static UINT32 SleepDartSuccumbChance(const SOLDIERTYPE* pSoldier);
+static void DoGenericHit(SOLDIERTYPE* pSoldier, UINT8 ubSpecial, INT16 bDirection);
 static void SoldierGotHitBlade(SOLDIERTYPE* pSoldier);
 static void SoldierGotHitExplosion(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, UINT16 bDirection, UINT16 sRange);
 static void SoldierGotHitGunFire(SOLDIERTYPE* pSoldier, UINT16 bDirection, SOLDIERTYPE* att, UINT8 ubSpecial);
@@ -2862,6 +2863,11 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 	if ( ubSpecial == FIRE_WEAPON_TOSSED_OBJECT_SPECIAL )
 	{
 		ubReason = TAKE_DAMAGE_OBJECT;
+	}
+	else if ( ubSpecial == FIRE_WEAPON_ROOF_FALL_SPECIAL || ubSpecial == FIRE_WEAPON_ROOF_RUBBLE_SPECIAL )
+	{
+		// (unlike an explosion it leaves the equipment alone)
+		ubReason = TAKE_DAMAGE_FALLROOF;
 	}
 	else if ( GCM->getItem(usWeaponIndex)->isTentacles() )
 	{
@@ -3115,6 +3121,13 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 		return;
 	}
 
+	// civilians who fall down with a roof lie there, too
+	if ( ubSpecial == FIRE_WEAPON_ROOF_FALL_SPECIAL && FATCIV <= pSoldier->ubBodyType && pSoldier->ubBodyType <= KIDCIV )
+	{
+		SoldierCollapse( pSoldier );
+		return;
+	}
+
 	// Change based on body type
 	switch( pSoldier->ubBodyType )
 	{
@@ -3205,6 +3218,16 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 			return;
 	}
 
+
+	// rubble makes them flinch, it throws nobody off their feet
+	if ( ubSpecial == FIRE_WEAPON_ROOF_RUBBLE_SPECIAL )
+	{
+		if ( pSoldier->uiStatusFlags & SOLDIER_DEAD ) return;
+		ReceivingSoldierCancelServices( pSoldier );
+		GivingSoldierCancelServices( pSoldier );
+		DoGenericHit( pSoldier, 0, bDirection );
+		return;
+	}
 
 	// SWITCH IN TYPE OF WEAPON
 	if ( GCM->getItem(usWeaponIndex)->getItemClass() & ( IC_GUN | IC_THROWING_KNIFE ) )

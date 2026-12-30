@@ -12,6 +12,7 @@
 #include "Tile_Animation.h"
 #include "SmokeEffects.h"
 #include "Isometric_Utils.h"
+#include "Render_Fun.h"
 #include "RenderWorld.h"
 #include "Explosion_Control.h"
 #include "Random.h"
@@ -282,6 +283,34 @@ void RemoveSmokeEffectFromTile( INT16 sGridNo, INT8 bLevel )
 	if ( GetCachedAniTileOfType( sGridNo, ubLevelID, ANITILE_SMOKE_EFFECT ) == NULL )
 	{
 		gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ] &= ( ~ANY_SMOKE_EFFECT );
+	}
+}
+
+
+void DropRoofSmokeToGround(GridNo const grid_no)
+{
+	FOR_EACH_SMOKE_EFFECT(s)
+	{
+		if (s->sGridNo != grid_no || !(s->bFlags & SMOKE_EFFECT_ON_ROOF)) continue;
+
+		// what is left of it on the rest of the roof
+		INT32 const reach = s->ubRadius + 1;
+		for (INT32 dy = -reach; dy <= reach; ++dy)
+		{
+			for (INT32 dx = -reach; dx <= reach; ++dx)
+			{
+				auto const g = GridNoFromRowColumn(grid_no / WORLD_COLS + dy, grid_no % WORLD_COLS + dx);
+				if (g) RemoveSmokeEffectFromTile(*g, 1);
+			}
+		}
+
+		// it spreads at its next update
+		s->bFlags &= ~SMOKE_EFFECT_ON_ROOF;
+		s->bFlags |= SMOKE_EFFECT_MARK_FOR_UPDATE;
+		if (ExplosiveSmokeEffect const* const e = GCM->getExplosive(s->usItem)->getSmokeEffect())
+		{
+			AddSmokeEffectToTile(s, e->smokeEffect, grid_no, 0);
+		}
 	}
 }
 

@@ -2023,7 +2023,8 @@ void RoofReachableTest( INT16 sStartGridNo, UINT8 ubBuildingID )
 	gubBuildingInfoToSet = ubBuildingID;
 
 	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
-	FindBestPath( &s, NOWHERE, 1, WALKING, COPYREACHABLE, 0 );
+	// (people on the roof don't divide it: it is also looked at during the game)
+	FindBestPath( &s, NOWHERE, 1, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
 	RestorePathAIToDefaults();
 
 	// set start position to reachable since path code sets it unreachable

@@ -44,6 +44,9 @@ void AddSmokeEffectToTile(SMOKEEFFECT const*, const SmokeEffectModel*, INT16 sGr
 
 void RemoveSmokeEffectFromTile( INT16 sGridNo, INT8 bLevel );
 
+// The roof is gone: smoke that comes from this tile of it goes on on the ground.
+void DropRoofSmokeToGround(GridNo);
+
 void NewSmokeEffect(INT16 sGridNo, UINT16 usItem, INT8 bLevel, SOLDIERTYPE* owner);
 
 
