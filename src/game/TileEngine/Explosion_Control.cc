@@ -41,6 +41,7 @@
 #include "Random.h"
 #include "RenderWorld.h"
 #include "Render_Fun.h"
+#include "Roof_Destruction.h"
 #include "Rotting_Corpses.h"
 #include "SamSiteModel.h"
 #include "SaveLoadMap.h"
@@ -374,11 +375,13 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		// Damage structure!
 		INT16 const sX = CenterX(grid_no);
 		INT16 const sY = CenterY(grid_no);
-		INT8 bDamageReturnVal = DamageStructure(pCurrent, wound_amt, STRUCTURE_DAMAGE_EXPLOSION, grid_no, sX, sY, NULL);
+		// (a structure counts in bytes: more than 255 would start again from 0)
+		UINT8 const damage = UINT8(std::clamp<INT16>(wound_amt, 0, 255));
+		INT8 bDamageReturnVal = DamageStructure(pCurrent, damage, STRUCTURE_DAMAGE_EXPLOSION, grid_no, sX, sY, NULL);
 		if (bDamageReturnVal == STRUCTURE_NOT_DAMAGED) return true;
 
 		BOOLEAN fDestroyed = (bDamageReturnVal == STRUCTURE_DESTROYED);
-		OnStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, wound_amt, fDestroyed);
+		OnStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, damage, fDestroyed);
 
 		STRUCTURE* const base         = FindBaseStructure(pCurrent);
 		GridNo     const base_grid_no = base->sGridNo;
@@ -1009,7 +1012,8 @@ static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UIN
 
 		if (sWoundAmt > 0) {
 			// damage structures
-			if ( uiDist <= std::max(1U, (UINT32) (blastEffect->damage / 30)))
+			UINT32 const reach = std::max(1U, (UINT32) (blastEffect->damage / 30));
+			if ( uiDist <= reach )
 			{
 				INT16 sStructDmgAmt = sWoundAmt;
 				if ( blastEffect->structuralDamageDisivor != 0 )
@@ -1018,6 +1022,7 @@ static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UIN
 				}
 
 				ExplosiveDamageGridNo(sGridNo, sStructDmgAmt, uiDist, &fRecompileMovementCosts, FALSE, -1, owner, bLevel);
+				BlastHitsRoof(sGridNo, sStructDmgAmt, uiDist, reach);
 
 				// ATE: Look for damage to walls ONLY for next two gridnos
 				sNewGridNo = NewGridNo( sGridNo, DirectionInc( NORTH ) );
@@ -1538,6 +1543,9 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 
 	} // end of dir loop
 
+	// everybody has got the blast: now the roofs go
+	if (RemoveBrokenRoofs()) fRecompileMovement = TRUE;
+
 	// Recompile movement costs...
 	if ( fRecompileMovement )
 	{
@@ -2053,6 +2061,8 @@ static void AddBombToQueue(UINT32 const world_bomb_idx, UINT32 const timestamp)
 
 void HandleExplosionQueue()
 {
+	UpdateRoofFalls();
+
 	if (!gfExplosionQueueActive) return;
 
 	UINT32 const now = GetJA2Clock();

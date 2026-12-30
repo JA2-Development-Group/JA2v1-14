@@ -88,6 +88,9 @@ ITEM_POOL* GetItemPool(UINT16 usMapPos, UINT8 ubLevel);
 void       DrawItemPoolList(const ITEM_POOL* pItemPool, INT8 bZLevel, INT16 sXPos, INT16 sYPos);
 void       RemoveItemFromPool(WORLDITEM& wi);
 void       MoveItemPools(INT16 sStartPos, INT16 sEndPos);
+// the roof here is gone (docs/roof-destruction-plan.md); the items, and with them the
+// planted bombs, keep their numbers
+void       DropRoofItemsToGround(GridNo);
 
 BOOLEAN SetItemsVisibilityOn(GridNo, UINT8 level, Visibility bAllGreaterThan, BOOLEAN fSetLocator);
 

@@ -244,6 +244,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		gun_stack_size = static_cast<uint8_t>(n);
 	}
 
+	flat_roof_strength = gp.getOptionalUInt("flat_roof_strength", 40);
+
 	{
 		unsigned int const n = gp.getOptionalUInt("bullet_from_muzzle", 0);
 		if (n > 1)

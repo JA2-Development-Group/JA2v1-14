@@ -232,6 +232,13 @@
   // vanilla value: 1 (guns didn't stack)
   "gun_stack_size": 94,
 
+  // Damage an explosion must do to a tile of a flat roof to break it, whatever caused it
+  // (docs/roof-destruction-plan.md). A blast does 1 to 2 times the damage of
+  // explosives.json, less with the distance and divided by structuralDamageDivisor.
+  // 40: charges, shells, rockets and bombs break roofs, hand and 40 mm grenades don't.
+  // 1000: roofs can't be destroyed. Default 40.
+  "flat_roof_strength": 40,
+
   // 1: fired bullets are drawn leaving the muzzle of the weapon in the animation
   // (animation files with a <name>.muzzle.json, made by tools/weapon_redraw) and
   // join their real path within 2 tiles; only the picture, the flight and hits

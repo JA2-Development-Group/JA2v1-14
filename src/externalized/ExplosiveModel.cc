@@ -181,7 +181,7 @@ ExplosiveModel* ExplosiveModel::deserialize(
 		blastEffect = new ExplosiveBlastEffect();
 		blastEffect->damage = bObj.GetUInt("damage");
 		blastEffect->radius = bObj.GetUInt("radius");
-		blastEffect->structuralDamageDisivor = bObj.getOptionalUInt("structuralDamageDisivor");
+		blastEffect->structuralDamageDisivor = bObj.getOptionalUInt("structuralDamageDivisor");
 	}
 
 	ExplosiveStunEffect* stunEffect = nullptr;

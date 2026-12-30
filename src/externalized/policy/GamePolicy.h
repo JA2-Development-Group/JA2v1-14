@@ -48,6 +48,10 @@ public:
 	// the gun its own stackSize (docs/gun-stacking-plan.md, G3)
 	uint8_t gun_stack_size;
 
+	// the damage by a blast that breaks a tile of a flat roof
+	// (docs/roof-destruction-plan.md, D2)
+	uint32_t flat_roof_strength;
+
 	// bullets are drawn from the muzzle of the weapon in the animation, where the
 	// animation file has a <name>.muzzle.json; only the picture, not the flight
 	// (docs/bullet-muzzle-start-plan.md); false: as in the original game

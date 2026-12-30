@@ -44,6 +44,8 @@ enum
 	SLM_WINDOW_HIT,
 };
 
+#include <vector>
+
 struct MODIFY_MAP
 {
 	UINT16 usGridNo;		//The gridno the graphic will be applied to
@@ -87,6 +89,15 @@ void LoadAllMapChangesFromMapTempFileAndApplyThem(void);
 void RemoveStructFromMapTempFile( UINT32 uiMapIndex, UINT16 usIndex );
 
 void AddRemoveObjectToMapTempFile( UINT32 uiMapIndex, UINT16 usIndex );
+
+// The changes of roofs come many at a time (Roof_Destruction.cc) and are always written.
+struct RoofChange
+{
+	GridNo grid_no;
+	UINT16 tile_index;
+	UINT8  type; // SLM_ROOF, SLM_REMOVE_ROOF, SLM_REMOVE_ONROOF
+};
+void AddRoofChangesToMapTempFile(std::vector<RoofChange> const&);
 
 void SaveBloodSmellAndRevealedStatesFromMapToTempFile(void);
 

@@ -169,6 +169,8 @@ INT16 FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pCorpseDef
 void HandleRottingCorpses(void);
 
 void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID );
+// the roof here is gone (docs/roof-destruction-plan.md)
+void DropRoofCorpsesToGround(GridNo);
 void CorpseHit( INT16 sGridNo, UINT16 usStructureID );
 
 void HandleCrowLeave( SOLDIERTYPE *pSoldier );

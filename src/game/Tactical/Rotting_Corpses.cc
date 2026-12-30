@@ -673,6 +673,21 @@ static void RemoveCorpse(ROTTING_CORPSE* const c)
 }
 
 
+void DropRoofCorpsesToGround(GridNo const grid_no)
+{
+	FOR_EACH_ROTTING_CORPSE(c)
+	{
+		if (c->def.sGridNo != grid_no || c->def.bLevel == 0) continue;
+
+		ROTTING_CORPSE_DEFINITION def = c->def;
+		def.bLevel            = 0;
+		def.sHeightAdjustment = 0;
+		RemoveCorpse(c);
+		AddRottingCorpse(&def, true);
+	}
+}
+
+
 static char const* CorpsePaletteSubstitution(ROTTING_CORPSE_DEFINITION const& def)
 {
 	return

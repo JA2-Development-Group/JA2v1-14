@@ -2057,6 +2057,35 @@ void MoveItemPools(INT16 const sStartPos, INT16 const sEndPos)
 }
 
 
+void DropRoofItemsToGround(GridNo const grid_no)
+{
+	ITEM_POOL* const falling = GetItemPool(grid_no, 1);
+	if (!falling) return;
+	ITEM_POOL* const lying = GetItemPool(grid_no, 0);
+
+	ITEM_POOL* last = nullptr;
+	for (ITEM_POOL* i = falling; i; i = i->pNext)
+	{
+		WORLDITEM& wi = GetWorldItem(i->iItemIndex);
+		RemoveFlashItemSlot(i);
+		RemoveItemGraphicFromWorld(grid_no, wi.ubLevel, i->pLevelNode);
+		wi.ubLevel                  = 0;
+		wi.bRenderZHeightAboveLevel = 0;
+		i->pLevelNode = AddItemGraphicToWorld(GCM->getItem(wi.o.usItem), grid_no, 0);
+		last = i;
+	}
+	last->pNext = lying;
+
+	// each picture of an item knows the head of the pool
+	for (LEVELNODE* n = GetStructNodes(grid_no, 0); n; n = n->pNext)
+	{
+		if (n->uiFlags & LEVELNODE_ITEM) n->pItemPool = falling;
+	}
+	gpWorldLevelData[grid_no].uiFlags |= MAPELEMENT_ITEMPOOL_PRESENT;
+	HandleItemObscuredFlag(grid_no, 0);
+}
+
+
 ITEM_POOL* GetItemPool(UINT16 const usMapPos, UINT8 const ubLevel)
 {
 	for (LEVELNODE* n = GetStructNodes(usMapPos, ubLevel); n; n = n->pNext)

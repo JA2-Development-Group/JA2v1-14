@@ -4,6 +4,7 @@
 #include "TileDef.h"
 #include "Types.h"
 #include "SaveLoadMap.h"
+#include "Roof_Destruction.h"
 #include "Overhead.h"
 #include "Tactical_Save.h"
 #include "Debug.h"
@@ -138,7 +139,23 @@ void LoadAllMapChangesFromMapTempFileAndApplyThem()
 			case SLM_MERC:
 				break;
 			case SLM_ROOF:
+			case SLM_REMOVE_ROOF:
+			case SLM_REMOVE_ONROOF:
+			{
+				// (docs/roof-destruction-plan.md)
+				UINT16 const usIndex = GetTileIndexFromTypeSubIndex(pMap->usImageType, pMap->usSubImageIndex);
+				switch (pMap->ubType)
+				{
+					case SLM_ROOF:        AddRoofTile(pMap->usGridNo, usIndex);      break;
+					case SLM_REMOVE_ROOF: RemoveRoofTile(pMap->usGridNo, usIndex);   break;
+					default:              RemoveOnRoofTile(pMap->usGridNo, usIndex); break;
+				}
+
+				// Save this back to the temp file
+				SaveModifiedMapStructToMapTempFile(pMap, *tempMapFile);
+				uiNumberOfElementsSavedBackToFile++;
 				break;
+			}
 			case SLM_ONROOF:
 				break;
 			case SLM_TOPMOST:
@@ -175,10 +192,6 @@ void LoadAllMapChangesFromMapTempFileAndApplyThem()
 			case SLM_REMOVE_SHADOW:
 				break;
 			case SLM_REMOVE_MERC:
-				break;
-			case SLM_REMOVE_ROOF:
-				break;
-			case SLM_REMOVE_ONROOF:
 				break;
 			case SLM_REMOVE_TOPMOST:
 				break;
@@ -287,6 +300,23 @@ void AddRemoveObjectToMapTempFile(UINT32 const uiMapIndex, UINT16 const usIndex)
 void RemoveStructFromMapTempFile(UINT32 const uiMapIndex, UINT16 const usIndex)
 {
 	AddToMapTempFile(uiMapIndex, usIndex, SLM_REMOVE_STRUCT);
+}
+
+
+void AddRoofChangesToMapTempFile(std::vector<RoofChange> const& changes)
+{
+	if (changes.empty() || gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+
+	auto const file = OpenMapModificationTempFile(gWorldSector);
+	for (RoofChange const& c : changes)
+	{
+		MODIFY_MAP m{};
+		m.usGridNo        = c.grid_no;
+		m.usImageType     = GetTileType(c.tile_index);
+		m.usSubImageIndex = GetSubIndexFromTileIndex(c.tile_index);
+		m.ubType          = c.type;
+		SaveModifiedMapStructToMapTempFile(&m, *file);
+	}
 }
 
 

@@ -25,6 +25,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/RenderWorld.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Render_Dirty.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Render_Fun.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Roof_Destruction.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadMap.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Simple_Render_Utils.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Smell.cc
