@@ -293,6 +293,8 @@ bool IsPartOfHeliDropAhead(SOLDIERTYPE const&);
 void PutOffFightUntilHeliDropIsOver(UINT8 team);
 // Merc_Entering.cc: a helicopter run is over
 void HelicopterRunFinished();
+// the same after an aeroplane's take-off; look: some of ours are still there
+void SightIsBackAfterTakeOff(bool look);
 // "Silent Skyrider" (the strategic heli panel's toggle): no routine quotes
 bool IsSkyriderSilent();
 void SetSkyriderSilent(bool silent);

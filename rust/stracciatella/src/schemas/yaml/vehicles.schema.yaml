@@ -467,6 +467,44 @@ items:
             - item
             - points
             additionalProperties: false
+        takeOff:
+          description: Its take-off from a runway of an airfield (airfields.json), in tiles.
+          type: object
+          properties:
+            runwayLength:
+              description: The least length of a runway it uses (default 70).
+              type: integer
+              minimum: 20
+              maximum: 160
+            runwayWidth:
+              description: The least width of a runway it uses (default 6).
+              type: integer
+              minimum: 3
+              maximum: 40
+            run:
+              description: Its way from standing still till its main wheels leave the ground (default 70).
+              type: number
+              minimum: 10
+              maximum: 150
+            leastRun:
+              description: The shortest such way, where less runway is free ahead (default 45).
+              type: number
+              minimum: 10
+              maximum: 150
+            speed:
+              description: Its speed when it leaves the ground, tiles a second (default 36).
+              type: number
+              minimum: 5
+              maximum: 100
+            wingSpan:
+              description: With its wings spread for the take-off, metres (default 18). Nothing high may stand under them.
+              type: number
+              minimum: 2
+              maximum: 60
+            afterburnerSound:
+              description: The sound when its afterburners light (none - silent).
+              type: string
+          additionalProperties: false
       required:
       - racks
       additionalProperties: false

@@ -22,6 +22,7 @@
 #include "Merc_Entering.h"
 #include "Cursors.h"
 #include "Handle_UI.h"
+#include "Aeroplane_TakeOff.h"
 #include "Helicopter.h"
 #include "Helicopter_Travel.h"
 #include "Isometric_Utils.h"
@@ -2090,7 +2091,7 @@ static bool HeliDropWaitsForPlayersTurn()
 
 bool IsHeliDropGoingOn()
 {
-	return gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
+	return AeroplaneTakeOffGoesOn() || gfHeliEnemyDropRunning || IsHelicopterRunActive() || gfHeliLandingSelection || (IsHeliDropAhead() && !HeliDropWaitsForPlayersTurn());
 }
 
 
@@ -2117,6 +2118,13 @@ static void SightIsBackAfterHeliDrop()
 	if (!gfWorldLoaded) return;
 	AllTeamsLookForAll(TRUE);
 	if (team != -1) EnterCombatMode(static_cast<UINT8>(team)); // (nothing if one has started)
+}
+
+
+void SightIsBackAfterTakeOff(bool const look)
+{
+	if (look) SightIsBackAfterHeliDrop();
+	else      gbFightPutOffBy = -1;
 }
 
 

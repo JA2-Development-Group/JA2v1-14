@@ -216,6 +216,8 @@ bool HelicopterOnGround(SOLDIERTYPE const&);
 bool HasGroundFootprint(SOLDIERTYPE const&);
 // it is drawn over everything instead of among the things on the ground
 bool HelicopterDrawnInAir(SOLDIERTYPE const&);
+// its hull points there (32 steps), the game's direction with it
+void PointHelicopter(SOLDIERTYPE&, UINT8 hull);
 // it may turn on the spot by an order: parked, or up in the air
 bool HelicopterMayTurn(SOLDIERTYPE const&);
 // its flight height in the units of sight and bullets (256 = one storey), 0 on the ground

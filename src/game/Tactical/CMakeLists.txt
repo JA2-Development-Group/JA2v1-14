@@ -24,6 +24,8 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Items.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_UI.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_TakeOff.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Airfields.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter_Rockets.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface.cc

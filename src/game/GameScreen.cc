@@ -32,6 +32,7 @@
 #include "Cursor_Control.h"
 #include "Strategic_Turns.h"
 #include "Merc_Entering.h"
+#include "Aeroplane_TakeOff.h"
 #include "Helicopter.h"
 #include "Helicopter_Travel.h"
 #include "Map_Screen_Helicopter.h"
@@ -420,6 +421,7 @@ ScreenID MainGameScreenHandle(void)
 
 
 	HandleHeliDrop( );
+	HandleAeroplaneTakeOff();
 
 	// the helicopter in the loaded sector, landed or hovering, or no longer
 	UpdateHelicopterInTactical();

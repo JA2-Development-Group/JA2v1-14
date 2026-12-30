@@ -1,5 +1,6 @@
 #include "Animation_Control.h"
 #include "Aeroplane.h"
+#include "Aeroplane_TakeOff.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
 #include "Debug.h"
@@ -479,6 +480,10 @@ struct HelicopterPictures
 	Layer weapons[AEROPLANE_WEAPONS]; // those that hang there; none hides another
 	Layer weapon_shadow;              // theirs together
 	Layer nozzles;                    // the flames in its nozzles
+	bool  takes_off;                  // all of it is from the films of its take-off (G2), with ...
+	Layer film_parts;                 // ... what moves on the hull, over its wheels, ...
+	Layer film_lamps;
+	Layer film_shadows[2 + AEROPLANE_WEAPONS]; // ... and the shadows of the hull, of those parts and of its weapons
 	Layer side_flashes[2];     // theirs while they cover those who go down, under the hull or over it as they are
 	bool  side_gun_over_hull[2]; // that side faces the viewer
 	HelicopterDropView drop; // the door, the ropes and who goes down
@@ -678,7 +683,63 @@ static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, Helicopter
 		}
 	}
 
-	if (look.aeroplane)
+	if (AeroplaneTakeOffMoment const* const m = AeroplaneTakeOffView(s))
+	{
+		using Film  = AeroplaneTakeOffMoment::Film;
+		using Flame = AeroplaneTakeOffMoment::Flame;
+		p.takes_off = true;
+		p.shadow    = NULL;
+		p.hull      = {};
+		p.wheels    = {};
+		UINT16 const direction = s.ubHiResDirection / 8 % 4;
+		UINT8  const shown     = AeroplaneWeaponsShown(s);
+		auto const film = [&](TakeOffFilm const f, UINT32 const frame) { return HelicopterPictures::Layer{ GetTakeOffFilm(f), UINT16(frame), 0, 0 }; };
+		auto const set  = [&](TakeOffFilm const parts, TakeOffFilm const weapons, TakeOffFilm const parts_shadow, TakeOffFilm const weapons_shadow, UINT16 const steps)
+		{
+			UINT32 const frame = UINT32(direction) * steps + m->step;
+			p.film_parts      = film(parts, frame);
+			p.film_shadows[1] = film(parts_shadow, frame);
+			for (size_t i = 0; i != AEROPLANE_WEAPONS; ++i)
+			{
+				if (!(shown & 1 << i)) continue;
+				p.weapons[i]          = film(weapons,        UINT32(frame * AEROPLANE_WEAPONS + i));
+				p.film_shadows[2 + i] = film(weapons_shadow, UINT32(frame * AEROPLANE_WEAPONS + i));
+			}
+		};
+		switch (m->film)
+		{
+			case Film::SWEEP:
+				p.hull            = film(TakeOffFilm::SWEEP_HULL, direction);
+				p.film_shadows[0] = film(TakeOffFilm::SWEEP_HULL_SHADOW, direction);
+				p.wheels          = film(TakeOffFilm::RUN_WHEELS, direction * TAKE_OFF_WHEEL_STEPS + AeroplaneTakeOffWheelStep());
+				set(TakeOffFilm::SWEEP_PARTS, TakeOffFilm::SWEEP_WEAPONS, TakeOffFilm::SWEEP_PARTS_SHADOW, TakeOffFilm::SWEEP_WEAPONS_SHADOW, TAKE_OFF_SWEEP_STEPS);
+				break;
+			case Film::NOSE:
+				p.film_lamps = film(TakeOffFilm::NOSE_LAMPS, direction * TAKE_OFF_NOSE_STEPS + m->step);
+				set(TakeOffFilm::NOSE_PARTS, TakeOffFilm::NOSE_WEAPONS, TakeOffFilm::NOSE_PARTS_SHADOW, TakeOffFilm::NOSE_WEAPONS_SHADOW, TAKE_OFF_NOSE_STEPS);
+				break;
+			case Film::GEAR:
+				p.hull            = film(TakeOffFilm::GEAR_HULL, direction);
+				p.film_shadows[0] = film(TakeOffFilm::GEAR_HULL_SHADOW, direction);
+				p.film_lamps      = film(TakeOffFilm::NOSE_LAMPS, direction * TAKE_OFF_NOSE_STEPS + TAKE_OFF_NOSE_STEPS - 1);
+				set(TakeOffFilm::GEAR_PARTS, TakeOffFilm::GEAR_WEAPONS, TakeOffFilm::GEAR_PARTS_SHADOW, TakeOffFilm::GEAR_WEAPONS_SHADOW, TAKE_OFF_GEAR_STEPS);
+				break;
+		}
+		switch (m->flame)
+		{
+			case Flame::IDLE:
+				if (INT32 const phase = AeroplaneNozzlePhase(s, GetJA2Clock()); phase >= 0)
+				{
+					p.nozzles = { GetHelicopterLayer(hull_surface, HelicopterLayer::NOZZLES), UINT16(hull * AEROPLANE_NOZZLE_PHASES + phase), 0, 0 };
+				}
+				break;
+			case Flame::IGNITES: p.nozzles = film(TakeOffFilm::FLAME_IGNITES, direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::BURNS:   p.nozzles = film(TakeOffFilm::FLAME_BURNS,   direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::NOSE:    p.nozzles = film(TakeOffFilm::FLAME_NOSE,    direction * TAKE_OFF_NOSE_STEPS  + m->flame_step); break;
+			case Flame::CLIMBS:  p.nozzles = film(TakeOffFilm::FLAME_CLIMBS,  direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+		}
+	}
+	else if (look.aeroplane)
 	{
 		SGPVObject* const weapons = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPONS);
 		SGPVObject* const shadows = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPON_SHADOWS);
@@ -775,7 +836,14 @@ static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, I
 		{ &p.weapon_shadow,       flight },
 		{ &p.rotor,               flight + p.hub_height },
 		{ &p.rear_rotor,          flight + p.rear_hub_height },
+		{ &p.film_shadows[0],     flight },
+		{ &p.film_shadows[1],     flight },
+		{ &p.film_shadows[2],     flight },
+		{ &p.film_shadows[3],     flight },
+		{ &p.film_shadows[4],     flight },
+		{ &p.film_shadows[5],     flight },
 	};
+	static_assert(std::size(decltype(p.film_shadows){}) == 6);
 	for (auto const& o : others)
 	{
 		if (o.layer->vo && o.layer->frame < o.layer->vo->SubregionCount()) area.Add(*o.layer, shadow_x(o.height), shadow_y(o.height));
@@ -1103,7 +1171,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 	bool const in_air = HelicopterDrawnInAir(s);
 	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
 
-	HelicopterPictures::Layer const* layers[28 + AEROPLANE_WEAPONS + 1];
+	HelicopterPictures::Layer const* layers[29 + AEROPLANE_WEAPONS + 1];
 	size_t before_rotor = 0; // after so many of them the ropes
 	size_t n = 0;
 	auto const add = [&](HelicopterPictures::Layer const& l)
@@ -1124,7 +1192,7 @@ static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& 
 		side_guns(false);
 		add(p.gun);
 		if (!p.flash_over_hull) add(p.flash);
-		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.lamps }) add(*l);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.film_parts, &p.lamps }) add(*l);
 		if (!p.ramp_doors_move) add(p.ramp_door_far);
 		for (HelicopterPictures::Layer const* const l : { &p.ramp, &p.ramp_extensions, &p.ramp_crew }) add(*l);
 		if (p.ramp_doors_move) add(p.ramp_door_far);
@@ -1896,6 +1964,8 @@ zlevel_topmost:
 								switch (uiRowFlags)
 								{
 									case TILES_DYNAMIC_MERCS:
+										// (it takes no tiles then, so it is not multi-tiled: drawn over everything, TILES_DYNAMIC_AIR)
+										if (AeroplaneIsTakingOff(s)) goto next_node;
 										// If we are multi-tiled, ignore here
 										if (s.uiStatusFlags & SOLDIER_MULTITILE) goto next_node;
 										// If we are at a higher level, no not do anything unless we are at the highmerc stage
@@ -2180,13 +2250,14 @@ zlevel_topmost:
 										hull_layers();
 										helicopter  = &s;
 										heli        = GetHelicopterPictures(s, *look, usAnimSurface);
-										if (!heli.wheels_up)
+										if (!heli.wheels_up && !heli.takes_off)
 										{
 											heli.hull   = { hVObject, s.usAniFrame, 0, 0 };
 											heli.wheels = { tracks_vo, tracks_frame, 0, 0 };
 										}
 										if (heli.ramp_hull.vo) heli.hull = heli.ramp_hull;
 										heli.lamps  = { lamps_vo, lamps_frame, 0, 0 };
+										if (lamps_vo && heli.film_lamps.vo) heli.lamps = heli.film_lamps;
 										// (on the ground: with a turret's over the hull, else
 										// between the gun and the hull)
 										if (heli.flash.vo && heli.flash.frame >= heli.flash.vo->SubregionCount()) heli.flash.vo = NULL;
@@ -3942,9 +4013,15 @@ void InitRenderParams(UINT8 ubRestrictionID)
 static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY, BOOLEAN fForceAdjust, BOOLEAN fCheckOnly,
 				ScrollType scrollType)
 {
-	// Make sure it's a multiple of 5
-	sTempRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
-	sTempRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+	// The view goes from tile to tile. Only after an aeroplane that takes off it goes by cells:
+	// so fast an aeroplane would tremble in a view that jumps by whole tiles.
+	bool const by_cells = AeroplaneTakeOffGoesOn();
+	if (!by_cells)
+	{
+		// Make sure it's a multiple of 5
+		sTempRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
+		sTempRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+	}
 
 	// From render center in world coords, convert to render center in "screen" coords
 	INT16 sScreenCenterX;
@@ -4062,8 +4139,8 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 	if (fScrollGood && !fCheckOnly)
 	{
 		// Make sure it's a multiple of 5
-		gsRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
-		gsRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+		gsRenderCenterX = by_cells ? sTempRenderCenterX : INT16(sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2);
+		gsRenderCenterY = by_cells ? sTempRenderCenterY : INT16(sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2);
 
 		gsTopLeftWorldX = sTopLeftWorldX - gsLeftX;
 		gsTopLeftWorldY = sTopLeftWorldY - gsTopY;
@@ -5870,6 +5947,14 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	{
 		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !s->bInSector) continue;
 		HelicopterLook const* const look = HelicopterLookOf(*s);
+		if (AeroplaneIsTakingOff(*s) && s->sGridNo != NOWHERE)
+		{
+			// (its flame is long, and beyond the map's edge its tile stays behind)
+			INT32 const dx = std::abs(INT32(s->dXPos) - s->sGridNo % WORLD_COLS * CELL_X_SIZE);
+			INT32 const dy = std::abs(INT32(s->dYPos) - s->sGridNo / WORLD_COLS * CELL_Y_SIZE);
+			reach(s->sGridNo, s->sHeightAdjustment, VehicleReach{ 900 + 2 * (dx + dy), 450 + dx + dy, 600 + dx + dy, 170 });
+			continue;
+		}
 		reach(s->sGridNo, s->sHeightAdjustment, look ?
 			HelicopterReach(*look, GCM->getVehicle(GetVehicle(s->bVehicleID).ubVehicleType)->effects.units_per_metre) : VehicleReach());
 	}

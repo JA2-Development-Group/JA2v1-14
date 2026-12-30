@@ -1,6 +1,7 @@
 #include "Helicopter.h"
 
 #include "Aeroplane.h"
+#include "Aeroplane_TakeOff.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Campaign_Types.h"
@@ -765,7 +766,8 @@ void CheckHelicopterState(HelicopterState& h)
 	if (!(h.flags & HELI_ON_ITS_WAY))
 	{
 		h.flags  = 0;
-		h.target = 0;
+		// (an aeroplane above its airfield keeps the place it took off from)
+		if (!(arrival & HELI_HOLDS_ABOVE) || h.target < 0 || WORLD_MAX <= h.target) h.target = 0;
 		h.vx     = 0;
 		h.vy     = 0;
 		h.unpaid = 0;
@@ -865,6 +867,8 @@ bool HelicopterOnGround(SOLDIERTYPE const& s)
 
 bool HelicopterDrawnInAir(SOLDIERTYPE const& s)
 {
+	// (from its beginning on: the runway before it is empty, its wings pass over what is beside it)
+	if (AeroplaneIsTakingOff(s)) return true;
 	if (s.helicopter.height <= 0) return false;
 	HelicopterLook const* const look = HelicopterLookOf(s);
 	return look && s.helicopter.height >= HelicopterClearHeight(*look);
@@ -873,6 +877,7 @@ bool HelicopterDrawnInAir(SOLDIERTYPE const& s)
 
 bool HasGroundFootprint(SOLDIERTYPE const& s)
 {
+	if (AeroplaneIsTakingOff(s)) return false;
 	if (s.helicopter.order == HELI_FALLING) return false;
 	return s.helicopter.order != HELI_FLYING || !HelicopterDrawnInAir(s);
 }
@@ -2816,6 +2821,12 @@ void UpdateHelicopter(SOLDIERTYPE& s)
 
 	HelicopterState& h = s.helicopter;
 	h.flags &= HELI_FLIGHT_FLAGS; // (it is there now)
+	if (AeroplaneIsTakingOff(s))
+	{
+		// (HandleAeroplaneTakeOff() moves it)
+		UpdateRotorSound(s, *look, c, now);
+		return;
+	}
 	if (s.bLife <= 0)
 	{
 		if (h.order == HELI_FALLING && !GetVehicle(s.bVehicleID).fDestroyed)
@@ -2982,6 +2993,12 @@ void HelicopterArrives(SOLDIERTYPE& s, bool const loaded)
 	if (IsModelAeroplaneBody(s.ubBodyType)) return; // (it never hovers)
 	if (loaded)                    s.helicopter.flags |= HELI_COMES_FLYING;
 	if (EnemiesAwaitHelicopter(s)) s.helicopter.flags |= HELI_COMES_TO_BATTLE;
+}
+
+
+void PointHelicopter(SOLDIERTYPE& s, UINT8 const hull)
+{
+	TurnHelicopterHull(s, hull);
 }
 
 

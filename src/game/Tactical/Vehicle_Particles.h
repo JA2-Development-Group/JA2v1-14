@@ -20,6 +20,7 @@ enum class VehicleParticle : UINT8
 	ROCKET_TRAIL,  // behind a helicopter's missile (Helicopter_Rockets.h)
 	ROCKET_LAUNCH, // where it left
 	WRECK_SMOKE,   // out of a helicopter that is shot down, over its wreck afterwards
+	JET_BLAST,     // behind an aeroplane's afterburners on the runway (Aeroplane_TakeOff.h)
 	COUNT
 };
 

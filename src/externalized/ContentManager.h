@@ -40,6 +40,7 @@ class NpcActionParamsModel;
 class NpcPlacementModel;
 class PatrolGroupModel;
 class SamSiteModel;
+class AirfieldModel;
 class SamSiteAirControlModel;
 class ShippingDestinationModel;
 class StrategicAIPolicy;
@@ -208,6 +209,8 @@ public:
 	virtual const std::vector<const SamSiteModel*>& getSamSites() const = 0;
 	virtual       int8_t findSamIDBySector(uint8_t sectorId) const = 0;
 	virtual const SamSiteModel* findSamSiteBySector(uint8_t sectorId) const = 0;
+	virtual const std::vector<const AirfieldModel*>& getAirfields() const = 0;
+	virtual const AirfieldModel* findAirfieldBySector(uint8_t sectorId) const = 0; // nullptr: none there
 	virtual const std::vector<const StrategicMapSecretModel*>& getMapSecrets() const = 0;
 
 	/* returns the index of the controlling SAM site , or -1 if sector is not covered */

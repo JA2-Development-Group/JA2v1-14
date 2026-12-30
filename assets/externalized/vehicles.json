@@ -136,7 +136,15 @@
  *     engines off, and they are used only by an air strike from the air:
  *     - item: the rack, a rocket launcher of weapons.json with a "calibre" of its own and an ubMagSize of 2;
  *     - points: the middle of its two weapons, the left one and the right one, [forward, right, up] metres from the vehicle's
- *       middle; the left one leaves first.
+ *       middle; the left one leaves first;
+ *   - takeOff: optional, its take-off from a runway of an airfield (airfields.json), in tiles: runwayLength and runwayWidth, the least
+ *     runway it uses (20-160, default 70; 3-40, default 6); run, its way till the main wheels leave the ground (10-150, default 70),
+ *     leastRun, the shortest one where less runway is free ahead (default 45); speed when it leaves the ground, tiles a second
+ *     (5-100, default 36); wingSpan with its wings spread, metres (default 18): nothing high may stand under them;
+ *     afterburnerSound (none: silent).
+ *   Its films of the take-off lie next to the hull, too, 4 directions (up, right, down and left on the map) x the steps of each:
+ *   _swp_ the wings spread, _run_ the turning wheels, _rot_ the nose comes up, _gup_ the wheels fold; _hul the hull, _prt what moves,
+ *   _wpn each weapon, _hsh, _psh and _wsh their shadows; _ign, _abn, _arot and _aup the afterburners (none: it takes off as it stands).
  *   Its pictures lie next to the hull, found by its name: _shd, _trk, _lgt as a helicopter's; _wpn each hanging weapon (32
  *   directions x 4: the first rack's left and right one, the second one's left and right), _wps the shadow of each set of them
  *   (32 x 16), _noz the small flames in its nozzles while the engines run (32 x 8, full colour).
@@ -1030,6 +1038,15 @@
             "panel": "apache_tactical_inv_1920x1080.png", // until it has its own
             "minCrew": 2, // both seats: it starts its engines and flies only with the two
             "crewRoles": ["Pilot", "Navigator"],
+            "takeOff": { // from a runway of an airfield (airfields.json), in tiles
+                "runwayLength": 70,
+                "runwayWidth": 6,
+                "run": 70,
+                "leastRun": 45,
+                "speed": 36, // a second, when it leaves the ground
+                "wingSpan": 17.63, // metres, at 16 degrees
+                "afterburnerSound": "sounds/su24_afterburner.wav"
+            },
             "racks": [
                 { "item": "KH29T_RACK",    "points": [[-3.6, -4.19, 1.96], [-3.6, 4.19, 1.96]] },   // KH29T of explosives.json, under the wings
                 { "item": "KAB1500L_RACK", "points": [[-2.01, -2.35, 1.93], [-2.01, 2.35, 1.93]] }  // KAB1500L, under the hull

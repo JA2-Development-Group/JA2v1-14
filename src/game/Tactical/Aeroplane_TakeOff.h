@@ -1,0 +1,73 @@
+#pragma once
+// An aeroplane takes off (docs/su-24m-fencer-pipeline-plan.md, section 6): from its place on a
+// runway its wings spread, the afterburners light, it runs, lifts its nose, climbs, folds its
+// wheels and leaves over the map's edge. All that while the player only watches. Its course is a
+// function of the time alone; its pictures are films loaded only for it (TakeOffFilm).
+
+#include "Airfields.h"
+#include "Types.h"
+
+#include <string_theory/string>
+
+struct AeroplaneLook;
+struct SOLDIERTYPE;
+
+
+// the films' steps
+constexpr UINT16 TAKE_OFF_SWEEP_STEPS = 117; // the wings from 45 to 16 degrees
+constexpr UINT16 TAKE_OFF_NOSE_STEPS  = 49;  // the nose from 0 to 12 degrees
+constexpr UINT16 TAKE_OFF_GEAR_STEPS  = 61;  // the wheels fold
+constexpr UINT16 TAKE_OFF_FLAME_STEPS = 16;  // the afterburners light, or burn once around
+constexpr UINT16 TAKE_OFF_WHEEL_STEPS = 16;  // a turn of the main wheels
+
+// What one sees at one moment
+struct AeroplaneTakeOffMoment
+{
+	enum class Film  : UINT8 { SWEEP, NOSE, GEAR };
+	enum class Flame : UINT8 { IDLE, IGNITES, BURNS, NOSE, CLIMBS };
+	Film   film;
+	UINT16 step;
+	Flame  flame;
+	UINT16 flame_step;
+	double way;    // tiles from where it stood
+	double height; // of its wheels above the ground, pixels
+	bool   shakes; // the brakes hold it against its afterburners
+	bool   rolls;  // its wheels are on the ground and turn
+};
+
+struct AeroplaneTakeOffCourse
+{
+	double run;   // tiles till the main wheels leave the ground
+	double speed; // then, tiles a second
+
+	double LiftOff()    const; // seconds from the beginning
+	double NoseBegins() const;
+	double NoseWay()    const; // the way till then
+	AeroplaneTakeOffMoment At(double seconds) const;
+};
+
+// The place of the main wheels on their turn, 0-1, after so much of the way to where the nose
+// begins to come up: from where they stood they turn whole numbers of times till there, for the
+// next film begins with them at 0
+double TakeOffWheelTurn(double stood_at, double tiles, double nose_way, double tiles_a_turn);
+
+// The run on a runway with so many tiles free before the main wheels; 0: too short
+double AeroplaneRunLength(AeroplaneLook const&, INT32 free_tiles);
+
+// Which way along the map's axes it points, to one step of 11 degrees: 0 north, 8 east, 16 south, 24 west; -1: along none
+INT32 AeroplaneAxis(UINT8 hires_direction);
+
+// Why it can't take off where it stands (after WhyAeroplaneCantTakeOff()); empty: it can, run and
+// axis say how
+ST::string WhyNoTakeOffFromHere(SOLDIERTYPE const&, double& run, INT32& axis);
+
+// It begins; the rest is up to HandleAeroplaneTakeOff(), each frame of the tactical screen
+void BeginAeroplaneTakeOff(SOLDIERTYPE&, double run, INT32 axis);
+void HandleAeroplaneTakeOff();
+
+// from the beginning till it has left the sector
+bool AeroplaneTakeOffGoesOn();
+bool AeroplaneIsTakingOff(SOLDIERTYPE const&);
+// what is to be seen of it now; NULL: it doesn't take off, or stands there as before
+AeroplaneTakeOffMoment const* AeroplaneTakeOffView(SOLDIERTYPE const&);
+UINT16 AeroplaneTakeOffWheelStep();

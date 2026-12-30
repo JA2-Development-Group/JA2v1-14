@@ -49,6 +49,7 @@ char const* VehicleParticleName(VehicleParticle const kind)
 		case VehicleParticle::ROCKET_TRAIL: return "rocket_trail";
 		case VehicleParticle::ROCKET_LAUNCH: return "rocket_launch";
 		case VehicleParticle::WRECK_SMOKE:  return "wreck_smoke";
+		case VehicleParticle::JET_BLAST:    return "jet_blast";
 		default:                            return "";
 	}
 }
@@ -66,6 +67,7 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 		case VehicleParticle::ROCKET_TRAIL: return "tilecache/vp_rocket_trail.png";
 		case VehicleParticle::ROCKET_LAUNCH: return "tilecache/vp_rocket_launch.png";
 		case VehicleParticle::WRECK_SMOKE:  return "tilecache/vp_wreck_smoke.png";
+		case VehicleParticle::JET_BLAST:    return "tilecache/vp_jet_blast.png";
 		default:                            return NULL;
 	}
 }

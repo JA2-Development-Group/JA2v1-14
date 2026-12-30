@@ -45,6 +45,10 @@ KINDS = {
     # one shot down (G8): out of its engines while it falls, over its wreck afterwards
     'wreck_smoke': dict(size=(28, 128), squash=0.92, alpha=250, rise=170, drift=34, colour=((12, 11, 10), (58, 55, 53)),
                         frames=26, ms=110, lumps=7),
+    # behind an aeroplane's afterburners (docs/su-24m-fencer-pipeline-plan.md, G2): thin and wide,
+    # one runs into the next
+    'jet_blast': dict(size=(46, 176), squash=0.5, alpha=74, rise=16, drift=0, colour=((176, 162, 142), (196, 188, 176)),
+                      frames=20, ms=85, lumps=4),
 }
 
 

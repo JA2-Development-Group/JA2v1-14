@@ -2163,6 +2163,48 @@ SGPVObject* GetHelicopterLaunchFlash(UINT16 const hull_surface, ST::string const
 }
 
 
+static SGPVObject* gTakeOffFilms[size_t(TakeOffFilm::NUM)];
+
+
+void LoadTakeOffFilm(UINT16 const hull_surface, TakeOffFilm const film)
+{
+	static struct { char const* suffix; UINT32 frames; } const files[size_t(TakeOffFilm::NUM)] =
+	{
+		{ "_swp_hul", 4 }, { "_swp_prt", 468 }, { "_swp_wpn", 1872 }, { "_swp_hsh", 4 }, { "_swp_psh", 468 }, { "_swp_wsh", 1872 },
+		{ "_run_prt", 64 },
+		{ "_rot_prt", 196 }, { "_rot_wpn", 784 }, { "_rot_psh", 196 }, { "_rot_wsh", 784 }, { "_rot_lgt", 196 },
+		{ "_gup_hul", 4 }, { "_gup_prt", 244 }, { "_gup_wpn", 976 }, { "_gup_hsh", 4 }, { "_gup_psh", 244 }, { "_gup_wsh", 976 },
+		{ "_ign", 64 }, { "_abn", 64 }, { "_arot", 196 }, { "_aup", 64 },
+	};
+	SGPVObject*& vo = gTakeOffFilms[size_t(film)];
+	if (vo || hull_surface >= NUMANIMATIONSURFACETYPES) return;
+	auto const& f = files[size_t(film)];
+	vo = LoadTankTurretFlash(TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, f.suffix), NULL, "take-off film", f.frames);
+	if (vo && vo->SubregionCount() != f.frames)
+	{
+		SLOGE("Aeroplane: take-off film {}: {} frames, not {}, not used", f.suffix, vo->SubregionCount(), f.frames);
+		DeleteVideoObject(vo);
+		vo = NULL;
+	}
+}
+
+
+SGPVObject* GetTakeOffFilm(TakeOffFilm const film)
+{
+	return gTakeOffFilms[size_t(film)];
+}
+
+
+void UnloadTakeOffFilms()
+{
+	for (SGPVObject*& vo : gTakeOffFilms)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+}
+
+
 RotorShadowMask const* GetRotorShadowMask(SGPVObject const* const vo, UINT16 const frame)
 {
 	static RotorShadowMask m;
@@ -2755,6 +2797,7 @@ void DeInitAnimationSystem()
 		}
 		std::fill(std::begin(gHelicopterLayersTried[i]), std::end(gHelicopterLayersTried[i]), false);
 	}
+	UnloadTakeOffFilms();
 	for (SGPVObject*& vo : gHelicopterLaunchFlash)
 	{
 		if (vo) DeleteVideoObject(vo);

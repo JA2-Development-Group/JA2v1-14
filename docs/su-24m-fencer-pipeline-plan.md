@@ -337,6 +337,36 @@ helicopters' machinery, so boarding, repairs, hits, fuel, colours, wheel marks, 
 - **For testing only:** it stands in A9, with more of each weapon in its pockets (`CARS_IN_A9_FOR_TESTING`, 0 before a merge).
 - **Still borrowed:** the panel's picture, the engines' sound, the items' pictures (the Ataka's), the wreck (the Mi-26's, until G6).
 
+## 11f. Stage G2, as built (2026-12-30)
+
+The aeroplane takes off. The code is in `src/game/Tactical/Airfields.h/.cc` (the runway) and `Aeroplane_TakeOff.h/.cc` (the take-off); nothing there names the
+Su-24M. The save format is unchanged.
+
+- **airfields.json:** B13 Drassen, I6 Estoni, N3 Meduna, and A9 for testing only (out before a merge). The runway itself is found in the map: a straight strip of
+  road tiles, 70 or longer and 6 or wider.
+- **vehicles.json `"takeOff"`:** runway length and width, run (70 tiles, at least 45), lift-off speed (36 tiles a second), wing span, the afterburners' sound.
+- **Start:** Page Up while the engines run, or the panel. After the checks of G1: an airfield, on its runway, along it, enough of it ahead, nothing high beside or
+  beyond. Each refusal has its message. With less than 70 tiles ahead, but 45 or more, the run is shorter.
+- **The sequence**, 11 s: wings 45 to 16 degrees, afterburners, run, nose up, climb, wheels in, over the map's edge. The camera follows by cells, not by tiles,
+  so the aeroplane does not tremble. Time, orders and fights wait. The films are read in about 1 s and freed afterwards. Dust: the new particle `jet_blast`.
+- **Afterwards** it is above its airfield (`HELI_HOLDS_ABOVE`) and burns 36 % of its fuel an hour. With mercenaries left in the sector a box asks "Map" or "Stay";
+  with nobody left the strategic map opens. At 20 % fuel it is put back where it took off from, until the landing of G6. Flights to other sectors: G3.
+- **Drawing:** without a footprint an aeroplane is no longer "multi-tiled", so the mercenaries' layer drew it a second time under the films. It is left out there
+  during a take-off. The code reads the same for helicopters in flight: their two pictures are alike, but their shadow may be drawn twice. Not checked, not changed.
+- **Checked** in trial runs without a window: north and south in A9, at night, with others, with nobody left, "Map" and "Stay", saving and loading above the
+  airfield, low fuel. Not checked: east and west, which A9's runway does not allow, and the sound.
+
+**The maps**, places it can take off from (middle of the aeroplane):
+
+| Map | Runway | Places | In the way |
+|---|---|---|---|
+| A9 | along y | 600 to the north, 600 to the south | nothing |
+| B13 | along y | 138 to the north, 18 to the south (near 63,29) | a high building at x 76, y 15-31 |
+| I6 | x 19-93, y 67-72 | none | high things at (56,61) (68,61) (86,77) (112,61), trees at (11,73) (12,72) (28,78) (32,75) (110,72) (111,72) |
+| N3 | x 44-113, y 42-47 | none | posts at x 46, 59, 72, 84, 96, 108 on y 41 and 48, one at (117,45), many trees on y 32-37 |
+
+I6 and N3 have to be cleared in the map editor before it can use them.
+
 ## 12. Risks
 
 - **Sector without mercs** (section 8): touches many old places. So it has a stage nearly to itself, G4, before the strike's pictures.

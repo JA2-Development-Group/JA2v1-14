@@ -3065,7 +3065,8 @@ try
 					!s->fBetweenSectors &&
 					!IsMechanical(*s) &&
 					!AM_AN_EPC(s) &&
-					s->sSector == gWorldSector)
+					s->sSector == gWorldSector &&
+					!SoldierHoldsAbove(*s))
 			{
 				return FALSE;
 			}

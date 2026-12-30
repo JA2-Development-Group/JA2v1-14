@@ -424,6 +424,23 @@ HelicopterLook ParseAeroplaneLook(JsonObject const& o)
 		// (the pictures of all its weapons together have four)
 		if (n != 2) throw DataError(ST::format("racks: 2 points each, not {}", n));
 	}
+	if (o.has("takeOff"))
+	{
+		JsonObject const t = o["takeOff"].toObject();
+		auto const tiles = [&](char const* const key, double const otherwise, double const least, double const most)
+		{
+			double const v = t.getOptionalDouble(key, otherwise);
+			if (!(v >= least && v <= most)) throw DataError(ST::format("takeOff: {} must be {}-{}, not {}", key, least, most, v));
+			return v;
+		};
+		a.runway_length  = uint8_t(tiles("runwayLength", a.runway_length, 20, 160));
+		a.runway_width   = uint8_t(tiles("runwayWidth",  a.runway_width,   3,  40));
+		a.run            = tiles("run",      a.run,            10, 150);
+		a.least_run      = tiles("leastRun", std::min(a.least_run, a.run), 10, a.run);
+		a.lift_off_speed = tiles("speed",    a.lift_off_speed,  5, 100);
+		a.wing_span      = tiles("wingSpan", a.wing_span,       2, 60);
+		a.afterburner_sound = t.getOptionalString("afterburnerSound", "");
+	}
 	h.aeroplane = a;
 	return h;
 }

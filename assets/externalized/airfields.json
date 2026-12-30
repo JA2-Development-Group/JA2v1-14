@@ -1,0 +1,19 @@
+/**
+ * The airfields (docs/su-24m-fencer-pipeline-plan.md, section 5): combat aeroplanes take off and land only there.
+ *
+ * The runway itself is not written here. The game finds it in the sector's map: a straight strip of road tiles (terrain "paved road"
+ * or "dirt road"), as long and as wide as the aeroplane needs ("takeOff" of its "aeroplane" block in vehicles.json). A runway drawn
+ * or moved in the map editor is found by itself.
+ *
+ * Fields:
+ *  - sector:   the sector, on the ground.
+ *  - name:     its name in the game's messages.
+ *  - repairs:  optional, whether an aeroplane is serviced there (default true).
+ */
+[
+    { "sector": "B13", "name": "Drassen Airport" },
+    { "sector": "I6",  "name": "Estoni" },
+    { "sector": "N3",  "name": "Meduna Airport" },
+    // for testing only, out before a merge
+    { "sector": "A9",  "name": "Omerta Airstrip" }
+]

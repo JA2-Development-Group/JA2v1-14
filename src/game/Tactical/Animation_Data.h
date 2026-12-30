@@ -893,6 +893,22 @@ constexpr INT16 TANK_MUZZLE_REACH = 47;
 // the widest frame of a turret layer (flash, recoil, rotor): 63 z-strips of 20 pixels
 // (ZStripInfo), one left for a frame not starting on a strip's edge
 constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 63 * 20 - 20;
+
+// An aeroplane's films of its take-off (docs/su-24m-fencer-pipeline-plan.md, stage G2), <hull>_swp_hul
+// and so on: 4 directions (north, east, south, west) x the film's steps, the weapons and their
+// shadows x 4 weapons. Only drawn over everything: they have no z-strips.
+enum class TakeOffFilm : UINT8
+{
+	SWEEP_HULL, SWEEP_PARTS, SWEEP_WEAPONS, SWEEP_HULL_SHADOW, SWEEP_PARTS_SHADOW, SWEEP_WEAPONS_SHADOW,
+	RUN_WHEELS,
+	NOSE_PARTS, NOSE_WEAPONS, NOSE_PARTS_SHADOW, NOSE_WEAPONS_SHADOW, NOSE_LAMPS,
+	GEAR_HULL, GEAR_PARTS, GEAR_WEAPONS, GEAR_HULL_SHADOW, GEAR_PARTS_SHADOW, GEAR_WEAPONS_SHADOW,
+	FLAME_IGNITES, FLAME_BURNS, FLAME_NOSE, FLAME_CLIMBS,
+	NUM
+};
+void        LoadTakeOffFilm(UINT16 hull_surface, TakeOffFilm);
+SGPVObject* GetTakeOffFilm(TakeOffFilm); // NULL: not loaded
+void        UnloadTakeOffFilms();
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1

@@ -160,6 +160,18 @@ struct AeroplaneLook
 {
 	static constexpr size_t RACKS = 2;
 	std::array<AeroplaneRack, RACKS> racks;
+	// "takeOff" (stage G2), in tiles: the least runway it uses, "runwayLength" and "runwayWidth"; "run",
+	// from where it stands till its main wheels leave the ground, "leastRun" on a shorter runway;
+	// "speed" then, tiles a second
+	uint8_t      runway_length = 70;
+	uint8_t      runway_width  = 6;
+	double       run           = 70;
+	double       least_run     = 45;
+	double       lift_off_speed = 36;
+	// "wingSpan" with its wings spread for the take-off, metres
+	double       wing_span     = 18;
+	// "afterburnerSound": when they light; empty: silent
+	ST::string   afterburner_sound;
 };
 
 struct HelicopterLook

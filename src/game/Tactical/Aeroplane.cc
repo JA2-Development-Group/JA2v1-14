@@ -1,4 +1,5 @@
 #include "Aeroplane.h"
+#include "Aeroplane_TakeOff.h"
 
 #include "Animation_Data.h"
 #include "ContentManager.h"
@@ -155,10 +156,12 @@ ST::string WhyAeroplaneCantTakeOff(SOLDIERTYPE const& s)
 
 void AeroplaneTakesOff(SOLDIERTYPE& s)
 {
+	double run  = 0;
+	INT32  axis = -1;
 	ST::string why = WhyAeroplaneCantTakeOff(s);
-	// (its run along the runway comes with stage G2)
-	if (why.empty()) why = "The aeroplane is ready for takeoff. The takeoff itself is not in the game yet.";
-	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, why);
+	if (why.empty()) why = WhyNoTakeOffFromHere(s, run, axis);
+	if (why.empty()) BeginAeroplaneTakeOff(s, run, axis);
+	else             ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, why);
 }
 
 
