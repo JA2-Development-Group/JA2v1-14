@@ -21,7 +21,7 @@
 //what is used to define these values.
 struct BASIC_SOLDIERCREATE_STRUCT
 {
-	UINT16  usStartingGridNo; //Where the placement position is.
+	GridNo  usStartingGridNo; //Where the placement position is.
 	BOOLEAN fDetailedPlacement; //Specialized information.  Has a counterpart containing all info.
 	INT8    bTeam; //The team this individual is part of.
 	INT8    bRelativeAttributeLevel;
@@ -30,7 +30,7 @@ struct BASIC_SOLDIERCREATE_STRUCT
 	INT8    bOrders;
 	INT8    bAttitude;
 	INT8    bBodyType; //up to 128 body types, -1 means random
-	INT16   sPatrolGrid[ MAXPATROLGRIDS ]; //possible locations to visit, patrol, etc.
+	GridNo   sPatrolGrid[ MAXPATROLGRIDS ]; //possible locations to visit, patrol, etc.
 	INT8    bPatrolCnt;
 	BOOLEAN fOnRoof;
 	UINT8   ubSoldierClass; //army, administrator, elite
@@ -52,7 +52,7 @@ struct SOLDIERCREATE_STRUCT
 	//Location information
 	SGPSector sSector;
 	INT8    bDirection;
-	INT16   sInsertionGridNo;
+	GridNo   sInsertionGridNo;
 
 	// Can force a team, but needs flag set
 	INT8    bTeam;
@@ -88,7 +88,7 @@ struct SOLDIERCREATE_STRUCT
 	ST::string SkinPal;
 
 	//Waypoint information for patrolling
-	INT16   sPatrolGrid[ MAXPATROLGRIDS ];
+	GridNo   sPatrolGrid[ MAXPATROLGRIDS ];
 	INT8    bPatrolCnt;
 
 	//Kris: Additions November 16, 1997 (padding down to 129 from 150)

@@ -11,7 +11,7 @@
 
 struct SMOKEEFFECT
 {
-	INT16		sGridNo;          // gridno at which the tear gas cloud is centered
+	GridNo		sGridNo;          // gridno at which the tear gas cloud is centered
 
 	UINT8		ubDuration;        // the number of turns gas will remain effective
 	UINT8		ubRadius;          // the current radius of the cloud in map tiles
@@ -26,7 +26,7 @@ struct SMOKEEFFECT
 
 
 // Returns the smoke effect id for a specific tile on the current map or SmokeEffectID::NOTHING if no smoke effect is present.
-SmokeEffectID GetSmokeEffectOnTile(INT16 sGridNo, INT8 bLevel);
+SmokeEffectID GetSmokeEffectOnTile(GridNo sGridNo, INT8 bLevel);
 // Returns the smoke effect id for the world flags of a tile or SmokeEffectID::NOTHING if no smoke effect is present.
 SmokeEffectID FromWorldFlagsToSmokeType(UINT16 ubWorldFlags);
 // the soldier's HIT_BY_* flag of a gas (0 for smoke)
@@ -40,14 +40,14 @@ void DecaySmokeEffects(UINT32 uiTime, bool updateSightings);
 
 // Add smoke to gridno
 // ( Replacement algorithm uses distance away )
-void AddSmokeEffectToTile(SMOKEEFFECT const*, const SmokeEffectModel*, INT16 sGridNo, INT8 bLevel);
+void AddSmokeEffectToTile(SMOKEEFFECT const*, const SmokeEffectModel*, GridNo sGridNo, INT8 bLevel);
 
-void RemoveSmokeEffectFromTile( INT16 sGridNo, INT8 bLevel );
+void RemoveSmokeEffectFromTile( GridNo sGridNo, INT8 bLevel );
 
 // The roof is gone: smoke that comes from this tile of it goes on on the ground.
 void DropRoofSmokeToGround(GridNo);
 
-void NewSmokeEffect(INT16 sGridNo, UINT16 usItem, INT8 bLevel, SOLDIERTYPE* owner);
+void NewSmokeEffect(GridNo sGridNo, UINT16 usItem, INT8 bLevel, SOLDIERTYPE* owner);
 
 
 void LoadSmokeEffectsFromLoadGameFile(HWFILE, UINT32 savegame_version);

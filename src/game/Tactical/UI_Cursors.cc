@@ -864,7 +864,7 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 
 	if (recalc)
 	{
-		INT16 final_grid_no = 0;
+		GridNo final_grid_no = 0;
 
 		// Calculate chance to throw here
 		if (map_pos == s->sGridNo)
@@ -967,7 +967,7 @@ static UICursorID HandleTinCanCursor(SOLDIERTYPE* const s, GridNo const map_pos,
 
 	// Check if a door exists here
 	STRUCTURE*       structure;
-	INT16            int_tile_grid_no;
+	GridNo            int_tile_grid_no;
 	LEVELNODE* const int_tile = GetCurInteractiveTileGridNoAndStructure(&int_tile_grid_no, &structure);
 	return int_tile && structure->fFlags & STRUCTURE_ANYDOOR ? PLACE_TINCAN_GREY_UICURSOR :
 		PLACE_TINCAN_RED_UICURSOR;
@@ -1073,7 +1073,7 @@ void HandleLeftClickCursor( SOLDIERTYPE *pSoldier )
 
 // One more aiming level (right click) for a gun, a knife or a punch, up to
 // REFINE_AIM_5; when he can't afford it, show the full count, then go back
-static void StepAimRefine(SOLDIERTYPE* const pSoldier, INT16 const usMapPos)
+static void StepAimRefine(SOLDIERTYPE* const pSoldier, GridNo const usMapPos)
 {
 	INT16 sAPCosts;
 	INT8  bFutureAim;
@@ -1122,9 +1122,9 @@ static void StepAimRefine(SOLDIERTYPE* const pSoldier, INT16 const usMapPos)
 }
 
 
-void HandleRightClickAdjustCursor( SOLDIERTYPE *pSoldier, INT16 usMapPos )
+void HandleRightClickAdjustCursor( SOLDIERTYPE *pSoldier, GridNo usMapPos )
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT8  bTargetLevel;
 
 	ItemCursor const ubCursor = GetActionModeCursor(pSoldier);

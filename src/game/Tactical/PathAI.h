@@ -15,9 +15,9 @@
 
 void InitPathAI(void);
 void ShutDownPathAI( void );
-INT16 PlotPath(        SOLDIERTYPE* pSold, INT16 sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
-INT16 UIPlotPath(      SOLDIERTYPE* pSold, INT16 sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
-INT16 EstimatePlotPath(SOLDIERTYPE* pSold, INT16 sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
+INT16 PlotPath(        SOLDIERTYPE* pSold, GridNo sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
+INT16 UIPlotPath(      SOLDIERTYPE* pSold, GridNo sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
+INT16 EstimatePlotPath(SOLDIERTYPE* pSold, GridNo sDestGridno, INT8 bCopyRoute, INT8 bPlot, UINT16 usMovementMode, INT16 sAPBudget);
 
 void ErasePath();
 // the direction of the last step of the way FindBestPath() found with NO_COPYROUTE
@@ -28,13 +28,13 @@ DB_STRUCTURE_REF const* VehicleFootprint(SOLDIERTYPE const&, UINT8 direction);
 // The one it has now, nullptr in the air. (While it turns, it has none in the world)
 DB_STRUCTURE_REF const* VehicleFootprintNow(SOLDIERTYPE const&);
 // Is it out of water and buildings there
-bool VehicleFootprintTerrainOK(INT16 base, DB_STRUCTURE_REF const&);
+bool VehicleFootprintTerrainOK(GridNo base, DB_STRUCTURE_REF const&);
 
-INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags);
-void GlobalReachableTest( INT16 sStartGridNo );
-void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 );
-void RoofReachableTest( INT16 sStartGridNo, UINT8 ubBuildingID );
-void LocalReachableTest( INT16 sStartGridNo, INT8 bRadius );
+INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags);
+void GlobalReachableTest( GridNo sStartGridNo );
+void GlobalItemsReachableTest( GridNo sStartGridNo1, GridNo sStartGridNo2 );
+void RoofReachableTest( GridNo sStartGridNo, UINT8 ubBuildingID );
+void LocalReachableTest( GridNo sStartGridNo, INT8 bRadius );
 
 UINT8 DoorTravelCost(const SOLDIERTYPE* pSoldier, INT32 iGridNo, UINT8 ubMovementCost, BOOLEAN fReturnPerceivedValue, INT32* piDoorGridNo);
 UINT8 InternalDoorTravelCost(const SOLDIERTYPE* pSoldier, INT32 iGridNo, UINT8 ubMovementCost, BOOLEAN fReturnPerceivedValue, INT32* piDoorGridNo, BOOLEAN fReturnDoorCost);

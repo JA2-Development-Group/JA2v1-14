@@ -912,7 +912,7 @@ void CheckForDisabledForGiveItem(void)
 			return;
 		}
 
-		const INT16 sDestGridNo = cur->sGridNo;
+		const GridNo sDestGridNo = cur->sGridNo;
 		const INT8  bDestLevel  = cur->bLevel;
 
 		// Get distance....
@@ -3993,7 +3993,7 @@ static void MergeMessageBoxCallBack(MessageBoxReturnValue const ubExitValue)
 
 static void HandleMouseOverSoldierFaceForContMove(SOLDIERTYPE* pSoldier, BOOLEAN fOn)
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	if ( pSoldier == NULL )
 	{

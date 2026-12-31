@@ -1083,7 +1083,7 @@ BOOLEAN RemoveAllShadows( UINT32 iMapIndex )
 // #################################################################
 
 
-static void AddMercStructureInfo(INT16 sGridNo, SOLDIERTYPE* pSoldier);
+static void AddMercStructureInfo(GridNo sGridNo, SOLDIERTYPE* pSoldier);
 
 
 LEVELNODE* AddMercToHead(UINT32 const iMapIndex, SOLDIERTYPE& s, BOOLEAN const fAddStructInfo)
@@ -1110,14 +1110,14 @@ LEVELNODE* AddMercToHead(UINT32 const iMapIndex, SOLDIERTYPE& s, BOOLEAN const f
 }
 
 
-static void AddMercStructureInfo(INT16 sGridNo, SOLDIERTYPE* pSoldier)
+static void AddMercStructureInfo(GridNo sGridNo, SOLDIERTYPE* pSoldier)
 {
 	UINT16 const usAnimSurface = GetSoldierAnimationSurface(pSoldier);
 	AddMercStructureInfoFromAnimSurface(sGridNo, pSoldier, usAnimSurface, pSoldier->usAnimState);
 }
 
 
-BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* const s, const UINT16 usAnimSurface, const UINT16 usAnimState)
+BOOLEAN AddMercStructureInfoFromAnimSurface(const GridNo sGridNo, SOLDIERTYPE* const s, const UINT16 usAnimSurface, const UINT16 usAnimState)
 {
 	s->uiStatusFlags &= ~SOLDIER_MULTITILE;
 
@@ -1280,7 +1280,7 @@ LEVELNODE* TypeRangeExistsInRoofLayer(UINT32 iMapIndex, UINT32 fStartType, UINT3
 }
 
 
-BOOLEAN IndexExistsInRoofLayer(INT16 const sGridNo, UINT16 const usIndex)
+BOOLEAN IndexExistsInRoofLayer(GridNo const sGridNo, UINT16 const usIndex)
 {
 	return IndexExistsInLayer(gpWorldLevelData[sGridNo].pRoofHead, usIndex);
 }
@@ -1510,14 +1510,14 @@ LEVELNODE* FindTypeInTopmostLayer(UINT32 const map_idx, UINT32 const type)
 }
 
 
-BOOLEAN IsHeigherLevel(INT16 sGridNo)
+BOOLEAN IsHeigherLevel(GridNo sGridNo)
 {
 	const STRUCTURE* pStructure = FindStructure(sGridNo, STRUCTURE_NORMAL_ROOF);
 	return pStructure != NULL;
 }
 
 
-BOOLEAN IsRoofVisible(INT16 sMapPos)
+BOOLEAN IsRoofVisible(GridNo sMapPos)
 {
 	if (gfBasement) return TRUE;
 
@@ -1528,7 +1528,7 @@ BOOLEAN IsRoofVisible(INT16 sMapPos)
 }
 
 
-BOOLEAN IsRoofVisible2(INT16 sMapPos)
+BOOLEAN IsRoofVisible2(GridNo sMapPos)
 {
 	if (!gfBasement)
 	{
@@ -1540,7 +1540,7 @@ BOOLEAN IsRoofVisible2(INT16 sMapPos)
 }
 
 
-SOLDIERTYPE* WhoIsThere2(INT16 const gridno, INT8 const level)
+SOLDIERTYPE* WhoIsThere2(GridNo const gridno, INT8 const level)
 {
 	if (!GridNoOnVisibleWorldTile(gridno)) return NULL;
 
@@ -1647,7 +1647,7 @@ LEVELNODE* FindLevelNodeBasedOnStructure(STRUCTURE const* const s)
 }
 
 
-LEVELNODE* FindShadow(INT16 sGridNo, UINT16 usStructIndex)
+LEVELNODE* FindShadow(GridNo sGridNo, UINT16 usStructIndex)
 {
 	if (usStructIndex < FIRSTOSTRUCT1 || usStructIndex >= FIRSTSHADOW1)
 	{
@@ -1703,7 +1703,7 @@ void WorldShowTrees(void)
 }
 
 
-void SetWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
+void SetWallLevelnodeFlags(GridNo const sGridNo, LevelnodeFlags const uiFlags)
 {
 	for (LEVELNODE* pStruct = gpWorldLevelData[sGridNo].pStructHead; pStruct != NULL; pStruct = pStruct->pNext)
 	{
@@ -1716,7 +1716,7 @@ void SetWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
 }
 
 
-void RemoveWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
+void RemoveWallLevelnodeFlags(GridNo const sGridNo, LevelnodeFlags const uiFlags)
 {
 	for (LEVELNODE* pStruct = gpWorldLevelData[sGridNo].pStructHead; pStruct != NULL; pStruct = pStruct->pNext)
 	{

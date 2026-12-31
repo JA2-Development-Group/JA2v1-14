@@ -377,7 +377,7 @@ void MoveSoldierFromAwayToMercSlot(SOLDIERTYPE* const pSoldier)
 	AddMercSlot(pSoldier);
 }
 
-static void HandleBrothelWallDestroyed(INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ, INT16 sGridNo, STRUCTURE* s, UINT8 ubDamage, BOOLEAN fDestroyed);
+static void HandleBrothelWallDestroyed(INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ, GridNo sGridNo, STRUCTURE* s, UINT8 ubDamage, BOOLEAN fDestroyed);
 
 void InitTacticalEngine()
 {
@@ -423,7 +423,7 @@ void InitOverhead()
 	t.uiTimeOfLastInput       = GetJA2Clock();
 	t.uiTimeSinceDemoOn       = GetJA2Clock();
 	t.bRealtimeSpeed          = MAX_REALTIME_SPEED_VAL / 2;
-	FOR_EACH(INT16, i, t.sPanicTriggerGridNo) *i = NOWHERE;
+	FOR_EACH(GridNo, i, t.sPanicTriggerGridNo) *i = NOWHERE;
 	t.fDidGameJustStart       = TRUE;
 	t.ubLastRequesterTargetID = NO_PROFILE;
 
@@ -925,7 +925,7 @@ void ExecuteOverhead(void)
 										if (pSoldier->ubPendingAction == MERC_OPENDOOR ||
 											pSoldier->ubPendingAction == MERC_OPENSTRUCT)
 										{
-											const INT16 sGridNo = pSoldier->sPendingActionData2;
+											const GridNo sGridNo = pSoldier->sPendingActionData2;
 											//usStructureID = (UINT16)pSoldier->uiPendingActionData1;
 											//pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1044,7 +1044,7 @@ void ExecuteOverhead(void)
 											// that our final dest may now have people on it....
 											if (FindBestPath(pSoldier, pSoldier->sFinalDestination, pSoldier->bLevel, pSoldier->usUIMovementMode, NO_COPYROUTE, PATH_THROUGH_PEOPLE) != 0)
 											{
-												const INT16 sNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(guiPathingData[0]));
+												const GridNo sNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(guiPathingData[0]));
 												SetDelayedTileWaiting(pSoldier, sNewGridNo, 1);
 											}
 
@@ -1305,9 +1305,9 @@ static void HandleLocateToGuyAsHeWalks(SOLDIERTYPE* pSoldier)
 }
 
 
-static void CheckIfNearbyGroundSeemsWrong(SOLDIERTYPE* const s, UINT16 const gridno, BOOLEAN const check_around, BOOLEAN* const keep_moving)
+static void CheckIfNearbyGroundSeemsWrong(SOLDIERTYPE* const s, GridNo const gridno, BOOLEAN const check_around, BOOLEAN* const keep_moving)
 {
-	INT16 mine_gridno;
+	GridNo mine_gridno;
 	if (!NearbyGroundSeemsWrong(s, gridno, check_around, &mine_gridno)) return;
 
 	if (s->uiStatusFlags & SOLDIER_PC)
@@ -1398,7 +1398,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 
 	}
 
-	const UINT16 usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
+	const GridNo usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
 
 	// OK, check if this is a fence cost....
 	if (gubWorldMovementCosts[usNewGridNo][pSoldier->ubPathingData[pSoldier->ubPathIndex]][pSoldier->bLevel] == TRAVELCOST_FENCE)
@@ -1412,7 +1412,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 		if (EnoughPoints(pSoldier, sAPCost, sBPCost, FALSE))
 		{
 			// ATE: Check for tile being clear....
-			const UINT16 sOverFenceGridNo = NewGridNo(usNewGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex + 1]));
+			const GridNo sOverFenceGridNo = NewGridNo(usNewGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex + 1]));
 
 			if (HandleNextTile(pSoldier, (INT8)pSoldier->ubPathingData[pSoldier->ubPathIndex + 1], sOverFenceGridNo, pSoldier->sFinalDestination))
 			{
@@ -1452,7 +1452,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 		const INT8 bDirection = pSoldier->ubPathingData[pSoldier->ubPathIndex];
 
 		// OK, based on the direction, get door gridno
-		INT16 sDoorGridNo;
+		GridNo sDoorGridNo;
 		if (bDirection == NORTH || bDirection == WEST)
 		{
 			sDoorGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
@@ -2286,7 +2286,7 @@ void LocateSoldier(SOLDIERTYPE* s, BOOLEAN fSetLocator)
 }
 
 
-void InternalLocateGridNo(UINT16 sGridNo, BOOLEAN fForce)
+void InternalLocateGridNo(GridNo sGridNo, BOOLEAN fForce)
 {
 	INT16 sNewCenterWorldX;
 	INT16 sNewCenterWorldY;
@@ -2302,7 +2302,7 @@ void InternalLocateGridNo(UINT16 sGridNo, BOOLEAN fForce)
 }
 
 
-void LocateGridNo(UINT16 sGridNo)
+void LocateGridNo(GridNo sGridNo)
 {
 	InternalLocateGridNo(sGridNo, FALSE);
 }
@@ -2340,7 +2340,7 @@ void SlideTo(SOLDIERTYPE* const tgt, const BOOLEAN fSetLocator)
 }
 
 
-void SlideToLocation(const INT16 sDestGridNo)
+void SlideToLocation(const GridNo sDestGridNo)
 {
 	if (sDestGridNo == NOWHERE) return;
 
@@ -3146,7 +3146,7 @@ static bool IsDestinationBlocked(GridNo const grid_no, INT8 const level, SOLDIER
 
 
 // NB if making changes don't forget to update NewOKDestinationAndDirection
-INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN fPeopleToo, INT8 bLevel)
+INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, GridNo sGridNo, BOOLEAN fPeopleToo, INT8 bLevel)
 {
 	if (!GridNoOnVisibleWorldTile(sGridNo)) // grid is outside visible world.. it's NOT OK
 		return FALSE;
@@ -3216,7 +3216,7 @@ INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN f
 
 
 // NB if making changes don't forget to update NewOKDestination
-static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, INT8 bDirection, BOOLEAN fPeopleToo, INT8 bLevel)
+static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, GridNo sGridNo, INT8 bDirection, BOOLEAN fPeopleToo, INT8 bLevel)
 {
 	if (fPeopleToo)
 	{
@@ -3302,7 +3302,7 @@ BOOLEAN IsLocationSittable( INT32 iMapIndex, BOOLEAN fOnRoof )
 	{
 		// Something is here, check obstruction in future
 		sDesiredLevel = fOnRoof ? STRUCTURE_ON_ROOF : STRUCTURE_ON_GROUND;
-		FOR_EACH_STRUCTURE(pStructure, (INT16)iMapIndex, STRUCTURE_BLOCKSMOVES)
+		FOR_EACH_STRUCTURE(pStructure, (GridNo)iMapIndex, STRUCTURE_BLOCKSMOVES)
 		{
 			if( !(pStructure->fFlags & STRUCTURE_PASSABLE) && pStructure->sCubeOffset == sDesiredLevel )
 				return FALSE;
@@ -3325,7 +3325,7 @@ BOOLEAN IsLocationSittableExcludingPeople( INT32 iMapIndex, BOOLEAN fOnRoof )
 	{
 		// Something is here, check obstruction in future
 		sDesiredLevel = fOnRoof ? STRUCTURE_ON_ROOF : STRUCTURE_ON_GROUND;
-		FOR_EACH_STRUCTURE(pStructure, (INT16)iMapIndex, STRUCTURE_BLOCKSMOVES)
+		FOR_EACH_STRUCTURE(pStructure, (GridNo)iMapIndex, STRUCTURE_BLOCKSMOVES)
 		{
 			if( !(pStructure->fFlags & STRUCTURE_PASSABLE) && pStructure->sCubeOffset == sDesiredLevel )
 				return FALSE;
@@ -3335,7 +3335,7 @@ BOOLEAN IsLocationSittableExcludingPeople( INT32 iMapIndex, BOOLEAN fOnRoof )
 }
 
 
-BOOLEAN TeamMemberNear(INT8 bTeam, INT16 sGridNo, INT32 iRange)
+BOOLEAN TeamMemberNear(INT8 bTeam, GridNo sGridNo, INT32 iRange)
 {
 	CFOR_EACH_IN_TEAM(s, bTeam)
 	{
@@ -3469,7 +3469,7 @@ GridNo FindAdjacentGridExAdvanced(SOLDIERTYPE* soldier, STRUCTURE& intStruct, Gr
 	return closeGridNo;
 }
 
-INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirection, INT16* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor)
+GridNo FindAdjacentGridEx(SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT8* pubDirection, GridNo* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor)
 {
 	// psAdjustedGridNo gets the original gridno or the new one if updated
 	// It will ONLY be updated IF we were over a merc, ( it's updated to their gridno )
@@ -3481,8 +3481,9 @@ INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirecti
 	INT16 sDistance = 0;
 	INT16 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
 	INT32 cnt;
-	INT16 sClosest=NOWHERE, sSpot;
-	INT16 sCloseGridNo=NOWHERE;
+	GridNo sSpot;
+	INT16 sClosest=NOWHERE;
+	GridNo sCloseGridNo=NOWHERE;
 	UINT8 ubDir;
 	STRUCTURE *pDoor;
 	//STRUCTURE *pWall;
@@ -3738,7 +3739,7 @@ INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirecti
 }
 
 
-INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pubDirection, INT16 *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor )
+GridNo FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 *pubDirection, GridNo *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor )
 {
 	// This function works in a similar way as FindAdjacentGridEx, but looks for a location 2 tiles away
 
@@ -3751,8 +3752,10 @@ INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pub
 	INT16     sDistance=0;
 	INT16     sDirs[4] = { NORTH, EAST, SOUTH, WEST };
 	INT32     cnt;
-	INT16     sClosest=WORLD_MAX, sSpot, sSpot2;
-	INT16     sCloseGridNo=NOWHERE;
+	GridNo     sSpot;
+	INT32     sClosest=WORLD_MAX;
+	GridNo    sSpot2;
+	GridNo     sCloseGridNo=NOWHERE;
 	UINT8     ubDir;
 	STRUCTURE *pDoor;
 	UINT8     ubWallOrientation;
@@ -3977,13 +3980,13 @@ INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pub
 }
 
 
-INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, INT16* const psAdjustedTargetGridNo)
+GridNo FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, GridNo* const psAdjustedTargetGridNo)
 {
 	Assert(pTargetSoldier != NULL);
 
 	for (UINT8 i = 0; i < NUM_WORLD_DIRECTIONS; ++i)
 	{
-		const INT16 sSpot = NewGridNo(pSoldier->sGridNo, DirectionInc(i));
+		const GridNo sSpot = NewGridNo(pSoldier->sGridNo, DirectionInc(i));
 
 		if (DoorTravelCost(pSoldier, sSpot, gubWorldMovementCosts[sSpot][i][pSoldier->bLevel], FALSE, NULL) >= TRAVELCOST_BLOCKED)
 		{
@@ -4005,7 +4008,7 @@ INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTY
 }
 
 
-BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, UINT16 usMapPos)
+BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, GridNo usMapPos)
 {
 	// a helicopter in the air flies over anything, whichever level is shown
 	if (HelicopterFlies(*pSoldier)) return GridNoOnVisibleWorldTile(usMapPos);
@@ -5438,7 +5441,7 @@ static INT8 CalcSuppressionTolerance(SOLDIERTYPE* pSoldier)
 static void HandleSuppressionFire(const SOLDIERTYPE* const targeted_merc, SOLDIERTYPE* const caused_attacker)
 {
 	INT8  bTolerance;
-	INT16 sClosestOpponent, sClosestOppLoc;
+	GridNo sClosestOpponent, sClosestOppLoc;
 	UINT8 ubPointsLost, ubTotalPointsLost, ubNewStance;
 	UINT8 ubLoop2;
 
@@ -6502,7 +6505,7 @@ void HandleThePlayerBeNotifiedOfSomeoneElseInSector(void)
 	DoMessageBox(MSG_BOX_BASIC_STYLE, *(GCM->getNewString(NS_SOMEONE_ELSE_IN_SECTOR)), GAME_SCREEN, MSG_BOX_FLAG_OK, NULL, NULL);
 }
 
-static void HandleBrothelWallDestroyed(INT16 const sSectorX, INT16 const sSectorY, INT8 const sSectorZ, INT16 const sGridNo, STRUCTURE* const s, UINT8 const ubDamage, BOOLEAN const fDestroyed)
+static void HandleBrothelWallDestroyed(INT16 const sSectorX, INT16 const sSectorY, INT8 const sSectorZ, GridNo const sGridNo, STRUCTURE* const s, UINT8 const ubDamage, BOOLEAN const fDestroyed)
 {
     // CJC, Sept 16: if we destroy any wall of the brothel, make Kingpin's men hostile!
     if (sSectorX == 5 && sSectorY == MAP_ROW_C && sSectorZ == 0 && s->fFlags & STRUCTURE_WALLSTUFF && fDestroyed)

@@ -19,16 +19,16 @@ void HandleStructChangeFromGridNo(SOLDIERTYPE*, GridNo);
 
 void BeginCurInteractiveTileCheck(void);
 void EndCurInteractiveTileCheck(void);
-void LogMouseOverInteractiveTile( INT16 sGridNo );
+void LogMouseOverInteractiveTile( GridNo sGridNo );
 BOOLEAN ShouldCheckForMouseDetections(void);
 
-void CycleIntTileFindStack( UINT16 usMapPos );
+void CycleIntTileFindStack( GridNo usMapPos );
 void SetActionModeDoorCursorText(void);
 
 LEVELNODE *GetCurInteractiveTile(void);
-LEVELNODE *GetCurInteractiveTileGridNo( INT16 *psGridNo );
-LEVELNODE *GetCurInteractiveTileGridNoAndStructure( INT16 *psGridNo, STRUCTURE **ppStructure );
-LEVELNODE *ConditionalGetCurInteractiveTileGridNoAndStructure( INT16 *psGridNo, STRUCTURE **ppStructure, BOOLEAN fRejectOnTopItems );
+LEVELNODE *GetCurInteractiveTileGridNo( GridNo *psGridNo );
+LEVELNODE *GetCurInteractiveTileGridNoAndStructure( GridNo *psGridNo, STRUCTURE **ppStructure );
+LEVELNODE *ConditionalGetCurInteractiveTileGridNoAndStructure( GridNo *psGridNo, STRUCTURE **ppStructure, BOOLEAN fRejectOnTopItems );
 
 BOOLEAN CheckVideoObjectScreenCoordinateInData(HVOBJECT hSrcVObject, UINT16 usIndex, INT32 iTestX, INT32 iTestY);
 

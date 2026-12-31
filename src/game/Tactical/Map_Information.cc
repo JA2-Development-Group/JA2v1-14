@@ -1,4 +1,5 @@
 #include "Types.h"
+#include "LoadSaveData.h"
 #include "Map_Information.h"
 #include "Soldier_Init_List.h"
 #include "WorldDef.h"
@@ -57,7 +58,7 @@ UINT8 gubMinorMapVersion = MINOR_MAP_VERSION;
 
 //EntryPoints can't be placed on the top two gridnos in a map.  So all we do in this case
 //is return the closest gridno.  Returns TRUE if the mapindex changes.
-BOOLEAN ValidateEntryPointGridNo( INT16 *sGridNo )
+BOOLEAN ValidateEntryPointGridNo( GridNo *sGridNo )
 {
 	INT16 sWorldX, sWorldY;
 	INT16 sTopLimit, sBottomLimit;
@@ -91,13 +92,52 @@ BOOLEAN ValidateEntryPointGridNo( INT16 *sGridNo )
 void SaveMapInformation( HWFILE fp )
 {
 	gMapInformation.ubMapVersion = MINOR_MAP_VERSION;
-	fp->write(&gMapInformation, sizeof(MAPCREATE_STRUCT));
+
+	MAPCREATE_STRUCT const& m = gMapInformation;
+	BYTE data[MAP_INFORMATION_SAVED_SIZE];
+	DataWriter d{data};
+	INJ_I16(d, m.sNorthGridNo)
+	INJ_I16(d, m.sEastGridNo)
+	INJ_I16(d, m.sSouthGridNo)
+	INJ_I16(d, m.sWestGridNo)
+	INJ_U8(d, m.ubNumIndividuals)
+	INJ_U8(d, m.ubMapVersion)
+	INJ_U8(d, m.ubRestrictedScrollID)
+	INJ_U8(d, m.ubEditorSmoothingType)
+	INJ_I16(d, m.sCenterGridNo)
+	INJ_I16(d, m.sIsolatedGridNo)
+	INJ_SKIP(d, 84)
+	Assert(d.getConsumed() == lengthof(data));
+	fp->write(data, sizeof(data));
+}
+
+
+MAPCREATE_STRUCT ReadMapInformation(HWFILE const f)
+{
+	BYTE data[MAP_INFORMATION_SAVED_SIZE];
+	f->read(data, sizeof(data));
+
+	MAPCREATE_STRUCT m{};
+	DataReader d{data};
+	EXTR_I16(d, m.sNorthGridNo)
+	EXTR_I16(d, m.sEastGridNo)
+	EXTR_I16(d, m.sSouthGridNo)
+	EXTR_I16(d, m.sWestGridNo)
+	EXTR_U8(d, m.ubNumIndividuals)
+	EXTR_U8(d, m.ubMapVersion)
+	EXTR_U8(d, m.ubRestrictedScrollID)
+	EXTR_U8(d, m.ubEditorSmoothingType)
+	EXTR_I16(d, m.sCenterGridNo)
+	EXTR_I16(d, m.sIsolatedGridNo)
+	EXTR_SKIP(d, 84)
+	Assert(d.getConsumed() == lengthof(data));
+	return m;
 }
 
 
 void LoadMapInformation(HWFILE const f)
 {
-	f->read(&gMapInformation, sizeof(gMapInformation));
+	gMapInformation = ReadMapInformation(f);
 
 	// ATE: OK, do some handling here for basement level scroll restrictions
 	// Calcuate world scrolling restrictions
@@ -280,7 +320,7 @@ void UpdateSummaryInfo( SUMMARYFILE *pSummary )
 
 TEST(MapInformation, asserts)
 {
-	EXPECT_EQ(sizeof(MAPCREATE_STRUCT), 100u);
+	EXPECT_EQ(MAP_INFORMATION_SAVED_SIZE, 100);
 }
 
 #endif

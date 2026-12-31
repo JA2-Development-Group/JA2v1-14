@@ -363,11 +363,11 @@ UINT32 PlayJA2StreamingSampleFromFile(const char* szFileName, UINT32 ubVolume, U
 
 UINT32 PlayJA2Ambient(AmbientSoundID, UINT32 ubVolume, UINT32 ubLoops);
 
-UINT32 PlayLocationJA2SampleFromFile(UINT16 grid_no, const char* filename, UINT32 base_vol, UINT32 loops);
+UINT32 PlayLocationJA2SampleFromFile(GridNo grid_no, const char* filename, UINT32 base_vol, UINT32 loops);
 
-UINT32 PlayLocationJA2Sample(UINT16 grid_no, SoundID, UINT32 base_vol, UINT32 loops);
-UINT32 PlayLocationJA2Sample(UINT16 grid_no, const ST::string &sample, UINT32 base_vol, UINT32 loops);
-UINT32 PlayLocationJA2StreamingSample(UINT16 grid_no, SoundID, UINT32 base_vol, UINT32 loops);
+UINT32 PlayLocationJA2Sample(GridNo grid_no, SoundID, UINT32 base_vol, UINT32 loops);
+UINT32 PlayLocationJA2Sample(GridNo grid_no, const ST::string &sample, UINT32 base_vol, UINT32 loops);
+UINT32 PlayLocationJA2StreamingSample(GridNo grid_no, SoundID, UINT32 base_vol, UINT32 loops);
 UINT32 PlaySoldierJA2Sample(SOLDIERTYPE const* s, SoundID, UINT32 base_vol, UINT32 ubLoops, BOOLEAN fCheck);
 
 
@@ -385,15 +385,15 @@ UINT32 CalculateSpeechVolume( UINT32 uiVolume );
 //Calculates a volume based on the current Sound Effects Volume level
 UINT32 CalculateSoundEffectsVolume( UINT32 uiVolume );
 
-INT8 SoundDir( INT16 sGridNo );
-INT8 SoundVolume( INT8 bInitialVolume, INT16 sGridNo );
+INT8 SoundDir( GridNo sGridNo );
+INT8 SoundVolume( INT8 bInitialVolume, GridNo sGridNo );
 
 
-INT32 NewPositionSnd(INT16 sGridNo, SOLDIERTYPE const* SoundSource, SoundID);
+INT32 NewPositionSnd(GridNo sGridNo, SOLDIERTYPE const* SoundSource, SoundID);
 void DeletePositionSnd( INT32 iPositionSndIndex );
 void SetPositionSndsActive(void);
 void SetPositionSndsInActive(void);
 void SetPositionSndsVolumeAndPanning(void);
-void SetPositionSndGridNo( INT32 iPositionSndIndex, INT16 sGridNo );
+void SetPositionSndGridNo( INT32 iPositionSndIndex, GridNo sGridNo );
 
 #endif

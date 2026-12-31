@@ -277,8 +277,8 @@ void LoadWorldAbsolute(const ST::string &absolutePath);
 void LoadWorld(const ST::string &name);
 void LoadWorldFromSGPFile(SGPFile* f);
 void CompileWorldMovementCosts(void);
-void RecompileLocalMovementCosts( INT16 sCentreGridNo );
-void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius );
+void RecompileLocalMovementCosts( GridNo sCentreGridNo );
+void RecompileLocalMovementCostsFromRadius( GridNo sCentreGridNo, INT8 bRadius );
 
 TileSetID GetDefaultTileset();
 // Tilesets may not provide all tile types.If a tile type is not available in a tileset, we fall back and use the surface in the default tileset.
@@ -298,7 +298,7 @@ BOOLEAN GridNoIndoors( UINT32 iMapIndex );
 BOOLEAN OpenableAtGridNo( UINT32 iMapIndex );
 
 void RecompileLocalMovementCostsInAreaWithFlags( void );
-void AddTileToRecompileArea( INT16 sGridNo );
+void AddTileToRecompileArea( GridNo sGridNo );
 
 void InitLoadedWorld(void);
 
@@ -308,6 +308,6 @@ void FreeLevelNodeList(LEVELNODE** const head);
 
 void SetAllNewTileSurfacesLoaded(BOOLEAN fNew);
 
-void RecompileLocalMovementCostsForWall(INT16 sGridNo, UINT8 ubOrientation);
+void RecompileLocalMovementCostsForWall(GridNo sGridNo, UINT8 ubOrientation);
 
 #endif

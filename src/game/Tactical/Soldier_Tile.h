@@ -11,7 +11,7 @@
 
 void UnMarkMovementReserved(SOLDIERTYPE&);
 
-BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, INT16 sFinalDestTile );
+BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, GridNo sGridNo, GridNo sFinalDestTile );
 
 void HandleNextTileWaiting(SOLDIERTYPE* pSoldier);
 
@@ -19,7 +19,7 @@ bool TeleportSoldier(SOLDIERTYPE&, GridNo, bool force);
 
 void SwapMercPositions(SOLDIERTYPE& s1, SOLDIERTYPE& s2);
 
-void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, INT16 sCauseGridNo, INT8 bValue );
+void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, GridNo sCauseGridNo, INT8 bValue );
 
 BOOLEAN CanExchangePlaces( SOLDIERTYPE *pSoldier1, SOLDIERTYPE *pSoldier2, BOOLEAN fShow );
 

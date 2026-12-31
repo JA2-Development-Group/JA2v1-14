@@ -793,7 +793,7 @@ FireWeaponResult FireWeapon(SOLDIERTYPE * const pSoldier, GridNo const sTargetGr
 }
 
 
-void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos )
+void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos )
 {
 	FLOAT  dTargetX;
 	FLOAT  dTargetY;
@@ -994,7 +994,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	BOOLEAN fBuckshot;
 	UINT8   ubVolume;
 	UINT8   ubDirection;
-	INT16   sNewGridNo;
+	GridNo   sNewGridNo;
 	UINT16  usExpGain = 0;
 	UINT32  uiDepreciateTest;
 
@@ -1286,7 +1286,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	{
 		// Direction to center of explosion
 		ubDirection = OppositeDirection(pSoldier->bDirection);
-		sNewGridNo  = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubDirection ) );
+		sNewGridNo  = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( ubDirection ) );
 		if ( fHelicopterRocket )
 		{
 			// (docs/ah-64d-apache-pipeline-plan.md, G6: the flash and the smoke at its
@@ -1499,7 +1499,7 @@ static void UseBlade(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 static UINT32 CalcChanceToSteal(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT8 ubAimTime);
 
 
-void UseHandToHand(SOLDIERTYPE* const pSoldier, INT16 const sTargetGridNo, BOOLEAN const fStealing)
+void UseHandToHand(SOLDIERTYPE* const pSoldier, GridNo const sTargetGridNo, BOOLEAN const fStealing)
 {
 	INT32          iHitChance, iDiceRoll;
 	INT16          sAPCost;
@@ -1882,7 +1882,7 @@ static void UseLauncher(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo
 }
 
 
-static BOOLEAN DoSpecialEffectAmmoMiss(SOLDIERTYPE* const attacker, const INT16 sGridNo, const INT16 sXPos, const INT16 sYPos, const INT16 sZPos, const BOOLEAN fSoundOnly, const BOOLEAN fFreeupAttacker, BULLET* const bullet)
+static BOOLEAN DoSpecialEffectAmmoMiss(SOLDIERTYPE* const attacker, const GridNo sGridNo, const INT16 sXPos, const INT16 sYPos, const INT16 sZPos, const BOOLEAN fSoundOnly, const BOOLEAN fFreeupAttacker, BULLET* const bullet)
 {
 	ANITILE_PARAMS AniParams;
 	UINT8          ubAmmoType;
@@ -2252,11 +2252,11 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 	}
 }
 
-void WindowHit( INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce )
+void WindowHit( GridNo sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce )
 {
 	STRUCTURE      *pWallAndWindow;
 	DB_STRUCTURE   *pWallAndWindowInDB;
-	INT16          sShatterGridNo;
+	GridNo          sShatterGridNo;
 	UINT16         usTileIndex;
 	ANITILE_PARAMS AniParams;
 
@@ -2375,7 +2375,7 @@ void WindowHit( INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, B
 }
 
 
-BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
+BOOLEAN InRange(const SOLDIERTYPE* pSoldier, GridNo sGridNo)
 {
 	INT16  sRange;
 	UINT16 usInHand;
@@ -2409,7 +2409,7 @@ BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
 	return( FALSE );
 }
 
-UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify )
+UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify )
 {
 	INT32 iChance, iRange, iSightRange, iMaxRange, iScopeBonus, iBonus; //, minRange;
 	INT32 iGunCondition, iMarksmanship;
@@ -3009,7 +3009,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 }
 
 
-UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
+UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
 {
 	UINT16 usTrueState;
 	UINT32 uiChance;
@@ -4115,7 +4115,7 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 
 }
 
 
-UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
+UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
 {
 	INT32  iChance, iMaxRange, iRange;
 	UINT16 usHandItem;

@@ -93,8 +93,8 @@
 #include <string_theory/string>
 
 
-static const INT16 sBasementEnterGridNos[] = { 13362, 13363, 13364, 13365, 13525, 13524 };
-static const INT16 sBasementExitGridNos[] = { 8047, 8207, 8208, 8048, 7888, 7728, 7727, 7567 };
+static const GridNo sBasementEnterGridNos[] = { 13362, 13363, 13364, 13365, 13525, 13524 };
+static const GridNo sBasementExitGridNos[] = { 8047, 8207, 8208, 8048, 7888, 7728, 7727, 7567 };
 static const SGPSector carmenSector(13, MAP_ROW_C);
 
 #define TALK_PANEL_FACE_X			6
@@ -267,7 +267,7 @@ void HandlePendingInitConv( )
 }
 
 
-static void InitTalkingMenu(UINT8 ubCharacterNum, INT16 sGridNo);
+static void InitTalkingMenu(UINT8 ubCharacterNum, GridNo sGridNo);
 
 
 static void InternalInitiateConversation(SOLDIERTYPE* const pDestSoldier, SOLDIERTYPE* const pSrcSoldier, Approach const bApproach, UINT8 const approach_record, OBJECTTYPE* const approach_object)
@@ -349,7 +349,7 @@ static void InternalInitiateConversation(SOLDIERTYPE* const pDestSoldier, SOLDIE
 
 
 // This fuction will allocate and setup an NPCDiaogue structure. Loads the face for the character..
-static void InitTalkingMenu(UINT8 const ubCharacterNum, INT16 const sGridNo)
+static void InitTalkingMenu(UINT8 const ubCharacterNum, GridNo const sGridNo)
 {
 	INT16 sXMapPos, sYMapPos, sScreenX, sScreenY;
 	INT16 sX, sY;
@@ -1176,10 +1176,10 @@ static void CalculatePopupTextPosition(INT16 sWidth, INT16 sHeight)
 }
 
 
-static void HandleNPCGotoGridNo(UINT8 ubTargetNPC, UINT16 usGridNo, UINT8 ubQuoteNum);
+static void HandleNPCGotoGridNo(UINT8 ubTargetNPC, GridNo usGridNo, UINT8 ubQuoteNum);
 
 
-void NPCGotoGridNo(ProfileID const ubTargetNPC, UINT16 const usGridNo, UINT8 const ubRecordNum)
+void NPCGotoGridNo(ProfileID const ubTargetNPC, GridNo const usGridNo, UINT8 const ubRecordNum)
 {
 	class DialogueEventGotoGridno : public DialogueEvent
 	{
@@ -1235,7 +1235,7 @@ void NPCDoAction(UINT8 const ubTargetNPC, UINT16 const usActionCode, UINT8 const
 
 static BOOLEAN SourceSoldierPointerIsValidAndReachableForGive(SOLDIERTYPE* pGiver)
 {
-	INT16 sAdjGridNo;
+	GridNo sAdjGridNo;
 
 	if ( !gpSrcSoldier )
 	{
@@ -1377,7 +1377,7 @@ void HandleNPCTriggerNPC(UINT8 const ubTargetNPC, UINT8 const ubTargetRecord, BO
 
 static void HandleNPCTrigger(void)
 {
-	INT16 sPlayerGridNo;
+	GridNo sPlayerGridNo;
 
 	SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(gubTargetNPC);
 	if (!pSoldier)
@@ -1460,7 +1460,7 @@ void HandleWaitTimerForNPCTrigger( )
 }
 
 
-static void HandleNPCGotoGridNo(UINT8 const ubTargetNPC, UINT16 const usGridNo, UINT8 const ubQuoteNum)
+static void HandleNPCGotoGridNo(UINT8 const ubTargetNPC, GridNo const usGridNo, UINT8 const ubQuoteNum)
 {
 	// OK, Move to gridNo!
 
@@ -1784,7 +1784,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if (pSoldier && pSoldier->inv[HANDPOS].usItem != NOTHING)
 				{
-					const INT16 sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
+					const GridNo sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
 					SoldierReadyWeapon(pSoldier, sGridNo, FALSE);
 				}
 				break;
@@ -2068,7 +2068,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				if (bItemIn != NO_SLOT && bItemIn != HANDPOS)
 				{
 					SwapObjs( &(pSoldier->inv[HANDPOS]), &(pSoldier->inv[bItemIn]) );
-					const INT16 sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
+					const GridNo sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
 					SoldierReadyWeapon(pSoldier, sGridNo, FALSE);
 				}
 				// and face the nearest merc!
@@ -2080,7 +2080,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if (pSoldier)
 				{
-					const INT16 sGridNo = ClosestPC(pSoldier, NULL);
+					const GridNo sGridNo = ClosestPC(pSoldier, NULL);
 					if (sGridNo != NOWHERE)
 					{
 						// see if we are facing this person
@@ -2098,7 +2098,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_SEND_PACOS_INTO_HIDING:
 			{
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(PACOS);
-				const INT16 sGridNo = params->getGridNo(16028);
+				const GridNo sGridNo = params->getGridNo(16028);
 				if (pSoldier)
 				{
 					if (NewOKDestination( pSoldier, sGridNo, TRUE, 0 ) )
@@ -2108,7 +2108,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					}
 					else
 					{
-						const INT16 sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
+						const GridNo sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
 						if (sAdjustedGridNo != -1)
 						{
 							NPCGotoGridNo(PACOS, sAdjustedGridNo, ubQuoteNum);
@@ -2121,7 +2121,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_HAVE_PACOS_FOLLOW:
 			{
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(PACOS);
-				const INT16 sGridNo = params->getGridNo(18193);
+				const GridNo sGridNo = params->getGridNo(18193);
 				if (pSoldier)
 				{
 					if (NewOKDestination( pSoldier, sGridNo, TRUE, 0 ) )
@@ -2131,7 +2131,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					}
 					else
 					{
-						const INT16 sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
+						const GridNo sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
 						if (sAdjustedGridNo != -1)
 						{
 							NPCGotoGridNo(PACOS, sAdjustedGridNo, ubQuoteNum);
@@ -2219,7 +2219,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				// and then have him pick it up
 				{
 					OBJECTTYPE Object;
-					INT16      sGridNo  = params->getGridNo(14952);
+					GridNo      sGridNo  = params->getGridNo(14952);
 					UINT32     uiAmount = params->getAmount(10000);
 					SLOGI("add a money item with ${} to tile {} in front of Kyle", uiAmount, sGridNo);
 
@@ -2301,7 +2301,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_OPEN_CINDYS_DOOR:
 			case NPC_ACTION_OPEN_BAMBIS_DOOR:
 			case NPC_ACTION_OPEN_MARIAS_DOOR:
-				INT16 sGridNo = params->getGridNo(10852);
+				GridNo sGridNo = params->getGridNo(10852);
 
 				// JA3Gold: unlock the doors instead of opening them
 				{
@@ -2929,7 +2929,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if ( pSoldier )
 				{
-					INT16 sNearestPC;
+					GridNo sNearestPC;
 					INT8  bMoneySlot;
 					INT8  bEmptySlot;
 
@@ -3012,7 +3012,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					pSoldier->fInNonintAnim = FALSE;
 					pSoldier->fRTInNonintAnim = FALSE;
 
-					INT16 sGridNo;
+					GridNo sGridNo;
 					if ( pSoldier->ubProfile == ARMAND )
 					{
 						sGridNo = 6968;
@@ -3048,7 +3048,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			}
 
 			{
-				INT16    sGridNo;
+				GridNo    sGridNo;
 				Approach approach;
 
 			case NPC_ACTION_PUNCH_PC_SLOT_0:
@@ -3567,7 +3567,7 @@ action_punch_pc:
 			case NPC_ACTION_INVOKE_CONVERSATION_MODE:
 				if ( !gfInTalkPanel )
 				{
-					INT16		sNearestPC;
+					GridNo		sNearestPC;
 
 					SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 					if ( pSoldier )
@@ -4035,7 +4035,7 @@ add_log:
 				const SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(BREWSTER);
 				if ( pSoldier )
 				{
-					const INT16 sGridNo = GetGridNoOfCorpseGivenProfileID(WARDEN);
+					const GridNo sGridNo = GetGridNoOfCorpseGivenProfileID(WARDEN);
 					if ( sGridNo != NOWHERE && PythSpacesAway( pSoldier->sGridNo, sGridNo ) <= 10 )
 					{
 						TriggerNPCRecord( BREWSTER, 16 );
@@ -4152,7 +4152,7 @@ UINT32 CalcPatientMedicalCost(const SOLDIERTYPE* const pSoldier)
 UINT32 CalcMedicalCost( UINT8 ubId )
 {
 	UINT32 uiCostSoFar;
-	INT16  sGridNo = 0;
+	GridNo  sGridNo = 0;
 
 	uiCostSoFar = 0;
 
@@ -4609,10 +4609,10 @@ static void DoneFadeInActionLeaveBasement(void)
 static BOOLEAN NPCOpenThing(SOLDIERTYPE* pSoldier, BOOLEAN fDoor)
 {
 	STRUCTURE *pStructure;
-	INT16 sStructGridNo;
-	INT16 sActionGridNo;
+	GridNo sStructGridNo;
+	GridNo sActionGridNo;
 	UINT8 ubDirection;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	DOOR  *pDoor;
 
 	// Find closest door and get struct data for it!

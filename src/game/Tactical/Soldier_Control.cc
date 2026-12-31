@@ -1643,12 +1643,12 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 
 		// Set path....
 		{
-			UINT16 usNewGridNo;
+			GridNo usNewGridNo;
 
 			DeductPoints( pSoldier, AP_JUMP_OVER, BP_JUMP_OVER );
 
-			usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
-			usNewGridNo = NewGridNo( (UINT16)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
+			usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+			usNewGridNo = NewGridNo( (GridNo)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
 
 			pSoldier->ubPathDataSize = 0;
 			pSoldier->ubPathIndex    = 0;
@@ -1851,7 +1851,7 @@ void RemoveSoldierFromGridNo(SOLDIERTYPE& s)
 }
 
 
-static void SetSoldierGridNo(SOLDIERTYPE&, INT16 sNewGridNo, BOOLEAN fForceRemove);
+static void SetSoldierGridNo(SOLDIERTYPE&, GridNo sNewGridNo, BOOLEAN fForceRemove);
 
 
 static void EVENT_InternalSetSoldierPosition(SOLDIERTYPE* pSoldier, GridNo pos, FLOAT dNewXPos, FLOAT dNewYPos, SetSoldierPosFlags flags)
@@ -2183,7 +2183,7 @@ static bool UsesDualAimAnimations(SOLDIERTYPE const* const s)
 }
 
 
-void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
+void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo )
 {
 	BOOLEAN fDoFireRightAway = FALSE;
 
@@ -2798,7 +2798,7 @@ static void SoldierGotHitPunch(SOLDIERTYPE* pSoldier);
 
 
 // ATE: THIS FUNCTION IS USED FOR ALL SOLDIER TAKE DAMAGE FUNCTIONS!
-void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, const UINT16 bDirection, const UINT16 sRange, SOLDIERTYPE* const att, const UINT8 ubSpecial, const UINT8 ubHitLocation, const INT16 sLocationGrid)
+void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, const UINT16 bDirection, const UINT16 sRange, SOLDIERTYPE* const att, const UINT8 ubSpecial, const UINT8 ubHitLocation, const GridNo sLocationGrid)
 {
 	UINT8 ubCombinedLoss, ubVolume, ubReason;
 	SOLDIERTYPE *pNewSoldier;
@@ -3339,7 +3339,7 @@ static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection);
 
 static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDirection, SOLDIERTYPE* const att, const UINT8 ubSpecial)
 {
-	UINT16  usNewGridNo;
+	GridNo  usNewGridNo;
 	BOOLEAN fBlownAway = FALSE;
 	BOOLEAN fHeadHit = FALSE;
 	BOOLEAN fFallenOver = FALSE;
@@ -3357,12 +3357,12 @@ static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDire
 				{
 					if (SpacesAway(pSoldier->sGridNo, att->sGridNo) <= MAX_DISTANCE_FOR_MESSY_DEATH)
 					{
-						usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+						usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
 
 						// CHECK OK DESTINATION!
 						if ( OKFallDirection( pSoldier, usNewGridNo, pSoldier->bLevel, pSoldier->bDirection, JFK_HITDEATH ) )
 						{
-							usNewGridNo = NewGridNo( (UINT16)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
+							usNewGridNo = NewGridNo( (GridNo)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
 
 							if ( OKFallDirection( pSoldier, usNewGridNo, pSoldier->bLevel, pSoldier->bDirection, pSoldier->usAnimState ) )
 							{
@@ -3455,7 +3455,7 @@ static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDire
 
 static void SoldierGotHitExplosion(SOLDIERTYPE* const pSoldier, const UINT16 usWeaponIndex, const UINT16 bDirection, const UINT16 sRange)
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	// IF HERE AND GUY IS DEAD, RETURN!
 	if ( pSoldier->uiStatusFlags & SOLDIER_DEAD )
@@ -3609,14 +3609,14 @@ static void SoldierGotHitPunch(SOLDIERTYPE* const pSoldier)
 }
 
 
-BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestartAnim )
+BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestartAnim )
 {
 	INT32 iDest;
 	BOOLEAN fContinue;
 	UINT32 uiDist;
 	UINT16 usAnimState;
 	UINT16 usMoveAnimState = usMovementAnim;
-	INT16 sMercGridNo;
+	GridNo sMercGridNo;
 	UINT8 ubPathingData[MAX_PATH_LIST_SIZE];
 	//UINT8 ubPathingMaxDirection;
 	BOOLEAN fAdvancePath = TRUE;
@@ -3801,7 +3801,7 @@ BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGrid
 	return( FALSE );
 }
 
-void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim )
+void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim )
 {
 	// ATE: Default restart of animation to TRUE
 	EVENT_InternalGetNewSoldierPath( pSoldier, sDestGridNo, usMovementAnim, FALSE, TRUE );
@@ -3944,11 +3944,11 @@ void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance )
 
 void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDirection, BOOLEAN fFromMove, UINT16 usAnimState )
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 	INT16  sXPos, sYPos;
 
 	// Get dest gridno, convert to center coords
-	usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( usNewDirection ) );
+	usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( usNewDirection ) );
 
 	ConvertGridNoToCenterCellXY(usNewGridNo, &sXPos, &sYPos);
 
@@ -6871,7 +6871,7 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 	// Check if we are near a lower level
 	UINT8   bNewDirection;
 	BOOLEAN fReturnVal = FALSE;
-	INT16   sNewGridNo;
+	GridNo   sNewGridNo;
 	// Default to true
 	BOOLEAN fDoForwards = TRUE;
 
@@ -6916,8 +6916,8 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 			// ATE: Make this more usefull...
 			if ( fDoForwards )
 			{
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
 				EVENT_SetSoldierDesiredDirection(pSoldier, OppositeDirection(bNewDirection));
 				pSoldier->fTurningUntilDone = TRUE;
 				pSoldier->usPendingAnimation = FALLFORWARD_ROOF;
@@ -6932,8 +6932,8 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 			else
 			{
 
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
 				EVENT_SetSoldierDesiredDirection( pSoldier, bNewDirection );
 				pSoldier->fTurningUntilDone = TRUE;
 				pSoldier->usPendingAnimation = FALLOFF;
@@ -7082,13 +7082,13 @@ void MoveMerc( SOLDIERTYPE *pSoldier, FLOAT dMovementChange, FLOAT dAngle, BOOLE
 }
 
 
-INT16 GetDirectionFromGridNo(const INT16 sGridNo, const SOLDIERTYPE* const s)
+INT16 GetDirectionFromGridNo(const GridNo sGridNo, const SOLDIERTYPE* const s)
 {
 	return GetDirectionToGridNoFromGridNo(s->sGridNo, sGridNo);
 }
 
 
-INT16 GetDirectionToGridNoFromGridNo( INT16 sGridNoDest, INT16 sGridNoSrc )
+INT16 GetDirectionToGridNoFromGridNo( GridNo sGridNoDest, GridNo sGridNoSrc )
 {
 	INT16 sXPos2, sYPos2;
 	INT16 sXPos, sYPos;
@@ -7160,7 +7160,7 @@ void SendSoldierSetDesiredDirectionEvent(const SOLDIERTYPE* pSoldier, UINT16 usD
 }
 
 
-void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, UINT16 const sDestGridNo)
+void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, GridNo const sDestGridNo)
 {
 	EV_S_GETNEWPATH	SGetNewPath;
 
@@ -7173,7 +7173,7 @@ void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, UINT16 const sDestG
 }
 
 
-void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
+void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo )
 {
 	EV_S_BEGINFIREWEAPON SBeginFireWeapon;
 
@@ -7345,7 +7345,7 @@ static void NoProneTurnBackDown(SOLDIERTYPE* const s)
 }
 
 
-void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	UINT8 ubTDirection;
@@ -7492,7 +7492,7 @@ void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 }
 
 
-void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	UINT8 ubTDirection;
@@ -7612,7 +7612,7 @@ void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 }
 
 
-void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Increment the number of people busy doing stuff because of an attack
 	//if (gTacticalStatus.uiFlags & INCOMBAT)
@@ -7694,7 +7694,7 @@ UINT16 AidAnimation(SOLDIERTYPE const& s, UINT16 const crouched_state)
 }
 
 
-void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	BOOLEAN fRefused = FALSE;
@@ -8373,7 +8373,7 @@ static UINT16* CreateEnemyGreyGlow16BPPPalette(const SGPPaletteEntry* pPalette, 
 void ContinueMercMovement( SOLDIERTYPE *pSoldier )
 {
 	INT16 sAPCost;
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	sGridNo = pSoldier->sFinalDestination;
 
@@ -8991,7 +8991,7 @@ void PositionSoldierLight( SOLDIERTYPE *pSoldier )
 }
 
 
-void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel )
+void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel )
 {
 	INT8      bDirection;
 	STRUCTURE *pStructure;
@@ -9044,7 +9044,7 @@ void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo
 					{
 //#if 0
 						// Get direction to face....
-						if ( ( pStructure = FindStructure( (INT16)sGridNo, ( STRUCTURE_HASITEMONTOP | STRUCTURE_OPENABLE ) ) ) != NULL )
+						if ( ( pStructure = FindStructure( (GridNo)sGridNo, ( STRUCTURE_HASITEMONTOP | STRUCTURE_OPENABLE ) ) ) != NULL )
 						{
 							fDoNormalPickup = FALSE;
 
@@ -9127,7 +9127,7 @@ void PickDropItemAnimation( SOLDIERTYPE *pSoldier )
 }
 
 
-void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Make sure we have a structure here....
 	if ( IsCuttableWireFenceAtGridNo( sGridNo ) )
@@ -9166,7 +9166,7 @@ void EVENT_SoldierBeginRepair(SOLDIERTYPE& s, GridNo const gridno, UINT8 const d
 }
 
 
-void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Make sure we have a structure here....
 	if (GetRefuelableStructAtGridNo(sGridNo) != NULL)
@@ -9187,7 +9187,7 @@ void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDir
 }
 
 
-void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// See if these is a corpse here....
 	ROTTING_CORPSE const * const pCorpse = GetCorpseAtGridNo(sGridNo , pSoldier->bLevel);
@@ -9210,7 +9210,7 @@ void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 }
 
 
-void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	STRUCTURE   *pStructure;
 	DOOR_STATUS *pDoorStatus;
@@ -9269,7 +9269,7 @@ void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 }
 
 
-void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection, UINT8 ubMercSlot )
+void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection, UINT8 ubMercSlot )
 {
 	// Make sure we have a robot here....
 	const SOLDIERTYPE* const tgt = WhoIsThere2(sGridNo, pSoldier->bLevel);
@@ -9288,7 +9288,7 @@ void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 
 static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection)
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 
 	// Get dest gridno, convert to center coords
 	usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(OppositeDirection(bDirection)));
@@ -9312,11 +9312,11 @@ static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection)
 
 void ChangeToFallbackAnimation( SOLDIERTYPE *pSoldier, INT8 bDirection )
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 
 	// Get dest gridno, convert to center coords
 	usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(OppositeDirection(bDirection)));
-	//usNewGridNo = NewGridNo( (UINT16)usNewGridNo, (UINT16)(-1 * DirectionInc( bDirection ) ) );
+	//usNewGridNo = NewGridNo( (GridNo)usNewGridNo, (UINT16)(-1 * DirectionInc( bDirection ) ) );
 
 	Soldier{pSoldier}.removePendingAction();
 
@@ -9370,7 +9370,7 @@ void SetSoldierCowerState( SOLDIERTYPE *pSoldier, BOOLEAN fOn )
 
 void MercStealFromMerc(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTarget)
 {
-	INT16 sActionGridNo, sGridNo, sAdjustedGridNo;
+	GridNo sActionGridNo, sGridNo, sAdjustedGridNo;
 	UINT8	ubDirection;
 
 	// OK, find an adjacent gridno....

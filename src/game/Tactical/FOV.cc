@@ -162,7 +162,7 @@ static void BuildSightDir(UINT32 dir, UINT32* One, UINT32* Two, UINT32* Three, U
 
 struct SLANT_ROOF_FOV_TYPE
 {
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	BOOLEAN fAllocated;
 };
 
@@ -199,7 +199,7 @@ void ClearSlantRoofs( void )
 	guiNumSlantRoofs = 0;
 }
 
-static BOOLEAN FindSlantRoofSlot(INT16 sGridNo)
+static BOOLEAN FindSlantRoofSlot(GridNo sGridNo)
 {
 	UINT32 uiCount;
 
@@ -216,7 +216,7 @@ static BOOLEAN FindSlantRoofSlot(INT16 sGridNo)
 	return( FALSE );
 }
 
-void AddSlantRoofFOVSlot( INT16 sGridNo )
+void AddSlantRoofFOVSlot( GridNo sGridNo )
 {
 	INT32               iSlantRoofSlot;
 	SLANT_ROOF_FOV_TYPE *pSlantRoof;
@@ -420,7 +420,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 				nextDir = 99;
 			}
 
-			marker = NewGridNo((INT16)marker,(INT16)Inc[markerDir]);
+			marker = NewGridNo(marker, Inc[markerDir]);
 
 			// End if this is a no view...
 			if ( markerDir == NOVIEW && markercnt != 0 )
@@ -455,7 +455,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 			if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
 			{
 				ubMovementCost = DoorTravelCost(pSoldier, marker, ubMovementCost, pSoldier->bTeam == OUR_TEAM, &iDoorGridNo);
-				pStructure = FindStructure( (INT16) iDoorGridNo, STRUCTURE_ANYDOOR );
+				pStructure = FindStructure( (GridNo) iDoorGridNo, STRUCTURE_ANYDOOR );
 				if ( pStructure != NULL && pStructure->fFlags & STRUCTURE_TRANSPARENT)
 				{
 					// cell door or somehow otherwise transparent; allow merc to see through
@@ -482,7 +482,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 				else
 				{
 					// walls are handled above, so the blocking object is guaranteed not to be a wall
-					bTallestStructureHeight = GetTallestStructureHeight( (INT16) marker, FALSE );
+					bTallestStructureHeight = GetTallestStructureHeight( (GridNo) marker, FALSE );
 					if (bTallestStructureHeight >= 3)
 					{
 						fTravelCostObs = TRUE;
@@ -504,7 +504,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 				}
 				else
 				{
-					bTallestStructureHeight = GetTallestStructureHeight( (INT16) marker, FALSE );
+					bTallestStructureHeight = GetTallestStructureHeight( (GridNo) marker, FALSE );
 					if (bTallestStructureHeight >= 3)
 					{
 						fTravelCostObs = TRUE;
@@ -545,13 +545,13 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 					// if there IS a direction after this one, nextdir WILL NOT be 99
 					if (nextDir != 99)
 					{
-						Blocking = GetBlockingStructureInfo( (INT16)marker, (INT8)Dir[ markerDir ], (INT8)Dir[ nextDir ], ubLevel, &bStructHeight, &pDummy, FALSE );
+						Blocking = GetBlockingStructureInfo( (GridNo)marker, (INT8)Dir[ markerDir ], (INT8)Dir[ nextDir ], ubLevel, &bStructHeight, &pDummy, FALSE );
 					}
 					else
 					{
 						// no "next" direction, so pass in a NOWHERE so that
 						// "SpecialViewObstruction" will know not to take it UINT32o consideration
-						Blocking = GetBlockingStructureInfo( (INT16)marker, (INT8)Dir[markerDir], (INT8)30, ubLevel, &bStructHeight, &pDummy, FALSE  );
+						Blocking = GetBlockingStructureInfo( (GridNo)marker, (INT8)Dir[markerDir], (INT8)30, ubLevel, &bStructHeight, &pDummy, FALSE  );
 					}
 
 					if ( gfCaves )
@@ -606,7 +606,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 						if (itemsToo && fRevealItems ) // && itemIndex < MAXOBJECTLIST)
 						{
 							// OK, look for corpses...
-							LookForAndMayCommentOnSeeingCorpse( pSoldier, (INT16)marker, ubLevel );
+							LookForAndMayCommentOnSeeingCorpse( pSoldier, (GridNo)marker, ubLevel );
 
 							if (SetItemsVisibilityOn(marker, ubLevel, INVISIBLE, fShowLocators))
 							{
@@ -639,7 +639,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 										{
 											gTacticalStatus.fItemsSeenOnAttack           = TRUE;
 											gTacticalStatus.items_seen_on_attack_soldier = pSoldier;
-											gTacticalStatus.usItemsSeenOnAttackGridNo    = (INT16)marker;
+											gTacticalStatus.usItemsSeenOnAttackGridNo    = (GridNo)marker;
 										}
 										else
 										{
@@ -652,7 +652,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 											{
 												// Turn off item lock for locators...
 												gTacticalStatus.fLockItemLocators = FALSE;
-												SlideToLocation((INT16)marker);
+												SlideToLocation((GridNo)marker);
 											}
 										}
 										fItemsQuoteSaid = TRUE;
@@ -674,12 +674,12 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 					// CHECK FOR SLANT ROOF!
 					{
 						STRUCTURE* pStructure;
-						pStructure = FindStructure( (INT16)marker, STRUCTURE_SLANTED_ROOF );
+						pStructure = FindStructure( (GridNo)marker, STRUCTURE_SLANTED_ROOF );
 
 						if ( pStructure != NULL )
 						{
 							// ADD TO SLANTED ROOF LIST!
-							AddSlantRoofFOVSlot( (INT16)marker );
+							AddSlantRoofFOVSlot( (GridNo)marker );
 						}
 					}
 
@@ -707,14 +707,14 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 
 						// CHECK FOR ROOMS
 						{
-							if ( InAHiddenRoom( (INT16)marker, &ubRoomNo ) )
+							if ( InAHiddenRoom( (GridNo)marker, &ubRoomNo ) )
 							{
-								RemoveRoomRoof( (INT16)marker, ubRoomNo, pSoldier );
+								RemoveRoomRoof( (GridNo)marker, ubRoomNo, pSoldier );
 								static const SGPSector ringSector(BOXING_SECTOR_X, BOXING_SECTOR_Y, BOXING_SECTOR_Z);
 								if (ubRoomNo == ROOM_SURROUNDING_BOXING_RING && gWorldSector == ringSector)
 								{
 									// reveal boxing ring at same time
-									RemoveRoomRoof( (INT16)marker, BOXING_RING, pSoldier );
+									RemoveRoomRoof( (GridNo)marker, BOXING_RING, pSoldier );
 								}
 							}
 						}
@@ -725,7 +725,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 					}
 
 					// Check for blood....
-					UpdateBloodGraphics( (INT16)marker, ubLevel );
+					UpdateBloodGraphics( (GridNo)marker, ubLevel );
 
 					if (Blocking != NOTHING_BLOCKING &&
 						Blocking != BLOCKING_TOPLEFT_DOOR &&

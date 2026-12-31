@@ -139,7 +139,7 @@ INT32 iCurrentAction,iActionParam;
 GUIButtonRef iEditorButton[NUMBER_EDITOR_BUTTONS];
 ToolbarMode  iEditorToolbarState = TBAR_MODE_NONE;
 
-static UINT16 iCurBankMapIndex;
+static GridNo iCurBankMapIndex;
 
 static InputAtom EditorInputEvent;
 static BOOLEAN fBeenWarned              = FALSE;
@@ -2579,7 +2579,7 @@ static BOOLEAN CheckForSlantRoofs(void)
 static void MapOptimize(void)
 {
 #if 0
-	INT16 gridno;
+	GridNo gridno;
 	LEVELNODE *start, *head, *end, *node, *temp;
 	MAP_ELEMENT		*pMapTile;
 	BOOLEAN fFound, fChangedHead, fChangedTail;
@@ -2751,6 +2751,7 @@ static void HandleMouseClicksInGameScreen()
 				for (INT16 x = gSelectRegion.iLeft; x <= gSelectRegion.iRight; ++x)
 				{
 					GridNo const pos = MAPROWCOLTOPOS(y, x);
+					if (pos == NOWHERE) continue;
 					if (iDrawMode == DRAW_MODE_LIGHT + DRAW_MODE_ERASE)
 					{
 						RemoveLight(pos);
@@ -3128,7 +3129,7 @@ static void DrawObjectsBasedOnSelectionRegion(void)
 					case DRAW_MODE_EXITGRID:
 						AddToUndoList( iMapIndex );
 						AddExitGridToWorld( iMapIndex, &gExitGrid );
-						AddTopmostToTail( (UINT16)iMapIndex, FIRSTPOINTERS8 );
+						AddTopmostToTail( iMapIndex, FIRSTPOINTERS8 );
 						break;
 					case DRAW_MODE_DEBRIS:		PasteDebris( iMapIndex );													break;
 					case DRAW_MODE_FLOORS:		PasteSingleFloor( iMapIndex );										break;

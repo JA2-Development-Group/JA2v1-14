@@ -109,13 +109,19 @@ static BOOLEAN gfTriedToLoadQuoteInfoArray[NUM_PROFILES];
 
 INT8 const gbFirstApproachFlags[] = { 0x01, 0x02, 0x04, 0x08 };
 
-std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f)
+// Bytes of a record in the .npc files; in the savegames its two grid numbers have four bytes
+constexpr int NPC_QUOTE_FILE_SIZE = 32;
+constexpr int NPC_QUOTE_SAVED_SIZE = NPC_QUOTE_FILE_SIZE + 4;
+
+
+std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f, bool const savegame)
 {
 	auto buf = std::make_unique<NPCQuoteInfo[]>(NUM_NPC_QUOTE_RECORDS);
 	for (NPCQuoteInfo* i = &buf[0]; i != &buf[NUM_NPC_QUOTE_RECORDS]; ++i)
 	{
-		BYTE data[32];
-		f->read(data, sizeof(data));
+		BYTE data[NPC_QUOTE_SAVED_SIZE];
+		size_t const size = savegame ? NPC_QUOTE_SAVED_SIZE : NPC_QUOTE_FILE_SIZE;
+		f->read(data, size);
 
 		DataReader d{data};
 		if(isRussianVersion())
@@ -127,7 +133,7 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 			i->ubIdentifier = 0;
 		}
 		EXTR_U16( d, i->fFlags)
-		EXTR_I16( d, i->sRequiredItem)
+		i->sRequiredItem = savegame ? d.read<INT32>() : d.read<INT16>();
 		EXTR_U16( d, i->usFactMustBeTrue)
 		if (i->usFactMustBeTrue > FACT_PLAYER_KILLED_BOXERS) i->usFactMustBeTrue = FACT_NONE;
 		EXTR_U16( d, i->usFactMustBeFalse)
@@ -146,13 +152,21 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 		EXTR_SKIP(d, 1)
 		EXTR_U16( d, i->usSetFactTrue)
 		EXTR_U16( d, i->usGiftItem)
-		EXTR_U16( d, i->usGoToGridno)
+		if (savegame)
+		{
+			EXTR_I32(d, i->usGoToGridno)
+		}
+		else
+		{
+			UINT16 const go_to = d.read<UINT16>();
+			i->usGoToGridno = go_to == 0xffff ? NO_MOVE : go_to;
+		}
 		EXTR_I16( d, i->sActionData)
 		if(!isRussianVersion())
 		{
 			EXTR_SKIP(d, 4);
 		}
-		Assert(d.getConsumed() == lengthof(data));
+		Assert(d.getConsumed() == size);
 	}
 	return buf;
 }
@@ -164,7 +178,7 @@ static void ConditionalExtractNPCQuoteInfoArrayFromFile(HWFILE const f, NPCQuote
 	f->read(&present, sizeof(present));
 	FreeNullArray(q);
 	if (!present) return;
-	q = ExtractNPCQuoteInfoArrayFromFile(f).release();
+	q = ExtractNPCQuoteInfoArrayFromFile(f, true).release();
 }
 
 
@@ -182,14 +196,14 @@ static void ConditionalInjectNPCQuoteInfoArrayIntoFile(HWFILE const f, NPCQuoteI
 
 	for (NPCQuoteInfo const* i = q; i != q + NUM_NPC_QUOTE_RECORDS; ++i)
 	{
-		BYTE  data[32];
+		BYTE  data[NPC_QUOTE_SAVED_SIZE];
 		DataWriter d{data};
 		if(isRussianVersion())
 		{
 			INJ_U32( d, i->ubIdentifier);
 		}
 		INJ_U16( d, i->fFlags)
-		INJ_I16( d, i->sRequiredItem)
+		INJ_I32( d, i->sRequiredItem)
 		INJ_U16( d, i->usFactMustBeTrue)
 		INJ_U16( d, i->usFactMustBeFalse)
 		INJ_U8(  d, i->ubQuest)
@@ -206,7 +220,7 @@ static void ConditionalInjectNPCQuoteInfoArrayIntoFile(HWFILE const f, NPCQuoteI
 		INJ_SKIP(d, 1)
 		INJ_U16( d, i->usSetFactTrue)
 		INJ_U16( d, i->usGiftItem)
-		INJ_U16( d, i->usGoToGridno)
+		INJ_I32( d, i->usGoToGridno)
 		INJ_I16( d, i->sActionData)
 		if(!isRussianVersion())
 		{
@@ -725,7 +739,7 @@ static UINT8 NPCConsiderReceivingItemFromMerc(UINT8 const ubNPC, UINT8 const ubM
 		NPCQuoteInfo& q = pNPCQuoteInfoArray[i];
 
 		// First see if we want that item....
-		INT16 const req_item = q.sRequiredItem;
+		INT32 const req_item = q.sRequiredItem;
 		if (req_item <= 0) continue;
 		if (req_item != item_to_consider && req_item != ACCEPT_ANY_ITEM) continue;
 
@@ -1233,7 +1247,7 @@ static UINT8 NPCConsiderQuote(UINT8 const ubNPC, UINT8 const ubMerc, Approach co
 }
 
 
-static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, INT16 sOldGridNo, INT16 sNewGridNo)
+static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, GridNo sOldGridNo, GridNo sNewGridNo)
 {
 	UINT8							ubFirstQuoteRecord, ubLastQuoteRecord, ubLoop;
 	NPCQuoteInfo *		pNPCQuoteInfo;
@@ -1255,7 +1269,7 @@ static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, INT16 sOl
 }
 
 
-void ReplaceLocationInNPCDataFromProfileID(UINT8 const ubNPC, INT16 const sOldGridNo, INT16 const sNewGridNo)
+void ReplaceLocationInNPCDataFromProfileID(UINT8 const ubNPC, GridNo const sOldGridNo, GridNo const sNewGridNo)
 {
 	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(ubNPC);
 	if (!quotes) return; // error
@@ -1956,13 +1970,13 @@ void Converse(UINT8 const ubNPC, UINT8 const ubMerc, Approach const bApproach)
 }
 
 
-INT16 NPCConsiderInitiatingConv(const SOLDIERTYPE* const pNPC)
+GridNo NPCConsiderInitiatingConv(const SOLDIERTYPE* const pNPC)
 {
 	UINT8         const ubNPC              = pNPC->ubProfile;
 	NPCQuoteInfo* const pNPCQuoteInfoArray = EnsureQuoteFileLoaded(ubNPC);
 	if (!pNPCQuoteInfoArray) return NOWHERE; // error
 
-	const INT16  sMyGridNo           = pNPC->sGridNo;
+	const GridNo  sMyGridNo           = pNPC->sGridNo;
 	INT16        sDesiredMercDist    = 100;
 	UINT8        ubDesiredMerc       = NOBODY;
 	UINT8        ubHighestTalkDesire = 0;
@@ -2678,7 +2692,7 @@ void UpdateDarrelScriptToGoTo( SOLDIERTYPE * pSoldier )
 	}
 
 	// find a spot to an alternate location nearby
-	INT16 sAdjustedGridNo = FindGridNoFromSweetSpotExcludingSweetSpot(pDarrel, pSoldier->sGridNo, 5);
+	GridNo sAdjustedGridNo = FindGridNoFromSweetSpotExcludingSweetSpot(pDarrel, pSoldier->sGridNo, 5);
 	if (sAdjustedGridNo == NOWHERE)
 	{
 		// yikes! try again with a bigger radius!

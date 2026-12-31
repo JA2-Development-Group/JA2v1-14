@@ -396,7 +396,7 @@ static SCROLL_BOX gItemListBox;
 
 static SCROLL_BOX* gpActiveListBox; // Only 1 scroll box is active at a time, this is set to it.
 
-INT16 gsQdsEnteringGridNo = 0;
+GridNo gsQdsEnteringGridNo = 0;
 
 
 static UINT8   gubTextEntryAction = QD_DROP_DOWN_NO_ACTION;
@@ -2407,7 +2407,7 @@ static void AddNPCToGridNo(INT32 iGridNo)
 	MercCreateStruct.bTeam				= CIV_TEAM;
 	MercCreateStruct.ubProfile		= (UINT8)gpActiveListBox->sCurSelectedItem;
 	MercCreateStruct.sSector			= gWorldSector;
-	MercCreateStruct.sInsertionGridNo		= (UINT16) iGridNo;
+	MercCreateStruct.sInsertionGridNo		= (GridNo) iGridNo;
 
 //	RandomizeNewSoldierStats( &MercCreateStruct );
 
@@ -2423,7 +2423,7 @@ static void AddNPCToGridNo(INT32 iGridNo)
 	//Add all the npc in the current sectory the npc array
 	AddNPCsInSectorToArray();
 
-	gsQdsEnteringGridNo = (INT16)iGridNo;
+	gsQdsEnteringGridNo = (GridNo)iGridNo;
 }
 
 
@@ -2431,7 +2431,7 @@ static void AddItemToGridNo(INT32 iGridNo)
 {
 	OBJECTTYPE		Object;
 
-	gsQdsEnteringGridNo = (INT16)iGridNo;
+	gsQdsEnteringGridNo = (GridNo)iGridNo;
 
 
 	if (GCM->getItem(QuestDebugItem(gItemListBox.sCurSelectedItem))->getItemClass() == IC_KEY)

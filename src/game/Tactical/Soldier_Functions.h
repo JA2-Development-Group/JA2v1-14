@@ -15,7 +15,7 @@ BOOLEAN ReevaluateEnemyStance( SOLDIERTYPE *pSoldier, UINT16 usAnimState );
 
 void HandlePlacingRoofMarker(SOLDIERTYPE&, bool set, bool force);
 
-void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel );
+void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel );
 
 void MercStealFromMerc(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTarget);
 

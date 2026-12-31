@@ -57,6 +57,13 @@ static INT16 ExtractRelationID(DataReader& S, bool const fVanillaProfileFormat)
 }
 
 
+// A tile: two bytes in prof.dat, four in this engine's own format
+static GridNo ExtractProfileGridNo(DataReader& S, bool const fVanillaProfileFormat)
+{
+	return fVanillaProfileFormat ? S.read<INT16>() : S.read<INT32>();
+}
+
+
 void ExtractMercProfile(BYTE const* const Src, MERCPROFILESTRUCT& p, bool stracLinuxFormat, UINT32 *checksum, bool const isCorrectlyEncoded, bool const fVanillaProfileFormat)
 {
 	DataReader S{Src};
@@ -182,7 +189,7 @@ void ExtractMercProfile(BYTE const* const Src, MERCPROFILESTRUCT& p, bool stracL
 	EXTR_I8(S, p.bAgility)
 	EXTR_BOOL(S, p.fUseProfileInsertionInfo)
 	EXTR_SKIP(S, 1)
-	EXTR_I16(S, p.sGridNo)
+	p.sGridNo = ExtractProfileGridNo(S, fVanillaProfileFormat);
 	EXTR_U8(S, p.ubQuoteActionID)
 	EXTR_I8(S, p.bMechanical)
 	EXTR_U8(S, p.ubInvUndroppable)
@@ -243,7 +250,7 @@ void ExtractMercProfile(BYTE const* const Src, MERCPROFILESTRUCT& p, bool stracL
 	EXTR_U8(S, p.ubLastDateSpokenTo)
 	EXTR_U8(S, p.bLastQuoteSaidWasSpecial)
 	EXTR_I8(S, p.sSector.z)
-	EXTR_U16(S, p.usStrategicInsertionData)
+	p.usStrategicInsertionData = ExtractProfileGridNo(S, fVanillaProfileFormat);
 	EXTR_I8(S, p.bFriendlyOrDirectDefaultResponseUsedRecently)
 	EXTR_I8(S, p.bRecruitDefaultResponseUsedRecently)
 	EXTR_I8(S, p.bThreatenDefaultResponseUsedRecently)
@@ -259,7 +266,7 @@ void ExtractMercProfile(BYTE const* const Src, MERCPROFILESTRUCT& p, bool stracL
 	EXTR_U8(S, p.ubNumTimesDrugUseInLifetime)
 	EXTR_U32(S, p.uiPrecedentQuoteSaid)
 	EXTR_U32(S, *checksum)
-	EXTR_I16(S, p.sPreCombatGridNo)
+	p.sPreCombatGridNo = ExtractProfileGridNo(S, fVanillaProfileFormat);
 	EXTR_U8(S, p.ubTimeTillNextHatedComplaint)
 	EXTR_U8(S, p.ubSuspiciousDeath)
 	EXTR_I32(S, p.iMercMercContractLength)
@@ -394,7 +401,7 @@ void InjectMercProfile(BYTE* const Dst, MERCPROFILESTRUCT const& p)
 	INJ_I8(D, p.bAgility)
 	INJ_BOOL(D, p.fUseProfileInsertionInfo)
 	INJ_SKIP(D, 1)
-	INJ_I16(D, p.sGridNo)
+	INJ_I32(D, p.sGridNo)
 	INJ_U8(D, p.ubQuoteActionID)
 	INJ_I8(D, p.bMechanical)
 	INJ_U8(D, p.ubInvUndroppable)
@@ -443,7 +450,7 @@ void InjectMercProfile(BYTE* const Dst, MERCPROFILESTRUCT const& p)
 	INJ_U8(D, p.ubLastDateSpokenTo)
 	INJ_U8(D, p.bLastQuoteSaidWasSpecial)
 	INJ_I8(D, p.sSector.z)
-	INJ_U16(D, p.usStrategicInsertionData)
+	INJ_I32(D, p.usStrategicInsertionData)
 	INJ_I8(D, p.bFriendlyOrDirectDefaultResponseUsedRecently)
 	INJ_I8(D, p.bRecruitDefaultResponseUsedRecently)
 	INJ_I8(D, p.bThreatenDefaultResponseUsedRecently)
@@ -460,7 +467,7 @@ void InjectMercProfile(BYTE* const Dst, MERCPROFILESTRUCT const& p)
 	INJ_U32(D, p.uiPrecedentQuoteSaid)
 	UINT32 const checksum = SoldierProfileChecksum(p);
 	INJ_U32(D, checksum)
-	INJ_I16(D, p.sPreCombatGridNo)
+	INJ_I32(D, p.sPreCombatGridNo)
 	INJ_U8(D, p.ubTimeTillNextHatedComplaint)
 	INJ_U8(D, p.ubSuspiciousDeath)
 	INJ_I32(D, p.iMercMercContractLength)

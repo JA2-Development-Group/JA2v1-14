@@ -1,6 +1,7 @@
 #ifndef _MAP_INTERFACE_MAP_INVEN_H
 #define _MAP_INTERFACE_MAP_INVEN_H
 
+#include "JA2Types.h"
 #include "Types.h"
 #include "Isometric_Utils.h"
 #include "World_Items.h"
@@ -46,12 +47,12 @@ extern std::vector<WORLDITEM> pInventoryPoolList;
 // items put into the sector inventory lie where he stands); without one,
 // where the sector's items without a place go -- its centre, when the
 // sector is loaded next (WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT).
-void AutoPlaceObjectInInventoryStash(OBJECTTYPE* pItemPtr, INT16 sGridNo = NOWHERE, INT8 bLevel = 0);
+void AutoPlaceObjectInInventoryStash(OBJECTTYPE* pItemPtr, GridNo sGridNo = NOWHERE, INT8 bLevel = 0);
 
 // the current inventory item
 extern INT32 iCurrentlyHighLightedItem;
 extern BOOLEAN fFlashHighLightInventoryItemOnradarMap;
-extern INT16 sObjectSourceGridNo;
+extern GridNo sObjectSourceGridNo;
 extern INT32 iCurrentInventoryPoolPage;
 extern BOOLEAN fMapInventoryItemCompatable[ ];
 

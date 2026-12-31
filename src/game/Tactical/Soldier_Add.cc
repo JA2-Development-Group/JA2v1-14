@@ -45,12 +45,12 @@
 
 //Kris:  modified to actually path from sweetspot to gridno.  Previously, it only checked if the
 //destination was sittable (though it was possible that that location would be trapped.
-UINT16 FindGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius)
+GridNo FindGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
 	INT32 leftmost;
 	SOLDIERTYPE soldier{};
@@ -93,7 +93,7 @@ UINT16 FindGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const INT16 sS
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -129,12 +129,12 @@ UINT16 FindGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const INT16 sS
 }
 
 
-UINT16 FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius)
+GridNo FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
 	INT32 leftmost;
 	SOLDIERTYPE soldier{};
@@ -177,7 +177,7 @@ UINT16 FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* const pSoldier, c
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -210,14 +210,14 @@ UINT16 FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* const pSoldier, c
 
 //Kris:  modified to actually path from sweetspot to gridno.  Previously, it only checked if the
 //destination was sittable (though it was possible that that location would be trapped.
-UINT16 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAnimState, INT16 sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc )
+GridNo FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAnimState, GridNo sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc )
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2, cnt3;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
-	INT16 sLowestGridNo=-1;
+	GridNo sLowestGridNo=-1;
 	INT32 leftmost;
 	BOOLEAN fFound = FALSE;
 	SOLDIERTYPE soldier;
@@ -348,14 +348,14 @@ UINT16 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAn
 }
 
 
-static UINT16 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst(SOLDIERTYPE* pSoldier, UINT16 usAnimState, INT16 sSweetGridNo, INT8 ubRadius, UINT8* pubDirection, BOOLEAN fClosestToMerc, INT8 bGivenDirection)
+static GridNo FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst(SOLDIERTYPE* pSoldier, UINT16 usAnimState, GridNo sSweetGridNo, INT8 ubRadius, UINT8* pubDirection, BOOLEAN fClosestToMerc, INT8 bGivenDirection)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2, cnt3;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
-	INT16 sLowestGridNo = -1;
+	GridNo sLowestGridNo = -1;
 	INT32 leftmost;
 	BOOLEAN fFound = FALSE;
 	SOLDIERTYPE soldier;
@@ -498,15 +498,15 @@ static UINT16 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst(SOLD
 }
 
 
-UINT16 FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* const pSoldier, const UINT16 usAnimState, const INT8 ubRadius, const BOOLEAN fClosestToMerc, const SOLDIERTYPE* const pSrcSoldier)
+GridNo FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* const pSoldier, const UINT16 usAnimState, const INT8 ubRadius, const BOOLEAN fClosestToMerc, const SOLDIERTYPE* const pSrcSoldier)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2, cnt3;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
 	INT32 leftmost;
-	INT16 sSweetGridNo;
+	GridNo sSweetGridNo;
 	SOLDIERTYPE soldier{};
 
 	sSweetGridNo = pSrcSoldier->sGridNo;
@@ -548,7 +548,7 @@ UINT16 FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* const
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -622,12 +622,12 @@ UINT16 FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* const
 }
 
 
-UINT16 FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius)
+GridNo FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
 	INT32 leftmost;
 
@@ -638,7 +638,7 @@ UINT16 FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* const pSoldi
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -675,12 +675,12 @@ UINT16 FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* const pSoldi
 }
 
 
-UINT16 FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius, const INT8 ubQuardentDir)
+GridNo FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius, const INT8 ubQuardentDir)
 {
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
 	INT32 leftmost;
 
@@ -698,7 +698,7 @@ UINT16 FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* co
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -735,10 +735,10 @@ UINT16 FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* co
 }
 
 
-BOOLEAN CanSoldierReachGridNoInGivenTileLimit( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT16 sMaxTiles, INT8 bLevel )
+BOOLEAN CanSoldierReachGridNoInGivenTileLimit( SOLDIERTYPE *pSoldier, GridNo sGridNo, INT16 sMaxTiles, INT8 bLevel )
 {
 	INT32 iNumTiles;
-	INT16 sActionGridNo;
+	GridNo sActionGridNo;
 
 	if ( pSoldier->bLevel != bLevel )
 	{
@@ -770,10 +770,10 @@ BOOLEAN CanSoldierReachGridNoInGivenTileLimit( SOLDIERTYPE *pSoldier, INT16 sGri
 }
 
 
-UINT16 FindRandomGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius)
+GridNo FindRandomGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius)
 {
 	INT16   sX, sY;
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	INT32   leftmost;
 	BOOLEAN fFound = FALSE;
 	UINT32  cnt = 0;
@@ -861,7 +861,7 @@ UINT16 FindRandomGridNoFromSweetSpot(const SOLDIERTYPE* const pSoldier, const IN
 }
 
 
-static void AddSoldierToSectorGridNo(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8 ubDirection, BOOLEAN fUseAnimation, UINT16 usAnimState, UINT16 usAnimCode);
+static void AddSoldierToSectorGridNo(SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT8 ubDirection, BOOLEAN fUseAnimation, UINT16 usAnimState, UINT16 usAnimCode);
 
 
 static void InternalAddSoldierToSector(SOLDIERTYPE* const s, BOOLEAN calculate_direction, BOOLEAN const use_animation, UINT16 const anim_state, UINT16 const anim_code)
@@ -901,7 +901,7 @@ static void InternalAddSoldierToSector(SOLDIERTYPE* const s, BOOLEAN calculate_d
 	s->usQuoteSaidFlags &= ~SOLDIER_QUOTE_SAID_SMELLED_CREATURE;
 	s->usQuoteSaidFlags &= ~SOLDIER_QUOTE_SAID_WORRIED_ABOUT_CREATURES;
 
-	INT16 gridno;
+	GridNo gridno;
 	UINT8 direction;
 	UINT8 calculated_direction;
 	if (s->bTeam == CREATURE_TEAM)
@@ -956,7 +956,7 @@ static void InternalAddSoldierToSector(SOLDIERTYPE* const s, BOOLEAN calculate_d
 				s->bUseExitGridForReentryDirection = FALSE;
 
 				// OK, we know there must be an exit gridno SOMEWHERE close
-				INT16 const sExitGridNo = FindClosestExitGrid(s, gridno, 10);
+				GridNo const sExitGridNo = FindClosestExitGrid(s, gridno, 10);
 				if (sExitGridNo != NOWHERE)
 				{
 					// We found one, calculate direction
@@ -1009,7 +1009,7 @@ static void PlaceSoldierNearSweetSpot(SOLDIERTYPE* const s, const UINT16 anim, c
 }
 
 
-static void InternalSoldierInSectorSleep(SOLDIERTYPE* const s, INT16 const gridno)
+static void InternalSoldierInSectorSleep(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	if (!s->bInSector) return;
 	UINT16 const anim = AM_AN_EPC(s) ? STANDING : SLEEPING;
@@ -1018,7 +1018,7 @@ static void InternalSoldierInSectorSleep(SOLDIERTYPE* const s, INT16 const gridn
 }
 
 
-static void SoldierInSectorIncompaciated(SOLDIERTYPE* const s, INT16 const gridno)
+static void SoldierInSectorIncompaciated(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	if (!s->bInSector) return;
 	PlaceSoldierNearSweetSpot(s, STAND_FALLFORWARD_STOP, gridno);
@@ -1026,7 +1026,7 @@ static void SoldierInSectorIncompaciated(SOLDIERTYPE* const s, INT16 const gridn
 }
 
 
-static void SoldierInSectorAnim(SOLDIERTYPE* const s, INT16 const gridno, UINT16 anim_state)
+static void SoldierInSectorAnim(SOLDIERTYPE* const s, GridNo const gridno, UINT16 anim_state)
 {
 	if (!s->bInSector) return;
 	PlaceSoldierNearSweetSpot(s, anim_state, gridno);
@@ -1035,25 +1035,25 @@ static void SoldierInSectorAnim(SOLDIERTYPE* const s, INT16 const gridno, UINT16
 }
 
 
-void SoldierInSectorPatient(SOLDIERTYPE* const s, INT16 const gridno)
+void SoldierInSectorPatient(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	SoldierInSectorAnim(s, gridno, BEING_PATIENT);
 }
 
 
-void SoldierInSectorDoctor(SOLDIERTYPE* const s, INT16 const gridno)
+void SoldierInSectorDoctor(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	SoldierInSectorAnim(s, gridno, BEING_DOCTOR);
 }
 
 
-void SoldierInSectorRepair(SOLDIERTYPE* const s, INT16 const gridno)
+void SoldierInSectorRepair(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	SoldierInSectorAnim(s, gridno, BEING_REPAIRMAN);
 }
 
 
-static void AddSoldierToSectorGridNo(SOLDIERTYPE* const s, INT16 const sGridNo, UINT8 const ubDirection, BOOLEAN const fUseAnimation, UINT16 const usAnimState, UINT16 const usAnimCode)
+static void AddSoldierToSectorGridNo(SOLDIERTYPE* const s, GridNo const sGridNo, UINT8 const ubDirection, BOOLEAN const fUseAnimation, UINT16 const usAnimState, UINT16 const usAnimCode)
 {
 	// Add merc to gridno
 
@@ -1117,7 +1117,7 @@ static void AddSoldierToSectorGridNo(SOLDIERTYPE* const s, INT16 const sGridNo, 
 	if (insertion_code == INSERTION_CODE_ARRIVING_GAME)
 	{
 		// Find a sweetspot near...
-		INT16 const new_gridno = FindGridNoFromSweetSpot(s, gMapInformation.sNorthGridNo, 4);
+		GridNo const new_gridno = FindGridNoFromSweetSpot(s, gMapInformation.sNorthGridNo, 4);
 		EVENT_GetNewSoldierPath(s, new_gridno, WALKING);
 	}
 

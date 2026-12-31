@@ -125,7 +125,7 @@ INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const& vehicles, UINT8 const vehi
 }
 
 
-INT32 AddVehicleToList(const SGPSector& sMap, const INT16 sGridNo, const UINT8 ubType)
+INT32 AddVehicleToList(const SGPSector& sMap, const GridNo sGridNo, const UINT8 ubType)
 {
 	INT32 const vid = FreeVehicleSlot(pVehicleList, ubType);
 	if (vid == -1)
@@ -777,7 +777,7 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 {
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 
-	INT16 sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 3, &vs);
+	GridNo sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 3, &vs);
 	if (sGridNo == NOWHERE)
 	{
 		// ATE: BUT we need a place, widen the search
@@ -831,10 +831,10 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 }
 
 
-static void HandleCriticalHitForVehicleInLocation(UINT8 ubID, INT16 sDmg, INT16 sGridNo, SOLDIERTYPE* att);
+static void HandleCriticalHitForVehicleInLocation(UINT8 ubID, INT16 sDmg, GridNo sGridNo, SOLDIERTYPE* att);
 
 
-void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDamage, const INT16 sGridNo, SOLDIERTYPE* const att)
+void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDamage, const GridNo sGridNo, SOLDIERTYPE* const att)
 {
 	if ( ubReason != TAKE_DAMAGE_GAS )
 	{
@@ -864,7 +864,7 @@ void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDama
 
 
 // handle crit hit to vehicle in this location
-static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 sDmg, const INT16 sGridNo, SOLDIERTYPE* const att)
+static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 sDmg, const GridNo sGridNo, SOLDIERTYPE* const att)
 {
 	// check state the armor was s'posed to be in vs. the current state..the difference / orig state is % chance
 	// that a critical hit will occur

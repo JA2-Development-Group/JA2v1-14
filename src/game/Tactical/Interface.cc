@@ -2201,11 +2201,11 @@ ST::string GetSoldierHealthString(const SOLDIERTYPE* const s)
 
 
 static BOOLEAN gfDisplayPhysicsUI = FALSE;
-static INT16   gsPhysicsImpactPointGridNo;
+static GridNo   gsPhysicsImpactPointGridNo;
 static INT8    gbPhysicsImpactPointLevel;
 static BOOLEAN gfBadPhysicsCTGT = FALSE;
 
-void BeginPhysicsTrajectoryUI( INT16 sGridNo, INT8 bLevel, BOOLEAN fBadCTGT )
+void BeginPhysicsTrajectoryUI( GridNo sGridNo, INT8 bLevel, BOOLEAN fBadCTGT )
 {
 	gfDisplayPhysicsUI = TRUE;
 	gsPhysicsImpactPointGridNo = sGridNo;
@@ -2268,12 +2268,12 @@ static UINT32 CalcUIMessageDuration(const ST::string& str)
 static BOOLEAN gfMultipurposeLocatorOn = FALSE;
 static UINT32  guiMultiPurposeLocatorLastUpdate;
 static INT8    gbMultiPurposeLocatorFrame;
-static INT16   gsMultiPurposeLocatorGridNo;
+static GridNo   gsMultiPurposeLocatorGridNo;
 static INT8    gbMultiPurposeLocatorLevel;
 static INT8    gbMultiPurposeLocatorCycles;
 
 
-void BeginMultiPurposeLocator(const INT16 sGridNo, const INT8 bLevel)
+void BeginMultiPurposeLocator(const GridNo sGridNo, const INT8 bLevel)
 {
 	guiMultiPurposeLocatorLastUpdate = 0;
 	gbMultiPurposeLocatorCycles      = 0;

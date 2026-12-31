@@ -12,7 +12,7 @@ void ExtractRealObjectFromFile(HWFILE const file, REAL_OBJECT* const o)
 	// MAX_OBJECTS_PER_SLOT/MAX_ATTACHMENTS). 304 at OBJECTTYPE == 84; grown
 	// by the same +88 ExtractObject() itself grew by when
 	// MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE data[392];
+	BYTE data[398];
 	file->read(data, sizeof(data));
 
 	DataReader d{data};
@@ -39,7 +39,7 @@ void ExtractRealObjectFromFile(HWFILE const file, REAL_OBJECT* const o)
 	EXTR_VEC3(d, o->CollisionNormal)
 	EXTR_VEC3(d, o->CollisionVelocity)
 	EXTR_FLOAT(d, o->CollisionElasticity)
-	EXTR_I16(d, o->sGridNo)
+	EXTR_I32(d, o->sGridNo)
 	EXTR_SKIP(d, 6)
 	EXTR_PTR(d, o->pNode)
 	EXTR_PTR(d, o->pShadow)
@@ -51,7 +51,7 @@ void ExtractRealObjectFromFile(HWFILE const file, REAL_OBJECT* const o)
 	ExtractObject(d, &o->Obj);
 	EXTR_BOOL(d, o->fFirstTimeMoved)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, o->sFirstGridNo)
+	EXTR_I32(d, o->sFirstGridNo)
 	EXTR_SOLDIER(d, o->owner)
 	EXTR_U8(d, o->ubActionCode)
 	EXTR_SKIP(d, 2)
@@ -69,7 +69,7 @@ void ExtractRealObjectFromFile(HWFILE const file, REAL_OBJECT* const o)
 	EXTR_VEC3(d, o->EndedWithCollisionPosition)
 	EXTR_BOOL(d, o->fHaveHitGround)
 	EXTR_BOOL(d, o->fPotentialForDebug)
-	EXTR_I16(d, o->sLevelNodeGridNo)
+	EXTR_I32(d, o->sLevelNodeGridNo)
 	EXTR_U32(d, o->uiSoundID)
 	EXTR_U8(d, o->ubLastTargetTakenDamage)
 	EXTR_SKIP(d, 3)
@@ -83,7 +83,7 @@ void InjectRealObjectIntoFile(HWFILE const file, REAL_OBJECT const* const o)
 	// MAX_OBJECTS_PER_SLOT/MAX_ATTACHMENTS). 304 at OBJECTTYPE == 84; grown
 	// by the same +88 InjectObject() itself grew by when
 	// MAX_OBJECTS_PER_SLOT went from 8 to 100.
-	BYTE data[392];
+	BYTE data[398];
 
 	DataWriter d{data};
 	INJ_BOOL(d, o->fAllocated)
@@ -109,7 +109,7 @@ void InjectRealObjectIntoFile(HWFILE const file, REAL_OBJECT const* const o)
 	INJ_VEC3(d, o->CollisionNormal)
 	INJ_VEC3(d, o->CollisionVelocity)
 	INJ_FLOAT(d, o->CollisionElasticity)
-	INJ_I16(d, o->sGridNo)
+	INJ_I32(d, o->sGridNo)
 	INJ_SKIP(d, 6)
 	INJ_PTR(d, o->pNode)
 	INJ_PTR(d, o->pShadow)
@@ -121,7 +121,7 @@ void InjectRealObjectIntoFile(HWFILE const file, REAL_OBJECT const* const o)
 	InjectObject(d, &o->Obj);
 	INJ_BOOL(d, o->fFirstTimeMoved)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, o->sFirstGridNo)
+	INJ_I32(d, o->sFirstGridNo)
 	INJ_SOLDIER(d, o->owner)
 	INJ_U8(d, o->ubActionCode)
 	INJ_SKIP(d, 2)
@@ -139,7 +139,7 @@ void InjectRealObjectIntoFile(HWFILE const file, REAL_OBJECT const* const o)
 	INJ_VEC3(d, o->EndedWithCollisionPosition)
 	INJ_BOOL(d, o->fHaveHitGround)
 	INJ_BOOL(d, o->fPotentialForDebug)
-	INJ_I16(d, o->sLevelNodeGridNo)
+	INJ_I32(d, o->sLevelNodeGridNo)
 	INJ_U32(d, o->uiSoundID)
 	INJ_U8(d, o->ubLastTargetTakenDamage)
 	INJ_SKIP(d, 3)

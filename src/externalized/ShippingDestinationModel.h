@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Json.h"
 #include "Types.h"
 
@@ -10,7 +11,7 @@ public:
 		uint16_t chargeRateOverNight_, uint16_t chargeRate2Days_, uint16_t chargeRateStandard_,
 		uint8_t flowersNextDayDeliveryCost_, uint8_t flowersWhenItGetsThereCost_,
 		bool canDeliver_, bool isPrimary_,
-		uint8_t deliverySectorId_, uint8_t deliverySectorZ_, int16_t deliverySectorGridNo_,
+		uint8_t deliverySectorId_, uint8_t deliverySectorZ_, GridNo deliverySectorGridNo_,
 		int16_t emailOffset_, int16_t emailLength_);
 
 	uint8_t getDeliverySector() const;
@@ -31,7 +32,7 @@ public:
 	const bool isPrimary;
 
 	const SGPSector deliverySector;
-	const int16_t deliverySectorGridNo;
+	const GridNo deliverySectorGridNo;
 	const int32_t emailOffset;
 	const int32_t emailLength;
 };

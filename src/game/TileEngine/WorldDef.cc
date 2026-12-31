@@ -333,7 +333,7 @@ static void DestroyTileSurfaces(void)
 
 static void CompileWorldTerrainIDs(void)
 {
-	for (INT16 sGridNo = 0; sGridNo < WORLD_MAX; ++sGridNo)
+	for (GridNo sGridNo = 0; sGridNo < WORLD_MAX; ++sGridNo)
 	{
 		if (!GridNoOnVisibleWorldTile(sGridNo)) continue;
 
@@ -365,7 +365,7 @@ static void CompileWorldTerrainIDs(void)
 		{
 			for (UINT8 ubLoop = 0; ubLoop < te->ubNumberOfTiles; ++ubLoop)
 			{
-				const INT16 sTempGridNo = sGridNo + te->pTileLocData[ubLoop].bTileOffsetX + te->pTileLocData[ubLoop].bTileOffsetY * WORLD_COLS;
+				const GridNo sTempGridNo = sGridNo + te->pTileLocData[ubLoop].bTileOffsetX + te->pTileLocData[ubLoop].bTileOffsetY * WORLD_COLS;
 				gpWorldLevelData[sTempGridNo].ubTerrainID = te->ubTerrainID;
 			}
 		}
@@ -377,7 +377,7 @@ static void CompileWorldTerrainIDs(void)
 }
 
 
-static void CompileTileMovementCosts(UINT16 usGridNo)
+static void CompileTileMovementCosts(GridNo usGridNo)
 {
 	UINT8						ubTerrainID;
 	LEVELNODE *			pLand;
@@ -437,7 +437,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 			// Set TEMPORARY cost here
 
 			// Get terrain type
-			ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (INT16)usGridNo );
+			ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (GridNo)usGridNo );
 
 			for (ubDirLoop=0; ubDirLoop < NUM_WORLD_DIRECTIONS; ubDirLoop++)
 			{
@@ -1152,7 +1152,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 		// consider just the land
 
 		// Get terrain type
-		ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (INT16)usGridNo );
+		ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (GridNo)usGridNo );
 		for (ubDirLoop=0; ubDirLoop < 8; ubDirLoop++)
 		{
 			SET_MOVEMENTCOST( usGridNo ,ubDirLoop, 0, gTileTypeMovementCost[ ubTerrainID ] );
@@ -1165,7 +1165,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 			// Set cost here
 
 			// Get terrain type
-			ubTerrainID =	GetTerrainType( (INT16)usGridNo );
+			ubTerrainID =	GetTerrainType( (GridNo)usGridNo );
 
 			for (ubDirLoop=0; ubDirLoop < 8; ubDirLoop++)
 			{
@@ -1192,16 +1192,16 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 }
 
 
-void RecompileLocalMovementCosts( INT16 sCentreGridNo )
+void RecompileLocalMovementCosts( GridNo sCentreGridNo )
 {
 	constexpr INT8 LOCAL_RADIUS{ 4 };
 	RecompileLocalMovementCostsFromRadius(sCentreGridNo, LOCAL_RADIUS);
 }
 
 
-void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius )
+void RecompileLocalMovementCostsFromRadius( GridNo sCentreGridNo, INT8 bRadius )
 {
-	INT16		usGridNo;
+	GridNo		usGridNo;
 	INT16		sGridX, sGridY;
 	INT16		sCentreGridX, sCentreGridY;
 	INT8		bDirLoop;
@@ -1248,9 +1248,9 @@ void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius )
 	}
 }
 
-void AddTileToRecompileArea( INT16 sGridNo )
+void AddTileToRecompileArea( GridNo sGridNo )
 {
-	INT16	sCheckGridNo;
+	GridNo	sCheckGridNo;
 	INT16	sCheckX;
 	INT16 sCheckY;
 
@@ -1291,7 +1291,7 @@ void AddTileToRecompileArea( INT16 sGridNo )
 
 void RecompileLocalMovementCostsInAreaWithFlags( void )
 {
-	INT16		usGridNo;
+	GridNo		usGridNo;
 	INT16		sGridX, sGridY;
 	INT8		bDirLoop;
 
@@ -1324,11 +1324,12 @@ void RecompileLocalMovementCostsInAreaWithFlags( void )
 	}
 }
 
-void RecompileLocalMovementCostsForWall( INT16 sGridNo, UINT8 ubOrientation )
+void RecompileLocalMovementCostsForWall( GridNo sGridNo, UINT8 ubOrientation )
 {
 	INT8		bDirLoop;
 	INT16		sUp, sDown, sLeft, sRight;
-	INT16		sX, sY, sTempGridNo;
+	GridNo		sTempGridNo;
+	INT16		sX, sY;
 
 	switch( ubOrientation )
 	{
@@ -1371,7 +1372,7 @@ void RecompileLocalMovementCostsForWall( INT16 sGridNo, UINT8 ubOrientation )
 // GLOBAL WORLD MANIPULATION FUNCTIONS
 void CompileWorldMovementCosts( )
 {
-	UINT16					usGridNo;
+	GridNo					usGridNo;
 
 	for (auto& i : gubWorldMovementCosts)
 	{
@@ -1694,7 +1695,7 @@ try
 	}
 	if (flags & MAP_NPCSCHEDULES_SAVED)
 	{
-		SaveSchedules(f);
+		SaveSchedules(f, false);
 	}
 
 	return TRUE;
@@ -1917,7 +1918,7 @@ try
 	}
 
 	//read the mapinformation
-	f->read(&pSummary->MapInfo, sizeof(pSummary->MapInfo));
+	pSummary->MapInfo = ReadMapInformation(f);
 
 	if (uiFlags & MAP_FULLSOLDIER_SAVED)
 	{
@@ -2055,10 +2056,8 @@ try
 
 		for (INT32 n = cnt; n != 0; --n)
 		{
-			UINT16 usMapIndex;
-			f->read(&usMapIndex, sizeof(usMapIndex));
 			EXITGRID exitGrid;
-			f->read(&exitGrid, 5 /* XXX sic! The 6th byte luckily is padding */);
+			ReadMapExitGrid(f, exitGrid);
 			for (INT32 loop = 0;; ++loop)
 			{
 				if (loop >= pSummary->ubNumExitGridDests)
@@ -2095,8 +2094,7 @@ try
 
 		for (INT32 n = pSummary->ubNumDoors; n != 0; --n)
 		{
-			DOOR Door;
-			f->read(&Door, sizeof(Door));
+			DOOR const Door = ReadMapDoor(f);
 
 			if      (Door.ubLockID && Door.ubTrapID) ++pSummary->ubNumDoorsLockedAndTrapped;
 			else if (Door.ubLockID)                  ++pSummary->ubNumDoorsLocked;
@@ -2740,7 +2738,7 @@ static void AddWireFrame(GridNo const gridno, UINT16 const idx, bool const force
 }
 
 
-static UINT16 GetWireframeGraphicNumToUseForWall(const INT16 sGridNo, STRUCTURE* const s)
+static UINT16 GetWireframeGraphicNumToUseForWall(const GridNo sGridNo, STRUCTURE* const s)
 {
 	const STRUCTURE* const base_structure = FindBaseStructure(s);
 	if (base_structure)
@@ -2789,7 +2787,7 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 {
 	INT32     cnt;
 	STRUCTURE *pStructure;
-	INT16     sGridNo;
+	GridNo     sGridNo;
 	UINT8     ubWallOrientation;
 	INT8      bNumWallsSameGridNo;
 	UINT16    usWireFrameIndex;
@@ -2803,12 +2801,12 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 			gpWorldLevelData[ cnt ].uiFlags &= (~MAPELEMENT_RECALCULATE_WIREFRAMES );
 
 			// Remove old ones
-			RemoveWireFrameTiles( (INT16)cnt );
+			RemoveWireFrameTiles( (GridNo)cnt );
 
 			bNumWallsSameGridNo = 0;
 
 			// Check our gridno, if we have a roof over us that has not beenr evealed, no need for a wiereframe
-			if ( IsRoofVisibleForWireframe( (UINT16)cnt ) && !( gpWorldLevelData[ cnt ].uiFlags & MAPELEMENT_REVEALED ) )
+			if ( IsRoofVisibleForWireframe( (GridNo)cnt ) && !( gpWorldLevelData[ cnt ].uiFlags & MAPELEMENT_REVEALED ) )
 			{
 				continue;
 			}
@@ -2833,11 +2831,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES4, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES4, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2845,11 +2843,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES3, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES3, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2871,11 +2869,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES2, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES2, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2883,11 +2881,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES1, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES1, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2902,7 +2900,7 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 						// Based on orientation
 						ubWallOrientation = pStructure->ubWallOrientation;
 
-						usWireFrameIndex = GetWireframeGraphicNumToUseForWall( (UINT16)cnt, pStructure );
+						usWireFrameIndex = GetWireframeGraphicNumToUseForWall( (GridNo)cnt, pStructure );
 
 						switch( ubWallOrientation )
 						{
@@ -2910,21 +2908,21 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) )
 								{
 									bNumWallsSameGridNo++;
 
-									AddWireFrame((INT16)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 
 									// Check along our direction to see if we are a corner
-									sGridNo = NewGridNo( (INT16)cnt, DirectionInc( WEST ) );
+									sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( WEST ) );
 									sGridNo = NewGridNo( sGridNo, DirectionInc( SOUTH ) );
 									if (!IsHiddenTileMarkerThere(sGridNo))
 									{
 										// Place corner!
-										AddWireFrame((INT16)cnt, WIREFRAMES9, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+										AddWireFrame((GridNo)cnt, WIREFRAMES9, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 									}
 								}
 								break;
@@ -2933,21 +2931,21 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) )
 								{
 									bNumWallsSameGridNo++;
 
-									AddWireFrame((INT16)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 
 									// Check along our direction to see if we are a corner
-									sGridNo = NewGridNo( (INT16)cnt, DirectionInc( NORTH ) );
+									sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( NORTH ) );
 									sGridNo = NewGridNo( sGridNo, DirectionInc( EAST ) );
 									if (!IsHiddenTileMarkerThere(sGridNo))
 									{
 										// Place corner!
-										AddWireFrame((INT16)cnt, WIREFRAMES8, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+										AddWireFrame((GridNo)cnt, WIREFRAMES8, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 									}
 
 								}
@@ -2958,9 +2956,9 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 						// Check for both walls
 						if ( bNumWallsSameGridNo == 2 )
 						{
-							sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+							sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 							sGridNo = NewGridNo( sGridNo, DirectionInc( SOUTH ) );
-							AddWireFrame((INT16)cnt, WIREFRAMES7, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+							AddWireFrame((GridNo)cnt, WIREFRAMES7, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 						}
 					}
 				}
@@ -3105,7 +3103,7 @@ static bool IsRoofVisibleForWireframe(GridNo const sMapPos)
 TEST(WorldDef, asserts)
 {
 	EXPECT_EQ(sizeof(TEAMSUMMARY), 15u);
-	EXPECT_EQ(sizeof(SUMMARYFILE), 416u);
+	EXPECT_EQ(sizeof(SUMMARYFILE), 364u);
 }
 
 #endif

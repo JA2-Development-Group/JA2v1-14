@@ -25,13 +25,17 @@ EXITGRID gExitGrid = {0, {1, 1, 0}};
 BOOLEAN gfOverrideInsertionWithExitGrid = FALSE;
 
 
+// four bits each for the sector, 20 for the tile in it: over a million
+static INT32 const EXIT_GRID_TILE_MASK = 0x000fffff;
+
+
 static INT32 ConvertExitGridToINT32(EXITGRID* pExitGrid)
 {
 	INT32 iExitGridInfo;
 	iExitGridInfo  = ((UINT8) pExitGrid->ubGotoSector.x - 1) << 28;
 	iExitGridInfo += ((UINT8) pExitGrid->ubGotoSector.y - 1) << 24;
 	iExitGridInfo += (UINT8) pExitGrid->ubGotoSector.z    << 20;
-	iExitGridInfo += pExitGrid->usGridNo & 0x0000ffff;
+	iExitGridInfo += pExitGrid->usGridNo & EXIT_GRID_TILE_MASK;
 	return iExitGridInfo;
 }
 
@@ -42,10 +46,10 @@ static void ConvertINT32ToExitGrid(INT32 iExitGridInfo, EXITGRID* pExitGrid)
 	pExitGrid->ubGotoSector.x = (UINT8) (((iExitGridInfo & 0xf0000000) >> 28) + 1);
 	pExitGrid->ubGotoSector.y = (UINT8) (((iExitGridInfo & 0x0f000000) >> 24) + 1);
 	pExitGrid->ubGotoSector.z = (UINT8) ((iExitGridInfo & 0x00f00000) >> 20);
-	pExitGrid->usGridNo					= (UINT16)(iExitGridInfo & 0x0000ffff);
+	pExitGrid->usGridNo					= (GridNo)(iExitGridInfo & EXIT_GRID_TILE_MASK);
 }
 
-BOOLEAN	GetExitGrid( UINT16 usMapIndex, EXITGRID *pExitGrid )
+BOOLEAN	GetExitGrid( GridNo usMapIndex, EXITGRID *pExitGrid )
 {
 	LEVELNODE *pShadow;
 	pShadow = gpWorldLevelData[ usMapIndex ].pShadowHead;
@@ -64,7 +68,7 @@ BOOLEAN	GetExitGrid( UINT16 usMapIndex, EXITGRID *pExitGrid )
 	return FALSE;
 }
 
-BOOLEAN	ExitGridAtGridNo( UINT16 usMapIndex )
+BOOLEAN	ExitGridAtGridNo( GridNo usMapIndex )
 {
 	LEVELNODE *pShadow;
 	pShadow = gpWorldLevelData[ usMapIndex ].pShadowHead;
@@ -116,12 +120,15 @@ void SaveExitGrids( HWFILE fp, UINT16 usNumExitGrids )
 	EXITGRID exitGrid;
 	UINT16 usNumSaved = 0;
 	fp->write(&usNumExitGrids, 2);
-	for (UINT16 x = 0; x < WORLD_MAX; x++)
+	for (GridNo x = 0; x < WORLD_MAX; x++)
 	{
 		if( GetExitGrid( x, &exitGrid ) )
 		{
-			fp->write(&x, 2);
-			fp->write(&exitGrid.usGridNo, 2);
+			// two bytes each in the map files
+			UINT16 const map_index = static_cast<UINT16>(x);
+			UINT16 const target    = static_cast<UINT16>(exitGrid.usGridNo);
+			fp->write(&map_index, 2);
+			fp->write(&target, 2);
 			fp->write(&exitGrid.ubGotoSector.x, 1);
 			fp->write(&exitGrid.ubGotoSector.y, 1);
 			fp->write(&exitGrid.ubGotoSector.z, 1);
@@ -133,20 +140,29 @@ void SaveExitGrids( HWFILE fp, UINT16 usNumExitGrids )
 }
 
 
+GridNo ReadMapExitGrid(HWFILE const f, EXITGRID& exit_grid)
+{
+	UINT16 map_index;
+	UINT16 target;
+	f->read(&map_index, 2);
+	f->read(&target, 2);
+	f->read(&exit_grid.ubGotoSector.x, 1);
+	f->read(&exit_grid.ubGotoSector.y, 1);
+	f->read(&exit_grid.ubGotoSector.z, 1);
+	exit_grid.usGridNo = target;
+	return map_index;
+}
+
+
 void LoadExitGrids(HWFILE const f)
 {
 	EXITGRID exitGrid;
 	UINT16 usNumSaved;
-	UINT16 usMapIndex;
 	gfLoadingExitGrids = TRUE;
 	f->read(&usNumSaved, sizeof(usNumSaved));
 	for (UINT16 x = 0; x < usNumSaved; x++)
 	{
-		f->read(&usMapIndex, sizeof(usMapIndex));
-		f->read(&exitGrid.usGridNo, 2);
-		f->read(&exitGrid.ubGotoSector.x, 1);
-		f->read(&exitGrid.ubGotoSector.y, 1);
-		f->read(&exitGrid.ubGotoSector.z, 1);
+		GridNo const usMapIndex = ReadMapExitGrid(f, exitGrid);
 		AddExitGridToWorld( usMapIndex, &exitGrid );
 	}
 	gfLoadingExitGrids = FALSE;
@@ -177,7 +193,7 @@ void AttemptToChangeFloorLevel(INT8 const relative_z_level)
 	}
 
 	UINT8 const look_for_level = gWorldSector.z + relative_z_level;
-	for (UINT16 i = 0; i != WORLD_MAX; ++i)
+	for (GridNo i = 0; i != WORLD_MAX; ++i)
 	{
 		if (!GetExitGrid(i, &gExitGrid))               continue;
 		if (gExitGrid.ubGotoSector.z != look_for_level) continue;
@@ -203,12 +219,12 @@ void AttemptToChangeFloorLevel(INT8 const relative_z_level)
 }
 
 
-UINT16 FindGridNoFromSweetSpotCloseToExitGrid(const SOLDIERTYPE* const pSoldier, const INT16 sSweetGridNo, const INT8 ubRadius)
+GridNo FindGridNoFromSweetSpotCloseToExitGrid(const SOLDIERTYPE* const pSoldier, const GridNo sSweetGridNo, const INT8 ubRadius)
 {
 	INT16  sTop, sBottom;
 	INT16  sLeft, sRight;
 	INT16  cnt1, cnt2;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 	INT32		uiRange, uiLowestRange = 999999;
 	INT32					leftmost;
 	SOLDIERTYPE soldier{};
@@ -262,7 +278,7 @@ UINT16 FindGridNoFromSweetSpotCloseToExitGrid(const SOLDIERTYPE* const pSoldier,
 
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( pSoldier->sGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -303,12 +319,12 @@ UINT16 FindGridNoFromSweetSpotCloseToExitGrid(const SOLDIERTYPE* const pSoldier,
 }
 
 
-UINT16 FindClosestExitGrid( SOLDIERTYPE *pSoldier, INT16 sSrcGridNo, INT8 ubRadius )
+GridNo FindClosestExitGrid( SOLDIERTYPE *pSoldier, GridNo sSrcGridNo, INT8 ubRadius )
 {
 	INT16  sTop, sBottom;
 	INT16  sLeft, sRight;
 	INT16  cnt1, cnt2;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 	INT32		uiRange, uiLowestRange = 999999;
 	INT32					leftmost;
 	EXITGRID	ExitGrid;
@@ -322,7 +338,7 @@ UINT16 FindClosestExitGrid( SOLDIERTYPE *pSoldier, INT16 sSrcGridNo, INT8 ubRadi
 	//clear the mapelements of potential residue MAPELEMENT_REACHABLE flags
 	uiLowestRange = 999999;
 
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
 	{
 		leftmost = ( ( sSrcGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
@@ -355,7 +371,24 @@ UINT16 FindClosestExitGrid( SOLDIERTYPE *pSoldier, INT16 sSrcGridNo, INT8 ubRadi
 
 TEST(ExitGrids, asserts)
 {
-	EXPECT_EQ(sizeof(EXITGRID), 8u);
+	EXPECT_EQ(sizeof(EXITGRID), 12u);
+}
+
+TEST(ExitGrids, packedInOneNumber)
+{
+	for (GridNo const tile : { 0, 25599, 40000, 200000, 480 * 480 - 1 })
+	{
+		for (INT8 const sector : { 1, 9, 16 })
+		{
+			EXITGRID x{tile, {sector, 17 - sector, 3}};
+			EXITGRID y{};
+			ConvertINT32ToExitGrid(ConvertExitGridToINT32(&x), &y);
+			EXPECT_EQ(y.usGridNo, tile);
+			EXPECT_EQ(y.ubGotoSector.x, sector);
+			EXPECT_EQ(y.ubGotoSector.y, 17 - sector);
+			EXPECT_EQ(y.ubGotoSector.z, 3);
+		}
+	}
 }
 
 #endif

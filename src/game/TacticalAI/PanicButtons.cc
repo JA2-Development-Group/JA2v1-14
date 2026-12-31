@@ -38,7 +38,7 @@ void MakeClosestEnemyChosenOne()
 {
 	INT16					sPathCost, sShortestPath = 1000;
 	INT8					bPanicTrigger;
-	INT16					sPanicTriggerGridNo;
+	GridNo					sPanicTriggerGridNo;
 
 	if ( ! (gTacticalStatus.fPanicFlags & PANIC_TRIGGERS_HERE) )
 	{
@@ -181,7 +181,7 @@ void PossiblyMakeThisEnemyChosenOne( SOLDIERTYPE * pSoldier )
 	INT32		iAPCost, iPathCost;
 	//INT8		bOldKeys;
 	INT8		bPanicTrigger;
-	INT16		sPanicTriggerGridNo;
+	GridNo		sPanicTriggerGridNo;
 	UINT32	uiPercentEnemiesKilled;
 
 	if ( ! (gTacticalStatus.fPanicFlags & PANIC_TRIGGERS_HERE) )
@@ -247,7 +247,7 @@ INT8 PanicAI(SOLDIERTYPE *pSoldier, UINT8 ubCanMove)
 	INT8			bSlot;
 	INT32			iPathCost;
 	INT8			bPanicTrigger;
-	INT16			sPanicTriggerGridNo;
+	GridNo			sPanicTriggerGridNo;
 
 	// if there are panic bombs here
 	if (gTacticalStatus.fPanicFlags & PANIC_BOMBS_HERE)

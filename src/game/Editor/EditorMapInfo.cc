@@ -184,7 +184,7 @@ void ExtractAndUpdateMapInfo()
 		gExitGrid.ubGotoSector.y = (UINT8)std::clamp(int(gExitGrid.ubGotoSector.y), 1, 16);
 	}
 	gExitGrid.ubGotoSector.z = (UINT8)std::clamp(GetNumericStrictValueFromField(8), 0, 3);
-	gExitGrid.usGridNo      = (UINT16)std::clamp(GetNumericStrictValueFromField(9), 0, 25600);
+	gExitGrid.usGridNo      = (GridNo)std::clamp(GetNumericStrictValueFromField(9), 0, WORLD_MAX);
 
 	UpdateMapInfoFields();
 }
@@ -208,10 +208,10 @@ BOOLEAN ApplyNewExitGridValuesToTextFields()
 
 void LocateNextExitGrid()
 {
-	static UINT16 usCurrentExitGridNo = 0;
+	static GridNo usCurrentExitGridNo = 0;
 
 	EXITGRID ExitGrid;
-	UINT16 i;
+	GridNo i;
 	for( i = usCurrentExitGridNo + 1; i < WORLD_MAX; i++ )
 	{
 		if( GetExitGrid( i, &ExitGrid ) )

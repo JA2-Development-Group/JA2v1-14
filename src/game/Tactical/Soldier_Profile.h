@@ -226,6 +226,6 @@ void MakeRemainingTerroristsTougher( void );
 void MakeRemainingAssassinsTougher();
 SOLDIERTYPE * SwapLarrysProfiles( SOLDIERTYPE * pSoldier );
 
-BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 
 #endif

@@ -288,7 +288,7 @@ extern UINT8 gubGridNoValue;
 extern BOOLEAN gfDisplayCoverValues;
 static BOOLEAN gfDisplayGridNoVisibleValues = 0;
 extern INT16   gsCoverValue[WORLD_MAX];
-extern INT16   gsBestCover;
+extern GridNo  gsBestCover;
 
 static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
 static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
@@ -5620,7 +5620,7 @@ static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sSt
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -5694,7 +5694,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -5770,7 +5770,7 @@ static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -5846,7 +5846,7 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -6021,7 +6021,7 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	INT32 below = STATIC_REACH_UP - gsRenderHeight;
 	FarTiles& f = g_far_tiles;
 	f.wanted = false;
-	auto const reach = [&](INT16 const grid, INT32 const flight, VehicleReach const& r)
+	auto const reach = [&](GridNo const grid, INT32 const flight, VehicleReach const& r)
 	{
 		if (grid == NOWHERE) return;
 		INT32 x;

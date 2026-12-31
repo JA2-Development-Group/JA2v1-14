@@ -1,6 +1,7 @@
 #ifndef __OVERHEAD_H
 #define __OVERHEAD_H
 
+#include "JA2Types.h"
 #include "Debug.h"
 #include "Soldier_Control.h"
 
@@ -44,7 +45,7 @@ struct TacticalStatusType
 	UINT32           uiFlags;
 	TacticalTeamType Team[MAXTEAMS];
 	UINT8            ubCurrentTeam;
-	INT16            sSlideTarget;
+	GridNo            sSlideTarget;
 	UINT32           uiTimeSinceMercAIStart;
 	INT8             fPanicFlags;
 	UINT8            ubSpottersCalledForBy;
@@ -73,23 +74,23 @@ struct TacticalStatusType
 	INT8             bConsNumTurnsNotSeen;
 	UINT8            ubArmyGuysKilled;
 
-	INT16            sPanicTriggerGridNo[NUM_PANIC_TRIGGERS];
+	GridNo            sPanicTriggerGridNo[NUM_PANIC_TRIGGERS];
 	INT8             bPanicTriggerIsAlarm[NUM_PANIC_TRIGGERS];
 	UINT8            ubPanicTolerance[NUM_PANIC_TRIGGERS];
 	BOOLEAN          fAtLeastOneGuyOnMultiSelect;
 	BOOLEAN          fKilledEnemyOnAttack;
 	SOLDIERTYPE*     enemy_killed_on_attack;
 	INT8             bEnemyKilledOnAttackLevel;
-	UINT16           ubEnemyKilledOnAttackLocation;
+	GridNo           ubEnemyKilledOnAttackLocation;
 	BOOLEAN          fItemsSeenOnAttack;
 	SOLDIERTYPE*     items_seen_on_attack_soldier;
-	UINT16           usItemsSeenOnAttackGridNo;
+	GridNo           usItemsSeenOnAttackGridNo;
 	BOOLEAN          fLockItemLocators;
 	UINT8            ubLastQuoteSaid;
 	UINT8            ubLastQuoteProfileNUm;
 	BOOLEAN          fCantGetThrough;
-	INT16            sCantGetThroughGridNo;
-	INT16            sCantGetThroughSoldierGridNo;
+	GridNo            sCantGetThroughGridNo;
+	GridNo            sCantGetThroughSoldierGridNo;
 	SOLDIERTYPE*     cant_get_through;
 	BOOLEAN          fDidGameJustStart;
 	UINT8            ubLastRequesterTargetID;
@@ -220,7 +221,7 @@ void ShutdownTacticalEngine(void);
 void InitOverhead();
 void ShutdownOverhead(void);
 
-INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN fPeopleToo, INT8 bLevel);
+INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, GridNo sGridNo, BOOLEAN fPeopleToo, INT8 bLevel);
 
 //Simple check to see if a (one-tiled) soldier can occupy a given location on the ground or roof.
 extern BOOLEAN IsLocationSittable( INT32 iMapIndex, BOOLEAN fOnRoof );
@@ -245,13 +246,13 @@ ENUM_BITSET(SelSoldierFlags)
 void SelectSoldier(SOLDIERTYPE* s, SelSoldierFlags flags);
 
 
-void InternalLocateGridNo(UINT16 sGridNo, BOOLEAN fForce);
-void LocateGridNo( UINT16 sGridNo );
+void InternalLocateGridNo(GridNo sGridNo, BOOLEAN fForce);
+void LocateGridNo( GridNo sGridNo );
 void LocateSoldier(SOLDIERTYPE* s, BOOLEAN fSetLocator);
 
 void BeginTeamTurn( UINT8 ubTeam );
 void SlideTo(SOLDIERTYPE* tgt, BOOLEAN fSetLocator);
-void SlideToLocation(INT16 sDestGridNo);
+void SlideToLocation(GridNo sDestGridNo);
 
 void RebuildAllSoldierShadeTables(void);
 void HandlePlayerTeamMemberDeath( SOLDIERTYPE *pSoldier );
@@ -261,15 +262,15 @@ SOLDIERTYPE* FindPrevActiveAndAliveMerc(const SOLDIERTYPE* curr, BOOLEAN fGoodFo
 
 void HandleNPCTeamMemberDeath( SOLDIERTYPE *pSoldier );
 
-BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, UINT16 usMapPos);
+BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, GridNo usMapPos);
 
-INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirection, INT16* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor);
+GridNo FindAdjacentGridEx(SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT8* pubDirection, GridNo* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor);
 GridNo FindAdjacentGridExAdvanced(SOLDIERTYPE* soldier, STRUCTURE& intStruct, GridNo gridNo, uint8_t* dirToTurnTo);
-INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pubDirection, INT16 *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor );
+GridNo FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 *pubDirection, GridNo *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor );
 
 
 void SelectNextAvailSoldier(const SOLDIERTYPE* s);
-BOOLEAN TeamMemberNear(INT8 bTeam, INT16 sGridNo, INT32 iRange);
+BOOLEAN TeamMemberNear(INT8 bTeam, GridNo sGridNo, INT32 iRange);
 
 
 // FUNCTIONS FOR MANIPULATING MERC SLOTS - A LIST OF ALL ACTIVE MERCS
@@ -328,7 +329,7 @@ void MakeCivHostile( SOLDIERTYPE *pSoldier, INT8 bNewSide );
 
 BOOLEAN ProcessImplicationsOfPCAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTarget, INT8 bReason);
 
-INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTargetSoldier, INT16* psAdjustedTargetGridNo);
+GridNo FindAdjacentPunchTarget(const SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTargetSoldier, GridNo* psAdjustedTargetGridNo);
 
 SOLDIERTYPE * CivilianGroupMemberChangesSides( SOLDIERTYPE * pAttacked );
 void CivilianGroupChangesSides( UINT8 ubCivilianGroup );

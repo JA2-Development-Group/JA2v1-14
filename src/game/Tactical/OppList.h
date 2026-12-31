@@ -59,12 +59,12 @@ enum NoiseKind
 
 extern INT8  gbPublicOpplist[MAXTEAMS][ TOTAL_SOLDIERS ];
 extern INT8  gbSeenOpponents[TOTAL_SOLDIERS][TOTAL_SOLDIERS];
-extern INT16 gsLastKnownOppLoc[TOTAL_SOLDIERS][TOTAL_SOLDIERS]; // merc vs. merc
+extern GridNo gsLastKnownOppLoc[TOTAL_SOLDIERS][TOTAL_SOLDIERS]; // merc vs. merc
 extern INT8  gbLastKnownOppLevel[TOTAL_SOLDIERS][TOTAL_SOLDIERS];
-extern INT16 gsPublicLastKnownOppLoc[MAXTEAMS][TOTAL_SOLDIERS]; // team vs. merc
+extern GridNo gsPublicLastKnownOppLoc[MAXTEAMS][TOTAL_SOLDIERS]; // team vs. merc
 extern INT8  gbPublicLastKnownOppLevel[MAXTEAMS][TOTAL_SOLDIERS];
 extern UINT8 gubPublicNoiseVolume[MAXTEAMS];
-extern INT16 gsPublicNoiseGridno[MAXTEAMS];
+extern GridNo gsPublicNoiseGridno[MAXTEAMS];
 extern INT8  gbPublicNoiseLevel[MAXTEAMS];
 extern UINT8 gubKnowledgeValue[10][10];
 extern INT8  gfKnowAboutOpponents;
@@ -73,7 +73,7 @@ extern BOOLEAN gfPlayerTeamSawJoey;
 extern BOOLEAN gfMikeShouldSayHi;
 
 
-extern INT16   gsWatchedLoc[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
+extern GridNo   gsWatchedLoc[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 extern INT8    gbWatchedLocLevel[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 extern UINT8   gubWatchedLocPoints[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 extern BOOLEAN gfWatchedLocReset[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
@@ -93,7 +93,7 @@ INT16 MaxDistanceVisible( void );
 // Does any of the player's mercs see this tile (a man standing on it), a vehicle's
 // crew as it looks for the enemy
 bool TileSeenByMercs(GridNo, INT8 level);
-INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjectDir, INT16 sSubjectGridNo, INT8 bLevel);
+INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjectDir, GridNo sSubjectGridNo, INT8 bLevel);
 void RecalculateOppCntsDueToNoLongerNeutral( SOLDIERTYPE * pSoldier );
 
 
@@ -112,9 +112,9 @@ UINT8 DoorOpeningNoise( SOLDIERTYPE *pSoldier );
 // docs/tin-can-alarm-plan.md
 bool  TinCanRattlesFor(SOLDIERTYPE const& s);
 UINT8 DoorOpeningNoiseVolume(bool tinCan, bool stealthy);
-void  TinCanFallsOffDoor(SOLDIERTYPE const& opener, INT16 sDoorGridNo);
-void MakeNoise(SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
-void OurNoise(SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
+void  TinCanFallsOffDoor(SOLDIERTYPE const& opener, GridNo sDoorGridNo);
+void MakeNoise(SOLDIERTYPE* noise_maker, GridNo sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
+void OurNoise(SOLDIERTYPE* noise_maker, GridNo sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind);
 
 void ResolveInterruptsVs( SOLDIERTYPE * pSoldier, UINT8 ubInterruptType);
 
@@ -125,7 +125,7 @@ void NoticeUnseenAttacker( SOLDIERTYPE * pAttacker, SOLDIERTYPE * pDefender, INT
 
 bool MercSeesCreature(SOLDIERTYPE const&);
 
-INT8 GetWatchedLocPoints( UINT8 ubID, INT16 sGridNo, INT8 bLevel );
+INT8 GetWatchedLocPoints( UINT8 ubID, GridNo sGridNo, INT8 bLevel );
 INT8 GetHighestVisibleWatchedLoc(const SOLDIERTYPE* s);
 INT8 GetHighestWatchedLocPoints(const SOLDIERTYPE* s);
 

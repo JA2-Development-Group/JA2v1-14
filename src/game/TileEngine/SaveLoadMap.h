@@ -1,6 +1,7 @@
 #ifndef _SAVELOADMAP__H_
 #define _SAVELOADMAP__H_
 
+#include "JA2Types.h"
 #include "Exit_Grids.h"
 
 //Used for the ubType in the MODIFY_MAP struct
@@ -48,9 +49,9 @@ enum
 
 struct MODIFY_MAP
 {
-	UINT16 usGridNo;		//The gridno the graphic will be applied to
+	GridNo usGridNo;		//The gridno the graphic will be applied to
 	UINT16 usImageType;		//graphic index
-	UINT16 usSubImageIndex;	//
+	UINT32 usSubImageIndex;	// (of an exit grid: its tile in the other sector)
 	//UINT16 usIndex;
 	UINT8  ubType;		// the layer it will be applied to
 
@@ -111,7 +112,7 @@ void RemoveStructFromUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, cons
 void AddStructToUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, const SGPSector& sSector);
 
 //Adds the exit grid to
-void AddExitGridToMapTempFile( UINT16 usGridNo, EXITGRID *pExitGrid, const SGPSector& sector);
+void AddExitGridToMapTempFile( GridNo usGridNo, EXITGRID *pExitGrid, const SGPSector& sector);
 
 
 //This function removes a struct with the same MapIndex and graphic index from the given sectors temp file
@@ -120,6 +121,6 @@ BOOLEAN RemoveGraphicFromTempFile(UINT32 uiMapIndex, UINT16 usIndex, const SGPSe
 
 void AddWindowHitToMapTempFile( UINT32 uiMapIndex );
 
-void ChangeStatusOfOpenableStructInUnloadedSector(const SGPSector& sector, UINT16 usGridNo, BOOLEAN fChangeToOpen);
+void ChangeStatusOfOpenableStructInUnloadedSector(const SGPSector& sector, GridNo usGridNo, BOOLEAN fChangeToOpen);
 
 #endif

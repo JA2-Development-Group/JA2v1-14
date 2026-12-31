@@ -1,14 +1,15 @@
 #pragma once
 
 #include "Facts.h"
+#include "JA2Types.h"
 #include "Json.h"
 
 class FactParamsModel
 {
 public:
-	FactParamsModel(const Fact fact_, const int16_t gridNo_);
+	FactParamsModel(const Fact fact_, const GridNo gridNo_);
 
-	int16_t getGridNo(const int16_t defaultValue) const;
+	GridNo getGridNo(const GridNo defaultValue) const;
 
 	static FactParamsModel* deserialize(const JsonValue& json);
 	static const FactParamsModel empty; // an empty instance that always return given defaults
@@ -16,5 +17,5 @@ public:
 	const Fact fact;
 
 protected:
-	const int16_t gridNo;
+	const GridNo gridNo;
 };

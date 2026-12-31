@@ -1629,7 +1629,7 @@ void CreateDetailedPlacementGivenBasicPlacementInfo( SOLDIERCREATE_STRUCT *pp, B
 
 	//Transfer over the patrol points.
 	pp->bPatrolCnt = bp->bPatrolCnt;
-	memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+	memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 
 	//If it is a detailed placement, don't do this yet, as detailed placements may have their
 	//own equipment.
@@ -1696,7 +1696,7 @@ void CreateStaticDetailedPlacementGivenBasicPlacementInfo( SOLDIERCREATE_STRUCT 
 
 	//Transfer over the patrol points.
 	spp->bPatrolCnt = bp->bPatrolCnt;
-	memcpy( spp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+	memcpy( spp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 
 	//Starts with nothing
 	for( i = 0; i < NUM_INV_SLOTS; i++ )
@@ -1738,7 +1738,7 @@ void CreateDetailedPlacementGivenStaticDetailedPlacementAndBasicPlacementInfo(
 		pp->bAttitude = bp->bAttitude;
 		pp->bDirection = bp->bDirection;
 		pp->bPatrolCnt = bp->bPatrolCnt;
-		memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+		memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 		pp->fHasKeys = bp->fHasKeys;
 		pp->ubCivilianGroup = bp->ubCivilianGroup;
 

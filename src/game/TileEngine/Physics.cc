@@ -624,7 +624,7 @@ static BOOLEAN PhysicsCheckForCollisions(REAL_OBJECT* pObject, INT32* piCollisio
 	FLOAT    dElasity = 1;
 	UINT16   usStructureID;
 	FLOAT    dNormalX, dNormalY, dNormalZ;
-	INT16    sGridNo;
+	GridNo    sGridNo;
 
 	// Checkf for collisions
 	dX = pObject->Position.x;
@@ -1104,7 +1104,7 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 				if ( sNewGridNo != pObject->sGridNo )
 				{
 					ANITILE_PARAMS	AniParams{};
-					AniParams.sGridNo = (INT16)sNewGridNo;
+					AniParams.sGridNo = (GridNo)sNewGridNo;
 					AniParams.ubLevelID = ANI_STRUCT_LEVEL;
 					AniParams.sDelay = (INT16)( 100 + PreRandom( 100 ) );
 					AniParams.sStartFrame = 0;
@@ -1213,10 +1213,10 @@ static BOOLEAN PhysicsMoveObject(REAL_OBJECT* pObject)
 }
 
 
-static FLOAT CalculateObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, INT16* psFinalGridNo);
+static FLOAT CalculateObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, GridNo* psFinalGridNo);
 
 
-static vector_3 FindBestForceForTrajectory(INT16 sSrcGridNo, INT16 sGridNo, INT16 sStartZ, INT16 sEndZ, float dzDegrees, const OBJECTTYPE* pItem, INT16* psGridNo, float* pdMagForce)
+static vector_3 FindBestForceForTrajectory(GridNo sSrcGridNo, GridNo sGridNo, INT16 sStartZ, INT16 sEndZ, float dzDegrees, const OBJECTTYPE* pItem, GridNo* psGridNo, float* pdMagForce)
 {
 	vector_3 vDirNormal, vPosition, vForce;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
@@ -1307,7 +1307,7 @@ static vector_3 FindBestForceForTrajectory(INT16 sSrcGridNo, INT16 sGridNo, INT1
 }
 
 
-static float FindBestAngleForTrajectory(INT16 sSrcGridNo, INT16 sGridNo, INT16 sStartZ, INT16 sEndZ, float dForce, const OBJECTTYPE* pItem, INT16* psGridNo)
+static float FindBestAngleForTrajectory(GridNo sSrcGridNo, GridNo sGridNo, INT16 sStartZ, INT16 sEndZ, float dForce, const OBJECTTYPE* pItem, GridNo* psGridNo)
 {
 	vector_3 vDirNormal, vPosition, vForce;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
@@ -1408,7 +1408,7 @@ static float FindBestAngleForTrajectory(INT16 sSrcGridNo, INT16 sGridNo, INT16 s
 
 // OK, this will, given a target Z, INVTYPE, source, target gridnos, initial force vector, will
 // return range
-static FLOAT CalculateObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, INT16* psFinalGridNo)
+static FLOAT CalculateObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, GridNo* psFinalGridNo)
 {
 	FLOAT dDiffX, dDiffY;
 
@@ -1449,7 +1449,7 @@ static FLOAT CalculateObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, 
 }
 
 
-static INT32 ChanceToGetThroughObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, INT16* psNewGridNo, INT8* pbLevel, BOOLEAN fFromUI)
+static INT32 ChanceToGetThroughObjectTrajectory(INT16 sTargetZ, const OBJECTTYPE* pItem, vector_3* vPosition, vector_3* vForce, GridNo* psNewGridNo, INT8* pbLevel, BOOLEAN fFromUI)
 {
 	REAL_OBJECT* const pObject = CreatePhysicalObject(pItem, -1, vPosition->x, vPosition->y, vPosition->z, vForce->x, vForce->y, vForce->z, NULL, NO_THROW_ACTION, 0);
 
@@ -1491,9 +1491,9 @@ static FLOAT CalculateForceFromRange(INT16 sRange, FLOAT dDegrees);
 static FLOAT CalculateSoldierMaxForce(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, BOOLEAN fArmed);
 
 
-static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, INT16 sGridNo, UINT8 ubLevel, INT16 sEndZ,  FLOAT* pdMagForce, FLOAT* pdDegrees, INT16* psFinalGridNo, BOOLEAN fArmed)
+static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, GridNo sGridNo, UINT8 ubLevel, INT16 sEndZ,  FLOAT* pdMagForce, FLOAT* pdDegrees, GridNo* psFinalGridNo, BOOLEAN fArmed)
 {
-	INT16   sInterGridNo;
+	GridNo   sInterGridNo;
 	FLOAT   dMagForce, dMaxForce, dMinForce;
 	BOOLEAN fThroughIntermediateGridNo = FALSE;
 	BOOLEAN fIndoors = FALSE;
@@ -1616,7 +1616,7 @@ static void CalculateLaunchItemBasicParams(const SOLDIERTYPE* pSoldier, const OB
 }
 
 
-BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, INT16 sGridNo, UINT8 ubLevel, INT16 sEndZ, INT16* psFinalGridNo, BOOLEAN fArmed, INT8* pbLevel, BOOLEAN fFromUI)
+BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, GridNo sGridNo, UINT8 ubLevel, INT16 sEndZ, GridNo* psFinalGridNo, BOOLEAN fArmed, INT8* pbLevel, BOOLEAN fFromUI)
 {
 	FLOAT    dForce, dDegrees;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
@@ -1683,9 +1683,9 @@ BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const
 static FLOAT CalculateForceFromRange(INT16 sRange, FLOAT dDegrees)
 {
 	FLOAT      dMagForce;
-	INT16      sSrcGridNo, sDestGridNo;
+	GridNo      sSrcGridNo, sDestGridNo;
 	OBJECTTYPE Object;
-	INT16      sFinalGridNo;
+	GridNo      sFinalGridNo;
 
 	// OK, use a fake gridno, find the new gridno based on range, use height of merc, end height of ground,
 	// 45 degrees
@@ -1716,11 +1716,11 @@ static FLOAT CalculateSoldierMaxForce(const SOLDIERTYPE* pSoldier, const OBJECTT
 }
 
 
-static UINT16 RandomGridFromRadius(INT16 sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius);
+static GridNo RandomGridFromRadius(GridNo sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius);
 
 
 // A tile round the target where a missed throw or shot goes, 1 to about 4 tiles off
-static INT16 MissGridNo(INT16 const sGridNo, INT16 const sSrcGridNo, INT32 iMissBy)
+static GridNo MissGridNo(GridNo const sGridNo, GridNo const sSrcGridNo, INT32 iMissBy)
 {
 	constexpr INT8 MAX_MISS_BY = 30;
 	constexpr INT8 MIN_MISS_BY = 1;
@@ -1767,18 +1767,18 @@ static INT16 MissGridNo(INT16 const sGridNo, INT16 const sSrcGridNo, INT32 iMiss
 		bMaxMissRadius = bMinMissRadius;
 	}
 
-	INT16 const sMiss = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
+	GridNo const sMiss = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
 	// (near the map's edge it may find none)
 	return sMiss != NOWHERE ? sMiss : sGridNo;
 }
 
 
-void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, INT16 sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
+void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* const pSoldier, GridNo sGridNo, const UINT8 ubLevel, const INT16 sEndZ, OBJECTTYPE* const pItem, INT8 bMissBy, const UINT8 ubActionCode, SOLDIERTYPE* const target)
 {
 	FLOAT    dForce, dDegrees;
 	INT16    sDestX, sDestY, sSrcX, sSrcY;
 	vector_3 vForce, vDirNormal;
-	INT16    sFinalGridNo;
+	GridNo    sFinalGridNo;
 	BOOLEAN  fArmed = FALSE;
 	UINT16   usLauncher;
 	INT16    sStartZ;
@@ -2113,7 +2113,7 @@ static TankArc PlanTankArc(SOLDIERTYPE const& s, GridNo const target, INT8 const
 }
 
 
-bool TankArcLanding(SOLDIERTYPE const& s, GridNo const target, INT8 const level, INT16& landing, INT8& landing_level)
+bool TankArcLanding(SOLDIERTYPE const& s, GridNo const target, INT8 const level, GridNo& landing, INT8& landing_level)
 {
 	OBJECTTYPE shell{};
 	CreateItem(CannonShell(s.inv[HANDPOS].usItem), 100, &shell);
@@ -2340,10 +2340,10 @@ void LoadPhysicsTableFromSavedGameFile(HWFILE const hFile)
 }
 
 
-static UINT16 RandomGridFromRadius(INT16 sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius)
+static GridNo RandomGridFromRadius(GridNo sSweetGridNo, INT8 ubMinRadius, INT8 ubMaxRadius)
 {
 	INT16  sX, sY;
-	INT16  sGridNo;
+	GridNo  sGridNo;
 	INT32  leftmost;
 	UINT32 cnt = 0;
 

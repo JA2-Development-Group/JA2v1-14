@@ -44,7 +44,7 @@ struct SOLDIER_STACK_TYPE
 	SOLDIERTYPE* mercs[MAX_STACKED_MERCS];
 	INT8         bCur;
 	BOOLEAN      fUseGridNo;
-	UINT16       sUseGridNoGridNo;
+	GridNo       sUseGridNoGridNo;
 };
 
 static SOLDIER_STACK_TYPE gSoldierStack;
@@ -301,7 +301,7 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 }
 
 
-BOOLEAN CycleSoldierFindStack( UINT16 usMapPos )
+BOOLEAN CycleSoldierFindStack( GridNo usMapPos )
 {
 	// Have we initalized for this yet?
 	if (!gfHandleStack &&
@@ -454,7 +454,7 @@ BOOLEAN SoldierOnScreen(const SOLDIERTYPE* s)
 }
 
 
-BOOLEAN SoldierLocationRelativeToScreen(const INT16 sGridNo, INT8* const pbDirection, UINT32* const puiScrollFlags)
+BOOLEAN SoldierLocationRelativeToScreen(const GridNo sGridNo, INT8* const pbDirection, UINT32* const puiScrollFlags)
 {
 	INT16 sWorldX;
 	INT16 sWorldY;
@@ -569,7 +569,7 @@ UINT16 FindRelativeSoldierPosition(const SOLDIERTYPE* const pSoldier, const INT1
 }
 
 
-void GetGridNoScreenPos( INT16 sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY )
+void GetGridNoScreenPos( GridNo sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY )
 {
 	INT16 sScreenX, sScreenY;
 	FLOAT dOffsetX, dOffsetY;

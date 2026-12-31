@@ -1205,7 +1205,7 @@ void MoveAllInHelicopterToFootMovementGroup(void)
 	BOOLEAN fSuccess;
 	UINT8   ubInsertionCode = (UINT8)-1; // XXX HACK000E
 	BOOLEAN fInsertionCodeSet = FALSE;
-	UINT16  usInsertionData = (UINT16)-1; // XXX HACK000E
+	GridNo  usInsertionData = -1; // XXX HACK000E
 
 	// put these guys on their own squad (we need to return their group ID, and can only return one, so they need a unique one
 	bNewSquad = GetFirstEmptySquad();
@@ -2349,7 +2349,7 @@ static void HandleHeliMapEdgesDrop()
 
 	// the entry point -- the map's centre when it hasn't got that one
 	UINT8  code = static_cast<UINT8>(drop.edge);
-	INT16  g;
+	GridNo g;
 	switch (code)
 	{
 		case INSERTION_CODE_NORTH: g = gMapInformation.sNorthGridNo; break;
@@ -2659,7 +2659,7 @@ BOOLEAN CanHelicopterTakeOff( void )
 	return( FALSE );
 }
 
-static void AddHeliPiece(INT16 const sGridNo, UINT16 const sOStruct)
+static void AddHeliPiece(GridNo const sGridNo, UINT16 const sOStruct)
 {
 	if (IndexExistsInStructLayer(sGridNo, sOStruct)) return;
 	AddStructToTail(sGridNo, sOStruct);

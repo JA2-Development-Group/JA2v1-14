@@ -35,7 +35,7 @@ struct REAL_OBJECT
 	vector_3     CollisionVelocity;
 	float        CollisionElasticity;
 
-	INT16        sGridNo;
+	GridNo        sGridNo;
 	LEVELNODE    *pNode;
 	LEVELNODE    *pShadow;
 
@@ -47,7 +47,7 @@ struct REAL_OBJECT
 	FLOAT        dLifeSpan;
 	OBJECTTYPE   Obj;
 	SOLDIERTYPE* owner;
-	INT16        sFirstGridNo;
+	GridNo        sFirstGridNo;
 	BOOLEAN      fFirstTimeMoved;
 	UINT8        ubActionCode;
 	SOLDIERTYPE* target;
@@ -61,7 +61,7 @@ struct REAL_OBJECT
 	vector_3     EndedWithCollisionPosition;
 	BOOLEAN      fHaveHitGround;
 	BOOLEAN      fPotentialForDebug;
-	INT16        sLevelNodeGridNo;
+	GridNo        sLevelNodeGridNo;
 	UINT32       uiSoundID;
 	UINT8        ubLastTargetTakenDamage;
 };
@@ -76,9 +76,9 @@ REAL_OBJECT* CreatePhysicalObject(const OBJECTTYPE* pGameObj, float dLifeLength,
 void RemoveAllPhysicsObjects(void);
 
 
-BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, INT16 sGridNo, UINT8 ubLevel, INT16 sEndZ, INT16* psFinalGridNo, BOOLEAN fArmed, INT8* pbLevel, BOOLEAN fFromUI);
+BOOLEAN CalculateLaunchItemChanceToGetThrough(const SOLDIERTYPE* pSoldier, const OBJECTTYPE* pItem, GridNo sGridNo, UINT8 ubLevel, INT16 sEndZ, GridNo* psFinalGridNo, BOOLEAN fArmed, INT8* pbLevel, BOOLEAN fFromUI);
 
-void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8 ubLevel, INT16 sZPos, OBJECTTYPE* pItem, INT8 bMissBy, UINT8 ubActionCode, SOLDIERTYPE* target);
+void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT8 ubLevel, INT16 sZPos, OBJECTTYPE* pItem, INT8 bMissBy, UINT8 ubActionCode, SOLDIERTYPE* target);
 
 
 // A howitzer's shell on its arc (docs/m109a6-paladin-indirect-fire-plan.md).
@@ -87,7 +87,7 @@ void CalculateLaunchItemParamsForThrow(SOLDIERTYPE* pSoldier, INT16 sGridNo, UIN
 double ForceForArc(double range, double start_z, double end_z, double slope);
 // Where it will come down on its way to the target; false when something stops it
 // more than a tile away
-bool TankArcLanding(SOLDIERTYPE const&, GridNo target, INT8 level, INT16& landing, INT8& landing_level);
+bool TankArcLanding(SOLDIERTYPE const&, GridNo target, INT8 level, GridNo& landing, INT8& landing_level);
 // How far a missed shot of a howitzer may come down from its target, in tiles:
 // game.json "howitzer_scatter" percent of the distance within its limits, the more
 // the worse the miss

@@ -49,7 +49,7 @@ static SGPRect gOldClippingRect;
 static SGPRect gOldDirtyClippingRect;
 
 static UINT16 gusUICurIntTileEffectIndex;
-static INT16  gsUICurIntTileEffectGridNo;
+static GridNo  gsUICurIntTileEffectGridNo;
 static UINT8  gsUICurIntTileOldShade;
 
 BOOLEAN gfRerenderInterfaceFromHelpText = FALSE;
@@ -650,8 +650,8 @@ void RenderTopmostTacticalInterface()
 		if (item_pool)
 		{
 			STRUCTURE* pStructure;
-			INT16      sIntTileGridNo;
-			INT16 const sActionGridNo =
+			GridNo      sIntTileGridNo;
+			GridNo const sActionGridNo =
 				ConditionalGetCurInteractiveTileGridNoAndStructure(&sIntTileGridNo, &pStructure, FALSE) ?
 					sIntTileGridNo : usMapPos;
 

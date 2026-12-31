@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "ContentManager.h"
 #include "Json.h"
 #include "Types.h"
@@ -22,7 +23,7 @@ constexpr UINT8 MUST_BE_NEW_DAY = 254;
 #define QUOTE_FLAG_ERASE_ONCE_SAID    0x0002
 #define QUOTE_FLAG_SAY_ONCE_PER_CONVO 0x0004
 
-#define NO_MOVE                 65535
+#define NO_MOVE                 (-1)
 
 #define ACCEPT_ANY_ITEM 1000
 #define ANY_RIFLE       1001
@@ -36,8 +37,8 @@ struct NPCQuoteInfo
 	// conditions
 	union
 	{
-		INT16 sRequiredItem;      // item NPC must have to say quote
-		INT16 sRequiredGridno;    // location for NPC req'd to say quote
+		INT32 sRequiredItem;      // item NPC must have to say quote
+		GridNo sRequiredGridno;    // location for NPC req'd to say quote
 	};
 	UINT16  usFactMustBeTrue;   // ...before saying quote
 	UINT16  usFactMustBeFalse;  // ...before saying quote
@@ -58,7 +59,7 @@ struct NPCQuoteInfo
 	UINT8   ubTriggerNPCRec;
 	UINT16  usSetFactTrue;
 	UINT16  usGiftItem;         // item NPC gives to merc after saying quote
-	UINT16  usGoToGridno;
+	GridNo  usGoToGridno;
 	INT16   sActionData;        // special action value
 
 	static std::unique_ptr<NPCQuoteInfo const []> deserialize(const JsonValue& json, const ContentManager * contentManager);

@@ -22,7 +22,7 @@
 #include "Animation_Data.h"
 #include "Items.h"
 
-INT16   gsBoxerGridNo[ NUM_BOXERS ] = { 11393, 11233, 11073 };
+GridNo   gsBoxerGridNo[ NUM_BOXERS ] = { 11393, 11233, 11073 };
 SOLDIERTYPE* gBoxer[NUM_BOXERS];
 BOOLEAN gfBoxerFought[ NUM_BOXERS ] = { FALSE, FALSE, FALSE };
 BOOLEAN gfLastBoxingMatchWonByPlayer = FALSE;

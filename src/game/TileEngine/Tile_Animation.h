@@ -76,7 +76,7 @@ struct ANITILE
 	INT16          sRelativeX;
 	INT16          sRelativeY;
 	INT16          sRelativeZ;
-	INT16          sGridNo;
+	GridNo          sGridNo;
 	UINT16         usTileIndex;
 
 	INT16          sCachedTileID; // Index into cached tile ID
@@ -115,7 +115,7 @@ struct ANITILE_PARAMS
 	INT16          sX; // World X ( optional )
 	INT16          sY; // World Y ( optional )
 	INT16          sZ; // World Z ( optional )
-	INT16          sGridNo; // World GridNo
+	GridNo          sGridNo; // World GridNo
 
 	LEVELNODE      *pGivenLevelNode; // Levelnode for existing tile ( optional )
 	const char     *zCachedFile; // Filename for cached tile name ( optional )
@@ -168,6 +168,6 @@ void DeleteAniTiles(void);
 
 void HideAniTile( ANITILE *pAniTile, BOOLEAN fHide );
 
-ANITILE* GetCachedAniTileOfType(INT16 sGridNo, UINT8 ubLevelID, AnimationFlags);
+ANITILE* GetCachedAniTileOfType(GridNo sGridNo, UINT8 ubLevelID, AnimationFlags);
 
 #endif

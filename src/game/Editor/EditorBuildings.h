@@ -1,6 +1,7 @@
 #ifndef __EDITORBUILDINGS_H
 #define __EDITORBUILDINGS_H
 
+#include "JA2Types.h"
 #include "Types.h"
 
 extern BOOLEAN fBuildingShowRoofs, fBuildingShowWalls, fBuildingShowRoomInfo;
@@ -22,11 +23,11 @@ void KillBuilding( UINT32 iMapIndex );
 struct BUILDINGLAYOUTNODE
 {
 	BUILDINGLAYOUTNODE* next;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 extern BUILDINGLAYOUTNODE *gpBuildingLayoutList;
-extern INT16 gsBuildingLayoutAnchorGridNo;
+extern GridNo gsBuildingLayoutAnchorGridNo;
 
 //The first step is copying a building.  After that, it either must be pasted or moved.
 void CopyBuilding( INT32 iMapIndex );

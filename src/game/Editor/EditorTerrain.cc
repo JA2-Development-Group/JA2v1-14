@@ -214,7 +214,7 @@ static void Fill(INT32 x, INT32 y)
 		maxCount = count;
 
 	iMapIndex = y * WORLD_COLS + x;
-	if( !GridNoOnVisibleWorldTile( (INT16)iMapIndex ) )
+	if( !GridNoOnVisibleWorldTile( (GridNo)iMapIndex ) )
 	{
 		count--;
 		return;
@@ -250,7 +250,7 @@ void TerrainFill( UINT32 iMapIndex )
 	if( guiSearchType == CurrentPaste )
 		return;
 
-	ConvertGridNoToXY( (INT16)iMapIndex, &sX, &sY );
+	ConvertGridNoToXY( (GridNo)iMapIndex, &sX, &sY );
 
 	count = 0;
 

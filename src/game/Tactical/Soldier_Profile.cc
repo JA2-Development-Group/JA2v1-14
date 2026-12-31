@@ -95,7 +95,7 @@ static TerroristInfo const g_terrorist_infos[] =
 	{T_REX,    { SEC_F9,  SEC_H14, SEC_H2,  SEC_G1,  SEC_B2 }}  // Rexall
 };
 
-INT16 gsRobotGridNo;
+GridNo gsRobotGridNo;
 
 
 struct AssassinInfo
@@ -993,7 +993,7 @@ SOLDIERTYPE* SwapLarrysProfiles(SOLDIERTYPE* const s)
 }
 
 
-BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, INT16 sGridNo )
+BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, GridNo sGridNo )
 {
 	UINT8 ubRoomInfo;
 

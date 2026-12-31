@@ -49,7 +49,7 @@ BOOLEAN gfPendingEnemies = FALSE;
 
 extern std::vector<GARRISON_GROUP> gGarrisonGroup;
 
-INT16 gsInterrogationGridNo[3] = { 7756, 7757, 7758 };
+GridNo gsInterrogationGridNo[3] = { 7756, 7757, 7758 };
 
 //Counts enemies and crepitus, but not bloodcats.
 UINT8 NumHostilesInSector(const SGPSector& sSector)
@@ -1220,10 +1220,10 @@ void EnemyCapturesPlayerSoldier( SOLDIERTYPE *pSoldier )
 	BOOLEAN       fMadeCorpse;
 	INT32         iNumEnemiesInSector;
 
-	static INT16 sAlmaCaptureGridNos[] = { 9208, 9688, 9215 };
-	static INT16 sAlmaCaptureItemsGridNo[] = { 12246, 12406, 13046 };
+	static GridNo sAlmaCaptureGridNos[] = { 9208, 9688, 9215 };
+	static GridNo sAlmaCaptureItemsGridNo[] = { 12246, 12406, 13046 };
 
-	static INT16 sInterrogationItemGridNo[] = { 12089, 12089, 12089 };
+	static GridNo sInterrogationItemGridNo[] = { 12089, 12089, 12089 };
 
 
 	// ATE: Check first if ! in player captured sequence already

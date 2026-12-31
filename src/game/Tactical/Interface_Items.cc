@@ -5579,7 +5579,7 @@ void DrawItemFreeCursor( )
 }
 
 
-static BOOLEAN SoldierCanSeeCatchComing(const SOLDIERTYPE* pSoldier, INT16 sSrcGridNo)
+static BOOLEAN SoldierCanSeeCatchComing(const SOLDIERTYPE* pSoldier, GridNo sSrcGridNo)
 {
 	return( TRUE );
 	/*
@@ -5623,12 +5623,12 @@ void DrawItemTileCursor( )
 {
 	INT16 sAPCost;
 	BOOLEAN fRecalc;
-	INT16 sFinalGridNo;
+	GridNo sFinalGridNo;
 	UINT32 uiCursorId = CURSOR_ITEM_GOOD_THROW;
 	BOOLEAN fGiveItem = FALSE;
-	INT16 sActionGridNo;
+	GridNo sActionGridNo;
 	static UINT32 uiOldCursorId = 0;
-	static UINT16 usOldMousePos = 0;
+	static GridNo usOldMousePos = 0;
 	INT16 sEndZ = 0;
 	INT16 sDist;
 	INT8 bLevel;
@@ -5976,7 +5976,7 @@ static BOOLEAN PassItemIntoVehicleCargo(SOLDIERTYPE& vehicle)
 }
 
 
-BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
+BOOLEAN HandleItemPointerClick( GridNo usMapPos )
 {
 	// Determine what to do
 	UINT8 ubDirection;
@@ -5985,7 +5985,7 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 	UINT8 ubThrowActionCode=0;
 	INT16 sEndZ = 0;
 	OBJECTTYPE TempObject;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT16 sDist;
 	INT16 sDistVisible;
 
@@ -6120,9 +6120,9 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 				// Check if we can reload robot....
 				if (IsValidAmmoToReloadRobot(*tgt, TempObject))
 				{
-					INT16 sActionGridNo;
+					GridNo sActionGridNo;
 					UINT8 ubDirection;
-					INT16 sAdjustedGridNo;
+					GridNo sAdjustedGridNo;
 
 					// Walk up to him and reload!
 					// See if we can get there to stab
@@ -7349,7 +7349,7 @@ struct ITEM_PICKUP_MENU_STRUCT
 	GUIButtonRef iCancelButton;
 	BOOLEAN fDirtyLevel;
 	BOOLEAN fHandled;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT8 bZLevel;
 	INT16 sButtomPanelStartY;
 	SOLDIERTYPE *pSoldier;
@@ -7407,7 +7407,7 @@ static void ItemPickupScrollUp(GUI_BUTTON* btn, UINT32 reason);
 static void SetupPickupPage(INT8 bPage);
 
 
-void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, ITEM_POOL* const pItemPool, INT8 const bZLevel)
+void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, GridNo const sGridNo, ITEM_POOL* const pItemPool, INT8 const bZLevel)
 {
 	EraseInterfaceMenus(TRUE);
 	LocateSoldier(pSoldier, FALSE);

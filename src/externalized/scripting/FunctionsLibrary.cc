@@ -66,7 +66,7 @@ OBJECTTYPE* CreateMoney(const UINT32 amt)
 	return o;
 }
 
-void PlaceItem(const INT16 sGridNo, OBJECTTYPE* const pObject, const INT8 ubVisibility)
+void PlaceItem(const GridNo sGridNo, OBJECTTYPE* const pObject, const INT8 ubVisibility)
 {
 	AddItemToPool(sGridNo, pObject, static_cast<Visibility>(ubVisibility), 0, 0, 0);
 }

@@ -1,6 +1,7 @@
 #ifndef __SOLDER_PROFILE_TYPE_H
 #define __SOLDER_PROFILE_TYPE_H
 
+#include "JA2Types.h"
 #include "Types.h"
 #include "Soldier_Control.h"
 #include <string_theory/string>
@@ -280,10 +281,10 @@ struct MERCPROFILESTRUCT
 	UINT8 ubDaysOfMoraleHangover; // used only when merc leaves team while having poor morale
 	/* Locations */
 	SGPSector sSector;
-	INT16 sGridNo; // The Gridno the NPC was in before leaving the sector
-	INT16 sPreCombatGridNo;
+	GridNo sGridNo; // The Gridno the NPC was in before leaving the sector
+	GridNo sPreCombatGridNo;
 	UINT8 ubStrategicInsertionCode;
-	UINT16 usStrategicInsertionData;
+	GridNo usStrategicInsertionData;
 	BOOLEAN fUseProfileInsertionInfo; // Set to various flags, ( contained in TacticalSave.h )
 	INT8 bTown;
 	INT8 bTownAttachment;

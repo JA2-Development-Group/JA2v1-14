@@ -38,7 +38,7 @@ static BUILDING* CreateNewBuilding(UINT8* pubBuilding)
 }
 
 
-static bool IsPartOfRoof(INT16 const grid_no)
+static bool IsPartOfRoof(GridNo const grid_no)
 {
 	return (gpWorldLevelData[grid_no].uiFlags & MAPELEMENT_REACHABLE) != 0;
 }
@@ -46,11 +46,11 @@ static bool IsPartOfRoof(INT16 const grid_no)
 
 // From a hole in the middle of a roof (a room without a roof, with more of this roof
 // behind it) to the first tile of the roof behind it, else NOWHERE.
-static INT16 RoofBehindHole(INT16 grid_no, INT8 const direction)
+static GridNo RoofBehindHole(GridNo grid_no, INT8 const direction)
 {
 	while (GetRoom(grid_no) != NO_ROOM && !FindStructure(grid_no, STRUCTURE_ROOF))
 	{
-		INT16 const next = NewGridNo(grid_no, DirectionInc(direction));
+		GridNo const next = NewGridNo(grid_no, DirectionInc(direction));
 		if (next == grid_no) break;
 		if (IsPartOfRoof(next)) return next;
 		grid_no = next;
@@ -59,15 +59,15 @@ static INT16 RoofBehindHole(INT16 grid_no, INT8 const direction)
 }
 
 
-static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
+static BUILDING* GenerateBuilding(GridNo sDesiredSpot)
 {
 	UINT32	uiLoop;
-	INT16		sTempGridNo, sNextTempGridNo, sVeryTemporaryGridNo;
-	INT16		sStartGridNo, sCurrGridNo, sPrevGridNo = NOWHERE, sRightGridNo;
+	GridNo		sTempGridNo, sNextTempGridNo, sVeryTemporaryGridNo;
+	GridNo		sStartGridNo, sCurrGridNo, sPrevGridNo = NOWHERE, sRightGridNo;
 	INT8		bDirection, bTempDirection;
 	BOOLEAN	fFoundDir, fFoundWall;
 	UINT32	uiChanceIn = ROOF_LOCATION_CHANCE; // chance of a location being considered
-	INT16		sWallGridNo;
+	GridNo		sWallGridNo;
 	INT8		bDesiredOrientation;
 	INT8		bSkipSpots = 0;
 	SOLDIERTYPE 	FakeSoldier;
@@ -112,7 +112,7 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 			// the outline to walk along is the outer one
 			if (!IsPartOfRoof(sTempGridNo))
 			{
-				INT16 const behind = RoofBehindHole(sTempGridNo, bDirection);
+				GridNo const behind = RoofBehindHole(sTempGridNo, bDirection);
 				if (behind != NOWHERE) sTempGridNo = behind;
 			}
 		}
@@ -256,11 +256,11 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 					bDesiredOrientation = OUTSIDE_TOP_LEFT;
 					break;
 				case SOUTH:
-					sWallGridNo = (INT16)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
+					sWallGridNo = (GridNo)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
 					bDesiredOrientation = OUTSIDE_TOP_RIGHT;
 					break;
 				case WEST:
-					sWallGridNo = (INT16)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
+					sWallGridNo = (GridNo)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
 					bDesiredOrientation = OUTSIDE_TOP_LEFT;
 					break;
 				default:
@@ -372,7 +372,7 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 	return( pBuilding );
 }
 
-BUILDING * FindBuilding( INT16 sGridNo )
+BUILDING * FindBuilding( GridNo sGridNo )
 {
 	UINT8					ubBuildingID;
 
@@ -442,13 +442,14 @@ void GenerateBuildings( void )
 	}
 }
 
-INT16 FindClosestClimbPoint( INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN fClimbUp )
+GridNo FindClosestClimbPoint( GridNo sStartGridNo, GridNo sDesiredGridNo, BOOLEAN fClimbUp )
 {
 	BUILDING *	pBuilding;
 	UINT8				ubNumClimbSpots;
-	INT16 *			psClimbSpots;
+	GridNo *			psClimbSpots;
 	UINT8				ubLoop;
-	INT16				sDistance, sClosestDistance = 1000, sClosestSpot= NOWHERE;
+	GridNo				sClosestSpot= NOWHERE;
+	INT16				sDistance, sClosestDistance = 1000;
 
 	pBuilding = FindBuilding( sDesiredGridNo );
 	if (!pBuilding)
@@ -484,7 +485,7 @@ INT16 FindClosestClimbPoint( INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN f
 	return( sClosestSpot );
 }
 
-BOOLEAN SameBuilding( INT16 sGridNo1, INT16 sGridNo2 )
+BOOLEAN SameBuilding( GridNo sGridNo1, GridNo sGridNo2 )
 {
 	if ( gubBuildingInfo[ sGridNo1 ] == NO_BUILDING )
 	{

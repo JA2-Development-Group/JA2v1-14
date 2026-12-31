@@ -34,15 +34,15 @@
 #include "ScreenIDs.h"
 
 
-INT16 sStatueGridNos[] = { 13829, 13830, 13669, 13670 };
+GridNo sStatueGridNos[] = { 13829, 13830, 13669, 13670 };
 
 SOLDIERTYPE *gpKillerSoldier = NULL;
-INT16 gsGridNo;
+GridNo gsGridNo;
 INT8 gbLevel;
 
 
 // This function checks if our statue exists in the current sector at given gridno
-static BOOLEAN DoesO3SectorStatueExistHere( INT16 sGridNo )
+static BOOLEAN DoesO3SectorStatueExistHere( GridNo sGridNo )
 {
 	INT32 cnt;
 	EXITGRID ExitGrid;
@@ -112,7 +112,7 @@ void ChangeO3SectorStatue( BOOLEAN fFromExplosion )
 	RecompileLocalMovementCostsFromRadius( 13830, 5 );
 }
 
-void HandleStatueDamaged(INT16 sectorX, INT16 sectorY, INT8 sectorZ, INT16 sGridNo, STRUCTURE *s, UINT32 uiDist, BOOLEAN_S *skipDamage)
+void HandleStatueDamaged(INT16 sectorX, INT16 sectorY, INT8 sectorZ, GridNo sGridNo, STRUCTURE *s, UINT32 uiDist, BOOLEAN_S *skipDamage)
 {
 	/* ATE: Check for O3 statue for special damage
 	 * Note, we do this check every time explosion goes off in game, but it's an
@@ -124,7 +124,7 @@ void HandleStatueDamaged(INT16 sectorX, INT16 sectorY, INT8 sectorZ, INT16 sGrid
 	}
 }
 
-static void HandleDeidrannaDeath(SOLDIERTYPE* pKillerSoldier, INT16 sGridNo, INT8 bLevel);
+static void HandleDeidrannaDeath(SOLDIERTYPE* pKillerSoldier, GridNo sGridNo, INT8 bLevel);
 
 
 static void DeidrannaTimerCallback(void)
@@ -133,7 +133,7 @@ static void DeidrannaTimerCallback(void)
 }
 
 
-void BeginHandleDeidrannaDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT8 bLevel )
+void BeginHandleDeidrannaDeath( SOLDIERTYPE *pKillerSoldier, GridNo sGridNo, INT8 bLevel )
 {
 	gpKillerSoldier = pKillerSoldier;
 	gsGridNo = sGridNo;
@@ -154,7 +154,7 @@ void BeginHandleDeidrannaDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT8
 static void DoneFadeOutKilledQueen();
 
 
-static void HandleDeidrannaDeath(SOLDIERTYPE* const pKillerSoldier, const INT16 sGridNo, const INT8 bLevel)
+static void HandleDeidrannaDeath(SOLDIERTYPE* const pKillerSoldier, const GridNo sGridNo, const INT8 bLevel)
 {
 	// Start victory music here...
 	SetMusicMode( MUSIC_TACTICAL_VICTORY );
@@ -363,7 +363,7 @@ static void DoneFadeOutEndCinematic(void)
 }
 
 
-static void HandleQueenBitchDeath(SOLDIERTYPE* pKillerSoldier, INT16 sGridNo, INT8 bLevel);
+static void HandleQueenBitchDeath(SOLDIERTYPE* pKillerSoldier, GridNo sGridNo, INT8 bLevel);
 
 
 static void QueenBitchTimerCallback(void)
@@ -372,7 +372,7 @@ static void QueenBitchTimerCallback(void)
 }
 
 
-void BeginHandleQueenBitchDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT8 bLevel )
+void BeginHandleQueenBitchDeath( SOLDIERTYPE *pKillerSoldier, GridNo sGridNo, INT8 bLevel )
 {
 	gpKillerSoldier = pKillerSoldier;
 	gsGridNo = sGridNo;
@@ -410,7 +410,7 @@ void BeginHandleQueenBitchDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT
 }
 
 
-static void HandleQueenBitchDeath(SOLDIERTYPE* const pKillerSoldier, const INT16 sGridNo, const INT8 bLevel)
+static void HandleQueenBitchDeath(SOLDIERTYPE* const pKillerSoldier, const GridNo sGridNo, const INT8 bLevel)
 {
 	// Start victory music here...
 	SetMusicMode( MUSIC_TACTICAL_VICTORY );

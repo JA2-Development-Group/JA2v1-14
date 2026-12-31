@@ -444,7 +444,7 @@ void PutAeroplaneAt(SOLDIERTYPE& s, INT32 const x, INT32 const y, double const h
 	s.dHeightAdjustment = FLOAT(height);
 	s.sHeightAdjustment = INT16(std::lround(height));
 	bool const on_map = 0 <= x && x < WORLD_COLS * CELL_X_SIZE && 0 <= y && y < WORLD_ROWS * CELL_Y_SIZE;
-	if (on_map && GridNoOnVisibleWorldTile(INT16(y / CELL_Y_SIZE * WORLD_COLS + x / CELL_X_SIZE)))
+	if (on_map && GridNoOnVisibleWorldTile(GridNo(y / CELL_Y_SIZE * WORLD_COLS + x / CELL_X_SIZE)))
 	{
 		GridNo const was = s.sGridNo;
 		if (x != INT32(s.dXPos) || y != INT32(s.dYPos)) EVENT_SetSoldierPositionXY(&s, FLOAT(x), FLOAT(y), SSP_NONE);

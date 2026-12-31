@@ -20,15 +20,15 @@ enum HandleDoor
 };
 
 
-BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *pStructure );
+BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, GridNo sGridNo, STRUCTURE *pStructure );
 
 void InteractWithOpenableStruct(SOLDIERTYPE&, STRUCTURE&, UINT8 direction);
 
 void InteractWithClosedDoor(SOLDIERTYPE*, HandleDoor);
 
-void SetDoorString( INT16 sGridNo );
+void SetDoorString( GridNo sGridNo );
 
-void HandleDoorChangeFromGridNo( SOLDIERTYPE *pSoldier, INT16 sGridNo, BOOLEAN fNoAnimations );
+void HandleDoorChangeFromGridNo( SOLDIERTYPE *pSoldier, GridNo sGridNo, BOOLEAN fNoAnimations );
 
 UINT16 GetAnimStateForInteraction(SOLDIERTYPE const&, BOOLEAN door, UINT16 anim_state);
 

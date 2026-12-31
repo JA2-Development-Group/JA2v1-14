@@ -92,7 +92,7 @@ BOOLEAN                gfOverheadMapDirty             = FALSE;
 extern BOOLEAN		gfRadarCurrentGuyFlash;
 static INT16           gsStartRestrictedX;
 static INT16           gsStartRestrictedY;
-static INT16           gsOveritemPoolGridNo           = NOWHERE;
+static GridNo           gsOveritemPoolGridNo           = NOWHERE;
 
 
 static void CopyOverheadDBShadetablesFromTileset(void);
@@ -167,7 +167,7 @@ void InitNewOverheadDB(TileSetID const ubTilesetID)
 }
 
 
-static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const radius, INT8 const level)
+static ITEM_POOL const* GetClosestItemPool(GridNo const sweet_gridno, UINT8 const radius, INT8 const level)
 {
 	ITEM_POOL const* closest_item_pool = 0;
 	INT32            lowest_range      = 999999;
@@ -176,7 +176,7 @@ static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const
 		INT32 const leftmost = (sweet_gridno + WORLD_COLS * y) / WORLD_COLS * WORLD_COLS;
 		for (INT16 x = -radius; x <= radius; ++x)
 		{
-			INT16 const gridno = sweet_gridno + WORLD_COLS * y + x;
+			GridNo const gridno = sweet_gridno + WORLD_COLS * y + x;
 			if (gridno < 0        || WORLD_MAX             <= gridno) continue;
 			if (gridno < leftmost || leftmost + WORLD_COLS <= gridno) continue;
 
@@ -194,7 +194,7 @@ static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const
 }
 
 
-static SOLDIERTYPE* GetClosestMercInOverheadMap(INT16 const sweet_gridno, UINT8 const radius)
+static SOLDIERTYPE* GetClosestMercInOverheadMap(GridNo const sweet_gridno, UINT8 const radius)
 {
 	SOLDIERTYPE* res          = 0;
 	INT32        lowest_range = 999999;
@@ -203,7 +203,7 @@ static SOLDIERTYPE* GetClosestMercInOverheadMap(INT16 const sweet_gridno, UINT8 
 		INT32 const leftmost = (sweet_gridno + WORLD_COLS * y) / WORLD_COLS * WORLD_COLS;
 		for (INT16 x = -radius; x <= radius; ++x)
 		{
-			INT16 const gridno = sweet_gridno + WORLD_COLS * y + x;
+			GridNo const gridno = sweet_gridno + WORLD_COLS * y + x;
 			if (gridno  < 0       || WORLD_MAX             <= gridno) continue;
 			if (gridno < leftmost || leftmost + WORLD_COLS <= gridno) continue;
 
@@ -239,7 +239,7 @@ static double OverheadScaleY();
 
 
 // A gridno's place on the overhead map, from the window's top left corner.
-static void GetOverheadScreenXYFromGridNo(INT16 const gridno, INT16* const out_x, INT16* const out_y)
+static void GetOverheadScreenXYFromGridNo(GridNo const gridno, INT16* const out_x, INT16* const out_y)
 {
 	GetAbsoluteScreenXYFromMapPos(gridno, out_x, out_y);
 	if (BigOverheadMap())
@@ -433,7 +433,7 @@ void HandleOverheadMap(void)
 	{
 		HandleAnyMercInSquadHasCompatibleStuff(NULL);
 
-		INT16 const usMapPos = GetOverheadMouseGridNo();
+		GridNo const usMapPos = GetOverheadMouseGridNo();
 		if (usMapPos != NOWHERE)
 		{
 			const ITEM_POOL* pItemPool;
@@ -473,7 +473,7 @@ void HandleOverheadMap(void)
 		if (sel != NULL) DisplayMercNameInOverhead(*sel);
 
 		gSelectedGuy = NULL;
-		INT16 const usMapPos = GetOverheadMouseGridNoForFullSoldiersGridNo();
+		GridNo const usMapPos = GetOverheadMouseGridNoForFullSoldiersGridNo();
 		if (usMapPos != NOWHERE)
 		{
 			SOLDIERTYPE* const s = GetClosestMercInOverheadMap(usMapPos, 1);

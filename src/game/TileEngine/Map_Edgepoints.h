@@ -9,7 +9,7 @@ struct MAPEDGEPOINTINFO
 {
 	UINT8 ubNumPoints;
 	UINT8 ubStrategicInsertionCode;
-	UINT16 sGridNo[ 32 ];
+	GridNo sGridNo[ 32 ];
 };
 
 GridNo ChooseMapEdgepoint(UINT8 ubStrategicInsertionCode);
@@ -22,10 +22,10 @@ bool LoadMapEdgepoints(HWFILE);
 void TrashMapEdgepoints(void);
 
 //dynamic arrays that contain the valid gridno's for each edge
-extern std::vector<INT16> gps1stNorthEdgepointArray;
-extern std::vector<INT16> gps1stEastEdgepointArray;
-extern std::vector<INT16> gps1stSouthEdgepointArray;
-extern std::vector<INT16> gps1stWestEdgepointArray;
+extern std::vector<GridNo> gps1stNorthEdgepointArray;
+extern std::vector<GridNo> gps1stEastEdgepointArray;
+extern std::vector<GridNo> gps1stSouthEdgepointArray;
+extern std::vector<GridNo> gps1stWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.
@@ -35,10 +35,10 @@ extern UINT16 gus1stSouthEdgepointMiddleIndex;
 extern UINT16 gus1stWestEdgepointMiddleIndex;
 
 //dynamic arrays that contain the valid gridno's for each edge
-extern std::vector<INT16> gps2ndNorthEdgepointArray;
-extern std::vector<INT16> gps2ndEastEdgepointArray;
-extern std::vector<INT16> gps2ndSouthEdgepointArray;
-extern std::vector<INT16> gps2ndWestEdgepointArray;
+extern std::vector<GridNo> gps2ndNorthEdgepointArray;
+extern std::vector<GridNo> gps2ndEastEdgepointArray;
+extern std::vector<GridNo> gps2ndSouthEdgepointArray;
+extern std::vector<GridNo> gps2ndWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.

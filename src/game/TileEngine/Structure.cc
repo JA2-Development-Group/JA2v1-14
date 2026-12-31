@@ -416,10 +416,10 @@ static STRUCTURE* CreateStructureFromDB(DB_STRUCTURE_REF const* const pDBStructu
 }
 
 
-static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCubeOffset, DB_STRUCTURE_REF const* const pDBStructureRef, UINT8 ubTileIndex, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
+static BOOLEAN OkayToAddStructureToTile(GridNo const sBaseGridNo, INT16 const sCubeOffset, DB_STRUCTURE_REF const* const pDBStructureRef, UINT8 ubTileIndex, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
 { // Verifies whether a structure is blocked from being added to the map at a particular point
 	DB_STRUCTURE_TILE const* const* const ppTile = pDBStructureRef->ppTile;
-	INT16 const sGridNo = sBaseGridNo + ppTile[ubTileIndex]->sPosRelToBase;
+	GridNo const sGridNo = sBaseGridNo + ppTile[ubTileIndex]->sPosRelToBase;
 	if (sGridNo < 0 || WORLD_MAX <= sGridNo) return FALSE;
 
 	if (gpWorldLevelData[sBaseGridNo].sHeight != gpWorldLevelData[sGridNo].sHeight)
@@ -482,7 +482,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 					// allow this if the structure is going to be on both sides of the wall
 					for (INT8 bLoop = 1; bLoop < 4; ++bLoop)
 					{
-						INT16 sOtherGridNo;
+						GridNo sOtherGridNo;
 						switch (pExistingStructure->ubWallOrientation)
 						{
 							case OUTSIDE_TOP_LEFT:
@@ -524,7 +524,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 				// it's possible we're trying to insert this wall on top of a multitile obstacle
 				for (INT8 bLoop = 1; bLoop < 4; ++bLoop)
 				{
-					INT16 sOtherGridNo;
+					GridNo sOtherGridNo;
 					switch (pDBStructure->ubWallOrientation)
 					{
 						case OUTSIDE_TOP_LEFT:
@@ -604,7 +604,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 }
 
 
-BOOLEAN InternalOkayToAddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
+BOOLEAN InternalOkayToAddStructureToWorld(GridNo const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
 {
 	CHECKF(pDBStructureRef);
 	CHECKF(pDBStructureRef->pDBStructure);
@@ -638,7 +638,7 @@ BOOLEAN InternalOkayToAddStructureToWorld(INT16 const sBaseGridNo, INT8 const bL
 }
 
 
-BOOLEAN OkayToAddStructureToWorld(const INT16 sBaseGridNo, const INT8 bLevel, const DB_STRUCTURE_REF* const pDBStructureRef, const INT16 sExclusionID)
+BOOLEAN OkayToAddStructureToWorld(const GridNo sBaseGridNo, const INT8 bLevel, const DB_STRUCTURE_REF* const pDBStructureRef, const INT16 sExclusionID)
 {
 	return InternalOkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, sExclusionID, sExclusionID == IGNORE_PEOPLE_STRUCTURE_ID);
 }
@@ -660,7 +660,7 @@ static void DeleteStructureFromTile(MAP_ELEMENT* pMapElement, STRUCTURE* pStruct
 
 // Only the edge of the map, uneven ground, a soldier or a vehicle stands in the
 // way of remains
-static bool OkayToAddRemains(INT16 const base_grid_no, DB_STRUCTURE_REF const& ref)
+static bool OkayToAddRemains(GridNo const base_grid_no, DB_STRUCTURE_REF const& ref)
 {
 	for (UINT8 i = BASE_TILE; i < ref.pDBStructure->ubNumberOfTiles; ++i)
 	{
@@ -676,7 +676,7 @@ static bool OkayToAddRemains(INT16 const base_grid_no, DB_STRUCTURE_REF const& r
 }
 
 
-STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others, bool const through_people)
+STRUCTURE* AddStructureToWorld(GridNo const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others, bool const through_people)
 try
 { // Adds a complete structure to the world at a location plus all other locations covered by the structure
 	CHECKN(pDBStructureRef);
@@ -942,7 +942,7 @@ STRUCTURE* SwapStructureForPartnerAndStoreChangeInMap(STRUCTURE* const s)
 }
 
 
-STRUCTURE* FindStructure(INT16 const sGridNo, StructureFlags const flags)
+STRUCTURE* FindStructure(GridNo const sGridNo, StructureFlags const flags)
 {
 	for (STRUCTURE* i = gpWorldLevelData[sGridNo].pStructureHead;; i = i->pNext)
 	{
@@ -961,7 +961,7 @@ STRUCTURE* FindNextStructure(STRUCTURE const* const s, StructureFlags const flag
 }
 
 
-STRUCTURE* FindStructureByID(const INT16 sGridNo, const UINT16 structure_id)
+STRUCTURE* FindStructureByID(const GridNo sGridNo, const UINT16 structure_id)
 {
 	for (STRUCTURE* i = gpWorldLevelData[sGridNo].pStructureHead;; i = i->pNext)
 	{
@@ -1027,7 +1027,7 @@ INT8 StructureHeight( STRUCTURE * pStructure )
 	return( bGreatestHeight + 1);
 }
 
-INT8 GetTallestStructureHeight( INT16 sGridNo, BOOLEAN fOnRoof )
+INT8 GetTallestStructureHeight( GridNo sGridNo, BOOLEAN fOnRoof )
 {
 	STRUCTURE *		pCurrent;
 	INT8					iHeight;
@@ -1059,7 +1059,7 @@ INT8 GetTallestStructureHeight( INT16 sGridNo, BOOLEAN fOnRoof )
 }
 
 
-INT8 GetStructureTargetHeight( INT16 sGridNo, BOOLEAN fOnRoof )
+INT8 GetStructureTargetHeight( GridNo sGridNo, BOOLEAN fOnRoof )
 {
 	STRUCTURE *		pCurrent;
 	INT8					iHeight;
@@ -1750,7 +1750,7 @@ void AddZStripInfoToVObject(HVOBJECT const hVObject, STRUCTURE_FILE_REF const* c
 }
 
 
-INT8 GetBlockingStructureInfo( INT16 sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock )
+INT8 GetBlockingStructureInfo( GridNo sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock )
 {
 	STRUCTURE* pStructure = NULL; // XXX HACK000E
 	STRUCTURE* pCurrent;
@@ -1926,7 +1926,7 @@ UINT8 StructureFlagToType( UINT32 uiFlag )
 }
 
 
-STRUCTURE* FindStructureBySavedInfo(INT16 const grid_no, UINT8 const type, UINT8 const wall_orientation, INT8 const level)
+STRUCTURE* FindStructureBySavedInfo(GridNo const grid_no, UINT8 const type, UINT8 const wall_orientation, INT8 const level)
 {
 	for (STRUCTURE* i = gpWorldLevelData[grid_no].pStructureHead; i; i = i->pNext)
 	{

@@ -364,7 +364,7 @@ static BOOLEAN gfFirstGuyDown = FALSE;
 static UINT32 uiSoundSample;
 static UINT32 uiSoundVolume;
 
-static INT16  gsGridNoSweetSpot;
+static GridNo  gsGridNoSweetSpot;
 static INT16  gsHeliXPos;
 static INT16  gsHeliYPos;
 static FLOAT  gdHeliZPos;
@@ -472,7 +472,7 @@ void AddMercToHeli(SOLDIERTYPE* const s)
 }
 
 
-void StartHelicopterRun( INT16 sGridNoSweetSpot )
+void StartHelicopterRun( GridNo sGridNoSweetSpot )
 {
 	StartHelicopterRunAt(sGridNoSweetSpot, SGPSector(gamepolicy(start_sector)), INSERTION_CODE_NORTH);
 }
@@ -484,7 +484,7 @@ bool IsHelicopterRunActive()
 }
 
 
-void StartHelicopterRunAt(INT16 const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level, SOLDIERTYPE* const helicopter, bool const over_ramp)
+void StartHelicopterRunAt(GridNo const sGridNoSweetSpot, SGPSector const& sector, UINT8 const insertion_code, INT8 const level, SOLDIERTYPE* const helicopter, bool const over_ramp)
 {
 	INT16 sX, sY;
 

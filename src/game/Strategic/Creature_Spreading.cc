@@ -111,7 +111,7 @@ INT32 giDestroyedLairID = 0;
 //various information required for keeping track of the battle sector involved for
 //prebattle interface, autoresolve, etc.
 INT16 gsCreatureInsertionCode = 0;
-INT16 gsCreatureInsertionGridNo = 0;
+GridNo gsCreatureInsertionGridNo = 0;
 UINT8 gubNumCreaturesAttackingTown = 0;
 UINT8 gubCreatureBattleCode = CREATURE_BATTLE_CODE_NONE;
 UINT8 gubSectorIDOfCreatureAttack = 0;
@@ -995,7 +995,7 @@ BOOLEAN PlayerGroupIsInACreatureInfestedMine()
 }
 
 
-bool GetWarpOutOfMineCodes(SGPSector& sector, INT16* const insertion_grid_no)
+bool GetWarpOutOfMineCodes(SGPSector& sector, GridNo* const insertion_grid_no)
 {
 	if (!gfWorldLoaded)      return false;
 	if (gWorldSector.z == 0) return false;

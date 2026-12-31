@@ -198,8 +198,8 @@ static ScreenID UIHandlePPanMode(UI_EVENT*);
 
 static SOLDIERTYPE* gpRequesterMerc        = NULL;
 static SOLDIERTYPE* gpRequesterTargetMerc  = NULL;
-static INT16        gsRequesterGridNo;
-static INT16        gsOverItemsGridNo      = NOWHERE;
+static GridNo        gsRequesterGridNo;
+static GridNo        gsOverItemsGridNo      = NOWHERE;
 static INT16        gsOverItemsLevel       = 0;
 static BOOLEAN      gfUIInterfaceSetBusy   = FALSE;
 static UINT32       guiUIInterfaceBusyTime = 0;
@@ -208,11 +208,11 @@ static UINT32     gfTacticalForceNoCursor         = FALSE;
 static LEVELNODE* gpInvTileThatCausedMoveConfirm  = NULL;
 BOOLEAN           gfResetUIMovementOptimization   = FALSE;
 static BOOLEAN    gfBeginVehicleCursor            = FALSE;
-static UINT16     gsOutOfRangeGridNo              = NOWHERE;
+static GridNo     gsOutOfRangeGridNo              = NOWHERE;
 static UINT8      gubOutOfRangeMerc               = NOBODY;
 static BOOLEAN    gfOKForExchangeCursor           = FALSE;
 static UINT32     guiUIInterfaceSwapCursorsTime   = 0;
-INT16             gsJumpOverGridNo                = 0;
+GridNo             gsJumpOverGridNo                = 0;
 
 
 #define M(flags, to, handler)		{ flags, to, handler, FALSE, FALSE, DONT_CHANGEMODE, { 0, 0, 0 } }
@@ -332,7 +332,7 @@ INT16 gUIDisplayActionPointsOffY = 0;
 INT16 gUIDisplayActionPointsOffX = 0;
 BOOLEAN gfUIHandleSelection = FALSE;
 BOOLEAN gfUIHandleShowMoveGrid = FALSE;
-UINT16 gsUIHandleShowMoveGridLocation = NOWHERE ;
+GridNo gsUIHandleShowMoveGridLocation = NOWHERE ;
 GridNo gfUIOverItemPoolGridNo = NOWHERE;
 INT16 gsCurrentActionPoints = 1;
 BOOLEAN gfUIHandlePhysicsTrajectory = FALSE;
@@ -348,7 +348,7 @@ BOOLEAN gfUIWaitingForUserSpeechAdvance = FALSE; // Waiting for key input/mouse 
 BOOLEAN gfUIAllMoveOn = FALSE; // Sets to all move
 BOOLEAN gfUICanBeginAllMoveCycle = FALSE; // GEts set so we know that the next right-click is a move-call inc\stead of a movement cycle through
 
-INT16 gsSelectedGridNo = 0;
+GridNo gsSelectedGridNo = 0;
 INT16 gsSelectedLevel = I_GROUND_LEVEL;
 SOLDIERTYPE* gSelectedGuy = NULL;
 
@@ -688,7 +688,7 @@ static void SetUIMouseCursor(void)
 {
 	BOOLEAN	fForceUpdateNewCursor = FALSE;
 	BOOLEAN	fUpdateNewCursor = TRUE;
-	static INT16 sOldExitGridNo = NOWHERE;
+	static GridNo sOldExitGridNo = NOWHERE;
 	static BOOLEAN	fOkForExit = FALSE;
 
 
@@ -1211,7 +1211,7 @@ static ScreenID UIHandleSelectMerc(UI_EVENT* pUIEvent)
 
 
 static void SetMovementModeCursor(const SOLDIERTYPE* pSoldier);
-static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* pSoldier, INT16 usMapPos, BOOLEAN fUseOKCursor, BOOLEAN fItemsOnlyIfOnIntTiles);
+static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* pSoldier, GridNo usMapPos, BOOLEAN fUseOKCursor, BOOLEAN fItemsOnlyIfOnIntTiles);
 
 
 static ScreenID UIHandleMOnTerrain(UI_EVENT* pUIEvent)
@@ -1219,7 +1219,7 @@ static ScreenID UIHandleMOnTerrain(UI_EVENT* pUIEvent)
 	BOOLEAN						fSetCursor = FALSE;
 	EXITGRID					ExitGrid;
 
-	static INT16			sGridNoForItemsOver;
+	static GridNo			sGridNoForItemsOver;
 	static INT8				bLevelForItemsOver;
 	static UINT32			uiItemsOverTimer;
 	static BOOLEAN		fOverItems;
@@ -1641,20 +1641,20 @@ static ScreenID UIHandleCWait(UI_EVENT* event)
 }
 
 
-static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo);
+static BOOLEAN HandleMultiSelectionMove(GridNo sDestGridNo);
 
 
 // NOTE, ONCE AT THIS FUNCTION, WE HAVE ASSUMED TO HAVE CHECKED FOR ENOUGH APS THROUGH
 // SelectedMercCanAffordMove
 static ScreenID UIHandleCMoveMerc(UI_EVENT* pUIEvent)
 {
-	INT16 sDestGridNo;
-	INT16 sActionGridNo;
+	GridNo sDestGridNo;
+	GridNo sActionGridNo;
 	STRUCTURE *pStructure;
 	UINT8 ubDirection;
 	BOOLEAN fAllMove;
 	LEVELNODE *pIntTile;
-	INT16 sIntTileGridNo;
+	GridNo sIntTileGridNo;
 	BOOLEAN fOldFastMove;
 
 	SOLDIERTYPE* const sel = GetSelectedMan();
@@ -2150,13 +2150,13 @@ static ScreenID UIHandleCAOnTerrain(UI_EVENT* pUIEvent)
 }
 
 
-static void UIHandleMercAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTargetSoldier, UINT16 usMapPos)
+static void UIHandleMercAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTargetSoldier, GridNo usMapPos)
 {
-	INT16 sTargetGridNo;
+	GridNo sTargetGridNo;
 	INT8 bTargetLevel;
 	LEVELNODE *pIntNode;
 	STRUCTURE *pStructure;
-	INT16 sGridNo, sNewGridNo;
+	GridNo sGridNo, sNewGridNo;
 
 	// get cursor
 	ItemCursor const ubItemCursor = GetActionModeCursor(pSoldier);
@@ -2507,7 +2507,7 @@ BOOLEAN SelectedMercCanAffordAttack( )
 		{
 			// Look for a soldier at this position
 			const SOLDIERTYPE* const tgt           = gUIFullTarget;
-			const INT16              sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usMapPos);
+			const GridNo              sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usMapPos);
 			const INT16              sAPCost       = CalcTotalAPsToAttack(sel, sTargetGridNo, TRUE, sel->bShownAimTime / 2);
 
 			if (EnoughPoints(sel, sAPCost, 0, TRUE)) return TRUE;
@@ -2951,7 +2951,7 @@ MouseMoveState GetCursorMovementFlags()
 	static BOOLEAN fStationary = FALSE;
 	static UINT16  usOldMouseXPos = 32000;
 	static UINT16  usOldMouseYPos = 32000;
-	static UINT16  usOldMapPos = 32000;
+	static GridNo  usOldMapPos = 32000;
 
 	static MouseMoveState uiSameFrameCursorFlags = MOUSE_STATIONARY;
 	static UINT32 uiOldFrameNumber = 99999;
@@ -2990,10 +2990,10 @@ MouseMoveState GetCursorMovementFlags()
 }
 
 
-static INT8 DrawUIMovementPath(SOLDIERTYPE* pSoldier, UINT16 usMapPos, MoveUITarget);
+static INT8 DrawUIMovementPath(SOLDIERTYPE* pSoldier, GridNo usMapPos, MoveUITarget);
 
 
-BOOLEAN HandleUIMovementCursor(SOLDIERTYPE* const pSoldier, MouseMoveState const uiCursorFlags, UINT16 const usMapPos, MoveUITarget const uiFlags)
+BOOLEAN HandleUIMovementCursor(SOLDIERTYPE* const pSoldier, MouseMoveState const uiCursorFlags, GridNo const usMapPos, MoveUITarget const uiFlags)
 {
 	static const SOLDIERTYPE* target = NULL;
 
@@ -3161,13 +3161,13 @@ BOOLEAN HandleUIMovementCursor(SOLDIERTYPE* const pSoldier, MouseMoveState const
 }
 
 
-static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, UINT16 usMapPos, MoveUITarget const uiFlags)
+static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, GridNo usMapPos, MoveUITarget const uiFlags)
 {
 	INT16 sAPCost;
-	INT16 sActionGridNo;
+	GridNo sActionGridNo;
 	STRUCTURE *pStructure;
-	INT16 sAdjustedGridNo;
-	INT16 sIntTileGridNo;
+	GridNo sAdjustedGridNo;
+	GridNo sIntTileGridNo;
 	LEVELNODE *pIntTile;
 	INT8 bReturnCode = 0;
 	BOOLEAN fPlot;
@@ -3300,7 +3300,7 @@ static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, UINT16 usMapPos, Mov
 		SOLDIERTYPE* tgt;
 		if (IsRepairableStructAtGridNo(usMapPos, &tgt) == 2)
 		{
-			const INT16 sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, pSoldier->usUIMovementMode, 5, 0, tgt);
+			const GridNo sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, pSoldier->usUIMovementMode, 5, 0, tgt);
 			if ( sNewGridNo != NOWHERE )
 			{
 				usMapPos = sNewGridNo;
@@ -3329,7 +3329,7 @@ static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, UINT16 usMapPos, Mov
 		const SOLDIERTYPE* const tgt = GetRefuelableStructAtGridNo(usMapPos);
 		if (tgt != NULL)
 		{
-			const INT16 sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, pSoldier->usUIMovementMode, 5, 0, tgt);
+			const GridNo sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, pSoldier->usUIMovementMode, 5, 0, tgt);
 			if ( sNewGridNo != NOWHERE )
 			{
 				usMapPos = sNewGridNo;
@@ -3354,7 +3354,7 @@ static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, UINT16 usMapPos, Mov
 	}
 	else if ( uiFlags == MOVEUI_TARGET_MERCS )
 	{
-		INT16   sGotLocation = NOWHERE;
+		GridNo   sGotLocation = NOWHERE;
 		BOOLEAN fGotAdjacent = FALSE;
 
 		// Check if we are on a target
@@ -3362,7 +3362,7 @@ static INT8 DrawUIMovementPath(SOLDIERTYPE* const pSoldier, UINT16 usMapPos, Mov
 		if (tgt != NULL)
 		{
 			UINT8 cnt;
-			INT16 sSpot;
+			GridNo sSpot;
 
 			for ( cnt = 0; cnt < NUM_WORLD_DIRECTIONS; cnt++ )
 			{
@@ -3606,7 +3606,7 @@ bool UIMouseOnValidAttackLocation(SOLDIERTYPE* const s)
 }
 
 
-BOOLEAN UIOkForItemPickup( SOLDIERTYPE *pSoldier, INT16 sGridNo )
+BOOLEAN UIOkForItemPickup( SOLDIERTYPE *pSoldier, GridNo sGridNo )
 {
 	INT16 sAPCost;
 
@@ -3976,7 +3976,7 @@ static ScreenID UIHandleLCLook(UI_EVENT* pUIEvent)
 
 static ScreenID UIHandleTOnTerrain(UI_EVENT* pUIEvent)
 {
-	INT16 sTargetGridNo;
+	GridNo sTargetGridNo;
 
 	ShowTacticalTouchUI(TacticalTouchUIMode::ConfirmMove);
 
@@ -4210,7 +4210,7 @@ static ScreenID UIHandleLAOnTerrain(UI_EVENT* pUIEvent)
 }
 
 
-static void GetGridNoScreenXY(INT16 sGridNo, INT16* pScreenX, INT16* pScreenY)
+static void GetGridNoScreenXY(GridNo sGridNo, INT16* pScreenX, INT16* pScreenY)
 {
 	INT16 sScreenX, sScreenY;
 	INT16 sOffsetX, sOffsetY;
@@ -4323,7 +4323,7 @@ void EndRubberBanding(BOOLEAN fCancel)
 }
 
 
-static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo)
+static BOOLEAN HandleMultiSelectionMove(GridNo sDestGridNo)
 {
 	BOOLEAN fAtLeastOneMultiSelect = FALSE;
 	BOOLEAN fMoveFast = FALSE;
@@ -4909,7 +4909,7 @@ BOOLEAN HandleTalkInit(  )
 			if ( uiRange > NPC_TALK_RADIUS )
 			{
 				// First get an adjacent gridno....
-				const INT16 sActionGridNo = FindAdjacentGridEx(sel, pTSoldier->sGridNo, NULL, NULL, FALSE, TRUE);
+				const GridNo sActionGridNo = FindAdjacentGridEx(sel, pTSoldier->sGridNo, NULL, NULL, FALSE, TRUE);
 
 				if ( sActionGridNo == -1 )
 				{
@@ -4925,7 +4925,7 @@ BOOLEAN HandleTalkInit(  )
 
 				// Walk up and talk to buddy....
 				gfNPCCircularDistLimit = TRUE;
-				const INT16 sGoodGridNo = FindGridNoFromSweetSpotWithStructData(sel, sel->usUIMovementMode, pTSoldier->sGridNo, NPC_TALK_RADIUS - 1, &ubNewDirection, TRUE);
+				const GridNo sGoodGridNo = FindGridNoFromSweetSpotWithStructData(sel, sel->usUIMovementMode, pTSoldier->sGridNo, NPC_TALK_RADIUS - 1, &ubNewDirection, TRUE);
 				gfNPCCircularDistLimit = FALSE;
 
 				// First calculate APs and validate...
@@ -5048,7 +5048,7 @@ static void ShowAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs)
 }
 
 
-static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldier, INT16 const usMapPos, BOOLEAN const fUseOKCursor, BOOLEAN const fItemsOnlyIfOnIntTiles)
+static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldier, GridNo const usMapPos, BOOLEAN const fUseOKCursor, BOOLEAN const fItemsOnlyIfOnIntTiles)
 {
 	static BOOLEAN fOverPool  = FALSE;
 	static BOOLEAN fOverEnemy = FALSE;
@@ -5056,7 +5056,7 @@ static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldie
 	MouseMoveState const uiCursorFlags = GetCursorMovementFlags();
 
 	// Default gridno to mouse pos
-	INT16 sActionGridNo = usMapPos;
+	GridNo sActionGridNo = usMapPos;
 
 	// Look for being on a merc....
 	// Steal.....
@@ -5135,7 +5135,7 @@ static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldie
 	}
 
 	// If we are over an interactive struct, adjust gridno to this....
-	INT16            sIntTileGridNo;
+	GridNo            sIntTileGridNo;
 	STRUCTURE*       pStructure;
 	LEVELNODE* const pIntTile = ConditionalGetCurInteractiveTileGridNoAndStructure(&sIntTileGridNo, &pStructure, FALSE);
 	gpInvTileThatCausedMoveConfirm = pIntTile;
@@ -5346,7 +5346,7 @@ void SetInterfaceHeightLevel( )
 {
 	INT16 sHeight;
 	static INT16 sOldHeight = 0;
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	if( gfBasement || gfCaves )
 	{
@@ -5452,9 +5452,10 @@ BOOLEAN ValidQuickExchangePosition(void)
 
 // This function contains the logic for allowing the player
 // to jump over people.
-BOOLEAN IsValidJumpLocation(const SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fCheckForPath)
+BOOLEAN IsValidJumpLocation(const SOLDIERTYPE* pSoldier, GridNo sGridNo, BOOLEAN fCheckForPath)
 {
-	INT16 sSpot, sIntSpot;
+	GridNo sSpot;
+	GridNo sIntSpot;
 	UINT8 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
 	UINT8 cnt;
 	UINT8 ubMovementCost;

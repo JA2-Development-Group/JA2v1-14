@@ -22,7 +22,7 @@ void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE
 	EXTR_I8(  d, b.bAttitude)
 	EXTR_I8(  d, b.bBodyType)
 	EXTR_SKIP(d, 1)
-	EXTR_I16A(d, b.sPatrolGrid, lengthof(b.sPatrolGrid))
+	for (GridNo& g : b.sPatrolGrid) g = d.read<INT16>(); // a map file: 16 bits
 	EXTR_I8(  d, b.bPatrolCnt)
 	EXTR_BOOL(d, b.fOnRoof)
 	EXTR_U8(  d, b.ubSoldierClass)
@@ -49,7 +49,7 @@ void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_
 	INJ_I8(  d, b.bAttitude)
 	INJ_I8(  d, b.bBodyType)
 	INJ_SKIP(d, 1)
-	INJ_I16A(d, b.sPatrolGrid, lengthof(b.sPatrolGrid))
+	for (GridNo const g : b.sPatrolGrid) d.write<INT16>(static_cast<INT16>(g)); // a map file: 16 bits
 	INJ_I8(  d, b.bPatrolCnt)
 	INJ_BOOL(d, b.fOnRoof)
 	INJ_U8(  d, b.ubSoldierClass)

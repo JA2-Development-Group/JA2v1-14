@@ -1,6 +1,7 @@
 #ifndef __EDITORMERCS_H
 #define __EDITORMERCS_H
 
+#include "JA2Types.h"
 #include "Overhead_Types.h"
 #include "Scheduling.h"
 
@@ -36,7 +37,7 @@ extern UINT8 gubCurrMercMode;
 #define EDIT_MERC_NEXT_COLOR	13
 
 extern SOLDIERTYPE* g_selected_merc;
-extern INT16 gsSelectedMercGridNo;
+extern GridNo gsSelectedMercGridNo;
 
 enum _ForUseWithIndicateSelectedMerc
 {

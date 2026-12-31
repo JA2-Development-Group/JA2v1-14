@@ -10,7 +10,7 @@
 #include "Soldier_Control.h"
 
 
-BOOLEAN	IsRoofPresentAtGridno( INT16 sGridNo )
+BOOLEAN	IsRoofPresentAtGridno( GridNo sGridNo )
 {
 	return FindStructure(sGridNo, STRUCTURE_ROOF) != NULL;
 }
@@ -52,7 +52,7 @@ BOOLEAN	IsJumpableWindowPresentAtGridNo( INT32 sGridNo, INT8 bStartingDir)
 	return( FALSE );
 }
 
-BOOLEAN	IsJumpableFencePresentAtGridno( INT16 sGridNo )
+BOOLEAN	IsJumpableFencePresentAtGridno( GridNo sGridNo )
 {
 	STRUCTURE * pStructure;
 
@@ -89,10 +89,10 @@ STRUCTURE* GetWallStructOfSameOrientationAtGridno(GridNo const grid_no, INT8 con
 }
 
 
-BOOLEAN IsDoorVisibleAtGridNo( INT16 sGridNo )
+BOOLEAN IsDoorVisibleAtGridNo( GridNo sGridNo )
 {
 	STRUCTURE *pStructure;
-	INT16     sNewGridNo;
+	GridNo     sNewGridNo;
 
 	pStructure = FindStructure( sGridNo, STRUCTURE_ANYDOOR );
 
@@ -146,7 +146,7 @@ BOOLEAN IsDoorVisibleAtGridNo( INT16 sGridNo )
 }
 
 
-BOOLEAN	WallExistsOfTopLeftOrientation( INT16 sGridNo )
+BOOLEAN	WallExistsOfTopLeftOrientation( GridNo sGridNo )
 {
 	// CJC: changing to search only for normal walls, July 16, 1998
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_WALL)
@@ -162,7 +162,7 @@ BOOLEAN	WallExistsOfTopLeftOrientation( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN	WallExistsOfTopRightOrientation( INT16 sGridNo )
+BOOLEAN	WallExistsOfTopRightOrientation( GridNo sGridNo )
 {
 	// CJC: changing to search only for normal walls, July 16, 1998
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_WALL)
@@ -178,7 +178,7 @@ BOOLEAN	WallExistsOfTopRightOrientation( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN WallOrClosedDoorExistsOfTopLeftOrientation( INT16 sGridNo )
+BOOLEAN WallOrClosedDoorExistsOfTopLeftOrientation( GridNo sGridNo )
 {
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_WALLSTUFF)
 	{
@@ -198,7 +198,7 @@ BOOLEAN WallOrClosedDoorExistsOfTopLeftOrientation( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN WallOrClosedDoorExistsOfTopRightOrientation( INT16 sGridNo )
+BOOLEAN WallOrClosedDoorExistsOfTopRightOrientation( GridNo sGridNo )
 {
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_WALLSTUFF)
 	{
@@ -217,7 +217,7 @@ BOOLEAN WallOrClosedDoorExistsOfTopRightOrientation( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( INT16 sGridNo )
+BOOLEAN OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( GridNo sGridNo )
 {
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_ANYDOOR)
 	{
@@ -237,7 +237,7 @@ BOOLEAN OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( INT16 sGridNo )
+BOOLEAN OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( GridNo sGridNo )
 {
 	FOR_EACH_STRUCTURE(pStructure, sGridNo, STRUCTURE_ANYDOOR)
 	{
@@ -258,7 +258,7 @@ BOOLEAN OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( INT16 sGridNo )
 }
 
 
-static STRUCTURE* FindCuttableWireFenceAtGridNo(INT16 sGridNo)
+static STRUCTURE* FindCuttableWireFenceAtGridNo(GridNo sGridNo)
 {
 	STRUCTURE * pStructure;
 
@@ -271,7 +271,7 @@ static STRUCTURE* FindCuttableWireFenceAtGridNo(INT16 sGridNo)
 	return( NULL );
 }
 
-BOOLEAN CutWireFence( INT16 sGridNo )
+BOOLEAN CutWireFence( GridNo sGridNo )
 {
 	STRUCTURE * pStructure;
 
@@ -289,13 +289,13 @@ BOOLEAN CutWireFence( INT16 sGridNo )
 	return( FALSE );
 }
 
-BOOLEAN IsCuttableWireFenceAtGridNo( INT16 sGridNo )
+BOOLEAN IsCuttableWireFenceAtGridNo( GridNo sGridNo )
 {
 	return( FindCuttableWireFenceAtGridNo( sGridNo ) != NULL );
 }
 
 
-UINT8 IsRepairableStructAtGridNo(const INT16 sGridNo, SOLDIERTYPE** const tgt)
+UINT8 IsRepairableStructAtGridNo(const GridNo sGridNo, SOLDIERTYPE** const tgt)
 {
 	// OK, first look for a vehicle....
 	SOLDIERTYPE* const s = WhoIsThere2(sGridNo, 0);
@@ -309,18 +309,18 @@ UINT8 IsRepairableStructAtGridNo(const INT16 sGridNo, SOLDIERTYPE** const tgt)
 }
 
 
-SOLDIERTYPE* GetRefuelableStructAtGridNo(INT16 sGridNo)
+SOLDIERTYPE* GetRefuelableStructAtGridNo(GridNo sGridNo)
 {
 	// OK, first look for a vehicle....
 	SOLDIERTYPE* const tgt = WhoIsThere2(sGridNo, 0);
 	return tgt != NULL && tgt->uiStatusFlags & SOLDIER_VEHICLE && HelicopterOnGround(*tgt) ? tgt : NULL;
 }
 
-INT16 FindDoorAtGridNoOrAdjacent( INT16 sGridNo )
+GridNo FindDoorAtGridNoOrAdjacent( GridNo sGridNo )
 {
 	STRUCTURE *pStructure;
 	STRUCTURE *pBaseStructure;
-	INT16     sTestGridNo;
+	GridNo     sTestGridNo;
 
 	sTestGridNo = sGridNo;
 	pStructure = FindStructure( sTestGridNo, STRUCTURE_ANYDOOR );
@@ -351,7 +351,7 @@ INT16 FindDoorAtGridNoOrAdjacent( INT16 sGridNo )
 
 
 
-BOOLEAN IsCorpseAtGridNo( INT16 sGridNo, UINT8 ubLevel )
+BOOLEAN IsCorpseAtGridNo( GridNo sGridNo, UINT8 ubLevel )
 {
 	if ( GetCorpseAtGridNo( sGridNo , ubLevel ) != NULL )
 	{
@@ -364,7 +364,7 @@ BOOLEAN IsCorpseAtGridNo( INT16 sGridNo, UINT8 ubLevel )
 }
 
 
-BOOLEAN SetOpenableStructureToClosed( INT16 sGridNo, UINT8 ubLevel )
+BOOLEAN SetOpenableStructureToClosed( GridNo sGridNo, UINT8 ubLevel )
 {
 	STRUCTURE *pStructure;
 	STRUCTURE *pNewStructure;

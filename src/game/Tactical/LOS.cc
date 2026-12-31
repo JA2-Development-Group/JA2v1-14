@@ -360,9 +360,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc(SOUTH))) &&
-					!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo)) &&
-					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((INT16) (iGridNo + DirectionInc(SOUTH))))
+				if (!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc(SOUTH))) &&
+					!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo)) &&
+					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((GridNo) (iGridNo + DirectionInc(SOUTH))))
 				{
 					return( FALSE );
 				}
@@ -374,9 +374,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 		{
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(WEST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( SOUTHWEST))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( WEST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(WEST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( SOUTHWEST))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( WEST))))
 				{
 					return( FALSE );
 				}
@@ -389,9 +389,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 		{
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(EAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo)) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc(EAST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(EAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo)) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc(EAST))))
 				{
 					return( FALSE );
 				}
@@ -410,9 +410,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			}
 			else if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(NORTHEAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( NORTH))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( NORTHEAST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(NORTHEAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( NORTH))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( NORTHEAST))))
 				{
 					return( FALSE );
 				}
@@ -438,8 +438,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc(NORTH))) &&
-					!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc( NORTH))))
+				if (!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc(NORTH))) &&
+					!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc( NORTH))))
 				{
 					return( FALSE );
 				}
@@ -461,8 +461,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(WEST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( WEST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(WEST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( WEST))))
 				{
 					return( FALSE );
 				}
@@ -476,10 +476,10 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			if ((bLocation == LOC_3_4 && fTopLeft) || (bLocation == LOC_4_3 && fTopRight) ||
 				(bLocation == LOC_4_4))
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(EAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( SOUTH))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( EAST))) &&
-					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((INT16) (iGridNo + DirectionInc(SOUTH))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(EAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( SOUTH))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( EAST))) &&
+					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((GridNo) (iGridNo + DirectionInc(SOUTH))))
 				{
 					return( FALSE );
 				}
@@ -524,8 +524,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if (!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) &&
-							!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) )
+					if (!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) &&
+							!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -539,9 +539,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) &&
-						!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( SOUTHWEST ) ) ) &&
-						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (INT16) (iGridNo + DirectionInc( WEST )) ) )
+					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) &&
+						!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( SOUTHWEST ) ) ) &&
+						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (GridNo) (iGridNo + DirectionInc( WEST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -562,8 +562,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT )
 				{
-					if (!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( NORTH )) ) &&
-							!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( NORTH )) ) )
+					if (!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( NORTH )) ) &&
+							!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( NORTH )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -591,18 +591,18 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( EAST )) ) &&
-						!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo) ) &&
-						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (INT16) (iGridNo + DirectionInc( EAST )) ) )
+					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( EAST )) ) &&
+						!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo) ) &&
+						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (GridNo) (iGridNo + DirectionInc( EAST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
 				}
 				else if ( pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT )
 				{
-					if (!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( SOUTH )) ) &&
-							!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo) ) &&
-							!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( (INT16) (iGridNo + DirectionInc( SOUTH )) ) )
+					if (!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( SOUTH )) ) &&
+							!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo) ) &&
+							!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( (GridNo) (iGridNo + DirectionInc( SOUTH )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -640,7 +640,7 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 // - starts at height relative to stance
 // - ignores windows
 // - stops at other obstacles
-static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FLOAT dEndZ, UINT8 ubTileSightLimit, UINT8 ubTreeSightReduction, INT8 bAware, INT8 bCamouflage, BOOLEAN fSmell, INT16* psWindowGridNo)
+static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FLOAT dEndZ, UINT8 ubTileSightLimit, UINT8 ubTreeSightReduction, INT8 bAware, INT8 bCamouflage, BOOLEAN fSmell, GridNo* psWindowGridNo)
 {
 	// Parameters...
 	// the X,Y,Z triplets should be obvious
@@ -900,7 +900,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 
 		if (fCheckForRoof)
 		{
-			pRoofStructure = FindStructure( (INT16) iGridNo, STRUCTURE_ROOF );
+			pRoofStructure = FindStructure( (GridNo) iGridNo, STRUCTURE_ROOF );
 
 			if ( pRoofStructure )
 			{
@@ -1207,7 +1207,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 												// we abort
 												if (*psWindowGridNo == NOWHERE)
 												{
-													*psWindowGridNo = (INT16) iGridNo;
+													*psWindowGridNo = (GridNo) iGridNo;
 													return( iLoop );
 												}
 												else
@@ -1715,7 +1715,7 @@ INT32 SoldierToSoldierLineOfSightTest(const SOLDIERTYPE* const pStartSoldier, co
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, pEndSoldier->sGridNo, dEndZPos, ubTileSightLimit, ubTreeReduction, bAware, bEffectiveCamo, fSmell, NULL);
 }
 
-INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGridNo)
+GridNo SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, GridNo sEndGridNo)
 {
 	// figure out if there is a SINGLE window between the looker and target
 	FLOAT dStartZPos, dEndZPos;
@@ -1732,14 +1732,14 @@ INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGr
 
 	// We don't want to consider distance limits here so pass in tile sight limit of 255
 	// and consider trees as little as possible
-	INT16 sWindowGridNo = NOWHERE;
+	GridNo sWindowGridNo = NOWHERE;
 	LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sEndGridNo, dEndZPos, 255, 0, TRUE, 0, FALSE, &sWindowGridNo);
 	if (sWindowGridNo == pStartSoldier->sGridNo) sWindowGridNo = NOWHERE; // XXX TODO0012
 	return( sWindowGridNo );
 }
 
 
-INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bCubeLevel, UINT8 ubTileSightLimit, INT8 bAware)
+INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bCubeLevel, UINT8 ubTileSightLimit, INT8 bAware)
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1771,7 +1771,7 @@ INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
-INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16 sGridNo, INT8 bLevel, UINT8 ubAimLocation, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, GridNo sGridNo, INT8 bLevel, UINT8 ubAimLocation, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1812,7 +1812,7 @@ INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16
 }
 
 
-INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bStance, UINT8 ubTileSightLimit, INT8 bAware)
+INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bStance, UINT8 ubTileSightLimit, INT8 bAware)
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1847,12 +1847,12 @@ INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, I
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
-INT32 SoldierToLocationLineOfSightTest( SOLDIERTYPE * pStartSoldier, INT16 sGridNo, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 SoldierToLocationLineOfSightTest( SOLDIERTYPE * pStartSoldier, GridNo sGridNo, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	return( SoldierTo3DLocationLineOfSightTest( pStartSoldier, sGridNo, 0, 0, ubTileSightLimit, bAware ) );
 }
 
-INT32 LocationToLocationLineOfSightTest( INT16 sStartGridNo, INT8 bStartLevel, INT16 sEndGridNo, INT8 bEndLevel, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 LocationToLocationLineOfSightTest( GridNo sStartGridNo, INT8 bStartLevel, GridNo sEndGridNo, INT8 bEndLevel, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	FLOAT dStartZPos, dEndZPos;
 
@@ -1901,7 +1901,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, SOLDIERTYPE& tgt, BOOLEAN fIntende
 	INT8 bSlot;
 	INT8 bHeadSlot = NO_SLOT;
 	OBJECTTYPE Object;
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 	BOOLEAN fCanSpewBlood = FALSE;
 	INT8 bSpewBloodLevel;
 
@@ -2323,7 +2323,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, SOLDIERTYPE& tgt, BOOLEAN fIntende
 }
 
 
-static void BulletHitWindow(BULLET* pBullet, INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth)
+static void BulletHitWindow(BULLET* pBullet, GridNo sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth)
 {
 	WindowHit( sGridNo, usStructureID, fBlowWindowSouth, FALSE );
 }
@@ -2407,7 +2407,7 @@ static INT32 HandleBulletStructureInteraction(BULLET* pBullet, STRUCTURE* pStruc
 
 	// ATE: Alrighty, check for shooting door locks...
 	// First check this is a type of struct that can handle locks...
-	if ( pStructure->fFlags & ( STRUCTURE_DOOR | STRUCTURE_OPENABLE ) && PythSpacesAway( (INT16) pBullet->sTargetGridNo, pStructure->sGridNo ) <= 2 )
+	if ( pStructure->fFlags & ( STRUCTURE_DOOR | STRUCTURE_OPENABLE ) && PythSpacesAway( (GridNo) pBullet->sTargetGridNo, pStructure->sGridNo ) <= 2 )
 	{
 		// lookup lock table to see if we have a lock,
 		// and then remove lock if enough damage done....
@@ -2735,7 +2735,7 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 				{
 					// could hit this corpse!
 					// but we should ignore the corpse if there is someone standing there
-					if ( FindStructure( (INT16) iGridNo, STRUCTURE_PERSON ) == NULL )
+					if ( FindStructure( (GridNo) iGridNo, STRUCTURE_PERSON ) == NULL )
 					{
 						gpLocalStructure[iNumLocalStructures] = pStructure;
 						iNumLocalStructures++;
@@ -3081,7 +3081,7 @@ UINT8 SoldierToSoldierBodyPartChanceToGetThrough(SOLDIERTYPE* const pStartSoldie
 }
 
 
-UINT8 SoldierToLocationChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, const INT16 sGridNo, const INT8 bLevel, const INT8 bCubeLevel, const SOLDIERTYPE* const target)
+UINT8 SoldierToLocationChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, const GridNo sGridNo, const INT8 bLevel, const INT8 bCubeLevel, const SOLDIERTYPE* const target)
 {
 	FLOAT dEndZPos;
 
@@ -3159,7 +3159,7 @@ UINT8 AISoldierToSoldierChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, con
 	return( ubChance );
 }
 
-UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bCubeLevel )
+UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bCubeLevel )
 {
 	FLOAT dEndZPos;
 
@@ -3739,7 +3739,7 @@ void MoveBullet(BULLET* const pBullet)
 		// check a particular tile
 		// retrieve values from world for this particular tile
 		iGridNo = pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS;
-		if (!GridNoOnVisibleWorldTile( (INT16) iGridNo ) || BulletLeavesSky(*pBullet))
+		if (!GridNoOnVisibleWorldTile( (GridNo) iGridNo ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			// NB remove bullet only flags a bullet for deletion; we still have access to the
@@ -3965,7 +3965,7 @@ void MoveBullet(BULLET* const pBullet)
 				{
 					// could hit this corpse!
 					// but ignore if someone is here
-					if ( FindStructure( (INT16) iGridNo, STRUCTURE_PERSON ) == NULL )
+					if ( FindStructure( (GridNo) iGridNo, STRUCTURE_PERSON ) == NULL )
 					{
 						gpLocalStructure[iNumLocalStructures] = pStructure;
 						iNumLocalStructures++;
@@ -4263,7 +4263,7 @@ void MoveBullet(BULLET* const pBullet)
 												CreateItem(pBullet->usWeapon, (INT8) pBullet->ubItemStatus, &Object);
 
 												// by default knife at same tile as window
-												iKnifeGridNo = (INT16) iGridNo;
+												iKnifeGridNo = (GridNo) iGridNo;
 
 												if (pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT)
 												{
@@ -4351,7 +4351,7 @@ void MoveBullet(BULLET* const pBullet)
 												// Now that we have hit a corpse, make the bugger twich!
 												RemoveBullet(pBullet);
 
-												CorpseHit( (INT16)pBullet->sGridNo, pStructure->usStructureID );
+												CorpseHit( (GridNo)pBullet->sGridNo, pStructure->usStructureID );
 												SLOGD("Reducing attacker busy count..., CORPSE HIT");
 
 												FreeUpAttacker(pBullet->pFirer);
@@ -4446,7 +4446,7 @@ void MoveBullet(BULLET* const pBullet)
 			}
 		} while( (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY) && !BulletLeavesSky(*pBullet));
 
-		if (!GridNoOnVisibleWorldTile( (INT16) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || BulletLeavesSky(*pBullet))
+		if (!GridNoOnVisibleWorldTile( (GridNo) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			RemoveBullet(pBullet);

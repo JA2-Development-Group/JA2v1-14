@@ -14,7 +14,7 @@
 
 Observable<> OnAirspaceControlUpdated = {};
 
-static void UpdateAndDamageSAMIfFound(INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, INT16 sGridNo, void*, UINT8 ubDamage, BOOLEAN fIsDestroyed);
+static void UpdateAndDamageSAMIfFound(INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, GridNo sGridNo, void*, UINT8 ubDamage, BOOLEAN fIsDestroyed);
 
 void InitializeSAMSites()
 {
@@ -148,7 +148,7 @@ bool DoesSAMExistHere(const SGPSector& sector, GridNo const gridno)
 }
 
 // Look for a SAM site, update
-static void UpdateAndDamageSAMIfFound(INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, INT16 sGridNo, void*, UINT8 ubDamage, BOOLEAN fIsDestroyed)
+static void UpdateAndDamageSAMIfFound(INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, GridNo sGridNo, void*, UINT8 ubDamage, BOOLEAN fIsDestroyed)
 {
 	SGPSector sMap(sSectorX, sSectorY, sSectorZ);
 	// OK, First check if SAM exists, and if not, return

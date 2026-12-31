@@ -594,7 +594,7 @@ void EnableEditorButtons( INT32 iFirstEditorButtonID, INT32 iLastEditorButtonID 
 }
 
 
-static void RenderEntryPoint(INT16 const gridno, const ST::string& label)
+static void RenderEntryPoint(GridNo const gridno, const ST::string& label)
 {
 	if (gridno == -1) return;
 	INT16 x;
@@ -622,7 +622,7 @@ static void RenderMapEntryPointsAndLights(void)
 	{
 		INT16       x;
 		INT16       y;
-		INT16 const gridno = l->iY * WORLD_COLS + l->iX;
+		GridNo const gridno = l->iY * WORLD_COLS + l->iX;
 		GetGridNoScreenPos(gridno, 0, &x, &y);
 		if (x < -40 || SCREEN_WIDTH <= x || y < -50 || TASKBAR_Y - 60 <= y) continue;
 

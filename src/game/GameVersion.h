@@ -64,6 +64,7 @@ extern const char g_version_number[16];
 // (docs/mi-26-halo-pipeline-plan.md).
 // 129: the Su-24M, the first aeroplane: a new vehicle type, body, corpse type and animation
 // surfaces (docs/su-24m-fencer-pipeline-plan.md).
-constexpr UINT32 SAVE_GAME_VERSION = 129;
+// 130: grid numbers of four bytes instead of two (docs/variable-map-size-plan.md).
+constexpr UINT32 SAVE_GAME_VERSION = 130;
 
 #endif

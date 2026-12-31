@@ -2022,6 +2022,11 @@ static BOOLEAN LoadSummary(const SGPSector& sMap, const UINT8 level, const char*
 
 	try {
 		AutoSGPFile file{GCM->userPrivateFiles()->openForReading(summary_filename)};
+		if (file->size() != sizeof(SUMMARYFILE))
+		{ // of a version with another layout: as if there were none, the maps are all right
+			++gusNumEntriesWithOutdatedOrNoSummaryInfo;
+			return TRUE;
+		}
 
 		/* Even if the info is outdated (but existing), allocate the structure, but
 		 * indicate that the info is bad. */

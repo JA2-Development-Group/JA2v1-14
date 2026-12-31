@@ -44,7 +44,7 @@
 #define MAX_MEANWHILE_PROFILES	10
 
 // the snap to grid nos for meanwhile scenes
-static const UINT16 gusMeanWhileGridNo[] =
+static const GridNo gusMeanWhileGridNo[] =
 {
 	12248,
 	12248,
@@ -70,7 +70,7 @@ struct NPC_SAVE_INFO
 {
 	UINT8 ubProfile;
 	SGPSector sector;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 

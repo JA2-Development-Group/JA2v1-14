@@ -1,6 +1,7 @@
 #ifndef __INTERFACE_CURSORS_H
 #define __INTERFACE_CURSORS_H
 
+#include "JA2Types.h"
 #include "Types.h"
 
 #define UICURSOR_FREEFLOWING		0x00000002
@@ -226,7 +227,7 @@ void DrawUICursor(void);
 void HideUICursor(void);
 
 
-extern UINT16 gusCurMousePos;
+extern GridNo gusCurMousePos;
 
 UINT16 GetSnapCursorIndex( UINT16 usAdditionalData );
 

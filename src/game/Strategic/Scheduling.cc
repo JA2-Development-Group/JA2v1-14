@@ -330,6 +330,14 @@ void PrepareSchedulesForEditorExit()
 }
 
 
+// Two bytes in the map files, 0xffff: none; four in the savegames
+static GridNo ExtractMapScheduleData(DataReader& d)
+{
+	UINT16 const data = d.read<UINT16>();
+	return data == 0xffff ? SCHEDULE_NO_DATA : data;
+}
+
+
 void LoadSchedules(HWFILE const f)
 {
 	/* Delete all the schedules we might have loaded (though we shouldn't have any
@@ -351,8 +359,8 @@ void LoadSchedules(HWFILE const f)
 		DataReader d{data};
 		EXTR_SKIP(d, 4)
 		EXTR_U16A(d, node->usTime,   lengthof(node->usTime))
-		EXTR_U16A(d, node->usData1,  lengthof(node->usData1))
-		EXTR_U16A(d, node->usData2,  lengthof(node->usData2))
+		for (GridNo& i : node->usData1) i = ExtractMapScheduleData(d);
+		for (GridNo& i : node->usData2) i = ExtractMapScheduleData(d);
 		EXTR_U8A( d, node->ubAction, lengthof(node->ubAction))
 		EXTR_SKIP(d, 2) // skip schedule ID and soldier ID, they get overwritten
 		EXTR_U16( d, node->usFlags)
@@ -380,7 +388,7 @@ void LoadSchedulesFromSave(HWFILE const f)
 	SCHEDULENODE** anchor = &gpScheduleList;
 	for (; n_schedules != 0; --n_schedules)
 	{
-		BYTE data[36];
+		BYTE data[52];
 		f->read(data, sizeof(data));
 
 		SCHEDULENODE* const node = new SCHEDULENODE{};
@@ -388,8 +396,8 @@ void LoadSchedulesFromSave(HWFILE const f)
 		DataReader s{data};
 		EXTR_SKIP(   s, 4)
 		EXTR_U16A(   s, node->usTime,   lengthof(node->usTime))
-		EXTR_U16A(   s, node->usData1,  lengthof(node->usData1))
-		EXTR_U16A(   s, node->usData2,  lengthof(node->usData2))
+		EXTR_I32A(   s, node->usData1,  lengthof(node->usData1))
+		EXTR_I32A(   s, node->usData2,  lengthof(node->usData2))
 		EXTR_U8A(    s, node->ubAction, lengthof(node->ubAction))
 		EXTR_U8(     s, node->ubScheduleID)
 		EXTR_SOLDIER(s, node->soldier)
@@ -451,7 +459,7 @@ void ClearAllSchedules()
 }
 
 
-void SaveSchedules(HWFILE const f)
+void SaveSchedules(HWFILE const f, bool const savegame)
 {
 	// Count the number of schedules in the list
 	INT32 n_schedules = 0;
@@ -473,19 +481,27 @@ void SaveSchedules(HWFILE const f)
 
 		if (n_to_save-- == 0) return;
 
-		BYTE data[36];
+		BYTE data[52];
 		DataWriter d{data};
 		INJ_SKIP(   d, 4)
 		INJ_U16A(   d, i->usTime,   lengthof(i->usTime))
-		INJ_U16A(   d, i->usData1,  lengthof(i->usData1))
-		INJ_U16A(   d, i->usData2,  lengthof(i->usData2))
+		if (savegame)
+		{
+			INJ_I32A(d, i->usData1, lengthof(i->usData1))
+			INJ_I32A(d, i->usData2, lengthof(i->usData2))
+		}
+		else
+		{
+			for (GridNo const g : i->usData1) d.write<UINT16>(static_cast<UINT16>(g));
+			for (GridNo const g : i->usData2) d.write<UINT16>(static_cast<UINT16>(g));
+		}
 		INJ_U8A(    d, i->ubAction, lengthof(i->ubAction))
 		INJ_U8(     d, i->ubScheduleID)
 		INJ_SOLDIER(d, i->soldier)
 		INJ_U16(    d, i->usFlags)
-		Assert(d.getConsumed() == lengthof(data));
+		Assert(d.getConsumed() == (savegame ? 52 : 36));
 
-		f->write(data, sizeof(data));
+		f->write(data, d.getConsumed());
 	}
 }
 
@@ -496,8 +512,8 @@ BOOLEAN SortSchedule( SCHEDULENODE *pSchedule )
 {
 	INT32 index, i, iBestIndex;
 	UINT16 usTime;
-	UINT16 usData1;
-	UINT16 usData2;
+	GridNo usData1;
+	GridNo usData2;
 	UINT8 ubAction;
 	BOOLEAN fSorted = FALSE;
 
@@ -536,7 +552,7 @@ BOOLEAN SortSchedule( SCHEDULENODE *pSchedule )
 	return fSorted;
 }
 
-BOOLEAN BumpAnyExistingMerc( INT16 sGridNo )
+BOOLEAN BumpAnyExistingMerc( GridNo sGridNo )
 {
 	// this is for autoprocessing schedules...
 	// there could be someone in the destination location, in which case
@@ -551,7 +567,7 @@ BOOLEAN BumpAnyExistingMerc( INT16 sGridNo )
 	if (pSoldier == NULL) return TRUE;
 
 	// what if the existing merc is prone?
-	const INT16 sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, STANDING, 5, 1, pSoldier);
+	const GridNo sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(pSoldier, STANDING, 5, 1, pSoldier);
 	//const INT16 sNewGridNo = FindGridNoFromSweetSpotExcludingSweetSpot(pSoldier, sGridNo, 10);
 
 	if ( sNewGridNo == NOWHERE )
@@ -565,7 +581,7 @@ BOOLEAN BumpAnyExistingMerc( INT16 sGridNo )
 }
 
 
-static void PerformActionOnDoorAdjacentToGridNo(UINT8 ubScheduleAction, UINT16 usGridNo);
+static void PerformActionOnDoorAdjacentToGridNo(UINT8 ubScheduleAction, GridNo usGridNo);
 
 
 static void AutoProcessSchedule(SCHEDULENODE* pSchedule, INT32 index)
@@ -681,7 +697,7 @@ static void AutoProcessSchedule(SCHEDULENODE* pSchedule, INT32 index)
 
 static INT8 GetEmptyScheduleEntry(SCHEDULENODE* pSchedule);
 static BOOLEAN ScheduleHasMorningNonSleepEntries(SCHEDULENODE* pSchedule);
-static void SecureSleepSpot(SOLDIERTYPE* pSoldier, UINT16 usSleepSpot);
+static void SecureSleepSpot(SOLDIERTYPE* pSoldier, GridNo usSleepSpot);
 
 
 static void PostSchedule(SOLDIERTYPE* pSoldier)
@@ -691,7 +707,7 @@ static void PostSchedule(SOLDIERTYPE* pSoldier)
 	INT8	bEmpty;
 	SCHEDULENODE *pSchedule;
 	UINT8	ubTempAction;
-	UINT16	usTemp;
+	INT32	usTemp;
 	static const SGPSector kingpin(5, MAP_ROW_C);
 
 	if ((pSoldier->ubCivilianGroup == KINGPIN_CIV_GROUP) && (gTacticalStatus.fCivGroupHostile[KINGPIN_CIV_GROUP] || ((gubQuest[QUEST_KINGPIN_MONEY] == QUESTINPROGRESS) && (CheckFact(FACT_KINGPIN_CAN_SEND_ASSASSINS, KINGPIN)))) && (gWorldSector == kingpin) && (pSoldier->ubProfile == NO_PROFILE))
@@ -889,8 +905,8 @@ static void PostDefaultSchedule(SOLDIERTYPE* pSoldier)
 	for( i = 0; i < MAX_SCHEDULE_ACTIONS; i++ )
 	{
 		gpScheduleList->usTime[i] = 0xffff;
-		gpScheduleList->usData1[i] = 0xffff;
-		gpScheduleList->usData2[i] = 0xffff;
+		gpScheduleList->usData1[i] = SCHEDULE_NO_DATA;
+		gpScheduleList->usData2[i] = SCHEDULE_NO_DATA;
 	}
 	//Have the default schedule enter between 7AM and 8AM
 	gpScheduleList->ubAction[0] = SCHEDULE_ACTION_ENTERSECTOR;
@@ -958,12 +974,12 @@ void PostSchedules()
 }
 
 
-static void PerformActionOnDoorAdjacentToGridNo(UINT8 ubScheduleAction, UINT16 usGridNo)
+static void PerformActionOnDoorAdjacentToGridNo(UINT8 ubScheduleAction, GridNo usGridNo)
 {
-	INT16			sDoorGridNo;
+	GridNo			sDoorGridNo;
 	DOOR *		pDoor;
 
-	sDoorGridNo = FindDoorAtGridNoOrAdjacent( (INT16) usGridNo );
+	sDoorGridNo = FindDoorAtGridNoOrAdjacent( (GridNo) usGridNo );
 	if (sDoorGridNo != NOWHERE)
 	{
 		switch( ubScheduleAction )
@@ -1113,7 +1129,7 @@ static INT8 GetEmptyScheduleEntry(SCHEDULENODE* pSchedule)
 }
 
 
-static UINT16 FindSleepSpot(SCHEDULENODE* pSchedule)
+static GridNo FindSleepSpot(SCHEDULENODE* pSchedule)
 {
 	INT8			bLoop;
 
@@ -1128,7 +1144,7 @@ static UINT16 FindSleepSpot(SCHEDULENODE* pSchedule)
 }
 
 
-static void ReplaceSleepSpot(SCHEDULENODE* pSchedule, UINT16 usNewSpot)
+static void ReplaceSleepSpot(SCHEDULENODE* pSchedule, GridNo usNewSpot)
 {
 	INT8			bLoop;
 
@@ -1143,7 +1159,7 @@ static void ReplaceSleepSpot(SCHEDULENODE* pSchedule, UINT16 usNewSpot)
 }
 
 
-static void SecureSleepSpot(SOLDIERTYPE* const pSoldier, UINT16 const usSleepSpot)
+static void SecureSleepSpot(SOLDIERTYPE* const pSoldier, GridNo const usSleepSpot)
 {
 	// start after this soldier's ID so we don't duplicate work done in previous passes
 	for (UINT32 i = pSoldier->ubID + 1; i <= gTacticalStatus.Team[CIV_TEAM].bLastID; ++i)
@@ -1154,13 +1170,13 @@ static void SecureSleepSpot(SOLDIERTYPE* const pSoldier, UINT16 const usSleepSpo
 		SCHEDULENODE* const pSchedule = GetSchedule(s2.ubScheduleID);
 		if (!pSchedule) continue;
 
-		UINT16 const usSleepSpot2 = FindSleepSpot(pSchedule);
+		GridNo const usSleepSpot2 = FindSleepSpot(pSchedule);
 		if (usSleepSpot2 != usSleepSpot) continue;
 
 		// conflict!
 		//UINT8 ubDirection;
 		//const UINT16 usNewSleepSpot = FindGridNoFromSweetSpotWithStructData(&s2, s2.usAnimState, usSleepSpot2, 3, &ubDirection, FALSE);
-		UINT16 const usNewSleepSpot = FindGridNoFromSweetSpotExcludingSweetSpot(&s2, usSleepSpot2, 3);
+		GridNo const usNewSleepSpot = FindGridNoFromSweetSpotExcludingSweetSpot(&s2, usSleepSpot2, 3);
 		if (usNewSleepSpot == NOWHERE) continue;
 
 		ReplaceSleepSpot(pSchedule, usNewSleepSpot);

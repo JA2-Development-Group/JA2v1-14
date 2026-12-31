@@ -119,7 +119,7 @@ INT8 OKToAttack(const SOLDIERTYPE * pSoldier, int target)
 
 static BOOLEAN ConsiderProne(SOLDIERTYPE* pSoldier)
 {
-	INT16 sOpponentGridNo;
+	GridNo sOpponentGridNo;
 	INT8  bOpponentLevel;
 	INT32 iRange;
 
@@ -358,7 +358,7 @@ UINT16 DetermineMovementMode( SOLDIERTYPE * pSoldier, INT8 bAction )
 	}
 }
 
-void NewDest(SOLDIERTYPE *pSoldier, UINT16 usGridNo)
+void NewDest(SOLDIERTYPE *pSoldier, GridNo usGridNo)
 {
 	// ATE: Setting sDestination? Tis does not make sense...
 	//pSoldier->sDestination = usGridNo;
@@ -403,7 +403,7 @@ void NewDest(SOLDIERTYPE *pSoldier, UINT16 usGridNo)
 				// default:
 					if ( PreRandom( 5 - SoldierDifficultyLevel( pSoldier ) ) == 0 )
 					{
-						INT16 sClosestNoise = (INT16) MostImportantNoiseHeard( pSoldier, NULL, NULL, NULL );
+						GridNo sClosestNoise = (GridNo) MostImportantNoiseHeard( pSoldier, NULL, NULL, NULL );
 						if ( sClosestNoise != NOWHERE && PythSpacesAway( pSoldier->sGridNo, sClosestNoise ) < MaxDistanceVisible() + 10 )
 						{
 							pSoldier->usUIMovementMode = SWATTING;
@@ -557,7 +557,7 @@ BOOLEAN IsActionAffordable(SOLDIERTYPE *pSoldier)
 INT16 RandomFriendWithin(SOLDIERTYPE* const s)
 {
 	// obtain maximum roaming distance from soldier's origin
-	INT16 usOrigin;
+	GridNo usOrigin;
 	const UINT16 usMaxDist = RoamingRange(s, &usOrigin);
 
 	// make sure origin is a legal gridno!
@@ -620,7 +620,7 @@ INT16 RandomFriendWithin(SOLDIERTYPE* const s)
 				fDirChecked[usDirection] = TRUE;
 
 				// determine the gridno 1 tile away from current friend in this direction
-				const UINT16 usDest = NewGridNo(chosen->sGridNo, DirectionInc( usDirection + 1 ));
+				const GridNo usDest = NewGridNo(chosen->sGridNo, DirectionInc( usDirection + 1 ));
 
 				// if that's out of bounds, ignore it & check next direction
 				if (usDest == chosen->sGridNo) continue;
@@ -643,9 +643,9 @@ INT16 RandomFriendWithin(SOLDIERTYPE* const s)
 }
 
 
-INT16 RandDestWithinRange(SOLDIERTYPE *pSoldier)
+GridNo RandDestWithinRange(SOLDIERTYPE *pSoldier)
 {
-	INT16 sRandDest = NOWHERE;
+	GridNo sRandDest = NOWHERE;
 	UINT8	ubTriesLeft;
 	BOOLEAN fLimited = FALSE, fFound = FALSE;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXRange, sYRange, sXOffset, sYOffset;
@@ -667,7 +667,7 @@ INT16 RandDestWithinRange(SOLDIERTYPE *pSoldier)
 		ubTriesLeft = 1;
 	}
 
-	INT16  usOrigin;
+	GridNo  usOrigin;
 	UINT16 usMaxDist = RoamingRange(pSoldier,&usOrigin);
 
 	UINT8 room = NO_ROOM;
@@ -749,7 +749,7 @@ INT16 RandDestWithinRange(SOLDIERTYPE *pSoldier)
 			}
 			else
 			{
-				sRandDest = (INT16) PreRandom(GRIDSIZE);
+				sRandDest = (GridNo) PreRandom(GRIDSIZE);
 			}
 
 			if (room != NO_ROOM)
@@ -778,22 +778,23 @@ INT16 RandDestWithinRange(SOLDIERTYPE *pSoldier)
 	return(sRandDest); // defaults to NOWHERE
 }
 
-INT16 ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK, BOOLEAN * pfChangeLevel )
+GridNo ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK, BOOLEAN * pfChangeLevel )
 {
-	INT16   *psLastLoc, *pusNoiseGridNo;
+	GridNo   *psLastLoc, *pusNoiseGridNo;
 	INT8    *pbLastLevel;
-	INT16   sGridNo=-1;
+	GridNo   sGridNo=-1;
 	INT8    bLevel;
 	BOOLEAN fClimbingNecessary, fClosestClimbingNecessary = FALSE;
 	INT32   iPathCost;
-	INT16   sClosestDisturbance = NOWHERE;
+	GridNo   sClosestDisturbance = NOWHERE;
 	INT8    *pbNoiseLevel;
 	INT8    *pbPersOL,*pbPublOL;
-	INT16   sClimbGridNo;
+	GridNo   sClimbGridNo;
 
 	// CJC: can't trace a path to every known disturbance!
 	// for starters, try the closest one as the crow flies
-	INT16   sClosestEnemy = NOWHERE, sDistToClosestEnemy = 1000, sDistToEnemy;
+	GridNo  sClosestEnemy = NOWHERE;
+	INT16   sDistToClosestEnemy = 1000, sDistToEnemy;
 
 	*pfChangeLevel = FALSE;
 
@@ -966,7 +967,7 @@ INT16 ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK, 
 }
 
 
-INT16 ClosestKnownOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLevel)
+GridNo ClosestKnownOpponent(SOLDIERTYPE *pSoldier, GridNo * psGridNo, INT8 * pbLevel)
 {
 	GridNo sGridNo, sClosestOpponent = NOWHERE;
 	INT32 iRange, iClosestRange = 1500;
@@ -1065,9 +1066,9 @@ INT16 ClosestKnownOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLev
 	return( sClosestOpponent );
 }
 
-INT16 ClosestSeenOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLevel)
+GridNo ClosestSeenOpponent(SOLDIERTYPE *pSoldier, GridNo * psGridNo, INT8 * pbLevel)
 {
-	INT16 sGridNo, sClosestOpponent = NOWHERE;
+	GridNo sGridNo, sClosestOpponent = NOWHERE;
 	INT32 iRange, iClosestRange = 1500;
 	INT8  *pbPersOL;
 	INT8  bLevel, bClosestLevel;
@@ -1140,7 +1141,7 @@ INT16 ClosestSeenOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLeve
 }
 
 
-INT16 ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance)
+GridNo ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance)
 {
 	// used by NPCs... find the closest PC
 
@@ -1148,7 +1149,7 @@ INT16 ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance)
 
 	INT16 sMinDist = (INT16)WORLD_MAX;
 	INT16 sDist;
-	INT16 sGridNo = NOWHERE;
+	GridNo sGridNo = NOWHERE;
 
 	CFOR_EACH_IN_TEAM(pTargetSoldier, OUR_TEAM)
 	{
@@ -1193,10 +1194,10 @@ INT16 ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance)
 }
 
 
-static INT16 FindClosestClimbPointAvailableToAI(SOLDIERTYPE* pSoldier, INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN fClimbUp)
+static GridNo FindClosestClimbPointAvailableToAI(SOLDIERTYPE* pSoldier, GridNo sStartGridNo, GridNo sDesiredGridNo, BOOLEAN fClimbUp)
 {
-	INT16 sGridNo;
-	INT16 sRoamingOrigin;
+	GridNo sGridNo;
+	GridNo sRoamingOrigin;
 	INT16 sRoamingRange;
 
 	if ( pSoldier->uiStatusFlags & SOLDIER_PC )
@@ -1237,7 +1238,7 @@ static INT16 FindClosestClimbPointAvailableToAI(SOLDIERTYPE* pSoldier, INT16 sSt
 	}
 }
 
-BOOLEAN ClimbingNecessary( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel )
+BOOLEAN ClimbingNecessary( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel )
 {
 	if (pSoldier->bLevel == bDestLevel)
 	{
@@ -1256,7 +1257,7 @@ BOOLEAN ClimbingNecessary( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDest
 	}
 }
 
-INT16 GetInterveningClimbingLocation( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel, BOOLEAN * pfClimbingNecessary )
+GridNo GetInterveningClimbingLocation( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel, BOOLEAN * pfClimbingNecessary )
 {
 	if (pSoldier->bLevel == bDestLevel)
 	{
@@ -1291,10 +1292,10 @@ INT16 GetInterveningClimbingLocation( SOLDIERTYPE * pSoldier, INT16 sDestGridNo,
 	}
 }
 
-INT16 EstimatePathCostToLocation( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel, BOOLEAN fAddCostAfterClimbingUp, BOOLEAN * pfClimbingNecessary, INT16 * psClimbGridNo )
+INT16 EstimatePathCostToLocation( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel, BOOLEAN fAddCostAfterClimbingUp, BOOLEAN * pfClimbingNecessary, GridNo * psClimbGridNo )
 {
 	INT16 sPathCost;
-	INT16 sClimbGridNo;
+	GridNo sClimbGridNo;
 
 	if (pSoldier->bLevel == bDestLevel)
 	{
@@ -1416,9 +1417,10 @@ static BOOLEAN GuySawEnemyThisTurnOrBefore(SOLDIERTYPE* pSoldier)
 	return( FALSE );
 }
 
-INT16 ClosestReachableFriendInTrouble(SOLDIERTYPE *pSoldier, BOOLEAN * pfClimbingNecessary)
+GridNo ClosestReachableFriendInTrouble(SOLDIERTYPE *pSoldier, BOOLEAN * pfClimbingNecessary)
 {
-	INT16 sPathCost, sClosestFriend = NOWHERE, sShortestPath = 1000, sClimbGridNo;
+	GridNo sClosestFriend = NOWHERE, sClimbGridNo;
+	INT16 sPathCost, sShortestPath = 1000;
 	BOOLEAN fClimbingNecessary, fClosestClimbingNecessary = FALSE;
 
 	// civilians don't really have any "friends", so they don't bother with this
@@ -1583,7 +1585,7 @@ bool WearGasMaskIfAvailable(SOLDIERTYPE* const s)
 }
 
 
-BOOLEAN InLightAtNight( INT16 sGridNo, INT8 bLevel )
+BOOLEAN InLightAtNight( GridNo sGridNo, INT8 bLevel )
 {
 	UINT8 ubBackgroundLightLevel;
 
@@ -1831,7 +1833,7 @@ INT8 CalcMorale(SOLDIERTYPE *pSoldier)
 	return(bMoraleCategory);
 }
 
-INT32 CalcManThreatValue( SOLDIERTYPE *pEnemy, INT16 sMyGrid, UINT8 ubReduceForCover, SOLDIERTYPE * pMe )
+INT32 CalcManThreatValue( SOLDIERTYPE *pEnemy, GridNo sMyGrid, UINT8 ubReduceForCover, SOLDIERTYPE * pMe )
 {
 	INT32	iThreatValue = 0;
 	BOOLEAN fForCreature = CREATURE_OR_BLOODCAT( pMe );
@@ -1948,7 +1950,7 @@ INT32 CalcManThreatValue( SOLDIERTYPE *pEnemy, INT16 sMyGrid, UINT8 ubReduceForC
 	return(iThreatValue);
 }
 
-INT16 RoamingRange(SOLDIERTYPE *pSoldier, INT16 * pusFromGridNo)
+INT16 RoamingRange(SOLDIERTYPE *pSoldier, GridNo * pusFromGridNo)
 {
 	if ( CREATURE_OR_BLOODCAT( pSoldier ) )
 	{

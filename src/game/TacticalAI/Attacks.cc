@@ -326,9 +326,9 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 
 
 // JA2Gold: added
-static BOOLEAN CloseEnoughForGrenadeToss(INT16 sGridNo, INT16 sGridNo2)
+static BOOLEAN CloseEnoughForGrenadeToss(GridNo sGridNo, GridNo sGridNo2)
 {
-	INT16 sTempGridNo;
+	GridNo sTempGridNo;
 	UINT8 ubMovementCost;
 
 	if (sGridNo == sGridNo2 )
@@ -384,7 +384,7 @@ static BOOLEAN CloseEnoughForGrenadeToss(INT16 sGridNo, INT16 sGridNo2)
 }
 
 
-static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, INT16 sGridno);
+static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, GridNo sGridno);
 
 
 static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
@@ -392,7 +392,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	// September 9, 1998: added code for LAWs (CJC)
 	UINT8 ubLoop2;
 	INT32 iOppThreatValue[MAXMERCS];
-	INT16 sEndGridNo, sFriendTile[MAXMERCS], sOpponentTile[MAXMERCS];
+	GridNo sEndGridNo, sFriendTile[MAXMERCS], sOpponentTile[MAXMERCS];
 	INT8  bFriendLevel[MAXMERCS], bOpponentLevel[MAXMERCS];
 	UINT8 ubFriendCnt = 0;
 	UINT8 ubOpponentCnt = 0;
@@ -400,7 +400,7 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	UINT8 ubRawAPCost,ubMaxPossibleAimTime;
 	UINT8 ubChanceToHit,ubChanceToGetThrough;
 	INT8  bPayloadPocket;
-	static INT16 sExcludeTile[100]; // This array is for storing tiles that we have
+	static GridNo sExcludeTile[100]; // This array is for storing tiles that we have
 	UINT8 ubNumExcludedTiles = 0;		// already considered, to prevent duplication of effort
 	INT32 iTossRange;
 	UINT8 ubSafetyMargin = 0;
@@ -1330,7 +1330,7 @@ void CalcTentacleAttack(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestStab )
 }
 
 
-static UINT8 NumMercsCloseTo(INT16 sGridNo, UINT8 ubMaxDist)
+static UINT8 NumMercsCloseTo(GridNo sGridNo, UINT8 ubMaxDist)
 {
 	INT8 bNumber = 0;
 	FOR_EACH_MERC(i)
@@ -1484,7 +1484,7 @@ static INT32 EstimateShotDamage(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, U
 }
 
 
-static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, INT16 sGridno)
+static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, GridNo sGridno)
 {
 	INT32 iExplosDamage = 0, iBreathDamage = 0, iArmourAmount = 0, iDamage = 0;
 	INT8  bSlot;
@@ -1761,12 +1761,12 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 }
 
 
-static INT8 CountAdjacentSpreadTargets(SOLDIERTYPE* pSoldier, INT16 sFirstTarget, INT8 bTargetLevel)
+static INT8 CountAdjacentSpreadTargets(SOLDIERTYPE* pSoldier, GridNo sFirstTarget, INT8 bTargetLevel)
 {
 	// return the number of people next to this guy for burst-spread purposes
 
 	INT8 bDirLoop, bDir, bCheckDir, bTargetIndex, bTargets;
-	INT16 sTarget;
+	GridNo sTarget;
 	SOLDIERTYPE *pTargets[5] = {NULL};
 
 	bTargetIndex = -1;
@@ -1890,10 +1890,10 @@ static INT8 CountAdjacentSpreadTargets(SOLDIERTYPE* pSoldier, INT16 sFirstTarget
 	return( bTargets - 1 );
 }
 
-INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetLevel )
+GridNo CalcSpreadBurst( SOLDIERTYPE * pSoldier, GridNo sFirstTarget, INT8 bTargetLevel )
 {
 	INT8	bDirLoop, bDir, bCheckDir, bTargetIndex = 0, bLoop, bTargets;
-	INT16	sTarget;
+	GridNo	sTarget;
 	SOLDIERTYPE* pTargets[5] = {NULL};
 	INT8 bAdjacents, bOtherAdjacents;
 
@@ -2061,12 +2061,12 @@ INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetL
 	return( sFirstTarget );
 }
 
-INT16 AdvanceToFiringRange( SOLDIERTYPE * pSoldier, INT16 sClosestOpponent )
+GridNo AdvanceToFiringRange( SOLDIERTYPE * pSoldier, GridNo sClosestOpponent )
 {
 	// see how far we can go down a path and still shoot
 
 	INT8   bAttackCost, bTrueActionPoints;
-	UINT16 usActionData;
+	GridNo usActionData;
 
 	bAttackCost = MinAPsToAttack(pSoldier, sClosestOpponent, ADDTURNCOST);
 

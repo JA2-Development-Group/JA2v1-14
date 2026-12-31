@@ -53,7 +53,7 @@ ANITILE* CreateAnimationTile(const ANITILE_PARAMS* const parms)
 	ANITILE* const a = new ANITILE{};
 
 	INT32                cached_tile = -1;
-	INT16          const gridno      = parms->sGridNo;
+	GridNo          const gridno      = parms->sGridNo;
 	AnimationLevel const ubLevel     = parms->ubLevelID;
 	INT16                tile_index  = parms->usTileIndex;
 	AnimationFlags const flags       = parms->uiFlags;
@@ -551,7 +551,7 @@ void UpdateAniTiles( )
 }
 
 
-ANITILE* GetCachedAniTileOfType(INT16 const sGridNo, UINT8 const ubLevelID, AnimationFlags const uiFlags)
+ANITILE* GetCachedAniTileOfType(GridNo const sGridNo, UINT8 const ubLevelID, AnimationFlags const uiFlags)
 {
 	LEVELNODE*         n;
 	MAP_ELEMENT const& me = gpWorldLevelData[sGridNo];

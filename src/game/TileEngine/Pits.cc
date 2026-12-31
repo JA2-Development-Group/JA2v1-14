@@ -38,7 +38,7 @@ void Add3X3Pit( INT32 iMapIndex )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
-		ExitGrid.usGridNo = (UINT16)iMapIndex;
+		ExitGrid.usGridNo = (GridNo)iMapIndex;
 		AddExitGridToWorld( iMapIndex + 159, &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   1, &ExitGrid );
 		AddExitGridToWorld( iMapIndex - 161, &ExitGrid );
@@ -48,7 +48,7 @@ void Add3X3Pit( INT32 iMapIndex )
 		AddExitGridToWorld( iMapIndex + 161, &ExitGrid );
 		AddExitGridToWorld( iMapIndex +   1, &ExitGrid );
 		AddExitGridToWorld( iMapIndex - 159, &ExitGrid );
-		RecompileLocalMovementCostsFromRadius( (INT16)iMapIndex, 2 );
+		RecompileLocalMovementCostsFromRadius( (GridNo)iMapIndex, 2 );
 	}
 
 	MarkWorldDirty();
@@ -88,7 +88,7 @@ void Add5X5Pit( INT32 iMapIndex )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
-		ExitGrid.usGridNo = (UINT16)iMapIndex;
+		ExitGrid.usGridNo = (GridNo)iMapIndex;
 		AddExitGridToWorld( iMapIndex + 318, &ExitGrid );
 		AddExitGridToWorld( iMapIndex + 158, &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   2, &ExitGrid );
@@ -114,7 +114,7 @@ void Add5X5Pit( INT32 iMapIndex )
 		AddExitGridToWorld( iMapIndex +   2, &ExitGrid );
 		AddExitGridToWorld( iMapIndex - 158, &ExitGrid );
 		AddExitGridToWorld( iMapIndex - 318, &ExitGrid );
-		RecompileLocalMovementCostsFromRadius( (INT16)iMapIndex, 3 );
+		RecompileLocalMovementCostsFromRadius( (GridNo)iMapIndex, 3 );
 	}
 	MarkWorldDirty();
 }
@@ -191,9 +191,10 @@ void RemoveAllPits()
 	}
 }
 
-void SearchForOtherMembersWithinPitRadiusAndMakeThemFall( INT16 sGridNo, INT16 sRadius )
+void SearchForOtherMembersWithinPitRadiusAndMakeThemFall( GridNo sGridNo, INT16 sRadius )
 {
-	INT16 x, y, sNewGridNo;
+	GridNo sNewGridNo;
+	INT16 x, y;
 
 	PlayLocationJA2Sample(sGridNo, CAVE_COLLAPSE, HIGHVOLUME, 1);
 	for( y = -sRadius; y <= sRadius; y++ ) for( x = -sRadius; x <= sRadius; x++ )

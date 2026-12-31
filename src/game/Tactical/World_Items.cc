@@ -76,7 +76,7 @@ static void RemoveBombFromWorldByItemIndex(INT32 iItemIndex)
 }
 
 
-INT32 FindWorldItemForBombInGridNo(const INT16 sGridNo, const INT8 bLevel)
+INT32 FindWorldItemForBombInGridNo(const GridNo sGridNo, const INT8 bLevel)
 {
 	CFOR_EACH_WORLD_BOMB(wb)
 	{
@@ -108,7 +108,7 @@ void FindPanicBombsAndTriggers(void)
 
 		if (o.usItem == SWITCH)
 		{
-			INT16                  sGridNo = wi.sGridNo;
+			GridNo                  sGridNo = wi.sGridNo;
 			const STRUCTURE* const switch_ = FindStructure(sGridNo, STRUCTURE_SWITCH);
 			if (switch_)
 			{
@@ -163,7 +163,7 @@ static UINT32 GetNumUsedWorldItems(void)
 }
 
 
-INT32 AddItemToWorld(INT16 sGridNo, const OBJECTTYPE* const pObject, const UINT8 ubLevel, const UINT16 usFlags, const INT8 bRenderZHeightAboveLevel, const INT8 bVisible)
+INT32 AddItemToWorld(GridNo sGridNo, const OBJECTTYPE* const pObject, const UINT8 ubLevel, const UINT16 usFlags, const INT8 bRenderZHeightAboveLevel, const INT8 bVisible)
 {
 	// ATE: Check if the gridno is OK
 	if (sGridNo == NOWHERE)
@@ -401,7 +401,7 @@ static void DeleteWorldItemsBelongingToTerroristsWhoAreNotThere(void)
 			if (p.sSector == gWorldSector) continue;
 
 			// then all items in this location should be deleted
-			const INT16 sGridNo = wi.sGridNo;
+			const GridNo sGridNo = wi.sGridNo;
 			const UINT8 ubLevel = wi.ubLevel;
 			FOR_EACH_WORLD_ITEM(owned_item)
 			{
@@ -432,7 +432,7 @@ static void DeleteWorldItemsBelongingToQueenIfThere(void)
 		if (wi.o.ubOwnerProfile != QUEEN)     continue;
 
 		// Delete all items on this tile
-		const INT16 sGridNo = wi.sGridNo;
+		const GridNo sGridNo = wi.sGridNo;
 		const UINT8 ubLevel = wi.ubLevel;
 		FOR_EACH_WORLD_ITEM(item)
 		{

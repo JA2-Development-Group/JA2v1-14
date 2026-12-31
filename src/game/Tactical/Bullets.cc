@@ -207,7 +207,7 @@ void HandleBulletSpecialFlags(BULLET* pBullet)
 		// Create ani tile if this is a spit!
 		if ( pBullet->usFlags & ( BULLET_FLAG_KNIFE ) )
 		{
-			AniParams.sGridNo = (INT16)pBullet->sGridNo;
+			AniParams.sGridNo = (GridNo)pBullet->sGridNo;
 			AniParams.ubLevelID = ANI_STRUCT_LEVEL;
 			AniParams.sDelay = 100;
 			AniParams.sStartFrame = 3;
@@ -466,7 +466,7 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 	if ( pBullet->usFlags & ( BULLET_FLAG_HELICOPTER_MISSILE ) ) return;
 
 	AniParams = ANITILE_PARAMS{};
-	AniParams.sGridNo = (INT16)pBullet->sGridNo;
+	AniParams.sGridNo = (GridNo)pBullet->sGridNo;
 	AniParams.ubLevelID = ANI_STRUCT_LEVEL;
 	AniParams.sDelay = (INT16)( 100 + Random( 100 ) );
 	AniParams.sStartFrame = 0;

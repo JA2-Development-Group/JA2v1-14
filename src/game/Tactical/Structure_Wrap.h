@@ -5,36 +5,36 @@
 
 
 BOOLEAN	IsJumpableWindowPresentAtGridNo( INT32 sGridNo, INT8 direction2);
-BOOLEAN	IsJumpableFencePresentAtGridno( INT16 sGridNo );
+BOOLEAN	IsJumpableFencePresentAtGridno( GridNo sGridNo );
 
-BOOLEAN IsDoorVisibleAtGridNo( INT16 sGridNo );
+BOOLEAN IsDoorVisibleAtGridNo( GridNo sGridNo );
 
-BOOLEAN	WallExistsOfTopLeftOrientation( INT16 sGridNo );
+BOOLEAN	WallExistsOfTopLeftOrientation( GridNo sGridNo );
 
-BOOLEAN	WallExistsOfTopRightOrientation( INT16 sGridNo );
+BOOLEAN	WallExistsOfTopRightOrientation( GridNo sGridNo );
 
-BOOLEAN	WallOrClosedDoorExistsOfTopLeftOrientation( INT16 sGridNo );
+BOOLEAN	WallOrClosedDoorExistsOfTopLeftOrientation( GridNo sGridNo );
 
-BOOLEAN	WallOrClosedDoorExistsOfTopRightOrientation( INT16 sGridNo );
+BOOLEAN	WallOrClosedDoorExistsOfTopRightOrientation( GridNo sGridNo );
 
-BOOLEAN OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( INT16 sGridNo );
-BOOLEAN OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( INT16 sGridNo );
+BOOLEAN OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( GridNo sGridNo );
+BOOLEAN OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( GridNo sGridNo );
 
 STRUCTURE* GetWallStructOfSameOrientationAtGridno(GridNo, INT8 orientation);
 
-BOOLEAN CutWireFence( INT16 sGridNo );
-BOOLEAN IsCuttableWireFenceAtGridNo( INT16 sGridNo );
+BOOLEAN CutWireFence( GridNo sGridNo );
+BOOLEAN IsCuttableWireFenceAtGridNo( GridNo sGridNo );
 
-UINT8 IsRepairableStructAtGridNo(INT16 sGridNo, SOLDIERTYPE** tgt);
-SOLDIERTYPE* GetRefuelableStructAtGridNo(INT16 sGridNo);
+UINT8 IsRepairableStructAtGridNo(GridNo sGridNo, SOLDIERTYPE** tgt);
+SOLDIERTYPE* GetRefuelableStructAtGridNo(GridNo sGridNo);
 
 
-BOOLEAN	IsRoofPresentAtGridno( INT16 sGridNo );
+BOOLEAN	IsRoofPresentAtGridno( GridNo sGridNo );
 
-INT16 FindDoorAtGridNoOrAdjacent( INT16 sGridNo );
+GridNo FindDoorAtGridNoOrAdjacent( GridNo sGridNo );
 
-BOOLEAN IsCorpseAtGridNo( INT16 sGridNo, UINT8 ubLevel );
+BOOLEAN IsCorpseAtGridNo( GridNo sGridNo, UINT8 ubLevel );
 
-BOOLEAN SetOpenableStructureToClosed( INT16 sGridNo, UINT8 ubLevel );
+BOOLEAN SetOpenableStructureToClosed( GridNo sGridNo, UINT8 ubLevel );
 
 #endif

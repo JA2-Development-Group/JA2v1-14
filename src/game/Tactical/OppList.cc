@@ -98,12 +98,12 @@ SOLDIERTYPE* gInterruptProvoker = NULL;
 
 INT8 gbPublicOpplist[MAXTEAMS][TOTAL_SOLDIERS];
 INT8 gbSeenOpponents[TOTAL_SOLDIERS][TOTAL_SOLDIERS];
-INT16 gsLastKnownOppLoc[TOTAL_SOLDIERS][TOTAL_SOLDIERS]; // merc vs. merc
+GridNo gsLastKnownOppLoc[TOTAL_SOLDIERS][TOTAL_SOLDIERS]; // merc vs. merc
 INT8 gbLastKnownOppLevel[TOTAL_SOLDIERS][TOTAL_SOLDIERS];
-INT16 gsPublicLastKnownOppLoc[MAXTEAMS][TOTAL_SOLDIERS]; // team vs. merc
+GridNo gsPublicLastKnownOppLoc[MAXTEAMS][TOTAL_SOLDIERS]; // team vs. merc
 INT8 gbPublicLastKnownOppLevel[MAXTEAMS][TOTAL_SOLDIERS];
 UINT8 gubPublicNoiseVolume[MAXTEAMS];
-INT16 gsPublicNoiseGridno[MAXTEAMS];
+GridNo gsPublicNoiseGridno[MAXTEAMS];
 INT8	gbPublicNoiseLevel[MAXTEAMS];
 
 UINT8 gubKnowledgeValue[10][10] =
@@ -138,7 +138,7 @@ UINT8 gubKnowledgeValue[10][10] =
 #define MAX_WATCHED_LOC_POINTS			4
 #define WATCHED_LOC_RADIUS			1
 
-INT16 gsWatchedLoc[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
+GridNo gsWatchedLoc[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 INT8 gbWatchedLocLevel[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 UINT8 gubWatchedLocPoints[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
 BOOLEAN gfWatchedLocReset[ TOTAL_SOLDIERS ][ NUM_WATCHED_LOCS ];
@@ -906,7 +906,7 @@ INT16 MaxDistanceVisible( void )
 }
 
 
-INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjectDir, INT16 sSubjectGridNo, INT8 bLevel)
+INT16 DistanceVisible(const SOLDIERTYPE* pSoldier, INT8 bFacingDir, INT8 bSubjectDir, GridNo sSubjectGridNo, INT8 bLevel)
 {
 	int sDistVisible;
 
@@ -1564,11 +1564,11 @@ static INT16 ManLooksForMan(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, UINT8
 }
 
 
-static void IncrementWatchedLoc(const SOLDIERTYPE* watcher, INT16 sGridNo, INT8 bLevel);
-static void SetWatchedLocAsUsed(UINT8 ubID, INT16 sGridNo, INT8 bLevel);
+static void IncrementWatchedLoc(const SOLDIERTYPE* watcher, GridNo sGridNo, INT8 bLevel);
+static void SetWatchedLocAsUsed(UINT8 ubID, GridNo sGridNo, INT8 bLevel);
 static void MakeBloodcatsHostile(void);
 static void AddOneOpponent(SOLDIERTYPE* pSoldier);
-static void UpdatePersonal(SOLDIERTYPE* pSoldier, UINT8 ubID, INT8 bNewOpplist, INT16 sGridno, INT8 bLevel);
+static void UpdatePersonal(SOLDIERTYPE* pSoldier, UINT8 ubID, INT8 bNewOpplist, GridNo sGridno, INT8 bLevel);
 
 
 static void ManSeesMan(SOLDIERTYPE& s, SOLDIERTYPE& opponent, UINT8 const caller2)
@@ -2135,7 +2135,7 @@ static void RemoveOneOpponent(SOLDIERTYPE* pSoldier)
 }
 
 
-static void UpdatePublic(UINT8 ubTeam, SOLDIERTYPE* s, INT8 bNewOpplist, INT16 sGridno, INT8 bLevel);
+static void UpdatePublic(UINT8 ubTeam, SOLDIERTYPE* s, INT8 bNewOpplist, GridNo sGridno, INT8 bLevel);
 static void ResetLastKnownLocs(SOLDIERTYPE const&);
 
 
@@ -2179,7 +2179,7 @@ void RemoveManAsTarget(SOLDIERTYPE *pSoldier)
 }
 
 
-static void UpdatePublic(const UINT8 ubTeam, SOLDIERTYPE* const s, const INT8 bNewOpplist, const INT16 sGridno, const INT8 bLevel)
+static void UpdatePublic(const UINT8 ubTeam, SOLDIERTYPE* const s, const INT8 bNewOpplist, const GridNo sGridno, const INT8 bLevel)
 {
 	UINT8 ubTeamMustLookAgain = FALSE;
 
@@ -2228,7 +2228,7 @@ static void UpdatePublic(const UINT8 ubTeam, SOLDIERTYPE* const s, const INT8 bN
 }
 
 
-static void UpdatePersonal(SOLDIERTYPE* pSoldier, UINT8 ubID, INT8 bNewOpplist, INT16 sGridno, INT8 bLevel)
+static void UpdatePersonal(SOLDIERTYPE* pSoldier, UINT8 ubID, INT8 bNewOpplist, GridNo sGridno, INT8 bLevel)
 {
 	// if new opplist is more up-to-date, or we are just wiping it for some reason
 	if ((gubKnowledgeValue[pSoldier->bOppList[ubID] - OLDEST_HEARD_VALUE][bNewOpplist - OLDEST_HEARD_VALUE] > 0) ||
@@ -3449,9 +3449,9 @@ UINT8 DoorOpeningNoise( SOLDIERTYPE *pSoldier )
 
 // after the door opened: the can it set off falls, its tin can and string lie at the
 // opener's feet, and a merc who heard it gets a message (docs/tin-can-alarm-plan.md D4, D5)
-static UINT8 CalcEffVolume(const SOLDIERTYPE* pSoldier, INT16 sGridNo, INT8 bLevel, NoiseKind, UINT8 ubBaseVolume, UINT8 ubTerrType1, UINT8 ubTerrType2);
+static UINT8 CalcEffVolume(const SOLDIERTYPE* pSoldier, GridNo sGridNo, INT8 bLevel, NoiseKind, UINT8 ubBaseVolume, UINT8 ubTerrType1, UINT8 ubTerrType2);
 
-void TinCanFallsOffDoor(SOLDIERTYPE const& opener, INT16 const sDoorGridNo)
+void TinCanFallsOffDoor(SOLDIERTYPE const& opener, GridNo const sDoorGridNo)
 {
 	DOOR_STATUS* const d = GetDoorStatus(sDoorGridNo);
 	if (d == NULL || !(d->ubFlags & DOOR_HAS_TIN_CAN) || !TinCanRattlesFor(opener)) return;
@@ -3478,7 +3478,7 @@ void TinCanFallsOffDoor(SOLDIERTYPE const& opener, INT16 const sDoorGridNo)
 }
 
 
-void MakeNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType)
+void MakeNoise(SOLDIERTYPE* const noise_maker, GridNo const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType)
 {
 	if ( gTacticalStatus.ubAttackBusyCount )
 	{
@@ -3498,10 +3498,10 @@ void MakeNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, INT8 const b
 }
 
 
-static void ProcessNoise(SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubBaseVolume, NoiseKind);
+static void ProcessNoise(SOLDIERTYPE* noise_maker, GridNo sGridNo, INT8 bLevel, UINT8 ubBaseVolume, NoiseKind);
 
 
-void OurNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType)
+void OurNoise(SOLDIERTYPE* const noise_maker, GridNo const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType)
 {
 #ifdef BYPASSNOISE
 	return;
@@ -3521,12 +3521,12 @@ void OurNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, INT8 const bL
 }
 
 
-static void HearNoise(SOLDIERTYPE* pSoldier, SOLDIERTYPE* noise_maker, UINT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind, BOOLEAN* ubSeen);
-static UINT8 CalcEffVolume(const SOLDIERTYPE* pSoldier, INT16 sGridNo, INT8 bLevel, NoiseKind, UINT8 ubBaseVolume, UINT8 ubTerrType1, UINT8 ubTerrType2);
-static void TellPlayerAboutNoise(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* noise_maker, INT16 sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind, UINT8 ubNoiseDir);
+static void HearNoise(SOLDIERTYPE* pSoldier, SOLDIERTYPE* noise_maker, GridNo sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind, BOOLEAN* ubSeen);
+static UINT8 CalcEffVolume(const SOLDIERTYPE* pSoldier, GridNo sGridNo, INT8 bLevel, NoiseKind, UINT8 ubBaseVolume, UINT8 ubTerrType1, UINT8 ubTerrType2);
+static void TellPlayerAboutNoise(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* noise_maker, GridNo sGridNo, INT8 bLevel, UINT8 ubVolume, NoiseKind, UINT8 ubNoiseDir);
 
 
-static void ProcessNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, INT8 const bLevel, UINT8 const ubBaseVolume, NoiseKind const ubNoiseType)
+static void ProcessNoise(SOLDIERTYPE* const noise_maker, GridNo const sGridNo, INT8 const bLevel, UINT8 const ubBaseVolume, NoiseKind const ubNoiseType)
 {
 	UINT8 ubLoudestEffVolume, ubEffVolume;
 	//UINT8 ubPlayVolume;
@@ -3871,7 +3871,7 @@ static void ProcessNoise(SOLDIERTYPE* const noise_maker, INT16 const sGridNo, IN
 }
 
 
-static UINT8 CalcEffVolume(SOLDIERTYPE const* const pSoldier, INT16 const sGridNo, INT8 const bLevel, NoiseKind const ubNoiseType, UINT8 const ubBaseVolume, UINT8 const ubTerrType1, UINT8 const ubTerrType2)
+static UINT8 CalcEffVolume(SOLDIERTYPE const* const pSoldier, GridNo const sGridNo, INT8 const bLevel, NoiseKind const ubNoiseType, UINT8 const ubBaseVolume, UINT8 const ubTerrType1, UINT8 const ubTerrType2)
 {
 	INT32 iEffVolume, iDistance;
 
@@ -3993,7 +3993,7 @@ static UINT8 CalcEffVolume(SOLDIERTYPE const* const pSoldier, INT16 const sGridN
 }
 
 
-static void HearNoise(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const noise_maker, UINT16 const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType, BOOLEAN* const ubSeen)
+static void HearNoise(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const noise_maker, GridNo const sGridNo, INT8 const bLevel, UINT8 const ubVolume, NoiseKind const ubNoiseType, BOOLEAN* const ubSeen)
 {
 	INT16   sNoiseX, sNoiseY;
 	INT8    bHadToTurn = FALSE, bSourceSeen = FALSE;
@@ -4323,7 +4323,7 @@ static void HearNoise(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const noise_make
 }
 
 
-static void TellPlayerAboutNoise(SOLDIERTYPE* const s, SOLDIERTYPE const* const noise_maker, INT16 const sGridNo, INT8 const level, UINT8 const volume, NoiseKind const noise_type, UINT8 const noise_dir)
+static void TellPlayerAboutNoise(SOLDIERTYPE* const s, SOLDIERTYPE const* const noise_maker, GridNo const sGridNo, INT8 const level, UINT8 const volume, NoiseKind const noise_type, UINT8 const noise_dir)
 {
 	// CJC: tweaked the noise categories upwards a bit because our movement noises
 	// can be louder now.
@@ -4933,7 +4933,7 @@ static INT8 FindWatchedLocWithLessThanXPointsLeft(UINT8 ubID, UINT8 ubPointLimit
 }
 
 
-static INT8 FindWatchedLoc(UINT8 ubID, INT16 sGridNo, INT8 bLevel)
+static INT8 FindWatchedLoc(UINT8 ubID, GridNo sGridNo, INT8 bLevel)
 {
 	INT8 bLoop;
 
@@ -4950,7 +4950,7 @@ static INT8 FindWatchedLoc(UINT8 ubID, INT16 sGridNo, INT8 bLevel)
 	return( -1 );
 }
 
-INT8 GetWatchedLocPoints( UINT8 ubID, INT16 sGridNo, INT8 bLevel )
+INT8 GetWatchedLocPoints( UINT8 ubID, GridNo sGridNo, INT8 bLevel )
 {
 	INT8 bLoc;
 
@@ -4973,14 +4973,14 @@ INT8 GetWatchedLocPoints( UINT8 ubID, INT16 sGridNo, INT8 bLevel )
 
 INT8 GetHighestVisibleWatchedLoc(const SOLDIERTYPE* const s)
 {
-	const INT16* const loc_id = gsWatchedLoc[s->ubID];
+	const GridNo* const loc_id = gsWatchedLoc[s->ubID];
 	const UINT8* const pts_id = gubWatchedLocPoints[s->ubID];
 	const INT8*  const lvl_id = gbWatchedLocLevel[s->ubID];
 	INT8 bHighestLoc    = -1;
 	INT8 bHighestPoints =  0;
 	for (INT8 bLoop = 0; bLoop < NUM_WATCHED_LOCS; ++bLoop)
 	{
-		const INT16 loc = loc_id[bLoop];
+		const GridNo loc = loc_id[bLoop];
 		if (loc == NOWHERE) continue;
 
 		const UINT8 pts = pts_id[bLoop];
@@ -5001,7 +5001,7 @@ INT8 GetHighestVisibleWatchedLoc(const SOLDIERTYPE* const s)
 
 INT8 GetHighestWatchedLocPoints(const SOLDIERTYPE* const s)
 {
-	const INT16* const loc_id = gsWatchedLoc[s->ubID];
+	const GridNo* const loc_id = gsWatchedLoc[s->ubID];
 	const UINT8* const pts_id = gubWatchedLocPoints[s->ubID];
 	INT8 bHighestPoints = 0;
 	for (INT8 bLoop = 0; bLoop < NUM_WATCHED_LOCS; ++bLoop)
@@ -5015,7 +5015,7 @@ INT8 GetHighestWatchedLocPoints(const SOLDIERTYPE* const s)
 }
 
 
-static void CommunicateWatchedLoc(const SOLDIERTYPE* const watcher, const INT16 sGridNo, const INT8 bLevel, const UINT8 ubPoints)
+static void CommunicateWatchedLoc(const SOLDIERTYPE* const watcher, const GridNo sGridNo, const INT8 bLevel, const UINT8 ubPoints)
 {
 	INT8 bLoopPoint, bPoint;
 
@@ -5061,7 +5061,7 @@ static void CommunicateWatchedLoc(const SOLDIERTYPE* const watcher, const INT16 
 }
 
 
-static void IncrementWatchedLoc(const SOLDIERTYPE* const watcher, const INT16 sGridNo, const INT8 bLevel)
+static void IncrementWatchedLoc(const SOLDIERTYPE* const watcher, const GridNo sGridNo, const INT8 bLevel)
 {
 	const SoldierID ubID = watcher->ubID;
 	INT8  bPoint;
@@ -5102,7 +5102,7 @@ static void IncrementWatchedLoc(const SOLDIERTYPE* const watcher, const INT16 sG
 }
 
 
-static void SetWatchedLocAsUsed(UINT8 ubID, INT16 sGridNo, INT8 bLevel)
+static void SetWatchedLocAsUsed(UINT8 ubID, GridNo sGridNo, INT8 bLevel)
 {
 	INT8 bPoint;
 
@@ -5114,10 +5114,11 @@ static void SetWatchedLocAsUsed(UINT8 ubID, INT16 sGridNo, INT8 bLevel)
 }
 
 
-static BOOLEAN WatchedLocLocationIsEmpty(INT16 sGridNo, INT8 bLevel, INT8 bTeam)
+static BOOLEAN WatchedLocLocationIsEmpty(GridNo sGridNo, INT8 bLevel, INT8 bTeam)
 {
 	// look to see if there is anyone near the watched loc who is not on this team
-	INT16 sTempGridNo, sX, sY;
+	GridNo sTempGridNo;
+	INT16 sX, sY;
 
 	for ( sY = -WATCHED_LOC_RADIUS; sY <= WATCHED_LOC_RADIUS; sY++ )
 	{

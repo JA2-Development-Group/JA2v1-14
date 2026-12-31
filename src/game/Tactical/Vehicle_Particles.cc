@@ -88,8 +88,8 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 	if (made) *made = NULL;
 	char const* const file = VehicleParticleFile(kind);
 	if (!file || world_x < 0 || world_y < 0) return 0;
-	UINT16 const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
-	if (grid == 0xffff || !GridNoOnVisibleWorldTile(grid)) return 0;
+	GridNo const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
+	if (grid == NOWHERE || !GridNoOnVisibleWorldTile(grid)) return 0;
 
 	ANITILE_PARAMS p{};
 	p.uiFlags     = ANITILE_FORWARD | ANITILE_LIT;
@@ -163,8 +163,8 @@ bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
 	INT32 const x = INT32(std::lround(vs.dXPos + dx + fx.shift_x));
 	INT32 const y = INT32(std::lround(vs.dYPos + dy + fx.shift_y));
 	if (x < 0 || y < 0) return false;
-	UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
-	if (grid == 0xffff) return false;
+	GridNo const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+	if (grid == NOWHERE) return false;
 	grid_no = GridNo(grid);
 	// one metre = 100 height units (a standing man's eyes: 175)
 	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight) +
@@ -348,8 +348,8 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
 	{
 		if (x < 0 || y < 0) return;
-		UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
-		if (grid == 0xffff) return;
+		GridNo const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+		if (grid == NOWHERE) return;
 		if (Random(100) >= VehicleDustPercent(GetTerrainType(grid))) return;
 	}
 	UINT32 const life = SpawnVehicleParticle(kind, x, y, height);
@@ -1079,7 +1079,7 @@ void ResetVehicleParticles()
 }
 
 
-void SpawnTestVehicleParticle(INT16 const grid_no)
+void SpawnTestVehicleParticle(GridNo const grid_no)
 {
 	static UINT8 next = 0;
 	if (grid_no == NOWHERE) return;

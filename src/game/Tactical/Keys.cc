@@ -607,7 +607,7 @@ BOOLEAN AttemptToBlowUpLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 		// Do explosive graphic....
 		{
 			ANITILE_PARAMS AniParams;
-			INT16 sGridNo;
+			GridNo sGridNo;
 			INT16 sX, sY, sZ;
 
 			// Get gridno
@@ -681,6 +681,49 @@ bool DOOR::damageLock(int const additionalDamage)
 	return false;
 }
 
+// Bytes of a door in a map file: a grid number of two bytes, 5 spare bytes at the end
+constexpr int MAP_DOOR_SAVED_SIZE = 14;
+
+
+DOOR ReadMapDoor(HWFILE const f)
+{
+	BYTE data[MAP_DOOR_SAVED_SIZE];
+	f->read(data, sizeof(data));
+
+	DOOR door{};
+	DataReader d{data};
+	EXTR_I16( d, door.sGridNo)
+	EXTR_BOOL(d, door.fLocked)
+	EXTR_U8(  d, door.ubTrapLevel)
+	EXTR_U8(  d, door.ubTrapID)
+	EXTR_U8(  d, door.ubLockID)
+	EXTR_I8(  d, door.bPerceivedLocked)
+	EXTR_I8(  d, door.bPerceivedTrapped)
+	EXTR_I8(  d, door.bLockDamage)
+	EXTR_SKIP(d, 5)
+	Assert(d.getConsumed() == lengthof(data));
+	return door;
+}
+
+
+void WriteMapDoor(HWFILE const f, DOOR const& door)
+{
+	BYTE data[MAP_DOOR_SAVED_SIZE];
+	DataWriter d{data};
+	INJ_I16( d, door.sGridNo)
+	INJ_BOOL(d, door.fLocked)
+	INJ_U8(  d, door.ubTrapLevel)
+	INJ_U8(  d, door.ubTrapID)
+	INJ_U8(  d, door.ubLockID)
+	INJ_I8(  d, door.bPerceivedLocked)
+	INJ_I8(  d, door.bPerceivedTrapped)
+	INJ_I8(  d, door.bLockDamage)
+	INJ_SKIP(d, 5)
+	Assert(d.getConsumed() == lengthof(data));
+	f->write(data, sizeof(data));
+}
+
+
 //File I/O for loading the door information from the map.  This automatically allocates
 //the exact number of slots when loading.
 void LoadDoorTableFromMap(HWFILE const f)
@@ -691,8 +734,7 @@ void LoadDoorTableFromMap(HWFILE const f)
 	f->read(&numDoors, sizeof(numDoors));
 	if (numDoors == 0) return;
 
-	DoorTable.assign(numDoors, DOOR{});
-	f->read(DoorTable.data(), sizeof(DOOR) * numDoors);
+	for (UINT8 n = numDoors; n != 0; --n) DoorTable.push_back(ReadMapDoor(f));
 
 	// OK, reset perceived values to nothing...
 	FOR_EACH_DOOR(d)
@@ -718,8 +760,9 @@ void SaveDoorTableToMap( HWFILE fp )
 			i++;
 	}
 	Assert(DoorTable.size() <= UINT8_MAX);
-	UINT8 numDoors = static_cast<UINT8>(DoorTable.size());
-	fp->writeArray(numDoors, DoorTable.data());
+	UINT8 const numDoors = static_cast<UINT8>(DoorTable.size());
+	fp->write(&numDoors, sizeof(numDoors));
+	for (DOOR const& door : DoorTable) WriteMapDoor(fp, door);
 }
 
 
@@ -901,7 +944,7 @@ void TrashDoorStatusArray( )
 
 
 // Returns a doors status value, NULL if not found
-DOOR_STATUS* GetDoorStatus(INT16 const sGridNo)
+DOOR_STATUS* GetDoorStatus(GridNo const sGridNo)
 {
 	if (gpDoorStatus.empty()) return 0;
 
@@ -1014,7 +1057,7 @@ static void SynchronizeDoorStatusToStructureData(DOOR_STATUS const& d)
 		SLOGW("Door structure data at {} was not found", d.sGridNo);
 		return;
 	}
-	INT16 sBaseGridNo = base->sGridNo;
+	GridNo sBaseGridNo = base->sGridNo;
 	SwapStructureForPartner(base);
 	RecompileLocalMovementCosts(sBaseGridNo);
 }
@@ -1288,8 +1331,9 @@ void DropKeysInKeyRing(SOLDIERTYPE& s, GridNo const gridno, INT8 const level, Vi
 TEST(Keys, asserts)
 {
 	EXPECT_EQ(sizeof(LOCK), 46u);
-	EXPECT_EQ(sizeof(DOOR), 14u);
-	EXPECT_EQ(sizeof(DOOR_STATUS), 4u);
+	EXPECT_EQ(MAP_DOOR_SAVED_SIZE, 14);
+	EXPECT_EQ(sizeof(DOOR), 12u);
+	EXPECT_EQ(sizeof(DOOR_STATUS), 8u);
 }
 
 #endif

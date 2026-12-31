@@ -66,7 +66,7 @@ ST::string GetSectorLandTypeString(UINT8 ubSectorID, UINT8 ubSectorZ, bool fDeta
 ST::string GetMapFileName(const SGPSector& sector, BOOLEAN add_alternate_map_letter);
 
 // Called from within tactical.....
-void JumpIntoAdjacentSector( UINT8 ubDirection, UINT8 ubJumpCode, INT16 sAdditionalData );
+void JumpIntoAdjacentSector( UINT8 ubDirection, UINT8 ubJumpCode, GridNo sAdditionalData );
 
 
 bool CanGoToTacticalInSector(const SGPSector& sector);
@@ -81,7 +81,7 @@ UINT8 GetTownSectorsUnderControl(INT8 town_id);
 // the next adjacent jump ends on the map screen (a vehicle with everyone
 // aboard leaving a battle)
 void SetAdjacentJumpToMapScreen();
-BOOLEAN OKForSectorExit(INT8 bExitDirection, UINT16 usAdditionalData, UINT32* puiTraverseTimeInMinutes = 0);
+BOOLEAN OKForSectorExit(INT8 bExitDirection, GridNo usAdditionalData, UINT32* puiTraverseTimeInMinutes = 0);
 void SetupNewStrategicGame();
 
 void LoadStrategicInfoFromSavedFile(HWFILE, UINT32 savegame_version);
@@ -89,7 +89,7 @@ void SaveStrategicInfoToSavedFile(HWFILE);
 
 void AllMercsHaveWalkedOffSector(void);
 
-void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT8 ubTacticalDirection );
+void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, GridNo sEndGridNo, UINT8 ubTacticalDirection );
 
 void AllMercsWalkedToExitGrid(void);
 

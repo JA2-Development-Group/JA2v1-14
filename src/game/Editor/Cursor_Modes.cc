@@ -28,7 +28,7 @@ UINT16 gusSelectionType = SMALLSELECTION;
 UINT16 gusSelectionDensity = 2;
 UINT16 gusSavedSelectionType = SMALLSELECTION;
 UINT16 gusSavedBuildingSelectionType = AREASELECTION;
-static INT16 sBadMarker = -1;
+static GridNo sBadMarker = -1;
 
 ST::string wszSelType[6]= { "Small", "Medium", "Large", "XLarge", "Width: xx", "Area" };
 
@@ -202,12 +202,12 @@ void UpdateCursorAreas()
 					if( gfRoofPlacement && FlatRoofAboveGridNo( iMapIndex ) )
 					{
 						AddTopmostToTail( iMapIndex + ROOF_OFFSET, BADMARKER1 );
-						sBadMarker = (INT16)(iMapIndex + ROOF_OFFSET );
+						sBadMarker = (GridNo)(iMapIndex + ROOF_OFFSET );
 					}
 					else
 					{
 						AddTopmostToTail( (iMapIndex), BADMARKER1 );
-						sBadMarker = (INT16)(iMapIndex);
+						sBadMarker = (GridNo)(iMapIndex);
 					}
 				}
 			}

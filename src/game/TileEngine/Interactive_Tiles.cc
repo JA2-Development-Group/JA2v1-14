@@ -42,12 +42,12 @@
 
 struct CUR_INTERACTIVE_TILE
 {
-	INT16            sGridNo;
+	GridNo            sGridNo;
 	INT16            sTileIndex;
 	INT16            sHeighestScreenY;
 	BOOLEAN          fFound;
 	LEVELNODE const* pFoundNode;
-	INT16            sFoundGridNo;
+	GridNo            sFoundGridNo;
 	UINT16           usStructureID;
 	BOOLEAN          fStructure;
 };
@@ -302,7 +302,7 @@ static bool RefineLogicOnStruct(GridNo, LEVELNODE const&);
 static BOOLEAN RefinePointCollisionOnStruct(INT16 sTestX, INT16 sTestY, INT16 sSrcX, INT16 sSrcY, LEVELNODE const&);
 
 
-void LogMouseOverInteractiveTile(INT16 const sGridNo)
+void LogMouseOverInteractiveTile(GridNo const sGridNo)
 {
 	// OK, for now, don't allow any interactive tiles on higher interface level!
 	if (gsInterfaceLevel > 0) return;
@@ -384,7 +384,7 @@ LEVELNODE* GetCurInteractiveTile(void)
 }
 
 
-LEVELNODE* GetCurInteractiveTileGridNo(INT16* const psGridNo)
+LEVELNODE* GetCurInteractiveTileGridNo(GridNo* const psGridNo)
 {
 	LEVELNODE* const n = GetCurInteractiveTile();
 	*psGridNo = (n != NULL ? gCurIntTile.sGridNo : NOWHERE);
@@ -392,7 +392,7 @@ LEVELNODE* GetCurInteractiveTileGridNo(INT16* const psGridNo)
 }
 
 
-LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(INT16* const psGridNo, STRUCTURE** const ppStructure, const BOOLEAN fRejectOnTopItems)
+LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(GridNo* const psGridNo, STRUCTURE** const ppStructure, const BOOLEAN fRejectOnTopItems)
 {
 	GridNo     g = NOWHERE;
 	STRUCTURE* s = NULL;
@@ -412,7 +412,7 @@ LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(INT16* const psGri
 }
 
 
-LEVELNODE* GetCurInteractiveTileGridNoAndStructure(INT16* const psGridNo, STRUCTURE** const ppStructure)
+LEVELNODE* GetCurInteractiveTileGridNoAndStructure(GridNo* const psGridNo, STRUCTURE** const ppStructure)
 {
 	return ConditionalGetCurInteractiveTileGridNoAndStructure(psGridNo, ppStructure, TRUE);
 }
@@ -465,7 +465,7 @@ void EndCurInteractiveTileCheck()
 }
 
 
-static bool RefineLogicOnStruct(INT16 gridno, LEVELNODE const& n)
+static bool RefineLogicOnStruct(GridNo gridno, LEVELNODE const& n)
 {
 	if (n.uiFlags & LEVELNODE_CACHEDANITILE) return false;
 
@@ -637,7 +637,7 @@ BOOLEAN ShouldCheckForMouseDetections( )
 }
 
 
-void CycleIntTileFindStack( UINT16 usMapPos )
+void CycleIntTileFindStack( GridNo usMapPos )
 {
 	gfCycleIntTile = TRUE;
 

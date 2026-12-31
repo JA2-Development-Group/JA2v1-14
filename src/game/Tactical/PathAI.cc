@@ -97,7 +97,7 @@ struct trail_t
 	INT16 nextLink;
 	UINT8 stepDir;
 	INT8  fFlags;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 enum TrailFlags
@@ -492,7 +492,7 @@ DB_STRUCTURE_REF const* VehicleFootprintNow(SOLDIERTYPE const& s)
 }
 
 
-bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& ref)
+bool VehicleFootprintTerrainOK(GridNo const base, DB_STRUCTURE_REF const& ref)
 {
 	DB_STRUCTURE const& db = *ref.pDBStructure;
 	for (UINT8 i = 0; i != db.ubNumberOfTiles; ++i)
@@ -513,7 +513,7 @@ bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& ref)
 }
 
 
-INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags)
+INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags)
 {
 	INT32 iDestination = sDestination, iOrigination;
 	UINT8 ubCnt = 0 , ubLoopStart = 0, ubLoopEnd = 0, ubLastDir = 0, ubStructIndex;
@@ -595,7 +595,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			iOrigination, sDestination );
 		return( 0 );
 	}
-	else if (!GridNoOnVisibleWorldTile( (INT16) iOrigination ) )
+	else if (!GridNoOnVisibleWorldTile( (GridNo) iOrigination ) )
 	{
 		SLOGE("Trying to calculate path from non-visible gridno {} to {}",
 			iOrigination, sDestination );
@@ -628,7 +628,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 	fCloseGoodEnough = ( (fFlags & PATH_CLOSE_GOOD_ENOUGH) != 0);
 	if ( fCloseGoodEnough )
 	{
-		sClosePathLimit = std::min(PythSpacesAway( (INT16)s->sGridNo, sDestination ) - 1,  PATH_CLOSE_RADIUS);
+		sClosePathLimit = std::min(PythSpacesAway( (GridNo)s->sGridNo, sDestination ) - 1,  PATH_CLOSE_RADIUS);
 		if ( sClosePathLimit <= 0 )
 		{
 			return( 0 );
@@ -999,7 +999,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				{
 					if ( ubCnt != ubLastDir )
 					{
-						if ( !OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+						if ( !OkayToAddStructureToWorld( curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 						{
 							// we have to abort this loop and possibly reset the loop conditions to
 							// search in the other direction (if we haven't already done the other dir)
@@ -1038,7 +1038,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				else if ( pDirStructureRef )
 				{
 					// check to make sure it's okay for us to turn to the new direction in our current tile
-					if (!OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+					if (!OkayToAddStructureToWorld( curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 					{
 						goto NEXTDIR;
 					}
@@ -1074,14 +1074,14 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			{
 				if ( gfNPCCircularDistLimit )
 				{
-					if (PythSpacesAway( (INT16) iOrigination, (INT16) newLoc) > gubNPCDistLimit)
+					if (PythSpacesAway( (GridNo) iOrigination, (GridNo) newLoc) > gubNPCDistLimit)
 					{
 						goto NEXTDIR;
 					}
 				}
 				else
 				{
-					if (SpacesAway( (INT16) iOrigination, (INT16) newLoc) > gubNPCDistLimit)
+					if (SpacesAway( (GridNo) iOrigination, (GridNo) newLoc) > gubNPCDistLimit)
 					{
 						goto NEXTDIR;
 					}
@@ -1281,7 +1281,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// then 0 1 2 3 4 5 6), we must subtract 1 from the direction
 				// ATE: Send in our existing structure ID so it's ignored!
 
-				if (!OkayToAddStructureToWorld( (INT16) newLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+				if (!OkayToAddStructureToWorld( (GridNo) newLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
 				{
 					goto NEXTDIR;
 				}
@@ -1289,7 +1289,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// a driving vehicle (driving plan, D4): its whole footprint stays
 				// out of water and buildings
 				if (s->uiStatusFlags & SOLDIER_VEHICLE &&
-					!VehicleFootprintTerrainOK((INT16) newLoc, pDirStructureRef->pDBStructureRef[ubStructIndex]))
+					!VehicleFootprintTerrainOK((GridNo) newLoc, pDirStructureRef->pDBStructureRef[ubStructIndex]))
 				{
 					goto NEXTDIR;
 				}
@@ -1500,11 +1500,11 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 
 			if ( fCloseGoodEnough )
 			{
-				if ( PythSpacesAway( (INT16)newLoc, sDestination ) <= sClosePathLimit )
+				if ( PythSpacesAway( (GridNo)newLoc, sDestination ) <= sClosePathLimit )
 				{
 					// stop the path here!
 					iDestination = newLoc;
-					sDestination = (INT16) newLoc;
+					sDestination = (GridNo) newLoc;
 					fCloseGoodEnough = FALSE;
 				}
 			}
@@ -1617,7 +1617,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				{
 					trailTree[trailTreeNdx].fFlags = 0;
 				}
-				trailTree[trailTreeNdx].sGridNo = (INT16) newLoc;
+				trailTree[trailTreeNdx].sGridNo = (GridNo) newLoc;
 				pNewPtr->sPathNdx = trailTreeNdx;
 				trailTreeNdx++;
 
@@ -1924,7 +1924,7 @@ ENDOFLOOP:
 	return(0);
 }
 
-void GlobalReachableTest( INT16 sStartGridNo )
+void GlobalReachableTest( GridNo sStartGridNo )
 {
 	SOLDIERTYPE s;
 
@@ -1944,7 +1944,7 @@ void GlobalReachableTest( INT16 sStartGridNo )
 	RestorePathAIToDefaults();
 }
 
-void LocalReachableTest( INT16 sStartGridNo, INT8 bRadius )
+void LocalReachableTest( GridNo sStartGridNo, INT8 bRadius )
 {
 	SOLDIERTYPE s;
 	INT32 iCurrentGridNo = 0;
@@ -1986,7 +1986,7 @@ void LocalReachableTest( INT16 sStartGridNo, INT8 bRadius )
 	gubNPCDistLimit = 0;
 }
 
-void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 )
+void GlobalItemsReachableTest( GridNo sStartGridNo1, GridNo sStartGridNo2 )
 {
 	SOLDIERTYPE s;
 
@@ -2011,7 +2011,7 @@ void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 )
 	RestorePathAIToDefaults();
 }
 
-void RoofReachableTest( INT16 sStartGridNo, UINT8 ubBuildingID )
+void RoofReachableTest( GridNo sStartGridNo, UINT8 ubBuildingID )
 {
 	SOLDIERTYPE s;
 
@@ -2093,9 +2093,10 @@ void ErasePath()
 }
 
 
-INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+INT16 PlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
-	INT16 sTileCost,sPoints=0,sTempGrid,sAnimCost=0;
+	INT16 sTileCost,sPoints=0,sAnimCost=0;
+	GridNo sTempGrid;
 	INT16 sPointsWalk=0,sPointsCrawl=0,sPointsRun=0,sPointsSwat=0;
 	INT16 sExtraCostStand,sExtraCostSwat,sExtraCostCrawl;
 	INT32 iCnt;
@@ -2112,7 +2113,7 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 	LEVELNODE *pNode;
 	UINT16 usMovementModeToUseForAPs;
 	BOOLEAN bIgnoreNextCost = FALSE;
-	INT16  sTestGridno;
+	GridNo  sTestGridno;
 
 	if ( bPlot && gusPathShown )
 	{
@@ -2120,7 +2121,7 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 	}
 
 	gusAPtsToMove = 0;
-	sTempGrid = (INT16) pSold->sGridNo;
+	sTempGrid = (GridNo) pSold->sGridNo;
 
 	sFootOrderIndex = 0;
 
@@ -2524,7 +2525,7 @@ static INT16 PlotFlight(SOLDIERTYPE const& s, GridNo const to, bool const plot, 
 }
 
 
-INT16 UIPlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+INT16 UIPlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
 	if (HelicopterFlies(*pSold))
 	{
@@ -2572,7 +2573,7 @@ INT16 RecalculatePathCost( SOLDIERTYPE *pSoldier, UINT16 usMovementMode )
 }
 
 
-INT16 EstimatePlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+INT16 EstimatePlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
 	// This function is specifically for AI calls to estimate path cost to a location
 	// It sets stuff up to ignore all people

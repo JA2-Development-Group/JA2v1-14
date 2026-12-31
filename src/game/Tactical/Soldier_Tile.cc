@@ -27,7 +27,7 @@
 
 constexpr milliseconds NEXT_TILE_CHECK_DELAY = 700ms;
 
-void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, INT16 sCauseGridNo, INT8 bValue )
+void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, GridNo sCauseGridNo, INT8 bValue )
 {
 	// Cancel AI Action
 	// CancelAIAction(pSoldier);
@@ -61,7 +61,7 @@ void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, INT16 sCauseGridNo, INT8 bVal
 }
 
 
-static void SetFinalTile(SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fGivenUp)
+static void SetFinalTile(SOLDIERTYPE* pSoldier, GridNo sGridNo, BOOLEAN fGivenUp)
 {
 	// OK, If we were waiting for stuff, do it here...
 	pSoldier->sFinalDestination = pSoldier->sGridNo;
@@ -75,7 +75,7 @@ static void SetFinalTile(SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fGivenUp)
 }
 
 
-static void MarkMovementReserved(SOLDIERTYPE& s, INT16 const sGridNo)
+static void MarkMovementReserved(SOLDIERTYPE& s, GridNo const sGridNo)
 {
 	// Check if we have one reserrved already, and free it first!
 	if (s.sReservedMovementGridNo != NOWHERE)
@@ -95,7 +95,7 @@ static void MarkMovementReserved(SOLDIERTYPE& s, INT16 const sGridNo)
 
 void UnMarkMovementReserved(SOLDIERTYPE& s)
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	sNewGridNo = GETWORLDINDEXFROMWORLDCOORDS(s.dYPos, s.dXPos);
 
@@ -154,10 +154,10 @@ static SOLDIERTYPE const* VehicleInItsWay(SOLDIERTYPE const& s, UINT8 const dire
 }
 
 
-static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, INT8 bLevel)
+static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, GridNo sGridNo, INT8 bLevel)
 {
-	INT16 sTempDestGridNo;
-	INT16 sNewGridNo;
+	GridNo sTempDestGridNo;
+	GridNo sNewGridNo;
 
 	if ( sGridNo == NOWHERE )
 	{
@@ -206,7 +206,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 							pSoldier->fBlockedByAnotherMerc = FALSE;
 
 							// Is the next tile blocked too?
-							sNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( guiPathingData[ 0 ] ) );
+							sNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( guiPathingData[ 0 ] ) );
 
 							return( TileIsClear( pSoldier, guiPathingData[ 0 ], sNewGridNo, pSoldier->bLevel ) );
 						}
@@ -285,7 +285,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REVEALED;
 					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REDRAW;
 					SetRenderFlags(RENDER_FLAG_MARKED);
-					RecompileLocalMovementCosts( (UINT16)sGridNo );
+					RecompileLocalMovementCosts( (GridNo)sGridNo );
 				}
 
 				// Unset flag for blocked by soldier...
@@ -318,7 +318,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 
 
 
-BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, INT16 sFinalDestTile )
+BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, GridNo sGridNo, GridNo sFinalDestTile )
 {
 	INT8  bBlocked;
 	INT16 bOverTerrainType;
@@ -359,7 +359,7 @@ BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, I
 			else if ( bBlocked == MOVE_TILE_STATIONARY_BLOCKED )
 			{
 				// Stationary,
-				INT16 sOldFinalDest;
+				GridNo sOldFinalDest;
 
 				// Maintain sFinalDest....
 				sOldFinalDest = pSoldier->sFinalDestination;
@@ -373,7 +373,7 @@ BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, I
 			}
 			else
 			{
-				INT16 sOldFinalDest;
+				GridNo sOldFinalDest;
 
 				// Maintain sFinalDest....
 				sOldFinalDest = pSoldier->sFinalDestination;
@@ -430,7 +430,7 @@ void HandleNextTileWaiting(SOLDIERTYPE* const pSoldier)
 	// Buddy is waiting to continue his path
 	INT8  bBlocked, bPathBlocked;
 	INT16 sCost;
-	INT16 sNewGridNo, sCheckGridNo;
+	GridNo sNewGridNo, sCheckGridNo;
 	UINT8 fFlags = 0;
 
 	if ( pSoldier->fDelayedMovement )

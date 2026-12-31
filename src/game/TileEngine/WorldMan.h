@@ -37,9 +37,9 @@ BOOLEAN RemoveAllRoofsOfTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 f
 void RemoveRoofIndexFlagsFromTypeRange(UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType, LevelnodeFlags);
 void SetRoofIndexFlagsFromTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType, LevelnodeFlags);
 LEVELNODE* TypeRangeExistsInRoofLayer(UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType);
-void SetWallLevelnodeFlags(UINT16 sGridNo, LevelnodeFlags);
-void RemoveWallLevelnodeFlags(UINT16 sGridNo, LevelnodeFlags);
-BOOLEAN IndexExistsInRoofLayer( INT16 sGridNo, UINT16 usIndex );
+void SetWallLevelnodeFlags(GridNo sGridNo, LevelnodeFlags);
+void RemoveWallLevelnodeFlags(GridNo sGridNo, LevelnodeFlags);
+BOOLEAN IndexExistsInRoofLayer( GridNo sGridNo, UINT16 usIndex );
 
 
 // OnRoof manipulation functions
@@ -105,8 +105,8 @@ BOOLEAN RemoveShadowFromLevelNode( UINT32 iMapIndex, LEVELNODE *pNode );
 
 LEVELNODE* AddMercToHead(UINT32 iMapIndex, SOLDIERTYPE&, BOOLEAN fAddStructInfo);
 void         RemoveMerc(UINT32 map_idx, SOLDIERTYPE&, bool placeholder);
-SOLDIERTYPE* WhoIsThere2(INT16 sGridNo, INT8 bLevel);
-BOOLEAN AddMercStructureInfoFromAnimSurface( INT16 sGridNo, SOLDIERTYPE *pSoldier, UINT16 usAnimSurface, UINT16 usAnimState );
+SOLDIERTYPE* WhoIsThere2(GridNo sGridNo, INT8 bLevel);
+BOOLEAN AddMercStructureInfoFromAnimSurface( GridNo sGridNo, SOLDIERTYPE *pSoldier, UINT16 usAnimSurface, UINT16 usAnimState );
 BOOLEAN UpdateMercStructureInfo( SOLDIERTYPE *pSoldier );
 BOOLEAN OKToAddMercToWorld( SOLDIERTYPE *pSoldier, INT8 bDirection );
 
@@ -121,13 +121,13 @@ LEVELNODE* AddUIElem(UINT32 iMapIndex, UINT16 usIndex, INT8 sRelativeX, INT8 sRe
 BOOLEAN RemoveTopmostFromLevelNode( UINT32 iMapIndex, LEVELNODE *pNode );
 
 
-BOOLEAN IsHeigherLevel( INT16 sGridNo );
-BOOLEAN IsRoofVisible( INT16 sMapPos );
-BOOLEAN IsRoofVisible2( INT16 sMapPos );
+BOOLEAN IsHeigherLevel( GridNo sGridNo );
+BOOLEAN IsRoofVisible( GridNo sMapPos );
+BOOLEAN IsRoofVisible2( GridNo sMapPos );
 
 
 LEVELNODE* FindLevelNodeBasedOnStructure(STRUCTURE const*);
-LEVELNODE * FindShadow( INT16 sGridNo, UINT16 usStructIndex );
+LEVELNODE * FindShadow( GridNo sGridNo, UINT16 usStructIndex );
 
 void WorldHideTrees(void);
 void WorldShowTrees(void);

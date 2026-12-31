@@ -33,10 +33,10 @@
 #include <string_theory/string>
 
 
-static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, INT16 sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations);
+static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, GridNo sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations);
 
 
-void HandleDoorChangeFromGridNo(SOLDIERTYPE* const s, INT16 const grid_no, BOOLEAN const no_animation)
+void HandleDoorChangeFromGridNo(SOLDIERTYPE* const s, GridNo const grid_no, BOOLEAN const no_animation)
 {
 	STRUCTURE* const structure = FindStructure(grid_no, STRUCTURE_ANYDOOR);
 	if (!structure)
@@ -308,7 +308,7 @@ static void ProcessImplicationsOfPCMessingWithDoor(SOLDIERTYPE* pSoldier)
 
 
 
-BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *pStructure )
+BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, GridNo sGridNo, STRUCTURE *pStructure )
 {
 	BOOLEAN fHandleDoor = FALSE;
 	INT16   sAPCost = 0, sBPCost = 0;
@@ -783,7 +783,7 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 }
 
 
-static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, INT16 sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations)
+static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, GridNo sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations)
 try
 {
 	INT32 cnt;
@@ -1020,7 +1020,7 @@ try
 catch (...) { return FALSE; }
 
 
-void SetDoorString(INT16 const sGridNo)
+void SetDoorString(GridNo const sGridNo)
 {
 	if (GetIntTileLocationText().empty())
 	{

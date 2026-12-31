@@ -1349,7 +1349,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			SLOGD("ExecuteAction: SkipCoverCheck ON");
 
 			//pSoldier->bDesiredDirection = (UINT8) ;   // turn to face direction in actionData
-			SendSoldierSetDesiredDirectionEvent( pSoldier, pSoldier->usActionData );
+			SendSoldierSetDesiredDirectionEvent( pSoldier, static_cast<UINT16>(pSoldier->usActionData) );
 			// now we'll have to wait for the turning to finish; no need to call TurnSoldier here
 			//TurnSoldier( pSoldier );
 			/*
@@ -1623,7 +1623,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 		case AI_ACTION_PULL_TRIGGER:          // activate an adjacent panic trigger
 
 			// turn to face trigger first
-			if ( FindStructure( (INT16)(pSoldier->sGridNo + DirectionInc( NORTH )), STRUCTURE_SWITCH ) )
+			if ( FindStructure( (GridNo)(pSoldier->sGridNo + DirectionInc( NORTH )), STRUCTURE_SWITCH ) )
 			{
 				SendSoldierSetDesiredDirectionEvent( pSoldier, NORTH );
 			}
@@ -1750,7 +1750,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			{
 				STRUCTURE *pStructure;
 				INT8      bDirection;
-				INT16     sDoorGridNo;
+				GridNo     sDoorGridNo;
 
 				bDirection = (INT8) GetDirectionFromGridNo( pSoldier->usActionData, pSoldier );
 				if (bDirection == EAST || bDirection == SOUTH)

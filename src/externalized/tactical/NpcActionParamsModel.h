@@ -1,13 +1,14 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Json.h"
 
 class NpcActionParamsModel
 {
 public:
-	NpcActionParamsModel(const uint16_t actionCode_, const int16_t gridNo_, const int32_t amount_);
+	NpcActionParamsModel(const uint16_t actionCode_, const GridNo gridNo_, const int32_t amount_);
 
-	int16_t getGridNo(const int16_t defaultValue) const;
+	GridNo getGridNo(const GridNo defaultValue) const;
 	int32_t getAmount(const int32_t defaultValue) const;
 
 	static NpcActionParamsModel* deserialize(const JsonValue& obj);
@@ -16,6 +17,6 @@ public:
 	const uint16_t actionCode;
 
 protected:
-	const int16_t gridNo;
+	const GridNo gridNo;
 	const int32_t amount;
 };

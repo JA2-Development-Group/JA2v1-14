@@ -65,7 +65,7 @@ void BobbyRayPurchaseEventCallback(const UINT8 ubOrderID)
 		return;
 	}
 
-	UINT16 usStandardMapPos = dest->deliverySectorGridNo;
+	GridNo usStandardMapPos = dest->deliverySectorGridNo;
 	auto destSector = StrategicMap[SGPSector(dest->getDeliverySector()).AsStrategicIndex()];
 	if (CheckFact(FACT_NEXT_PACKAGE_CAN_BE_LOST, 0))
 	{
@@ -348,7 +348,7 @@ static void HandleDelayedItemsArrival(UINT32 uiReason)
 {
 	// This function moves all the items that Pablos has stolen
 	// (or items that were delayed) to the arrival location for new shipments,
-	INT16			sStartGridNo;
+	GridNo			sStartGridNo;
 	UINT8			ubLoop;
 	OBJECTTYPE Object;
 	auto shippingDest = GCM->getPrimaryShippingDestination();

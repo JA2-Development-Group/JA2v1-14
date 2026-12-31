@@ -438,7 +438,7 @@ void HandleDialogue()
 			SOLDIERTYPE* const pMike = FindSoldierByProfileID(MIKE);
 			if (pMike)
 			{
-				INT16 const sPlayerGridNo = ClosestPC(pMike, NULL);
+				GridNo const sPlayerGridNo = ClosestPC(pMike, NULL);
 				if (sPlayerGridNo != NOWHERE)
 				{
 					SOLDIERTYPE* const player = WhoIsThere2(sPlayerGridNo, 0);

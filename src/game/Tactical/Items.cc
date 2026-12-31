@@ -4102,7 +4102,7 @@ void CheckEquipmentForFragileItemDamage( SOLDIERTYPE *pSoldier, INT32 iDamage )
 }
 
 
-BOOLEAN DamageItemOnGround(OBJECTTYPE* const pObject, const INT16 sGridNo, const INT8 bLevel, const INT32 iDamage, SOLDIERTYPE* const owner)
+BOOLEAN DamageItemOnGround(OBJECTTYPE* const pObject, const GridNo sGridNo, const INT8 bLevel, const INT32 iDamage, SOLDIERTYPE* const owner)
 {
 	BOOLEAN fBlowsUp;
 

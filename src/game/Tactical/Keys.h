@@ -1,6 +1,7 @@
 #ifndef		_KEYS_H_
 #define		_KEYS_H_
 
+#include "JA2Types.h"
 #include "Handle_Items.h"
 #include "Item_Types.h"
 #include "Types.h"
@@ -50,7 +51,7 @@ struct LOCK
 
 struct DOOR
 {
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	BOOLEAN fLocked; // is the door locked
 	UINT8   ubTrapLevel; // difficulty of finding the trap, 0-10
 	UINT8   ubTrapID; // the trap type (0 is no trap)
@@ -60,7 +61,6 @@ struct DOOR
 					// the door, etc
 	INT8    bPerceivedTrapped; // See above, but with respect to traps rather than locked status
 	INT8    bLockDamage; // Damage to the lock
-	INT8    bPadding[4]; // extra bytes // XXX HACK000B
 
 	// Damage the door's lock by the given amount. Removes the door from the door table
 	// and displays a message if the lock was destroyed.
@@ -104,7 +104,7 @@ struct DOORTRAP
 
 struct DOOR_STATUS
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	UINT8 ubFlags;
 
 };
@@ -147,6 +147,10 @@ extern std::vector<DOOR> DoorTable;
 	for (DOOR& iter : DoorTable)
 
 void LoadDoorTableFromMap(HWFILE);
+
+// One door of a map file, where the grid numbers have two bytes
+DOOR ReadMapDoor(HWFILE);
+void WriteMapDoor(HWFILE, DOOR const&);
 
 //Saves the existing door information to the map.  Before it actually saves, it'll verify that the
 //door still exists.  Otherwise, it'll ignore it.  It is possible in the editor to delete doors in
@@ -212,7 +216,7 @@ void SaveKeyTableToSaveGameFile(HWFILE);
 void LoadKeyTableFromSaveedGameFile(HWFILE);
 
 // Returns a doors status value, NULL if not found
-DOOR_STATUS *GetDoorStatus( INT16 sGridNo );
+DOOR_STATUS *GetDoorStatus( GridNo sGridNo );
 
 bool AllMercsLookForDoor(GridNo);
 
@@ -226,7 +230,7 @@ void LoadLockTable(void);
 
 void ExamineDoorsOnEnteringSector();
 
-void AttachStringToDoor( INT16 sGridNo );
+void AttachStringToDoor( GridNo sGridNo );
 
 void DropKeysInKeyRing(SOLDIERTYPE&, GridNo, INT8 level, Visibility, bool add_to_drop_list, INT32 drop_list_slot, bool use_unloaded);
 

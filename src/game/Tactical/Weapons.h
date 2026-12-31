@@ -154,12 +154,12 @@ extern INT8 ArmourVersusExplosivesPercent( SOLDIERTYPE * pSoldier );
 FireWeaponResult FireWeapon(SOLDIERTYPE * pSoldier, GridNo sTargetGridNo);
 void WeaponHit(SOLDIERTYPE* target, UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, UINT16 usDirection, INT16 sXPos, INT16 sYPos, INT16 sZPos, INT16 sRange, SOLDIERTYPE* attacker, UINT8 ubSpecial, UINT8 ubHitLocation);
 void StructureHit(BULLET* b, UINT16 usStructureID, INT32 iImpact, BOOLEAN fStopped);
-extern void WindowHit( INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce );
+extern void WindowHit( GridNo sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce );
 extern INT32 BulletImpact( SOLDIERTYPE *pFirer, SOLDIERTYPE * pTarget, UINT8 ubHitLocation, INT32 iImpact, INT16 sHitBy, UINT8 * pubSpecial );
-BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo);
+BOOLEAN InRange(const SOLDIERTYPE* pSoldier, GridNo sGridNo);
 void ShotMiss(const BULLET* b);
-extern UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify);
-extern UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
+extern UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify);
+extern UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos );
 extern UINT32 CalcChanceToPunch(SOLDIERTYPE *pAttacker, SOLDIERTYPE * pDefender, UINT8 ubAimTime, bool skipSafetyCheck = false);
 extern UINT32 CalcChanceToStab(SOLDIERTYPE * pAttacker,SOLDIERTYPE *pDefender, UINT8 ubAimTime);
 void ReloadWeapon(SOLDIERTYPE*, UINT8 inv_pos);
@@ -201,7 +201,7 @@ UINT8 WeaponReloadAPs(UINT16 usItem);
 INT32 TotalArmourProtection(SOLDIERTYPE&, UINT8 ubHitLocation, INT32 iImpact, UINT8 ubAmmoType);
 INT8 ArmourPercent(const SOLDIERTYPE* pSoldier);
 
-extern void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos );
+extern void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos );
 
 FireWeaponResult OKFireWeapon(SOLDIERTYPE *);
 FireWeaponResult CheckForGunJam(SOLDIERTYPE *);
@@ -219,11 +219,11 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* s, UINT16 usItem
  * or the item itself when it has no pair; never another kind. */
 std::vector<UINT16> ThrowingItemsToTakeInHand(UINT16 usThrown);
 // level: the target's, only for a howitzer's arc; -1: the soldier's bTargetLevel
-extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 level = -1 );
+extern UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 level = -1 );
 
 extern void ChangeWeaponMode( SOLDIERTYPE * pSoldier );
 
-void UseHandToHand(SOLDIERTYPE* pSoldier, INT16 sTargetGridNo, BOOLEAN fStealing);
+void UseHandToHand(SOLDIERTYPE* pSoldier, GridNo sTargetGridNo, BOOLEAN fStealing);
 
 void DishoutQueenSwipeDamage( SOLDIERTYPE *pQueenSoldier );
 

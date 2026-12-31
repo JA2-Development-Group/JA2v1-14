@@ -102,20 +102,20 @@ static UINT32 guiNumFlashItemSlots = 0;
 
 // Disgusting hacks: have to keep track of these values for accesses in callbacks
 static SOLDIERTYPE *gpTempSoldier;
-static INT16 gsTempGridno;
+static GridNo gsTempGridno;
 static INT8 bTempFrequency;
 
 
 SOLDIERTYPE*   gpBoobyTrapSoldier;
 static INT32   g_booby_trap_item = -1;
-INT16          gsBoobyTrapGridNo;
+GridNo          gsBoobyTrapGridNo;
 static INT8    gbBoobyTrapLevel;
 static BOOLEAN gfDisarmingBuriedBomb;
 static INT8    gbTrapDifficulty;
 static BOOLEAN gfJustFoundBoobyTrap = FALSE;
 
 
-BOOLEAN HandleCheckForBadChangeToGetThrough(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, const INT16 sTargetGridNo, const INT8 bLevel)
+BOOLEAN HandleCheckForBadChangeToGetThrough(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, const GridNo sTargetGridNo, const INT8 bLevel)
 {
 	BOOLEAN fBadChangeToGetThrough = FALSE;
 
@@ -188,10 +188,10 @@ static bool IsDetonatorAttached(OBJECTTYPE const* const o)
 
 
 static BOOLEAN HandItemWorks(SOLDIERTYPE* pSoldier, INT8 bSlot);
-static void StartBombMessageBox(SOLDIERTYPE* pSoldier, INT16 sGridNo);
+static void StartBombMessageBox(SOLDIERTYPE* pSoldier, GridNo sGridNo);
 
 
-ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLevel, UINT16 usHandItem, const BOOLEAN fFromUI)
+ItemHandleResult HandleItem(SOLDIERTYPE* const s, GridNo usGridNo, const INT8 bLevel, UINT16 usHandItem, const BOOLEAN fFromUI)
 {
 	Soldier soldier{s};
 	soldier.removePendingAction();
@@ -384,7 +384,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		}
 
 		// Get gridno - either soldier's position or the gridno
-		const INT16 sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
+		const GridNo sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
 
 		// the player's tank in real time, moving or standing: its turret turns
 		// to the target and fires without stopping the tank, no turns from the
@@ -525,12 +525,12 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	//TRY PUNCHING
 	if (item->getItemClass() == IC_PUNCH)
 	{
-		INT16 sGotLocation = NOWHERE;
+		GridNo sGotLocation = NOWHERE;
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
+		GridNo sAdjustedGridNo;
 		for (INT16 i = 0; i < NUM_WORLD_DIRECTIONS; ++i)
 		{
-			const INT16 sSpot = NewGridNo(s->sGridNo, DirectionInc(i));
+			const GridNo sSpot = NewGridNo(s->sGridNo, DirectionInc(i));
 
 			// Make sure movement costs are OK.... Check for blocking doors also
 			if (gubWorldMovementCosts[sSpot][i][bLevel] >= TRAVELCOST_BLOCKED ||
@@ -555,7 +555,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		if (sGotLocation == NOWHERE)
 		{
 			// See if we can get there to punch
-			const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+			const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 			if (sActionGridNo != -1)
 			{
 				// OK, we've got somebody...
@@ -592,13 +592,13 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	if (item->getItemClass() == IC_MEDKIT)
 	{
 		// ATE: AI CANNOT GO THROUGH HERE!
-		const INT16 usMapPos = (gTacticalStatus.fAutoBandageMode ? usGridNo : guiCurrentCursorGridNo);
+		const GridNo usMapPos = (gTacticalStatus.fAutoBandageMode ? usGridNo : guiCurrentCursorGridNo);
 
 		// See if we can get there to stab
 		BOOLEAN	fHadToUseCursorPos = FALSE;
 		UINT8   ubDirection;
-		INT16   sAdjustedGridNo;
-		INT16   sActionGridNo      = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+		GridNo   sAdjustedGridNo;
+		GridNo   sActionGridNo      = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 		if (sActionGridNo == -1)
 		{
 			// Try another location...
@@ -640,8 +640,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	{
 		// See if we can get there to stab
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+		GridNo sAdjustedGridNo;
+		const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 		if (sActionGridNo == -1) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		// Calculate AP costs...
@@ -671,11 +671,11 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	{
 		// For repair, check if we are over a vehicle, then get gridnot to edge of that vehicle!
 		BOOLEAN      fVehicle       = FALSE;
-		INT16        sVehicleGridNo = -1;
+		GridNo        sVehicleGridNo = -1;
 		SOLDIERTYPE* t;
 		if (IsRepairableStructAtGridNo(usGridNo, &t) == 2)
 		{
-			const INT16 sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 0, t);
+			const GridNo sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 0, t);
 			if (sNewGridNo != NOWHERE)
 			{
 				usGridNo       = sNewGridNo;
@@ -686,8 +686,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 
 		// See if we can get there to stab
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+		GridNo sAdjustedGridNo;
+		const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 		if (sActionGridNo == -1) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		// Calculate AP costs...
@@ -716,11 +716,11 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	if (usHandItem == GAS_CAN)
 	{
 		// For refueling, check if we are over a vehicle, then get gridno to edge of that vehicle!
-		INT16                    sVehicleGridNo = -1;
+		GridNo                    sVehicleGridNo = -1;
 		const SOLDIERTYPE* const t              = GetRefuelableStructAtGridNo(usGridNo);
 		if (t != NULL)
 		{
-			const INT16 sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 0, t);
+			const GridNo sNewGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 0, t);
 			if (sNewGridNo != NOWHERE)
 			{
 				usGridNo       = sNewGridNo;
@@ -730,8 +730,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 
 		// See if we can get there to stab
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+		GridNo sAdjustedGridNo;
+		const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 		if (sActionGridNo == -1) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		// Calculate AP costs...
@@ -760,8 +760,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	if (usHandItem == JAR)
 	{
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
+		GridNo sAdjustedGridNo;
+		const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE);
 		if (sActionGridNo == -1) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		// Calculate AP costs...
@@ -796,8 +796,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		if (pIntTile == NULL) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		const INT16 sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, FALSE, TRUE);
+		GridNo sAdjustedGridNo;
+		const GridNo sActionGridNo = FindAdjacentGridEx(s, usGridNo, &ubDirection, &sAdjustedGridNo, FALSE, TRUE);
 		if (sActionGridNo == -1) return ITEM_HANDLE_CANNOT_GETTO_LOCATION;
 
 		// Calculate AP costs...
@@ -883,8 +883,8 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	if (item->getItemClass() == IC_BLADE)
 	{
 		UINT8 ubDirection;
-		INT16 sAdjustedGridNo;
-		INT16 sActionGridNo;
+		GridNo sAdjustedGridNo;
+		GridNo sActionGridNo;
 		// See if we can get there to stab
 		if (s->ubBodyType == BLOODCAT)
 		{
@@ -947,7 +947,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 	if (item->getItemClass() == IC_GRENADE || item->getItemClass() == IC_LAUNCHER || item->getItemClass() == IC_THROWN)
 	{
 		// Get gridno - either soldier's position or the gridno
-		const INT16 sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
+		const GridNo sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usGridNo);
 		const INT16 sAPCost       = MinAPsToAttack(s, sTargetGridNo, TRUE);
 
 		// Check if these is room to place mortar!
@@ -1016,7 +1016,7 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 }
 
 
-void HandleSoldierDropBomb(SOLDIERTYPE* const s, INT16 const sGridNo)
+void HandleSoldierDropBomb(SOLDIERTYPE* const s, GridNo const sGridNo)
 {
 	OBJECTTYPE& o = s->inv[HANDPOS];
 	// Does this have detonator that needs info?
@@ -1042,7 +1042,7 @@ void HandleSoldierDropBomb(SOLDIERTYPE* const s, INT16 const sGridNo)
 }
 
 
-void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, INT16 sGridNo )
+void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, GridNo sGridNo )
 {
 	StartBombMessageBox( pSoldier, sGridNo );
 }
@@ -1094,7 +1094,7 @@ UINT8 RocketLauncherHeight(SOLDIERTYPE const& s)
 }
 
 
-void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
+void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, GridNo sGridNo )
 {
 	// Determine what to do
 	UINT8 ubDirection;
@@ -1201,7 +1201,7 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 
 void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
 {
-	INT16 sActionGridNo, sAdjustedGridNo;
+	GridNo sActionGridNo, sAdjustedGridNo;
 	UINT8 ubDirection;
 
 	// See if we can get there to stab
@@ -1250,7 +1250,7 @@ void SoldierDropItem(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj)
 }
 
 
-void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel )
+void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel )
 {
 	Soldier soldier{pSoldier};
 	soldier.removePendingAction();
@@ -1289,12 +1289,12 @@ void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, 
 	else
 	{
 		// DO ANIMATION OF PICKUP NOW!
-		PickPickupAnimation( pSoldier, pSoldier->uiPendingActionData1, (INT16)( pSoldier->uiPendingActionData4 ), pSoldier->bPendingActionData3 );
+		PickPickupAnimation( pSoldier, pSoldier->uiPendingActionData1, (GridNo)( pSoldier->uiPendingActionData4 ), pSoldier->bPendingActionData3 );
 	}
 }
 
 
-static void HandleAutoPlaceFail(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const o, const INT16 sGridNo)
+static void HandleAutoPlaceFail(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const o, const GridNo sGridNo)
 {
 	if (pSoldier->bTeam != OUR_TEAM) return;
 
@@ -1313,14 +1313,14 @@ static void HandleAutoPlaceFail(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const o
 
 
 static void CheckForPickedOwnership(void);
-static BOOLEAN ContinuePastBoobyTrap(SOLDIERTYPE* pSoldier, INT16 sGridNo, INT32 iItemIndex, BOOLEAN* pfSaidQuote);
-static BOOLEAN ItemExistsAtLocation(INT16 sGridNo, INT32 iItemIndex, UINT8 ubLevel);
+static BOOLEAN ContinuePastBoobyTrap(SOLDIERTYPE* pSoldier, GridNo sGridNo, INT32 iItemIndex, BOOLEAN* pfSaidQuote);
+static BOOLEAN ItemExistsAtLocation(GridNo sGridNo, INT32 iItemIndex, UINT8 ubLevel);
 static BOOLEAN ItemPoolOKForPickup(SOLDIERTYPE* pSoldier, const ITEM_POOL* pItemPool, INT8 bZLevel);
-static BOOLEAN LookForHiddenItems(INT16 sGridNo, INT8 ubLevel);
+static BOOLEAN LookForHiddenItems(GridNo sGridNo, INT8 ubLevel);
 static void SwitchMessageBoxCallBack(MessageBoxReturnValue);
 
 
-void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const INT16 sGridNo, const INT8 bZLevel, const BOOLEAN* const pfSelectionList)
+void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const GridNo sGridNo, const INT8 bZLevel, const BOOLEAN* const pfSelectionList)
 {
 	BOOLEAN fShouldSayCoolQuote = FALSE;
 	BOOLEAN fSaidBoobyTrapQuote = FALSE;
@@ -1458,7 +1458,7 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 static void BoobyTrapMessageBoxCallBack(MessageBoxReturnValue);
 
 
-void HandleSoldierPickupItem(SOLDIERTYPE* const s, INT32 const item_idx, INT16 const gridno, INT8 const z_level)
+void HandleSoldierPickupItem(SOLDIERTYPE* const s, INT32 const item_idx, GridNo const gridno, INT8 const z_level)
 {
 	ITEM_POOL* const item_pool = GetItemPool(gridno, s->bLevel);
 	if (!item_pool)
@@ -1524,7 +1524,7 @@ void HandleSoldierPickupItem(SOLDIERTYPE* const s, INT32 const item_idx, INT16 c
 }
 
 
-static LEVELNODE* AddItemGraphicToWorld(const ItemModel *item, INT16 const sGridNo, UINT8 const ubLevel)
+static LEVELNODE* AddItemGraphicToWorld(const ItemModel *item, GridNo const sGridNo, UINT8 const ubLevel)
 {
 	LEVELNODE *pNode;
 
@@ -1554,7 +1554,7 @@ static LEVELNODE* AddItemGraphicToWorld(const ItemModel *item, INT16 const sGrid
 }
 
 
-static void RemoveItemGraphicFromWorld(INT16 const sGridNo, UINT8 const ubLevel, LEVELNODE* const pLevelNode)
+static void RemoveItemGraphicFromWorld(GridNo const sGridNo, UINT8 const ubLevel, LEVELNODE* const pLevelNode)
 {
 	if (ubLevel == 0)
 	{
@@ -1577,16 +1577,16 @@ static void RemoveItemGraphicFromWorld(INT16 const sGridNo, UINT8 const ubLevel,
 }
 
 
-INT32 AddItemToPool(INT16 sGridNo, OBJECTTYPE* const pObject, Visibility const bVisible, UINT8 const ubLevel, UINT16 const usFlags, INT8 const bRenderZHeightAboveLevel)
+INT32 AddItemToPool(GridNo sGridNo, OBJECTTYPE* const pObject, Visibility const bVisible, UINT8 const ubLevel, UINT16 const usFlags, INT8 const bRenderZHeightAboveLevel)
 {
 	return InternalAddItemToPool(&sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel);
 }
 
 
-static void HandleItemObscuredFlag(INT16 sGridNo, UINT8 ubLevel);
+static void HandleItemObscuredFlag(GridNo sGridNo, UINT8 ubLevel);
 
 
-INT32 InternalAddItemToPool(INT16* const psGridNo, OBJECTTYPE* const pObject, Visibility bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel)
+INT32 InternalAddItemToPool(GridNo* const psGridNo, OBJECTTYPE* const pObject, Visibility bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel)
 {
 	Assert(pObject->ubNumberOfObjects <= MAX_OBJECTS_PER_SLOT);
 
@@ -1599,7 +1599,7 @@ INT32 InternalAddItemToPool(INT16* const psGridNo, OBJECTTYPE* const pObject, Vi
 		*psGridNo = gMapInformation.sCenterGridNo;
 		//return -1;
 	}
-	INT16 sNewGridNo = *psGridNo;
+	GridNo sNewGridNo = *psGridNo;
 
 	/* if location is in water and item sinks, do not add */
 	switch (GetTerrainType(sNewGridNo))
@@ -1786,7 +1786,7 @@ INT32 InternalAddItemToPool(INT16* const psGridNo, OBJECTTYPE* const pObject, Vi
 }
 
 
-static BOOLEAN ItemExistsAtLocation(INT16 const sGridNo, INT32 const iItemIndex, UINT8 const ubLevel)
+static BOOLEAN ItemExistsAtLocation(GridNo const sGridNo, INT32 const iItemIndex, UINT8 const ubLevel)
 {
 	for (ITEM_POOL const* i = GetItemPool(sGridNo, ubLevel); i; i = i->pNext)
 	{
@@ -1798,7 +1798,7 @@ static BOOLEAN ItemExistsAtLocation(INT16 const sGridNo, INT32 const iItemIndex,
 }
 
 
-BOOLEAN ItemTypeExistsAtLocation(INT16 const sGridNo, UINT16 const usItem, UINT8 const ubLevel, INT32* const piItemIndex)
+BOOLEAN ItemTypeExistsAtLocation(GridNo const sGridNo, UINT16 const usItem, UINT8 const ubLevel, INT32* const piItemIndex)
 {
 	for (ITEM_POOL const* i = GetItemPool(sGridNo, ubLevel); i; i = i->pNext)
 	{
@@ -1829,7 +1829,7 @@ BOOLEAN DoesItemPoolContainAnyHiddenItems(const ITEM_POOL* pItemPool)
 }
 
 
-static BOOLEAN LookForHiddenItems(INT16 const sGridNo, INT8 const ubLevel)
+static BOOLEAN LookForHiddenItems(GridNo const sGridNo, INT8 const ubLevel)
 {
 	BOOLEAN found = FALSE;
 	for (ITEM_POOL* i = GetItemPool(sGridNo, ubLevel); i; i = i->pNext)
@@ -1848,7 +1848,7 @@ static BOOLEAN LookForHiddenItems(INT16 const sGridNo, INT8 const ubLevel)
 }
 
 
-INT8 GetZLevelOfItemPoolGivenStructure(INT16 const sGridNo, UINT8 const ubLevel, STRUCTURE const* const pStructure)
+INT8 GetZLevelOfItemPoolGivenStructure(GridNo const sGridNo, UINT8 const ubLevel, STRUCTURE const* const pStructure)
 {
 	if (!pStructure)
 		return 0;
@@ -1871,7 +1871,7 @@ INT8 GetLargestZLevelOfItemPool(ITEM_POOL const* ip)
 }
 
 
-static void RemoveItemPool(INT16 sGridNo, UINT8 ubLevel)
+static void RemoveItemPool(GridNo sGridNo, UINT8 ubLevel)
 {
 	const ITEM_POOL* pItemPool;
 
@@ -1882,7 +1882,7 @@ static void RemoveItemPool(INT16 sGridNo, UINT8 ubLevel)
 	}
 }
 
-void RemoveAllUnburiedItems( INT16 sGridNo, UINT8 ubLevel )
+void RemoveAllUnburiedItems( GridNo sGridNo, UINT8 ubLevel )
 {
 	// Check for and existing pool on the object layer
 	const ITEM_POOL* pItemPool = GetItemPool(sGridNo, ubLevel);
@@ -1927,7 +1927,7 @@ static LEVELNODE* GetStructNodes(GridNo const grid_no, UINT8 const level)
 }
 
 
-static void HandleItemObscuredFlag(INT16 const sGridNo, UINT8 const ubLevel)
+static void HandleItemObscuredFlag(GridNo const sGridNo, UINT8 const ubLevel)
 {
 	LoopLevelNodeForShowThroughFlag(GetStructNodes(sGridNo, ubLevel));
 }
@@ -2041,7 +2041,7 @@ void RemoveItemFromPool(WORLDITEM& wi)
 }
 
 
-void MoveItemPools(INT16 const sStartPos, INT16 const sEndPos)
+void MoveItemPools(GridNo const sStartPos, GridNo const sEndPos)
 {
 	// note, only works between locations on the ground
 
@@ -2086,7 +2086,7 @@ void DropRoofItemsToGround(GridNo const grid_no)
 }
 
 
-ITEM_POOL* GetItemPool(UINT16 const usMapPos, UINT8 const ubLevel)
+ITEM_POOL* GetItemPool(GridNo const usMapPos, UINT8 const ubLevel)
 {
 	for (LEVELNODE* n = GetStructNodes(usMapPos, ubLevel); n; n = n->pNext)
 	{
@@ -2433,7 +2433,7 @@ void RenderTopmostFlashingItems(void)
 
 SOLDIERTYPE* VerifyGiveItem(SOLDIERTYPE* const pSoldier)
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	UINT8 ubTargetMercID;
 
 	// DO SOME CHECKS IF WE CAN DO ANIMATION.....
@@ -2709,7 +2709,7 @@ GridNo AdjustGridNoForItemPlacement(SOLDIERTYPE* const s, GridNo const grid_no)
 static void BombMessageBoxCallBack(MessageBoxReturnValue);
 
 
-static void StartBombMessageBox(SOLDIERTYPE* const s, INT16 const gridno)
+static void StartBombMessageBox(SOLDIERTYPE* const s, GridNo const gridno)
 {
 	gpTempSoldier = s;
 	gsTempGridno  = gridno;
@@ -2912,7 +2912,7 @@ static void SetOffBoobyTrap()
 static void BoobyTrapDialogueCallBack(void);
 
 
-static BOOLEAN ContinuePastBoobyTrap(SOLDIERTYPE* const pSoldier, const INT16 sGridNo, const INT32 iItemIndex, BOOLEAN* const pfSaidQuote)
+static BOOLEAN ContinuePastBoobyTrap(SOLDIERTYPE* const pSoldier, const GridNo sGridNo, const INT32 iItemIndex, BOOLEAN* const pfSaidQuote)
 {
 	BOOLEAN fBoobyTrapKnowledge;
 	INT8 bTrapDifficulty, bTrapDetectLevel;
@@ -3225,10 +3225,10 @@ static void SwitchMessageBoxCallBack(MessageBoxReturnValue const ubExitValue)
 }
 
 
-static void AddBlueFlag(INT16 sGridNo, INT8 bLevel);
+static void AddBlueFlag(GridNo sGridNo, INT8 bLevel);
 
 
-BOOLEAN NearbyGroundSeemsWrong(SOLDIERTYPE* const s, const INT16 sGridNo, const BOOLEAN fCheckAroundGridno, INT16* const psProblemGridNo)
+BOOLEAN NearbyGroundSeemsWrong(SOLDIERTYPE* const s, const GridNo sGridNo, const BOOLEAN fCheckAroundGridno, GridNo* const psProblemGridNo)
 {
 	BOOLEAN fMining;
 	UINT8   ubDetectLevel;
@@ -3248,7 +3248,7 @@ BOOLEAN NearbyGroundSeemsWrong(SOLDIERTYPE* const s, const INT16 sGridNo, const 
 	// check every tile around gridno for the presence of "nasty stuff"
 	for (UINT8 ubDirection = 0; ubDirection < 8; ++ubDirection)
 	{
-		INT16 sNextGridNo;
+		GridNo sNextGridNo;
 		if (fCheckAroundGridno)
 		{
 			// get the gridno of the next spot adjacent to lastGridno in that direction
@@ -3366,7 +3366,7 @@ static void RemoveBlueFlagDialogueCallBack(MessageBoxReturnValue const ubExitVal
 }
 
 
-static void AddBlueFlag(INT16 sGridNo, INT8 bLevel)
+static void AddBlueFlag(GridNo sGridNo, INT8 bLevel)
 {
 	LEVELNODE *pNode;
 
@@ -3381,7 +3381,7 @@ static void AddBlueFlag(INT16 sGridNo, INT8 bLevel)
 	SetRenderFlags(RENDER_FLAG_FULL);
 }
 
-void RemoveBlueFlag( INT16 sGridNo, INT8 bLevel )
+void RemoveBlueFlag( GridNo sGridNo, INT8 bLevel )
 {
 	gpWorldLevelData[sGridNo].uiFlags &= ~(MAPELEMENT_PLAYER_MINE_PRESENT);
 
@@ -3593,14 +3593,14 @@ void RefreshItemPools(const std::vector<WORLDITEM>& pItemList)
 }
 
 
-INT16 FindNearestAvailableGridNoForItem( INT16 sSweetGridNo, INT8 ubRadius )
+GridNo FindNearestAvailableGridNoForItem( GridNo sSweetGridNo, INT8 ubRadius )
 {
 	INT16   sTop, sBottom;
 	INT16   sLeft, sRight;
 	INT16   cnt1, cnt2;
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	INT32   uiRange, uiLowestRange = 999999;
-	INT16   sLowestGridNo=0;
+	GridNo   sLowestGridNo=0;
 	INT32   leftmost;
 	BOOLEAN fFound = FALSE;
 	SOLDIERTYPE soldier{};

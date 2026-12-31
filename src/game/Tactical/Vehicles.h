@@ -62,7 +62,7 @@ struct VEHICLETYPE
 	UINT8   ubVehicleType; // type of vehicle
 	SGPSector sSector; // position on the Stategic Map
 	BOOLEAN fBetweenSectors; // between sectors?
-	INT16   sGridNo; // location in tactical
+	GridNo   sGridNo; // location in tactical
 	SOLDIERTYPE *pPassengers[MAX_PASSENGERS_IN_VEHICLE];
 	BOOLEAN fDestroyed;
 	UINT32  uiMovementSoundID;
@@ -96,7 +96,7 @@ void SetVehicleValuesIntoSoldierType( SOLDIERTYPE *pVehicle );
 INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const&, UINT8 vehicle_type);
 
 // add vehicle to list and return id value, -1: the limit (MAX_VEHICLES) is reached
-INT32 AddVehicleToList(const SGPSector& sMap, INT16 sGridNo, UINT8 ubType);
+INT32 AddVehicleToList(const SGPSector& sMap, GridNo sGridNo, UINT8 ubType);
 
 // remove this vehicle from the list
 void RemoveVehicleFromList(VEHICLETYPE&);
@@ -142,7 +142,7 @@ BOOLEAN ExitVehicle(SOLDIERTYPE*, bool forced = false);
 bool ExitHelicopterAt(SOLDIERTYPE&, GridNo);
 
 
-void VehicleTakeDamage(UINT8 ubID, UINT8 ubReason, INT16 sDamage, INT16 sGridNo, SOLDIERTYPE* att);
+void VehicleTakeDamage(UINT8 ubID, UINT8 ubReason, INT16 sDamage, GridNo sGridNo, SOLDIERTYPE* att);
 // Its life is 0: it blows up there, leaves its wreck, everybody aboard dies
 void DestroyVehicle(VEHICLETYPE&, GridNo, INT8 level, SOLDIERTYPE* att);
 

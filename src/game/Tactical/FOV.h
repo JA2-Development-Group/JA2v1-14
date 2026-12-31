@@ -6,7 +6,7 @@
 void RevealRoofsAndItems(SOLDIERTYPE* pSoldier, BOOLEAN fShowLocators);
 
 void ClearSlantRoofs( void );
-void AddSlantRoofFOVSlot( INT16 sGridNo );
+void AddSlantRoofFOVSlot( GridNo sGridNo );
 void ExamineSlantRoofFOVSlots(void);
 
 #endif

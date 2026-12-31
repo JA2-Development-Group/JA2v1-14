@@ -37,7 +37,7 @@
 
 #include "Logger.h"
 
-INT16 TerrainActionPoints(const SOLDIERTYPE* const pSoldier, const INT16 sGridno, const INT8 bDir, const INT8 bLevel)
+INT16 TerrainActionPoints(const SOLDIERTYPE* const pSoldier, const GridNo sGridno, const INT8 bDir, const INT8 bLevel)
 {
 	INT16 sAPCost = 0;
 	INT16 sSwitchValue;
@@ -167,7 +167,7 @@ static INT16 BreathPointAdjustmentForCarriedWeight(SOLDIERTYPE* pSoldier)
 }
 
 
-INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, INT16 sGridno,INT8 bDir, UINT16 usMovementMode)
+INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, GridNo sGridno,INT8 bDir, UINT16 usMovementMode)
 {
 	INT32 iPoints=0;
 	UINT8 ubMovementCost;
@@ -259,7 +259,7 @@ INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, INT16 sGridno,INT8 bDir, UINT1
 }
 
 
-INT16 ActionPointCost(const SOLDIERTYPE* const pSoldier, const INT16 sGridNo, const INT8 bDir, UINT16 usMovementMode)
+INT16 ActionPointCost(const SOLDIERTYPE* const pSoldier, const GridNo sGridNo, const INT8 bDir, UINT16 usMovementMode)
 {
 	INT16 sTileCost, sPoints, sSwitchValue;
 
@@ -345,7 +345,7 @@ INT16 ActionPointCost(const SOLDIERTYPE* const pSoldier, const INT16 sGridNo, co
 	return( sPoints );
 }
 
-INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength )
+INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, GridNo sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength )
 {
 	// This action point cost code includes the penalty for having to change
 	// stance after jumping a fence IF our path continues...
@@ -983,7 +983,7 @@ UINT8 CalcTotalAPsToAttack(SOLDIERTYPE * const s, GridNo const grid_no, bool con
 		case IC_BLADE:
 			// If we are at this gridno, calc min APs but if not, calc cost to goto this
 			// location
-			INT16 adjusted_grid_no;
+			GridNo adjusted_grid_no;
 			if (s->sGridNo == grid_no)
 			{
 				adjusted_grid_no = grid_no;
@@ -1302,7 +1302,8 @@ INT8 MinPtsToMove(const SOLDIERTYPE* const pSoldier)
 	// look around all 8 directions and return lowest terrain cost
 	UINT8 cnt;
 	INT16 sLowest=127;
-	INT16 sGridno,sCost;
+	GridNo sGridno;
+	INT16 sCost;
 
 	if ( TANK( pSoldier ) )
 	{
@@ -1326,7 +1327,8 @@ INT8 MinPtsToMove(const SOLDIERTYPE* const pSoldier)
 
 INT8 PtsToMoveDirection(const SOLDIERTYPE* const pSoldier, const UINT8 bDirection)
 {
-	INT16  sGridno,sCost;
+	GridNo  sGridno;
+	INT16  sCost;
 	INT8   bOverTerrainType;
 	UINT16 usMoveModeToUse;
 
@@ -1516,16 +1518,16 @@ static INT16 GetMovePlusActionAPCosts(SOLDIERTYPE* const s, GridNo const pos, IN
 }
 
 
-UINT16 GetAPsToPickupItem(SOLDIERTYPE* const s, UINT16 const usMapPos)
+UINT16 GetAPsToPickupItem(SOLDIERTYPE* const s, GridNo const usMapPos)
 {
 	// Check if we are over an item pool
 	if (!GetItemPool(usMapPos, s->bLevel)) return 0;
-	INT16 const sActionGridNo = AdjustGridNoForItemPlacement(s, usMapPos);
+	GridNo const sActionGridNo = AdjustGridNoForItemPlacement(s, usMapPos);
 	return GetMovePlusActionAPCosts(s, sActionGridNo, AP_PICKUP_ITEM);
 }
 
 
-UINT16 GetAPsToGiveItem(SOLDIERTYPE* const s, UINT16 const usMapPos)
+UINT16 GetAPsToGiveItem(SOLDIERTYPE* const s, GridNo const usMapPos)
 {
 	return GetMovePlusActionAPCosts(s, usMapPos, AP_GIVE_ITEM);
 }
@@ -1713,7 +1715,7 @@ BOOLEAN CheckForMercContMove(SOLDIERTYPE* const s)
 
 	if (!SoldierOnScreen(s)) return FALSE;
 
-	const INT16 sGridNo = (s->bGoodContPath ? s->sContPathLocation : s->sFinalDestination);
+	const GridNo sGridNo = (s->bGoodContPath ? s->sContPathLocation : s->sFinalDestination);
 	if (!FindBestPath(s, sGridNo, s->bLevel, s->usUIMovementMode, NO_COPYROUTE, 0)) return FALSE;
 
 	const INT16 sAPCost = PtsToMoveDirection(s, guiPathingData[0]);
@@ -1872,7 +1874,7 @@ UINT16 GetAPsToDropBomb( SOLDIERTYPE *pSoldier )
 }
 
 
-UINT16 GetTotalAPsToDropBomb(SOLDIERTYPE* const s, INT16 const sGridNo)
+UINT16 GetTotalAPsToDropBomb(SOLDIERTYPE* const s, GridNo const sGridNo)
 {
 	return GetMovePlusActionAPCosts(s, sGridNo, AP_DROP_BOMB);
 }
@@ -1885,7 +1887,7 @@ UINT16 GetAPsToUseRemote( SOLDIERTYPE *pSoldier )
 }
 
 
-INT8 GetAPsToStealItem( SOLDIERTYPE *pSoldier, INT16 usMapPos )
+INT8 GetAPsToStealItem( SOLDIERTYPE *pSoldier, GridNo usMapPos )
 {
 	UINT16 sAPCost = PlotPath(pSoldier, usMapPos, NO_COPYROUTE, NO_PLOT, pSoldier->usUIMovementMode, pSoldier->bActionPoints);
 
@@ -1902,7 +1904,7 @@ INT8 GetAPsToStealItem( SOLDIERTYPE *pSoldier, INT16 usMapPos )
 
 }
 
-INT8 GetAPsToUseJar( SOLDIERTYPE *pSoldier, INT16 usMapPos )
+INT8 GetAPsToUseJar( SOLDIERTYPE *pSoldier, GridNo usMapPos )
 {
 	UINT16 sAPCost = PlotPath(pSoldier, usMapPos, NO_COPYROUTE, NO_PLOT, pSoldier->usUIMovementMode, pSoldier->bActionPoints);
 

@@ -229,7 +229,7 @@ std::vector<WORLDITEM> LoadWorldItemsFromTempItemFile(const SGPSector& sMap)
 }
 
 
-void AddItemsToUnLoadedSector(const SGPSector& sMap, INT16 const sGridNo, UINT32 const uiNumberOfItemsToAdd, OBJECTTYPE const* const pObject, UINT8 const ubLevel, UINT16 const usFlags, INT8 const bRenderZHeightAboveLevel, Visibility const bVisible)
+void AddItemsToUnLoadedSector(const SGPSector& sMap, GridNo const sGridNo, UINT32 const uiNumberOfItemsToAdd, OBJECTTYPE const* const pObject, UINT8 const ubLevel, UINT16 const usFlags, INT8 const bRenderZHeightAboveLevel, Visibility const bVisible)
 {
 	std::vector<WORLDITEM> wis = LoadWorldItemsFromTempItemFile(sMap);
 
@@ -837,7 +837,7 @@ BOOLEAN GetSectorFlagStatus(const SGPSector& sSector, SectorFlags const flag_to_
 }
 
 
-void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* const s, INT16 const grid_no, UINT32 const flags)
+void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* const s, GridNo const grid_no, UINT32 const flags)
 {
 	// Setup the flags for the items and the rotting corpses
 	UINT16 flags_for_world_items    = 0;

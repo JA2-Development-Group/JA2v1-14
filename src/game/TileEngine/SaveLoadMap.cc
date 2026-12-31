@@ -327,7 +327,7 @@ static void RemoveSavedStructFromMap(UINT32 uiMapIndex, UINT16 usIndex)
 
 
 static void AddOpenableStructStatusToMapTempFile(UINT32 uiMapIndex, BOOLEAN fOpened, AutoSGPFile& hFile);
-static void SetSectorsRevealedBit(UINT16 usMapIndex);
+static void SetSectorsRevealedBit(GridNo usMapIndex);
 
 
 void SaveBloodSmellAndRevealedStatesFromMapToTempFile()
@@ -484,12 +484,12 @@ void LoadRevealedStatusArrayFromRevealedTempFile()
 }
 
 
-static void SetSectorsRevealedBit(UINT16 usMapIndex)
+static void SetSectorsRevealedBit(GridNo usMapIndex)
 {
 	UINT16	usByteNumber;
 	UINT8		ubBitNumber;
 
-	usByteNumber = usMapIndex / 8;
+	usByteNumber = static_cast<UINT16>(usMapIndex / 8);
 	ubBitNumber  = usMapIndex % 8;
 
 	gpRevealedMap[ usByteNumber ] |= 1 << ubBitNumber;
@@ -500,7 +500,7 @@ static void SetMapRevealedStatus(void)
 {
 	UINT16	usByteCnt;
 	UINT8		ubBitCnt;
-	UINT16	usMapIndex;
+	GridNo	usMapIndex;
 
 	Assert(gpRevealedMap);
 
@@ -541,7 +541,7 @@ static void DamageStructsFromMapTempFile(MODIFY_MAP* pMap)
 
 
 	//Find the base structure
-	pCurrent = FindStructure( (INT16)pMap->usGridNo, STRUCTURE_BASE_TILE );
+	pCurrent = FindStructure( (GridNo)pMap->usGridNo, STRUCTURE_BASE_TILE );
 
 	if( pCurrent == NULL )
 		return;
@@ -576,7 +576,7 @@ void AddStructToUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, const SGP
 
 	Map = MODIFY_MAP{};
 
-	Map.usGridNo = (UINT16)uiMapIndex;
+	Map.usGridNo = (GridNo)uiMapIndex;
 //	Map.usIndex		= usIndex;
 	Map.usImageType = (UINT16)uiType;
 	Map.usSubImageIndex = usSubIndex;
@@ -600,7 +600,7 @@ void RemoveStructFromUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, cons
 
 	Map = MODIFY_MAP{};
 
-	Map.usGridNo	= (UINT16)uiMapIndex;
+	Map.usGridNo	= (GridNo)uiMapIndex;
 //	Map.usIndex			= usIndex;
 	Map.usImageType = (UINT16)uiType;
 	Map.usSubImageIndex = usSubIndex;
@@ -611,7 +611,7 @@ void RemoveStructFromUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, cons
 }
 
 
-void AddExitGridToMapTempFile(UINT16 usGridNo, EXITGRID *pExitGrid, const SGPSector& sector)
+void AddExitGridToMapTempFile(GridNo usGridNo, EXITGRID *pExitGrid, const SGPSector& sector)
 {
 	MODIFY_MAP Map;
 
@@ -695,7 +695,7 @@ static void AddOpenableStructStatusToMapTempFile(UINT32 uiMapIndex, BOOLEAN fOpe
 
 	Map = MODIFY_MAP{};
 
-	Map.usGridNo = (UINT16)uiMapIndex;
+	Map.usGridNo = (GridNo)uiMapIndex;
 	Map.usImageType = fOpened;
 
 	Map.ubType = SLM_OPENABLE_STRUCT;
@@ -709,7 +709,7 @@ void AddWindowHitToMapTempFile( UINT32 uiMapIndex )
 
 	Map = MODIFY_MAP{};
 
-	Map.usGridNo = (UINT16)uiMapIndex;
+	Map.usGridNo = (GridNo)uiMapIndex;
 	Map.ubType = SLM_WINDOW_HIT;
 
 	SaveModifiedMapStructToMapTempFile(&Map, gWorldSector);
@@ -730,9 +730,9 @@ static void SetOpenableStructStatusFromMapTempFile(UINT32 uiMapIndex, BOOLEAN fO
 	STRUCTURE *pStructure;
 	STRUCTURE *pBase;
 	BOOLEAN   fStatusOnTheMap;
-	INT16     sBaseGridNo = (INT16)uiMapIndex;
+	GridNo     sBaseGridNo = (GridNo)uiMapIndex;
 
-	pStructure = FindStructure( (UINT16)uiMapIndex, STRUCTURE_OPENABLE );
+	pStructure = FindStructure( (GridNo)uiMapIndex, STRUCTURE_OPENABLE );
 
 	if( pStructure == NULL )
 	{
@@ -775,7 +775,7 @@ static void SetOpenableStructStatusFromMapTempFile(UINT32 uiMapIndex, BOOLEAN fO
 }
 
 
-void ChangeStatusOfOpenableStructInUnloadedSector(const SGPSector& sector, UINT16 const usGridNo, BOOLEAN const fChangeToOpen)
+void ChangeStatusOfOpenableStructInUnloadedSector(const SGPSector& sector, GridNo const usGridNo, BOOLEAN const fChangeToOpen)
 {
 	ST::string const map_name = GetMapTempFileName(SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS, sector);
 

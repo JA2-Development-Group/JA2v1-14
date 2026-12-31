@@ -59,7 +59,7 @@ void CallAvailableTeamEnemiesToAmbush(GridNo const grid_no){
 	}
 }
 
-void CallAvailableKingpinMenTo( INT16 sGridNo )
+void CallAvailableKingpinMenTo( GridNo sGridNo )
 {
 	// like call all enemies, but only affects civgroup KINGPIN guys with
 	// NO PROFILE
@@ -83,7 +83,7 @@ void CallAvailableKingpinMenTo( INT16 sGridNo )
 	}
 }
 
-void CallEldinTo( INT16 sGridNo )
+void CallEldinTo( GridNo sGridNo )
 {
 	// like call all enemies, but only affects Eldin
 	// Eldin becomes aware of a very important "noise" coming from here!
@@ -122,18 +122,18 @@ void CallEldinTo( INT16 sGridNo )
 }
 
 
-INT16 MostImportantNoiseHeard( SOLDIERTYPE *pSoldier, INT32 *piRetValue, BOOLEAN * pfClimbingNecessary, BOOLEAN * pfReachable )
+GridNo MostImportantNoiseHeard( SOLDIERTYPE *pSoldier, INT32 *piRetValue, BOOLEAN * pfClimbingNecessary, BOOLEAN * pfReachable )
 {
 	INT8 * pbPersOL, * pbPublOL;
-	INT16 *psLastLoc,*psNoiseGridNo;
+	GridNo *psLastLoc,*psNoiseGridNo;
 	INT8 * pbNoiseLevel;
 	INT8 *pbLastLevel;
 	UINT8 *pubNoiseVolume;
 	INT32 iDistAway;
 	INT32	iNoiseValue, iBestValue = -10000;
-	INT16 sBestGridNo = NOWHERE;
+	GridNo sBestGridNo = NOWHERE;
 	INT8	bBestLevel = 0;
-	INT16 sClimbingGridNo;
+	GridNo sClimbingGridNo;
 	BOOLEAN fClimbingNecessary = FALSE;
 
 	pubNoiseVolume = &gubPublicNoiseVolume[pSoldier->bTeam];

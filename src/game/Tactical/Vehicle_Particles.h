@@ -160,4 +160,4 @@ void ResetVehicleParticles();
 
 // Cheat (ALT+9 in cheat mode): the next kind of particle in the middle of the
 // grid number, 20 px above the ground, named in a message.
-void SpawnTestVehicleParticle(INT16 grid_no);
+void SpawnTestVehicleParticle(GridNo grid_no);

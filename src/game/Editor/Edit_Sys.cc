@@ -93,7 +93,7 @@ void EraseMapTile( UINT32 iMapIndex )
 		case DRAW_MODE_EXITGRID:
 			AddToUndoList( iMapIndex );
 			RemoveExitGridFromWorld( iMapIndex );
-			RemoveTopmost( (UINT16)iMapIndex, FIRSTPOINTERS8 );
+			RemoveTopmost( (GridNo)iMapIndex, FIRSTPOINTERS8 );
 			break;
 		case DRAW_MODE_GROUND:
 		{
@@ -885,7 +885,7 @@ void RaiseWorldLand( )
 
 						sTempGridNo = cnt + pTileElement->pTileLocData[ubLoop].bTileOffsetX + pTileElement->pTileLocData[ubLoop].bTileOffsetY * WORLD_COLS;
 						// Check for valid gridno
-						if ( OutOfBounds( (INT16)cnt, (INT16)sTempGridNo ) )
+						if ( OutOfBounds( (GridNo)cnt, (GridNo)sTempGridNo ) )
 						{
 							continue;
 						}

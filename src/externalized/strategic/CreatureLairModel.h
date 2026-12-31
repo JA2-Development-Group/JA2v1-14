@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Json.h"
 #include "Strategic.h"
 #include "UndergroundSectorModel.h"
@@ -13,7 +14,7 @@ struct CreatureAttackSector
         uint8_t sectorId;
         uint8_t chance;
         InsertionCode insertionCode;
-        int16_t insertionGridNo;
+        GridNo insertionGridNo;
 };
 
 struct CreatureLairSector
@@ -30,7 +31,7 @@ public:
                 const uint8_t entranceSector_, const uint8_t entranceSectorLevel_,
                 const std::vector<CreatureLairSector> lairSectors_,
                 const std::vector<CreatureAttackSector> attackSectors_,
-                const uint8_t warpExitSector_, const uint16_t warpExitGridNo_);
+                const uint8_t warpExitSector_, const GridNo warpExitGridNo_);
 
         const uint8_t lairId;
         const uint8_t associatedMineId;
@@ -51,7 +52,7 @@ public:
         const uint8_t warpExitSector;
 
         // destination gridNo of the "travel to surface" warp
-        const uint16_t warpExitGridNo;
+        const GridNo warpExitGridNo;
 
         // returns if the given sector is part of the lair
         bool isSectorInLair(const SGPSector& sector) const;

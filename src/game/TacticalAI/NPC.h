@@ -1,6 +1,7 @@
 #ifndef NPC_H
 #define NPC_H
 
+#include "JA2Types.h"
 #include "Facts.h"
 #include "NPCQuoteInfo.h"
 #include "Types.h"
@@ -73,7 +74,7 @@ extern void TriggerNPCRecordImmediately( UINT8 ubTriggerNPC, UINT8 ubTriggerNPCR
 BOOLEAN TriggerNPCWithGivenApproach(UINT8 ubTriggerNPC, Approach);
 
 
-std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f);
+std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f, bool savegame = false);
 bool ReloadQuoteFile(UINT8 ubNPC);
 void ReloadAllQuoteFiles(void);
 
@@ -83,7 +84,7 @@ void LoadNPCInfoFromSavedGameFile(HWFILE, UINT32 uiSaveGameVersion);
 
 extern void TriggerFriendWithHostileQuote( UINT8 ubNPC );
 
-extern void ReplaceLocationInNPCDataFromProfileID( UINT8 ubNPC, INT16 sOldGridNo, INT16 sNewGridNo );
+extern void ReplaceLocationInNPCDataFromProfileID( UINT8 ubNPC, GridNo sOldGridNo, GridNo sNewGridNo );
 
 extern UINT8 ActionIDForMovementRecord( UINT8 ubNPC, UINT8 ubRecord );
 
@@ -116,6 +117,6 @@ BOOLEAN NPCHasUnusedHostileRecord(UINT8 ubNPC, Approach);
 
 void ResetOncePerConvoRecordsForAllNPCsInLoadedSector( void );
 
-INT16 NPCConsiderInitiatingConv(const SOLDIERTYPE* pNPC);
+GridNo NPCConsiderInitiatingConv(const SOLDIERTYPE* pNPC);
 
 #endif

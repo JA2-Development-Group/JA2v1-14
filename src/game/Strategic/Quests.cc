@@ -153,7 +153,7 @@ static BOOLEAN CheckGuyVisible(UINT8 ubNPC, UINT8 ubGuy)
 }
 
 
-static BOOLEAN CheckNPCAt(UINT8 ubNPC, INT16 sGridNo)
+static BOOLEAN CheckNPCAt(UINT8 ubNPC, GridNo sGridNo)
 {
 	const SOLDIERTYPE* const pNPC = FindSoldierByProfileID(ubNPC);
 	if (!pNPC)

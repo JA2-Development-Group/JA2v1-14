@@ -1,6 +1,7 @@
 #ifndef EVENT_PROCESSOR_H
 #define EVENT_PROCESSOR_H
 
+#include "JA2Types.h"
 #include "Types.h"
 #include <variant>
 
@@ -14,7 +15,7 @@ struct EV_S_GETNEWPATH
 {
 	UINT16 usSoldierID;
 	UINT32 uiUniqueId;
-	INT16  sDestGridNo;
+	GridNo  sDestGridNo;
 	UINT16 usMovementAnim;
 };
 
@@ -30,7 +31,7 @@ struct EV_S_BEGINFIREWEAPON
 {
 	UINT16 usSoldierID;
 	UINT32 uiUniqueId;
-	INT16  sTargetGridNo;
+	GridNo  sTargetGridNo;
 	INT8   bTargetLevel;
 	INT8   bTargetCubeLevel;
 };
@@ -40,7 +41,7 @@ struct EV_S_FIREWEAPON
 {
 	UINT16 usSoldierID;
 	UINT32 uiUniqueId;
-	INT16  sTargetGridNo;
+	GridNo  sTargetGridNo;
 	INT8   bTargetLevel;
 	INT8   bTargetCubeLevel;
 };
@@ -63,7 +64,7 @@ struct EV_S_WEAPONHIT
 struct EV_S_NOISE
 {
 	UINT8 ubNoiseMaker;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	UINT8 bLevel;
 	UINT8 ubVolume;
 	UINT8 ubNoiseType;

@@ -20,10 +20,10 @@
 
 
 //dynamic arrays that contain the valid gridno's for each edge
-std::vector<INT16> gps1stNorthEdgepointArray;
-std::vector<INT16> gps1stEastEdgepointArray;
-std::vector<INT16> gps1stSouthEdgepointArray;
-std::vector<INT16> gps1stWestEdgepointArray;
+std::vector<GridNo> gps1stNorthEdgepointArray;
+std::vector<GridNo> gps1stEastEdgepointArray;
+std::vector<GridNo> gps1stSouthEdgepointArray;
+std::vector<GridNo> gps1stWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.
@@ -33,10 +33,10 @@ UINT16 gus1stSouthEdgepointMiddleIndex		= 0;
 UINT16 gus1stWestEdgepointMiddleIndex			= 0;
 
 //dynamic arrays that contain the valid gridno's for each edge
-std::vector<INT16> gps2ndNorthEdgepointArray;
-std::vector<INT16> gps2ndEastEdgepointArray;
-std::vector<INT16> gps2ndSouthEdgepointArray;
-std::vector<INT16> gps2ndWestEdgepointArray;
+std::vector<GridNo> gps2ndNorthEdgepointArray;
+std::vector<GridNo> gps2ndEastEdgepointArray;
+std::vector<GridNo> gps2ndSouthEdgepointArray;
+std::vector<GridNo> gps2ndWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.
@@ -47,10 +47,10 @@ UINT16 gus2ndWestEdgepointMiddleIndex			= 0;
 
 BOOLEAN gfGeneratingMapEdgepoints = FALSE;
 
-INT16 gsTLGridNo = 13286;
-INT16 gsTRGridNo = 1043;
-INT16 gsBLGridNo = 24878;
-INT16 gsBRGridNo = 12635;
+GridNo gsTLGridNo = 13286;
+GridNo gsTRGridNo = 1043;
+GridNo gsBLGridNo = 24878;
+GridNo gsBRGridNo = 12635;
 
 extern UINT8 gubTacticalDirection;
 
@@ -77,10 +77,10 @@ void TrashMapEdgepoints()
 }
 
 
-static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint);
+static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, GridNo sEdgepoint);
 
 
-static void ValidateMapEdge(SOLDIERTYPE& s, UINT16& middle_idx, std::vector<INT16>& edgepoints)
+static void ValidateMapEdge(SOLDIERTYPE& s, UINT16& middle_idx, std::vector<GridNo>& edgepoints)
 {
 	size_t dst = 0;
 	size_t middle = middle_idx;
@@ -124,7 +124,7 @@ static void ValidateEdgepoints()
 }
 
 
-static void CompactEdgepointArray(std::vector<INT16>& edgepoints, UINT16& middle)
+static void CompactEdgepointArray(std::vector<GridNo>& edgepoints, UINT16& middle)
 {
 	size_t n = 0;
 	for (size_t i = 0; i < edgepoints.size(); i++)
@@ -149,10 +149,10 @@ static void CompactEdgepointArray(std::vector<INT16>& edgepoints, UINT16& middle
 }
 
 
-static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 sEdgepoint2);
+static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, GridNo sEdgepoint1, GridNo sEdgepoint2);
 
 
-static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, INT16 sGridNo, std::vector<INT16>& edgepoints1, UINT16& middle1, std::vector<INT16>& edgepoints2, UINT16& middle2)
+static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, GridNo sGridNo, std::vector<GridNo>& edgepoints1, UINT16& middle1, std::vector<GridNo>& edgepoints2, UINT16& middle2)
 {
 	size_t i;
 	UINT16 us1stBenchmarkID, us2ndBenchmarkID;
@@ -261,7 +261,7 @@ static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, INT16 sGridNo, s
 static void ClassifyEdgepoints(void)
 {
 	SOLDIERTYPE Soldier{};
-	INT16 sGridNo = -1;
+	GridNo sGridNo = -1;
 
 	Soldier.bTeam = 1;
 
@@ -313,7 +313,7 @@ static void ClassifyEdgepoints(void)
 
 void GenerateMapEdgepoints()
 {
-	INT16 sGridNo=-1;
+	GridNo sGridNo=-1;
 
 	//Get rid of the current edgepoint lists.
 	TrashMapEdgepoints();
@@ -759,13 +759,15 @@ void GenerateMapEdgepoints()
 }
 
 
-static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::vector<INT16>& edgepoints)
+static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::vector<GridNo>& edgepoints)
 {
 	Assert(edgepoints.size() <= UINT16_MAX);
 	UINT16 n = static_cast<UINT16>(edgepoints.size());
 	f->write(&n,   sizeof(UINT16));
 	f->write(&middle, sizeof(UINT16));
-	if (n != 0) f->write(edgepoints.data(),  sizeof(*edgepoints.data()) * n);
+	// two bytes each in the map files
+	std::vector<INT16> const saved(edgepoints.begin(), edgepoints.end());
+	if (n != 0) f->write(saved.data(), sizeof(INT16) * n);
 }
 
 
@@ -785,15 +787,16 @@ void SaveMapEdgepoints(HWFILE const f)
 }
 
 
-static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<INT16>& edgepoints)
+static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<GridNo>& edgepoints)
 {
 	UINT16 n = 0;
 	f->read(&n,   sizeof(UINT16));
 	f->read(&middle, sizeof(UINT16));
 	if (n != 0)
 	{
-		edgepoints.resize(n);
-		f->read(edgepoints.data(), sizeof(*edgepoints.data()) * n);
+		std::vector<INT16> saved(n);
+		f->read(saved.data(), sizeof(INT16) * n);
+		edgepoints.assign(saved.begin(), saved.end());
 	}
 }
 
@@ -853,7 +856,7 @@ edgepoints_ptr GetEdgepointsVector(UINT8 insertionCode, edgepoints_kind which)
 	}
 }
 
-INT16 *gpReservedGridNos{};
+GridNo *gpReservedGridNos{};
 INT16 gsReservedIndex{};
 }
 
@@ -890,8 +893,8 @@ void ChooseMapEdgepoints(MAPEDGEPOINTINFO* const pMapEdgepointInfo, const UINT8 
 
 	/* JA2 Gold: don't place people in the water.  If any of the waypoints is on a
 	 * water spot, we're going to have to remove it */
-	std::vector<INT16> usableEdgepoints;
-	for (INT16 edgepoint : *pEdgepoints)
+	std::vector<GridNo> usableEdgepoints;
+	for (GridNo edgepoint : *pEdgepoints)
 	{
 		const UINT8 terrain = GetTerrainType(edgepoint);
 		if (terrain == MED_WATER || terrain == DEEP_WATER) continue;
@@ -929,11 +932,11 @@ void ChooseMapEdgepoints(MAPEDGEPOINTINFO* const pMapEdgepointInfo, const UINT8 
 
 void BeginMapEdgepointSearch()
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	//Create the reserved list
 	AssertMsg( !gpReservedGridNos, "Attempting to BeginMapEdgepointSearch that has already been created." );
-	gpReservedGridNos = new INT16[20]{};
+	gpReservedGridNos = new GridNo[20]{};
 	gsReservedIndex   = 0;
 
 	if( gMapInformation.sNorthGridNo != -1 )
@@ -966,7 +969,8 @@ namespace {
 GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 {
 	INT32 i, iDirectionLoop;
-	INT16 sRadius, sDistance, sDirection, sOriginalGridNo;
+	GridNo sOriginalGridNo;
+	INT16 sRadius, sDistance, sDirection;
 	BOOLEAN fReserved;
 
 	if( gsReservedIndex >= 20 )
@@ -991,7 +995,7 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 	}
 	if( !fReserved )
 	{	//Not reserved, so see if we can find this gridno in the edgepoint array.
-		for (INT16 edgepoint : *pEdgepoints)
+		for (GridNo edgepoint : *pEdgepoints)
 		{
 			if (edgepoint == sGridNo)
 			{ //Yes, the gridno is in the edgepoint array.
@@ -1041,7 +1045,7 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 				}
 				if( !fReserved )
 				{	//Not reserved, so see if we can find this gridno in the edgepoint array.
-					for (INT16 edgepoint : *pEdgepoints)
+					for (GridNo edgepoint : *pEdgepoints)
 					{
 						if (edgepoint == sGridNo)
 						{ //Yes, the gridno is in the edgepoint array.
@@ -1073,11 +1077,11 @@ GridNo SearchForClosestSecondaryMapEdgepoint(GridNo sGridNo, UINT8 ubInsertionCo
 #define EDGE_OF_MAP_SEARCH 5
 
 
-static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint)
+static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, GridNo sEdgepoint)
 {
 	INT32		iSearchRange;
 	INT16		sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 	INT8		bDirection;
 
 	pSoldier->sGridNo = sEdgepoint;
@@ -1140,11 +1144,11 @@ static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint)
 }
 
 
-static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 sEdgepoint2)
+static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, GridNo sEdgepoint1, GridNo sEdgepoint2)
 {
 	INT32		iSearchRange;
 	INT16		sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 
 	pSoldier->sGridNo = sEdgepoint1;
 
@@ -1188,13 +1192,15 @@ static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 s
 	return FALSE;
 }
 
-UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
+UINT8 CalcMapEdgepointClassInsertionCode( GridNo sGridNo )
 {
 	SOLDIERTYPE Soldier{};
-	std::vector<INT16>* pEdgepoints1 = nullptr;
-	std::vector<INT16>* pEdgepoints2 = nullptr;
-	INT16			sClosestSpot1 = NOWHERE, sClosestDist1 = 0x7FFF, sTempDist;
-	INT16			sClosestSpot2 = NOWHERE, sClosestDist2 = 0x7FFF;
+	std::vector<GridNo>* pEdgepoints1 = nullptr;
+	std::vector<GridNo>* pEdgepoints2 = nullptr;
+	GridNo			sClosestSpot1 = NOWHERE;
+	INT16			sClosestDist1 = 0x7FFF, sTempDist;
+	GridNo			sClosestSpot2 = NOWHERE;
+	INT16			sClosestDist2 = 0x7FFF;
 	BOOLEAN		fPrimaryValid = FALSE, fSecondaryValid = FALSE;
 
 	Soldier.bTeam = 1;
@@ -1230,7 +1236,7 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 
 	// Do a 2D search to find the closest map edgepoint and
 	// try to create a path there
-	for (INT16 edgepoint : *pEdgepoints1)
+	for (GridNo edgepoint : *pEdgepoints1)
 	{
 		sTempDist = PythSpacesAway(sGridNo, edgepoint);
 		if ( sTempDist < sClosestDist1 )
@@ -1239,7 +1245,7 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 			sClosestSpot1 = edgepoint;
 		}
 	}
-	for (INT16 edgepoint : *pEdgepoints2)
+	for (GridNo edgepoint : *pEdgepoints2)
 	{
 		sTempDist = PythSpacesAway(sGridNo, edgepoint);
 		if ( sTempDist < sClosestDist2 )
@@ -1277,10 +1283,10 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 }
 
 
-static auto ShowMapEdgepoint(std::vector<INT16>& edgepoints, UINT16 const idx)
+static auto ShowMapEdgepoint(std::vector<GridNo>& edgepoints, UINT16 const idx)
 {
 	INT32              n_illegal = 0;
-	for (INT16 edgepoint : edgepoints)
+	for (GridNo edgepoint : edgepoints)
 	{
 		if (edgepoint != -1)
 		{
@@ -1325,9 +1331,9 @@ void ShowMapEdgepoints()
 }
 
 
-static void HideMapEdgepoint(std::vector<INT16>& edgepoints)
+static void HideMapEdgepoint(std::vector<GridNo>& edgepoints)
 {
-	for (INT16 edgepoint : edgepoints)
+	for (GridNo edgepoint : edgepoints)
 	{
 		if (edgepoint == -1) continue;
 		RemoveAllTopmostsOfTypeRange(edgepoint, FIRSTPOINTERS, FIRSTPOINTERS);

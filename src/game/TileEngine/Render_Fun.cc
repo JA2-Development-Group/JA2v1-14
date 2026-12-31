@@ -29,13 +29,13 @@ void InitRoomDatabase()
 }
 
 
-UINT8 GetRoom(UINT16 const gridno)
+UINT8 GetRoom(GridNo const gridno)
 {
 	return gubWorldRoomInfo[gridno];
 }
 
 
-BOOLEAN InAHiddenRoom( UINT16 sGridNo, UINT8 *pubRoomNo )
+BOOLEAN InAHiddenRoom( GridNo sGridNo, UINT8 *pubRoomNo )
 {
 	if ( gubWorldRoomInfo[ sGridNo ] != NO_ROOM )
 	{
@@ -70,7 +70,7 @@ void SetRecalculateWireFrameFlagRadius(const GridNo pos, const INT16 sRadius)
 }
 
 
-void SetGridNoRevealedFlag(UINT16 const grid_no)
+void SetGridNoRevealedFlag(GridNo const grid_no)
 {
 	// Set hidden flag, for any roofs
 	SetRoofIndexFlagsFromTypeRange(grid_no, FIRSTROOF, FOURTHROOF, LEVELNODE_HIDDEN);
@@ -173,7 +173,7 @@ void ExamineGridNoForSlantRoofExtraGraphic(GridNo const check_grid_no)
 }
 
 
-void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
+void RemoveRoomRoof( GridNo sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 {
 	UINT32 cnt;
 	BOOLEAN						fSaidItemSeenQuote = FALSE;
@@ -186,7 +186,7 @@ void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 		if ( gubWorldRoomInfo[ cnt ] == bRoomNum )
 		{
 
-			SetGridNoRevealedFlag( (UINT16)cnt );
+			SetGridNoRevealedFlag( (GridNo)cnt );
 
 			RemoveRoofIndexFlagsFromTypeRange( cnt, FIRSTROOF, SECONDSLANTROOF, LEVELNODE_REVEAL  );
 
@@ -213,7 +213,7 @@ void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 	//{
 	//	if ( gubWorldRoomInfo[ cnt ] == bRoomNum )
 	//	{
-	//		ExamineGridNoForSlantRoofExtraGraphic( (UINT16)cnt );
+	//		ExamineGridNoForSlantRoofExtraGraphic( (GridNo)cnt );
 	//	}
 	//}
 

@@ -1,0 +1,223 @@
+# Tactical maps of variable size - analysis and plan
+
+Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
+M1-M9 all A (2026-12-31); stage 1 is written on the branch `Variable_Map_Size`
+(unit tests and own trial runs passed; not verified in the game by the user yet).
+
+Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
+map is made; sectors of different sizes in one campaign; the old maps stay as they are; an old
+map can be enlarged towards a chosen side with everything on it kept.
+
+Everything below was read from the code. Nothing was built or run for it: the memory figures are
+calculated, the speed statements are reasoned, both are to be measured (stage 3).
+
+## 1. The answer in short
+
+| Question | Answer |
+|---|---|
+| Is there any mechanism for different sizes? | No. The map file does not hold a size either. |
+| Are the dimensions hard-coded? | Yes: `WORLD_COLS`/`WORLD_ROWS` 160, `WORLD_MAX` 25600 (`WorldDef.h:12`), compile-time constants. |
+| Is it easy to lift? | No single part is hard, but it goes through the whole engine. No rebuild of the engine: rendering, sight and pathfinding keep their methods. |
+| Largest size without widening the grid numbers? | 181 x 181 tiles, 113% of each side. Not worth it. |
+| Largest size after this plan? | 480 x 480 tiles, 300% of each side, as the engine's limit. |
+| Must the 2:1 proportions stay? | No. The visible width and height can be chosen independently (section 3). |
+| Different sizes in one campaign? | Yes. One sector is loaded at a time, so the size is a property of the loaded map. |
+| Old maps? | Load unchanged, as 160 x 160. |
+| Old saves? | No (project rule: a change of the save format is a new game). |
+
+## 2. The limits found
+
+Per side of the tile grid, in the order they are hit:
+
+| Limit | Where | Largest grid | Way out |
+|---|---|---|---|
+| Compile-time size | `WORLD_*`, `MAXCOL`, `GRIDSIZE`, `MAPWIDTH`, `DirIncrementer`, about 950 lines | 160 | run-time size |
+| Literal 160 / 161 | `Map_Edgepoints.cc` (32 lines), `Pits.cc` | 160 | `WORLD_COLS` |
+| Fixed corners of the visible map | `gsTLGridNo` 13286 and three more, `Map_Edgepoints.cc:50` | 160 | computed |
+| Fixed mirror position when walking to the next sector | 1520 and 3160, `SetupTacticalTraversalInformation()` | 160 | computed, in proportion |
+| Fixed centre in pixels | `gsCY` 1625, `RenderWorld.h:114` | 160 | computed |
+| "Revealed" bits | 3200 bytes, `SaveLoadMap.cc:25` | 160 | size / 8 |
+| `GridNo` is INT16 | `JA2Types.h:7`; about 1,450 declarations hold a grid number in 16 bits, about 200 more casts | 181 | INT32 |
+| Bullets and line of sight | `FIXEDPT` has 11 whole bits (up to 2047 cells), `LOS.h:13` | 204 | 64-bit numbers |
+| Drawing depth | depth = height in pixels x 8 in INT16, `TOPMOST_Z_LEVEL` 32767 | about 250% of the height | unsigned 16 bits: over 500% |
+| Pathfinding pools | 16,384 path records, 1,024 open ones, `PathAI.cc:67`; when they run out the answer is "no way" | long ways fail | bigger pools, 32-bit links |
+| AI distance limit | `gubNPCDistLimit` UINT8 | 255 | 16 bits |
+| Cell coordinates INT16 | `sX`, `sY`, ... | 3,276 | none needed |
+
+So 480 is not a hard wall. It is where the plan stops, because nobody could fill or cross more.
+
+Limits on the content, not on the size. They matter for bigger towns and stay as they are here:
+250 rooms, 31 buildings with ways up to their roofs, 256 lights, 255 doors and 32 people per
+team other than the player's.
+
+## 3. Sizes and proportions
+
+The player does not see the whole tile grid. The grid is a diamond on the screen, and the map is
+the rectangle inside it: 3180 x 1540 pixels, about 12,650 of the 25,600 tiles.
+
+Two consequences:
+
+- **The proportions are free on the screen.** A rectangle W% wide and H% high needs a *square* grid
+  of `160 x (W + H) / 200` tiles per side.
+- **A grid with different numbers of columns and rows gives nothing.** The rectangle inside it would
+  only be as big as its shorter side allows. The grid stays square inside; several places in the
+  code that mix up columns and rows stay correct too.
+
+| Visible W x H | Grid | Tiles | Usable tiles | Visible pixels |
+|---|---|---|---|---|
+| 100 x 100% | 160 | 25,600 | 12,650 | 3180 x 1540 |
+| 125 x 125% | 200 | 40,000 | 19,800 | 3975 x 1925 |
+| 150 x 150% | 240 | 57,600 | 28,500 | 4770 x 2310 |
+| 200 x 100% | 240 | 57,600 | 25,300 | 6360 x 1540 |
+| 200 x 150% | 280 | 78,400 | 38,000 | 6360 x 2310 |
+| 200 x 200% | 320 | 102,400 | 50,600 | 6360 x 3080 |
+| 300 x 300% | 480 | 230,400 | 113,900 | 9540 x 4620 |
+
+The percentages are per side: 200 x 200% is four times the area.
+
+**Runways.** They run along the grid, so slanting on the screen. The longest straight strip is about
+`160 x the smaller of W and H`. A map of 300 x 100% is no better for a runway than today's; an
+airfield needs both. The Su-24M needs 70 tiles. At 150 x 150% the longest strip grows from about
+160 to about 240 tiles, and the room beside it for taxiways and hangars doubles.
+
+## 4. The map file
+
+`LoadWorldFromSGPFile()` reads version, flags, tileset and then 160 x 160 heights, layers and rooms
+without any size. Entry points, exit grids, edge points, items, soldiers, doors and lights follow,
+with grid numbers in 16 bits. The loader refuses versions above 6.
+
+- A new major version 7: columns, rows, visible width and height, the offset of section 5, then the
+  same data with 32-bit grid numbers.
+- Versions 5 and 6 are read as now, as 160 x 160, their numbers widened while reading.
+- A 160 x 160 map is still written in the old format, so other editors can open it.
+- The three other readers of the file change with it: `EvaluateWorld()`, `Sector_Summary.cc` and the
+  map utility that makes the minimaps.
+
+## 5. Enlarging an existing map
+
+A grid number is `row x columns + column`, so **every** number changes with the size, also of
+things that do not move. Three groups:
+
+1. In the map file: all of it is read, moved and written by the editor.
+2. In the data: `strategic-map-sam-sites.json`, `script-records-NPCs.json`,
+   `shipping-destinations.json`, `strategic-fact-params.json`, `tactical-npc-action-params.json`,
+   `strategic-map-creature-lairs.json`, the original NPC files, Lua scripts.
+3. In the code: about 60 numbers for certain sectors, for example the boxing ring, the statue of the
+   ending, the prison of Alma, the first landing (4379).
+
+Groups 2 and 3 are the danger: an enlarged Drassen or Meduna would quietly break quests. The answer
+is to **store in the map where its original 160 x 160 part lies**, and to put one function in front of
+these numbers: `MapGrid(sector, original number)`. The data and the code keep the original numbers, for
+an old map the function changes nothing, and an enlarged one is right by itself.
+
+Editor: "Enlarge the map", how much to add at the top, right, bottom and left (steps of 80 pixels
+across and 40 down, so that everything moves by whole tiles). New land gets the ground texture of the
+map; buildings, items, people with their patrols, lights, doors, exit grids and entry points move
+along. Edge points are made anew. The new land is empty: roads, runways and the old border have to be
+drawn on by hand. Making a map smaller is not planned, it would cut things off.
+
+## 6. The other mechanisms
+
+| Mechanism | State | Work |
+|---|---|---|
+| Neighbouring sectors of different sizes | the place of entry is "mirrored" through fixed pixels, then the nearest edge point is taken | mirror in proportion: leaving at 30% of an edge enters at 30% of the next one |
+| Exit grids, basements | number of a tile in the other sector | through `MapGrid()` |
+| Unloaded sectors (bodies, items dropped there) | `RandomGridNo()` uses the size of the *loaded* map | needs the size of the sector meant |
+| Temporary files of sectors, saves | 16-bit numbers in 13 save modules | 32 bits, save version 130, a new game |
+| `NOWHERE` | 25601, one more than the map's size | one fixed value, independent of the size |
+| Pathfinding | method is fine; cost grows with the area searched; a way is walked in parts of 30 steps already | bigger pools; clear only the used part; 32-bit numbers |
+| AI of enemies and militia | searches for cover, items and attack places are local (up to about 25 tiles) and cost the same | roaming range follows the size by itself; the centre for reinforcements (13202) is computed; they walk longer from the edge |
+| Sight, hearing | range in tiles, independent of the map | nothing except the 64-bit numbers |
+| Lighting, smell, rooms | go over all tiles, on loading, at a change of light or once a turn | time in proportion to the area |
+| Drawing | only the visible part is drawn | time per frame unchanged |
+| Scrolling | the limits come from the map's edges | 32-bit pixels, centre computed |
+| Zoom | the 50% level is allowed only when the map is bigger than the view | a gain: at 1920 x 1080 there is far more room for it |
+| Minimaps | the point and the frame are scaled from the map's edges, so any size works; the pictures are fixed 2:1 | picture in the map's proportions with dark bands; new pictures from the map utility |
+| Big overhead map, placement of mercs | scaled in the same way | the old 640 x 320 version draws at a fixed 1/5 and needs scaling |
+| Ground vehicles | same pathfinding with a footprint | the same pools |
+| Helicopters | drops, ropes and landings are placed around a tile | 32-bit numbers |
+| Aeroplanes | the runway is found from the road tiles; take-off, landing and strikes already ask for the map's size | 32-bit numbers; the way in from the edge gets longer on a big map |
+| Memory | about 7 MB for the tiles now | about 16 MB at 150%, 28 MB at 200%, 63 MB at 300% |
+| Loading | proportional to the tiles | about 4 times the map part at 200%, 9 times at 300%; to be measured |
+
+JA2 v1.13 took the same road for its big maps, with a wide grid number and the size in the file. That
+is from general knowledge, not checked for this plan; its files are not a goal here.
+
+## 7. Decisions
+
+**M1. Sizes offered in the editor**
+- **A (recommended).** Width and height chosen independently, 100-300% in steps of 5%, with ready
+  buttons 100, 125, 150 and 200%.
+- B. Only ready sizes with the present proportions.
+
+**M2. Largest size**
+- **A (recommended).** The engine is made for 300 x 300%; the editor offers up to 200 x 200% first, and
+  300% after the measurements.
+- B. 200 x 200% for good.
+- C. 113% per side: no wide grid numbers and no change of the saves, but almost no gain.
+
+**M3. Grid numbers**
+- **A (recommended).** 32 bits with a sign everywhere.
+- B. 16 bits without a sign, up to 255 x 255. "No tile" is often written as -1, which would break.
+
+**M4. Memory of the map**
+- **A (recommended).** Taken for the size of the loaded map.
+- B. Always for the largest map.
+
+**M5. File format**
+- **A (recommended).** Version 7 only for maps of another size; 160 x 160 maps stay in the old format.
+- B. Version 7 for every map saved.
+
+**M6. A map whose size changed during a campaign**
+- **A (recommended).** The size is kept with the sector's saved state. If it differs, the sector starts
+  afresh from the map, with a message.
+- B. The game refuses to load the sector.
+
+**M7. Enlarging old maps**
+- **A (recommended).** Any side, with the stored offset and `MapGrid()`.
+- B. Any side, without the offset; the data of quests is corrected by hand for each map.
+- C. No enlarging, only new maps.
+
+**M8. Minimap of other proportions**
+- **A (recommended).** True proportions in the same window, with dark bands.
+- B. Stretched to the window.
+
+**M9. Branch**
+- **A (recommended).** An own branch `Variable_Map_Size` from the head of the present one, so that the
+  aeroplanes and the airfield in A9 are there to be tested.
+- B. From `ja2master`; the aircraft code is adapted later, at the merge.
+- C. On the present branch.
+
+## 8. Stages
+
+Each one ends with a build, all tests and a check in the game.
+
+1. **Grid numbers of 32 bits.** `GridNo`, about 1,650 places, the saves (version 130). The
+   map files keep their two bytes. `NOWHERE` keeps its value here and moves to a fixed one in stage 2:
+   code that reads the arrays at `NOWHERE` hits the entry just past them now, a far value would crash.
+   The map stays 160 x 160 and the game must behave exactly as before. The largest and dullest stage.
+2. **Size at run time.** The constants become values of the loaded map, the arrays are allocated, the
+   literal numbers go, `NOWHERE` becomes one fixed value. Still 160 x 160, still no visible change.
+3. **The first bigger map.** Format 7, "New map" with a size in the editor, scrolling, drawing depth,
+   64-bit line of sight, pathfinding pools. Loading, turns of the enemy and long ways are measured at
+   100, 150, 200 and 300%.
+4. **Edges and maps.** Edge points, walking between sectors of different sizes, unloaded sectors,
+   minimaps, overhead map, placement.
+5. **Enlarging.** The editor's tool, the offset, `MapGrid()` in the code and data.
+6. **Aircraft and airfields.** A9 enlarged as the trial, then flights, strikes, drops and convoys on
+   it; the 300% limit released if the measurements allow it.
+
+After stage 4 new bigger maps can be used in a campaign; after stage 5 also the old ones enlarged.
+
+## 9. Risks
+
+- **A 16-bit number left somewhere.** It works on small maps and fails on far tiles of big ones. Against
+  it: compiler warnings about narrowing for the changed files, tests with tiles above 32,767 and 65,535,
+  and a trial that puts people, items and explosions in all four corners.
+- **A quest number missed** in an enlarged sector. Against it: a list of all numbers per sector made in
+  stage 5, and enlarging first where there are none.
+- **The enemy's turn** on big maps: failed searches for a way visit the whole map. To be measured in
+  stage 3 before the limit is released.
+- **Emptiness.** The number of enemies does not grow with the map, and mercs walk longer. That is a matter
+  of map design; vehicles and helicopters help.
+- **Merges.** Stages 1 and 2 touch most files, so other work should not run beside them on another branch.

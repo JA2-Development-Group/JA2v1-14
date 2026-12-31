@@ -1,6 +1,7 @@
 #ifndef __INTERFACE_DIALOGUE_H
 #define __INTERFACE_DIALOGUE_H
 
+#include "JA2Types.h"
 #include "Button_System.h"
 #include "MouseSystem.h"
 #include "NPC.h"
@@ -69,7 +70,7 @@ void RenderTalkingMenu(void);
 BOOLEAN HandleTalkingMenuEscape( BOOLEAN fCanDelete , BOOLEAN fFromEscKey );
 
 // NPC goto gridno
-void NPCGotoGridNo(ProfileID ubTargetNPC, UINT16 usGridNo, UINT8 ubQuoteNum);
+void NPCGotoGridNo(ProfileID ubTargetNPC, GridNo usGridNo, UINT8 ubQuoteNum);
 // NPC Do action
 void NPCDoAction(ProfileID ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum);
 

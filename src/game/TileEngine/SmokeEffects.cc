@@ -59,7 +59,7 @@ static SMOKEEFFECT* GetFreeSmokeEffect(void)
 }
 
 // Returns NO_SMOKE_EFFECT if none there...
-SmokeEffectID GetSmokeEffectOnTile(INT16 const sGridNo, INT8 const bLevel)
+SmokeEffectID GetSmokeEffectOnTile(GridNo const sGridNo, INT8 const bLevel)
 {
 	UINT16 const ubExtFlags = gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ];
 
@@ -154,7 +154,7 @@ bool IsSoldierAlreadyAffectedBySmokeEffect(const SOLDIERTYPE* soldier, const Smo
 }
 
 
-void NewSmokeEffect(const INT16 sGridNo, const UINT16 usItem, const INT8 bLevel, SOLDIERTYPE* const owner)
+void NewSmokeEffect(const GridNo sGridNo, const UINT16 usItem, const INT8 bLevel, SOLDIERTYPE* const owner)
 {
 	SMOKEEFFECT* const pSmoke = GetFreeSmokeEffect();
 	if (pSmoke == NULL) return;
@@ -199,7 +199,7 @@ void NewSmokeEffect(const INT16 sGridNo, const UINT16 usItem, const INT8 bLevel,
 
 // Add smoke to gridno
 // ( Replacement algorithm uses distance away )
-void AddSmokeEffectToTile(SMOKEEFFECT const* const smoke, const SmokeEffectModel* smokeEffect, INT16 const sGridNo, INT8 const bLevel)
+void AddSmokeEffectToTile(SMOKEEFFECT const* const smoke, const SmokeEffectModel* smokeEffect, GridNo const sGridNo, INT8 const bLevel)
 {
 	BOOLEAN dissipating = FALSE;
 	if (smoke->ubDuration - smoke->bAge < 2)
@@ -254,7 +254,7 @@ void AddSmokeEffectToTile(SMOKEEFFECT const* const smoke, const SmokeEffectModel
 }
 
 
-void RemoveSmokeEffectFromTile( INT16 sGridNo, INT8 bLevel )
+void RemoveSmokeEffectFromTile( GridNo sGridNo, INT8 bLevel )
 {
 	ANITILE *pAniTile;
 	UINT8		ubLevelID;

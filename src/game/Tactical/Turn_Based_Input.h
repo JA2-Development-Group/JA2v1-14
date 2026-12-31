@@ -7,7 +7,7 @@
 
 extern const SOLDIERTYPE* gUITargetSoldier;
 
-INT8    HandleMoveModeInteractiveClick(UINT16 usMapPos);
+INT8    HandleMoveModeInteractiveClick(GridNo usMapPos);
 // the message for a click with a vehicle that CanVehicleDriveInTactical() refuses
 void    SayWhyVehicleCantDrive(SOLDIERTYPE const&);
 BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier);

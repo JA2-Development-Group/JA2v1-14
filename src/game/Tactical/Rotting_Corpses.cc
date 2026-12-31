@@ -618,7 +618,7 @@ try
 		for (UINT8 ubLoop = 0; ubLoop < pDBStructureRef->pDBStructure->ubNumberOfTiles; ++ubLoop)
 		{
 			DB_STRUCTURE_TILE* const* const ppTile      = pDBStructureRef->ppTile;
-			const INT16                     sTileGridNo = pCorpseDef->sGridNo + ppTile[ubLoop]->sPosRelToBase;
+			const GridNo                     sTileGridNo = pCorpseDef->sGridNo + ppTile[ubLoop]->sPosRelToBase;
 			RemoveBlood(sTileGridNo, pCorpseDef->bLevel);
 			reach = std::max({ reach, std::abs(sTileGridNo % WORLD_COLS - pCorpseDef->sGridNo % WORLD_COLS),
 				std::abs(sTileGridNo / WORLD_COLS - pCorpseDef->sGridNo / WORLD_COLS) });
@@ -944,10 +944,10 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 }
 
 
-INT16 FindNearestRottingCorpse( SOLDIERTYPE *pSoldier )
+GridNo FindNearestRottingCorpse( SOLDIERTYPE *pSoldier )
 {
 	INT32 uiLowestRange = 999999;
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 
 	// OK, loop through our current listing of bodies
 	CFOR_EACH_ROTTING_CORPSE(c)
@@ -992,7 +992,7 @@ static void AddCrowToCorpse(ROTTING_CORPSE* pCorpse)
 
 		pCorpse->def.bNumServicingCrows++;
 
-		const INT16 sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pCorpse->def.sGridNo, 2);
+		const GridNo sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pCorpse->def.sGridNo, 2);
 		if ( sGridNo != NOWHERE )
 		{
 			pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
@@ -1043,7 +1043,7 @@ void HandleCrowFlyAway( SOLDIERTYPE *pSoldier )
 	pSoldier->sDesiredHeight = 100;
 
 	// Change to fly animation
-	const INT16 sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pSoldier->sGridNo, 5);
+	const GridNo sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pSoldier->sGridNo, 5);
 	pSoldier->usUIMovementMode = CROW_FLY;
 	SendGetNewSoldierPathEvent(pSoldier, sGridNo);
 }
@@ -1137,12 +1137,12 @@ static ROTTING_CORPSE* FindCorpseBasedOnStructure(GridNo const grid_no, STRUCTUR
 }
 
 
-void CorpseHit( INT16 sGridNo, UINT16 usStructureID )
+void CorpseHit( GridNo sGridNo, UINT16 usStructureID )
 {
 #if 0
 	STRUCTURE *pStructure, *pBaseStructure;
 	ROTTING_CORPSE *pCorpse = NULL;
-	INT16 sBaseGridNo;
+	GridNo sBaseGridNo;
 
 	pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1183,11 +1183,11 @@ void CorpseHit( INT16 sGridNo, UINT16 usStructureID )
 }
 
 
-void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID )
+void VaporizeCorpse( GridNo sGridNo, UINT16 usStructureID )
 {
 	STRUCTURE *pStructure, *pBaseStructure;
 	ROTTING_CORPSE *pCorpse = NULL;
-	INT16 sBaseGridNo;
+	GridNo sBaseGridNo;
 
 	pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1241,15 +1241,15 @@ void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID )
 }
 
 
-INT16 FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pDef, INT8 ubRadius )
+GridNo FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pDef, INT8 ubRadius )
 {
-	INT16 sSweetGridNo;
+	GridNo sSweetGridNo;
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2, cnt3;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
-	INT16 sLowestGridNo=0;
+	GridNo sLowestGridNo=0;
 	INT32 leftmost;
 	BOOLEAN fFound = FALSE;
 	SOLDIERTYPE soldier{};
@@ -1378,7 +1378,7 @@ BOOLEAN IsValidDecapitationCorpse(const ROTTING_CORPSE* const c)
 }
 
 
-ROTTING_CORPSE *GetCorpseAtGridNo( INT16 sGridNo, INT8 bLevel )
+ROTTING_CORPSE *GetCorpseAtGridNo( GridNo sGridNo, INT8 bLevel )
 {
 	STRUCTURE *pStructure, *pBaseStructure;
 
@@ -1399,7 +1399,7 @@ ROTTING_CORPSE *GetCorpseAtGridNo( INT16 sGridNo, INT8 bLevel )
 }
 
 
-void DecapitateCorpse(const INT16 sGridNo, const INT8 bLevel)
+void DecapitateCorpse(const GridNo sGridNo, const INT8 bLevel)
 {
 	OBJECTTYPE Object;
 	ROTTING_CORPSE *pCorpse;
@@ -1500,7 +1500,7 @@ void ReduceAmmoDroppedByNonPlayerSoldiers(SOLDIERTYPE const& s, OBJECTTYPE& o)
 }
 
 
-void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubLevel )
+void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubLevel )
 {
 	ROTTING_CORPSE *pCorpse;
 	INT8            bToleranceThreshold = 0;
@@ -1555,7 +1555,7 @@ void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, INT16 sGridNo, U
 }
 
 
-INT16 GetGridNoOfCorpseGivenProfileID(const UINT8 ubProfileID)
+GridNo GetGridNoOfCorpseGivenProfileID(const UINT8 ubProfileID)
 {
 	// Loop through all corpses....
 	CFOR_EACH_ROTTING_CORPSE(c)
@@ -1575,7 +1575,7 @@ void DecayRottingCorpseAIWarnings(void)
 }
 
 
-UINT8 GetNearestRottingCorpseAIWarning(const INT16 sGridNo)
+UINT8 GetNearestRottingCorpseAIWarning(const GridNo sGridNo)
 {
 	UINT8 ubHighestWarning = 0;
 	CFOR_EACH_ROTTING_CORPSE(c)

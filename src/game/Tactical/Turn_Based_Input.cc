@@ -3110,7 +3110,7 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 }
 
 
-void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
+void HandleHandCursorClick(GridNo const map_pos, UIEventKind* const new_event)
 {
 	SOLDIERTYPE* const s = GetSelectedMan();
 	if (!s) return;
@@ -3242,7 +3242,7 @@ void SayWhyVehicleCantDrive(SOLDIERTYPE const& s)
 }
 
 
-INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
+INT8 HandleMoveModeInteractiveClick(GridNo const usMapPos)
 {
 	SOLDIERTYPE* const sel = GetSelectedMan();
 	if (!sel) return 0;
@@ -3307,7 +3307,7 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		return -3;
 	}
 
-	INT16            sIntTileGridNo;
+	GridNo            sIntTileGridNo;
 	STRUCTURE*       pStructure;
 	LEVELNODE* const pIntTile = GetCurInteractiveTileGridNoAndStructure(&sIntTileGridNo, &pStructure);
 	if (!pIntTile) return 0;
@@ -3334,7 +3334,7 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		}
 	}
 
-	INT16 sActionGridNo = FindAdjacentGridEx(sel, sIntTileGridNo, NULL, NULL, FALSE, TRUE);
+	GridNo sActionGridNo = FindAdjacentGridEx(sel, sIntTileGridNo, NULL, NULL, FALSE, TRUE);
 	if (sActionGridNo == -1) sActionGridNo = sIntTileGridNo;
 
 	// If this is not the same tile as ours, check if we can get to dest!
