@@ -334,7 +334,7 @@ void PrepareSchedulesForEditorExit()
 static GridNo ExtractMapScheduleData(DataReader& d)
 {
 	UINT16 const data = d.read<UINT16>();
-	return data == 0xffff ? SCHEDULE_NO_DATA : data;
+	return data == 0xffff ? SCHEDULE_NO_DATA : GridNoFromMapFile(data);
 }
 
 
@@ -492,8 +492,8 @@ void SaveSchedules(HWFILE const f, bool const savegame)
 		}
 		else
 		{
-			for (GridNo const g : i->usData1) d.write<UINT16>(static_cast<UINT16>(g));
-			for (GridNo const g : i->usData2) d.write<UINT16>(static_cast<UINT16>(g));
+			for (GridNo const g : i->usData1) d.write<UINT16>(GridNoToMapFile<UINT16>(g));
+			for (GridNo const g : i->usData2) d.write<UINT16>(GridNoToMapFile<UINT16>(g));
 		}
 		INJ_U8A(    d, i->ubAction, lengthof(i->ubAction))
 		INJ_U8(     d, i->ubScheduleID)

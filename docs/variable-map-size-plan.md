@@ -1,8 +1,9 @@
 # Tactical maps of variable size - analysis and plan
 
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
-M1-M9 all A (2026-12-31); stage 1 is written on the branch `Variable_Map_Size`
-(unit tests and own trial runs passed; not verified in the game by the user yet).
+M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
+game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
+not verified in the game by the user yet).
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
 map is made; sectors of different sizes in one campaign; the old maps stay as they are; an old
@@ -198,6 +199,16 @@ Each one ends with a build, all tests and a check in the game.
    The map stays 160 x 160 and the game must behave exactly as before. The largest and dullest stage.
 2. **Size at run time.** The constants become values of the loaded map, the arrays are allocated, the
    literal numbers go, `NOWHERE` becomes one fixed value. Still 160 x 160, still no visible change.
+   - `World_Size.h`: `SetWorldSize()` (160 to 480 tiles, a multiple of 4) and `TileArray`, an array with
+     a value for every tile, allocated anew when the size changes. A number outside the map reads a
+     spare element instead of foreign memory.
+   - `NOWHERE` is 230401 (480 x 480 + 1), save version 131: a new game. The map files keep their 25601,
+     converted when they are read and written.
+   - Steps in tables written for 160 columns go through `GridStepFromClassic()`; the steps between the
+     tiles of loaded structure files are recalculated when the size changes.
+   - Not touched: the numbers of single tiles in quests and scripts (stage 5) and the overhead map (stage 4).
+   - Measured on a 1920x1080 screen against the same code with a constant size in the busiest files:
+     a full redraw 19.5 instead of 18.8 ms (+3-4%), a search for a way +11%, line of sight the same.
 3. **The first bigger map.** Format 7, "New map" with a size in the editor, scrolling, drawing depth,
    64-bit line of sight, pathfinding pools. Loading, turns of the enemy and long ways are measured at
    100, 150, 200 and 300%.

@@ -570,7 +570,7 @@ struct SOLDIERTYPE
 	UINT8 ubPathingData[ MAX_PATH_LIST_SIZE ];
 	UINT8 ubPathDataSize;
 	UINT8 ubPathIndex;
-	INT16 sBlackList;
+	GridNo sBlackList;
 	INT8 bAimTime;
 	INT8 bShownAimTime;
 	INT8 bPathStored; // good for AI to reduct redundancy

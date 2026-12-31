@@ -104,14 +104,15 @@ extern INT16 gsBottomRightWorldY;
 
 
 // GLOBAL COORDINATES
-constexpr INT16 gCenterWorldX = 800; // (was a variable in vanilla, always computed to 800).
-constexpr INT16 gCenterWorldY = 800; // (was a variable in vanilla, always computed to 800).
+// The centre of the loaded map, 800 on a classic one
+#define gCenterWorldX (static_cast<INT16>(WORLD_COORD_COLS / 2))
+#define gCenterWorldY (static_cast<INT16>(WORLD_COORD_ROWS / 2))
 extern INT16 gsLeftX;
 extern INT16 gsTopY;
 extern INT16 gsRightX;
 extern INT16 gsBottomY;
 constexpr INT16 gsCX = 0;    // Center of the map in screen coordinates (was a variable in vanilla, always computed to 0).
-constexpr INT16 gsCY = 1625; // Center of the map in screen coordinates (was a variable in vanilla, always computed to 1625).
+#define gsCY (static_cast<INT16>(WORLD_COORD_ROWS + 25)) // Center of the map in screen coordinates, 1625 on a classic one
 extern double gdScaleX;
 extern double gdScaleY;
 // Scale factors for the sector-inventory "big minimap" (Radar_Screen.h's

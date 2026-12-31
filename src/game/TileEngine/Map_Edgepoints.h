@@ -2,8 +2,16 @@
 #define __MAP_EDGEPOINTS_H
 
 #include "JA2Types.h"
+#include "WorldDef.h"
 
 #include <vector>
+
+// The corners of the visible part of the loaded map, where the edges with the edgepoints
+// meet: 13286, 1043, 24878 and 12635 on a classic one
+#define gsTLGridNo ((WORLD_ROWS / 2 + 3) * WORLD_COLS + 6)
+#define gsTRGridNo (6 * WORLD_COLS + WORLD_COLS / 2 + 3)
+#define gsBLGridNo ((WORLD_ROWS - 5) * WORLD_COLS + WORLD_COLS / 2 - 2)
+#define gsBRGridNo ((WORLD_ROWS / 2 - 2) * WORLD_COLS + WORLD_COLS - 5)
 
 struct MAPEDGEPOINTINFO
 {

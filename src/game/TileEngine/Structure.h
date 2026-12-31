@@ -40,6 +40,8 @@ enum StructureDamageReason
 
 
 // functions at the structure database level
+// The steps from the base tiles of all loaded structure files follow the size of the map
+void UpdateStructureTileSteps();
 STRUCTURE_FILE_REF* LoadStructureFile(ST::string const& fileName);
 void FreeAllStructureFiles( void );
 

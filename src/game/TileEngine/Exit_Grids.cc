@@ -125,8 +125,8 @@ void SaveExitGrids( HWFILE fp, UINT16 usNumExitGrids )
 		if( GetExitGrid( x, &exitGrid ) )
 		{
 			// two bytes each in the map files
-			UINT16 const map_index = static_cast<UINT16>(x);
-			UINT16 const target    = static_cast<UINT16>(exitGrid.usGridNo);
+			UINT16 const map_index = GridNoToMapFile<UINT16>(x);
+			UINT16 const target    = GridNoToMapFile<UINT16>(exitGrid.usGridNo);
 			fp->write(&map_index, 2);
 			fp->write(&target, 2);
 			fp->write(&exitGrid.ubGotoSector.x, 1);
@@ -149,7 +149,7 @@ GridNo ReadMapExitGrid(HWFILE const f, EXITGRID& exit_grid)
 	f->read(&exit_grid.ubGotoSector.x, 1);
 	f->read(&exit_grid.ubGotoSector.y, 1);
 	f->read(&exit_grid.ubGotoSector.z, 1);
-	exit_grid.usGridNo = target;
+	exit_grid.usGridNo = GridNoFromMapFile(target);
 	return map_index;
 }
 

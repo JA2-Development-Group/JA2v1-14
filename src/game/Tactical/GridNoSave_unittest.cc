@@ -205,4 +205,37 @@ TEST_F(GridNoSaveTest, mapFileRecords)
 	EXPECT_EQ(e.ubGotoSector.z, 0);
 }
 
+// "No tile" is still 25601 in the map files, whatever it is in the game
+TEST_F(GridNoSaveTest, mapFileNowhere)
+{
+	MAPCREATE_STRUCT const old = gMapInformation;
+	gMapInformation = MAPCREATE_STRUCT{};
+	gMapInformation.sWestGridNo = NOWHERE;
+	DOOR door{};
+	door.sGridNo = NOWHERE;
+	{
+		AutoSGPFile f(cm->tempFiles()->openForWriting("nowhere.dat", true));
+		SaveMapInformation(f);
+		WriteMapDoor(f, door);
+	}
+	gMapInformation = old;
+
+	AutoSGPFile f(cm->tempFiles()->openForReading("nowhere.dat"));
+	INT16 saved[4];
+	f->read(saved, sizeof(saved));
+	EXPECT_EQ(saved[3], 25601);
+	f->seek(100, FILE_SEEK_FROM_START);
+	f->read(saved, sizeof(INT16));
+	EXPECT_EQ(saved[0], 25601);
+
+	f->seek(0, FILE_SEEK_FROM_START);
+	EXPECT_EQ(ReadMapInformation(f).sWestGridNo, NOWHERE);
+	EXPECT_EQ(ReadMapDoor(f).sGridNo,            NOWHERE);
+
+	for (GridNo const g : { 0, -1, 25599, 25600 })
+	{
+		EXPECT_EQ(GridNoFromMapFile(GridNoToMapFile<INT16>(g)), g);
+	}
+}
+
 #endif

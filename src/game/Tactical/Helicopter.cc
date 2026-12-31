@@ -3480,7 +3480,7 @@ HelicopterState FlyingState(GridNo const target, UINT8 const flags = HELI_ON_ITS
 
 HelicopterPlace OverTile(GridNo const g, UINT8 const hull) { return HelicopterPlace{ CellOfColumn(g), CellOfRow(g), hull, 0 }; }
 
-constexpr GridNo TileAt(INT32 const x, INT32 const y) { return GridNo(y * WORLD_COLS + x); }
+inline GridNo TileAt(INT32 const x, INT32 const y) { return GridNo(y * WORLD_COLS + x); }
 
 // until it is there; the seconds, -1: not in a minute
 double FlyThere(HelicopterState& h, HelicopterLook const& look, HelicopterPlace& p, double const per_second = 40)
@@ -4253,7 +4253,7 @@ TEST(Helicopter, HullIsHitOnlyWhereItIs)
 	DB_STRUCTURE body{};
 	body.ubNumberOfTiles = 2;
 	DB_STRUCTURE_TILE a{ 0, 0, 0, { {}, {}, { 0, 0, 1 | 2 | 4 } } };
-	DB_STRUCTURE_TILE b{ -WORLD_COLS, 0, 0, { { 0, 0, 0, 0, 8 } } };
+	DB_STRUCTURE_TILE b{ INT16(-WORLD_COLS), 0, 0, { { 0, 0, 0, 0, 8 } } };
 	DB_STRUCTURE_TILE* tiles[] = { &a, &b };
 	DB_STRUCTURE_REF ref{};
 	ref.pDBStructure = &body;

@@ -20,7 +20,7 @@ different, new or has to be decided. No game code exists for the Chinook yet.
 
 ## 2. The models (measured)
 
-Folder `E:\ToBeMerged\Animations\Vehicles\helicopters\`; work in `mh47/`. The user's files are never changed. Each is one welded mesh with
+Folder `M:\JA2v1-14-Data\Vehicles\Helicopters\` (moved there 2026-12-31); work in `mh47/`. The user's files are never changed. Each is one welded mesh with
 one material (colour and normal 4096).
 
 | File | Polygons | Use |

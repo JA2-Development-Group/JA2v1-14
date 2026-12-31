@@ -96,16 +96,16 @@ void SaveMapInformation( HWFILE fp )
 	MAPCREATE_STRUCT const& m = gMapInformation;
 	BYTE data[MAP_INFORMATION_SAVED_SIZE];
 	DataWriter d{data};
-	INJ_I16(d, m.sNorthGridNo)
-	INJ_I16(d, m.sEastGridNo)
-	INJ_I16(d, m.sSouthGridNo)
-	INJ_I16(d, m.sWestGridNo)
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sNorthGridNo));
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sEastGridNo));
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sSouthGridNo));
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sWestGridNo));
 	INJ_U8(d, m.ubNumIndividuals)
 	INJ_U8(d, m.ubMapVersion)
 	INJ_U8(d, m.ubRestrictedScrollID)
 	INJ_U8(d, m.ubEditorSmoothingType)
-	INJ_I16(d, m.sCenterGridNo)
-	INJ_I16(d, m.sIsolatedGridNo)
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sCenterGridNo));
+	d.write<INT16>(GridNoToMapFile<INT16>(m.sIsolatedGridNo));
 	INJ_SKIP(d, 84)
 	Assert(d.getConsumed() == lengthof(data));
 	fp->write(data, sizeof(data));
@@ -119,16 +119,16 @@ MAPCREATE_STRUCT ReadMapInformation(HWFILE const f)
 
 	MAPCREATE_STRUCT m{};
 	DataReader d{data};
-	EXTR_I16(d, m.sNorthGridNo)
-	EXTR_I16(d, m.sEastGridNo)
-	EXTR_I16(d, m.sSouthGridNo)
-	EXTR_I16(d, m.sWestGridNo)
+	m.sNorthGridNo = GridNoFromMapFile(d.read<INT16>());
+	m.sEastGridNo = GridNoFromMapFile(d.read<INT16>());
+	m.sSouthGridNo = GridNoFromMapFile(d.read<INT16>());
+	m.sWestGridNo = GridNoFromMapFile(d.read<INT16>());
 	EXTR_U8(d, m.ubNumIndividuals)
 	EXTR_U8(d, m.ubMapVersion)
 	EXTR_U8(d, m.ubRestrictedScrollID)
 	EXTR_U8(d, m.ubEditorSmoothingType)
-	EXTR_I16(d, m.sCenterGridNo)
-	EXTR_I16(d, m.sIsolatedGridNo)
+	m.sCenterGridNo = GridNoFromMapFile(d.read<INT16>());
+	m.sIsolatedGridNo = GridNoFromMapFile(d.read<INT16>());
 	EXTR_SKIP(d, 84)
 	Assert(d.getConsumed() == lengthof(data));
 	return m;

@@ -47,11 +47,6 @@ UINT16 gus2ndWestEdgepointMiddleIndex			= 0;
 
 BOOLEAN gfGeneratingMapEdgepoints = FALSE;
 
-GridNo gsTLGridNo = 13286;
-GridNo gsTRGridNo = 1043;
-GridNo gsBLGridNo = 24878;
-GridNo gsBRGridNo = 12635;
-
 extern UINT8 gubTacticalDirection;
 
 void TrashMapEdgepoints()
@@ -353,7 +348,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stNorthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -363,13 +358,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stNorthEdgepointArray.size() <= UINT16_MAX);
 		gus1stNorthEdgepointMiddleIndex = static_cast<UINT16>(gps1stNorthEdgepointArray.size());
-		sGridNo = gsTLGridNo + 161;
+		sGridNo = gsTLGridNo + (WORLD_COLS + 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stNorthEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo > gsTRGridNo + 161 )
+		while( sGridNo > gsTRGridNo + (WORLD_COLS + 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -377,7 +372,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stNorthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -397,7 +392,7 @@ void GenerateMapEdgepoints()
 		}
 		while( sGridNo < gsBRGridNo )
 		{
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -413,15 +408,15 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stEastEdgepointArray.size() <= UINT16_MAX);
 		gus1stEastEdgepointMiddleIndex = static_cast<UINT16>(gps1stEastEdgepointArray.size());
-		sGridNo = gsTRGridNo + 159;
+		sGridNo = gsTRGridNo + (WORLD_COLS - 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stEastEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo < gsBRGridNo + 159 )
+		while( sGridNo < gsBRGridNo + (WORLD_COLS - 1) )
 		{
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -453,7 +448,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stSouthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -463,13 +458,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stSouthEdgepointArray.size() <= UINT16_MAX);
 		gus1stSouthEdgepointMiddleIndex = static_cast<UINT16>(gps1stSouthEdgepointArray.size());
-		sGridNo = gsBLGridNo - 161;
+		sGridNo = gsBLGridNo - (WORLD_COLS + 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stSouthEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo > gsBRGridNo - 161 )
+		while( sGridNo > gsBRGridNo - (WORLD_COLS + 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -477,7 +472,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stSouthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -503,7 +498,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stWestEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -513,13 +508,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stWestEdgepointArray.size() <= UINT16_MAX);
 		gus1stWestEdgepointMiddleIndex = static_cast<UINT16>(gps1stWestEdgepointArray.size());
-		sGridNo = gsTLGridNo - 159;
+		sGridNo = gsTLGridNo - (WORLD_COLS - 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stWestEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo < gsBLGridNo - 159 )
+		while( sGridNo < gsBLGridNo - (WORLD_COLS - 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -527,7 +522,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stWestEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -557,7 +552,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndNorthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -567,13 +562,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndNorthEdgepointArray.size() <= UINT16_MAX);
 			gus2ndNorthEdgepointMiddleIndex = static_cast<UINT16>(gps2ndNorthEdgepointArray.size());
-			sGridNo = gsTLGridNo + 161;
+			sGridNo = gsTLGridNo + (WORLD_COLS + 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndNorthEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo > gsTRGridNo + 161 )
+			while( sGridNo > gsTRGridNo + (WORLD_COLS + 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -581,7 +576,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndNorthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -601,7 +596,7 @@ void GenerateMapEdgepoints()
 			}
 			while( sGridNo < gsBRGridNo )
 			{
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -617,15 +612,15 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndEastEdgepointArray.size() <= UINT16_MAX);
 			gus2ndEastEdgepointMiddleIndex = static_cast<UINT16>(gps2ndEastEdgepointArray.size());
-			sGridNo = gsTRGridNo + 159;
+			sGridNo = gsTRGridNo + (WORLD_COLS - 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndEastEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo < gsBRGridNo + 159 )
+			while( sGridNo < gsBRGridNo + (WORLD_COLS - 1) )
 			{
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -657,7 +652,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndSouthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -667,13 +662,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndSouthEdgepointArray.size() <= UINT16_MAX);
 			gus2ndSouthEdgepointMiddleIndex = static_cast<UINT16>(gps2ndSouthEdgepointArray.size());
-			sGridNo = gsBLGridNo - 161;
+			sGridNo = gsBLGridNo - (WORLD_COLS + 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndSouthEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo > gsBRGridNo - 161 )
+			while( sGridNo > gsBRGridNo - (WORLD_COLS + 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -681,7 +676,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndSouthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -707,7 +702,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndWestEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -717,13 +712,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndWestEdgepointArray.size() <= UINT16_MAX);
 			gus2ndWestEdgepointMiddleIndex = static_cast<UINT16>(gps2ndWestEdgepointArray.size());
-			sGridNo = gsTLGridNo - 159;
+			sGridNo = gsTLGridNo - (WORLD_COLS - 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndWestEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo < gsBLGridNo - 159 )
+			while( sGridNo < gsBLGridNo - (WORLD_COLS - 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -731,7 +726,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndWestEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -766,7 +761,8 @@ static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::ve
 	f->write(&n,   sizeof(UINT16));
 	f->write(&middle, sizeof(UINT16));
 	// two bytes each in the map files
-	std::vector<INT16> const saved(edgepoints.begin(), edgepoints.end());
+	std::vector<INT16> saved;
+	for (GridNo const g : edgepoints) saved.push_back(GridNoToMapFile<INT16>(g));
 	if (n != 0) f->write(saved.data(), sizeof(INT16) * n);
 }
 
@@ -796,7 +792,8 @@ static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<GridNo
 	{
 		std::vector<INT16> saved(n);
 		f->read(saved.data(), sizeof(INT16) * n);
-		edgepoints.assign(saved.begin(), saved.end());
+		edgepoints.clear();
+		for (INT16 const g : saved) edgepoints.push_back(GridNoFromMapFile(g));
 	}
 }
 

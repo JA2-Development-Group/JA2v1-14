@@ -162,7 +162,7 @@ UINT8 AddMilitiaReinforcementsToBattle(UINT8 (&counts)[MAX_MILITIA_LEVELS], UINT
 			// they come for a fight
 			s->bOrders              = SEEKENEMY;
 			s->bAlertStatus         = STATUS_RED;
-			s->sNoiseGridno         = 13202; // the map's centre (as reinforcements of the enemy)
+			s->sNoiseGridno         = CENTER_GRIDNO + 2 * WORLD_COLS + 2; // the map's centre (as reinforcements of the enemy)
 			s->ubNoiseVolume        = MAX_MISC_NOISE_DURATION;
 			s->ubInsertionDirection = direction;
 			if (added < edgepoints.ubNumPoints)

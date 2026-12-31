@@ -100,7 +100,14 @@ void SetAllNewTileSurfacesLoaded( BOOLEAN fNew )
 
 
 // Global Variables
-UINT8						gubWorldMovementCosts[ WORLD_MAX ][MAXDIR][2];
+static MovementCosts OffMapMovementCosts()
+{
+	MovementCosts costs;
+	for (auto& i : costs) i.fill(TRAVELCOST_OFF_MAP);
+	return costs;
+}
+
+TileArray<MovementCosts> gubWorldMovementCosts{ OffMapMovementCosts() };
 
 // set to nonzero (locs of base gridno of structure are good) to have it defined by structure code
 INT16		gsRecompileAreaTop = 0;
@@ -1374,13 +1381,7 @@ void CompileWorldMovementCosts( )
 {
 	GridNo					usGridNo;
 
-	for (auto& i : gubWorldMovementCosts)
-	{
-		for (auto& j : i)
-		{
-			std::fill(std::begin(j), std::end(j), 0);
-		}
-	}
+	gubWorldMovementCosts.fill(MovementCosts{});
 
 	CompileWorldTerrainIDs();
  	for( usGridNo = 0; usGridNo < WORLD_MAX; usGridNo++ )
@@ -1463,16 +1464,16 @@ try
 	// Remove world visibility tiles
 	RemoveWorldWireFrameTiles();
 
-	MAP_ELEMENT const* const world_data = gpWorldLevelData;
+	MAP_ELEMENT const* const world_data = gpWorldLevelData.data();
 
 	{ // Write out height values
-		UINT8 heights[2 * WORLD_MAX];
+		std::vector<UINT8> heights(2 * WORLD_MAX);
 		for (INT32 i = 0; i != WORLD_MAX; ++i)
 		{
 			heights[2 * i]     = world_data[i].sHeight;
 			heights[2 * i + 1] = 0; // Filler byte
 		}
-		f->write(heights, sizeof(heights));
+		f->write(heights.data(), heights.size());
 	}
 
 	// Write out # values - we'll have no more than 15 per level!
@@ -1654,7 +1655,7 @@ try
 	}
 
 	// Write out room information
-	f->write(gubWorldRoomInfo, sizeof(gubWorldRoomInfo));
+	f->write(gubWorldRoomInfo.data(), sizeof(UINT8) * gubWorldRoomInfo.size());
 
 	if (flags & MAP_WORLDITEMS_SAVED)
 	{
@@ -1847,32 +1848,33 @@ try
 	f->seek(sizeof(UINT32) + (1 + 1) * WORLD_MAX, FILE_SEEK_FROM_CURRENT);
 
 	// Skip all layers
+	using LayerCounts = std::array<UINT8, 4>;
+	std::vector<LayerCounts> combine(WORLD_COLS);
 	INT32 skip = 0;
 	for (UINT32 row = 0; row != WORLD_ROWS; ++row)
 	{
 		if (row % 16 == 0) RenderProgressBar(0, row * 90 / WORLD_ROWS + 1); // 1 - 90
 
-		UINT8 combine[WORLD_COLS][4];
-		f->read(combine, sizeof(combine));
-		for (UINT8 const (*i)[4] = combine; i != endof(combine); ++i)
+		f->read(combine.data(), combine.size() * sizeof(LayerCounts));
+		for (LayerCounts const& i : combine)
 		{
 			skip +=
-				((*i)[0] & 0x0F) * 2 + // #land
-				((*i)[1] & 0x0F) * 3 + // #objects
-				((*i)[1] >> 4)   * 2 + // #structs
-				((*i)[2] & 0x0F) * 2 + // #shadows
-				((*i)[2] >> 4)   * 2 + // #roof
-				((*i)[3] & 0x0F) * 2;  // #on roof
+				(i[0] & 0x0F) * 2 + // #land
+				(i[1] & 0x0F) * 3 + // #objects
+				(i[1] >> 4)   * 2 + // #structs
+				(i[2] & 0x0F) * 2 + // #shadows
+				(i[2] >> 4)   * 2 + // #roof
+				(i[3] & 0x0F) * 2;  // #on roof
 		}
 	}
 	f->seek(skip, FILE_SEEK_FROM_CURRENT);
 
 	//extract highest room number
 	UINT8 max_room = 0;
+	std::vector<UINT8> room(WORLD_COLS);
 	for (INT32 row = 0; row != WORLD_ROWS; ++row)
 	{
-		UINT8 room[WORLD_COLS];
-		f->read(room, sizeof(room));
+		f->read(room.data(), room.size());
 		for (INT32 col = 0; col != WORLD_COLS; ++col)
 		{
 			if (max_room < room[col]) max_room = room[col];
@@ -2147,6 +2149,8 @@ void LoadWorldFromSGPFile(SGPFile *f)
 
 	SetRelativeStartAndEndPercentage(0, 0, 1, "Trashing world...");
 	TrashWorld();
+	// every map file holds a classic map so far (stage 3 of docs/variable-map-size-plan.md)
+	SetWorldSize(CLASSIC_WORLD_SIDE);
 
 	LightReset();
 
@@ -2184,46 +2188,40 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	f->seek(4, FILE_SEEK_FROM_CURRENT);
 
 	{ // Read height values
-		MAP_ELEMENT* world = gpWorldLevelData;
-		for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+		std::vector<BYTE> heights(2 * WORLD_MAX);
+		f->read(heights.data(), heights.size());
+		for (INT32 i = 0; i != WORLD_MAX; ++i)
 		{
-			BYTE height[WORLD_COLS * 2];
-			f->read(height, sizeof(height));
-			for (BYTE const* i = height; i != endof(height); i += 2)
-			{
-				(world++)->sHeight = *i;
-			}
+			gpWorldLevelData[i].sHeight = heights[2 * i]; // and a filler byte
 		}
 	}
 
 	SetRelativeStartAndEndPercentage(0, 35, 40, "Counting layers...");
 	RenderProgressBar(0, 100);
 
-	UINT8 bCounts[WORLD_MAX][6];
+	std::vector<std::array<UINT8, 6>> bCounts(WORLD_MAX);
 	{ // Read layer counts
-		UINT8        (*cnt)[6] = bCounts;
-		MAP_ELEMENT* world     = gpWorldLevelData;
-		for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+		std::vector<std::array<UINT8, 4>> combine(WORLD_MAX);
+		f->read(combine.data(), combine.size() * sizeof(combine[0]));
+		for (INT32 i = 0; i != WORLD_MAX; ++i)
 		{
-			BYTE combine[WORLD_COLS][4];
-			f->read(combine, sizeof(combine));
-			for (UINT8 const (*i)[4] = combine; i != endof(combine); ++world, ++cnt, ++i)
-			{
-				// Read combination of land/world flags
-				(*cnt)[0]       = (*i)[0] & 0x0F;
-				world->uiFlags |= (*i)[0] >> 4;
+			std::array<UINT8, 4> const& c   = combine[i];
+			std::array<UINT8, 6>&       cnt = bCounts[i];
 
-				// Read #objects, structs
-				(*cnt)[1] = (*i)[1] & 0x0F;
-				(*cnt)[2] = (*i)[1] >> 4;
+			// Read combination of land/world flags
+			cnt[0]                       = c[0] & 0x0F;
+			gpWorldLevelData[i].uiFlags |= c[0] >> 4;
 
-				// Read shadows, roof
-				(*cnt)[3] = (*i)[2] & 0x0F;
-				(*cnt)[4] = (*i)[2] >> 4;
+			// Read #objects, structs
+			cnt[1] = c[1] & 0x0F;
+			cnt[2] = c[1] >> 4;
 
-				// Read OnRoof, nothing
-				(*cnt)[5] = (*i)[3] & 0x0F;
-			}
+			// Read shadows, roof
+			cnt[3] = c[2] & 0x0F;
+			cnt[4] = c[2] >> 4;
+
+			// Read OnRoof, nothing
+			cnt[5] = c[3] & 0x0F;
 		}
 	}
 
@@ -2417,7 +2415,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	SetRelativeStartAndEndPercentage(0, 58, 59, "Loading room information...");
 	RenderProgressBar(0, 100);
 
-	f->read(gubWorldRoomInfo, sizeof(gubWorldRoomInfo));
+	f->read(gubWorldRoomInfo.data(), sizeof(UINT8) * gubWorldRoomInfo.size());
 
 	if(GameMode::getInstance()->isEditorMode())
 	{
@@ -2587,6 +2585,7 @@ void NewWorld()
 {
 	SetSelectedMan(0);
 	TrashWorld();
+	SetWorldSize(CLASSIC_WORLD_SIDE);
 
 	// Create world randomly from tiles
 	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
@@ -2685,7 +2684,7 @@ void TrashWorld(void)
 	}
 
 	// Zero world
-	std::fill_n(gpWorldLevelData, WORLD_MAX, MAP_ELEMENT{});
+	gpWorldLevelData.fill(MAP_ELEMENT{});
 
 	// Set some default flags
 	FOR_EACH_WORLD_TILE(i)

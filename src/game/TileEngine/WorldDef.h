@@ -2,20 +2,24 @@
 #define __WORLDDEF_H
 
 #include "JA2Types.h"
+#include "World_Size.h"
 #include "World_Tileset_Enums.h"
 
 #include <string_theory/string>
 
+#include <array>
+
 
 #define WORLD_TILE_X		40
 #define WORLD_TILE_Y		20
-#define WORLD_COLS		160
-#define WORLD_ROWS		160
-#define WORLD_MAX		25600
+// of the loaded map, World_Size.h
+#define WORLD_COLS		(g_world_size.cols)
+#define WORLD_ROWS		(g_world_size.rows)
+#define WORLD_MAX		(g_world_size.max)
 #define CELL_X_SIZE		10
 #define CELL_Y_SIZE		10
-constexpr INT16 WORLD_COORD_COLS = WORLD_COLS * CELL_X_SIZE;
-constexpr INT16 WORLD_COORD_ROWS = WORLD_ROWS * CELL_Y_SIZE;
+#define WORLD_COORD_COLS	(static_cast<INT16>(WORLD_COLS * CELL_X_SIZE))
+#define WORLD_COORD_ROWS	(static_cast<INT16>(WORLD_ROWS * CELL_Y_SIZE))
 
 #define HALF_TILE_WIDTH		((WORLD_TILE_X / CELL_X_SIZE) / 2)	// equals to 2
 #define HALF_TILE_HEIGHT	((WORLD_TILE_Y / CELL_Y_SIZE) / 2)	// equals to 1
@@ -242,13 +246,14 @@ struct TILE_SURFACE_RESOURCE
 };
 
 // World Data
-inline MAP_ELEMENT gpWorldLevelData[WORLD_MAX];
+inline TileArray<MAP_ELEMENT> gpWorldLevelData;
 
 #define FOR_EACH_WORLD_TILE(iter) \
-	for (MAP_ELEMENT* iter = gpWorldLevelData, * const iter##__end = gpWorldLevelData + WORLD_MAX; iter != iter##__end; ++iter)
+	for (MAP_ELEMENT* iter = gpWorldLevelData.begin(), * const iter##__end = gpWorldLevelData.end(); iter != iter##__end; ++iter)
 
-// World Movement Costs
-extern UINT8 gubWorldMovementCosts[WORLD_MAX][MAXDIR][2];
+// World Movement Costs: [grid no][direction][level], off the map outside it
+using MovementCosts = std::array<std::array<UINT8, 2>, MAXDIR>;
+extern TileArray<MovementCosts> gubWorldMovementCosts;
 
 
 extern TileSetID giCurrentTilesetID;

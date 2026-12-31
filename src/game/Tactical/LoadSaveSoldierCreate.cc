@@ -5,6 +5,7 @@
 #include "Logger.h"
 #include "SGPFile.h"
 #include "Soldier_Control.h"
+#include "World_Size.h"
 
 #include <algorithm>
 #include <string_theory/string>
@@ -253,7 +254,7 @@ static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STR
 	EXTR_I16(d, c->sSector.y)
 	EXTR_I8(d, c->bDirection)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, c->sInsertionGridNo)
+	c->sInsertionGridNo = GridNoFromMapFile(d.read<INT16>());
 	EXTR_I8(d, c->bTeam)
 	EXTR_I8(d, c->bBodyType)
 	EXTR_I8(d, c->bAttitude)
@@ -285,7 +286,7 @@ static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STR
 	c->VestPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	c->SkinPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	EXTR_SKIP(d, 30)
-	for (GridNo& g : c->sPatrolGrid) g = d.read<INT16>(); // a map file: 16 bits
+	for (GridNo& g : c->sPatrolGrid) g = GridNoFromMapFile(d.read<INT16>()); // a map file: 16 bits
 	EXTR_I8(d, c->bPatrolCnt)
 	EXTR_BOOL(d, c->fVisible);
 	c->name = d.readString(SOLDIERTYPE_NAME_LENGTH, stracLinuxFormat);
@@ -339,7 +340,7 @@ static void InjectLegacySoldierCreate(BYTE* const data, const SOLDIERCREATE_STRU
 	INJ_I16(d, c->sSector.y)
 	INJ_I8(d, c->bDirection)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, c->sInsertionGridNo)
+	d.write<INT16>(GridNoToMapFile<INT16>(c->sInsertionGridNo));
 	INJ_I8(d, c->bTeam)
 	INJ_I8(d, c->bBodyType)
 	INJ_I8(d, c->bAttitude)
@@ -371,7 +372,7 @@ static void InjectLegacySoldierCreate(BYTE* const data, const SOLDIERCREATE_STRU
 	d.writeUTF8(c->VestPal, PaletteRepID_LENGTH);
 	d.writeUTF8(c->SkinPal, PaletteRepID_LENGTH);
 	INJ_SKIP(d, 30)
-	for (GridNo const g : c->sPatrolGrid) d.write<INT16>(static_cast<INT16>(g)); // a map file: 16 bits
+	for (GridNo const g : c->sPatrolGrid) d.write<INT16>(GridNoToMapFile<INT16>(g)); // a map file: 16 bits
 	INJ_I8(d, c->bPatrolCnt)
 	INJ_BOOL(d, c->fVisible)
 	d.writeUTF16(c->name, SOLDIERTYPE_NAME_LENGTH);

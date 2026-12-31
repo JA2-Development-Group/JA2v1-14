@@ -1147,7 +1147,7 @@ GridNo ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance)
 
 	// NOTE: skips EPCs!
 
-	INT16 sMinDist = (INT16)WORLD_MAX;
+	INT16 sMinDist = INT16_MAX;
 	INT16 sDist;
 	GridNo sGridNo = NOWHERE;
 

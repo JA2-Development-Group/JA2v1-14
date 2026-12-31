@@ -42,6 +42,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Viewport_Zoom.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldDat.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldDef.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/World_Size.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldMan.cc
 )
 

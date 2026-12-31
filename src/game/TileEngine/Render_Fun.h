@@ -10,7 +10,7 @@
 
 
 extern UINT8 gubWorldRoomHidden[MAX_ROOMS];
-extern UINT8 gubWorldRoomInfo[WORLD_MAX];
+extern TileArray<UINT8> gubWorldRoomInfo;
 
 std::optional<GridNo> GridNoFromRowColumn(int row, int column);
 

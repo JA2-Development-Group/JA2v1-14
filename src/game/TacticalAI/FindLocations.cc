@@ -37,7 +37,7 @@
 #include <map>
 
 #ifdef _DEBUG
-	INT16 gsCoverValue[WORLD_MAX];
+	TileArray<INT16> gsCoverValue;
 	GridNo gsBestCover;
 	#ifndef PATHAI_VISIBLE_DEBUG
 	// NB Change this to true to get visible cover debug -- CJC
@@ -554,7 +554,7 @@ GridNo FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercent
 #if defined( _DEBUG ) && !defined( PATHAI_VISIBLE_DEBUG )
 	if (gfDisplayCoverValues)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 

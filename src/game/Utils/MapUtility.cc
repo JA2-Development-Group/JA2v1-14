@@ -86,7 +86,6 @@
 #define WORLD_PICTURE_Y	((WORLD_ROWS / 2) * CELL_Y_SIZE)                               // 800
 #define WORLD_PICTURE_W	(OVERHEAD_MAP_RENDER_WIDTH * 5)                                // 3200
 #define WORLD_PICTURE_H	(320 * 5)                                                      // 1600
-static_assert(WORLD_PICTURE_X == -1620 && WORLD_PICTURE_Y == 800, "the overhead map's origin in the world");
 
 // The overhead map's own natural render width -- a fixed, classic-engine
 // constant (see RenderOverheadMap()'s other caller, Overhead_Map.cc's own

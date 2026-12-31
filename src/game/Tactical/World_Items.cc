@@ -225,7 +225,7 @@ void InjectLegacyWorldItem(DataWriter& d, const WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	INJ_BOOL(d, wi->fExists)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, wi->sGridNo)
+	d.write<INT16>(GridNoToMapFile<INT16>(wi->sGridNo));
 	INJ_U8(d, wi->ubLevel)
 	INJ_SKIP(d, 3)
 	InjectLegacyObject(d, &wi->o);
@@ -242,7 +242,7 @@ void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	EXTR_BOOL(d, wi->fExists)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, wi->sGridNo)
+	wi->sGridNo = GridNoFromMapFile(d.read<INT16>());
 	EXTR_U8(d, wi->ubLevel)
 	EXTR_SKIP(d, 3)
 	ExtractLegacyObject(d, &wi->o);

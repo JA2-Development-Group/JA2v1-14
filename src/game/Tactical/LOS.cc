@@ -736,6 +736,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 		ubTreeSightReduction = (ubTreeSightReduction * 3) * (100 + bCamouflage) / 100;
 	}
 	// verify start and end to make sure we'll always be inside the map
+	if (!IsOnTheMap(start_pos) || !IsOnTheMap(end_pos)) return 0;
 
 	// hack end location to the centre of the tile, because there was a problem
 	// seeing a presumably off-centre merc...
@@ -3627,6 +3628,8 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 
 static INT8 ChanceToGetThrough(SOLDIERTYPE* const pFirer, const GridNo end_pos, const FLOAT dEndZ)
 {
+	if (!IsOnTheMap(end_pos)) return 0;
+
 	UINT16  weapon = pFirer->usAttackingWeapon;
 	BOOLEAN buck_shot;
 	if (GCM->getItem(weapon)->getItemClass() == IC_GUN ||

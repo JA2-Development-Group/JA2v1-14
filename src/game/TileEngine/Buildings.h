@@ -21,7 +21,7 @@ struct BUILDING
 	UINT8			ubNumClimbSpots;
 };
 
-extern UINT8 gubBuildingInfo[ WORLD_MAX ];
+extern TileArray<UINT8> gubBuildingInfo;
 
 BUILDING * FindBuilding( GridNo sGridNo );
 void GenerateBuildings( void );

@@ -44,11 +44,11 @@
 #define MAXVIEWPATHS    17
 #define VIEWPATHLENGTH  13
 
-UINT8 gubGridNoMarkers[ WORLD_MAX ];
+TileArray<UINT8> gubGridNoMarkers;
 UINT8 gubGridNoValue          = 254;
 
 #ifdef _DEBUG
-UINT8 gubFOVDebugInfoInfo[ WORLD_MAX ];
+TileArray<UINT8> gubFOVDebugInfoInfo;
 #endif
 
 
@@ -299,7 +299,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 	if ( gubGridNoValue == 255 )
 	{
 		//Reset!
-		std::fill(std::begin(gubGridNoMarkers), std::end(gubGridNoMarkers), 0);
+		gubGridNoMarkers.fill(0);
 		gubGridNoValue = 1;
 	}
 
@@ -352,7 +352,7 @@ void RevealRoofsAndItems(SOLDIERTYPE* const pSoldier, const BOOLEAN fShowLocator
 #ifdef _DEBUG
 		if (_KeyDown(SDLK_NUMLOCKCLEAR))
 		{
-			std::fill(std::begin(gubFOVDebugInfoInfo), std::end(gubFOVDebugInfoInfo), 0);
+			gubFOVDebugInfoInfo.fill(0);
 			SetRenderFlags( RENDER_FLAG_FULL );
 			RenderWorld( );
 		}

@@ -16,7 +16,7 @@ struct MACROSTRUCT
 //road macros
 
 //These define the macros for the 32 road pieces.  The column contains the macro ID and
-//the second contains the gridno offset from the anchor position (where the user clicks in the world to
+//the second contains the gridno offset (on a classic map, GridStepFromClassic()) from the anchor position (where the user clicks in the world to
 //place the road).  The actual index of the array refers to the offset from ROADPIECE001.
 static constexpr MACROSTRUCT gRoadMacros[]
 {
@@ -396,10 +396,10 @@ void PlaceRoadMacroAtGridNo( INT32 iMapIndex, INT32 iMacroID )
 	i = gsRoadMacroStartIndex[ iMacroID ];
 	while( gRoadMacros[ i ].sMacroID == iMacroID )
 	{
-		AddToUndoList( iMapIndex + gRoadMacros[ i ].sOffset );
+		AddToUndoList( iMapIndex + GridStepFromClassic(gRoadMacros[ i ].sOffset) );
 		RemoveAllObjectsOfTypeRange( i, ROADPIECES, ROADPIECES );
 		UINT16 usTileIndex = GetTileIndexFromTypeSubIndex(ROADPIECES, i + 1);
-		AddObjectToHead( iMapIndex + gRoadMacros[ i ].sOffset, usTileIndex );
+		AddObjectToHead( iMapIndex + GridStepFromClassic(gRoadMacros[ i ].sOffset), usTileIndex );
 		i++;
 	}
 }

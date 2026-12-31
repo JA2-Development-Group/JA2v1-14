@@ -18,13 +18,13 @@
 
 
 // Room Information
-UINT8						gubWorldRoomInfo[ WORLD_MAX ];
+TileArray<UINT8> gubWorldRoomInfo;
 UINT8						gubWorldRoomHidden[ MAX_ROOMS ];
 
 
 void InitRoomDatabase()
 {
-	std::fill(std::begin(gubWorldRoomInfo), std::end(gubWorldRoomInfo), NO_ROOM);
+	gubWorldRoomInfo.fill(NO_ROOM);
 	std::fill(std::begin(gubWorldRoomHidden), std::end(gubWorldRoomHidden), TRUE);
 }
 

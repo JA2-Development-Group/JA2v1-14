@@ -25,29 +25,29 @@ void Add3X3Pit( INT32 iMapIndex )
 {
 	ApplyMapChangesToMapTempFile app(!gfEditMode);
 	EXITGRID ExitGrid;
-	AddObjectToTail( iMapIndex + 159, REGWATERTEXTURE1 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(159), REGWATERTEXTURE1 );
 	AddObjectToTail( iMapIndex -   1,	REGWATERTEXTURE2 );
-	AddObjectToTail( iMapIndex - 161, REGWATERTEXTURE3 );
-	AddObjectToTail( iMapIndex + 160, REGWATERTEXTURE4 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-161), REGWATERTEXTURE3 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(160), REGWATERTEXTURE4 );
 	AddObjectToTail( iMapIndex,				REGWATERTEXTURE5 );
-	AddObjectToTail( iMapIndex - 160, REGWATERTEXTURE6 );
-	AddObjectToTail( iMapIndex + 161, REGWATERTEXTURE7 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-160), REGWATERTEXTURE6 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(161), REGWATERTEXTURE7 );
 	AddObjectToTail( iMapIndex +   1, REGWATERTEXTURE8 );
-	AddObjectToTail( iMapIndex - 159, REGWATERTEXTURE9 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-159), REGWATERTEXTURE9 );
 	if( !gfEditMode )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
 		ExitGrid.usGridNo = (GridNo)iMapIndex;
-		AddExitGridToWorld( iMapIndex + 159, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(159), &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   1, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 161, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 160, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-161), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(160), &ExitGrid );
 		AddExitGridToWorld( iMapIndex,       &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 160, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 161, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-160), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(161), &ExitGrid );
 		AddExitGridToWorld( iMapIndex +   1, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 159, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-159), &ExitGrid );
 		RecompileLocalMovementCostsFromRadius( (GridNo)iMapIndex, 2 );
 	}
 
@@ -59,61 +59,61 @@ void Add5X5Pit( INT32 iMapIndex )
 {
 	ApplyMapChangesToMapTempFile app(!gfEditMode);
 	EXITGRID ExitGrid;
-	AddObjectToTail( iMapIndex + 318, REGWATERTEXTURE10 );
-	AddObjectToTail( iMapIndex + 158, REGWATERTEXTURE11 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(318), REGWATERTEXTURE10 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(158), REGWATERTEXTURE11 );
 	AddObjectToTail( iMapIndex -   2, REGWATERTEXTURE12 );
-	AddObjectToTail( iMapIndex - 162, REGWATERTEXTURE13 );
-	AddObjectToTail( iMapIndex - 322, REGWATERTEXTURE14 );
-	AddObjectToTail( iMapIndex + 319, REGWATERTEXTURE15 );
-	AddObjectToTail( iMapIndex + 159, REGWATERTEXTURE16 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-162), REGWATERTEXTURE13 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-322), REGWATERTEXTURE14 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(319), REGWATERTEXTURE15 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(159), REGWATERTEXTURE16 );
 	AddObjectToTail( iMapIndex -   1, REGWATERTEXTURE17 );
-	AddObjectToTail( iMapIndex - 161, REGWATERTEXTURE18 );
-	AddObjectToTail( iMapIndex - 321, REGWATERTEXTURE19 );
-	AddObjectToTail( iMapIndex + 320, REGWATERTEXTURE20 );
-	AddObjectToTail( iMapIndex + 160, REGWATERTEXTURE21 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-161), REGWATERTEXTURE18 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-321), REGWATERTEXTURE19 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(320), REGWATERTEXTURE20 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(160), REGWATERTEXTURE21 );
 	AddObjectToTail( iMapIndex,       REGWATERTEXTURE22 );
-	AddObjectToTail( iMapIndex - 160, REGWATERTEXTURE23 );
-	AddObjectToTail( iMapIndex - 320, REGWATERTEXTURE24 );
-	AddObjectToTail( iMapIndex + 321, REGWATERTEXTURE25 );
-	AddObjectToTail( iMapIndex + 161, REGWATERTEXTURE26 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-160), REGWATERTEXTURE23 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-320), REGWATERTEXTURE24 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(321), REGWATERTEXTURE25 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(161), REGWATERTEXTURE26 );
 	AddObjectToTail( iMapIndex +   1, REGWATERTEXTURE27 );
-	AddObjectToTail( iMapIndex - 159, REGWATERTEXTURE28 );
-	AddObjectToTail( iMapIndex - 319, REGWATERTEXTURE29 );
-	AddObjectToTail( iMapIndex + 322, REGWATERTEXTURE30 );
-	AddObjectToTail( iMapIndex + 162, REGWATERTEXTURE31 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-159), REGWATERTEXTURE28 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-319), REGWATERTEXTURE29 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(322), REGWATERTEXTURE30 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(162), REGWATERTEXTURE31 );
 	AddObjectToTail( iMapIndex +   2, REGWATERTEXTURE32 );
-	AddObjectToTail( iMapIndex - 158, REGWATERTEXTURE33 );
-	AddObjectToTail( iMapIndex - 318, REGWATERTEXTURE34 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-158), REGWATERTEXTURE33 );
+	AddObjectToTail( iMapIndex + GridStepFromClassic(-318), REGWATERTEXTURE34 );
 	if( !gfEditMode )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
 		ExitGrid.usGridNo = (GridNo)iMapIndex;
-		AddExitGridToWorld( iMapIndex + 318, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 158, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(318), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(158), &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   2, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 162, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 322, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 319, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 159, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-162), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-322), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(319), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(159), &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   1, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 161, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 321, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 320, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 160, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-161), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-321), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(320), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(160), &ExitGrid );
 		AddExitGridToWorld( iMapIndex,       &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 160, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 320, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 321, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 161, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-160), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-320), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(321), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(161), &ExitGrid );
 		AddExitGridToWorld( iMapIndex +   1, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 159, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 319, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 322, &ExitGrid );
-		AddExitGridToWorld( iMapIndex + 162, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-159), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-319), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(322), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(162), &ExitGrid );
 		AddExitGridToWorld( iMapIndex +   2, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 158, &ExitGrid );
-		AddExitGridToWorld( iMapIndex - 318, &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-158), &ExitGrid );
+		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-318), &ExitGrid );
 		RecompileLocalMovementCostsFromRadius( (GridNo)iMapIndex, 3 );
 	}
 	MarkWorldDirty();
@@ -121,45 +121,45 @@ void Add5X5Pit( INT32 iMapIndex )
 
 void Remove3X3Pit( INT32 iMapIndex )
 {
-	RemoveAllObjectsOfTypeRange( iMapIndex + 159, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(159), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex -   1,	REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 161, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 160, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-161), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(160), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex,				REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 160, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 161, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-160), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(161), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex +   1, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 159, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-159), REGWATERTEXTURE, REGWATERTEXTURE );
 	MarkWorldDirty();
 }
 
 void Remove5X5Pit( INT32 iMapIndex )
 {
-	RemoveAllObjectsOfTypeRange( iMapIndex + 318, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 158, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(318), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(158), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex -   2, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 162, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 322, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 319, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 159, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-162), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-322), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(319), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(159), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex -   1, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 161, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 321, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 320, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 160, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-161), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-321), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(320), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(160), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex,				REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 160, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 320, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 321, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 161, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-160), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-320), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(321), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(161), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex +   1, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 159, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 319, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 322, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex + 162, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-159), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-319), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(322), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(162), REGWATERTEXTURE, REGWATERTEXTURE );
 	RemoveAllObjectsOfTypeRange( iMapIndex +   2, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 158, REGWATERTEXTURE, REGWATERTEXTURE );
-	RemoveAllObjectsOfTypeRange( iMapIndex - 318, REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-158), REGWATERTEXTURE, REGWATERTEXTURE );
+	RemoveAllObjectsOfTypeRange( iMapIndex + GridStepFromClassic(-318), REGWATERTEXTURE, REGWATERTEXTURE );
 	MarkWorldDirty();
 }
 

@@ -299,8 +299,10 @@ void NormalizeStructureTiles(DB_STRUCTURE_TILE** pTiles, UINT8 ubNumTiles)
 	}
 
 	SLOGD("Adjusting tiles relative positions by {}", -minDistFromBase);
-	int xDist = minDistFromBase % WORLD_COLS;
-	int yDist = minDistFromBase / WORLD_COLS;
+	// the two parts of the step, with a column at most half a map away
+	int const half  = WORLD_COLS / 2;
+	int const yDist = (minDistFromBase + (minDistFromBase < 0 ? -half : half)) / WORLD_COLS;
+	int const xDist = minDistFromBase - yDist * WORLD_COLS;
 	for (UINT8 i = 0; i < ubNumTiles; i++)
 	{
 		DB_STRUCTURE_TILE* tile = pTiles[i];
@@ -358,6 +360,23 @@ static void CreateFileStructureArrays(STRUCTURE_FILE_REF & pFileRef)
 		// scale hit points down to something reasonable...
 		uiHitPoints = uiHitPoints * 100 / 255;
 		dbs->ubHitPoints = (UINT8)uiHitPoints;
+	}
+}
+
+
+void UpdateStructureTileSteps()
+{
+	for (auto const& i : gpStructureFileRefs)
+	{
+		for (DB_STRUCTURE_REF const& ref : i.first->pDBStructureRef)
+		{
+			if (!ref.pDBStructure) continue;
+			for (UINT8 k = 0; k != ref.pDBStructure->ubNumberOfTiles; ++k)
+			{
+				DB_STRUCTURE_TILE& t = *ref.ppTile[k];
+				t.sPosRelToBase = t.bXPosRelToBase + t.bYPosRelToBase * WORLD_COLS;
+			}
+		}
 	}
 }
 

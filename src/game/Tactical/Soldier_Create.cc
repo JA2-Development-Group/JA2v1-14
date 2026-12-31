@@ -1961,7 +1961,7 @@ void ForceSoldierProfileID( SOLDIERTYPE *pSoldier, UINT8 ubProfileID )
 	CreateSoldierPalettes(*pSoldier);
 }
 
-#define CENTRAL_GRIDNO				13202
+#define CENTRAL_GRIDNO				(CENTER_GRIDNO + 2 * WORLD_COLS + 2) // 13202 on a classic map
 #define CENTRAL_RADIUS				30
 
 

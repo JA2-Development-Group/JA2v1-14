@@ -42,7 +42,7 @@
 #include "RenderWorld.h"
 #include "Video.h"
 
-extern INT16 gsCoverValue[WORLD_MAX];
+extern TileArray<INT16> gsCoverValue;
 BOOLEAN gfDisplayCoverValues = TRUE;
 static BOOLEAN gfDrawPathPoints = FALSE;
 #endif
@@ -144,8 +144,8 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 	(str).iLocation = loc;\
 }
 
-static TRAILCELLTYPE *trailCost;
-static UINT8 *trailCostUsed;
+static TileArray<TRAILCELLTYPE> trailCost;
+static TileArray<UINT8> trailCostUsed;
 static UINT8 gubGlobalPathCount = 0;
 static trail_t *trailTree;
 
@@ -406,8 +406,6 @@ static INT8 RandomSkipListLevel(void)
 void InitPathAI(void)
 {
 	pathQ         = new path_t[ABSMAX_PATHQ]{};
-	trailCost     = new TRAILCELLTYPE[MAPLENGTH]{};
-	trailCostUsed = new UINT8[MAPLENGTH]{};
 	trailTree     = new trail_t[ABSMAX_TRAIL_TREE]{};
 	pQueueHead = &(pathQ[QHEADNDX]);
 	pClosedHead = &(pathQ[QPOOLNDX]);
@@ -417,8 +415,6 @@ void InitPathAI(void)
 void ShutDownPathAI( void )
 {
 	delete[] pathQ;
-	delete[] trailCostUsed;
-	delete[] trailCost;
 	delete[] trailTree;
 }
 
@@ -661,7 +657,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 	if (gubGlobalPathCount == 255)
 	{
 		// reset arrays!
-		std::fill_n(trailCostUsed, MAPLENGTH, 0);
+		trailCostUsed.fill(0);
 		gubGlobalPathCount = 1;
 	}
 	else
@@ -787,7 +783,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 #if defined( PATHAI_VISIBLE_DEBUG )
 	if (gfDisplayCoverValues && gfDrawPathPoints)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 

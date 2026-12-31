@@ -480,7 +480,7 @@ bool RemoveBrokenRoofs()
 	}
 	if (gone.empty() && !pieces_gone) return false;
 
-	static struct { INT16 step; UINT8 rim; } const sides[] =
+	struct { INT32 step; UINT8 rim; } const sides[] =
 	{
 		{ -WORLD_COLS, ROOF_SIDE_BOTTOM },
 		{  WORLD_COLS, ROOF_SIDE_TOP    },

@@ -17,7 +17,7 @@
 
 #define ROOF_LOCATION_CHANCE 8
 
-UINT8						gubBuildingInfo[ WORLD_MAX ];
+TileArray<UINT8> gubBuildingInfo;
 BUILDING				gBuildings[ MAX_BUILDINGS ];
 UINT8						gubNumberOfBuildings;
 
@@ -87,7 +87,7 @@ static BUILDING* GenerateBuilding(GridNo sDesiredSpot)
 	FakeSoldier.bTeam = 1;
 
 #ifdef ROOF_DEBUG
-	std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+	gsCoverValue.fill(0x7F7F);
 #endif
 
 	// Set reachable
@@ -412,7 +412,7 @@ BUILDING * FindBuilding( GridNo sGridNo )
 void GenerateBuildings( void )
 {
 	// init building structures and variables
-	std::fill_n(gubBuildingInfo, WORLD_MAX, 0);
+	gubBuildingInfo.fill(0);
 	std::fill_n(gBuildings, MAX_BUILDINGS, BUILDING{});
 	gubNumberOfBuildings = 0;
 

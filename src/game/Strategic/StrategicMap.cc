@@ -1707,10 +1707,10 @@ static void SetupTacticalTraversalInformation(void)
 			// Get 'mirror', depending on what direction...
 			switch( gubTacticalDirection )
 			{
-				case NORTH:			sScreenY = 1520;				break;
+				case NORTH:			sScreenY = WORLD_COORD_ROWS - 80;			break;
 				case SOUTH:			sScreenY = 0;						break;
 				case EAST:			sScreenX = 0;						break;
-				case WEST:			sScreenX = 3160;				break;
+				case WEST:			sScreenX = 2 * WORLD_COORD_COLS - 40;			break;
 			}
 
 			// Convert into a gridno again.....

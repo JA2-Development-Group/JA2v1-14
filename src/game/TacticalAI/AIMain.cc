@@ -68,7 +68,7 @@ void InitAI(void)
 #ifdef _DEBUG
 	if (gfDisplayCoverValues)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 
@@ -1547,7 +1547,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			if (pSoldier->sFinalDestination != pSoldier->usActionData)
 			{
 				// temporarily black list this gridno to stop enemy from going there
-				pSoldier->sBlackList = (INT16) pSoldier->usActionData;
+				pSoldier->sBlackList = pSoldier->usActionData;
 
 				SLOGW("Setting blacklist for {} to {}",
 							pSoldier->ubID, pSoldier->sBlackList);

@@ -692,7 +692,7 @@ DOOR ReadMapDoor(HWFILE const f)
 
 	DOOR door{};
 	DataReader d{data};
-	EXTR_I16( d, door.sGridNo)
+	door.sGridNo = GridNoFromMapFile(d.read<INT16>());
 	EXTR_BOOL(d, door.fLocked)
 	EXTR_U8(  d, door.ubTrapLevel)
 	EXTR_U8(  d, door.ubTrapID)
@@ -710,7 +710,7 @@ void WriteMapDoor(HWFILE const f, DOOR const& door)
 {
 	BYTE data[MAP_DOOR_SAVED_SIZE];
 	DataWriter d{data};
-	INJ_I16( d, door.sGridNo)
+	d.write<INT16>(GridNoToMapFile<INT16>(door.sGridNo));
 	INJ_BOOL(d, door.fLocked)
 	INJ_U8(  d, door.ubTrapLevel)
 	INJ_U8(  d, door.ubTrapID)

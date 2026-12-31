@@ -222,7 +222,7 @@ BOOLEAN gfIgnoreScrollDueToCenterAdjust = FALSE;
 
 // Map coordiante system
 // ---------------------
-//   Center of the map independently of its size is always (0, 1625).
+//   Center of the map is always (0, gsCY): (0, 1625) on a classic one.
 //
 
 // GLOBAL SCROLLING PARAMS
@@ -281,13 +281,13 @@ INT16   gsRenderWorldOffsetY = 10;
 
 #ifdef _DEBUG
 
-extern UINT8 gubFOVDebugInfoInfo[WORLD_MAX];
-extern UINT8 gubGridNoMarkers[WORLD_MAX];
+extern TileArray<UINT8> gubFOVDebugInfoInfo;
+extern TileArray<UINT8> gubGridNoMarkers;
 extern UINT8 gubGridNoValue;
 
 extern BOOLEAN gfDisplayCoverValues;
 static BOOLEAN gfDisplayGridNoVisibleValues = 0;
-extern INT16   gsCoverValue[WORLD_MAX];
+extern TileArray<INT16> gsCoverValue;
 extern GridNo  gsBestCover;
 
 static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);

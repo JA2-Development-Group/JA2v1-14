@@ -22,7 +22,8 @@
 #include "GameInstance.h"
 #include <memory>
 
-#define NUM_REVEALED_BYTES 3200
+// a bit for every tile of the map
+#define NUM_REVEALED_BYTES (WORLD_MAX / 8)
 
 extern BOOLEAN gfLoadingExitGrids;
 
@@ -30,8 +31,7 @@ extern BOOLEAN gfLoadingExitGrids;
 bool ApplyMapChangesToMapTempFile::active_ = false;
 
 
-//  There are 3200 bytes, and each bit represents the revelaed status.
-//	3200 bytes * 8 bits = 25600 map elements
+// Each bit represents the revealed status of a tile
 UINT8				*gpRevealedMap;
 
 
@@ -333,7 +333,7 @@ static void SetSectorsRevealedBit(GridNo usMapIndex);
 void SaveBloodSmellAndRevealedStatesFromMapToTempFile()
 {
 	MODIFY_MAP Map;
-	UINT16	cnt;
+	GridNo	cnt;
 	STRUCTURE * pStructure;
 
 	gpRevealedMap = new UINT8[NUM_REVEALED_BYTES]{};
@@ -486,10 +486,10 @@ void LoadRevealedStatusArrayFromRevealedTempFile()
 
 static void SetSectorsRevealedBit(GridNo usMapIndex)
 {
-	UINT16	usByteNumber;
+	INT32	usByteNumber;
 	UINT8		ubBitNumber;
 
-	usByteNumber = static_cast<UINT16>(usMapIndex / 8);
+	usByteNumber = usMapIndex / 8;
 	ubBitNumber  = usMapIndex % 8;
 
 	gpRevealedMap[ usByteNumber ] |= 1 << ubBitNumber;
@@ -498,7 +498,7 @@ static void SetSectorsRevealedBit(GridNo usMapIndex)
 
 static void SetMapRevealedStatus(void)
 {
-	UINT16	usByteCnt;
+	INT32	usByteCnt;
 	UINT8		ubBitCnt;
 	GridNo	usMapIndex;
 
@@ -507,7 +507,7 @@ static void SetMapRevealedStatus(void)
 	ClearSlantRoofs( );
 
 	//Loop through all bytes in the array
-	for( usByteCnt=0; usByteCnt< 3200; usByteCnt++)
+	for( usByteCnt=0; usByteCnt < NUM_REVEALED_BYTES; usByteCnt++)
 	{
 		//loop through all the bits in the byte
 		for( ubBitCnt=0; ubBitCnt<8; ubBitCnt++)

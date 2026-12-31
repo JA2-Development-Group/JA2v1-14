@@ -5,6 +5,7 @@
 #include "Soldier_Control.h"
 #include "SGPFile.h"
 #include "Soldier_Profile_Type.h"
+#include "World_Size.h"
 
 #include <algorithm>
 #include <array>
@@ -60,7 +61,7 @@ static INT16 ExtractRelationID(DataReader& S, bool const fVanillaProfileFormat)
 // A tile: two bytes in prof.dat, four in this engine's own format
 static GridNo ExtractProfileGridNo(DataReader& S, bool const fVanillaProfileFormat)
 {
-	return fVanillaProfileFormat ? S.read<INT16>() : S.read<INT32>();
+	return fVanillaProfileFormat ? GridNoFromMapFile(S.read<INT16>()) : S.read<INT32>();
 }
 
 

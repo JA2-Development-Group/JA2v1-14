@@ -12,7 +12,6 @@
 #define GRIDSIZE        (MAXCOL * MAXROW)
 #define RIGHTMOSTGRID   (MAXCOL - 1)
 #define LASTROWSTART    (GRIDSIZE - MAXCOL)
-#define NOWHERE         (GRIDSIZE + 1)
 #define MAPWIDTH			(WORLD_COLS)
 #define MAPHEIGHT			(WORLD_ROWS)
 #define MAPLENGTH			(MAPHEIGHT*MAPWIDTH)
@@ -26,24 +25,15 @@ static inline UINT8 OneCDirection(UINT dir)     { return (dir + 1) % NUM_WORLD_D
 
 extern const UINT8 gPurpendicularDirection[NUM_WORLD_DIRECTIONS][NUM_WORLD_DIRECTIONS];
 
-constexpr INT16 DirIncrementer[8]
-{
-	-MAPWIDTH,        //N
-	1-MAPWIDTH,       //NE
-	1,                //E
-	1+MAPWIDTH,       //SE
-	MAPWIDTH,         //S
-	MAPWIDTH-1,       //SW
-	-1,               //W
-	-MAPWIDTH-1       //NW
-};
+// The step to the next tile on the loaded map: N, NE, E, SE, S, SW, W, NW (World_Size.cc)
+extern INT16 DirIncrementer[8];
 
 // Macros
 
 
 //                                                |Check for map bounds------------------------------------------|   |Invalid-|   |Valid-------------------|
 #define MAPROWCOLTOPOS( r, c )									( ( (r < 0) || (r >= WORLD_ROWS) || (c < 0) || (c >= WORLD_COLS) ) ? NOWHERE : ( (r) * WORLD_COLS + (c) ) )
-constexpr GridNo FASTMAPROWCOLTOPOS(int r,  int c) { return r * WORLD_COLS + c; }
+inline GridNo FASTMAPROWCOLTOPOS(int r,  int c) { return r * WORLD_COLS + c; }
 #define GETWORLDINDEXFROMWORLDCOORDS( r, c )		( (INT16) ( r / CELL_X_SIZE ) ) * WORLD_COLS + ( (INT16) ( c / CELL_Y_SIZE ) )
 
 void ConvertGridNoToXY( GridNo sGridNo, INT16 *sXPos, INT16 *sYPos );
@@ -54,7 +44,7 @@ void ConvertGridNoToCenterCellXY( GridNo sGridNo, INT16 *sXPos, INT16 *sYPos );
 // GRID NO MANIPULATION FUNCTIONS
 GridNo NewGridNo(GridNo sGridno, INT32 sDirInc);
 INT16 DirectionInc(UINT8 sDirection);
-constexpr auto DirectionInc(WorldDirections direction)
+inline INT16 DirectionInc(WorldDirections direction)
 {
 	return DirIncrementer[direction];
 }

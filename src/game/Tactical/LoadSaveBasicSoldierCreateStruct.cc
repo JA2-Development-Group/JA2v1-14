@@ -3,6 +3,7 @@
 #include "LoadSaveData.h"
 #include "SGPFile.h"
 #include "Soldier_Create.h"
+#include "World_Size.h"
 
 
 void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE_STRUCT& b)
@@ -13,7 +14,7 @@ void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE
 	DataReader d{data};
 	EXTR_BOOL(d, b.fDetailedPlacement)
 	EXTR_SKIP(d, 1)
-	EXTR_U16( d, b.usStartingGridNo)
+	b.usStartingGridNo = GridNoFromMapFile(d.read<UINT16>());
 	EXTR_I8(  d, b.bTeam)
 	EXTR_I8(  d, b.bRelativeAttributeLevel)
 	EXTR_I8(  d, b.bRelativeEquipmentLevel)
@@ -22,7 +23,7 @@ void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE
 	EXTR_I8(  d, b.bAttitude)
 	EXTR_I8(  d, b.bBodyType)
 	EXTR_SKIP(d, 1)
-	for (GridNo& g : b.sPatrolGrid) g = d.read<INT16>(); // a map file: 16 bits
+	for (GridNo& g : b.sPatrolGrid) g = GridNoFromMapFile(d.read<INT16>()); // a map file: 16 bits
 	EXTR_I8(  d, b.bPatrolCnt)
 	EXTR_BOOL(d, b.fOnRoof)
 	EXTR_U8(  d, b.ubSoldierClass)
@@ -40,7 +41,7 @@ void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_
 	DataWriter d{data};
 	INJ_BOOL(d, b.fDetailedPlacement)
 	INJ_SKIP(d, 1)
-	INJ_U16( d, b.usStartingGridNo)
+	d.write<UINT16>(GridNoToMapFile<UINT16>(b.usStartingGridNo));
 	INJ_I8(  d, b.bTeam)
 	INJ_I8(  d, b.bRelativeAttributeLevel)
 	INJ_I8(  d, b.bRelativeEquipmentLevel)
@@ -49,7 +50,7 @@ void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_
 	INJ_I8(  d, b.bAttitude)
 	INJ_I8(  d, b.bBodyType)
 	INJ_SKIP(d, 1)
-	for (GridNo const g : b.sPatrolGrid) d.write<INT16>(static_cast<INT16>(g)); // a map file: 16 bits
+	for (GridNo const g : b.sPatrolGrid) d.write<INT16>(GridNoToMapFile<INT16>(g)); // a map file: 16 bits
 	INJ_I8(  d, b.bPatrolCnt)
 	INJ_BOOL(d, b.fOnRoof)
 	INJ_U8(  d, b.ubSoldierClass)

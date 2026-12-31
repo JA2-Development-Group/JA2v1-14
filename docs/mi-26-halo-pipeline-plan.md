@@ -22,7 +22,7 @@ The largest limit is not the code but the **room on the maps**: the machine is s
 
 ## 2. The models (measured)
 
-Folder `E:\ToBeMerged\Animations\Vehicles\helicopters\`; work in `mi26/`. The user's files are never changed. Each is one welded mesh with
+Folder `M:\JA2v1-14-Data\Vehicles\Helicopters\` (moved there 2026-12-31); work in `mi26/`. The user's files are never changed. Each is one welded mesh with
 one material (colour 4096, normal 4096), nose -X, right +Y.
 
 | File | Polygons | What it is | Use |
