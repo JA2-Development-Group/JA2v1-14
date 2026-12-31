@@ -4,6 +4,10 @@ The game also loads images from PNG files, next to STI and PCX. This document
 describes how to prepare such files and where to put them. Code: `src/sgp/PNG.cc`,
 `src/sgp/HImage.cc` (`CreateImage()`), `src/sgp/VObject*.cc`.
 
+The whole mechanism, with all kinds of animations, the layers of vehicles, who
+sets the pace and what the error messages mean:
+[png-format-and-animations.md](png-format-and-animations.md).
+
 ## How to replace an image
 
 **A file next to the original.** A file `name.png` in the same directory as
@@ -18,6 +22,9 @@ original. Layer order (highest first): home directory, mods, `externalized`,
 - a PNG in a mod replaces an STI from `Interface.slf`;
 - a loose PNG in `Data/Interface` replaces an STI from `Interface.slf`;
 - a PNG in `Data` does **not** replace an STI provided by a mod.
+
+On the 1920x1080 strategic screen a file with `_1366x768` in its name is replaced
+first by the same name with `_1920x1080` and the extension `.png`, if there is one.
 
 **A path in JSON.** Where an image is named in the data (`items.json`,
 `weapons.json`, `loading-screens.json` etc.), a path to a `.png` file can be
@@ -201,7 +208,10 @@ frame durations). Animations supporting durations from PNG:
 | funeral home ad (AIM) | `laptop/funeralad_9.png` | 9 frames, 250 ms by default |
 | Bobby Ray's ad (AIM) | `laptop/bobbyrayad_21.png` | 21 frames, played as 0–6, 0–6, 7–20; 300 ms by default |
 | tank turret flashes | `anims/vehicles/<turret>_fla.png`, `<turret>_mgf.png` | 32 directions x N frames (docs/tank-flash-frame-durations-plan.md); frames may be cropped to the flash with their own offsets; frames without a duration last 60 ms (cannon) / 40 ms (machine gun) |
-| tile cache animations (explosions, smoke and other effects) | e.g. `tilecache/zgrav_d.png` | the frame duration replaces the animation delay (for explosions `blastSpeed` from `explosion-animations.json`); frames without a duration last as before |
+| barrel recoil | `anims/vehicles/<turret>_rcl.png`, `<gun>_rcl.png` | 40 ms by default |
+| flashes of elevating and helicopter guns | `anims/vehicles/<gun>_fla_00.png`, ... | one file for each angle; 60 ms by default for a cannon, 40 ms for a helicopter's gun |
+| vehicle particles | `tilecache/vp_*.png` | 80 ms by default, times game.json `animation_speed`; frames are skipped when the game is late |
+| tile cache animations (explosions, smoke and other effects) | e.g. `tilecache/zgrav_d.png` | the frame duration replaces the animation delay (for explosions `blastSpeed` from `explosion-animations.json`); frames without a duration last as before; an explosion with its own times makes up for lost time (up to 100 ms a frame) without skipping a frame |
 
 In AIM ads with frame durations every frame is drawn on the page background
 saved when it was drawn, not on the previous frame, so frames can have
@@ -253,7 +263,7 @@ Characters:
   frame per direction, and 8 or 32 directions by its number of frames
   (`docs/vehicle-8-directions-plan.md`);
 - the order and sizes of the frames must match the original, since the
-  animation scripts (`binarydata/ja2bin.dat`) refer to frames by number, and
+  animation scripts (`animation-scripts.json`) refer to frames by number, and
   the structure data (`anims/structdata/*.jsd`) relates to their sizes;
 - **the palette must stay unchanged**: the game changes the hair, skin, vest
   and pants colours through palette entries (character palettes), and lighting
@@ -276,7 +286,7 @@ doesn't change colours:
 | crow | `anims/animals/cr_walk`, `cr_fly`, `cr_eat`, `cr_die` |
 | bloodcat | `anims/animals/ct_breath`, `ct_walk`, `ct_run`, `ct_ready`, `ct_hit`, `ct_die`, `ct_swipe`, `ct_bite` |
 | robot | `anims/civs/j_r_bret`, `j_r_walk`, `j_r_hit`, `j_r_die`, `j_r_shot` |
-| vehicles | `anims/vehicles/hummer`, `hummer2`, `icecrm`, `hm_wrek`, `tank_rot`, `tank_sht`, `tk_wrek`, `tnk2_rot`, `tnk2_sht`, `tk2_wrek` |
+| vehicles | all of them, with their layers; of the original ones `anims/vehicles/hummer`, `hummer2`, `icecrm`, `hm_wrek`, `tank_rot`, `tank_sht`, `tk_wrek`, `tnk2_rot`, `tnk2_sht`, `tk2_wrek` |
 | queen | `anims/monsters/qmn_breat`, `q_ready`, `q_spit_sw`, `q_spit_e`, `q_spit_ne`, `q_spit_s`, `q_spit_se`, `q_die`, `q_swipe` |
 | larvae and young creatures | `anims/monsters/l_breath`, `l_die`, `l_walk`, `i_breath`, `i_walk`, `i_die`, `i_eat`, `i_attack` |
 
@@ -337,7 +347,8 @@ be **full colour PNGs** (RGBA):
   the PNG with its alpha halved instead of the STI's pixel grid;
 - the shadow layer draws pixels with alpha at least 128 as shadow;
 - effects are not lit (like the STIs of these effects); the PNG colours are
-  shown as they are;
+  shown as they are. Only the vehicle particles (`vp_*`) take the light of the
+  ground under them;
 - `"outline": false` is recommended, since effects don't use the outline, and
   the outline mask takes memory;
 - **corpses** (`anims/corpses/`) are drawn like characters on several tiles,
