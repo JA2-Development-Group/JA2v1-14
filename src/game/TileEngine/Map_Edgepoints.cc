@@ -1,4 +1,5 @@
 #include "Map_Edgepoints.h"
+#include "Map_File.h"
 #include "Soldier_Control.h"
 #include "PathAI.h"
 #include "AI.h"
@@ -313,8 +314,6 @@ void GenerateMapEdgepoints()
 	//Get rid of the current edgepoint lists.
 	TrashMapEdgepoints();
 
-	gfGeneratingMapEdgepoints = TRUE;
-
 	if( gMapInformation.sNorthGridNo	!= -1 )
 		sGridNo = gMapInformation.sNorthGridNo;
 	else if( gMapInformation.sEastGridNo	!= -1 )
@@ -327,6 +326,8 @@ void GenerateMapEdgepoints()
 		sGridNo = gMapInformation.sCenterGridNo;
 	else
 		return;
+
+	gfGeneratingMapEdgepoints = TRUE; // until the end: FindBestPath() returns no lengths then
 
 	GlobalReachableTest( sGridNo );
 
@@ -760,10 +761,13 @@ static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::ve
 	UINT16 n = static_cast<UINT16>(edgepoints.size());
 	f->write(&n,   sizeof(UINT16));
 	f->write(&middle, sizeof(UINT16));
-	// two bytes each in the map files
-	std::vector<INT16> saved;
-	for (GridNo const g : edgepoints) saved.push_back(GridNoToMapFile<INT16>(g));
-	if (n != 0) f->write(saved.data(), sizeof(INT16) * n);
+	for (GridNo const g : edgepoints)
+	{
+		BYTE data[4];
+		DataWriter d{data};
+		WriteMapFileGridNo<INT16>(d, g);
+		f->write(data, d.getConsumed());
+	}
 }
 
 
@@ -790,10 +794,11 @@ static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<GridNo
 	f->read(&middle, sizeof(UINT16));
 	if (n != 0)
 	{
-		std::vector<INT16> saved(n);
-		f->read(saved.data(), sizeof(INT16) * n);
+		std::vector<BYTE> data(MapFileRecordSize(2, 1) * n);
+		f->read(data.data(), data.size());
+		DataReader d{data.data()};
 		edgepoints.clear();
-		for (INT16 const g : saved) edgepoints.push_back(GridNoFromMapFile(g));
+		for (UINT16 i = 0; i != n; ++i) edgepoints.push_back(ReadMapFileGridNo<INT16>(d));
 	}
 }
 

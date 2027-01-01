@@ -56,7 +56,7 @@
 
 
 // The highest point of a line of sight or fire, in height units: a FIXEDPT holds
-// no more than 2047, and a helicopter 400 pixels up is at 2048
+// no more than 2047 on the old scale of 32 bits, and a helicopter 400 pixels up is at 2048
 // (docs/ah-64d-apache-pipeline-plan.md, G6)
 constexpr FLOAT HIGHEST_LOS_Z = 2000;
 static_assert(HIGHEST_LOS_Z < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
@@ -74,8 +74,8 @@ static_assert(HIGHEST_BULLET_Z + HIGHEST_BULLET_STEP < INT32_MAX / FIXEDPT_FRACT
 // how many of these steps a bullet may take at once with its height in a FIXEDPT
 static INT32 StepsWithinHeight(FIXEDPT const z, FIXEDPT const incr, INT32 const steps)
 {
-	if (incr > 0) return std::min(steps, std::max(1, (INT32_TO_FIXEDPT(HIGHEST_BULLET_Z) - z) / incr + 1));
-	if (incr < 0) return std::min(steps, std::max(1, INT32_TO_FIXEDPT(1900) / -incr));
+	if (incr > 0) return static_cast<INT32>(std::min<FIXEDPT>(steps, std::max<FIXEDPT>(1, (INT32_TO_FIXEDPT(HIGHEST_BULLET_Z) - z) / incr + 1)));
+	if (incr < 0) return static_cast<INT32>(std::min<FIXEDPT>(steps, std::max<FIXEDPT>(1, INT32_TO_FIXEDPT(1900) / -incr)));
 	return steps;
 }
 
@@ -249,7 +249,7 @@ static FIXEDPT FloatToFixed(FLOAT dN)
 	// verify that dN is within the range storable by FIXEDPT?
 
 	// first get the whole part
-	qN = (INT32) (dN * FIXEDPT_FRACTIONAL_RESOLUTION);
+	qN = (FIXEDPT) (dN * FIXEDPT_FRACTIONAL_RESOLUTION);
 
 	//qN = INT32_TO_FIXEDPT( (INT32)dN );
 	// now add the fractional part

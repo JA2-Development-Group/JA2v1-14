@@ -724,7 +724,7 @@ struct SOLDIERTYPE
 	GridNo sStartGridNo;
 	GridNo sEndGridNo;
 	GridNo sForcastGridno;
-	INT16 sZLevelOverride;
+	bool fTopmostZLevel; // drawn in front of everything
 	INT8 bMovedPriorToInterrupt;
 	INT32 iEndofContractTime; // time, in global time(resolution, minutes) that merc will leave, or if its a M.E.R.C. merc it will be set to -1. -2 for NPC and player generated
 	INT32 iStartContractTime;

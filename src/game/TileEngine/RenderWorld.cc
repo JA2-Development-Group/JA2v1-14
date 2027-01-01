@@ -1343,7 +1343,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 	UINT32 uiTileElemFlags = 0;
 
 	UINT16          usImageIndex = 0;
-	INT16           sZLevel      = 0;
+	INT32           sZLevel      = 0;
 	BackgroundFlags uiDirtyFlags = BGND_FLAG_NONE;
 	UINT16 const*   pShadeTable  = 0;
 	RGBAShade const* pRGBAShade  = 0; // the same shade for full colour soldiers
@@ -1458,7 +1458,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						BOOLEAN fObscuredBlitter          = FALSE;
 						UINT32 uiAniTileFlags = 0;
 						RGBAShade lit_shade = RGBA_SHADE_NONE; // ANITILE_LIT: the ground's light
-						INT16 gsForceSoldierZLevel = 0;
+						INT32 gsForceSoldierZLevel = 0;
 
 						// a tank drawn as two layers: its turret, drawn after the hull
 						// (docs/tank-hull-and-turret-layers-plan.md)
@@ -2161,9 +2161,9 @@ zlevel_topmost:
 									{
 										sZLevel = gsForceSoldierZLevel;
 									}
-									else if (s.sZLevelOverride != -1)
+									else if (s.fTopmostZLevel)
 									{
-										sZLevel = s.sZLevelOverride;
+										sZLevel = TOPMOST_Z_LEVEL;
 									}
 									else if (s.dHeightAdjustment > 0)
 									{
@@ -4041,28 +4041,21 @@ void ScrollWorld(void)
 
 void InitRenderParams(UINT8 ubRestrictionID)
 {
-	// FIXME incorrect use of CELL_X_SIZE/CELL_Y_SIZE and WORLD_ROWS/WORLD_COLS
-	//       it only works as intended because they have the same value as the counterpart
-	INT16 gTopLeftWorldLimitX;     // XXX HACK000E
-	INT16 gTopLeftWorldLimitY;     // XXX HACK000E
-	INT16 gBottomRightWorldLimitX; // XXX HACK000E
-	INT16 gBottomRightWorldLimitY; // XXX HACK000E
+	// The visible part of the map, in pixels from the top of the grid; its middle is the
+	// middle of the grid. (docs/variable-map-size-plan.md: the side of the grid is chosen
+	// so that it holds this rectangle)
+	INT32 half_width  = 16 * g_world_size.map.width; // 1600 and 800 on a classic map
+	INT32 half_height =  8 * g_world_size.map.height;
+	INT32 margin      = 2 * CELL_X_SIZE;
 	switch (ubRestrictionID)
 	{
 		case 0: // Default!
-			gTopLeftWorldLimitX = CELL_X_SIZE;
-			gTopLeftWorldLimitY = CELL_X_SIZE * WORLD_ROWS / 2;
-
-			gBottomRightWorldLimitX = CELL_Y_SIZE * WORLD_COLS;
-			gBottomRightWorldLimitY = CELL_X_SIZE * WORLD_ROWS / 2;
 			break;
 
 		case 1: // BAEMENT LEVEL 1
-			gTopLeftWorldLimitX = CELL_X_SIZE * WORLD_ROWS * 3 / 10;
-			gTopLeftWorldLimitY = CELL_X_SIZE * WORLD_ROWS     /  2;
-
-			gBottomRightWorldLimitX = CELL_X_SIZE * WORLD_ROWS * 7 / 10;
-			gBottomRightWorldLimitY = CELL_X_SIZE * WORLD_ROWS     /  2;
+			half_width  = half_width  * 2 / 5;
+			half_height = half_height * 2 / 5;
+			margin      = 0;
 			break;
 
 		default: abort(); // HACK000E
@@ -4071,9 +4064,10 @@ void InitRenderParams(UINT8 ubRestrictionID)
 	// A new map (sector change, basement, loaded game): back to no zoom.
 	ViewportZoomReset();
 
-	// Convert Bounding box into screen coords
-	FromCellToScreenCoordinates(gTopLeftWorldLimitX,     gTopLeftWorldLimitY,     &gsLeftX, &gsTopY);
-	FromCellToScreenCoordinates(gBottomRightWorldLimitX, gBottomRightWorldLimitY, &gsRightX, &gsBottomY);
+	gsLeftX   = -half_width + margin;
+	gsRightX  = half_width;
+	gsTopY    = WORLD_COORD_ROWS - half_height + margin / 2;
+	gsBottomY = WORLD_COORD_ROWS + half_height;
 
 	// Adjust for interface height tabbing!
 	gsTopY += ROOF_LEVEL_HEIGHT;

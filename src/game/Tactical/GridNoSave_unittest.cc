@@ -11,11 +11,15 @@
 #include "LoadSaveMercProfile.h"
 #include "LoadSaveRottingCorpse.h"
 #include "LoadSaveSoldierType.h"
+#include "Map_Edgepoints.h"
+#include "Map_File.h"
 #include "Map_Information.h"
 #include "Overhead.h"
 #include "SGPFile.h"
 #include "Scheduling.h"
 #include "Soldier_Control.h"
+#include "World_Items.h"
+#include "World_Size.h"
 
 #include "gtest/gtest.h"
 
@@ -236,6 +240,98 @@ TEST_F(GridNoSaveTest, mapFileNowhere)
 	{
 		EXPECT_EQ(GridNoFromMapFile(GridNoToMapFile<INT16>(g)), g);
 	}
+}
+
+// The records of a map of another size than the classic one (version 7): grid numbers of
+// four bytes, above the 32,767 and 65,535 of two
+TEST_F(GridNoSaveTest, wideMapFileRecords)
+{
+	for (GridNo const g : { 32768, 65535, 65536, FAR_TILE, NOWHERE, -1, 25601 })
+	{
+		MAPCREATE_STRUCT const old = gMapInformation;
+		gMapInformation = MAPCREATE_STRUCT{};
+		gMapInformation.sNorthGridNo    = g;
+		gMapInformation.sIsolatedGridNo = g;
+		DOOR door{};
+		door.sGridNo = g;
+		{
+			WideMapFile const wide(true);
+			AutoSGPFile f(cm->tempFiles()->openForWriting("wide.dat", true));
+			SaveMapInformation(f);
+			WriteMapDoor(f, door);
+		}
+		gMapInformation = old;
+		EXPECT_FALSE(WideMapFile::IsActive());
+
+		WideMapFile const wide(true);
+		AutoSGPFile f(cm->tempFiles()->openForReading("wide.dat"));
+		EXPECT_EQ(f->size(), 100 + 6 * 2 + 14 + 2);
+		MAPCREATE_STRUCT const m = ReadMapInformation(f);
+		EXPECT_EQ(m.sNorthGridNo,         g);
+		EXPECT_EQ(m.sIsolatedGridNo,      g);
+		EXPECT_EQ(ReadMapDoor(f).sGridNo, g);
+	}
+}
+
+
+TEST_F(GridNoSaveTest, mapFileHeader)
+{
+	MapSize const old = g_world_size.map;
+	auto const write = [&](INT32 const width, INT32 const height)
+	{
+		SetWorldSize(width, height);
+		AutoSGPFile f(cm->tempFiles()->openForWriting("header.dat", true));
+		WriteMapFileHeader(f, 6.00, 26);
+	};
+	auto const read = [&]
+	{
+		AutoSGPFile f(cm->tempFiles()->openForReading("header.dat"));
+		return ReadMapFileHeader(f);
+	};
+
+	// a classic map: as before, byte for byte
+	write(100, 100);
+	{
+		AutoSGPFile f(cm->tempFiles()->openForReading("header.dat"));
+		EXPECT_EQ(f->size(), 5);
+	}
+	EXPECT_FALSE(read().IsWide());
+	EXPECT_TRUE(read().size.IsClassic());
+	EXPECT_EQ(read().major, 6.00f);
+	EXPECT_EQ(read().minor, 26);
+
+	for (auto const& size : { std::pair{ 125, 125 }, { 200, 100 }, { 105, 100 }, { 300, 300 } })
+	{
+		write(size.first, size.second);
+		MapSize const saved = g_world_size.map;
+		SetWorldSize(100, 100);
+		MapFileHeader const h = read();
+		EXPECT_TRUE(h.IsWide());
+		EXPECT_TRUE(h.size == saved);
+	}
+
+	// newer versions and sizes that can't be
+	auto const bytes = [&](FLOAT const major, INT32 const cols, INT32 const width)
+	{
+		AutoSGPFile f(cm->tempFiles()->openForWriting("header.dat", true));
+		UINT8 const minor = 26;
+		INT32 const size[] = { cols, cols, width, 100, 0, 0 };
+		f->write(&major, sizeof(major));
+		f->write(&minor, sizeof(minor));
+		f->write(size, sizeof(size));
+	};
+	bytes(7.00, 240, 200);
+	EXPECT_NO_THROW(read());
+	bytes(7.00, 239, 200);
+	EXPECT_THROW(read(), std::runtime_error);
+	bytes(7.00, 240, 203);
+	EXPECT_THROW(read(), std::runtime_error);
+	bytes(7.00, 1000000, 1000000);
+	EXPECT_THROW(read(), std::runtime_error);
+	bytes(8.00, 240, 200);
+	EXPECT_THROW(read(), std::runtime_error);
+
+	SetWorldSize(old);
 }
 
 #endif

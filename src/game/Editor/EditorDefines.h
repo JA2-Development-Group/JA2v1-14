@@ -238,6 +238,12 @@ extern BOOLEAN gfShowTerrainTileButtons;
 extern BOOLEAN gfRenderDrawingMode;
 
 extern BOOLEAN gfPendingBasement;
+
+// The size of the next new map, in percent of the classic one, and the biggest one the
+// editor offers (docs/variable-map-size-plan.md, M1 and M2)
+constexpr INT32 EDITOR_MAX_MAP_PERCENT = 200;
+extern INT32 gNewMapWidth;
+extern INT32 gNewMapHeight;
 extern BOOLEAN gfPendingCaves;
 
 //When in merc-inventory mode, this flag is set when the user wishes to get an item, which requires hooking

@@ -96,6 +96,8 @@ BOOLEAN			gfRenderDrawingMode = FALSE;
 static BOOLEAN gfFirstPlacement          = TRUE;
 BOOLEAN			gfPendingBasement = FALSE;
 BOOLEAN			gfPendingCaves = FALSE;
+INT32				gNewMapWidth  = MIN_MAP_PERCENT;
+INT32				gNewMapHeight = MIN_MAP_PERCENT;
 static BOOLEAN gfNeedToInitGame          = FALSE;
 static BOOLEAN gfScheduleReversalPending = FALSE;
 static BOOLEAN gfRemoveLightsPending     = FALSE;
@@ -1829,12 +1831,9 @@ static ScreenID PerformSelectedAction(void)
 
 		case ACTION_NEW_MAP:
 			fNewMap = TRUE;
-			if( gfPendingBasement )
-				CreateMessageBox( "Delete current map and start a new basement level?" );
-			else if( gfPendingCaves )
-				CreateMessageBox( "Delete current map and start a new cave level?" );
-			else
-				CreateMessageBox( "Delete current map and start a new outdoor level?" );
+			// (longer than about 50 letters does not fit in the box)
+			CreateMessageBox(ST::format("Delete this map, start {} level {}% x {}%?",
+				gfPendingBasement ? "basement" : gfPendingCaves ? "cave" : "outdoor", gNewMapWidth, gNewMapHeight));
 			break;
 
 		case ACTION_SET_NEW_BACKGROUND:
@@ -2158,7 +2157,7 @@ static void CreateNewMap(void)
 		LoadMapTileset(GENERIC_1);
 
 	LightReset();
-	NewWorld( );
+	NewWorld(gNewMapWidth, gNewMapHeight);
 	if( gfPendingBasement )
 	{
 		UINT32 i;

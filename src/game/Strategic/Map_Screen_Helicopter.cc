@@ -32,7 +32,9 @@
 #include "TeamTurns.h"
 #include "TileDat.h"
 #include "Viewport_Zoom.h"
+#include "Logger.h"
 #include "WorldMan.h"
+#include "World_Size.h"
 #include "Meanwhile.h"
 #include "Overhead.h"
 #include "Place_Choice.h"
@@ -2514,14 +2516,21 @@ bool IsHelicopterBodyInTactical()
 }
 
 
+// The other gridno of the drawn helicopter: five rows before the site's one
+static GridNo HeliTailGridNo(RefuelSite const& r)
+{
+	return r.grid_no + GridStepFromClassic(-5 * CLASSIC_WORLD_SIDE);
+}
+
+
 bool IsHelicopterSceneryStructure(STRUCTURE* const s)
 {
 	RefuelSite const* const r = RefuelSiteOfLoadedSector();
 	if (!r) return false;
 
-	// its pieces stand at the site's gridno and 800 tiles before it
+	// its pieces stand at the site's gridno and five rows before it
 	STRUCTURE const* const base = FindBaseStructure(s);
-	if (!base || (base->sGridNo != r->grid_no && base->sGridNo != r->grid_no - 800)) return false;
+	if (!base || (base->sGridNo != r->grid_no && base->sGridNo != HeliTailGridNo(*r))) return false;
 
 	LEVELNODE const* const n = FindLevelNodeBasedOnStructure(base);
 	return n && r->heli_ostruct <= n->usIndex && n->usIndex <= r->heli_ostruct + 5;
@@ -2662,12 +2671,21 @@ BOOLEAN CanHelicopterTakeOff( void )
 static void AddHeliPiece(GridNo const sGridNo, UINT16 const sOStruct)
 {
 	if (IndexExistsInStructLayer(sGridNo, sOStruct)) return;
-	AddStructToTail(sGridNo, sOStruct);
+	try
+	{
+		AddStructToTail(sGridNo, sOStruct);
+	}
+	catch (FailedToAddNode const&)
+	{
+		// something stands there on this map: without the piece rather than without the game
+		SLOGW("No room for the helicopter's piece {} at gridno {}", sOStruct, sGridNo);
+	}
 }
 
 static void AddHelicopterToMaps(bool const add, RefuelSite const& r)
 {
 	GridNo const grid_no = r.grid_no;
+	GridNo const tail    = HeliTailGridNo(r);
 	INT16  const ostruct = r.heli_ostruct;
 
 	// are we adding or taking away
@@ -2675,10 +2693,10 @@ static void AddHelicopterToMaps(bool const add, RefuelSite const& r)
 	{
 		AddHeliPiece(grid_no,       ostruct    );
 		AddHeliPiece(grid_no,       ostruct + 1);
-		AddHeliPiece(grid_no - 800, ostruct + 2);
+		AddHeliPiece(tail,          ostruct + 2);
 		AddHeliPiece(grid_no,       ostruct + 3);
 		AddHeliPiece(grid_no,       ostruct + 4);
-		AddHeliPiece(grid_no - 800, ostruct + 5);
+		AddHeliPiece(tail,          ostruct + 5);
 
 		// ATE: If any mercs here, bump them off!
 		INT16	sCentreGridX;
@@ -2698,10 +2716,10 @@ static void AddHelicopterToMaps(bool const add, RefuelSite const& r)
 		// remove from the world
 		RemoveStruct(grid_no,       ostruct    );
 		RemoveStruct(grid_no,       ostruct + 1);
-		RemoveStruct(grid_no - 800, ostruct + 2);
+		RemoveStruct(tail,          ostruct + 2);
 		RemoveStruct(grid_no,       ostruct + 3);
 		RemoveStruct(grid_no,       ostruct + 4);
-		RemoveStruct(grid_no - 800, ostruct + 5);
+		RemoveStruct(tail,          ostruct + 5);
 	}
 	SetRenderFlags(RENDER_FLAG_FULL);
 }

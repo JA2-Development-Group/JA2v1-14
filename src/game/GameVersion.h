@@ -66,6 +66,7 @@ extern const char g_version_number[16];
 // surfaces (docs/su-24m-fencer-pipeline-plan.md).
 // 130: grid numbers of four bytes instead of two (docs/variable-map-size-plan.md).
 // 131: "no tile" (NOWHERE) is 230401 for maps of any size, no longer 25601 (the same plan).
-constexpr UINT32 SAVE_GAME_VERSION = 131;
+// 132: the place of a bullet in 64 bits instead of 32 (the same plan, stage 3).
+constexpr UINT32 SAVE_GAME_VERSION = 132;
 
 #endif

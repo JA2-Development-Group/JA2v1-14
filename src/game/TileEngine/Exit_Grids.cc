@@ -5,6 +5,7 @@
 #include "WorldDef.h"
 #include "WorldMan.h"
 #include "Exit_Grids.h"
+#include "Map_File.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Message.h"
@@ -124,11 +125,11 @@ void SaveExitGrids( HWFILE fp, UINT16 usNumExitGrids )
 	{
 		if( GetExitGrid( x, &exitGrid ) )
 		{
-			// two bytes each in the map files
-			UINT16 const map_index = GridNoToMapFile<UINT16>(x);
-			UINT16 const target    = GridNoToMapFile<UINT16>(exitGrid.usGridNo);
-			fp->write(&map_index, 2);
-			fp->write(&target, 2);
+			BYTE data[8];
+			DataWriter d{data};
+			WriteMapFileGridNo<UINT16>(d, x);
+			WriteMapFileGridNo<UINT16>(d, exitGrid.usGridNo);
+			fp->write(data, d.getConsumed());
 			fp->write(&exitGrid.ubGotoSector.x, 1);
 			fp->write(&exitGrid.ubGotoSector.y, 1);
 			fp->write(&exitGrid.ubGotoSector.z, 1);
@@ -142,14 +143,14 @@ void SaveExitGrids( HWFILE fp, UINT16 usNumExitGrids )
 
 GridNo ReadMapExitGrid(HWFILE const f, EXITGRID& exit_grid)
 {
-	UINT16 map_index;
-	UINT16 target;
-	f->read(&map_index, 2);
-	f->read(&target, 2);
+	BYTE data[8];
+	f->read(data, MapFileRecordSize(4, 2));
+	DataReader d{data};
+	GridNo const map_index = ReadMapFileGridNo<UINT16>(d);
+	exit_grid.usGridNo     = ReadMapFileGridNo<UINT16>(d);
 	f->read(&exit_grid.ubGotoSector.x, 1);
 	f->read(&exit_grid.ubGotoSector.y, 1);
 	f->read(&exit_grid.ubGotoSector.z, 1);
-	exit_grid.usGridNo = GridNoFromMapFile(target);
 	return map_index;
 }
 

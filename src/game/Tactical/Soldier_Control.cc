@@ -1718,7 +1718,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 	// Change state value!
 	pSoldier->usAnimState = usNewState;
 
-	pSoldier->sZLevelOverride = -1;
+	pSoldier->fTopmostZLevel = false;
 
 	if ( !( pSoldier->uiStatusFlags & SOLDIER_LOCKPENDINGACTIONCOUNTER ) )
 	{
@@ -2013,12 +2013,12 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 	if (!in_vehicle && !flies) DropSmell(s);
 
 	// Handle any special rendering situations
-	s.sZLevelOverride = -1;
+	s.fTopmostZLevel = false;
 
 	// If we are over a fence (hopping), make us higher!
 	if (!flies && IsJumpableFencePresentAtGridno(new_grid_no))
 	{
-		s.sZLevelOverride = TOPMOST_Z_LEVEL;
+		s.fTopmostZLevel = true;
 	}
 
 	// Add merc at new pos

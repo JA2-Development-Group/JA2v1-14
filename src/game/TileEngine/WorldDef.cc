@@ -28,6 +28,7 @@
 #include "LoadScreen.h"
 #include "Logger.h"
 #include "Map_Edgepoints.h"
+#include "Map_File.h"
 #include "Map_Information.h"
 #include "Meanwhile.h"
 #include "OppList.h"
@@ -1432,13 +1433,9 @@ static void SaveMapLights(HWFILE);
 BOOLEAN SaveWorldToSGPFile(SGPFile* f)
 try
 {
-	// Write JA2 Version ID
-	FLOAT mapVersion = getMajorMapVersion();
-	f->write(&mapVersion, sizeof(FLOAT));
-	if (mapVersion >= 4.00)
-	{
-		f->write(&gubMinorMapVersion, sizeof(UINT8));
-	}
+	// Write JA2 Version ID, and the size of a map that hasn't the classic one
+	MapFileHeader const header = WriteMapFileHeader(f, getMajorMapVersion(), gubMinorMapVersion);
+	WideMapFile   const wide(header.IsWide());
 
 	// Write FLAGS FOR WORLD
 	UINT32 flags = 0;
@@ -1557,7 +1554,7 @@ try
 		f->write(&ubCombine, sizeof(ubCombine));
 	}
 
-	if(getMajorMapVersion() == 6.00 && gubMinorMapVersion == 26)
+	if (header.major == 6.00 && header.minor == 26)
 	{
 		// the data appears to be 37 INT32/UINT32 numbers and is present in russian ja2 maps
 		UINT8 data[148] = {0};
@@ -1827,13 +1824,10 @@ try
 	pSummary->ubSummaryVersion = GLOBAL_SUMMARY_VERSION;
 	pSummary->dMajorMapVersion = getMajorMapVersion();
 
-	//skip JA2 Version ID
-	FLOAT	dMajorMapVersion;
-	f->read(&dMajorMapVersion, sizeof(dMajorMapVersion));
-	if (dMajorMapVersion >= 4.00)
-	{
-		f->seek(sizeof(UINT8), FILE_SEEK_FROM_CURRENT);
-	}
+	// the size of this map, not of the loaded one
+	MapFileHeader const header = ReadMapFileHeader(f);
+	WideMapFile   const wide(header.IsWide());
+	INT32         const side = header.size.Side();
 
 	//Read FLAGS FOR WORLD
 	UINT32 uiFlags;
@@ -1845,15 +1839,15 @@ try
 	pSummary->ubTilesetID = (UINT8)iTilesetID;
 
 	// Skip soldier size and height values
-	f->seek(sizeof(UINT32) + (1 + 1) * WORLD_MAX, FILE_SEEK_FROM_CURRENT);
+	f->seek(sizeof(UINT32) + (1 + 1) * side * side, FILE_SEEK_FROM_CURRENT);
 
 	// Skip all layers
 	using LayerCounts = std::array<UINT8, 4>;
-	std::vector<LayerCounts> combine(WORLD_COLS);
+	std::vector<LayerCounts> combine(side);
 	INT32 skip = 0;
-	for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+	for (INT32 row = 0; row != side; ++row)
 	{
-		if (row % 16 == 0) RenderProgressBar(0, row * 90 / WORLD_ROWS + 1); // 1 - 90
+		if (row % 16 == 0) RenderProgressBar(0, row * 90 / side + 1); // 1 - 90
 
 		f->read(combine.data(), combine.size() * sizeof(LayerCounts));
 		for (LayerCounts const& i : combine)
@@ -1871,11 +1865,11 @@ try
 
 	//extract highest room number
 	UINT8 max_room = 0;
-	std::vector<UINT8> room(WORLD_COLS);
-	for (INT32 row = 0; row != WORLD_ROWS; ++row)
+	std::vector<UINT8> room(side);
+	for (INT32 row = 0; row != side; ++row)
 	{
 		f->read(room.data(), room.size());
-		for (INT32 col = 0; col != WORLD_COLS; ++col)
+		for (INT32 col = 0; col != side; ++col)
 		{
 			if (max_room < room[col]) max_room = room[col];
 		}
@@ -1893,7 +1887,7 @@ try
 		f->read(&n_items, sizeof(n_items));
 		pSummary->usNumItems = n_items;
 		//Skip the contents of the world items.
-		f->seek(LEGACY_WORLDITEM_SIZE * n_items, FILE_SEEK_FROM_CURRENT);
+		f->seek(MapFileWorldItemSize() * n_items, FILE_SEEK_FROM_CURRENT);
 	}
 
 	if (uiFlags & MAP_AMBIENTLIGHTLEVEL_SAVED) f->seek(3, FILE_SEEK_FROM_CURRENT);
@@ -2149,31 +2143,14 @@ void LoadWorldFromSGPFile(SGPFile *f)
 
 	SetRelativeStartAndEndPercentage(0, 0, 1, "Trashing world...");
 	TrashWorld();
-	// every map file holds a classic map so far (stage 3 of docs/variable-map-size-plan.md)
-	SetWorldSize(CLASSIC_WORLD_SIDE);
+	// Read JA2 Version ID, and the size of a map that hasn't the classic one
+	MapFileHeader const header = ReadMapFileHeader(f);
+	WideMapFile   const wide(header.IsWide());
+	FLOAT const dMajorMapVersion  = header.major;
+	UINT8 const ubMinorMapVersion = header.minor;
+	SetWorldSize(header.size);
 
 	LightReset();
-
-	// Read JA2 Version ID
-	FLOAT dMajorMapVersion;
-	f->read(&dMajorMapVersion, sizeof(dMajorMapVersion));
-
-	UINT8 ubMinorMapVersion;
-	if (dMajorMapVersion >= 4.00)
-	{
-		// major version 4 probably started in minor version 15 since
-		// this value is needed to detect the change in the object layer
-		f->read(&ubMinorMapVersion, sizeof(ubMinorMapVersion));
-	}
-	else
-	{
-		ubMinorMapVersion = 0;
-	}
-
-	if (dMajorMapVersion > 6.00 || ubMinorMapVersion > 26)
-	{
-		throw std::runtime_error("newer versions are not supported");
-	}
 
 	// Read flags for world
 	UINT32 uiFlags;
@@ -2524,6 +2501,10 @@ void LoadWorldFromSGPFile(SGPFile *f)
 		// the unknown data is skipped
 		SLOGD("Map is a russian ja2 map");
 	}
+	else if (header.IsWide())
+	{
+		SLOGD("Map of {} % x {} % of the classic size", header.size.width, header.size.height);
+	}
 	else if (dMajorMapVersion == 5.00 && ubMinorMapVersion >= 24 && ubMinorMapVersion <= 25)
 	{
 		SLOGD("Map is a non-russian ja2 map");
@@ -2581,11 +2562,12 @@ void LoadWorldFromSGPFile(SGPFile *f)
 }
 
 
-void NewWorld()
+void NewWorld(INT32 const width, INT32 const height)
 {
 	SetSelectedMan(0);
 	TrashWorld();
-	SetWorldSize(CLASSIC_WORLD_SIDE);
+	SetWorldSize(width, height);
+	InitRenderParams(gMapInformation.ubRestrictedScrollID == 1 ? 1 : 0); // the edges of this size
 
 	// Create world randomly from tiles
 	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)

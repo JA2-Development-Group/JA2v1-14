@@ -34,7 +34,7 @@ struct MAPCREATE_STRUCT
 };
 
 // Bytes of it in a map file: grid numbers of two bytes, 84 spare bytes at the end
-constexpr int MAP_INFORMATION_SAVED_SIZE = 100;
+constexpr int MAP_INFORMATION_SAVED_SIZE = 100; // in a classic map file
 
 
 extern MAPCREATE_STRUCT gMapInformation;

@@ -33,7 +33,9 @@ ENUM_BITSET(RenderFlags)
 #define STRUCT_Z_LEVEL      4
 #define ROOF_Z_LEVEL        5
 #define ONROOF_Z_LEVEL      6
-#define TOPMOST_Z_LEVEL 32767
+// In front of everything: the z-buffer has 16 bits without a sign, and the lowest row of
+// the biggest map (300 % x 300 %) lies at about 38,600
+#define TOPMOST_Z_LEVEL 60000
 
 /* number of pixels to show the exit sector cursor at the edge of the map */
 #define NO_PX_SHOW_EXIT_CURS			15

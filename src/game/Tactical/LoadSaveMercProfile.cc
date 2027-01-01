@@ -5,7 +5,7 @@
 #include "Soldier_Control.h"
 #include "SGPFile.h"
 #include "Soldier_Profile_Type.h"
-#include "World_Size.h"
+#include "Map_File.h"
 
 #include <algorithm>
 #include <array>

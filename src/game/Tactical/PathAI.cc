@@ -50,6 +50,7 @@ static BOOLEAN gfDrawPathPoints = FALSE;
 #include "Logger.h"
 
 #include <algorithm>
+#include <vector>
 
 BOOLEAN gfPlotPathToExitGrid = FALSE;
 BOOLEAN gfRecalculatingExistingPathCost = FALSE;
@@ -57,44 +58,45 @@ UINT8 gubGlobalPathFlags = 0;
 
 UINT8 gubBuildingInfoToSet;
 
-// ABSOLUTE maximums
+// The levels of the skip list
 #define ABSMAX_SKIPLIST_LEVEL			6
-#define ABSMAX_TRAIL_TREE			(65536)
-#define ABSMAX_PATHQ				(1024)
-
-// STANDARD maximums... configurable!
 #define MAX_SKIPLIST_LEVEL			6
-#define MAX_TRAIL_TREE				(16384)
-#define MAX_PATHQ				(1024)
 
-INT32 iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
-INT32 iMaxTrailTree = MAX_TRAIL_TREE;
-INT32 iMaxPathQ = MAX_PATHQ;
+// The records of a search on a classic map; a bigger one has more, as many times as it
+// has more tiles (FitPathPoolsToMap())
+constexpr INT32 MAX_TRAIL_TREE           = 16384; // steps tried in an ordinary search
+constexpr INT32 MAX_TRAIL_TREE_WHOLE_MAP = 65536; // ... in one that marks every tile it can reach
+constexpr INT32 MAX_PATHQ                = 1024;  // tiles waiting to be looked at
+
+static INT32 iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
+static INT32 iMaxTrailTree;
+static INT32 iMaxPathQ;
+static bool  gfWholeMapSearch = false;
 
 extern BOOLEAN gfGeneratingMapEdgepoints;
 
 #define VEHICLE
 
-#define TRAILCELLTYPE				UINT16
+#define TRAILCELLTYPE				INT32
 
 // OLD PATHAI STUFF
 /////////////////////////////////////////////////
 struct path_t
 {
-	INT32   iLocation; //4
-	path_t* pNext[ABSMAX_SKIPLIST_LEVEL]; //4 * MAX_SKIPLIST_LEVEL (5) = 20
-	INT16   sPathNdx; //2
-	TRAILCELLTYPE usCostSoFar; //2
-	TRAILCELLTYPE usCostToGo; //2
-	TRAILCELLTYPE usTotalCost; //2
-	INT8    bLevel; //1
-	UINT8   ubTotalAPCost; //1
-	UINT8   ubLegDistance; //1
+	INT32   iLocation;
+	path_t* pNext[ABSMAX_SKIPLIST_LEVEL];
+	INT32   sPathNdx;
+	TRAILCELLTYPE usCostSoFar;
+	TRAILCELLTYPE usCostToGo;
+	TRAILCELLTYPE usTotalCost;
+	INT8    bLevel;
+	UINT8   ubTotalAPCost;
+	UINT16  usLegDistance;
 };
 
 struct trail_t
 {
-	INT16 nextLink;
+	INT32 nextLink;
 	UINT8 stepDir;
 	INT8  fFlags;
 	GridNo sGridNo;
@@ -109,7 +111,7 @@ enum TrailFlags
 #define ISWATER(t)				(((t)==TRAVELCOST_KNEEDEEP) || ((t)==TRAVELCOST_DEEPWATER))
 #define NOPASS					(TRAVELCOST_BLOCKED)
 
-static path_t *pathQ;
+static std::vector<path_t> pathQ;
 static UINT16 gusPathShown,gusAPtsToMove;
 static INT32  queRequests;
 static INT32  iSkipListSize;
@@ -137,7 +139,7 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 //#define LEGDISTANCE(a,b)			( abs( XLOC(b)-XLOC(a) ) + abs( YLOC(b)-YLOC(a) ) )
 #define LEGDISTANCE(x1, y1, x2, y2)		(std::abs(x2 - x1) + std::abs(y2 - y1))
 //#define FARTHER(ndx,NDX)			( LEGDISTANCE( ndx->sLocation,sDestination) > LEGDISTANCE(NDX->sLocation,sDestination) )
-#define FARTHER(ndx,NDX)			( ndx->ubLegDistance > NDX->ubLegDistance )
+#define FARTHER(ndx,NDX)			( ndx->usLegDistance > NDX->usLegDistance )
 
 #define SETLOC( str, loc )\
 {\
@@ -147,9 +149,9 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 static TileArray<TRAILCELLTYPE> trailCost;
 static TileArray<UINT8> trailCostUsed;
 static UINT8 gubGlobalPathCount = 0;
-static trail_t *trailTree;
+static std::vector<trail_t> trailTree;
 
-static short trailTreeNdx=0;
+static INT32 trailTreeNdx=0;
 
 #define QHEADNDX				(0)
 #define QPOOLNDX				(iMaxPathQ-1)
@@ -184,7 +186,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		std::fill_n(pNew->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);\
 		pNew->bLevel = RandomSkipListLevel();\
@@ -218,7 +220,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		pNew->bLevel = RandomSkipListLevel();\
 	}\
@@ -252,7 +254,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		std::fill_n(pNew->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);\
 		pNew->bLevel = RandomSkipListLevel();\
@@ -403,47 +405,35 @@ static INT8 RandomSkipListLevel(void)
 }
 
 
+// Room for a search on the loaded map
+static void FitPathPoolsToMap()
+{
+	auto const scaled = [](INT32 const n)
+	{
+		return INT32(std::max<int64_t>(n, int64_t(n) * WORLD_MAX / (CLASSIC_WORLD_SIDE * CLASSIC_WORLD_SIDE)));
+	};
+
+	iMaxTrailTree = scaled(gfWholeMapSearch ? MAX_TRAIL_TREE_WHOLE_MAP : MAX_TRAIL_TREE);
+	iMaxPathQ     = scaled(MAX_PATHQ);
+	if (trailTree.size() < size_t(iMaxTrailTree)) trailTree.resize(iMaxTrailTree);
+	if (pathQ.size()     < size_t(iMaxPathQ))     pathQ.resize(iMaxPathQ);
+	pQueueHead  = &pathQ[QHEADNDX];
+	pClosedHead = &pathQ[QPOOLNDX];
+}
+
+
 void InitPathAI(void)
 {
-	pathQ         = new path_t[ABSMAX_PATHQ]{};
-	trailTree     = new trail_t[ABSMAX_TRAIL_TREE]{};
-	pQueueHead = &(pathQ[QHEADNDX]);
-	pClosedHead = &(pathQ[QPOOLNDX]);
+	FitPathPoolsToMap();
 }
 
 
 void ShutDownPathAI( void )
 {
-	delete[] pathQ;
-	delete[] trailTree;
+	std::vector<path_t>().swap(pathQ);
+	std::vector<trail_t>().swap(trailTree);
 }
 
-
-static void ReconfigurePathAI(INT32 iNewMaxSkipListLevel, INT32 iNewMaxTrailTree, INT32 iNewMaxPathQ)
-{
-	// make sure the specified parameters are reasonable
-	iNewMaxSkipListLevel = std::clamp(iNewMaxSkipListLevel, 0, ABSMAX_SKIPLIST_LEVEL);
-	iNewMaxTrailTree = std::clamp(iNewMaxTrailTree, 0, ABSMAX_TRAIL_TREE);
-	iNewMaxPathQ = std::clamp(iNewMaxPathQ, 0, ABSMAX_PATHQ);
-	// assign them
-	iMaxSkipListLevel = iNewMaxSkipListLevel;
-	iMaxTrailTree = iNewMaxTrailTree;
-	iMaxPathQ = iNewMaxPathQ;
-	// relocate the head of the closed list to the end of the array portion being used
-	pClosedHead = &(pathQ[QPOOLNDX]);
-	*pClosedHead = path_t{};
-}
-
-
-static void RestorePathAIToDefaults(void)
-{
-	iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
-	iMaxTrailTree = MAX_TRAIL_TREE;
-	iMaxPathQ = MAX_PATHQ;
-	// relocate the head of the closed list to the end of the array portion being used
-	pClosedHead = &(pathQ[QPOOLNDX]);
-	*pClosedHead = path_t{};
-}
 
 ///////////////////////////////////////////////////////////////////////
 //	FINDBESTPATH                                                   /
@@ -520,7 +510,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 	INT32 newLoc,curLoc;
 	//INT32 curY;
 	INT32 curCost,newTotCost,nextCost;
-	INT16 sCurPathNdx;
+	INT32 sCurPathNdx;
 	INT32 prevCost;
 	INT32 iWaterToWater;
 	UINT8 ubCurAPCost,ubAPCost;
@@ -776,9 +766,12 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 	ubCurAPCost = 0;
 	queRequests = 2;
 
-	//initialize the path data structures
-	std::fill_n(pathQ, iMaxPathQ, path_t{});
-	std::fill_n(trailTree, iMaxTrailTree, trail_t{});
+	//initialize the path data structures; the other records when they are taken
+	FitPathPoolsToMap();
+	*pQueueHead  = path_t{};
+	*pClosedHead = path_t{};
+	pathQ[1]     = path_t{};
+	trailTree[0] = trail_t{};
 
 #if defined( PATHAI_VISIBLE_DEBUG )
 	if (gfDisplayCoverValues && gfDrawPathPoints)
@@ -847,7 +840,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 		pathQ[1].usCostToGo = REMAININGCOST( &(pathQ[1]) );
 	}
 	pathQ[1].usTotalCost = pathQ[1].usCostSoFar + pathQ[1].usCostToGo;
-	pathQ[1].ubLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
+	pathQ[1].usLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
 	pathQ[1].bLevel = 1;
 	pQueueHead->pNext[0] = &( pathQ[1] );
 	iSkipListSize++;
@@ -1572,9 +1565,9 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				//{
 				if (queRequests<QPOOLNDX)
 				{
-					pNewPtr = pathQ + (queRequests);
+					pNewPtr = &pathQ[queRequests];
 					queRequests++;
-					std::fill_n(pNewPtr->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);
+					*pNewPtr = path_t{};
 					pNewPtr->bLevel = RandomSkipListLevel();
 				}
 				else if (iClosedListSize > 0)
@@ -1630,19 +1623,18 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				iLocY = newLoc / MAPWIDTH;
 				iLocX = newLoc % MAPWIDTH;
 				SETLOC( *pNewPtr, newLoc );
-				pNewPtr->usCostSoFar = (UINT16) newTotCost;
-				pNewPtr->usCostToGo = (UINT16) REMAININGCOST(pNewPtr);
+				pNewPtr->usCostSoFar = newTotCost;
 				if ( fCopyReachable )
 				{
 					pNewPtr->usCostToGo = 100;
 				}
 				else
 				{
-					pNewPtr->usCostToGo = (UINT16) REMAININGCOST(pNewPtr);
+					pNewPtr->usCostToGo = REMAININGCOST(pNewPtr);
 				}
 
 				pNewPtr->usTotalCost = newTotCost + pNewPtr->usCostToGo;
-				pNewPtr->ubLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
+				pNewPtr->usLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
 
 				if (gubNPCAPBudget)
 				{
@@ -1658,7 +1650,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				}
 
 				//update the trail map to reflect the newer shorter path
-				trailCost[newLoc] = (UINT16) newTotCost;
+				trailCost[newLoc] = newTotCost;
 				trailCostUsed[newLoc] = gubGlobalPathCount;
 
 				//do a sorted que insert of the new path
@@ -1697,7 +1689,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 						pUpdate[iCurrLevel]->pNext[iCurrLevel] = pNewPtr;
 					}
 					iSkipListSize++;
-					if (iSkipListSize > iSkipListLevelLimit[bSkipListLevel])
+					if (bSkipListLevel < ABSMAX_SKIPLIST_LEVEL && iSkipListSize > iSkipListLevelLimit[bSkipListLevel])
 					{
 						pCurr = pQueueHead;
 						pNext = pQueueHead->pNext[bSkipListLevel - 1];
@@ -1825,10 +1817,10 @@ ENDOFLOOP:
 	// work finished. Did we find a path?
 	if (pathQNotEmpty && pathFound)
 	{
-		INT16 z,_z,_nextLink; //,tempgrid;
+		INT32 z,_z,_nextLink; //,tempgrid;
 
 		_z=0;
-		z = (INT16) pQueueHead->pNext[0]->sPathNdx;
+		z = pQueueHead->pNext[0]->sPathNdx;
 
 		while (z)
 		{
@@ -1861,7 +1853,8 @@ ENDOFLOOP:
 
 			z=_z;
 			UINT16 iCnt;
-			for (iCnt = 0; z != 0 && iCnt < lengthof(guiPathingData); iCnt++)
+			// (no more steps than the UINT8 returned can count: of a longer way the first ones)
+			for (iCnt = 0; z != 0 && iCnt < lengthof(guiPathingData) - 1; iCnt++)
 			{
 				guiPathingData[ iCnt ] = trailTree[z].stepDir;
 
@@ -1935,9 +1928,9 @@ void GlobalReachableTest( GridNo sStartGridNo )
 		i->uiFlags &= ~MAPELEMENT_REACHABLE;
 	}
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
+	gfWholeMapSearch = true;
 	FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = false;
 }
 
 void LocalReachableTest( GridNo sStartGridNo, INT8 bRadius )
@@ -1997,14 +1990,14 @@ void GlobalItemsReachableTest( GridNo sStartGridNo1, GridNo sStartGridNo2 )
 		i->uiFlags &= ~MAPELEMENT_REACHABLE;
 	}
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
+	gfWholeMapSearch = true;
 	FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
 	if ( sStartGridNo2 != NOWHERE )
 	{
 		s.sGridNo = sStartGridNo2;
 		FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
 	}
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = false;
 }
 
 void RoofReachableTest( GridNo sStartGridNo, UINT8 ubBuildingID )
@@ -2018,10 +2011,10 @@ void RoofReachableTest( GridNo sStartGridNo, UINT8 ubBuildingID )
 
 	gubBuildingInfoToSet = ubBuildingID;
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
+	gfWholeMapSearch = true;
 	// (people on the roof don't divide it: it is also looked at during the game)
 	FindBestPath( &s, NOWHERE, 1, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = false;
 
 	// set start position to reachable since path code sets it unreachable
 	gpWorldLevelData[ sStartGridNo ].uiFlags |= MAPELEMENT_REACHABLE;

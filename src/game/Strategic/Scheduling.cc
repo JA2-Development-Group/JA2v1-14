@@ -12,6 +12,7 @@
 #include "Debug.h"
 #include "Random.h"
 #include "Animation_Data.h"
+#include "Map_File.h"
 #include "Map_Information.h"
 #include "Keys.h"
 #include "Structure_Wrap.h"
@@ -330,9 +331,10 @@ void PrepareSchedulesForEditorExit()
 }
 
 
-// Two bytes in the map files, 0xffff: none; four in the savegames
+// Two bytes in the classic map files, 0xffff: none; four in the others and the savegames
 static GridNo ExtractMapScheduleData(DataReader& d)
 {
+	if (WideMapFile::IsActive()) return ReadMapFileGridNo<UINT16>(d);
 	UINT16 const data = d.read<UINT16>();
 	return data == 0xffff ? SCHEDULE_NO_DATA : GridNoFromMapFile(data);
 }
@@ -351,8 +353,9 @@ void LoadSchedules(HWFILE const f)
 	SCHEDULENODE** anchor = &gpScheduleList;
 	for (UINT8 n = n_schedules; n != 0; --n)
 	{
-		BYTE data[36];
-		f->read(data, sizeof(data));
+		BYTE data[36 + 8 * 2];
+		size_t const size = MapFileRecordSize(36, 8);
+		f->read(data, size);
 
 		SCHEDULENODE* const node = new SCHEDULENODE{};
 
@@ -364,7 +367,7 @@ void LoadSchedules(HWFILE const f)
 		EXTR_U8A( d, node->ubAction, lengthof(node->ubAction))
 		EXTR_SKIP(d, 2) // skip schedule ID and soldier ID, they get overwritten
 		EXTR_U16( d, node->usFlags)
-		Assert(d.getConsumed() == lengthof(data));
+		Assert(d.getConsumed() == size);
 
 		node->ubScheduleID = gubScheduleID++;
 
@@ -492,14 +495,14 @@ void SaveSchedules(HWFILE const f, bool const savegame)
 		}
 		else
 		{
-			for (GridNo const g : i->usData1) d.write<UINT16>(GridNoToMapFile<UINT16>(g));
-			for (GridNo const g : i->usData2) d.write<UINT16>(GridNoToMapFile<UINT16>(g));
+			for (GridNo const g : i->usData1) WriteMapFileGridNo<UINT16>(d, g);
+			for (GridNo const g : i->usData2) WriteMapFileGridNo<UINT16>(d, g);
 		}
 		INJ_U8A(    d, i->ubAction, lengthof(i->ubAction))
 		INJ_U8(     d, i->ubScheduleID)
 		INJ_SOLDIER(d, i->soldier)
 		INJ_U16(    d, i->usFlags)
-		Assert(d.getConsumed() == (savegame ? 52 : 36));
+		Assert(d.getConsumed() == (savegame ? 52 : MapFileRecordSize(36, 8)));
 
 		f->write(data, d.getConsumed());
 	}

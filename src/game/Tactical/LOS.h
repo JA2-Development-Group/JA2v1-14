@@ -2,20 +2,24 @@
 #define LOS_H
 
 #include "JA2Types.h"
+#include "Types.h"
+
+#include <cstdint>
 
 //#define LOS_DEBUG
 
 
 // fixed-point arithmetic definitions start here
 
-typedef INT32 FIXEDPT;
+// 43 bits before the point: 32 in all hold no more than 2,047 cells, 204 tiles
+typedef int64_t FIXEDPT;
 // rem 1 signed bit at the top
-#define FIXEDPT_WHOLE_BITS			11
+#define FIXEDPT_WHOLE_BITS			43
 #define FIXEDPT_FRACTIONAL_BITS		20
 #define FIXEDPT_FRACTIONAL_RESOLUTION		1048576
 
-#define INT32_TO_FIXEDPT( n )			( (n) << FIXEDPT_FRACTIONAL_BITS )
-#define FIXEDPT_TO_INT32( n )			( (n) / FIXEDPT_FRACTIONAL_RESOLUTION )
+#define INT32_TO_FIXEDPT( n )			( static_cast<FIXEDPT>(n) * FIXEDPT_FRACTIONAL_RESOLUTION )
+#define FIXEDPT_TO_INT32( n )			( static_cast<INT32>((n) / FIXEDPT_FRACTIONAL_RESOLUTION) )
 
 #define FIXEDPT_TO_TILE_NUM( n )		(FIXEDPT_TO_INT32( (n) ) / CELL_X_SIZE)
 #define FIXEDPT_TO_LOS_INDEX( n )		(CONVERT_WITHINTILE_TO_INDEX( FIXEDPT_TO_INT32( (n) ) % CELL_X_SIZE))

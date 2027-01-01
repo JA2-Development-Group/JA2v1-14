@@ -225,7 +225,7 @@ void InjectLegacyWorldItem(DataWriter& d, const WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	INJ_BOOL(d, wi->fExists)
 	INJ_SKIP(d, 1)
-	d.write<INT16>(GridNoToMapFile<INT16>(wi->sGridNo));
+	WriteMapFileGridNo<INT16>(d, wi->sGridNo);
 	INJ_U8(d, wi->ubLevel)
 	INJ_SKIP(d, 3)
 	InjectLegacyObject(d, &wi->o);
@@ -234,7 +234,7 @@ void InjectLegacyWorldItem(DataWriter& d, const WORLDITEM* const wi)
 	INJ_I8(d, wi->bVisible)
 	INJ_U8(d, wi->ubNonExistChance)
 	INJ_SKIP(d, 3)
-	Assert(d.getConsumed() == start + LEGACY_WORLDITEM_SIZE);
+	Assert(d.getConsumed() == start + MapFileWorldItemSize());
 }
 
 void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
@@ -242,7 +242,7 @@ void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	EXTR_BOOL(d, wi->fExists)
 	EXTR_SKIP(d, 1)
-	wi->sGridNo = GridNoFromMapFile(d.read<INT16>());
+	wi->sGridNo = ReadMapFileGridNo<INT16>(d);
 	EXTR_U8(d, wi->ubLevel)
 	EXTR_SKIP(d, 3)
 	ExtractLegacyObject(d, &wi->o);
@@ -251,7 +251,7 @@ void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
 	EXTR_I8(d, wi->bVisible)
 	EXTR_U8(d, wi->ubNonExistChance)
 	EXTR_SKIP(d, 3)
-	Assert(d.getConsumed() == start + LEGACY_WORLDITEM_SIZE);
+	Assert(d.getConsumed() == start + MapFileWorldItemSize());
 }
 
 
@@ -262,10 +262,10 @@ void SaveWorldItemsToMap(HWFILE const f)
 
 	CFOR_EACH_WORLD_ITEM(wi)
 	{
-		BYTE data[LEGACY_WORLDITEM_SIZE];
+		BYTE data[LEGACY_WORLDITEM_SIZE + 2];
 		DataWriter d{data};
 		InjectLegacyWorldItem(d, &wi);
-		f->write(data, sizeof(data));
+		f->write(data, d.getConsumed());
 	}
 }
 
@@ -289,7 +289,7 @@ void LoadWorldItemsFromMap(HWFILE const f)
 		// The sector has already been visited. The items are saved in a different
 		// format that will be loaded later on. So, all we need to do is skip the
 		// data entirely.
-		f->seek(LEGACY_WORLDITEM_SIZE * n_world_items, FILE_SEEK_FROM_CURRENT);
+		f->seek(MapFileWorldItemSize() * n_world_items, FILE_SEEK_FROM_CURRENT);
 		return;
 	}
 
@@ -298,8 +298,8 @@ void LoadWorldItemsFromMap(HWFILE const f)
 		// Add all of the items to the world indirectly through AddItemToPool, but
 		// only if the chance associated with them succeed.
 		WORLDITEM wi{};
-		BYTE data[LEGACY_WORLDITEM_SIZE];
-		f->read(data, sizeof(data));
+		BYTE data[LEGACY_WORLDITEM_SIZE + 2];
+		f->read(data, MapFileWorldItemSize());
 		DataReader d{data};
 		ExtractLegacyWorldItem(d, &wi);
 		OBJECTTYPE& o = wi.o;

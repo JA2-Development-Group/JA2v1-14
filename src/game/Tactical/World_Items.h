@@ -4,6 +4,7 @@
 #include "JA2Types.h"
 #include "Debug.h"
 #include "Item_Types.h"
+#include "Map_File.h"
 
 #include <vector>
 
@@ -46,6 +47,8 @@ static_assert(sizeof(WORLDITEM) == 292);
 // forever at the original (vanilla) size - see ExtractLegacyObject() in
 // LoadSaveObjectType.cc for why this can't just track sizeof(WORLDITEM).
 constexpr size_t LEGACY_WORLDITEM_SIZE = 52;
+// Its bytes in the map file being read or written: more in one of version 7
+inline size_t MapFileWorldItemSize() { return MapFileRecordSize(LEGACY_WORLDITEM_SIZE, 1); }
 
 
 // items in currently loaded sector

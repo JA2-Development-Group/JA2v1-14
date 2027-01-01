@@ -6,12 +6,22 @@
 
 #include <vector>
 
-// The corners of the visible part of the loaded map, where the edges with the edgepoints
-// meet: 13286, 1043, 24878 and 12635 on a classic one
-#define gsTLGridNo ((WORLD_ROWS / 2 + 3) * WORLD_COLS + 6)
-#define gsTRGridNo (6 * WORLD_COLS + WORLD_COLS / 2 + 3)
-#define gsBLGridNo ((WORLD_ROWS - 5) * WORLD_COLS + WORLD_COLS / 2 - 2)
-#define gsBRGridNo ((WORLD_ROWS / 2 - 2) * WORLD_COLS + WORLD_COLS - 5)
+// A corner of the visible part of the loaded map, where the edges with the edgepoints meet
+inline GridNo MapCornerGridNo(bool const bottom, bool const right)
+{
+	// from the middle, along the two diagonals of the grid
+	INT32 const across = g_world_size.map.width  * 4 / 5 - 3;
+	INT32 const down   = g_world_size.map.height * 4 / 5 - (bottom ? 7 : 9);
+	INT32 const x      = right  ? across : -across;
+	INT32 const y      = bottom ? down   : -down;
+	return (WORLD_ROWS / 2 + (y - x) / 2) * WORLD_COLS + WORLD_COLS / 2 + (y + x) / 2;
+}
+
+// 13286, 1043, 24878 and 12635 on a classic map
+#define gsTLGridNo (MapCornerGridNo(false, false))
+#define gsTRGridNo (MapCornerGridNo(false, true))
+#define gsBLGridNo (MapCornerGridNo(true,  false))
+#define gsBRGridNo (MapCornerGridNo(true,  true))
 
 struct MAPEDGEPOINTINFO
 {

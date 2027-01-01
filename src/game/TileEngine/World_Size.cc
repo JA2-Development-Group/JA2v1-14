@@ -6,7 +6,7 @@
 
 
 // constant initialisation: the tile arrays are made with it before main()
-WorldSize g_world_size{ CLASSIC_WORLD_SIDE, CLASSIC_WORLD_SIDE, CLASSIC_WORLD_SIDE * CLASSIC_WORLD_SIDE };
+WorldSize g_world_size{ CLASSIC_WORLD_SIDE, CLASSIC_WORLD_SIDE, CLASSIC_WORLD_SIDE * CLASSIC_WORLD_SIDE, MapSize{} };
 
 INT16 DirIncrementer[8]
 {
@@ -41,15 +41,33 @@ TileArrayBase::~TileArrayBase()
 }
 
 
-void SetWorldSize(INT32 const side)
+bool MapSize::IsValid() const
 {
-	if (side < CLASSIC_WORLD_SIDE || MAX_WORLD_SIDE < side || side % 4 != 0)
+	for (INT32 const percent : { width, height })
 	{
-		throw std::logic_error("Tried to set an invalid map size");
+		if (percent < MIN_MAP_PERCENT || MAX_MAP_PERCENT < percent || percent % MAP_PERCENT_STEP != 0) return false;
 	}
-	if (side == g_world_size.cols) return;
+	INT32 const spare = Side() - CLASSIC_WORLD_SIDE;
+	return 0 <= offset_col && offset_col <= spare && 0 <= offset_row && offset_row <= spare;
+}
 
-	g_world_size = WorldSize{ side, side, side * side };
+
+MapSize CentredMapSize(INT32 const width, INT32 const height)
+{
+	MapSize size{ width, height, 0, 0 };
+	size.offset_col = size.offset_row = (size.Side() - CLASSIC_WORLD_SIDE) / 2;
+	return size;
+}
+
+
+void SetWorldSize(MapSize const& size)
+{
+	if (!size.IsValid()) throw std::logic_error("Tried to set an invalid map size");
+
+	INT32 const side     = size.Side();
+	bool  const new_side = side != g_world_size.cols;
+	g_world_size = WorldSize{ side, side, side * side, size };
+	if (!new_side) return;
 
 	INT16 const row = static_cast<INT16>(side);
 	DirIncrementer[NORTH]     = -row;
@@ -76,7 +94,7 @@ void SetWorldSize(INT32 const side)
 namespace
 {
 	// back to the classic size, also after a failed test
-	struct ClassicSizeAfter { ~ClassicSizeAfter() { SetWorldSize(CLASSIC_WORLD_SIDE); } };
+	struct ClassicSizeAfter { ~ClassicSizeAfter() { SetWorldSize(100, 100); } };
 }
 
 
@@ -103,9 +121,12 @@ TEST(WorldSize, classicValues)
 TEST(WorldSize, biggerAndBack)
 {
 	ClassicSizeAfter const after;
-	for (INT32 const side : { 240, 480, 164, 160 })
+	for (MapSize const& size : { CentredMapSize(150, 150), CentredMapSize(300, 300), CentredMapSize(100, 105),
+		CentredMapSize(200, 125), CentredMapSize(100, 100) })
 	{
-		SetWorldSize(side);
+		SetWorldSize(size);
+		INT32 const side = size.Side();
+		EXPECT_EQ(g_world_size.map, size);
 		EXPECT_EQ(WORLD_COLS, side);
 		EXPECT_EQ(WORLD_ROWS, side);
 		EXPECT_EQ(WORLD_MAX, side * side);
@@ -142,10 +163,35 @@ TEST(WorldSize, biggerAndBack)
 
 TEST(WorldSize, invalidSizes)
 {
-	for (INT32 const side : { 0, 80, 156, 161, 484, -160 })
+	for (MapSize const& size : { MapSize{ 0, 0 }, MapSize{ 95, 100 }, MapSize{ 100, 95 }, MapSize{ 102, 100 },
+		MapSize{ 305, 100 }, MapSize{ 100, 305 }, MapSize{ -100, 400 }, MapSize{ 100, 100, 1, 0 },
+		MapSize{ 200, 200, 161, 0 }, MapSize{ 200, 200, 0, -1 } })
 	{
-		EXPECT_THROW(SetWorldSize(side), std::logic_error);
+		EXPECT_THROW(SetWorldSize(size), std::logic_error);
 		EXPECT_EQ(WORLD_COLS, 160);
+	}
+}
+
+
+TEST(WorldSize, sidesOfTheGrid)
+{
+	// the table of the plan
+	EXPECT_EQ(CentredMapSize(100, 100).Side(), 160);
+	EXPECT_EQ(CentredMapSize(125, 125).Side(), 200);
+	EXPECT_EQ(CentredMapSize(150, 150).Side(), 240);
+	EXPECT_EQ(CentredMapSize(200, 100).Side(), 240);
+	EXPECT_EQ(CentredMapSize(200, 150).Side(), 280);
+	EXPECT_EQ(CentredMapSize(200, 200).Side(), 320);
+	EXPECT_EQ(CentredMapSize(300, 300).Side(), MAX_WORLD_SIDE);
+	for (INT32 w = MIN_MAP_PERCENT; w <= MAX_MAP_PERCENT; w += MAP_PERCENT_STEP)
+	{
+		for (INT32 h = MIN_MAP_PERCENT; h <= MAX_MAP_PERCENT; h += MAP_PERCENT_STEP)
+		{
+			MapSize const size = CentredMapSize(w, h);
+			EXPECT_TRUE(size.IsValid());
+			EXPECT_EQ(size.Side() % 4, 0);
+			EXPECT_EQ(size.offset_col * 2 + CLASSIC_WORLD_SIDE, size.Side());
+		}
 	}
 }
 
@@ -171,7 +217,7 @@ TEST(WorldSize, classicSteps)
 	{
 		EXPECT_EQ(GridStepFromClassic(step), step);
 	}
-	SetWorldSize(200);
+	SetWorldSize(125, 125);
 	EXPECT_EQ(GridStepFromClassic(0),    0);
 	EXPECT_EQ(GridStepFromClassic(-5),   -5);
 	EXPECT_EQ(GridStepFromClassic(159),  199);
@@ -186,17 +232,24 @@ TEST(WorldSize, classicSteps)
 TEST(WorldSize, cornersStayOnTheVisibleMap)
 {
 	ClassicSizeAfter const after;
-	for (INT32 const side : { 160, 200, 320, 480 })
+	for (MapSize const& size : { CentredMapSize(100, 100), CentredMapSize(125, 125), CentredMapSize(200, 100),
+		CentredMapSize(100, 300), CentredMapSize(200, 150), CentredMapSize(300, 300) })
 	{
-		SetWorldSize(side);
+		SetWorldSize(size);
+		InitRenderParams(0);
 		for (GridNo const g : { gsTLGridNo, gsTRGridNo, gsBLGridNo, gsBRGridNo })
 		{
 			EXPECT_GE(g, 0);
 			EXPECT_LT(g, WORLD_MAX);
+			EXPECT_TRUE(GridNoOnVisibleWorldTile(g));
 		}
 		// along the diagonals of the grid, one edge after the other
 		EXPECT_EQ(gsTLGridNo / WORLD_COLS + gsTLGridNo % WORLD_COLS, gsTRGridNo / WORLD_COLS + gsTRGridNo % WORLD_COLS);
 		EXPECT_EQ(gsBLGridNo / WORLD_COLS + gsBLGridNo % WORLD_COLS, gsBRGridNo / WORLD_COLS + gsBRGridNo % WORLD_COLS);
+		EXPECT_EQ(gsTLGridNo % WORLD_COLS - gsTLGridNo / WORLD_COLS, gsBLGridNo % WORLD_COLS - gsBLGridNo / WORLD_COLS);
+		EXPECT_EQ(gsTRGridNo % WORLD_COLS - gsTRGridNo / WORLD_COLS, gsBRGridNo % WORLD_COLS - gsBRGridNo / WORLD_COLS);
 	}
+	SetWorldSize(100, 100);
+	InitRenderParams(0);
 }
 #endif

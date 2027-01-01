@@ -7,6 +7,7 @@
 #include "Types.h"
 #include "Soldier_Control.h"
 #include "Keys.h"
+#include "Map_File.h"
 #include "Debug.h"
 #include "SkillCheck.h"
 #include "OppList.h"
@@ -681,18 +682,19 @@ bool DOOR::damageLock(int const additionalDamage)
 	return false;
 }
 
-// Bytes of a door in a map file: a grid number of two bytes, 5 spare bytes at the end
+// Bytes of a door in a classic map file: a grid number of two bytes, 5 spare bytes at the end
 constexpr int MAP_DOOR_SAVED_SIZE = 14;
 
 
 DOOR ReadMapDoor(HWFILE const f)
 {
-	BYTE data[MAP_DOOR_SAVED_SIZE];
-	f->read(data, sizeof(data));
+	BYTE data[MAP_DOOR_SAVED_SIZE + 2];
+	size_t const size = MapFileRecordSize(MAP_DOOR_SAVED_SIZE, 1);
+	f->read(data, size);
 
 	DOOR door{};
 	DataReader d{data};
-	door.sGridNo = GridNoFromMapFile(d.read<INT16>());
+	door.sGridNo = ReadMapFileGridNo<INT16>(d);
 	EXTR_BOOL(d, door.fLocked)
 	EXTR_U8(  d, door.ubTrapLevel)
 	EXTR_U8(  d, door.ubTrapID)
@@ -701,16 +703,17 @@ DOOR ReadMapDoor(HWFILE const f)
 	EXTR_I8(  d, door.bPerceivedTrapped)
 	EXTR_I8(  d, door.bLockDamage)
 	EXTR_SKIP(d, 5)
-	Assert(d.getConsumed() == lengthof(data));
+	Assert(d.getConsumed() == size);
 	return door;
 }
 
 
 void WriteMapDoor(HWFILE const f, DOOR const& door)
 {
-	BYTE data[MAP_DOOR_SAVED_SIZE];
+	BYTE data[MAP_DOOR_SAVED_SIZE + 2];
+	size_t const size = MapFileRecordSize(MAP_DOOR_SAVED_SIZE, 1);
 	DataWriter d{data};
-	d.write<INT16>(GridNoToMapFile<INT16>(door.sGridNo));
+	WriteMapFileGridNo<INT16>(d, door.sGridNo);
 	INJ_BOOL(d, door.fLocked)
 	INJ_U8(  d, door.ubTrapLevel)
 	INJ_U8(  d, door.ubTrapID)
@@ -719,8 +722,8 @@ void WriteMapDoor(HWFILE const f, DOOR const& door)
 	INJ_I8(  d, door.bPerceivedTrapped)
 	INJ_I8(  d, door.bLockDamage)
 	INJ_SKIP(d, 5)
-	Assert(d.getConsumed() == lengthof(data));
-	f->write(data, sizeof(data));
+	Assert(d.getConsumed() == size);
+	f->write(data, size);
 }
 
 

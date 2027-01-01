@@ -578,7 +578,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// MOVE TO FORCASTED GRIDNO
 					EVENT_SetSoldierPosition(pSoldier, pSoldier->sForcastGridno, SSP_NO_DEST | SSP_NO_FINAL_DEST);
 					EVENT_SetSoldierDirection(pSoldier, TwoCDirection(pSoldier->bDirection));
-					pSoldier->sZLevelOverride = -1;
+					pSoldier->fTopmostZLevel = false;
 					EVENT_SetSoldierDesiredDirection( pSoldier, pSoldier->bDirection );
 
 
@@ -901,7 +901,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						case NORTH:
 						case WEST:
 
-							pSoldier->sZLevelOverride = TOPMOST_Z_LEVEL;
+							pSoldier->fTopmostZLevel = true;
 							break;
 					}
 					break;
@@ -914,13 +914,13 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						case SOUTH:
 						case EAST:
 
-							pSoldier->sZLevelOverride = TOPMOST_Z_LEVEL;
+							pSoldier->fTopmostZLevel = true;
 							break;
 
 						case NORTH:
 						case WEST:
 
-							pSoldier->sZLevelOverride = -1;
+							pSoldier->fTopmostZLevel = false;
 							break;
 
 					}

@@ -14,7 +14,9 @@
 #include "Soldier_Control.h"
 
 #include "UILayout.h"
+#include "World_Size.h"
 
+#include <algorithm>
 #include <string_theory/format>
 #include <string_theory/string>
 #include <string_view>
@@ -390,8 +392,55 @@ static void InitEditorMapInfoToolbar(void)
 }
 
 
+static ST::string PercentText(char const* const name, INT32 const percent)
+{
+	return ST::format("{}: {}%", name, percent);
+}
+
+
+static void SetNewMapSize(INT32 const width, INT32 const height)
+{
+	gNewMapWidth  = std::clamp(width,  MIN_MAP_PERCENT, EDITOR_MAX_MAP_PERCENT);
+	gNewMapHeight = std::clamp(height, MIN_MAP_PERCENT, EDITOR_MAX_MAP_PERCENT);
+	iEditorButton[OPTIONS_MAP_WIDTH]->SpecifyText(PercentText("Width", gNewMapWidth));
+	iEditorButton[OPTIONS_MAP_HEIGHT]->SpecifyText(PercentText("Height", gNewMapHeight));
+}
+
+
+// A button of the new map's size: it adds to the size, or sets it
+static void MakeButtonMapSize(UINT const idx, ST::string const& text, INT16 const x, INT16 const w, INT32 const add_width, INT32 const add_height, INT32 const both, char const* const help)
+{
+	GUIButtonRef const btn = MakeTextButton(text, FONT_GRAY1, x, 14, w, 18, [=](GUI_BUTTON*, UINT32 const reason)
+	{
+		if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+		if (both != 0) SetNewMapSize(both, both);
+		else           SetNewMapSize(gNewMapWidth + add_width, gNewMapHeight + add_height);
+	});
+	btn->SetFastHelpText(help);
+	iEditorButton[idx] = btn;
+}
+
+
+static void MakeLabelMapSize(UINT const idx, ST::string const& text, INT16 const x)
+{
+	iEditorButton[idx] = CreateLabel(text, SMALLCOMPFONT, FONT_GRAY1, FONT_BLACK, x, TASKBAR_Y + 14, 80, 18, MSYS_PRIORITY_NORMAL);
+}
+
+
 static void InitEditorOptionsToolbar(void)
 {
+	constexpr INT32 STEP = MAP_PERCENT_STEP;
+	MakeButtonMapSize(OPTIONS_MAP_WIDTH_LESS,   "-",  71, 18, -STEP, 0, 0, "A new map: less wide");
+	MakeLabelMapSize( OPTIONS_MAP_WIDTH,  PercentText("Width", gNewMapWidth),    90);
+	MakeButtonMapSize(OPTIONS_MAP_WIDTH_MORE,   "+", 171, 18,  STEP, 0, 0, "A new map: wider");
+	MakeButtonMapSize(OPTIONS_MAP_HEIGHT_LESS,  "-", 201, 18, 0, -STEP, 0, "A new map: less high");
+	MakeLabelMapSize( OPTIONS_MAP_HEIGHT, PercentText("Height", gNewMapHeight), 220);
+	MakeButtonMapSize(OPTIONS_MAP_HEIGHT_MORE,  "+", 301, 18, 0,  STEP, 0, "A new map: higher");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_100, "100%", 335, 38, 0, 0, 100, "A new map of the classic size");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_125, "125%", 375, 38, 0, 0, 125, "A new map of 125% x 125%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_150, "150%", 415, 38, 0, 0, 150, "A new map of 150% x 150%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_200, "200%", 455, 38, 0, 0, 200, "A new map of 200% x 200%");
+
 	MakeButton(OPTIONS_NEW_MAP,         71, 41, BtnNewMapCallback,        EDITORDIR "/new.sti",     "New map");
 	MakeButton(OPTIONS_NEW_BASEMENT,   101, 41, BtnNewBasementCallback,   EDITORDIR "/new.sti",     "New basement");
 	MakeButton(OPTIONS_NEW_CAVES,      131, 41, BtnNewCavesCallback,      EDITORDIR "/new.sti",     "New cave level");

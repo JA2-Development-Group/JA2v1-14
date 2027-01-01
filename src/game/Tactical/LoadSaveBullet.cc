@@ -8,7 +8,7 @@
 
 void ExtractBulletFromFile(HWFILE const file, BULLET* const b)
 {
-	BYTE src[128] = { 0 };
+	BYTE src[152] = { 0 };
 	DataReader s{src};
 
 	file->read(src, sizeof(src));
@@ -21,12 +21,12 @@ void ExtractBulletFromFile(HWFILE const file, BULLET* const b)
 	EXTR_U32(s, b->sGridNo)
 	EXTR_SKIP(s, 2)
 	EXTR_U16(s, b->usLastStructureHit)
-	EXTR_I32(s, b->qCurrX)
-	EXTR_I32(s, b->qCurrY)
-	EXTR_I32(s, b->qCurrZ)
-	EXTR_I32(s, b->qIncrX)
-	EXTR_I32(s, b->qIncrY)
-	EXTR_I32(s, b->qIncrZ)
+	b->qCurrX = s.read<int64_t>();
+	b->qCurrY = s.read<int64_t>();
+	b->qCurrZ = s.read<int64_t>();
+	b->qIncrX = s.read<int64_t>();
+	b->qIncrY = s.read<int64_t>();
+	b->qIncrZ = s.read<int64_t>();
 	EXTR_DOUBLE(s, b->ddHorizAngle)
 	EXTR_I32(s, b->iCurrTileX)
 	EXTR_I32(s, b->iCurrTileY)
@@ -74,7 +74,7 @@ void ExtractBulletFromFile(HWFILE const file, BULLET* const b)
 
 void InjectBulletIntoFile(HWFILE const file, BULLET const* b)
 {
-	BYTE dst[128];
+	BYTE dst[152];
 	DataWriter d{dst};
 
 	INJ_SKIP(d, 4)
@@ -85,12 +85,12 @@ void InjectBulletIntoFile(HWFILE const file, BULLET const* b)
 	INJ_U32(d, b->sGridNo)
 	INJ_SKIP(d, 2)
 	INJ_U16(d, b->usLastStructureHit)
-	INJ_I32(d, b->qCurrX)
-	INJ_I32(d, b->qCurrY)
-	INJ_I32(d, b->qCurrZ)
-	INJ_I32(d, b->qIncrX)
-	INJ_I32(d, b->qIncrY)
-	INJ_I32(d, b->qIncrZ)
+	d.write<int64_t>(b->qCurrX);
+	d.write<int64_t>(b->qCurrY);
+	d.write<int64_t>(b->qCurrZ);
+	d.write<int64_t>(b->qIncrX);
+	d.write<int64_t>(b->qIncrY);
+	d.write<int64_t>(b->qIncrZ);
 	INJ_DOUBLE(d, b->ddHorizAngle)
 	INJ_I32(d, b->iCurrTileX)
 	INJ_I32(d, b->iCurrTileY)

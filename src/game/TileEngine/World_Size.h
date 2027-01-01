@@ -11,11 +11,41 @@
 constexpr INT32 CLASSIC_WORLD_SIDE = 160;
 constexpr INT32 MAX_WORLD_SIDE     = 480;
 
+/* The size of a map as it is chosen: its visible part in percent of the classic one,
+ * freely in width and height, and where the classic part lies in the grid.
+ * The visible part is a rectangle on the screen, so it needs a square grid of
+ * 160 * (width + height) / 200 tiles a side. */
+struct MapSize
+{
+	INT32 width      = 100; // percent
+	INT32 height     = 100;
+	INT32 offset_col = 0;   // tile (0, 0) of the classic map in this one
+	INT32 offset_row = 0;
+
+	constexpr INT32 Side() const { return CLASSIC_WORLD_SIDE * (width + height) / 200; }
+	constexpr bool  IsClassic() const { return width == 100 && height == 100; }
+	bool            IsValid() const;
+
+	bool operator ==(MapSize const& o) const
+	{
+		return width == o.width && height == o.height && offset_col == o.offset_col && offset_row == o.offset_row;
+	}
+};
+
+constexpr INT32 MIN_MAP_PERCENT  = 100;
+constexpr INT32 MAX_MAP_PERCENT  = 300;
+constexpr INT32 MAP_PERCENT_STEP = 5; // so the side of the grid is a multiple of 4
+
+// A new map of that size, its classic part in the middle
+MapSize CentredMapSize(INT32 width, INT32 height);
+
+
 struct WorldSize
 {
-	INT32 cols; // tiles of a row
-	INT32 rows;
-	INT32 max;  // tiles of the map
+	INT32   cols; // tiles of a row
+	INT32   rows;
+	INT32   max;  // tiles of the map
+	MapSize map;
 };
 
 // Read it with WORLD_COLS, WORLD_ROWS and WORLD_MAX, change it with SetWorldSize() only.
@@ -27,10 +57,11 @@ constexpr INT32 NOWHERE = MAX_WORLD_SIDE * MAX_WORLD_SIDE + 1;
 
 inline bool IsOnTheMap(INT32 const grid_no) { return 0 <= grid_no && grid_no < g_world_size.max; }
 
-/** Makes the map a square of `side` tiles, a multiple of 4 from CLASSIC_WORLD_SIDE to
- * MAX_WORLD_SIDE (otherwise std::logic_error). A new size empties every TileArray, so
- * the world has to be trashed before; the size the map already has changes nothing. */
-void SetWorldSize(INT32 side);
+/** Gives the world the size of a map (std::logic_error: not a valid one). Another side
+ * of the grid empties every TileArray, so the world has to be trashed before; the same
+ * side keeps them. */
+void SetWorldSize(MapSize const&);
+inline void SetWorldSize(INT32 const width, INT32 const height) { SetWorldSize(CentredMapSize(width, height)); }
 
 
 /* A step between tiles written for the classic map (dy * 160 + dx, |dx| < 80), as in the
@@ -40,21 +71,6 @@ inline INT32 GridStepFromClassic(INT32 const step)
 	INT32 const half = CLASSIC_WORLD_SIDE / 2;
 	INT32 const dy   = (step + (step < 0 ? -half : half)) / CLASSIC_WORLD_SIDE;
 	return dy * g_world_size.cols + (step - dy * CLASSIC_WORLD_SIDE);
-}
-
-
-/* "No tile" in the map files, where a grid number of a classic map takes two bytes */
-constexpr INT32 MAP_FILE_NOWHERE = CLASSIC_WORLD_SIDE * CLASSIC_WORLD_SIDE + 1;
-
-inline INT32 GridNoFromMapFile(INT32 const g)
-{
-	return g == MAP_FILE_NOWHERE ? NOWHERE : g;
-}
-
-template<typename T>
-inline T GridNoToMapFile(INT32 const g)
-{
-	return static_cast<T>(g == NOWHERE ? MAP_FILE_NOWHERE : g);
 }
 
 
@@ -69,7 +85,7 @@ class TileArrayBase
 		virtual ~TileArrayBase();
 
 	private:
-		friend void SetWorldSize(INT32);
+		friend void SetWorldSize(MapSize const&);
 		virtual void Allocate(INT32 n) = 0;
 		TileArrayBase* next_;
 };

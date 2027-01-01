@@ -1163,7 +1163,7 @@ static void InitSoldierStruct(SOLDIERTYPE& s)
 	s.fShowLocator              = FALSE;
 	s.sLastTarget               = NOWHERE;
 	s.sAbsoluteFinalDestination = NOWHERE;
-	s.sZLevelOverride           = -1;
+	s.fTopmostZLevel            = false;
 	s.service_partner           = 0;
 	s.ubAttackingHand           = HANDPOS;
 	s.usAnimState               = STANDING;

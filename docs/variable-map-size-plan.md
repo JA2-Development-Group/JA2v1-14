@@ -3,7 +3,8 @@
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
 M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
 game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
-not verified in the game by the user yet).
+not verified in the game by the user yet). Stage 3 is written (unit tests and own trial runs
+passed; not verified in the game by the user yet).
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
 map is made; sectors of different sizes in one campaign; the old maps stay as they are; an old
@@ -212,6 +213,18 @@ Each one ends with a build, all tests and a check in the game.
 3. **The first bigger map.** Format 7, "New map" with a size in the editor, scrolling, drawing depth,
    64-bit line of sight, pathfinding pools. Loading, turns of the enemy and long ways are measured at
    100, 150, 200 and 300%.
+   - `Map_File.h`: the header of version 7 (columns, rows, width, height, offset) and `WideMapFile`,
+     under which the readers and writers of the map use 32-bit grid numbers. A map of 160 x 160 is
+     still written in the old version.
+   - Editor, tab Options: width and height in steps of 5%, buttons for 100, 125, 150 and 200%.
+   - Save version 132: a new game (bullets hold 64-bit numbers now).
+   - Cured on the way: `GenerateMapEdgepoints()` left its flag set on a map without entry points, and
+     every search for a way answered "1 step" from then on. The drawn helicopter of Drassen and Estoni
+     used a step of 800 tiles, five rows only on a classic map; a piece without room is now left out
+     with a line in the log, it ended the game before.
+   - Results: see section 10. Left for stage 4: edge entry between sizes, the state of a sector whose
+     map changed its size (M6), unloaded sectors, the minimap and the overhead map (both still show
+     only the classic part), and the reach of searches with a limit (`gubNPCDistLimit`, at most 255).
 4. **Edges and maps.** Edge points, walking between sectors of different sizes, unloaded sectors,
    minimaps, overhead map, placement.
 5. **Enlarging.** The editor's tool, the offset, `MapGrid()` in the code and data.
@@ -232,3 +245,29 @@ After stage 4 new bigger maps can be used in a campaign; after stage 5 also the 
 - **Emptiness.** The number of enemies does not grow with the map, and mercs walk longer. That is a matter
   of map design; vehicles and helicopters help.
 - **Merges.** Stages 1 and 2 touch most files, so other work should not run beside them on another branch.
+
+## 10. Measurements of stage 3 (2026-12-31)
+
+An i5-3470, 1920x1080, drawn in software without a window. The maps are B13 repeated over a bigger grid by
+a script, not designed ones, with 12 enemies. Milliseconds, single runs: read them as orders of magnitude.
+
+| | 100% | 150% | 200% | 300% |
+|---|---|---|---|---|
+| Side of the grid, tiles | 160 | 240 | 320 | 480 |
+| Full redraw | 18-19 | 17 | 16-18 | 16-18 |
+| A way of 50 tiles | 1.4 | 2.1 | 2.1 | 2.1 |
+| A way from the middle to a corner | 2.4 | 5-8 | 11-15 | 31-38 |
+| A search that fails (whole map) | 6-8 | 15 | 27-31 | 74-87 |
+| Test of what can be reached | 3-4 | 8 | 14-17 | 39-50 |
+| Movement costs anew | 3 | 6 | 11 | 25 |
+| One line of sight | 0.001 | 0.001 | 0.001 | 0.001 |
+| Longest frame in the enemy's turn | 89-98 | 111 | 104-147 | 114-197 |
+| Loading a saved game | 200-420 | 290 | 200-430 | 380-480 |
+
+- Drawing and sight do not depend on the size. Ways and whole-map searches grow with the area, as expected.
+- The enemy's turn had at most one frame above 100 ms, so nothing was changed there. It was not measured with
+  many enemies shut off from their target, the worst case for failed searches: at 300% each costs about 80 ms.
+- The length of the enemy's turn is not compared: it depended on whether a fight broke out.
+- Also run to the end: 105 x 105, 200 x 100 and 100 x 200%. People, items, blasts, saving, loading and coming back
+  from a classic sector worked in all four corners. A map of 155 x 145% was made with the editor's
+  buttons, saved and read back with an item on a far tile.

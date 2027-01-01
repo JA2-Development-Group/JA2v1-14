@@ -273,7 +273,8 @@ void DestroyTileShadeTables(void);
 void TrashWorld(void);
 
 /* Deletes everything then re-creates the world with simple ground tiles */
-void NewWorld(void);
+// An empty map of that size, in percent of the classic one
+void NewWorld(INT32 width = 100, INT32 height = 100);
 
 BOOLEAN SaveWorldAbsolute(const ST::string &absolutePath);
 BOOLEAN SaveWorldToSGPFile(SGPFile* f);
