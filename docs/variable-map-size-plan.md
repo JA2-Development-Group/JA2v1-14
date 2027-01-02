@@ -1,10 +1,8 @@
 # Tactical maps of variable size - analysis and plan
 
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
-M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
-game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
-not verified in the game by the user yet). Stages 3, 4, 5 and 6 are written (unit tests and own trial
-runs passed; not verified in the game by the user yet).
+M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. All six stages are done and
+verified in the game by the user: stage 1 on 2026-12-31, stages 2 to 6 on 2027-01-02.
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
 map is made; sectors of different sizes in one campaign; the old maps stay as they are; an old
