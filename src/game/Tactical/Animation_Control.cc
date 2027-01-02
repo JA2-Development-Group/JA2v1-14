@@ -406,6 +406,11 @@ const ANI_SPEED_DEF gubAnimWalkSpeeds[TOTALBODYTYPES] =
 	{ -10, 3.0f },// TIGR_M (as M1025)
 	{ -10, 3.0f },// M923A2 (as M1025; slower by vehicles.json moveSpeed)
 	{ -10, 3.0f },// URAL4320 (the same)
+	{ -10, 3.0f },// AH64D (on its wheels, the same)
+	{ -10, 3.0f },// MI24V (the same)
+	{ -10, 3.0f },// MH47E (the same)
+	{ -10, 3.0f },// MI26 (the same)
+	{ -10, 3.0f },// SU24M (the same)
 };
 
 
@@ -2595,6 +2600,46 @@ void InitAnimationSurfacesPerBodytype( )
 	gubAnimSurfaceIndex[URAL4320][WALKING]     = URAL_BASIC;
 	gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE] = URAL_DIE;
 	gubAnimSurfaceCorpseID[URAL4320][STANDING] = URAL_DEAD;
+
+	// AH-64D (docs/ah-64d-apache-pipeline-plan.md, G1; its wreck G8)
+	gubAnimSurfaceIndex[AH64D][STANDING]    = AH64_BASIC;
+	gubAnimSurfaceIndex[AH64D][WALKING]     = AH64_BASIC;
+	gubAnimSurfaceIndex[AH64D][TANK_SHOOT]  = AH64_BASIC; // (G5)
+	gubAnimSurfaceIndex[AH64D][TANK_BURST]  = AH64_BASIC;
+	gubAnimSurfaceIndex[AH64D][VEHICLE_DIE] = AH64_DIE;
+	gubAnimSurfaceCorpseID[AH64D][STANDING] = AH64_DEAD;
+
+	// the Mi-24V, the same (docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[MI24V][STANDING]    = MI24_BASIC;
+	gubAnimSurfaceIndex[MI24V][WALKING]     = MI24_BASIC;
+	gubAnimSurfaceIndex[MI24V][TANK_SHOOT]  = MI24_BASIC;
+	gubAnimSurfaceIndex[MI24V][TANK_BURST]  = MI24_BASIC;
+	gubAnimSurfaceIndex[MI24V][VEHICLE_DIE] = MI24_DIE;
+	gubAnimSurfaceCorpseID[MI24V][STANDING] = MI24_DEAD;
+
+	// the MH-47E, the same (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[MH47E][STANDING]    = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][WALKING]     = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][TANK_SHOOT]  = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][TANK_BURST]  = MH47_BASIC;
+	gubAnimSurfaceIndex[MH47E][VEHICLE_DIE] = MH47_DIE;
+	gubAnimSurfaceCorpseID[MH47E][STANDING] = MH47_DEAD;
+
+	// the Mi-26, unarmed (docs/mi-26-halo-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[MI26][STANDING]    = MI26_BASIC;
+	gubAnimSurfaceIndex[MI26][WALKING]     = MI26_BASIC;
+	gubAnimSurfaceIndex[MI26][TANK_SHOOT]  = MI26_BASIC;
+	gubAnimSurfaceIndex[MI26][TANK_BURST]  = MI26_BASIC;
+	gubAnimSurfaceIndex[MI26][VEHICLE_DIE] = MI26_DIE;
+	gubAnimSurfaceCorpseID[MI26][STANDING] = MI26_DEAD;
+
+	// the Su-24M, an aeroplane (docs/su-24m-fencer-pipeline-plan.md, G1)
+	gubAnimSurfaceIndex[SU24M][STANDING]    = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][WALKING]     = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][TANK_SHOOT]  = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][TANK_BURST]  = SU24_BASIC;
+	gubAnimSurfaceIndex[SU24M][VEHICLE_DIE] = SU24_DIE;
+	gubAnimSurfaceCorpseID[SU24M][STANDING] = SU24_DEAD;
 }
 
 
@@ -2871,6 +2916,11 @@ char const* GetBodyTypePaletteSubstitution(SOLDIERTYPE const* const s, UINT8 con
 		case TIGR_M:
 		case M923A2:
 		case URAL4320:
+		case AH64D:
+		case MI24V:
+		case MH47E:
+		case MI26:
+		case SU24M:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -3005,7 +3055,8 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 	// tank the tank stays as it stands, the animation only times the shots; a tank
 	// with a turret layer stays for the cannon too, its turret fires with a flash
 	// over it (docs/tank-hull-and-turret-layers-plan.md, stage 5); the same for
-	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4); and the
+	// the turret Hummer's roof gun (docs/hummer-turret-plan.md, stage 4) and a
+	// helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G5); and the
 	// classic tank's cannon, its picture's turret aimed, with a flash over it
 	// (docs/tank-firing-while-moving-plan.md, K3)
 	if ( ( usAnimState == TANK_SHOOT || usAnimState == TANK_BURST ) && IsPlayerArmedVehicle( *pSoldier ) &&
@@ -3025,7 +3076,7 @@ UINT16 DetermineSoldierAnimationSurface(const SOLDIERTYPE* pSoldier, UINT16 usAn
 
 		// Assume a target gridno is here.... get direction...
 		// ATE: use +2 in gridno because here head is far from body
-		bDir = (INT8)GetDirectionToGridNoFromGridNo( (INT16)( pSoldier->sGridNo + 2 ), pSoldier->sTargetGridNo );
+		bDir = (INT8)GetDirectionToGridNoFromGridNo( (GridNo)( pSoldier->sGridNo + 2 ), pSoldier->sTargetGridNo );
 
 		return( gusQueenMonsterSpitAnimPerDir[bDir] );
 	}
@@ -3579,6 +3630,26 @@ TEST_F(AnimationScripts, hummerSurfaces)
 	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][WALKING], URAL_BASIC);
 	EXPECT_EQ(gubAnimSurfaceIndex[URAL4320][VEHICLE_DIE], URAL_DIE);
 	EXPECT_EQ(gubAnimSurfaceCorpseID[URAL4320][STANDING], URAL_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][STANDING], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][WALKING], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_SHOOT], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][TANK_BURST], AH64_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[AH64D][VEHICLE_DIE], AH64_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[AH64D][STANDING], AH64_DEAD);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][STANDING], MI24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][WALKING], MI24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][TANK_SHOOT], MI24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][TANK_BURST], MI24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI24V][VEHICLE_DIE], MI24_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[MI24V][STANDING], MI24_DEAD);
+	for (UINT16 const state : { STANDING, WALKING, TANK_SHOOT, TANK_BURST }) EXPECT_EQ(gubAnimSurfaceIndex[MH47E][state], MH47_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MH47E][VEHICLE_DIE], MH47_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[MH47E][STANDING], MH47_DEAD);
+	for (UINT16 const state : { STANDING, WALKING, TANK_SHOOT, TANK_BURST }) EXPECT_EQ(gubAnimSurfaceIndex[MI26][state], MI26_BASIC);
+	EXPECT_EQ(gubAnimSurfaceIndex[MI26][VEHICLE_DIE], MI26_DIE);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[MI26][STANDING], MI26_DEAD);
+	for (UINT16 const state : { STANDING, WALKING }) EXPECT_EQ(gubAnimSurfaceIndex[SU24M][state], SU24_BASIC);
+	EXPECT_EQ(gubAnimSurfaceCorpseID[SU24M][STANDING], SU24_DEAD);
 }
 
 #endif

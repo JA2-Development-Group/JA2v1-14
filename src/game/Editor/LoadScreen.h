@@ -25,5 +25,8 @@ void SetErrorCatchString(const ST::string& str);
 
 ScreenID LoadSaveScreenHandle(void);
 
+/** Adds land to the map that is being edited, in percent of the classic size */
+void EnlargeMap(INT32 top, INT32 right, INT32 bottom, INT32 left);
+
 #endif
 

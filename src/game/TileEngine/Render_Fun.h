@@ -10,18 +10,18 @@
 
 
 extern UINT8 gubWorldRoomHidden[MAX_ROOMS];
-extern UINT8 gubWorldRoomInfo[WORLD_MAX];
+extern TileArray<UINT8> gubWorldRoomInfo;
 
 std::optional<GridNo> GridNoFromRowColumn(int row, int column);
 
 void InitRoomDatabase(void);
 
-void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier );
+void RemoveRoomRoof( GridNo sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier );
 
-UINT8 GetRoom(UINT16 gridno);
-BOOLEAN InAHiddenRoom( UINT16 sGridNo, UINT8 *pubRoomNo );
+UINT8 GetRoom(GridNo gridno);
+BOOLEAN InAHiddenRoom( GridNo sGridNo, UINT8 *pubRoomNo );
 
-void SetGridNoRevealedFlag( UINT16 sGridNo );
+void SetGridNoRevealedFlag( GridNo sGridNo );
 
 void ExamineGridNoForSlantRoofExtraGraphic(GridNo);
 

@@ -303,7 +303,7 @@ static BOOLEAN LightTileHasWall(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY);
 // Returns TRUE/FALSE if the tile at the specified tile number can block light.
 static BOOLEAN LightTileBlocked(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY)
 {
-	UINT16 usTileNo, usSrcTileNo;
+	GridNo usTileNo, usSrcTileNo;
 
 	usTileNo=MAPROWCOLTOPOS(iY, iX);
 	usSrcTileNo=MAPROWCOLTOPOS(iSrcY, iSrcX);
@@ -321,7 +321,7 @@ static BOOLEAN LightTileBlocked(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY)
 	if(gpWorldLevelData[ usTileNo ].sHeight > gpWorldLevelData[ usSrcTileNo ].sHeight)
 		return(TRUE);
 	{
-		UINT16 usTileNo;
+		GridNo usTileNo;
 		LEVELNODE *pStruct;
 
 		usTileNo=MAPROWCOLTOPOS(iY, iX);
@@ -344,8 +344,8 @@ static BOOLEAN LightTileBlocked(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY)
 // Returns TRUE/FALSE if the tile at the specified coordinates contains a wall.
 static BOOLEAN LightTileHasWall(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY)
 {
-	UINT16 usTileNo;
-	UINT16 usSrcTileNo;
+	GridNo usTileNo;
+	GridNo usSrcTileNo;
 	INT8		bDirection;
 	UINT8		ubTravelCost;
 
@@ -486,7 +486,7 @@ LightTrueLevel
 	Returns the light level at a particular level without fake lights
 
 ***************************************************************************************/
-UINT8 LightTrueLevel( INT16 sGridNo, INT8 bLevel )
+UINT8 LightTrueLevel( GridNo sGridNo, INT8 bLevel )
 {
 	LEVELNODE * pNode;
 

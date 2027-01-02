@@ -16,7 +16,7 @@
 
 static bool CaveAtGridNo(INT32 const map_idx)
 {
-	if (map_idx < 0 || NOWHERE <= map_idx) return true;
+	if (map_idx < 0 || WORLD_MAX <= map_idx) return true;
 
 	if (FindStructure(map_idx, STRUCTURE_CAVEWALL)) return true;
 

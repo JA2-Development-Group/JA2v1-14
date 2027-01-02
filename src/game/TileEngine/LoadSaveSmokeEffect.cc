@@ -8,11 +8,11 @@
 
 void ExtractSmokeEffectFromFile(HWFILE const file, SMOKEEFFECT* const s)
 {
-	BYTE data[16];
+	BYTE data[18];
 	file->read(data, sizeof(data));
 
 	DataReader d{data};
-	EXTR_I16(d, s->sGridNo)
+	EXTR_I32(d, s->sGridNo)
 	EXTR_U8(d, s->ubDuration)
 	EXTR_U8(d, s->ubRadius)
 	EXTR_U8(d, s->bFlags)
@@ -29,10 +29,10 @@ void ExtractSmokeEffectFromFile(HWFILE const file, SMOKEEFFECT* const s)
 
 void InjectSmokeEffectIntoFile(HWFILE const file, SMOKEEFFECT const* const s)
 {
-	BYTE data[16];
+	BYTE data[18];
 
 	DataWriter d{data};
-	INJ_I16(d, s->sGridNo)
+	INJ_I32(d, s->sGridNo)
 	INJ_U8(d, s->ubDuration)
 	INJ_U8(d, s->ubRadius)
 	INJ_U8(d, s->bFlags)

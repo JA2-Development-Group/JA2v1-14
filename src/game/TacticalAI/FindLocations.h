@@ -1,8 +1,9 @@
 #ifndef FINDLOCATIONS_H
 #define FINDLOCATIONS_H
 
+#include "JA2Types.h"
 #include "Types.h"
 
-INT16 FindNearestOpenableNonDoor(INT16 sStartGridNo);
+GridNo FindNearestOpenableNonDoor(GridNo sStartGridNo);
 
 #endif

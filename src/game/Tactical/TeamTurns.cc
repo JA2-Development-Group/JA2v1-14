@@ -2,6 +2,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "Soldier_Control.h"
+#include "Map_Screen_Helicopter.h"
 #include "Overhead.h"
 #include "Animation_Control.h"
 #include "Points.h"
@@ -124,7 +125,6 @@ void StartPlayerTeamTurn( BOOLEAN fDoBattleSnd, BOOLEAN fEnteringCombatMode )
 				if ( gsInterfaceLevel == 1 )
 				{
 					gTacticalStatus.uiFlags |= SHOW_ALL_ROOFS;
-					InvalidateWorldRedundency( );
 					SetRenderFlags(RENDER_FLAG_FULL);
 					ErasePath();
 				}
@@ -450,6 +450,13 @@ void DisplayHiddenTurnbased( SOLDIERTYPE * pActingSoldier )
 	if (TurnBasedWhenSpottedOnly() && !AnEnemySeesAMerc())
 	{
 		SetEnemyPresence();
+		return;
+	}
+
+	// a drop out of a helicopter comes first (as in EnterCombatMode)
+	if (IsHeliDropGoingOn())
+	{
+		PutOffFightUntilHeliDropIsOver(pActingSoldier->bTeam);
 		return;
 	}
 
@@ -799,7 +806,11 @@ static void EndInterrupt(BOOLEAN fMarkInterruptOccurred)
 
 				// If we can continue a move, do so!
 				SOLDIERTYPE* const sel = GetSelectedMan();
-				if (sel->fNoAPToFinishMove && interrupted->ubReasonCantFinishMove != REASON_STOPPED_SIGHT)
+				if (ResumeHelicopterFlight(*sel))
+				{
+					// (a helicopter flies on)
+				}
+				else if (sel->fNoAPToFinishMove && interrupted->ubReasonCantFinishMove != REASON_STOPPED_SIGHT)
 				{
 					// Continue
 					AdjustNoAPToFinishMove(sel, FALSE);
@@ -844,7 +855,6 @@ static void EndInterrupt(BOOLEAN fMarkInterruptOccurred)
 					if ( gsInterfaceLevel == 1 )
 					{
 						gTacticalStatus.uiFlags |= SHOW_ALL_ROOFS;
-						InvalidateWorldRedundency( );
 						SetRenderFlags(RENDER_FLAG_FULL);
 						ErasePath();
 					}

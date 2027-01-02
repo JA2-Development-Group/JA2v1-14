@@ -1879,12 +1879,33 @@
         "- repair rate:",
         "%d HP/hour",
         "- repair cost:",
-        "$%d/hour"
+        "$%d/hour",
+        "Forced landing:"
+    ],
+    "pAeroplaneInventoryStrings": [
+        "Wings",
+        "Take-off Conditions",
+        "Place:",
+        "airfield runway",
+        "Weapons on board:",
+        "at least %d",
+        "Fuel:",
+        "at least %d%%",
+        "Crew in their seats:",
+        "%d",
+        "Combat:",
+        "none"
     ],
     "pHeliLandingZoneStrings": [
         "Choose Landing Zone",
         "Map Edges",
-        "Anywhere"
+        "Anywhere",
+        "Select a Drop Zone for the Soldiers",
+        "Enter Sector and Hover at Map Edge",
+        "绳降",
+        "坡道",
+        "这里没有足够的空间放下直升机坡道。",
+        "该区域没有足够的空间放下直升机坡道：所有人留在机上。"
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",
@@ -1915,7 +1936,8 @@
         "Jeep Wrangler YJ \"Soft-top\"",
         "Cadillac Eldorado '76",
         "T-55 Main Battle Tank",
-        "Fuel"
+        "Fuel",
+        "SYSTEMS"
     ],
     "pVehicleFuelStrings": [
         "The %s was refueled from gas cans."
@@ -1941,7 +1963,9 @@
         "COMMANDER",
         "DRIVER",
         "GUNNER",
-        "LOADER"
+        "LOADER",
+        "PILOT",
+        "Co-Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "训练一队民兵要花费$",
@@ -2507,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s要离开了, 他的装备将被留在%s.",
     "str_he_leaves_where_drop_equipment": "让%s把装备留在他所在的(%s), 离开Arulco, 或者留在%s (%s), 飞离Arulco?",
     "str_iron_man_mode_warning": "您选择了铁人模式. 此模式使游戏更具挑战性, 例如进入敌占区时不能保存游戏. 设定将在整个游戏进程中生效.  您确定想玩铁人模式吗?",
+    "str_map_size_changed": "%s的地图大小已改变: 该地区重新开始.",
     "str_left_equipment": "%s的装备现在可以在%s (%s)获得.",
     "str_she_leaves_drops_equipment": "%s要离开了, 她的装备将被留在%s.",
     "str_she_leaves_where_drop_equipment": "让%s把装备留在她所在的(%s), 离开Arulco, 或者留在%s (%s), 飞离Arulco?",

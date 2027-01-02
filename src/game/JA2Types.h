@@ -4,7 +4,9 @@
 #include "Types.h"
 
 
-typedef INT16 GridNo;
+// The number of a tile, row x columns + column. Signed 32 bits: a map can have more
+// tiles than 16 bits count (docs/variable-map-size-plan.md).
+typedef INT32 GridNo;
 typedef UINT8 ProfileID;
 
 struct ANIM_PROF;

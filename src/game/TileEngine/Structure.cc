@@ -33,6 +33,7 @@
 
 #include <array>
 #include <climits>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -298,8 +299,10 @@ void NormalizeStructureTiles(DB_STRUCTURE_TILE** pTiles, UINT8 ubNumTiles)
 	}
 
 	SLOGD("Adjusting tiles relative positions by {}", -minDistFromBase);
-	int xDist = minDistFromBase % WORLD_COLS;
-	int yDist = minDistFromBase / WORLD_COLS;
+	// the two parts of the step, with a column at most half a map away
+	int const half  = WORLD_COLS / 2;
+	int const yDist = (minDistFromBase + (minDistFromBase < 0 ? -half : half)) / WORLD_COLS;
+	int const xDist = minDistFromBase - yDist * WORLD_COLS;
 	for (UINT8 i = 0; i < ubNumTiles; i++)
 	{
 		DB_STRUCTURE_TILE* tile = pTiles[i];
@@ -361,6 +364,23 @@ static void CreateFileStructureArrays(STRUCTURE_FILE_REF & pFileRef)
 }
 
 
+void UpdateStructureTileSteps()
+{
+	for (auto const& i : gpStructureFileRefs)
+	{
+		for (DB_STRUCTURE_REF const& ref : i.first->pDBStructureRef)
+		{
+			if (!ref.pDBStructure) continue;
+			for (UINT8 k = 0; k != ref.pDBStructure->ubNumberOfTiles; ++k)
+			{
+				DB_STRUCTURE_TILE& t = *ref.ppTile[k];
+				t.sPosRelToBase = t.bXPosRelToBase + t.bYPosRelToBase * WORLD_COLS;
+			}
+		}
+	}
+}
+
+
 STRUCTURE_FILE_REF* LoadStructureFile(ST::string const& filename)
 { // NB should be passed in expected number of structures so we can check equality
 	std::unique_ptr<SGPFile> jsdFile{ GCM->openGameResForReading(filename) };
@@ -415,10 +435,10 @@ static STRUCTURE* CreateStructureFromDB(DB_STRUCTURE_REF const* const pDBStructu
 }
 
 
-static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCubeOffset, DB_STRUCTURE_REF const* const pDBStructureRef, UINT8 ubTileIndex, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
+static BOOLEAN OkayToAddStructureToTile(GridNo const sBaseGridNo, INT16 const sCubeOffset, DB_STRUCTURE_REF const* const pDBStructureRef, UINT8 ubTileIndex, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
 { // Verifies whether a structure is blocked from being added to the map at a particular point
 	DB_STRUCTURE_TILE const* const* const ppTile = pDBStructureRef->ppTile;
-	INT16 const sGridNo = sBaseGridNo + ppTile[ubTileIndex]->sPosRelToBase;
+	GridNo const sGridNo = sBaseGridNo + ppTile[ubTileIndex]->sPosRelToBase;
 	if (sGridNo < 0 || WORLD_MAX <= sGridNo) return FALSE;
 
 	if (gpWorldLevelData[sBaseGridNo].sHeight != gpWorldLevelData[sGridNo].sHeight)
@@ -481,7 +501,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 					// allow this if the structure is going to be on both sides of the wall
 					for (INT8 bLoop = 1; bLoop < 4; ++bLoop)
 					{
-						INT16 sOtherGridNo;
+						GridNo sOtherGridNo;
 						switch (pExistingStructure->ubWallOrientation)
 						{
 							case OUTSIDE_TOP_LEFT:
@@ -499,9 +519,9 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 								sOtherGridNo = NewGridNo(sGridNo, DirectionInc(SOUTHEAST));
 								break;
 						}
-						for (INT8 bLoop2 = 0; bLoop2 < pDBStructure->ubNumberOfTiles; ++bLoop2)
+						for (UINT8 i = 0; i != pDBStructure->ubNumberOfTiles; ++i) // (a wreck may have more than 127)
 						{
-							if (sBaseGridNo + ppTile[bLoop2]->sPosRelToBase != sOtherGridNo) continue;
+							if (sBaseGridNo + ppTile[i]->sPosRelToBase != sOtherGridNo) continue;
 
 							// obstacle will straddle wall!
 							return FALSE;
@@ -523,7 +543,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 				// it's possible we're trying to insert this wall on top of a multitile obstacle
 				for (INT8 bLoop = 1; bLoop < 4; ++bLoop)
 				{
-					INT16 sOtherGridNo;
+					GridNo sOtherGridNo;
 					switch (pDBStructure->ubWallOrientation)
 					{
 						case OUTSIDE_TOP_LEFT:
@@ -603,7 +623,7 @@ static BOOLEAN OkayToAddStructureToTile(INT16 const sBaseGridNo, INT16 const sCu
 }
 
 
-BOOLEAN InternalOkayToAddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
+BOOLEAN InternalOkayToAddStructureToWorld(GridNo const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, INT16 const sExclusionID, BOOLEAN const fIgnorePeople)
 {
 	CHECKF(pDBStructureRef);
 	CHECKF(pDBStructureRef->pDBStructure);
@@ -637,7 +657,7 @@ BOOLEAN InternalOkayToAddStructureToWorld(INT16 const sBaseGridNo, INT8 const bL
 }
 
 
-BOOLEAN OkayToAddStructureToWorld(const INT16 sBaseGridNo, const INT8 bLevel, const DB_STRUCTURE_REF* const pDBStructureRef, const INT16 sExclusionID)
+BOOLEAN OkayToAddStructureToWorld(const GridNo sBaseGridNo, const INT8 bLevel, const DB_STRUCTURE_REF* const pDBStructureRef, const INT16 sExclusionID)
 {
 	return InternalOkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, sExclusionID, sExclusionID == IGNORE_PEOPLE_STRUCTURE_ID);
 }
@@ -657,7 +677,25 @@ static void AddStructureToTile(MAP_ELEMENT* const me, STRUCTURE* const s, UINT16
 static void DeleteStructureFromTile(MAP_ELEMENT* pMapElement, STRUCTURE* pStructure);
 
 
-STRUCTURE* AddStructureToWorld(INT16 const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode)
+// Only the edge of the map, uneven ground, a soldier or a vehicle stands in the
+// way of remains
+static bool OkayToAddRemains(GridNo const base_grid_no, DB_STRUCTURE_REF const& ref)
+{
+	for (UINT8 i = BASE_TILE; i < ref.pDBStructure->ubNumberOfTiles; ++i)
+	{
+		INT32 const grid_no = base_grid_no + ref.ppTile[i]->sPosRelToBase;
+		if (grid_no < 0 || WORLD_MAX <= grid_no) return false;
+		if (gpWorldLevelData[grid_no].sHeight != gpWorldLevelData[base_grid_no].sHeight) return false;
+		for (STRUCTURE const* s = gpWorldLevelData[grid_no].pStructureHead; s; s = s->pNext)
+		{
+			if (s->fFlags & (STRUCTURE_PERSON | STRUCTURE_MOBILE)) return false;
+		}
+	}
+	return true;
+}
+
+
+STRUCTURE* AddStructureToWorld(GridNo const sBaseGridNo, INT8 const bLevel, DB_STRUCTURE_REF const* const pDBStructureRef, LEVELNODE* const pLevelNode, bool const over_others, bool const through_people)
 try
 { // Adds a complete structure to the world at a location plus all other locations covered by the structure
 	CHECKN(pDBStructureRef);
@@ -672,7 +710,8 @@ try
 	CHECKN(pDBStructure->ubNumberOfTiles > 0);
 
 	// first check to see if the structure will be blocked
-	if (!OkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID))
+	if (!InternalOkayToAddStructureToWorld(sBaseGridNo, bLevel, pDBStructureRef, INVALID_STRUCTURE_ID, through_people) &&
+		!(over_others && OkayToAddRemains(sBaseGridNo, *pDBStructureRef)))
 	{
 		return 0;
 	}
@@ -922,7 +961,7 @@ STRUCTURE* SwapStructureForPartnerAndStoreChangeInMap(STRUCTURE* const s)
 }
 
 
-STRUCTURE* FindStructure(INT16 const sGridNo, StructureFlags const flags)
+STRUCTURE* FindStructure(GridNo const sGridNo, StructureFlags const flags)
 {
 	for (STRUCTURE* i = gpWorldLevelData[sGridNo].pStructureHead;; i = i->pNext)
 	{
@@ -941,7 +980,7 @@ STRUCTURE* FindNextStructure(STRUCTURE const* const s, StructureFlags const flag
 }
 
 
-STRUCTURE* FindStructureByID(const INT16 sGridNo, const UINT16 structure_id)
+STRUCTURE* FindStructureByID(const GridNo sGridNo, const UINT16 structure_id)
 {
 	for (STRUCTURE* i = gpWorldLevelData[sGridNo].pStructureHead;; i = i->pNext)
 	{
@@ -1007,7 +1046,7 @@ INT8 StructureHeight( STRUCTURE * pStructure )
 	return( bGreatestHeight + 1);
 }
 
-INT8 GetTallestStructureHeight( INT16 sGridNo, BOOLEAN fOnRoof )
+INT8 GetTallestStructureHeight( GridNo sGridNo, BOOLEAN fOnRoof )
 {
 	STRUCTURE *		pCurrent;
 	INT8					iHeight;
@@ -1039,7 +1078,7 @@ INT8 GetTallestStructureHeight( INT16 sGridNo, BOOLEAN fOnRoof )
 }
 
 
-INT8 GetStructureTargetHeight( INT16 sGridNo, BOOLEAN fOnRoof )
+INT8 GetStructureTargetHeight( GridNo sGridNo, BOOLEAN fOnRoof )
 {
 	STRUCTURE *		pCurrent;
 	INT8					iHeight;
@@ -1730,7 +1769,7 @@ void AddZStripInfoToVObject(HVOBJECT const hVObject, STRUCTURE_FILE_REF const* c
 }
 
 
-INT8 GetBlockingStructureInfo( INT16 sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock )
+INT8 GetBlockingStructureInfo( GridNo sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock )
 {
 	STRUCTURE* pStructure = NULL; // XXX HACK000E
 	STRUCTURE* pCurrent;
@@ -1906,7 +1945,7 @@ UINT8 StructureFlagToType( UINT32 uiFlag )
 }
 
 
-STRUCTURE* FindStructureBySavedInfo(INT16 const grid_no, UINT8 const type, UINT8 const wall_orientation, INT8 const level)
+STRUCTURE* FindStructureBySavedInfo(GridNo const grid_no, UINT8 const type, UINT8 const wall_orientation, INT8 const level)
 {
 	for (STRUCTURE* i = gpWorldLevelData[grid_no].pStructureHead; i; i = i->pNext)
 	{
@@ -1936,3 +1975,121 @@ SoundID GetStructureOpenSound(STRUCTURE const* const s, bool const closing)
 
 	return sound_id;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// the plane in Drassen: the damaged picture of one piece reaches a tile the next
+// piece still stands on
+TEST(Structure, remainsShareTilesWithAStandingPiece)
+{
+	GridNo const grid_no = 80 * WORLD_COLS + 80;
+	alignas(DB_STRUCTURE_TILE) std::byte memory[2 * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	tiles[1].sPosRelToBase = 1;
+	DB_STRUCTURE_TILE* both[]{ &tiles[0], &tiles[1] };
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = 2;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, both };
+
+	LEVELNODE standing{};
+	LEVELNODE remains{};
+	STRUCTURE* const first = AddStructureToWorld(grid_no + 1, 0, &ref, &standing);
+	ASSERT_NE(first, nullptr);
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains), nullptr);
+
+	STRUCTURE* const second = AddStructureToWorld(grid_no, 0, &ref, &remains, true);
+	ASSERT_NE(second, nullptr);
+	EXPECT_EQ(remains.pStructureData, second);
+
+	// the piece still goes away properly, and the remains stay
+	EXPECT_TRUE(DeleteStructureFromWorld(first));
+	EXPECT_EQ(gpWorldLevelData[grid_no + 1].pStructureHead, gpWorldLevelData[grid_no + 1].pStructureTail);
+	EXPECT_TRUE(DeleteStructureFromWorld(second));
+
+	// but nothing is put on a soldier, over uneven ground or over the edge
+	STRUCTURE soldier{};
+	soldier.fFlags = STRUCTURE_PERSON | STRUCTURE_BLOCKSMOVES;
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + 1];
+	me.pStructureHead = me.pStructureTail = &soldier;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains, true), nullptr);
+	me.pStructureHead = me.pStructureTail = nullptr;
+
+	me.sHeight = 1;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &remains, true), nullptr);
+	me.sHeight = 0;
+
+	EXPECT_EQ(AddStructureToWorld(WORLD_MAX - 1, 0, &ref, &remains, true), nullptr);
+	EXPECT_EQ(gpWorldLevelData[grid_no].pStructureHead, nullptr);
+	EXPECT_EQ(me.pStructureHead, nullptr);
+}
+
+
+// a helicopter's wreck, with someone dying under its tail
+TEST(Structure, wreckLiesOnPeople)
+{
+	GridNo const grid_no = 90 * WORLD_COLS + 80;
+	alignas(DB_STRUCTURE_TILE) std::byte memory[2 * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	tiles[1].sPosRelToBase = 1;
+	DB_STRUCTURE_TILE* both[]{ &tiles[0], &tiles[1] };
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = 2;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, both };
+
+	STRUCTURE there{};
+	there.fFlags        = STRUCTURE_PERSON | STRUCTURE_BLOCKSMOVES;
+	there.usStructureID = 5;
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + 1];
+	me.pStructureHead = me.pStructureTail = &there;
+
+	LEVELNODE wreck{};
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &wreck), nullptr);
+	STRUCTURE* const s = AddStructureToWorld(grid_no, 0, &ref, &wreck, false, true);
+	ASSERT_NE(s, nullptr);
+	EXPECT_TRUE(DeleteStructureFromWorld(s));
+	EXPECT_EQ(me.pStructureHead, &there);
+
+	// but not on anything else
+	there.fFlags        = STRUCTURE_BLOCKSMOVES;
+	there.usStructureID = TOTAL_SOLDIERS + 5;
+	EXPECT_EQ(AddStructureToWorld(grid_no, 0, &ref, &wreck, false, true), nullptr);
+	me.pStructureHead = me.pStructureTail = nullptr;
+}
+
+
+// the MH-47E's wreck has 147 tiles: a wall in its way was compared with tiles before the first
+TEST(Structure, moreThan127TilesBesideAWall)
+{
+	constexpr UINT8 TILES = 130;
+	GridNo const grid_no = 100 * WORLD_COLS + 10;
+	alignas(DB_STRUCTURE_TILE) static std::byte memory[TILES * sizeof(DB_STRUCTURE_TILE)]{};
+	auto* const tiles = reinterpret_cast<DB_STRUCTURE_TILE*>(memory);
+	DB_STRUCTURE_TILE* all[TILES];
+	for (UINT8 i = 0; i != TILES; ++i)
+	{
+		all[i] = &tiles[i];
+		tiles[i].sPosRelToBase = i;
+	}
+	DB_STRUCTURE piece{};
+	piece.ubNumberOfTiles = TILES;
+	piece.fFlags          = STRUCTURE_BLOCKSMOVES | STRUCTURE_MULTI;
+	DB_STRUCTURE_REF const ref{ &piece, all };
+
+	STRUCTURE wall{};
+	wall.fFlags            = STRUCTURE_WALL;
+	wall.usStructureID     = TOTAL_SOLDIERS + 5;
+	wall.ubWallOrientation = NO_ORIENTATION; // its other side is in the next row
+	MAP_ELEMENT& me = gpWorldLevelData[grid_no + TILES - 2];
+	me.pStructureHead = me.pStructureTail = &wall;
+	EXPECT_TRUE(InternalOkayToAddStructureToWorld(grid_no, 0, &ref, INVALID_STRUCTURE_ID, TRUE));
+
+	wall.ubWallOrientation = OUTSIDE_TOP_RIGHT; // on the last tile: it would straddle the wall
+	EXPECT_FALSE(InternalOkayToAddStructureToWorld(grid_no, 0, &ref, INVALID_STRUCTURE_ID, TRUE));
+	me.pStructureHead = me.pStructureTail = nullptr;
+}
+
+#endif

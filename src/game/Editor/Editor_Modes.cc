@@ -242,7 +242,7 @@ void SetEditorTerrainTaskbarMode( UINT16 usNewMode )
 
 static void ShowExitGrids(void)
 {
-	UINT16 i;
+	INT32 i;
 	if( gfShowExitGrids )
 		return;
 	gfShowExitGrids = TRUE;
@@ -257,7 +257,7 @@ static void ShowExitGrids(void)
 
 void HideExitGrids()
 {
-	UINT16 i;
+	INT32 i;
 	if( !gfShowExitGrids )
 		return;
 	gfShowExitGrids = FALSE;

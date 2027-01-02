@@ -1,6 +1,7 @@
 #ifndef __EDITORITEMS_H
 #define __EDITORITEMS_H
 
+#include "JA2Types.h"
 #include "EditorDefines.h"
 
 
@@ -35,8 +36,8 @@ void DisplayItemStatistics(void);
 void DetermineItemsScrolling(void);
 
 //User actions
-void AddSelectedItemToWorld( INT16 sGridNo );
-void HandleRightClickOnItem( INT16 sGridNo );
+void AddSelectedItemToWorld( GridNo sGridNo );
+void HandleRightClickOnItem( GridNo sGridNo );
 void DeleteSelectedItem(void);
 void ShowSelectedItem(void);
 void HideSelectedItem(void);

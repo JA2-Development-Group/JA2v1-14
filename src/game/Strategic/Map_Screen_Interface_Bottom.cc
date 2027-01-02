@@ -566,7 +566,7 @@ void RenderMapScreenInterfaceBottom( void )
 			try
 			{
 				LoadRadarScreenBitmap(GetMapFileName(sMap, TRUE));
-				LoadBigRadarScreenBitmap(GetMapFileName(sMap, TRUE));
+				LoadBigRadarScreenBitmap(GetMapFileName(sMap, TRUE), sMap);
 			}
 			catch (std::exception const& e)
 			{

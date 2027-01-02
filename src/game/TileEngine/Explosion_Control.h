@@ -20,7 +20,7 @@ struct EXPLOSIONTYPE
 	INT16        sX;      // World X ( optional )
 	INT16        sY;      // World Y ( optional )
 	INT16        sZ;      // World Z ( optional )
-	INT16        sGridNo; // World GridNo
+	GridNo        sGridNo; // World GridNo
 	INT8         bLevel;  // World level
 
 	BOOLEAN							fAllocated;
@@ -45,25 +45,27 @@ extern UINT8 gubElementsOnExplosionQueue;
 extern BOOLEAN gfExplosionQueueActive;
 
 
-extern Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged;
-extern Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged;
+extern Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged;
+extern Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged;
 
-void IgniteExplosion(SOLDIERTYPE* owner, INT16 z, INT16 sGridNo, UINT16 item, INT8 level);
-void IgniteExplosionXY(SOLDIERTYPE* owner, INT16 sX, INT16 sY, INT16 sZ, INT16 sGridNo, UINT16 usItem, INT8 bLevel);
-void InternalIgniteExplosion(SOLDIERTYPE* owner, INT16 sX, INT16 sY, INT16 sZ, INT16 sGridNo, UINT16 usItem, BOOLEAN fLocate, INT8 bLevel);
+void IgniteExplosion(SOLDIERTYPE* owner, INT16 z, GridNo sGridNo, UINT16 item, INT8 level);
+void IgniteExplosionXY(SOLDIERTYPE* owner, INT16 sX, INT16 sY, INT16 sZ, GridNo sGridNo, UINT16 usItem, INT8 bLevel);
+void InternalIgniteExplosion(SOLDIERTYPE* owner, INT16 sX, INT16 sY, INT16 sZ, GridNo sGridNo, UINT16 usItem, BOOLEAN fLocate, INT8 bLevel);
 
 
-void SpreadEffect(INT16 sGridNo, UINT8 ubRadius, UINT16 usItem, SOLDIERTYPE* owner, BOOLEAN fSubsequent, INT8 bLevel, const SMOKEEFFECT* s);
+void SpreadEffect(GridNo sGridNo, UINT8 ubRadius, UINT16 usItem, SOLDIERTYPE* owner, BOOLEAN fSubsequent, INT8 bLevel, const SMOKEEFFECT* s);
+// ... and those on the roofs around, for an explosion on the ground beneath them
+void BlastReachesRoofs(SOLDIERTYPE* owner, GridNo centre, UINT16 item);
 void SpreadEffectSmoke(const SMOKEEFFECT* s, BOOLEAN subsequent, INT8 level);
 
 void DecayBombTimers( void );
 void SetOffBombsByFrequency(SOLDIERTYPE* s, INT8 bFrequency);
-BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* s, INT16 sGridNo, BOOLEAN fAllBombs, INT8 bLevel);
+BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* s, GridNo sGridNo, BOOLEAN fAllBombs, INT8 bLevel);
 
 // docs/trip-flare-klaxon-plan.md: a bomb a soldier planted (ubBombOwner > 1), not one of
 // the map; the player's trip flare or klaxon is an alarm for the player
 bool PlantedBySoldier(OBJECTTYPE const& o);
-void ActivateSwitchInGridNo(SOLDIERTYPE* s, INT16 sGridNo);
+void ActivateSwitchInGridNo(SOLDIERTYPE* s, GridNo sGridNo);
 void SetOffPanicBombs(SOLDIERTYPE* s, INT8 bPanicTrigger);
 
 void UpdateExplosionFrame(EXPLOSIONTYPE* e, INT16 sCurrentFrame);

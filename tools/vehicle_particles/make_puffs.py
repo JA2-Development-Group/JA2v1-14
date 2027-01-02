@@ -37,6 +37,18 @@ KINDS = {
                       frames=16, ms=90, lumps=6),
     'muzzle_smoke': dict(size=(14, 52), squash=0.9, alpha=170, rise=30, drift=6, colour=((150, 146, 140), (196, 194, 190)),
                          frames=16, ms=110, lumps=4),
+    # a helicopter's missile (docs/ah-64d-apache-pipeline-plan.md, G6): the trail behind it, the cloud at its rail
+    'rocket_trail': dict(size=(13, 38), squash=0.85, alpha=205, rise=8, drift=3, colour=((226, 222, 214), (206, 204, 200)),
+                         frames=14, ms=90, lumps=4),
+    'rocket_launch': dict(size=(22, 74), squash=0.8, alpha=215, rise=4, drift=0, colour=((222, 214, 200), (200, 197, 192)),
+                          frames=16, ms=80, lumps=5),
+    # one shot down (G8): out of its engines while it falls, over its wreck afterwards
+    'wreck_smoke': dict(size=(28, 128), squash=0.92, alpha=250, rise=170, drift=34, colour=((12, 11, 10), (58, 55, 53)),
+                        frames=26, ms=110, lumps=7),
+    # behind an aeroplane's afterburners (docs/su-24m-fencer-pipeline-plan.md, G2): thin and wide,
+    # one runs into the next
+    'jet_blast': dict(size=(46, 176), squash=0.5, alpha=74, rise=16, drift=0, colour=((176, 162, 142), (196, 188, 176)),
+                      frames=20, ms=85, lumps=4),
 }
 
 

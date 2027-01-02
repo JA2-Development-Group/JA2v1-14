@@ -1,3 +1,5 @@
+#include "Group_Orders.h"
+#include "Aeroplane.h"
 #include "Soldier_Control.h"
 #include "Militia_Watch.h"
 #include "AI.h"
@@ -82,6 +84,8 @@
 #include "VObject.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
 #include "Vehicle_Particles.h"
 #include "WCheck.h"
 #include "WeaponModels.h"
@@ -202,6 +206,16 @@ void AdjustNoAPToFinishMove( SOLDIERTYPE *pSoldier, BOOLEAN fSet )
 {
 	if ( pSoldier->ubBodyType == CROW )
 	{
+		return;
+	}
+
+	// a helicopter in the air has its own flight, no path to finish: stopped, it brakes
+	// and hovers (also when it is somebody of its crew who is stopped)
+	SOLDIERTYPE* const helicopter = HelicopterFlies(*pSoldier) ? pSoldier : FlyingHelicopterWith(*pSoldier);
+	if (helicopter)
+	{
+		if (fSet) StopHelicopterFlight(*helicopter, true);
+		pSoldier->fNoAPToFinishMove = FALSE;
 		return;
 	}
 
@@ -336,7 +350,12 @@ static const UINT8 gubMaxActionPoints[] =
 	AP_VEHICLE_MAXIMUM, // TANK_PLAYER6
 	AP_MAXIMUM,         // TIGR_M (drives in tactical, as M1025)
 	AP_MAXIMUM,         // M923A2 (the same)
-	AP_MAXIMUM          // URAL4320 (the same)
+	AP_MAXIMUM,         // URAL4320 (the same)
+	AP_MAXIMUM,         // AH64D (the same)
+	AP_MAXIMUM,         // MI24V (the same)
+	AP_MAXIMUM,         // MH47E (the same)
+	AP_MAXIMUM,         // MI26 (the same)
+	AP_MAXIMUM          // SU24M (the same)
 };
 
 
@@ -1327,8 +1346,9 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			{
 				HandleVehicleMovementSound( pSoldier, FALSE );
 
-				// If a vehicle, set hewight to 0
-				SetSoldierHeight( pSoldier, (FLOAT)( 0 ) );
+				// If a vehicle, set hewight to 0; a helicopter in the air stays
+				// there (UpdateHelicopter() alone moves it up and down)
+				if (!IsModelHelicopterBody(pSoldier->ubBodyType)) SetSoldierHeight(pSoldier, 0);
 			}
 
 		}
@@ -1623,12 +1643,12 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 
 		// Set path....
 		{
-			UINT16 usNewGridNo;
+			GridNo usNewGridNo;
 
 			DeductPoints( pSoldier, AP_JUMP_OVER, BP_JUMP_OVER );
 
-			usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
-			usNewGridNo = NewGridNo( (UINT16)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
+			usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+			usNewGridNo = NewGridNo( (GridNo)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
 
 			pSoldier->ubPathDataSize = 0;
 			pSoldier->ubPathIndex    = 0;
@@ -1698,7 +1718,7 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 	// Change state value!
 	pSoldier->usAnimState = usNewState;
 
-	pSoldier->sZLevelOverride = -1;
+	pSoldier->fTopmostZLevel = false;
 
 	if ( !( pSoldier->uiStatusFlags & SOLDIER_LOCKPENDINGACTIONCOUNTER ) )
 	{
@@ -1831,7 +1851,7 @@ void RemoveSoldierFromGridNo(SOLDIERTYPE& s)
 }
 
 
-static void SetSoldierGridNo(SOLDIERTYPE&, INT16 sNewGridNo, BOOLEAN fForceRemove);
+static void SetSoldierGridNo(SOLDIERTYPE&, GridNo sNewGridNo, BOOLEAN fForceRemove);
 
 
 static void EVENT_InternalSetSoldierPosition(SOLDIERTYPE* pSoldier, GridNo pos, FLOAT dNewXPos, FLOAT dNewYPos, SetSoldierPosFlags flags)
@@ -1987,15 +2007,18 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 		++gpWorldLevelData[new_grid_no + DirIncrementer[dir]].ubAdjacentSoldierCnt;
 	}
 
-	if (!in_vehicle) DropSmell(s);
+	// a helicopter high in the air, and the people in it: the things on the ground
+	// don't reach them (docs/ah-64d-apache-pipeline-plan.md, G4)
+	bool const flies = in_vehicle ? FlyingHelicopterWith(s) != NULL : HelicopterFlies(s);
+	if (!in_vehicle && !flies) DropSmell(s);
 
 	// Handle any special rendering situations
-	s.sZLevelOverride = -1;
+	s.fTopmostZLevel = false;
 
 	// If we are over a fence (hopping), make us higher!
-	if (IsJumpableFencePresentAtGridno(new_grid_no))
+	if (!flies && IsJumpableFencePresentAtGridno(new_grid_no))
 	{
-		s.sZLevelOverride = TOPMOST_Z_LEVEL;
+		s.fTopmostZLevel = true;
 	}
 
 	// Add merc at new pos
@@ -2034,7 +2057,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 	}
 
 	INT8 const old_over_terrain_type = s.bOverTerrainType;
-	s.bOverTerrainType = GetTerrainType(new_grid_no);
+	s.bOverTerrainType = flies ? FLAT_GROUND : GetTerrainType(new_grid_no);
 
 	// Check that our animation is up to date!
 	if (!in_vehicle)
@@ -2096,7 +2119,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 	}
 
 	// Are we now standing in tear gas without a decently working gas mask?
-	if (GetSmokeEffectOnTile(new_grid_no, s.bLevel) != SmokeEffectID::NOTHING)
+	if (!flies && GetSmokeEffectOnTile(new_grid_no, s.bLevel) != SmokeEffectID::NOTHING)
 	{
 		bool fHasWorkingGasMask = false;
 		for (INT8 headSlot = HEAD1POS; headSlot <= HEAD4POS; ++headSlot)
@@ -2115,6 +2138,7 @@ static void SetSoldierGridNo(SOLDIERTYPE& s, GridNo new_grid_no, BOOLEAN const f
 
 	// Merc got to a new tile by "sneaking". Did we theoretically sneak past an enemy?
 	if (s.bTeam == OUR_TEAM &&
+		!flies &&
 		s.bStealthMode &&
 		s.bOppCnt > 0) // opponents in sight
 	{
@@ -2159,7 +2183,7 @@ static bool UsesDualAimAnimations(SOLDIERTYPE const* const s)
 }
 
 
-void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
+void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo )
 {
 	BOOLEAN fDoFireRightAway = FALSE;
 
@@ -2343,8 +2367,8 @@ static UINT16 SelectFireAnimation(SOLDIERTYPE* pSoldier, UINT8 ubHeight)
 		}
 	}
 
-	// Check for rocket laucncher....
-	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) )
+	// Check for rocket laucncher.... (the helicopter's: as any vehicle's weapon, below)
+	if ( IsRocketLauncher( pSoldier->inv[ HANDPOS ].usItem ) && !IsPlayerArmedVehicle( *pSoldier ) )
 	{
 		// crouched or prone: from the crouched position, prone gets up to it
 		// first (docs/additional-animations-plan.md, D2)
@@ -2525,6 +2549,12 @@ BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* const pSoldier, const GridNo tgt_pos, co
 	// a vehicle with a turret layer aims its turret, the hull stays
 	// (docs/tank-hull-and-turret-layers-plan.md, stage 5; docs/hummer-turret-plan.md;
 	// the classic tank, docs/tank-firing-while-moving-plan.md, K3)
+	// (a helicopter's gun, docs/ah-64d-apache-pipeline-plan.md, G5)
+	if (HasHelicopterGun(*pSoldier))
+	{
+		if (!fEndReady) AimHelicopterGun(*pSoldier, tgt_pos);
+		return FALSE;
+	}
 	if (HasOwnTurretDirection(*pSoldier))
 	{
 		if (!fEndReady)
@@ -2760,6 +2790,7 @@ void HeavyGunnerDies(SOLDIERTYPE* const s)
 
 static UINT8 CalcScreamVolume(SOLDIERTYPE* pSoldier, UINT8 ubCombinedLoss);
 static UINT32 SleepDartSuccumbChance(const SOLDIERTYPE* pSoldier);
+static void DoGenericHit(SOLDIERTYPE* pSoldier, UINT8 ubSpecial, INT16 bDirection);
 static void SoldierGotHitBlade(SOLDIERTYPE* pSoldier);
 static void SoldierGotHitExplosion(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, UINT16 bDirection, UINT16 sRange);
 static void SoldierGotHitGunFire(SOLDIERTYPE* pSoldier, UINT16 bDirection, SOLDIERTYPE* att, UINT8 ubSpecial);
@@ -2767,7 +2798,7 @@ static void SoldierGotHitPunch(SOLDIERTYPE* pSoldier);
 
 
 // ATE: THIS FUNCTION IS USED FOR ALL SOLDIER TAKE DAMAGE FUNCTIONS!
-void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, const UINT16 bDirection, const UINT16 sRange, SOLDIERTYPE* const att, const UINT8 ubSpecial, const UINT8 ubHitLocation, const INT16 sLocationGrid)
+void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, const UINT16 bDirection, const UINT16 sRange, SOLDIERTYPE* const att, const UINT8 ubSpecial, const UINT8 ubHitLocation, const GridNo sLocationGrid)
 {
 	UINT8 ubCombinedLoss, ubVolume, ubReason;
 	SOLDIERTYPE *pNewSoldier;
@@ -2832,6 +2863,11 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 	if ( ubSpecial == FIRE_WEAPON_TOSSED_OBJECT_SPECIAL )
 	{
 		ubReason = TAKE_DAMAGE_OBJECT;
+	}
+	else if ( ubSpecial == FIRE_WEAPON_ROOF_FALL_SPECIAL || ubSpecial == FIRE_WEAPON_ROOF_RUBBLE_SPECIAL )
+	{
+		// (unlike an explosion it leaves the equipment alone)
+		ubReason = TAKE_DAMAGE_FALLROOF;
 	}
 	else if ( GCM->getItem(usWeaponIndex)->isTentacles() )
 	{
@@ -3085,6 +3121,13 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 		return;
 	}
 
+	// civilians who fall down with a roof lie there, too
+	if ( ubSpecial == FIRE_WEAPON_ROOF_FALL_SPECIAL && FATCIV <= pSoldier->ubBodyType && pSoldier->ubBodyType <= KIDCIV )
+	{
+		SoldierCollapse( pSoldier );
+		return;
+	}
+
 	// Change based on body type
 	switch( pSoldier->ubBodyType )
 	{
@@ -3175,6 +3218,16 @@ void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, const UINT16 usWeaponIndex, INT1
 			return;
 	}
 
+
+	// rubble makes them flinch, it throws nobody off their feet
+	if ( ubSpecial == FIRE_WEAPON_ROOF_RUBBLE_SPECIAL )
+	{
+		if ( pSoldier->uiStatusFlags & SOLDIER_DEAD ) return;
+		ReceivingSoldierCancelServices( pSoldier );
+		GivingSoldierCancelServices( pSoldier );
+		DoGenericHit( pSoldier, 0, bDirection );
+		return;
+	}
 
 	// SWITCH IN TYPE OF WEAPON
 	if ( GCM->getItem(usWeaponIndex)->getItemClass() & ( IC_GUN | IC_THROWING_KNIFE ) )
@@ -3286,7 +3339,7 @@ static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection);
 
 static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDirection, SOLDIERTYPE* const att, const UINT8 ubSpecial)
 {
-	UINT16  usNewGridNo;
+	GridNo  usNewGridNo;
 	BOOLEAN fBlownAway = FALSE;
 	BOOLEAN fHeadHit = FALSE;
 	BOOLEAN fFallenOver = FALSE;
@@ -3304,12 +3357,12 @@ static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDire
 				{
 					if (SpacesAway(pSoldier->sGridNo, att->sGridNo) <= MAX_DISTANCE_FOR_MESSY_DEATH)
 					{
-						usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+						usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
 
 						// CHECK OK DESTINATION!
 						if ( OKFallDirection( pSoldier, usNewGridNo, pSoldier->bLevel, pSoldier->bDirection, JFK_HITDEATH ) )
 						{
-							usNewGridNo = NewGridNo( (UINT16)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
+							usNewGridNo = NewGridNo( (GridNo)usNewGridNo, DirectionInc( pSoldier->bDirection ) );
 
 							if ( OKFallDirection( pSoldier, usNewGridNo, pSoldier->bLevel, pSoldier->bDirection, pSoldier->usAnimState ) )
 							{
@@ -3402,7 +3455,7 @@ static void SoldierGotHitGunFire(SOLDIERTYPE* const pSoldier, const UINT16 bDire
 
 static void SoldierGotHitExplosion(SOLDIERTYPE* const pSoldier, const UINT16 usWeaponIndex, const UINT16 bDirection, const UINT16 sRange)
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	// IF HERE AND GUY IS DEAD, RETURN!
 	if ( pSoldier->uiStatusFlags & SOLDIER_DEAD )
@@ -3556,18 +3609,27 @@ static void SoldierGotHitPunch(SOLDIERTYPE* const pSoldier)
 }
 
 
-BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestartAnim )
+BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestartAnim )
 {
 	INT32 iDest;
 	BOOLEAN fContinue;
 	UINT32 uiDist;
 	UINT16 usAnimState;
 	UINT16 usMoveAnimState = usMovementAnim;
-	INT16 sMercGridNo;
+	GridNo sMercGridNo;
 	UINT8 ubPathingData[MAX_PATH_LIST_SIZE];
 	//UINT8 ubPathingMaxDirection;
 	BOOLEAN fAdvancePath = TRUE;
 	UINT8 fFlags = 0;
+
+	// a helicopter in the air flies there, over everything; on the ground it drives only
+	// with its rotors still
+	// (an aeroplane only with its engines running)
+	if (IsModelAeroplaneBody(pSoldier->ubBodyType))
+	{
+		if (!AircraftMayDrive(*pSoldier)) return FALSE;
+	}
+	else if (!HelicopterIsParked(*pSoldier)) return HelicopterFlyTo(*pSoldier, sDestGridNo);
 
 	// Ifd this code, make true if a player
 	if ( fFromUI == 3 )
@@ -3739,7 +3801,7 @@ BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGrid
 	return( FALSE );
 }
 
-void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim )
+void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim )
 {
 	// ATE: Default restart of animation to TRUE
 	EVENT_InternalGetNewSoldierPath( pSoldier, sDestGridNo, usMovementAnim, FALSE, TRUE );
@@ -3748,10 +3810,12 @@ void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 
 // Change our state based on stance, to stop!
 void StopSoldier( SOLDIERTYPE *pSoldier )
 {
+	CancelGroupOrder(*pSoldier);
 	ReceivingSoldierCancelServices( pSoldier );
 	GivingSoldierCancelServices( pSoldier );
 
-	if ( !( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_STATIONARY ) )
+	// (a helicopter flies in the stationary state)
+	if ( !( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_STATIONARY ) || HelicopterIsOnItsWay( *pSoldier ) )
 	{
 		//SoldierGotoStationaryStance( pSoldier );
 		EVENT_StopMerc(pSoldier);
@@ -3880,11 +3944,11 @@ void ChangeSoldierStance( SOLDIERTYPE *pSoldier, UINT8 ubDesiredStance )
 
 void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDirection, BOOLEAN fFromMove, UINT16 usAnimState )
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 	INT16  sXPos, sYPos;
 
 	// Get dest gridno, convert to center coords
-	usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( usNewDirection ) );
+	usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( usNewDirection ) );
 
 	ConvertGridNoToCenterCellXY(usNewGridNo, &sXPos, &sYPos);
 
@@ -4096,6 +4160,12 @@ static void EVENT_InternalSetSoldierDesiredDirection(SOLDIERTYPE* const pSoldier
 	{
 		const UINT8 hires_desired_dir = Dir2ExtDir(pSoldier->bDesiredDirection);
 		pSoldier->bTurningIncrement = QuickestDirection(pSoldier->ubHiResDirection, hires_desired_dir, 16);
+		// (its way was found with the turn to whichever side there is room for its footprint)
+		if (pSoldier->uiStatusFlags & SOLDIER_MULTITILE && !IsTwoAxisTank(*pSoldier))
+		{
+			pSoldier->bTurningIncrement = VehicleTurnSide(pSoldier->bDirection, pSoldier->bDesiredDirection, pSoldier->bTurningIncrement,
+				[pSoldier](UINT8 const d) { return OKToAddMercToWorld(pSoldier, INT8(d)); });
+		}
 	}
 	else
 	{
@@ -4413,6 +4483,8 @@ bool HasVehicleTurret(SOLDIERTYPE const& s)
 		return s.ubProfile == PROF_HUMMER && gamepolicy(hummer_turret) &&
 			GetTankTurretObject(HUMVEE_TURRET) != NULL;
 	}
+	// and a helicopter with a gun (docs/ah-64d-apache-pipeline-plan.md, G5)
+	if (HasHelicopterGun(s)) return GetTankTurretObject(HelicopterGunSurface(s)) != NULL;
 	return IsModelCarBody(s.ubBodyType) && GetTankTurretObject(BodyTurretSurface(s.ubBodyType)) != NULL;
 }
 
@@ -4642,6 +4714,7 @@ void RaiseTankGunOnItsOwn(SOLDIERTYPE& s)
 
 bool TankTurretOnTarget(SOLDIERTYPE const& s)
 {
+	if (HasHelicopterGun(s)) return HelicopterGunOnTarget(s);
 	if (s.ubTurretDirection != s.ubTurretDesiredDirection) return false;
 	return !IsTankCannon(s.inv[HANDPOS].usItem) ||
 		(s.ubGunStep == s.ubGunDesiredStep && !IsTankTurretHeld(s));
@@ -4650,7 +4723,8 @@ bool TankTurretOnTarget(SOLDIERTYPE const& s)
 
 void ResetTankTurret(SOLDIERTYPE& s)
 {
-	s.ubTurretDirection        = s.ubHiResDirection % 32;
+	// (a gun in a helicopter's side window: straight out)
+	s.ubTurretDirection        = HasHelicopterGun(s) ? HelicopterGunRest(s) : UINT8(s.ubHiResDirection % 32);
 	s.ubTurretDesiredDirection = s.ubTurretDirection;
 	// an elevating gun at rest
 	UINT16 const gun = ElevatingGunSurface(s);
@@ -4669,6 +4743,8 @@ void ResetTankTurret(SOLDIERTYPE& s)
 
 void StartTankTurretFlash(SOLDIERTYPE const& s)
 {
+	// (a helicopter's missile has its own flash where it leaves: StartHelicopterLaunch())
+	if (HelicopterRocketsReady(s)) return;
 	gTurretFlashStart[s.ubID] = GetJA2Clock();
 	gTurretFlashKind[s.ubID]  = IsTankCannon(s.inv[HANDPOS].usItem) ? 1 : 2;
 	// the cannon's dust, smoke and light (docs/vehicle-particles-plan.md, stage 4)
@@ -4762,7 +4838,7 @@ static UINT32 gTurretStepTime[TOTAL_SOLDIERS];
 
 void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
 {
-	if (!HasOwnTurretDirection(s)) return;
+	if (!HasOwnTurretDirection(s) || HasHelicopterGun(s)) return; // (UpdateHelicopter())
 	UINT32 const ms = TankTurretStepMs(s);
 	if (ms == 0) return; // with the animation (Overhead)
 	UINT32 const now = GetJA2Clock();
@@ -4775,7 +4851,7 @@ void TurnTankTurretOnItsOwn(SOLDIERTYPE& s)
 
 void TurnTankTurret(SOLDIERTYPE& s)
 {
-	if (!HasOwnTurretDirection(s)) return;
+	if (!HasOwnTurretDirection(s) || HasHelicopterGun(s)) return;
 	// the classic tank's turret follows each new direction the hull turns to
 	// (driving); aiming sets it alone (docs/tank-firing-while-moving-plan.md, K1, K3)
 	// (a shot on the move waiting for the turret aims it alone)
@@ -6545,8 +6621,9 @@ BOOLEAN InternalDoMercBattleSound(SOLDIERTYPE* s, BattleSound battle_snd_id, boo
 
 	if (s->uiStatusFlags & SOLDIER_VEHICLE)
 	{
-		// Pick a passenger from vehicle....
-		s = PickRandomPassengerFromVehicle(s);
+		// An order is confirmed by its Commander, Driver or Pilot; else pick a passenger from vehicle....
+		SOLDIERTYPE* const speaker = battle_snd_id == BATTLE_SOUND_OK1 ? VehicleSpeaker(GetVehicle(s->bVehicleID)) : NULL;
+		s = speaker ? speaker : PickRandomPassengerFromVehicle(s);
 		if (!s) return FALSE;
 	}
 
@@ -6794,7 +6871,7 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 	// Check if we are near a lower level
 	UINT8   bNewDirection;
 	BOOLEAN fReturnVal = FALSE;
-	INT16   sNewGridNo;
+	GridNo   sNewGridNo;
 	// Default to true
 	BOOLEAN fDoForwards = TRUE;
 
@@ -6839,8 +6916,8 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 			// ATE: Make this more usefull...
 			if ( fDoForwards )
 			{
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
 				EVENT_SetSoldierDesiredDirection(pSoldier, OppositeDirection(bNewDirection));
 				pSoldier->fTurningUntilDone = TRUE;
 				pSoldier->usPendingAnimation = FALLFORWARD_ROOF;
@@ -6855,8 +6932,8 @@ BOOLEAN CheckSoldierHitRoof( SOLDIERTYPE *pSoldier )
 			else
 			{
 
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
-				pSoldier->sTempNewGridNo = NewGridNo( (UINT16)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
+				pSoldier->sTempNewGridNo = NewGridNo( (GridNo)pSoldier->sTempNewGridNo, DirectionInc( OppositeDirection( bNewDirection ) ) );
 				EVENT_SetSoldierDesiredDirection( pSoldier, bNewDirection );
 				pSoldier->fTurningUntilDone = TRUE;
 				pSoldier->usPendingAnimation = FALLOFF;
@@ -7005,13 +7082,13 @@ void MoveMerc( SOLDIERTYPE *pSoldier, FLOAT dMovementChange, FLOAT dAngle, BOOLE
 }
 
 
-INT16 GetDirectionFromGridNo(const INT16 sGridNo, const SOLDIERTYPE* const s)
+INT16 GetDirectionFromGridNo(const GridNo sGridNo, const SOLDIERTYPE* const s)
 {
 	return GetDirectionToGridNoFromGridNo(s->sGridNo, sGridNo);
 }
 
 
-INT16 GetDirectionToGridNoFromGridNo( INT16 sGridNoDest, INT16 sGridNoSrc )
+INT16 GetDirectionToGridNoFromGridNo( GridNo sGridNoDest, GridNo sGridNoSrc )
 {
 	INT16 sXPos2, sYPos2;
 	INT16 sXPos, sYPos;
@@ -7083,7 +7160,7 @@ void SendSoldierSetDesiredDirectionEvent(const SOLDIERTYPE* pSoldier, UINT16 usD
 }
 
 
-void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, UINT16 const sDestGridNo)
+void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, GridNo const sDestGridNo)
 {
 	EV_S_GETNEWPATH	SGetNewPath;
 
@@ -7096,7 +7173,7 @@ void SendGetNewSoldierPathEvent(SOLDIERTYPE* const pSoldier, UINT16 const sDestG
 }
 
 
-void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo )
+void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo )
 {
 	EV_S_BEGINFIREWEAPON SBeginFireWeapon;
 
@@ -7268,7 +7345,7 @@ static void NoProneTurnBackDown(SOLDIERTYPE* const s)
 }
 
 
-void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	UINT8 ubTDirection;
@@ -7415,7 +7492,7 @@ void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 }
 
 
-void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	UINT8 ubTDirection;
@@ -7535,7 +7612,7 @@ void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 }
 
 
-void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Increment the number of people busy doing stuff because of an attack
 	//if (gTacticalStatus.uiFlags & INCOMBAT)
@@ -7617,7 +7694,7 @@ UINT16 AidAnimation(SOLDIERTYPE const& s, UINT16 const crouched_state)
 }
 
 
-void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	//UINT32 uiMercFlags;
 	BOOLEAN fRefused = FALSE;
@@ -7720,13 +7797,13 @@ void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 
 void EVENT_SoldierEnterVehicle(SOLDIERTYPE& s, GridNo const gridno)
 {
-	// unlock the UI while he is still the selected one: getting in selects the
-	// vehicle, and the lock (combat, our turn) only comes off for the selected
+	// unlock the UI while he is still the selected one: getting in ends
+	// his selection, and the lock (combat, our turn) only comes off for the selected
 	UnSetUIBusy(&s);
 
 	SOLDIERTYPE const* const tgt = FindSoldier(gridno, FIND_SOLDIER_GRIDNO);
-	// (D13: nobody gets in while it drives)
-	if (tgt && tgt->uiStatusFlags & SOLDIER_VEHICLE && !IsVehicleMoving(*tgt))
+	// (D13: nobody gets in while it drives; nor into a helicopter in the air)
+	if (tgt && tgt->uiStatusFlags & SOLDIER_VEHICLE && !IsVehicleMoving(*tgt) && HelicopterOnGround(*tgt))
 	{
 		VEHICLETYPE& v = GetVehicle(tgt->bVehicleID);
 		if (PutSoldierInVehicle(s, v)) ChargeVehicleEntry(s);
@@ -8018,6 +8095,9 @@ void HaultSoldierFromSighting( SOLDIERTYPE *pSoldier, BOOLEAN fFromSightingEnemy
 		return;
 	}
 
+	// somebody aboard a helicopter in the air sees an enemy: it brakes and hovers
+	if (SOLDIERTYPE* const helicopter = FlyingHelicopterWith(*pSoldier)) StopHelicopterFlight(*helicopter);
+
 	// Whether or not we are about to throw an object
 	bool fIsThrowing = (pSoldier->pTempObject != NULL);
 
@@ -8121,6 +8201,15 @@ void EVENT_StopMerc(SOLDIERTYPE* const s)
 // Halt event is used to stop a merc - networking should check / adjust to gridno?
 void EVENT_StopMerc(SOLDIERTYPE* const s, GridNo const grid_no, INT8 const direction)
 {
+	// a helicopter in the air brakes and hovers; its hull may point between two of
+	// the 8 directions
+	if (HelicopterFlies(*s))
+	{
+		StopHelicopterFlight(*s);
+		if (!HelicopterIsOnItsWay(*s)) UnSetUIBusy(s);
+		return;
+	}
+
 	if (!s->fDelayedMovement)
 	{
 		Soldier{s}.removePendingAnimation();
@@ -8284,7 +8373,7 @@ static UINT16* CreateEnemyGreyGlow16BPPPalette(const SGPPaletteEntry* pPalette, 
 void ContinueMercMovement( SOLDIERTYPE *pSoldier )
 {
 	INT16 sAPCost;
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	sGridNo = pSoldier->sFinalDestination;
 
@@ -8902,7 +8991,7 @@ void PositionSoldierLight( SOLDIERTYPE *pSoldier )
 }
 
 
-void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel )
+void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel )
 {
 	INT8      bDirection;
 	STRUCTURE *pStructure;
@@ -8955,7 +9044,7 @@ void PickPickupAnimation( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo
 					{
 //#if 0
 						// Get direction to face....
-						if ( ( pStructure = FindStructure( (INT16)sGridNo, ( STRUCTURE_HASITEMONTOP | STRUCTURE_OPENABLE ) ) ) != NULL )
+						if ( ( pStructure = FindStructure( (GridNo)sGridNo, ( STRUCTURE_HASITEMONTOP | STRUCTURE_OPENABLE ) ) ) != NULL )
 						{
 							fDoNormalPickup = FALSE;
 
@@ -9038,7 +9127,7 @@ void PickDropItemAnimation( SOLDIERTYPE *pSoldier )
 }
 
 
-void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Make sure we have a structure here....
 	if ( IsCuttableWireFenceAtGridNo( sGridNo ) )
@@ -9071,13 +9160,13 @@ void EVENT_SoldierBeginRepair(SOLDIERTYPE& s, GridNo const gridno, UINT8 const d
 
 	switch (repair_item) // Set mercs's assignment to repair
 	{
-		case 2: /* Vehicle */ SetSoldierAssignmentRepair(s, FALSE, tgt->ubID); break;
+		case 2: /* Vehicle */ SetSoldierAssignmentRepair(s, FALSE, tgt->bVehicleID); break;
 		default:              throw std::runtime_error(ST::string("unknown repair assignment: {}", repair_item).to_std_string());
 	}
 }
 
 
-void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// Make sure we have a structure here....
 	if (GetRefuelableStructAtGridNo(sGridNo) != NULL)
@@ -9098,7 +9187,7 @@ void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDir
 }
 
 
-void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	// See if these is a corpse here....
 	ROTTING_CORPSE const * const pCorpse = GetCorpseAtGridNo(sGridNo , pSoldier->bLevel);
@@ -9121,7 +9210,7 @@ void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 }
 
 
-void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection )
+void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection )
 {
 	STRUCTURE   *pStructure;
 	DOOR_STATUS *pDoorStatus;
@@ -9180,7 +9269,7 @@ void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ub
 }
 
 
-void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection, UINT8 ubMercSlot )
+void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection, UINT8 ubMercSlot )
 {
 	// Make sure we have a robot here....
 	const SOLDIERTYPE* const tgt = WhoIsThere2(sGridNo, pSoldier->bLevel);
@@ -9199,7 +9288,7 @@ void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 
 
 static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection)
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 
 	// Get dest gridno, convert to center coords
 	usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(OppositeDirection(bDirection)));
@@ -9223,11 +9312,11 @@ static void ChangeToFlybackAnimation(SOLDIERTYPE* pSoldier, INT8 bDirection)
 
 void ChangeToFallbackAnimation( SOLDIERTYPE *pSoldier, INT8 bDirection )
 {
-	UINT16 usNewGridNo;
+	GridNo usNewGridNo;
 
 	// Get dest gridno, convert to center coords
 	usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(OppositeDirection(bDirection)));
-	//usNewGridNo = NewGridNo( (UINT16)usNewGridNo, (UINT16)(-1 * DirectionInc( bDirection ) ) );
+	//usNewGridNo = NewGridNo( (GridNo)usNewGridNo, (UINT16)(-1 * DirectionInc( bDirection ) ) );
 
 	Soldier{pSoldier}.removePendingAction();
 
@@ -9281,7 +9370,7 @@ void SetSoldierCowerState( SOLDIERTYPE *pSoldier, BOOLEAN fOn )
 
 void MercStealFromMerc(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTarget)
 {
-	INT16 sActionGridNo, sGridNo, sAdjustedGridNo;
+	GridNo sActionGridNo, sGridNo, sAdjustedGridNo;
 	UINT8	ubDirection;
 
 	// OK, find an adjacent gridno....
@@ -9408,6 +9497,7 @@ BOOLEAN PlayerSoldierStartTalking( SOLDIERTYPE *pSoldier, UINT8 ubTargetID, BOOL
 
 bool IsValidSecondHandShot(SOLDIERTYPE const* const s)
 {
+	if (HasTwoVehicleWeapons(*s)) return false; // (one of them fires)
 	OBJECTTYPE const& o = s->inv[SECONDHANDPOS];
 	return GCM->getItem(o.usItem)->getItemClass() == IC_GUN &&
 		!(GCM->getItem(o.usItem)->isTwoHanded()) &&
@@ -9430,7 +9520,7 @@ bool IsValidDualBurst(SOLDIERTYPE const& s)
 // to burst, D9)
 bool CanDualBurst(SOLDIERTYPE const& s)
 {
-	if (IsPlayerTank(s)) return false;
+	if (HasTwoVehicleWeapons(s)) return false;
 	WeaponModes const mode = GetActiveBurstMode(s);
 	for (OBJECTTYPE const* const o : { &s.inv[HANDPOS], &s.inv[SECONDHANDPOS] })
 	{
@@ -9480,7 +9570,7 @@ bool IsValidSecondHandShotForReloadingPurposes(SOLDIERTYPE const* const s)
 	// Should be maintained as same as function above with line about ammo taken
 	// out! (the player's tank: its other weapon is no second hand's). Also in
 	// burst mode: a dual burst fires both guns (docs/dual-burst-plan.md).
-	if (IsPlayerTank(*s)) return false;
+	if (HasTwoVehicleWeapons(*s)) return false;
 	OBJECTTYPE const& o = s->inv[SECONDHANDPOS];
 	return GCM->getItem(o.usItem)->getItemClass() == IC_GUN &&
 		GCM->getItem(s->inv[HANDPOS].usItem)->getItemClass() == IC_GUN &&

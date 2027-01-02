@@ -102,13 +102,20 @@ position from the last frame before the scrolling (`RenderMercOverlays()`).
 - **World coordinates**: the world buffer's pixels. Without zoom they equal
   the screen's. `g_ui.m_tacticalMapCenterX/Y` is the camera's middle in
   world coordinates (the middle of the area above the bottom panel).
-- **The zoom** (`Viewport_Zoom.cc`, 50-300%) only maps the world texture
+- **The zoom** (`Viewport_Zoom.cc`, 50-300%, farther out on enlarged maps) only maps the world texture
   onto the screen (`VideoSetZoomProvider()`); the UI is always 1:1.
   - In: a crop of the world onto the screen.
   - Out (below 100%): the world's size is the screen's times
     `100 / percent` (`ViewportZoomUpdateWorldExtent()`, `WorldLayerRight()`,
-    `WorldLayerBottom()`), up to `WORLD_LAYER_MAX_SCALE` (2); the camera
-    centre is scaled with it.
+    `WorldLayerBottom()`); the camera centre is scaled with it.
+  - Levels below 50% (40, 33.33, 25, 20, 16.67, 14.29%) exist only on maps
+    larger than the classic one, as long as the view is not larger than the
+    map. The last level, `ZOOM_WHOLE`, is computed (`WholeMapZoomOut()`): the
+    whole map fits above the team panel (`TEAM_PANEL_Y`,
+    `ViewportZoomMapRaise()`); what is beyond the map is black
+    (`VideoZoom::map`) and the mouse there counts as the map's edge.
+  - Zooming in again from below 100% on an enlarged map goes to the place
+    under the mouse (`ZoomInTo()`); on a classic map the centre stays.
 - **The mouse**: `gusPhysMouseXPos/YPos` is the screen position;
   `gusMouseXPos/YPos` is mapped per pixel - over a UI pixel (not a key) it
   is the screen position, over the world the world position. The mouse
@@ -118,7 +125,13 @@ position from the last frame before the scrolling (`RenderMercOverlays()`).
 ## 5. The world's buffers
 
 - `guiWORLDBUFFER` / `guiWORLDSAVEBUFFER` and `WorldTexture` are
-  `WORLD_LAYER_MAX_SCALE` times the screen in each direction.
+  `WORLD_LAYER_MAX_SCALE` (2) times the screen in each direction.
+- Below 50% the buffers and the world's z-buffer are made larger
+  (`FitWorldBuffers()`, up to about 9600 x 5400 pixels, 100 MB each at
+  1920x1080) and smaller again at 50% and above. Never keep a pointer to them
+  from one frame to the next. The texture keeps its size: the picture is
+  reduced before the upload, every n x n pixels to their mean
+  (`VideoLayers::worldShrink`, `VideoShrinkRect()`), and the GPU does the rest.
 - The blitters take the z-buffer's pitch from the target's: there is one
   z-buffer for the frame and one for the world layer (`InitZBuffers()`,
   `SelectZBuffer()`; the world's is made when first needed). Use
@@ -133,7 +146,7 @@ position from the last frame before the scrolling (`RenderMercOverlays()`).
 ## 6. Open items
 
 - Panels with parts above their top edge (needs the art).
-- Zoom-out performance not measured in the game (a full render at 50%
-  covers 4x the pixels).
+- Zoom-out performance: measured in trial runs only (section 15 of
+  docs/variable-map-size-plan.md), no times taken on the graphics card in the game.
 - The temporary Manual 1920x1080 launcher radio (TEMP-1920) stays until the
   user removes it.

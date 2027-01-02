@@ -50,6 +50,25 @@ extern const char g_version_number[16];
 // bBulletsLeft and bDoBurst two bytes (docs/burst-modes.md).
 // 119: up to 27 vehicles instead of 10 (MAX_VEHICLES), each with its movement group.
 // 120: up to 30 people in a vehicle instead of 10 (MAX_PASSENGERS_IN_VEHICLE), a byte each.
-constexpr UINT32 SAVE_GAME_VERSION = 120;
+// 121: a 3D helicopter's engines, rotors and height (HelicopterState) with its soldier,
+// a new vehicle type and body (docs/ah-64d-apache-pipeline-plan.md).
+// 122: its flight to another place (its target, speed and the AP not yet deducted).
+// 123: it may be falling (HELI_FALLING); its own wreck: the animation surfaces behind it
+// (the weapon classes') have other numbers, a new corpse type.
+// 124: the Mi-24V helicopter: a new vehicle type, body, corpse type and animation surfaces
+// (docs/mi-24v-hind-e-pipeline-plan.md).
+// 125: the MH-47E Chinook, the same (docs/mh-47e-chinook-pipeline-plan.md).
+// 126: which of its two side guns a helicopter has in its first hand (the same plan, G2).
+// 127: up to 84 people in a vehicle instead of 30: what follows them in its record has moved.
+// 128: the Mi-26 helicopter: a new vehicle type, body, corpse type and animation surfaces
+// (docs/mi-26-halo-pipeline-plan.md).
+// 129: the Su-24M, the first aeroplane: a new vehicle type, body, corpse type and animation
+// surfaces (docs/su-24m-fencer-pipeline-plan.md).
+// 130: grid numbers of four bytes instead of two (docs/variable-map-size-plan.md).
+// 131: "no tile" (NOWHERE) is 230401 for maps of any size, no longer 25601 (the same plan).
+// 132: the place of a bullet in 64 bits instead of 32 (the same plan, stage 3).
+// 133: the size of its map is kept with the state of a sector, the place on the edge a soldier
+// leaves through in millionths of that edge (the same plan, stage 4).
+constexpr UINT32 SAVE_GAME_VERSION = 133;
 
 #endif

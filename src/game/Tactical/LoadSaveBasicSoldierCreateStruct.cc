@@ -3,17 +3,19 @@
 #include "LoadSaveData.h"
 #include "SGPFile.h"
 #include "Soldier_Create.h"
+#include "Map_File.h"
 
 
 void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE_STRUCT& b)
 {
-	BYTE data[52];
-	f->read(data, sizeof(data));
+	size_t const size = MapFileRecordSize(52, 1 + MAXPATROLGRIDS);
+	BYTE data[52 + (1 + MAXPATROLGRIDS) * 2];
+	f->read(data, size);
 
 	DataReader d{data};
 	EXTR_BOOL(d, b.fDetailedPlacement)
 	EXTR_SKIP(d, 1)
-	EXTR_U16( d, b.usStartingGridNo)
+	b.usStartingGridNo = ReadMapFileGridNo<UINT16>(d);
 	EXTR_I8(  d, b.bTeam)
 	EXTR_I8(  d, b.bRelativeAttributeLevel)
 	EXTR_I8(  d, b.bRelativeEquipmentLevel)
@@ -22,7 +24,7 @@ void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE
 	EXTR_I8(  d, b.bAttitude)
 	EXTR_I8(  d, b.bBodyType)
 	EXTR_SKIP(d, 1)
-	EXTR_I16A(d, b.sPatrolGrid, lengthof(b.sPatrolGrid))
+	for (GridNo& g : b.sPatrolGrid) g = ReadMapFileGridNo<INT16>(d);
 	EXTR_I8(  d, b.bPatrolCnt)
 	EXTR_BOOL(d, b.fOnRoof)
 	EXTR_U8(  d, b.ubSoldierClass)
@@ -30,17 +32,18 @@ void ExtractBasicSoldierCreateStructFromFile(HWFILE const f, BASIC_SOLDIERCREATE
 	EXTR_BOOL(d, b.fPriorityExistance)
 	EXTR_BOOL(d, b.fHasKeys)
 	EXTR_SKIP(d, 14)
-	Assert(d.getConsumed() == lengthof(data));
+	Assert(d.getConsumed() == size);
 }
 
 
 void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_STRUCT const& b)
 {
-	BYTE  data[52];
+	size_t const size = MapFileRecordSize(52, 1 + MAXPATROLGRIDS);
+	BYTE  data[52 + (1 + MAXPATROLGRIDS) * 2];
 	DataWriter d{data};
 	INJ_BOOL(d, b.fDetailedPlacement)
 	INJ_SKIP(d, 1)
-	INJ_U16( d, b.usStartingGridNo)
+	WriteMapFileGridNo<UINT16>(d, b.usStartingGridNo);
 	INJ_I8(  d, b.bTeam)
 	INJ_I8(  d, b.bRelativeAttributeLevel)
 	INJ_I8(  d, b.bRelativeEquipmentLevel)
@@ -49,7 +52,7 @@ void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_
 	INJ_I8(  d, b.bAttitude)
 	INJ_I8(  d, b.bBodyType)
 	INJ_SKIP(d, 1)
-	INJ_I16A(d, b.sPatrolGrid, lengthof(b.sPatrolGrid))
+	for (GridNo const g : b.sPatrolGrid) WriteMapFileGridNo<INT16>(d, g);
 	INJ_I8(  d, b.bPatrolCnt)
 	INJ_BOOL(d, b.fOnRoof)
 	INJ_U8(  d, b.ubSoldierClass)
@@ -57,7 +60,7 @@ void InjectBasicSoldierCreateStructIntoFile(HWFILE const f, BASIC_SOLDIERCREATE_
 	INJ_BOOL(d, b.fPriorityExistance)
 	INJ_BOOL(d, b.fHasKeys)
 	INJ_SKIP(d, 14)
-	Assert(d.getConsumed() == lengthof(data));
+	Assert(d.getConsumed() == size);
 
-	f->write(data, sizeof(data));
+	f->write(data, size);
 }

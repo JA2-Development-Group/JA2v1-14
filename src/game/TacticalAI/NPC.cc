@@ -17,6 +17,7 @@
 #include "Isometric_Utils.h"
 #include "Items.h"
 #include "LoadSaveData.h"
+#include "Map_Grid.h"
 #include "Meanwhile.h"
 #include "MercProfile.h"
 #include "Message.h"
@@ -109,13 +110,19 @@ static BOOLEAN gfTriedToLoadQuoteInfoArray[NUM_PROFILES];
 
 INT8 const gbFirstApproachFlags[] = { 0x01, 0x02, 0x04, 0x08 };
 
-std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f)
+// Bytes of a record in the .npc files; in the savegames its two grid numbers have four bytes
+constexpr int NPC_QUOTE_FILE_SIZE = 32;
+constexpr int NPC_QUOTE_SAVED_SIZE = NPC_QUOTE_FILE_SIZE + 4;
+
+
+std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f, bool const savegame)
 {
 	auto buf = std::make_unique<NPCQuoteInfo[]>(NUM_NPC_QUOTE_RECORDS);
 	for (NPCQuoteInfo* i = &buf[0]; i != &buf[NUM_NPC_QUOTE_RECORDS]; ++i)
 	{
-		BYTE data[32];
-		f->read(data, sizeof(data));
+		BYTE data[NPC_QUOTE_SAVED_SIZE];
+		size_t const size = savegame ? NPC_QUOTE_SAVED_SIZE : NPC_QUOTE_FILE_SIZE;
+		f->read(data, size);
 
 		DataReader d{data};
 		if(isRussianVersion())
@@ -127,7 +134,7 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 			i->ubIdentifier = 0;
 		}
 		EXTR_U16( d, i->fFlags)
-		EXTR_I16( d, i->sRequiredItem)
+		i->sRequiredItem = savegame ? d.read<INT32>() : d.read<INT16>();
 		EXTR_U16( d, i->usFactMustBeTrue)
 		if (i->usFactMustBeTrue > FACT_PLAYER_KILLED_BOXERS) i->usFactMustBeTrue = FACT_NONE;
 		EXTR_U16( d, i->usFactMustBeFalse)
@@ -146,13 +153,21 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 		EXTR_SKIP(d, 1)
 		EXTR_U16( d, i->usSetFactTrue)
 		EXTR_U16( d, i->usGiftItem)
-		EXTR_U16( d, i->usGoToGridno)
+		if (savegame)
+		{
+			EXTR_I32(d, i->usGoToGridno)
+		}
+		else
+		{
+			UINT16 const go_to = d.read<UINT16>();
+			i->usGoToGridno = go_to == 0xffff ? NO_MOVE : go_to;
+		}
 		EXTR_I16( d, i->sActionData)
 		if(!isRussianVersion())
 		{
 			EXTR_SKIP(d, 4);
 		}
-		Assert(d.getConsumed() == lengthof(data));
+		Assert(d.getConsumed() == size);
 	}
 	return buf;
 }
@@ -164,7 +179,7 @@ static void ConditionalExtractNPCQuoteInfoArrayFromFile(HWFILE const f, NPCQuote
 	f->read(&present, sizeof(present));
 	FreeNullArray(q);
 	if (!present) return;
-	q = ExtractNPCQuoteInfoArrayFromFile(f).release();
+	q = ExtractNPCQuoteInfoArrayFromFile(f, true).release();
 }
 
 
@@ -182,14 +197,14 @@ static void ConditionalInjectNPCQuoteInfoArrayIntoFile(HWFILE const f, NPCQuoteI
 
 	for (NPCQuoteInfo const* i = q; i != q + NUM_NPC_QUOTE_RECORDS; ++i)
 	{
-		BYTE  data[32];
+		BYTE  data[NPC_QUOTE_SAVED_SIZE];
 		DataWriter d{data};
 		if(isRussianVersion())
 		{
 			INJ_U32( d, i->ubIdentifier);
 		}
 		INJ_U16( d, i->fFlags)
-		INJ_I16( d, i->sRequiredItem)
+		INJ_I32( d, i->sRequiredItem)
 		INJ_U16( d, i->usFactMustBeTrue)
 		INJ_U16( d, i->usFactMustBeFalse)
 		INJ_U8(  d, i->ubQuest)
@@ -206,7 +221,7 @@ static void ConditionalInjectNPCQuoteInfoArrayIntoFile(HWFILE const f, NPCQuoteI
 		INJ_SKIP(d, 1)
 		INJ_U16( d, i->usSetFactTrue)
 		INJ_U16( d, i->usGiftItem)
-		INJ_U16( d, i->usGoToGridno)
+		INJ_I32( d, i->usGoToGridno)
 		INJ_I16( d, i->sActionData)
 		if(!isRussianVersion())
 		{
@@ -538,6 +553,14 @@ static void ApproachedForFirstTime(MERCPROFILESTRUCT& pNPCProfile, Approach cons
 static UINT8 NPCConsiderQuote(UINT8 ubNPC, UINT8 ubMerc, Approach, UINT8 ubQuoteNum, UINT8 ubTalkDesire, NPCQuoteInfo* pNPCQuoteInfoArray);
 
 
+/* The tiles in the records are fixed numbers (Map_Grid.h); a required one is negative,
+ * in the place of a required item */
+static bool IsAtRequiredGridNo(SOLDIERTYPE const& s, NPCQuoteInfo const& q)
+{
+	return q.sRequiredGridno < 0 && s.sGridNo == MapGrid(-q.sRequiredGridno);
+}
+
+
 static UINT8 NPCConsiderTalking(UINT8 const ubNPC, UINT8 const ubMerc, Approach const approach, UINT8 const record, NPCQuoteInfo* const pNPCQuoteInfoArray, NPCQuoteInfo** const ppResultQuoteInfo, UINT8* const pubQuoteNum)
 {
 	// This function returns the opinion level required of the "most difficult" quote
@@ -603,7 +626,7 @@ static UINT8 NPCConsiderTalking(UINT8 const ubNPC, UINT8 const ubMerc, Approach 
 		}
 		else if (pNPCQuoteInfo->sRequiredGridno < 0)
 		{
-			if (s->sGridNo != -pNPCQuoteInfo->sRequiredGridno)
+			if (!IsAtRequiredGridNo(*s, *pNPCQuoteInfo))
 			{
 				continue;
 			}
@@ -725,7 +748,7 @@ static UINT8 NPCConsiderReceivingItemFromMerc(UINT8 const ubNPC, UINT8 const ubM
 		NPCQuoteInfo& q = pNPCQuoteInfoArray[i];
 
 		// First see if we want that item....
-		INT16 const req_item = q.sRequiredItem;
+		INT32 const req_item = q.sRequiredItem;
 		if (req_item <= 0) continue;
 		if (req_item != item_to_consider && req_item != ACCEPT_ANY_ITEM) continue;
 
@@ -1233,29 +1256,31 @@ static UINT8 NPCConsiderQuote(UINT8 const ubNPC, UINT8 const ubMerc, Approach co
 }
 
 
-static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, INT16 sOldGridNo, INT16 sNewGridNo)
+static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, GridNo sOldGridNo, GridNo sNewGridNo)
 {
 	UINT8							ubFirstQuoteRecord, ubLastQuoteRecord, ubLoop;
 	NPCQuoteInfo *		pNPCQuoteInfo;
+	GridNo const old_fixed = FixedGrid(sOldGridNo);
+	GridNo const new_fixed = FixedGrid(sNewGridNo);
 
 	ubFirstQuoteRecord = 0;
 	ubLastQuoteRecord = NUM_NPC_QUOTE_RECORDS - 1;
 	for (ubLoop = ubFirstQuoteRecord; ubLoop <= ubLastQuoteRecord; ubLoop++)
 	{
 		pNPCQuoteInfo = &(pNPCQuoteInfoArray[ ubLoop ]);
-		if (sOldGridNo == -pNPCQuoteInfo->sRequiredGridno)
+		if (old_fixed == -pNPCQuoteInfo->sRequiredGridno)
 		{
-			pNPCQuoteInfo->sRequiredGridno = -sNewGridNo;
+			pNPCQuoteInfo->sRequiredGridno = -new_fixed;
 		}
-		if (sOldGridNo == pNPCQuoteInfo->usGoToGridno)
+		if (old_fixed == pNPCQuoteInfo->usGoToGridno)
 		{
-			pNPCQuoteInfo->usGoToGridno = sNewGridNo;
+			pNPCQuoteInfo->usGoToGridno = new_fixed;
 		}
 	}
 }
 
 
-void ReplaceLocationInNPCDataFromProfileID(UINT8 const ubNPC, INT16 const sOldGridNo, INT16 const sNewGridNo)
+void ReplaceLocationInNPCDataFromProfileID(UINT8 const ubNPC, GridNo const sOldGridNo, GridNo const sNewGridNo)
 {
 	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(ubNPC);
 	if (!quotes) return; // error
@@ -1850,7 +1875,7 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 						// make sure he has keys
 						pNPC->bHasKeys = TRUE;
 					}
-					if (pNPC && pNPC->sGridNo == pQuotePtr->usGoToGridno )
+					if (pNPC && pNPC->sGridNo == MapGrid(pQuotePtr->usGoToGridno) )
 					{
 						// search for quotes to trigger immediately!
 						pNPC->ubQuoteRecord = ubRecordNum + 1; // add 1 so that the value is guaranteed nonzero
@@ -1872,8 +1897,8 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 
 						if (pNPC && pQuotePtr->sActionData == NPC_ACTION_TELEPORT_NPC)
 						{
-							BumpAnyExistingMerc( pQuotePtr->usGoToGridno );
-							TeleportSoldier(*pNPC, pQuotePtr->usGoToGridno, false);
+							BumpAnyExistingMerc( MapGrid(pQuotePtr->usGoToGridno) );
+							TeleportSoldier(*pNPC, MapGrid(pQuotePtr->usGoToGridno), false);
 							// search for quotes to trigger immediately!
 							NPCReachedDestination(pNPC, FALSE);
 						}
@@ -1885,7 +1910,7 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 							{
 								p.sSector = SGPSector();
 							}
-							NPCGotoGridNo( ubNPC, pQuotePtr->usGoToGridno, ubRecordNum );
+							NPCGotoGridNo( ubNPC, MapGrid(pQuotePtr->usGoToGridno), ubRecordNum );
 						}
 					}
 				}
@@ -1956,13 +1981,13 @@ void Converse(UINT8 const ubNPC, UINT8 const ubMerc, Approach const bApproach)
 }
 
 
-INT16 NPCConsiderInitiatingConv(const SOLDIERTYPE* const pNPC)
+GridNo NPCConsiderInitiatingConv(const SOLDIERTYPE* const pNPC)
 {
 	UINT8         const ubNPC              = pNPC->ubProfile;
 	NPCQuoteInfo* const pNPCQuoteInfoArray = EnsureQuoteFileLoaded(ubNPC);
 	if (!pNPCQuoteInfoArray) return NOWHERE; // error
 
-	const INT16  sMyGridNo           = pNPC->sGridNo;
+	const GridNo  sMyGridNo           = pNPC->sGridNo;
 	INT16        sDesiredMercDist    = 100;
 	UINT8        ubDesiredMerc       = NOBODY;
 	UINT8        ubHighestTalkDesire = 0;
@@ -2046,7 +2071,7 @@ void NPCReachedDestination( SOLDIERTYPE * pNPC, BOOLEAN fAlreadyThere )
 	// (indicated by a negative gridno in the has-item field)
 	// or an action to perform once we reached this gridno
 
-	if ( pNPC->sGridNo == pQuotePtr->usGoToGridno )
+	if ( pNPC->sGridNo == MapGrid(pQuotePtr->usGoToGridno) )
 	{
 		// check for an after-move action
 		if ( pQuotePtr->sActionData > 0)
@@ -2058,7 +2083,7 @@ void NPCReachedDestination( SOLDIERTYPE * pNPC, BOOLEAN fAlreadyThere )
 	for ( ubLoop = 0; ubLoop < NUM_NPC_QUOTE_RECORDS; ubLoop++ )
 	{
 		pQuotePtr = &(pNPCQuoteInfoArray[ubLoop]);
-		if ( pNPC->sGridNo == -(pQuotePtr->sRequiredGridno ) )
+		if ( IsAtRequiredGridNo(*pNPC, *pQuotePtr) )
 		{
 			if ( NPCConsiderQuote( ubNPC, 0, TRIGGER_NPC, ubLoop, 0, pNPCQuoteInfoArray ) )
 			{
@@ -2168,7 +2193,7 @@ void PCsNearNPC( UINT8 ubNPC )
 	for ( ubLoop = 0; ubLoop < NUM_NPC_QUOTE_RECORDS; ubLoop++ )
 	{
 		pQuotePtr = &(pNPCQuoteInfoArray[ubLoop]);
-		if ( pSoldier->sGridNo == -(pQuotePtr->sRequiredGridno ) )
+		if ( IsAtRequiredGridNo(*pSoldier, *pQuotePtr) )
 		{
 			if ( NPCConsiderQuote( ubNPC, 0, TRIGGER_NPC, ubLoop, 0, pNPCQuoteInfoArray ) )
 			{
@@ -2678,7 +2703,7 @@ void UpdateDarrelScriptToGoTo( SOLDIERTYPE * pSoldier )
 	}
 
 	// find a spot to an alternate location nearby
-	INT16 sAdjustedGridNo = FindGridNoFromSweetSpotExcludingSweetSpot(pDarrel, pSoldier->sGridNo, 5);
+	GridNo sAdjustedGridNo = FindGridNoFromSweetSpotExcludingSweetSpot(pDarrel, pSoldier->sGridNo, 5);
 	if (sAdjustedGridNo == NOWHERE)
 	{
 		// yikes! try again with a bigger radius!
@@ -2691,8 +2716,8 @@ void UpdateDarrelScriptToGoTo( SOLDIERTYPE * pSoldier )
 	}
 
 	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(DARREL);
-	quotes[10].usGoToGridno    = sAdjustedGridNo;
-	quotes[11].sRequiredGridno = -sAdjustedGridNo;
+	quotes[10].usGoToGridno    = FixedGrid(sAdjustedGridNo);
+	quotes[11].sRequiredGridno = -FixedGrid(sAdjustedGridNo);
 	quotes[11].ubTriggerNPC    = pSoldier->ubProfile;
 }
 

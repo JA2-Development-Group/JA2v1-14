@@ -183,6 +183,8 @@ public:
 	virtual const std::vector<const SamSiteModel*>& getSamSites() const override;
 	virtual       int8_t findSamIDBySector(uint8_t sectorId) const override;
 	virtual const SamSiteModel* findSamSiteBySector(uint8_t sectorId) const override;
+	virtual const std::vector<const AirfieldModel*>& getAirfields() const override;
+	virtual const AirfieldModel* findAirfieldBySector(uint8_t sectorId) const override;
 	virtual       int8_t getControllingSamSite(uint8_t sectorId) const override;
 	virtual const TownModel* getTown(int8_t townId) const  override;
 	virtual const TownModel* getTownByName(const ST::string& name) const  override;
@@ -306,6 +308,7 @@ protected:
 	std::vector<const CreatureLairModel*> m_creatureLairs;
 	std::vector<const MineModel*> m_mines;
 	std::vector<const SamSiteModel*> m_samSites;
+	std::vector<const AirfieldModel*> m_airfields;
 	std::unique_ptr<SamSiteAirControlModel const> m_samSitesAirControl;
 	std::vector<const StrategicMapSecretModel*> m_mapSecrets;
 	std::map<int8_t, const TownModel*> m_towns;

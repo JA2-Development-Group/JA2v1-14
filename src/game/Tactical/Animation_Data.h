@@ -8,7 +8,10 @@
 #include <functional>
 #include <vector>
 
+struct DB_STRUCTURE;
+struct ETRLEObject;
 struct WeaponClassAnimationModel;
+struct ZStripInfo;
 
 
 // DEFINES FOR ANIMATION PROFILES
@@ -82,6 +85,11 @@ enum SoldierBodyType
 	TIGR_M,         // the AMN 233114 Tigr-M, a 3D car as the M1025 (docs/tigr-m-pipeline-plan.md, E1)
 	M923A2,         // the M923A2 cargo truck, a 3D model without a turret (docs/m923a2-pipeline-plan.md, E1)
 	URAL4320,       // the Ural-4320 truck, the same kind (docs/ural-4320-pipeline-plan.md, E1)
+	AH64D,          // the AH-64D Apache Longbow, a helicopter (docs/ah-64d-apache-pipeline-plan.md, G1)
+	MI24V,          // the Mil Mi-24V Hind-E, the same kind (docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MH47E,          // the MH-47E Chinook, the same kind, two main rotors (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MI26,           // the Mil Mi-26 Halo, the same kind, the largest (docs/mi-26-halo-pipeline-plan.md, G1)
+	SU24M,          // the Sukhoi Su-24M Fencer-D, an aeroplane (docs/su-24m-fencer-pipeline-plan.md, G1)
 
 	TOTALBODYTYPES
 };
@@ -98,11 +106,27 @@ inline bool IsModelTruckBody(UINT8 const body)
 	return body == M923A2 || body == URAL4320;
 }
 
-// Any vehicle but a tank drawn from a 3D model: the cars and the trucks above;
-// a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// An aeroplane drawn from a 3D model (docs/su-24m-fencer-pipeline-plan.md, Aeroplane.h)
+inline bool IsModelAeroplaneBody(UINT8 const body)
+{
+	return body == SU24M;
+}
+
+// An aircraft drawn from a 3D model, with its own engines, rotors and flight height
+// (docs/ah-64d-apache-pipeline-plan.md): a helicopter, or an aeroplane, which follows
+// the helicopters' rules but where Aeroplane.h says otherwise; Skyrider's
+// HELICOPTERBODY is none
+inline bool IsModelHelicopterBody(UINT8 const body)
+{
+	return body == AH64D || body == MI24V || body == MH47E || body == MI26 || IsModelAeroplaneBody(body);
+}
+
+// Any vehicle but a tank drawn from a 3D model: the cars, the trucks and the
+// helicopters above; a truck has no turret and not the Hummers' roles
+// (docs/m923a2-pipeline-plan.md)
 inline bool IsModelVehicleBody(UINT8 const body)
 {
-	return IsModelCarBody(body) || IsModelTruckBody(body);
+	return IsModelCarBody(body) || IsModelTruckBody(body) || IsModelHelicopterBody(body);
 }
 
 // The classic Hummer's body or one of the 3D cars', which follow its rules
@@ -661,6 +685,27 @@ enum AnimationSurfaceTypes
 	// the Ural-4320's hull (the same; docs/ural-4320-pipeline-plan.md, E1)
 	URAL_BASIC,
 	URAL_DIE, // its burnt wreck while it dies (8 directions, the corpse URAL_DEAD's picture, E2)
+	// the AH-64D's hull and the gun under its nose, drawn below the hull (32
+	// directions; its rotors and missiles by the hull's file name;
+	// docs/ah-64d-apache-pipeline-plan.md, G1)
+	AH64_BASIC,
+	AH64_GUN,
+	AH64_DIE, // its burnt wreck while it dies (8 directions, the corpse AH64_DEAD's picture, G8)
+	// the Mi-24V's, the same (docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MI24_BASIC,
+	MI24_GUN,
+	MI24_DIE,
+	// the MH-47E's: no gun under its nose, two in its side windows (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MH47_BASIC,
+	MH47_GUN_L,
+	MH47_GUN_R,
+	MH47_DIE,
+	// the Mi-26's: unarmed (docs/mi-26-halo-pipeline-plan.md, G1)
+	MI26_BASIC,
+	MI26_DIE,
+	// the Su-24M's (docs/su-24m-fencer-pipeline-plan.md, G1)
+	SU24_BASIC,
+	SU24_DIE,
 
 	NUMANIMATIONSURFACETYPES
 };
@@ -758,7 +803,9 @@ UINT16 TankTurretSurface(UINT16 hull_surface);
 bool IsTurretlessHull(UINT16 hull_surface);
 // The turret surface drawn over this soldier's hull surface: the tank's for the
 // player's tank, the Hummer's roof turret for the player's Hummer
-// (docs/hummer-turret-plan.md, H5); INVALID_ANIMATION_SURFACE for others.
+// (docs/hummer-turret-plan.md, H5), a helicopter's gun under its nose (drawn
+// below the hull, docs/ah-64d-apache-pipeline-plan.md, G1);
+// INVALID_ANIMATION_SURFACE for others.
 UINT16 VehicleTurretSurface(SOLDIERTYPE const&, UINT16 hull_surface);
 
 // docs/tank-two-axis-driving-plan.md: the classic player's tank (vehicles.json
@@ -843,9 +890,32 @@ constexpr UINT32 TURRET_FLASH_CANNON_MS = 60;
 // shell's smoke trail starts there (docs/tank-firing-while-moving-plan.md);
 // a turret drawn bigger gives its own in its offsets file (muzzle_reach)
 constexpr INT16 TANK_MUZZLE_REACH = 47;
-// the widest frame of a turret layer (flash, recoil): 31 z-strips of 20 pixels,
-// one left for a frame not starting on a strip's edge
-constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 31 * 20 - 20;
+// the widest frame of a turret layer (flash, recoil, rotor): 63 z-strips of 20 pixels
+// (ZStripInfo), one left for a frame not starting on a strip's edge
+constexpr UINT16 MAX_TANK_LAYER_FRAME_WIDTH = 63 * 20 - 20;
+
+// An aeroplane's films of its take-off (docs/su-24m-fencer-pipeline-plan.md, stage G2), <hull>_swp_hul
+// and so on: 4 directions (north, east, south, west) x the film's steps, the weapons and their
+// shadows x 4 weapons. Only drawn over everything: they have no z-strips.
+enum class TakeOffFilm : UINT8
+{
+	SWEEP_HULL, SWEEP_PARTS, SWEEP_WEAPONS, SWEEP_HULL_SHADOW, SWEEP_PARTS_SHADOW, SWEEP_WEAPONS_SHADOW,
+	RUN_WHEELS,
+	NOSE_PARTS, NOSE_WEAPONS, NOSE_PARTS_SHADOW, NOSE_WEAPONS_SHADOW, NOSE_LAMPS,
+	GEAR_HULL, GEAR_PARTS, GEAR_WEAPONS, GEAR_HULL_SHADOW, GEAR_PARTS_SHADOW, GEAR_WEAPONS_SHADOW,
+	FLAME_IGNITES, FLAME_BURNS, FLAME_NOSE, FLAME_CLIMBS,
+	OF_TAKE_OFF,
+	// the landing (G6) shows them backwards, without the afterburners but with the small flame
+	FLAME_IDLE_NOSE = OF_TAKE_OFF, FLAME_IDLE_CLIMB,
+	NUM
+};
+// A film drawn only over everything, without z-strips: exactly so many frames. NULL (the log says
+// why): it can't be used. For the hull of this surface, <hull><suffix>; or this very file
+SGPVObject* LoadVehicleFilm(UINT16 hull_surface, char const* suffix, UINT32 frames);
+SGPVObject* LoadVehicleFilm(ST::string const& file, UINT32 frames);
+void        LoadTakeOffFilm(UINT16 hull_surface, TakeOffFilm);
+SGPVObject* GetTakeOffFilm(TakeOffFilm); // NULL: not loaded
+void        UnloadTakeOffFilms();
 constexpr UINT32 TURRET_FLASH_MG_MS     = 40;
 // The flash frame shown ms after the shot: of the per_dir frames from first,
 // the one whose time span holds ms, each frame lasting duration(frame); -1
@@ -858,7 +928,13 @@ INT32 TankTurretFlashFrame(UINT32 first, UINT16 per_dir, UINT32 ms, std::functio
 // hull's anchor as the hull's own, so that they line up with the hull's on the
 // screen (else the turret falls behind the hull in narrow bands, drawn
 // pixelated when the tank is obscured).
-void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0);
+// under_hull: the layer lies under the hull (a helicopter's gun): then also a frame
+// wholly to one side of the vehicle's middle is as far away as the hull there
+// (FillZStripsAtDistance()), else it would come out through it. The layers over the
+// hull begin with the middle's own depth, as the game always did. slot: the frame that
+// keeps the strips, when a layer has fewer frames than the hull (a ramp's); -1: z_index.
+void SetTankLayerZStrips(SGPVObject* vo, UINT16 frame, INT16 z_index, INT16 dx = 0, bool under_hull = false, INT16 slot = -1);
+void FillZStripsAtDistance(DB_STRUCTURE const&, ETRLEObject const&, ZStripInfo&);
 // docs/tank-recoil-plan.md: the share (0-1) of the layered tank's recoil ms
 // after a cannon shot: out to 1 in back ms (eased out), held hold ms, back to
 // 0 in ret ms (eased in and out); then (docs/m1a2-abrams-pipeline-plan.md,
@@ -904,6 +980,9 @@ SGPVObject* GetTankGunObject(UINT16 turret_surface);
 UINT16 GetTankGunSteps(UINT16 turret_surface);
 // its frame for a turret frame and a step (a step too high: the highest)
 UINT16 TankGunFrame(UINT16 turret_surface, UINT16 turret_frame, UINT8 step);
+// The frame of a vehicle's turret surface: its direction's; of a helicopter's gun,
+// which is the turret itself, that of its direction and its angle below the horizon
+UINT16 VehicleTurretFrame(SOLDIERTYPE const&, UINT16 turret_surface);
 // a step's elevation in degrees, and the step nearest to an elevation
 double GetTankGunElevation(UINT16 turret_surface, UINT8 step);
 UINT8  GetTankGunStepAt(UINT16 turret_surface, double degrees);
@@ -925,7 +1004,8 @@ SGPVObject* GetTankGunRecoil(UINT16 turret_surface, UINT8 step, UINT16 turret_fr
 UINT32 GetTankGunRecoilMs(UINT16 turret_surface);
 // <gun>_fla_EE, the flash at a step's elevation of EE degrees, 32 directions x N
 // frames. These sheets are big: loaded when wanted (as the gun is aimed), only
-// the last TANK_GUN_FLASHES_KEPT stay. NULL without the file.
+// the last TANK_GUN_FLASHES_KEPT stay (a helicopter's gun's are small, all of them
+// do). NULL without the file.
 SGPVObject* GetTankGunFlash(UINT16 turret_surface, UINT8 step, UINT16& frames_per_dir);
 constexpr size_t TANK_GUN_FLASHES_KEPT = 2;
 ST::string TankGunFlashFileName(char const* gun_file, double degrees);
@@ -939,9 +1019,9 @@ std::vector<INT16> ParseGunRecoilRows(char const* json, std::vector<double> cons
 // straight between them, the ends' beyond them (vehicles.json tank "gunAim")
 double GunElevationForDistance(std::vector<std::pair<double, double>> const& aim, double tiles);
 constexpr INT16 GUN_TOP_HALF_WIDTH = 40; // the name's box above the vehicle
-// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees;
-// std::runtime_error if they don't fit
-std::vector<double> ParseGunElevations(char const* json, UINT32 steps);
+// "elevations" of <gun>.muzzle.json, one a step, rising, in degrees (a helicopter's
+// "angles": below the horizon); std::runtime_error if they don't fit
+std::vector<double> ParseGunElevations(char const* json, UINT32 steps, char const* key = "elevations");
 // the turret surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
 UINT16 BodyTurretSurface(UINT8 body);
 // A shadow as one bitmap: w x h bytes (not 0: shadow), its top left x, y from
@@ -967,9 +1047,10 @@ VehicleShadowMask JoinShadowMasks(VehicleShadowMask const& a, VehicleShadowMask 
 // the first use and kept (per hull surface, hull frame and turret frame);
 // NULL when the hull has no shadow picture. turret_surface may be
 // INVALID_ANIMATION_SURFACE (the hull's shadow alone). gun_frame: the elevating
-// gun's frame, its shadow joined too (0xFFFF: none).
+// gun's frame, its shadow joined too (0xFFFF: none). wheels_up: a helicopter's hull
+// with its wheels folded (HelicopterLayer::WHEELS_UP).
 VehicleShadowMask const* GetVehicleShadowMask(UINT16 hull_surface, UINT16 hull_frame,
-	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF);
+	UINT16 turret_surface, UINT16 turret_frame, INT16 turret_dx, INT16 turret_dy, UINT16 gun_frame = 0xFFFF, bool wheels_up = false);
 constexpr UINT32 TURRET_RECOIL_MS = 40;
 SGPVObject* GetTankTurretRecoil(UINT16 turret_surface, UINT16& frames_per_dir);
 // The T-90's Shtora jammers' red glow over its turret: <turret>_stg (STI or
@@ -999,6 +1080,92 @@ constexpr UINT8 GUN_LOCK_PHASES = 8;
 constexpr UINT8 GUN_LOCK_FOLDED = GUN_LOCK_PHASES - 1;
 ST::string HullLockFileName(char const* hull_file);
 SGPVObject* GetTankHullLock(UINT16 hull_surface);
+// A helicopter's further layers by its hull's file name (docs/ah-64d-apache-pipeline-plan.md,
+// section 3; tools/blender/pack_helicopter.py), STI or PNG, loaded when first
+// wanted; NULL without the file or with a wrong number of frames.
+enum class HelicopterLayer
+{
+	// <hull>_mro, the main rotor, sharp: HELI_ROTOR_PHASES frames over the pitch
+	// between two of its blades, from the world's right anticlockwise (seen from
+	// above), the anchor at its hub: the same for every direction of the hull
+	ROTOR,
+	// <hull>_mrs, the main rotor smeared by its speed, full colour with real
+	// alpha: levels x HELI_SMEAR_PHASES frames; the last level smears half a
+	// pitch, each one before it half as much
+	ROTOR_SMEARED,
+	// <hull>_tro, the tail rotor, sharp, on the hull's canvas: 32 hull directions
+	// x its phases over "repeatsAfter" degrees
+	TAIL_ROTOR,
+	// <hull>_trs, the same smeared, full colour with real alpha
+	TAIL_ROTOR_SMEARED,
+	// <hull>_msl, the missiles on its rails: 32 hull directions x how many are
+	// left (one ... all)
+	MISSILES,
+	// <hull>_air, the hull with its wheels folded, 32 directions, drawn in place of the
+	// hull and its wheels from HELI_WHEELS_UP_HEIGHT on, with its own shadow <hull>_air_shd;
+	// without the file (fixed wheels, as the AH-64D's) always the hull
+	// (docs/mi-24v-hind-e-pipeline-plan.md, M3)
+	WHEELS_UP,
+	// <hull>_dor, its sliding doors open while soldiers go down ropes, over the hull: the
+	// door, the cabin behind it and the winch, "dropDirections" x HELI_DOOR_PHASES; without
+	// the file the doors stay shut (docs/mi-24v-sliding-doors-plan.md)
+	DOORS,
+	// <hull>_pyl, what of the hull stands over the main rotor (the pylon of a second one),
+	// 32 directions, drawn again over that rotor (docs/mh-47e-chinook-pipeline-plan.md, G1)
+	PYLON,
+	// <hull>_rro, <hull>_rrs: the second main rotor ("rearRotor" of vehicles.json), as _mro and _mrs
+	REAR_ROTOR,
+	REAR_ROTOR_SMEARED,
+	// A ramp in its tail instead of doors (docs/mh-47e-chinook-pipeline-plan.md, B5, G3), all for the
+	// "dropDirections" only. <hull>_rmp: the ramp, its upper door and the hold, x HELI_DOOR_PHASES;
+	// without the file it has no ramp
+	RAMP,
+	// <hull>_rmh: the hull without what vanishes when the ramp opens, in place of the hull till it is shut
+	RAMP_HULL,
+	// <hull>_rop: the operators and the hooks of the ropes, on the open ramp while soldiers go down
+	RAMP_CREW,
+	// <hull>_rmx: its extensions, which unfold from the open ramp down to the ground,
+	// x HELI_RAMP_EXTENSION_PHASES; one without them has a ramp that reaches the ground
+	RAMP_EXTENSIONS,
+	// <hull>_cld, <hull>_cln: two clamshell doors behind the ramp (docs/mi-26-halo-pipeline-plan.md, B4),
+	// the far one and the near one, x HELI_DOOR_PHASES: they open before the ramp goes down and shut
+	// after it. The extensions' pictures show the ramp, too, then
+	RAMP_DOOR_FAR,
+	RAMP_DOOR_NEAR,
+	// An aeroplane's (docs/su-24m-fencer-pipeline-plan.md, B2 and B4; Aeroplane.h).
+	// <hull>_wpn: its hanging weapons, 32 hull directions x AEROPLANE_WEAPONS
+	WEAPONS,
+	// <hull>_wps: their shadow, 32 x each set of them (a bit each); with <hull>_shd the whole shadow
+	WEAPON_SHADOWS,
+	// <hull>_noz: the small flames in its nozzles, 32 x AEROPLANE_NOZZLE_PHASES, full colour with alpha
+	NOZZLES,
+	NUM
+};
+constexpr UINT16 HELI_ROTOR_PHASES = 64;
+constexpr UINT16 HELI_SMEAR_PHASES = 16;
+constexpr UINT16 HELI_RAMP_EXTENSION_PHASES = 8;
+SGPVObject* GetHelicopterLayer(UINT16 hull_surface, HelicopterLayer layer);
+// The guns in its side windows (vehicles.json "sideGuns"), each a surface like the gun under a
+// nose: 32 directions x angles, its offsets, muzzle, flashes and shadow by its file's name;
+// INVALID_ANIMATION_SURFACE for a hull without
+UINT16 HelicopterSideGunSurface(UINT16 hull_surface, bool right);
+// The flash of its missiles' launch (vehicles.json "rockets" "flash"), its anchor on the
+// missile's rail: for each of the 32 directions one from the left wing, then one from
+// the right, frames_per_side pictures each
+SGPVObject* GetHelicopterLaunchFlash(UINT16 hull_surface, ST::string const& file, UINT16& frames_per_side);
+// How dark a rotor's frame makes the ground below it: w x h shares (0-255) of the
+// full shadow, their top left x, y from the picture's anchor. A sharp picture's
+// pixels give 255, a smeared one's their alpha. Only the last asked for is kept:
+// not valid after the next call. NULL if the frame doesn't exist.
+struct RotorShadowMask
+{
+	INT16  x = 0;
+	INT16  y = 0;
+	UINT16 w = 0;
+	UINT16 h = 0;
+	std::vector<UINT8> share;
+};
+RotorShadowMask const* GetRotorShadowMask(SGPVObject const* vo, UINT16 frame);
 // the hull surface of a body's layered pictures, INVALID_ANIMATION_SURFACE if none
 UINT16 BodyHullSurface(UINT8 body);
 // The machine gun's muzzle on a turret frame (<name>.muzzle.json of the turret,

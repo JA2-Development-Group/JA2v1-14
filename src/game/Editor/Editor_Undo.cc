@@ -94,7 +94,7 @@ struct MapIndexBinaryTree
 {
 	MapIndexBinaryTree* left;
 	MapIndexBinaryTree* right;
-	UINT16 usMapIndex;
+	GridNo usMapIndex;
 };
 
 MapIndexBinaryTree *top = NULL;
@@ -120,7 +120,7 @@ static void ClearUndoMapIndexTree(void)
 }
 
 
-static BOOLEAN AddMapIndexToTree(UINT16 usMapIndex)
+static BOOLEAN AddMapIndexToTree(GridNo usMapIndex)
 {
 	MapIndexBinaryTree *curr, *parent;
 	if( !top )
@@ -289,7 +289,7 @@ BOOLEAN AddToUndoList( INT32 iMapIndex )
 	//Check to see if the tile in question is even on the visible map, then
 	//if that is true, then check to make sure we don't already have the mapindex
 	//saved in the new binary tree (which only holds unique mapindex values).
-	if( GridNoOnVisibleWorldTile( (INT16)iMapIndex ) && AddMapIndexToTree( (UINT16)iMapIndex ) )
+	if( GridNoOnVisibleWorldTile( (GridNo)iMapIndex ) && AddMapIndexToTree( (GridNo)iMapIndex ) )
 
 	{
 		try
@@ -404,7 +404,7 @@ BOOLEAN ExecuteUndoList( void )
 		else
 		{	// We execute the undo command node by simply swapping the contents
 			// of the undo's MAP_ELEMENT with the world's element.
-			fExitGrid = ExitGridAtGridNo( (UINT16)iUndoMapIndex );
+			fExitGrid = ExitGridAtGridNo( (GridNo)iUndoMapIndex );
 			SwapMapElementWithWorld( iUndoMapIndex, gpTileUndoStack->pData->pMapTile );
 
 			// copy the room number information back
@@ -427,13 +427,13 @@ BOOLEAN ExecuteUndoList( void )
 		//hacking around this by erasing all cursors here.
 		RemoveAllTopmostsOfTypeRange( iUndoMapIndex, FIRSTPOINTERS, FIRSTPOINTERS );
 
-		if( fExitGrid && !ExitGridAtGridNo( (UINT16)iUndoMapIndex ) )
+		if( fExitGrid && !ExitGridAtGridNo( (GridNo)iUndoMapIndex ) )
 		{ //An exitgrid has been removed, so get rid of the associated indicator.
-			RemoveTopmost( (UINT16)iUndoMapIndex, FIRSTPOINTERS8 );
+			RemoveTopmost( (GridNo)iUndoMapIndex, FIRSTPOINTERS8 );
 		}
-		else if( !fExitGrid && ExitGridAtGridNo( (UINT16)iUndoMapIndex ) )
+		else if( !fExitGrid && ExitGridAtGridNo( (GridNo)iUndoMapIndex ) )
 		{ //An exitgrid has been added, so add the associated indicator
-			AddTopmostToTail( (UINT16)iUndoMapIndex, FIRSTPOINTERS8 );
+			AddTopmostToTail( (GridNo)iUndoMapIndex, FIRSTPOINTERS8 );
 		}
 	}
 

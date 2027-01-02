@@ -3,6 +3,7 @@
 #include "Cursors.h"
 #include "HImage.h"
 #include "Isometric_Utils.h"
+#include "Map_Grid.h"
 #include "TileDef.h"
 #include "VObject.h"
 #include "RenderWorld.h"
@@ -42,12 +43,12 @@
 
 struct CUR_INTERACTIVE_TILE
 {
-	INT16            sGridNo;
+	GridNo            sGridNo;
 	INT16            sTileIndex;
 	INT16            sHeighestScreenY;
 	BOOLEAN          fFound;
 	LEVELNODE const* pFoundNode;
-	INT16            sFoundGridNo;
+	GridNo            sFoundGridNo;
 	UINT16           usStructureID;
 	BOOLEAN          fStructure;
 };
@@ -121,7 +122,7 @@ void HandleStructChangeFromGridNo(SOLDIERTYPE* const s, GridNo const grid_no)
 		if (s->bTeam == OUR_TEAM)
 		{
 			auto primaryDest = GCM->getPrimaryShippingDestination();
-			if (grid_no        == primaryDest->deliverySectorGridNo  &&
+			if (grid_no        == MapGrid(primaryDest->deliverySectorGridNo) &&
 			    gWorldSector == primaryDest->deliverySector &&
 					CheckFact(FACT_PABLOS_STOLE_FROM_LATEST_SHIPMENT, 0) &&
 					!CheckFact(FACT_PLAYER_FOUND_ITEMS_MISSING, 0))
@@ -302,14 +303,14 @@ static bool RefineLogicOnStruct(GridNo, LEVELNODE const&);
 static BOOLEAN RefinePointCollisionOnStruct(INT16 sTestX, INT16 sTestY, INT16 sSrcX, INT16 sSrcY, LEVELNODE const&);
 
 
-void LogMouseOverInteractiveTile(INT16 const sGridNo)
+void LogMouseOverInteractiveTile(GridNo const sGridNo)
 {
 	// OK, for now, don't allow any interactive tiles on higher interface level!
 	if (gsInterfaceLevel > 0) return;
 
-	// Also, don't allow for mercs who are on upper level
+	// Also, don't allow for mercs who are on upper level, nor for a helicopter in the air
 	SOLDIERTYPE const* const sel = GetSelectedMan();
-	if (sel && sel->bLevel == 1) return;
+	if (sel && (sel->bLevel == 1 || HelicopterFlies(*sel))) return;
 
 	// Get World XY From gridno
 	INT16 sXMapPos;
@@ -358,6 +359,9 @@ static LEVELNODE* InternalGetCurInteractiveTile(const BOOLEAN fRejectItemsOnTop)
 {
 	if (_KeyDown(SHIFT)) return NULL;
 	if (!gfOverIntTile)  return NULL;
+	// (a helicopter in the air reaches nothing on the ground)
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (sel && HelicopterFlies(*sel)) return NULL;
 
 	LEVELNODE* n = gpWorldLevelData[gCurIntTile.sGridNo].pStructHead;
 	for (; n != NULL; n = n->pNext)
@@ -381,7 +385,7 @@ LEVELNODE* GetCurInteractiveTile(void)
 }
 
 
-LEVELNODE* GetCurInteractiveTileGridNo(INT16* const psGridNo)
+LEVELNODE* GetCurInteractiveTileGridNo(GridNo* const psGridNo)
 {
 	LEVELNODE* const n = GetCurInteractiveTile();
 	*psGridNo = (n != NULL ? gCurIntTile.sGridNo : NOWHERE);
@@ -389,7 +393,7 @@ LEVELNODE* GetCurInteractiveTileGridNo(INT16* const psGridNo)
 }
 
 
-LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(INT16* const psGridNo, STRUCTURE** const ppStructure, const BOOLEAN fRejectOnTopItems)
+LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(GridNo* const psGridNo, STRUCTURE** const ppStructure, const BOOLEAN fRejectOnTopItems)
 {
 	GridNo     g = NOWHERE;
 	STRUCTURE* s = NULL;
@@ -409,7 +413,7 @@ LEVELNODE* ConditionalGetCurInteractiveTileGridNoAndStructure(INT16* const psGri
 }
 
 
-LEVELNODE* GetCurInteractiveTileGridNoAndStructure(INT16* const psGridNo, STRUCTURE** const ppStructure)
+LEVELNODE* GetCurInteractiveTileGridNoAndStructure(GridNo* const psGridNo, STRUCTURE** const ppStructure)
 {
 	return ConditionalGetCurInteractiveTileGridNoAndStructure(psGridNo, ppStructure, TRUE);
 }
@@ -462,7 +466,7 @@ void EndCurInteractiveTileCheck()
 }
 
 
-static bool RefineLogicOnStruct(INT16 gridno, LEVELNODE const& n)
+static bool RefineLogicOnStruct(GridNo gridno, LEVELNODE const& n)
 {
 	if (n.uiFlags & LEVELNODE_CACHEDANITILE) return false;
 
@@ -634,7 +638,7 @@ BOOLEAN ShouldCheckForMouseDetections( )
 }
 
 
-void CycleIntTileFindStack( UINT16 usMapPos )
+void CycleIntTileFindStack( GridNo usMapPos )
 {
 	gfCycleIntTile = TRUE;
 

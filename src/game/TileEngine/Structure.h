@@ -40,16 +40,21 @@ enum StructureDamageReason
 
 
 // functions at the structure database level
+// The steps from the base tiles of all loaded structure files follow the size of the map
+void UpdateStructureTileSteps();
 STRUCTURE_FILE_REF* LoadStructureFile(ST::string const& fileName);
 void FreeAllStructureFiles( void );
 
 //
 // functions at the structure instance level
 //
-BOOLEAN OkayToAddStructureToWorld(INT16 sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID);
-BOOLEAN InternalOkayToAddStructureToWorld(INT16 sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID, BOOLEAN fIgnorePeople);
+BOOLEAN OkayToAddStructureToWorld(GridNo sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID);
+BOOLEAN InternalOkayToAddStructureToWorld(GridNo sBaseGridNo, INT8 bLevel, const DB_STRUCTURE_REF* pDBStructureRef, INT16 sExclusionID, BOOLEAN fIgnorePeople);
 
-STRUCTURE* AddStructureToWorld(INT16 base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*);
+// over_others: for the remains of something destroyed, which may share tiles
+// with a piece that still stands (never with a soldier or a vehicle)
+// through_people: for a large wreck; whoever lies dying under it is no obstacle
+STRUCTURE* AddStructureToWorld(GridNo base_grid_no, INT8 level, DB_STRUCTURE_REF const*, LEVELNODE*, bool over_others = false, bool through_people = false);
 BOOLEAN DeleteStructureFromWorld( STRUCTURE * pStructure );
 
 //
@@ -57,10 +62,10 @@ BOOLEAN DeleteStructureFromWorld( STRUCTURE * pStructure );
 //
 
 // Finds a structure that matches any of the given flags
-STRUCTURE* FindStructure(INT16 sGridNo, StructureFlags);
+STRUCTURE* FindStructure(GridNo sGridNo, StructureFlags);
 
 STRUCTURE* FindNextStructure(const STRUCTURE* s, StructureFlags);
-STRUCTURE* FindStructureByID(INT16 sGridNo, UINT16 structure_id);
+STRUCTURE* FindStructureByID(GridNo sGridNo, UINT16 structure_id);
 
 #define FOR_EACH_STRUCTURE(iter, grid_no, flags) \
 	for (STRUCTURE* iter = FindStructure((grid_no), (flags)); iter; iter = FindNextStructure(iter, (flags)))
@@ -78,12 +83,12 @@ STRUCTURE* SwapStructureForPartnerAndStoreChangeInMap(STRUCTURE*);
 //
 INT8 StructureHeight( STRUCTURE * pStructure );
 INT8 StructureBottomLevel( STRUCTURE * pStructure );
-INT8 GetTallestStructureHeight( INT16 sGridNo, BOOLEAN fOnRoof );
-INT8 GetStructureTargetHeight( INT16 sGridNo, BOOLEAN fOnRoof );
+INT8 GetTallestStructureHeight( GridNo sGridNo, BOOLEAN fOnRoof );
+INT8 GetStructureTargetHeight( GridNo sGridNo, BOOLEAN fOnRoof );
 
 BOOLEAN StructureDensity( STRUCTURE * pStructure, UINT8 * pubLevel0, UINT8 * pubLevel1, UINT8 * pubLevel2, UINT8 * pubLevel3 );
 
-BOOLEAN FindAndSwapStructure( INT16 sGridNo );
+BOOLEAN FindAndSwapStructure( GridNo sGridNo );
 //
 // functions to work with the editor undo code
 //
@@ -94,7 +99,7 @@ void AddZStripInfoToVObject(HVOBJECT, STRUCTURE_FILE_REF const*, BOOLEAN fFromAn
 void FillZStripInfo(DB_STRUCTURE const&, ETRLEObject const&, ZStripInfo&);
 
 // FUNCTIONS FOR DETERMINING STUFF THAT BLOCKS VIEW FOR TILE_bASED LOS
-INT8 GetBlockingStructureInfo( INT16 sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock );
+INT8 GetBlockingStructureInfo( GridNo sGridNo, INT8 bDir, INT8 bNextDir, INT8 bLevel, INT8 *pStructHeight, STRUCTURE ** ppTallestStructure, BOOLEAN fWallsBlock );
 
 StructureDamageResult DamageStructure(STRUCTURE*, UINT8 damage, StructureDamageReason, GridNo, INT16 x, INT16 y, SOLDIERTYPE* owner);
 

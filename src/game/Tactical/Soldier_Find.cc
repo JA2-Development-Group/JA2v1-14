@@ -44,7 +44,7 @@ struct SOLDIER_STACK_TYPE
 	SOLDIERTYPE* mercs[MAX_STACKED_MERCS];
 	INT8         bCur;
 	BOOLEAN      fUseGridNo;
-	UINT16       sUseGridNoGridNo;
+	GridNo       sUseGridNoGridNo;
 };
 
 static SOLDIER_STACK_TYPE gSoldierStack;
@@ -131,8 +131,34 @@ static bool OnTankTurret(SOLDIERTYPE const& s, INT16 const screen_x, INT16 const
 		return bool(CheckVideoObjectScreenCoordinateInData(vo, f, x, y));
 	};
 	// the turret, or its elevating gun (docs/m109a6-paladin-pipeline-plan.md, E2)
-	return on_layer(GetTankTurretObject(surface), frame) ||
+	return on_layer(GetTankTurretObject(surface), VehicleTurretFrame(s, surface)) ||
 		on_layer(GetTankGunObject(surface), TankGunFrame(surface, frame, s.ubGunStep));
+}
+
+
+// Is the screen point on an opaque pixel of a vehicle's body? rect: its GetSoldierScreenRect()
+static bool OnVehicleBody(SOLDIERTYPE const& s, SGPRect const& rect, INT16 const screen_x, INT16 const screen_y)
+{
+	UINT16 const anim_surface = GetSoldierAnimationSurface(&s);
+	return anim_surface == INVALID_ANIMATION_SURFACE ||
+		CheckVideoObjectScreenCoordinateInData(gAnimSurfaceDatabase[anim_surface].hVideoObject, s.usAniFrame,
+			screen_x - rect.iLeft, rect.iBottom - screen_y);
+}
+
+
+SOLDIERTYPE* FlyingHelicopterAtCursor()
+{
+	INT16 const x = gusMouseXPos;
+	INT16 const y = gusMouseYPos;
+	FOR_EACH_MERC(i)
+	{
+		SOLDIERTYPE& s = **i;
+		if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || !HelicopterDrawnInAir(s)) continue;
+		SGPRect rect;
+		GetSoldierScreenRect(&s, &rect);
+		if (OnTankTurret(s, x, y) || (IsPointInScreenRect(x, y, rect) && OnVehicleBody(s, rect, x, y))) return &s;
+	}
+	return FlyingHelicopterOver(guiCurrentCursorGridNo);
 }
 
 
@@ -167,6 +193,10 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 
 		if (!(flags & FIND_SOLDIER_GRIDNO))
 		{
+			// the picture of the selected helicopter hides much of the ground: it is not
+			// in the way of its own flight there (docs/ah-64d-apache-pipeline-plan.md, G4)
+			if (&s == GetSelectedMan() && HelicopterFlies(s)) continue;
+
 			SGPRect soldier_rect;
 			GetSoldierScreenRect(&s, &soldier_rect);
 
@@ -202,19 +232,11 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			}
 
 			// Check if we are a vehicle and refine if so
-			if (s.uiStatusFlags & SOLDIER_VEHICLE && !on_turret)
-			{
-				UINT16 const anim_surface = GetSoldierAnimationSurface(&s);
-				if (anim_surface != INVALID_ANIMATION_SURFACE)
-				{
-					INT32 const merc_screen_x =   screen_x - soldier_rect.iLeft;
-					INT32 const merc_screen_y = -(screen_y - soldier_rect.iBottom);
-					if (!CheckVideoObjectScreenCoordinateInData(gAnimSurfaceDatabase[anim_surface].hVideoObject, s.usAniFrame, merc_screen_x, merc_screen_y))
-					{
-						continue;
-					}
-				}
-			}
+			if (s.uiStatusFlags & SOLDIER_VEHICLE && !on_turret && !OnVehicleBody(s, soldier_rect, screen_x, screen_y)) continue;
+
+			// (a helicopter in the air is drawn over everybody, but people and vehicles
+			// under it come first)
+			INT16 const bottom = HelicopterDrawnInAir(s) ? -31999 : soldier_rect.iBottom;
 
 			// Only break here if we're not creating a stack of these fellas
 			if (flags & FIND_SOLDIER_BEGINSTACK)
@@ -225,9 +247,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 				gSoldierStack.mercs[gSoldierStack.bNum++] = &s;
 
 				// Determine if it's the current
-				if (heighest_merc_screen_y < soldier_rect.iBottom)
+				if (heighest_merc_screen_y < bottom)
 				{
-					heighest_merc_screen_y = soldier_rect.iBottom;
+					heighest_merc_screen_y = bottom;
 					gSoldierStack.bCur     = gSoldierStack.bNum - 1;
 				}
 			}
@@ -247,9 +269,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			else
 			{
 				// Determine if it's the best one
-				if (heighest_merc_screen_y < soldier_rect.iBottom)
+				if (heighest_merc_screen_y < bottom)
 				{
-					heighest_merc_screen_y = soldier_rect.iBottom;
+					heighest_merc_screen_y = bottom;
 					best_merc              = &s;
 				}
 				// Don't break here, find the rest
@@ -279,7 +301,7 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 }
 
 
-BOOLEAN CycleSoldierFindStack( UINT16 usMapPos )
+BOOLEAN CycleSoldierFindStack( GridNo usMapPos )
 {
 	// Have we initalized for this yet?
 	if (!gfHandleStack &&
@@ -432,7 +454,7 @@ BOOLEAN SoldierOnScreen(const SOLDIERTYPE* s)
 }
 
 
-BOOLEAN SoldierLocationRelativeToScreen(const INT16 sGridNo, INT8* const pbDirection, UINT32* const puiScrollFlags)
+BOOLEAN SoldierLocationRelativeToScreen(const GridNo sGridNo, INT8* const pbDirection, UINT32* const puiScrollFlags)
 {
 	INT16 sWorldX;
 	INT16 sWorldY;
@@ -547,7 +569,7 @@ UINT16 FindRelativeSoldierPosition(const SOLDIERTYPE* const pSoldier, const INT1
 }
 
 
-void GetGridNoScreenPos( INT16 sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY )
+void GetGridNoScreenPos( GridNo sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY )
 {
 	INT16 sScreenX, sScreenY;
 	FLOAT dOffsetX, dOffsetY;

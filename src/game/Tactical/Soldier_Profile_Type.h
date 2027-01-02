@@ -1,6 +1,7 @@
 #ifndef __SOLDER_PROFILE_TYPE_H
 #define __SOLDER_PROFILE_TYPE_H
 
+#include "JA2Types.h"
 #include "Types.h"
 #include "Soldier_Control.h"
 #include <string_theory/string>
@@ -8,7 +9,7 @@
 
 // Profile IDs 0-169 are used by the original game (see mercs-profile-info.json; the Jeep and the
 // tank, unused there, have their own vehicle profiles 231 PROF_JEEP and 232 PROF_TANK in
-// vehicles.json, the chopper motorbike 233 PROF_CHOPPER, the second to fourth tanks 234 PROF_TANK2, 235 PROF_TANK3, 236 PROF_TANK4, the M1025 237 PROF_M1025, the M109A6 238 PROF_M109A6, the 2S19 239 PROF_2S19, the Tigr-M 240 PROF_TIGR, the M923A2 241 PROF_M923, the Ural-4320 242 PROF_URAL). The IDs above them are free for additional characters
+// vehicles.json, the chopper motorbike 233 PROF_CHOPPER, the second to fourth tanks 234 PROF_TANK2, 235 PROF_TANK3, 236 PROF_TANK4, the M1025 237 PROF_M1025, the M109A6 238 PROF_M109A6, the 2S19 239 PROF_2S19, the Tigr-M 240 PROF_TIGR, the M923A2 241 PROF_M923, the Ural-4320 242 PROF_URAL, the AH-64D 243 PROF_AH64, the Mi-24V 244 PROF_MI24, the MH-47E 245 PROF_MH47, the Mi-26 246 PROF_MI26, the Su-24M 247 PROF_SU24). The IDs above them are free for additional characters
 // (e.g. more A.I.M. mercs), except NO_PROFILE (200): that value is stored in the original sector
 // map files as "no profile" and must not be used for a character. 255 is used as "none" in a few
 // places as well (IRRELEVANT of the NPC quotes, the owner of an item in the shop), so the
@@ -280,10 +281,10 @@ struct MERCPROFILESTRUCT
 	UINT8 ubDaysOfMoraleHangover; // used only when merc leaves team while having poor morale
 	/* Locations */
 	SGPSector sSector;
-	INT16 sGridNo; // The Gridno the NPC was in before leaving the sector
-	INT16 sPreCombatGridNo;
+	GridNo sGridNo; // The Gridno the NPC was in before leaving the sector
+	GridNo sPreCombatGridNo;
 	UINT8 ubStrategicInsertionCode;
-	UINT16 usStrategicInsertionData;
+	GridNo usStrategicInsertionData;
 	BOOLEAN fUseProfileInsertionInfo; // Set to various flags, ( contained in TacticalSave.h )
 	INT8 bTown;
 	INT8 bTownAttachment;

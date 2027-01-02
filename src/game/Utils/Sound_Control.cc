@@ -374,7 +374,7 @@ UINT32 PlayJA2Ambient(AmbientSoundID const usNum, UINT32 const ubVolume, UINT32 
 	return SoundPlay(szAmbientEffects[usNum], vol, MIDDLEPAN, ubLoops, NULL, NULL);
 }
 
-UINT32 PlayLocationJA2SampleFromFile(UINT16 const grid_no, char const* const filename, UINT32 const base_vol, UINT32 const loops)
+UINT32 PlayLocationJA2SampleFromFile(GridNo const grid_no, char const* const filename, UINT32 const base_vol, UINT32 const loops)
 {
 	UINT32 const vol = SoundVolume(base_vol, grid_no);
 	UINT32 const pan = SoundDir(grid_no);
@@ -382,7 +382,7 @@ UINT32 PlayLocationJA2SampleFromFile(UINT16 const grid_no, char const* const fil
 }
 
 
-UINT32 PlayLocationJA2Sample(UINT16 const grid_no, SoundID const idx, UINT32 const base_vol, UINT32 const loops)
+UINT32 PlayLocationJA2Sample(GridNo const grid_no, SoundID const idx, UINT32 const base_vol, UINT32 const loops)
 {
 	UINT32 const vol = SoundVolume(base_vol, grid_no);
 	UINT32 const pan = SoundDir(grid_no);
@@ -390,7 +390,7 @@ UINT32 PlayLocationJA2Sample(UINT16 const grid_no, SoundID const idx, UINT32 con
 }
 
 
-UINT32 PlayLocationJA2Sample(UINT16 const grid_no, const ST::string &sample, UINT32 const base_vol, UINT32 const loops)
+UINT32 PlayLocationJA2Sample(GridNo const grid_no, const ST::string &sample, UINT32 const base_vol, UINT32 const loops)
 {
 	UINT32 const vol = SoundVolume(base_vol, grid_no);
 	UINT32 const pan = SoundDir(grid_no);
@@ -398,7 +398,7 @@ UINT32 PlayLocationJA2Sample(UINT16 const grid_no, const ST::string &sample, UIN
 }
 
 
-UINT32 PlayLocationJA2StreamingSample(UINT16 const grid_no, SoundID const idx, UINT32 const base_vol, UINT32 const loops)
+UINT32 PlayLocationJA2StreamingSample(GridNo const grid_no, SoundID const idx, UINT32 const base_vol, UINT32 const loops)
 {
 	UINT32 const vol = SoundVolume(base_vol, grid_no);
 	UINT32 const pan = SoundDir(grid_no);
@@ -496,7 +496,7 @@ UINT32 CalculateSoundEffectsVolume(UINT32 uiVolume)
 }
 #endif
 
-INT8 SoundDir( INT16 sGridNo )
+INT8 SoundDir( GridNo sGridNo )
 {
 	INT16 sScreenX, sScreenY;
 	INT16	sMiddleX;
@@ -552,7 +552,7 @@ INT8 SoundDir( INT16 sGridNo )
 }
 
 
-INT8 SoundVolume( INT8 bInitialVolume, INT16 sGridNo )
+INT8 SoundVolume( INT8 bInitialVolume, GridNo sGridNo )
 {
 	INT16 sScreenX, sScreenY;
 	INT16	sMiddleX, sMiddleY;
@@ -602,7 +602,7 @@ INT8 SoundVolume( INT8 bInitialVolume, INT16 sGridNo )
 
 struct POSITIONSND
 {
-	INT16         sGridNo;
+	GridNo         sGridNo;
 	UINT32        uiSoundSampleID;
 	SoundID       iSoundToPlay;
 	const SOLDIERTYPE* SoundSource;
@@ -646,7 +646,7 @@ static void RecountPositionSnds(void)
 }
 
 
-INT32 NewPositionSnd(INT16 const sGridNo, SOLDIERTYPE const* const SoundSource, SoundID const iSoundToPlay)
+INT32 NewPositionSnd(GridNo const sGridNo, SOLDIERTYPE const* const SoundSource, SoundID const iSoundToPlay)
 {
 	INT32 const idx = GetFreePositionSnd();
 	if (idx == -1) return -1;
@@ -686,7 +686,7 @@ void DeletePositionSnd( INT32 iPositionSndIndex )
 	}
 }
 
-void SetPositionSndGridNo( INT32 iPositionSndIndex, INT16 sGridNo )
+void SetPositionSndGridNo( INT32 iPositionSndIndex, GridNo sGridNo )
 {
 	POSITIONSND *pPositionSnd;
 
@@ -736,7 +736,7 @@ void SetPositionSndsInActive(void)
 }
 
 
-static INT8 PositionSoundDir(INT16 sGridNo)
+static INT8 PositionSoundDir(GridNo sGridNo)
 {
 	INT16 sScreenX, sScreenY;
 	INT16	sMiddleX;

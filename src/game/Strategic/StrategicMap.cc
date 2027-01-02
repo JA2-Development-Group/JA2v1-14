@@ -1,6 +1,8 @@
 #include "StrategicMap.h"
 
 #include "AI.h"
+#include "Aeroplane_Strike.h"
+#include "Aeroplane_Travel.h"
 #include "Ambient_Control.h"
 #include "Animated_ProgressBar.h"
 #include "Animation_Control.h"
@@ -33,6 +35,7 @@
 #include "Game_Event_Hook.h"
 #include "HImage.h"
 #include "Handle_UI.h"
+#include "Helicopter_Travel.h"
 #include "History.h"
 #include "Interface.h"
 #include "Interface_Dialogue.h"
@@ -45,6 +48,7 @@
 #include "LoadSaveStrategicMapElement.h"
 #include "Loading_Screen.h"
 #include "Logger.h"
+#include "Map_Grid.h"
 #include "MapScreen.h"
 #include "Map_Edgepoints.h"
 #include "Map_Information.h"
@@ -128,7 +132,7 @@
 #define ENRICO_MAIL_TIME       ( 7 * 60 )
 
 
-extern INT16 gsRobotGridNo;
+extern GridNo gsRobotGridNo;
 
 BOOLEAN gfGettingNameFromSaveLoadScreen;
 
@@ -139,7 +143,7 @@ static GROUP* gpAdjacentGroup = 0;
 static UINT8  gubAdjacentJumpCode;
 static UINT32 guiAdjacentTraverseTime;
 UINT8			gubTacticalDirection;
-static INT16  gsAdditionalData;
+static GridNo  gsAdditionalData;
 
 static BOOLEAN fUsingEdgePointsForStrategicEntry = FALSE;
 BOOLEAN		gfInvalidTraversal = FALSE;
@@ -503,7 +507,7 @@ void SetCurrentWorldSector(const SGPSector& sector)
 		gTacticalStatus.sCreatureTenseQuoteDelay = 10 + Random(20);
 
 		SGPSector sWarpWorld;
-		INT16 sWarpGridNo;
+		GridNo sWarpGridNo;
 		if (sector.z >= 2 && GetWarpOutOfMineCodes(sWarpWorld, &sWarpGridNo))
 		{
 			gTacticalStatus.uiFlags |= IN_CREATURE_LAIR;
@@ -819,7 +823,8 @@ static void EnterSector(const SGPSector& sector)
 	{
 		SetSectorFlag(sector, SF_ALREADY_VISITED);
 		// game progress counts only a real visit, not a watched militia battle (P4)
-		if (!gfWatchingMilitiaBattle)
+		// or an air strike with nobody of ours there
+		if (!gfWatchingMilitiaBattle && !IsAeroplaneStrikeAlone())
 		{
 			SetSectorFlag(sector, SF_PROGRESS_VISITED);
 			HandleGameProgressMilestones();
@@ -920,12 +925,14 @@ void UpdateMercsInSector()
 		if (!s.bActive)             continue;
 		if (s.sSector != gWorldSector) continue;
 		if (s.fBetweenSectors)      continue;
+		if (SoldierHoldsAbove(s))   continue;
 
 		if (!(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
 		{
 			if (gMapInformation.sCenterGridNo != -1 &&
 					gfBlitBattleSectorLocator           &&
 					s.bTeam != CIV_TEAM                 &&
+					!IsAeroplaneTraveller(s)            && // (it is on the runway)
 					(
 						gubEnemyEncounterCode == ENEMY_AMBUSH_CODE ||
 						gubEnemyEncounterCode == BLOODCAT_AMBUSH_CODE
@@ -937,7 +944,7 @@ void UpdateMercsInSector()
 			else if (gfOverrideInsertionWithExitGrid)
 			{
 				s.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-				s.usStrategicInsertionData = gExitGrid.usGridNo;
+				s.usStrategicInsertionData = MapGrid(gExitGrid.usGridNo);
 			}
 		}
 
@@ -1088,13 +1095,15 @@ check_entry:
 
 		case INSERTION_CODE_GRIDNO:
 			gridno = s.usStrategicInsertionData;
+			if (gridno == NOWHERE && IsAeroplaneTraveller(s)) gridno = AeroplaneInsertionTile(s);
 			break;
 
 		case INSERTION_CODE_PRIMARY_EDGEINDEX:
 		{
-			gridno = SearchForClosestPrimaryMapEdgepoint(s.sPendingActionData2, (UINT8)s.usStrategicInsertionData);
+			GridNo const start = EdgeEntryGridNo((UINT8)s.usStrategicInsertionData, s.sPendingActionData2);
+			gridno = SearchForClosestPrimaryMapEdgepoint(start, (UINT8)s.usStrategicInsertionData);
 			SLOGD("{}'s primary insertion gridno is {} using {} as initial search gridno and {} insertion code.",
-						s.name, gridno, s.sPendingActionData2, s.usStrategicInsertionData);
+						s.name, gridno, start, s.usStrategicInsertionData);
 			if (gridno == NOWHERE)
 			{
 				SLOGE("Main edgepoint search failed for {} -- substituting entrypoint.", s.name);
@@ -1106,9 +1115,10 @@ check_entry:
 
 		case INSERTION_CODE_SECONDARY_EDGEINDEX:
 		{
-			gridno = SearchForClosestSecondaryMapEdgepoint(s.sPendingActionData2, (UINT8)s.usStrategicInsertionData);
+			GridNo const start = EdgeEntryGridNo((UINT8)s.usStrategicInsertionData, s.sPendingActionData2);
+			gridno = SearchForClosestSecondaryMapEdgepoint(start, (UINT8)s.usStrategicInsertionData);
 			SLOGD("{}'s isolated insertion gridno is {} using {} as initial search gridno and {} insertion code.",
-						s.name, gridno, s.sPendingActionData2, s.usStrategicInsertionData);
+						s.name, gridno, start, s.usStrategicInsertionData);
 			if (gridno == NOWHERE)
 			{
 				SLOGE("Isolated edgepoint search failed for {} -- substituting entrypoint.", s.name);
@@ -1122,7 +1132,7 @@ check_entry:
 			// Are we in the start sector?
 			if (sSector == startSector && gWorldSector == startSector)
 			{ // Try another location and walk into map
-				gridno = 4379;
+				gridno = MapGrid(4379);
 			}
 			else
 			{
@@ -1243,7 +1253,7 @@ ST::string GetSectorIDString(const SGPSector& sector, BOOLEAN detailed)
 }
 
 
-static void SetInsertionDataFromAdjacentMoveDirection(SOLDIERTYPE& s, UINT8 const tactical_direction, INT16 const additional_data)
+static void SetInsertionDataFromAdjacentMoveDirection(SOLDIERTYPE& s, UINT8 const tactical_direction, GridNo const additional_data)
 {
 	EXITGRID ExitGrid;
 	// Set insertion code
@@ -1256,7 +1266,7 @@ static void SetInsertionDataFromAdjacentMoveDirection(SOLDIERTYPE& s, UINT8 cons
 				SLOGA("No valid Exit grid can be found when one was expected: SetInsertionDataFromAdjacentMoveDirection.");
 			}
 			s.ubStrategicInsertionCode        = INSERTION_CODE_GRIDNO;
-			s.usStrategicInsertionData        = ExitGrid.usGridNo;
+			s.usStrategicInsertionData        = MapGrid(ExitGrid.ubGotoSector, ExitGrid.usGridNo);
 			s.bUseExitGridForReentryDirection = TRUE;
 			break;
 
@@ -1273,7 +1283,7 @@ static void SetInsertionDataFromAdjacentMoveDirection(SOLDIERTYPE& s, UINT8 cons
 }
 
 
-static UINT8 GetInsertionDataFromAdjacentMoveDirection(UINT8 ubTacticalDirection, INT16 sAdditionalData)
+static UINT8 GetInsertionDataFromAdjacentMoveDirection(UINT8 ubTacticalDirection, GridNo sAdditionalData)
 {
 	UINT8				ubDirection;
 
@@ -1311,7 +1321,7 @@ static UINT8 GetInsertionDataFromAdjacentMoveDirection(UINT8 ubTacticalDirection
 }
 
 
-static UINT8 GetStrategicInsertionDataFromAdjacentMoveDirection(UINT8 ubTacticalDirection, INT16 sAdditionalData)
+static UINT8 GetStrategicInsertionDataFromAdjacentMoveDirection(UINT8 ubTacticalDirection, GridNo sAdditionalData)
 {
 	UINT8				ubDirection;
 
@@ -1347,10 +1357,10 @@ static UINT8 GetStrategicInsertionDataFromAdjacentMoveDirection(UINT8 ubTactical
 }
 
 
-static int16_t PickGridNoNearestEdge(SOLDIERTYPE* pSoldier, uint8_t ubTacticalDirection);
+static GridNo PickGridNoNearestEdge(SOLDIERTYPE* pSoldier, uint8_t ubTacticalDirection);
 
 
-void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 sAdditionalData )
+void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, GridNo sAdditionalData )
 {
 	SOLDIERTYPE *pValidSoldier = NULL;
 	UINT32 uiTraverseTime=0;
@@ -1479,7 +1489,7 @@ void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 
 			{
 				if ( ubTacticalDirection != 255 )
 				{
-					const INT16 sGridNo = PickGridNoNearestEdge(curr->pSoldier, ubTacticalDirection);
+					const GridNo sGridNo = PickGridNoNearestEdge(curr->pSoldier, ubTacticalDirection);
 
 					curr->pSoldier->sPreTraversalGridNo = curr->pSoldier->sGridNo;
 
@@ -1501,7 +1511,7 @@ void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 
 				else
 				{
 					// Here, get closest location for exit grid....
-					const INT16 sGridNo = FindGridNoFromSweetSpotCloseToExitGrid(curr->pSoldier, sAdditionalData, 10);
+					const GridNo sGridNo = FindGridNoFromSweetSpotCloseToExitGrid(curr->pSoldier, sAdditionalData, 10);
 
 					//curr->pSoldier->
 					if ( sGridNo != NOWHERE )
@@ -1679,8 +1689,6 @@ void AllMercsWalkedToExitGrid()
 
 static void SetupTacticalTraversalInformation(void)
 {
-	INT16 sScreenX, sScreenY;
-
 	Assert( gpAdjacentGroup );
 	CFOR_EACH_PLAYER_IN_GROUP(pPlayer, gpAdjacentGroup)
 	{
@@ -1693,24 +1701,9 @@ static void SetupTacticalTraversalInformation(void)
 
 		if( guiAdjacentTraverseTime <= 5 )
 		{
-			// Determine 'mirror' gridno...
-			// Convert to absolute xy
-			GetAbsoluteScreenXYFromMapPos(GETWORLDINDEXFROMWORLDCOORDS(s.sY, s.sX), &sScreenX, &sScreenY);
-
-			// Get 'mirror', depending on what direction...
-			switch( gubTacticalDirection )
-			{
-				case NORTH:			sScreenY = 1520;				break;
-				case SOUTH:			sScreenY = 0;						break;
-				case EAST:			sScreenX = 0;						break;
-				case WEST:			sScreenX = 3160;				break;
-			}
-
-			// Convert into a gridno again.....
-			const GridNo sNewGridNo = GetMapPosFromAbsoluteScreenXY(sScreenX, sScreenY);
-
-			// Save this gridNo....
-			s.sPendingActionData2      = sNewGridNo;
+			// The place along the edge, not a tile: the map of the next sector may have another
+			// size. UpdateMercInSector() finds the tile on that map.
+			s.sPendingActionData2      = PlaceAlongEdge(GETWORLDINDEXFROMWORLDCOORDS(s.sY, s.sX), gubTacticalDirection);
 			// Copy CODe computed earlier into data
 			s.usStrategicInsertionData = s.ubStrategicInsertionCode;
 			// Now use NEW code....
@@ -1862,7 +1855,7 @@ static void DoneFadeOutExitGridSector(void)
 }
 
 
-static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirection, UINT32* puiNumAttempts);
+static GridNo PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirection, UINT32* puiNumAttempts);
 
 
 static void DoneFadeOutAdjacentSector(void)
@@ -1895,7 +1888,7 @@ static void DoneFadeOutAdjacentSector(void)
 	{
 		//For player groups, update the soldier information
 		UINT32 uiAttempts;
-		INT16				sGridNo, sOldGridNo;
+		GridNo				sGridNo, sOldGridNo;
 		UINT8				ubNum = 0;
 		CFOR_EACH_PLAYER_IN_GROUP(curr, gpAdjacentGroup)
 		{
@@ -1941,7 +1934,7 @@ static void DoneFadeOutAdjacentSector(void)
 }
 
 
-static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection, UINT16 usAdditionalData)
+static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection, GridNo usAdditionalData)
 {
 	INT16 sWorldX;
 	INT16 sWorldY;
@@ -2008,7 +2001,7 @@ static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection
 				pSoldier->usUIMovementMode =  GetMoveStateBasedOnStance( pSoldier, gAnimControl[ pSoldier->usAnimState ].ubEndHeight );
 			}
 
-			const INT16 sGridNo = FindGridNoFromSweetSpotCloseToExitGrid(pSoldier, usAdditionalData, 10);
+			const GridNo sGridNo = FindGridNoFromSweetSpotCloseToExitGrid(pSoldier, usAdditionalData, 10);
 			if ( sGridNo == NOWHERE )
 			{
 				return( FALSE );
@@ -2031,7 +2024,7 @@ static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection
 }
 
 //ATE: Returns FALSE if NOBODY is close enough, 1 if ONLY selected guy is and 2 if all on squad are...
-BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *puiTraverseTimeInMinutes )
+BOOLEAN OKForSectorExit( INT8 bExitDirection, GridNo usAdditionalData, UINT32 *puiTraverseTimeInMinutes )
 {
 	BOOLEAN     fAtLeastOneMercControllable = FALSE;
 	BOOLEAN     fOnlySelectedGuy = FALSE;
@@ -2065,6 +2058,13 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *p
 	// a vehicle drives off the map's edges only, never through an exit grid
 	// (stairs, cave and mine entrances, underground: driving plan, D7)
 	if (sel->uiStatusFlags & SOLDIER_VEHICLE && bExitDirection == -1)
+	{
+		gfInvalidTraversal = TRUE;
+		return FALSE;
+	}
+
+	// a helicopter flies to the next sector or stays
+	if (bExitDirection != -1 && !gWorldSector.z && !WhyHelicopterStaysInSector(*sel).empty())
 	{
 		gfInvalidTraversal = TRUE;
 		return FALSE;
@@ -2293,6 +2293,7 @@ bool CanGoToTacticalInSector(const SGPSector& sector)
 		if (s.bAssignment == ASSIGNMENT_DEAD)  continue;
 		// those aboard the helicopter in the air, unless it hovers over this
 		// sector without enemies (landed, they count anyway)
+		if (SoldierHoldsAbove(s))              continue;
 		if (SoldierAboardAirborneHeli(s) && !IsHelicopterHoveringOverSafeSector(sector)) continue;
 		if (s.fBetweenSectors)                 continue;
 		if (s.sSector != sector)               continue;
@@ -2383,11 +2384,11 @@ void LoadStrategicInfoFromSavedFile(HWFILE const f, UINT32 const savegame_versio
 }
 
 
-static int16_t PickGridNoNearestEdge(SOLDIERTYPE* pSoldier, uint8_t ubTacticalDirection)
+static GridNo PickGridNoNearestEdge(SOLDIERTYPE* pSoldier, uint8_t ubTacticalDirection)
 {
-	int16_t sGridNo = pSoldier->sGridNo;
-	int16_t sStartGridNo = pSoldier->sGridNo;
-	int16_t sOldGridNo = pSoldier->sGridNo;
+	GridNo sGridNo = pSoldier->sGridNo;
+	GridNo sStartGridNo = pSoldier->sGridNo;
+	GridNo sOldGridNo = pSoldier->sGridNo;
 	bool    dirToggle = true;
 	uint8_t  bAdjustedDist = 0;
 	uint32_t cnt;
@@ -2453,9 +2454,9 @@ static int16_t PickGridNoNearestEdge(SOLDIERTYPE* pSoldier, uint8_t ubTacticalDi
 }
 
 
-void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT8 ubTacticalDirection )
+void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, GridNo sEndGridNo, UINT8 ubTacticalDirection )
 {
-	INT16 sNewGridNo, sTempGridNo;
+	GridNo sNewGridNo, sTempGridNo;
 	INT32 iLoop;
 
 	// will this path segment actually take us to our desired destination in the first place?
@@ -2488,7 +2489,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 	{
 		case EAST:
 
-			sNewGridNo = NewGridNo( (UINT16)sEndGridNo, DirectionInc( NORTHEAST ) );
+			sNewGridNo = NewGridNo( (GridNo)sEndGridNo, DirectionInc( NORTHEAST ) );
 
 			if ( OutOfBounds( sEndGridNo, sNewGridNo ) )
 			{
@@ -2500,7 +2501,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 			pSoldier->sFinalDestination = sNewGridNo;
 			pSoldier->usActionData = sNewGridNo;
 
-			sTempGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( NORTHEAST ) );
+			sTempGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( NORTHEAST ) );
 
 			if ( OutOfBounds( sNewGridNo, sTempGridNo ) )
 			{
@@ -2517,7 +2518,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 
 		case WEST:
 
-			sNewGridNo = NewGridNo( (UINT16)sEndGridNo, DirectionInc( SOUTHWEST ) );
+			sNewGridNo = NewGridNo( (GridNo)sEndGridNo, DirectionInc( SOUTHWEST ) );
 
 			if ( OutOfBounds( sEndGridNo, sNewGridNo ) )
 			{
@@ -2529,7 +2530,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 			pSoldier->sFinalDestination = sNewGridNo;
 			pSoldier->usActionData = sNewGridNo;
 
-			sTempGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( SOUTHWEST ) );
+			sTempGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( SOUTHWEST ) );
 
 			if ( OutOfBounds( sNewGridNo, sTempGridNo ) )
 			{
@@ -2545,7 +2546,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 
 		case NORTH:
 
-			sNewGridNo = NewGridNo( (UINT16)sEndGridNo, (UINT16)DirectionInc( (UINT8)NORTHWEST ) );
+			sNewGridNo = NewGridNo( (GridNo)sEndGridNo, (GridNo)DirectionInc( (UINT8)NORTHWEST ) );
 
 			if ( OutOfBounds( sEndGridNo, sNewGridNo ) )
 			{
@@ -2557,7 +2558,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 			pSoldier->sFinalDestination = sNewGridNo;
 			pSoldier->usActionData = sNewGridNo;
 
-			sTempGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( NORTHWEST ) );
+			sTempGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( NORTHWEST ) );
 
 			if ( OutOfBounds( sNewGridNo, sTempGridNo ) )
 			{
@@ -2574,7 +2575,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 
 		case SOUTH:
 
-			sNewGridNo = NewGridNo( (UINT16)sEndGridNo, DirectionInc( SOUTHEAST ) );
+			sNewGridNo = NewGridNo( (GridNo)sEndGridNo, DirectionInc( SOUTHEAST ) );
 
 			if ( OutOfBounds( sEndGridNo, sNewGridNo ) )
 			{
@@ -2586,7 +2587,7 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 			pSoldier->sFinalDestination = sNewGridNo;
 			pSoldier->usActionData = sNewGridNo;
 
-			sTempGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( SOUTHEAST ) );
+			sTempGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( SOUTHEAST ) );
 
 			if ( OutOfBounds( sNewGridNo, sTempGridNo ) )
 			{
@@ -2604,9 +2605,9 @@ void AdjustSoldierPathToGoOffEdge( SOLDIERTYPE *pSoldier, INT16 sEndGridNo, UINT
 }
 
 
-static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirection, UINT32* puiNumAttempts)
+static GridNo PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirection, UINT32* puiNumAttempts)
 {
-	INT16  sGridNo, sStartGridNo, sOldGridNo;
+	GridNo  sGridNo, sStartGridNo, sOldGridNo;
 	INT8   bOdd = 1, bOdd2 = 1;
 	UINT8  bAdjustedDist = 0;
 	UINT32 cnt;
@@ -2619,9 +2620,9 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 		// we find that is just on the start of visible map...
 		case INSERTION_CODE_WEST:
 
-			sGridNo      = (INT16)pSoldier->sGridNo;
-			sStartGridNo = (INT16)pSoldier->sGridNo;
-			sOldGridNo   = (INT16)pSoldier->sGridNo;
+			sGridNo      = (GridNo)pSoldier->sGridNo;
+			sStartGridNo = (GridNo)pSoldier->sGridNo;
+			sOldGridNo   = (GridNo)pSoldier->sGridNo;
 
 			// Move directly to the left!
 			while( GridNoOnVisibleWorldTile( sGridNo ) )
@@ -2662,7 +2663,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo - WORLD_COLS - 1);
+						sGridNo = (GridNo)(sGridNo - WORLD_COLS - 1);
 					}
 				}
 				else
@@ -2671,7 +2672,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo + WORLD_COLS + 1);
+						sGridNo = (GridNo)(sGridNo + WORLD_COLS + 1);
 					}
 				}
 
@@ -2682,9 +2683,9 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 		case INSERTION_CODE_EAST:
 
-			sGridNo      = (INT16)pSoldier->sGridNo;
-			sStartGridNo = (INT16)pSoldier->sGridNo;
-			sOldGridNo   = (INT16)pSoldier->sGridNo;
+			sGridNo      = (GridNo)pSoldier->sGridNo;
+			sStartGridNo = (GridNo)pSoldier->sGridNo;
+			sOldGridNo   = (GridNo)pSoldier->sGridNo;
 
 			// Move directly to the right!
 			while( GridNoOnVisibleWorldTile( sGridNo ) )
@@ -2725,7 +2726,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo - WORLD_COLS - 1);
+						sGridNo = (GridNo)(sGridNo - WORLD_COLS - 1);
 					}
 				}
 				else
@@ -2734,7 +2735,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo + WORLD_COLS + 1);
+						sGridNo = (GridNo)(sGridNo + WORLD_COLS + 1);
 					}
 				}
 
@@ -2745,9 +2746,9 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 		case INSERTION_CODE_NORTH:
 
-			sGridNo        = (INT16)pSoldier->sGridNo;
-			sStartGridNo   = (INT16)pSoldier->sGridNo;
-			sOldGridNo     = (INT16)pSoldier->sGridNo;
+			sGridNo        = (GridNo)pSoldier->sGridNo;
+			sStartGridNo   = (GridNo)pSoldier->sGridNo;
+			sOldGridNo     = (GridNo)pSoldier->sGridNo;
 
 			// Move directly to the up!
 			while( GridNoOnVisibleWorldTile( sGridNo ) )
@@ -2788,7 +2789,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo - WORLD_COLS + 1);
+						sGridNo = (GridNo)(sGridNo - WORLD_COLS + 1);
 					}
 				}
 				else
@@ -2797,7 +2798,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo + WORLD_COLS - 1);
+						sGridNo = (GridNo)(sGridNo + WORLD_COLS - 1);
 					}
 				}
 
@@ -2808,9 +2809,9 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 		case INSERTION_CODE_SOUTH:
 
-			sGridNo       = (INT16)pSoldier->sGridNo;
-			sStartGridNo  = (INT16)pSoldier->sGridNo;
-			sOldGridNo    = (INT16)pSoldier->sGridNo;
+			sGridNo       = (GridNo)pSoldier->sGridNo;
+			sStartGridNo  = (GridNo)pSoldier->sGridNo;
+			sOldGridNo    = (GridNo)pSoldier->sGridNo;
 
 			// Move directly to the down!
 			while( GridNoOnVisibleWorldTile( sGridNo ) )
@@ -2851,7 +2852,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo - WORLD_COLS + 1);
+						sGridNo = (GridNo)(sGridNo - WORLD_COLS + 1);
 					}
 				}
 				else
@@ -2860,7 +2861,7 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 					for ( cnt = 0; cnt < bAdjustedDist; cnt++ )
 					{
-						sGridNo = (INT16)(sGridNo + WORLD_COLS - 1);
+						sGridNo = (GridNo)(sGridNo + WORLD_COLS - 1);
 					}
 				}
 
@@ -3055,7 +3056,8 @@ try
 					!s->fBetweenSectors &&
 					!IsMechanical(*s) &&
 					!AM_AN_EPC(s) &&
-					s->sSector == gWorldSector)
+					s->sSector == gWorldSector &&
+					!SoldierHoldsAbove(*s))
 			{
 				return FALSE;
 			}

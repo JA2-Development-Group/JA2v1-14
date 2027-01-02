@@ -467,7 +467,7 @@ static void CheckForValidArrivalSector(void)
 	INT16   cnt1, cnt2;
 	UINT8   ubRadius = 4;
 	INT32   leftmost;
-	INT16   sSectorGridNo, sSectorGridNo2;
+	GridNo   sSectorGridNo, sSectorGridNo2;
 	INT32   uiRange, uiLowestRange = 999999;
 	BOOLEAN fFound = FALSE;
 	ST::string sString;

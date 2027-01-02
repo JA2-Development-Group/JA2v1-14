@@ -23,7 +23,7 @@ struct BURST_LOCATIONS
 {
 	INT16 sX;
 	INT16 sY;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 
@@ -38,7 +38,7 @@ void ResetBurstLocations( )
 	gbNumBurstLocations = 0;
 }
 
-void AccumulateBurstLocation( INT16 sGridNo )
+void AccumulateBurstLocation( GridNo sGridNo )
 {
 	INT32 cnt;
 
@@ -136,7 +136,7 @@ void AIPickBurstLocations( SOLDIERTYPE *pSoldier, INT8 bTargets, SOLDIERTYPE *pT
 void RenderAccumulatedBurstLocations( )
 {
 	INT32 cnt;
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	if ( !gfBeginBurstSpreadTracking )
 	{

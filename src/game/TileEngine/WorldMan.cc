@@ -2,6 +2,7 @@
 #include "Animation_Data.h"
 #include "Environment.h"
 #include "Font.h"
+#include "Helicopter.h"
 #include "Structure.h"
 #include "TileDef.h"
 #include "WorldDef.h"
@@ -77,7 +78,7 @@ void DebugLevelNodePage(void)
 	{
 		MPrintStat(DEBUG_PAGE_FIRST_COLUMN, y += h, levelString[uiLoop - 1], guiLNCount[uiLoop]);
 	}
-	MPrint(DEBUG_PAGE_FIRST_COLUMN, y += h, ST::format("{} land nodes in excess of world max (25600)", guiLNCount[1] - WORLD_MAX));
+	MPrint(DEBUG_PAGE_FIRST_COLUMN, y += h, ST::format("{} land nodes in excess of world max ({})", guiLNCount[1] - WORLD_MAX, WORLD_MAX));
 	MPrint(DEBUG_PAGE_FIRST_COLUMN, y += h, ST::format("Total # levelnodes {}, {} bytes each", guiLNCount[0], sizeof(LEVELNODE)));
 	MPrint(DEBUG_PAGE_FIRST_COLUMN, y += h, ST::format("Total memory for levelnodes {}", guiLNCount[0] * sizeof(LEVELNODE)));
 }
@@ -377,6 +378,27 @@ static BOOLEAN AdjustForFullTile(UINT32 iMapIndex)
 }
 
 
+// A tile with partial ground pictures only gets the full one of a neighbour below
+// them (a basic one if there is none): in the rest of the tile nothing would be drawn,
+// and there the last frame's picture stays, with the people and vehicles in it.
+void CompleteLand(UINT32 const map_idx)
+{
+	MAP_ELEMENT& e = gpWorldLevelData[map_idx];
+	if (e.pLandStart) return;
+
+	for (WorldDirections const dir : { NORTH, EAST, SOUTH, WEST })
+	{
+		GridNo           const next = NewGridNo(map_idx, DirectionInc(dir));
+		LEVELNODE const* const land = next != map_idx ? gpWorldLevelData[next].pLandStart : nullptr;
+		if (!land) continue;
+		e.pLandStart = AddLandToTail(map_idx, land->usIndex);
+		return;
+	}
+
+	AdjustForFullTile(map_idx);
+}
+
+
 void ReplaceLandIndex(UINT32 const iMapIndex, UINT16 const usOldIndex, UINT16 const usNewIndex)
 {
 	// Look through all Lands and remove index if found
@@ -533,6 +555,22 @@ static LEVELNODE* AddNodeToWorld(UINT32 const iMapIndex, UINT16 const usIndex, I
 }
 
 
+static LEVELNODE* AddRemainsNodeToWorld(UINT32 const map_idx, UINT16 const idx)
+{
+	LEVELNODE* const n = CreateLevelNode();
+	n->usIndex = idx;
+
+	if (idx >= NUMBEROFTILES) return n;
+
+	const DB_STRUCTURE_REF* const sr = gTileDatabase[idx].pDBStructureRef;
+	if (sr && !AddStructureToWorld(map_idx, 0, sr, n, true))
+	{
+		SLOGW("The remains (tile {}) at {} are only a picture, something is in the way", idx, map_idx);
+	}
+	return n;
+}
+
+
 // Struct layer
 // #################################################################
 
@@ -591,10 +629,14 @@ LEVELNODE* ForceStructToTail(UINT32 const map_idx, UINT16 const idx)
 }
 
 
-void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
+void AddRemainsToTail(UINT32 const map_idx, UINT16 const idx)
 {
-	LEVELNODE* const n = AddNodeToWorld(map_idx, idx, 0);
+	AddStructToTailCommon(map_idx, idx, AddRemainsNodeToWorld(map_idx, idx));
+}
 
+
+static void AddStructToHeadCommon(UINT32 const map_idx, UINT16 const idx, LEVELNODE* const n)
+{
 	MAP_ELEMENT& me = gpWorldLevelData[map_idx];
 	// Prepend node to list
 	LEVELNODE** const head = &me.pStructHead;
@@ -629,6 +671,18 @@ void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
 	AddStructToMapTempFile(map_idx, idx);
 
 	ResetSpecificLayerOptimizing(TILES_DYNAMIC_STRUCTURES);
+}
+
+
+void AddStructToHead(UINT32 const map_idx, UINT16 const idx)
+{
+	AddStructToHeadCommon(map_idx, idx, AddNodeToWorld(map_idx, idx, 0));
+}
+
+
+void AddRemainsToHead(UINT32 const map_idx, UINT16 const idx)
+{
+	AddStructToHeadCommon(map_idx, idx, AddRemainsNodeToWorld(map_idx, idx));
 }
 
 
@@ -1029,7 +1083,7 @@ BOOLEAN RemoveAllShadows( UINT32 iMapIndex )
 // #################################################################
 
 
-static void AddMercStructureInfo(INT16 sGridNo, SOLDIERTYPE* pSoldier);
+static void AddMercStructureInfo(GridNo sGridNo, SOLDIERTYPE* pSoldier);
 
 
 LEVELNODE* AddMercToHead(UINT32 const iMapIndex, SOLDIERTYPE& s, BOOLEAN const fAddStructInfo)
@@ -1051,19 +1105,19 @@ LEVELNODE* AddMercToHead(UINT32 const iMapIndex, SOLDIERTYPE& s, BOOLEAN const f
 
 	gpWorldLevelData[iMapIndex].pMercHead = pNextMerc;
 
-	ResetSpecificLayerOptimizing(TILES_DYNAMIC_MERCS | TILES_DYNAMIC_STRUCT_MERCS | TILES_DYNAMIC_HIGHMERCS);
+	ResetSpecificLayerOptimizing(TILES_DYNAMIC_MERCS | TILES_DYNAMIC_STRUCT_MERCS | TILES_DYNAMIC_HIGHMERCS | TILES_DYNAMIC_AIR);
 	return pNextMerc;
 }
 
 
-static void AddMercStructureInfo(INT16 sGridNo, SOLDIERTYPE* pSoldier)
+static void AddMercStructureInfo(GridNo sGridNo, SOLDIERTYPE* pSoldier)
 {
 	UINT16 const usAnimSurface = GetSoldierAnimationSurface(pSoldier);
 	AddMercStructureInfoFromAnimSurface(sGridNo, pSoldier, usAnimSurface, pSoldier->usAnimState);
 }
 
 
-BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* const s, const UINT16 usAnimSurface, const UINT16 usAnimState)
+BOOLEAN AddMercStructureInfoFromAnimSurface(const GridNo sGridNo, SOLDIERTYPE* const s, const UINT16 usAnimSurface, const UINT16 usAnimState)
 {
 	s->uiStatusFlags &= ~SOLDIER_MULTITILE;
 
@@ -1073,6 +1127,9 @@ BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* co
 	// Remove existing structs
 	DeleteStructureFromWorld(n->pStructureData);
 	n->pStructureData = NULL;
+
+	// a helicopter in the air stands in nobody's way
+	if (!HasGroundFootprint(*s)) return TRUE;
 
 	const STRUCTURE_FILE_REF* const sfr = GetAnimationStructureRef(s, usAnimSurface, usAnimState);
 	if (sfr == NULL) return TRUE; // XXX why TRUE?
@@ -1098,6 +1155,9 @@ BOOLEAN AddMercStructureInfoFromAnimSurface(const INT16 sGridNo, SOLDIERTYPE* co
 
 BOOLEAN OKToAddMercToWorld( SOLDIERTYPE *pSoldier, INT8 bDirection )
 {
+	// a helicopter in the air turns over whatever is there
+	if (!HasGroundFootprint(*pSoldier)) return TRUE;
+
 	//if (pSoldier->uiStatusFlags & SOLDIER_MULTITILE)
 	{
 		// Get surface data
@@ -1220,7 +1280,7 @@ LEVELNODE* TypeRangeExistsInRoofLayer(UINT32 iMapIndex, UINT32 fStartType, UINT3
 }
 
 
-BOOLEAN IndexExistsInRoofLayer(INT16 const sGridNo, UINT16 const usIndex)
+BOOLEAN IndexExistsInRoofLayer(GridNo const sGridNo, UINT16 const usIndex)
 {
 	return IndexExistsInLayer(gpWorldLevelData[sGridNo].pRoofHead, usIndex);
 }
@@ -1450,14 +1510,14 @@ LEVELNODE* FindTypeInTopmostLayer(UINT32 const map_idx, UINT32 const type)
 }
 
 
-BOOLEAN IsHeigherLevel(INT16 sGridNo)
+BOOLEAN IsHeigherLevel(GridNo sGridNo)
 {
 	const STRUCTURE* pStructure = FindStructure(sGridNo, STRUCTURE_NORMAL_ROOF);
 	return pStructure != NULL;
 }
 
 
-BOOLEAN IsRoofVisible(INT16 sMapPos)
+BOOLEAN IsRoofVisible(GridNo sMapPos)
 {
 	if (gfBasement) return TRUE;
 
@@ -1468,7 +1528,7 @@ BOOLEAN IsRoofVisible(INT16 sMapPos)
 }
 
 
-BOOLEAN IsRoofVisible2(INT16 sMapPos)
+BOOLEAN IsRoofVisible2(GridNo sMapPos)
 {
 	if (!gfBasement)
 	{
@@ -1480,9 +1540,12 @@ BOOLEAN IsRoofVisible2(INT16 sMapPos)
 }
 
 
-SOLDIERTYPE* WhoIsThere2(INT16 const gridno, INT8 const level)
+SOLDIERTYPE* WhoIsThere2(GridNo const gridno, INT8 const level)
 {
 	if (!GridNoOnVisibleWorldTile(gridno)) return NULL;
+
+	// (a flying helicopter has no structure in the world)
+	if (level == TARGET_LEVEL_AIR) return FlyingHelicopterOver(gridno);
 
 	for (STRUCTURE const* structure = gpWorldLevelData[gridno].pStructureHead; structure; structure = structure->pNext)
 	{
@@ -1584,7 +1647,7 @@ LEVELNODE* FindLevelNodeBasedOnStructure(STRUCTURE const* const s)
 }
 
 
-LEVELNODE* FindShadow(INT16 sGridNo, UINT16 usStructIndex)
+LEVELNODE* FindShadow(GridNo sGridNo, UINT16 usStructIndex)
 {
 	if (usStructIndex < FIRSTOSTRUCT1 || usStructIndex >= FIRSTSHADOW1)
 	{
@@ -1640,7 +1703,7 @@ void WorldShowTrees(void)
 }
 
 
-void SetWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
+void SetWallLevelnodeFlags(GridNo const sGridNo, LevelnodeFlags const uiFlags)
 {
 	for (LEVELNODE* pStruct = gpWorldLevelData[sGridNo].pStructHead; pStruct != NULL; pStruct = pStruct->pNext)
 	{
@@ -1653,7 +1716,7 @@ void SetWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
 }
 
 
-void RemoveWallLevelnodeFlags(UINT16 const sGridNo, LevelnodeFlags const uiFlags)
+void RemoveWallLevelnodeFlags(GridNo const sGridNo, LevelnodeFlags const uiFlags)
 {
 	for (LEVELNODE* pStruct = gpWorldLevelData[sGridNo].pStructHead; pStruct != NULL; pStruct = pStruct->pNext)
 	{
@@ -1671,14 +1734,9 @@ void SetTreeTopStateForMap(void)
 	if (!gGameSettings.fOptions[TOPTION_TOGGLE_TREE_TOPS])
 	{
 		WorldHideTrees();
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
 	}
 	else
 	{
 		WorldShowTrees();
-		gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
 	}
-
-	// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
-	InvalidateWorldRedundency();
 }

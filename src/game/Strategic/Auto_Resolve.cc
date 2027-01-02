@@ -2303,7 +2303,7 @@ static void RemoveAutoResolveInterface()
 
 			if (s.bLife < OKLIFE / 2)
 			{
-				AddDeadSoldierToUnLoadedSector(arSector, &s, RandomGridNo(), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
+				AddDeadSoldierToUnLoadedSector(arSector, &s, RandomGridNoOfSector(arSector), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
 				StrategicRemoveMilitiaFromSector(arSector, current_rank, 1);
 				HandleGlobalLoyaltyEvent(GLOBAL_LOYALTY_NATIVE_KILLED, arSector);
 			}
@@ -2347,7 +2347,7 @@ static void RemoveAutoResolveInterface()
 		TrackEnemiesKilled(ENEMY_KILLED_IN_AUTO_RESOLVE, s.ubSoldierClass);
 		HandleGlobalLoyaltyEvent(GLOBAL_LOYALTY_ENEMY_KILLED, arSector);
 		ProcessQueenCmdImplicationsOfDeath(&s);
-		AddDeadSoldierToUnLoadedSector(arSector, &s, RandomGridNo(), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
+		AddDeadSoldierToUnLoadedSector(arSector, &s, RandomGridNoOfSector(arSector), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
 	}
 
 	/* Eliminate all excess soldiers (as more than 32 can exist in the same

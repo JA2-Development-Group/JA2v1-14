@@ -6,7 +6,7 @@
 #include <set>
 
 
-CreatureLairModel::CreatureLairModel(const uint8_t lairId_, const uint8_t associatedMineId_, const uint8_t entranceSector_, const uint8_t entranceSectorLevel_, const std::vector<CreatureLairSector> lairSectors_, const std::vector<CreatureAttackSector> attackSectors_, const uint8_t warpExitSector_, const uint16_t warpExitGridNo_)
+CreatureLairModel::CreatureLairModel(const uint8_t lairId_, const uint8_t associatedMineId_, const uint8_t entranceSector_, const uint8_t entranceSectorLevel_, const std::vector<CreatureLairSector> lairSectors_, const std::vector<CreatureAttackSector> attackSectors_, const uint8_t warpExitSector_, const GridNo warpExitGridNo_)
 	: lairId(lairId_), associatedMineId(associatedMineId_),
 	entranceSector(entranceSector_), entranceSectorLevel(entranceSectorLevel_),
 	lairSectors(lairSectors_), attackSectors(attackSectors_),
@@ -152,7 +152,7 @@ CreatureLairModel* CreatureLairModel::deserialize(const JsonValue& json)
 	auto warpExit = obj["warpExit"].toObject();
 	sectorString = warpExit["sector"];
 	uint8_t warpExitSector = JsonUtility::parseSectorID(sectorString);
-	uint16_t warpExitGridNo = warpExit.GetUInt("gridNo");
+	GridNo warpExitGridNo = warpExit.GetUInt("gridNo");
 
 	return new CreatureLairModel(
 		obj.GetUInt("lairId"),

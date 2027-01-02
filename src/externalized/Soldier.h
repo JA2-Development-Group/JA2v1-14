@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Soldier_Control.h"
 #include <memory>
 

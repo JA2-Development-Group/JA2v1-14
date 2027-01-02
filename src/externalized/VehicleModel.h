@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "MercSystem.h"
 
+#include <array>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -12,8 +13,11 @@
 class ItemSystem;
 
 // vehicles.json "kind" (docs/four-tanks-plan.md): a tank has the tank's
-// rules (crew of 4 with roles, Armament box, cannon), any other vehicle not
-enum class VehicleKind : uint8_t { VEHICLE, TANK };
+// rules (crew of 4 with roles, Armament box, cannon), a helicopter its Pilot,
+// Gunner, rotors and flight (docs/ah-64d-apache-pipeline-plan.md), an aeroplane
+// its crew, engines and racks (docs/su-24m-fencer-pipeline-plan.md), any other
+// vehicle none of them
+enum class VehicleKind : uint8_t { VEHICLE, TANK, HELICOPTER, AEROPLANE };
 
 // vehicles.json "tank" (docs/four-tanks-plan.md, stage 2): a tank's body and
 // look
@@ -109,6 +113,190 @@ struct VehicleEffects
 // "effects" of vehicles.json; std::runtime_error (DataError) when wrong
 VehicleEffects ParseVehicleEffects(JsonObject const&);
 
+// vehicles.json "helicopter" (docs/ah-64d-apache-pipeline-plan.md, section 8):
+// the rotors and the flight of a "kind": "helicopter"
+// "rockets" of a helicopter: the missiles under its wings, its second weapon
+// (docs/ah-64d-apache-pipeline-plan.md, stage G6)
+struct HelicopterRockets
+{
+	// "item": their launcher, a reloadable rocket launcher of weapons.json; as many
+	// missiles as its ubMagSize; 0: none
+	uint16_t                  item = 0;
+	// "points": the middle of each missile on its rail, in the order they leave
+	std::vector<VehiclePoint> points;
+	// "picture": the flying missile, 32 directions x "angles" (degrees it dives,
+	// rising from 0) x the flicker of its flame
+	ST::string                picture;
+	std::vector<double>       angles;
+	// "flash": the launch flash, 32 directions x 2 sides (left, right) x its frames
+	ST::string                flash;
+	// the flight: tiles a second, and tiles a second gained in each second
+	double                    start_speed  = 8;
+	double                    acceleration = 32;
+};
+
+// one of "sideGuns": a gun in a side window
+struct HelicopterSideGun
+{
+	bool       right = false; // "side": "left" or "right"
+	ST::string picture;       // 32 directions x angles, as the gun under a nose
+	uint16_t   item  = 0;     // "item", of the class gun; 0: none of them fires
+	double     arc   = 60;    // "arc": the degrees it turns from straight out to the nose and to the tail
+	uint8_t    gunner = 1;    // "gunner" less one: the seat of the one who fires it
+};
+
+// one of the "racks" of an aeroplane: the places under its wings and its hull for one kind of weapon
+// (docs/su-24m-fencer-pipeline-plan.md, G1)
+struct AeroplaneRack
+{
+	// "item": a reloadable rocket launcher of weapons.json; as many weapons as its ubMagSize
+	uint16_t                  item = 0;
+	// "points": the middle of each weapon, in the order they leave
+	std::vector<VehiclePoint> points;
+	// "flight", in an air strike (stage G5). "pictures": of the weapon in the air, <pictures>_prt, _psh
+	// and _jet; "fallSeconds" till it hits; "releaseSeconds" before the aeroplane is above the target
+	// (0: a bomb, it keeps the aeroplane's speed); "motorSeconds" after the release (-1: it has none)
+	ST::string                pictures;
+	double                    fall    = 1;
+	double                    release = 0;
+	double                    motor   = -1;
+};
+
+// "strike": its flight over the target, screen pixels a second and above the ground; its sound, and
+// after how many seconds of it the aeroplane is overhead
+struct AeroplaneStrikeLook
+{
+	double     speed      = 900;
+	double     height     = 500;
+	ST::string sound;
+	double     sound_peak = 0;
+};
+
+// vehicles.json "aeroplane": what an aeroplane has and a helicopter has not
+struct AeroplaneLook
+{
+	static constexpr size_t RACKS = 2;
+	std::array<AeroplaneRack, RACKS> racks;
+	// "takeOff" (stage G2), in tiles: the least runway it uses, "runwayLength" and "runwayWidth"; "run",
+	// from where it stands till its main wheels leave the ground, "leastRun" on a shorter runway;
+	// "speed" then, tiles a second
+	uint8_t      runway_length = 70;
+	uint8_t      runway_width  = 6;
+	double       run           = 70;
+	double       least_run     = 45;
+	double       lift_off_speed = 36;
+	// "wingSpan" with its wings spread for the take-off, metres
+	double       wing_span     = 18;
+	// "afterburnerSound": when they light; empty: silent
+	ST::string   afterburner_sound;
+	// "landing" (stage G6), in tiles: "run" on the ground till it stands, "leastRun" where the runway is
+	// shorter; "speed" when its wheels touch it; "sound", "soundTouch" seconds of it before they do
+	double       landing_run        = 60;
+	double       least_landing_run  = 45;
+	double       landing_speed      = 30;
+	ST::string   landing_sound;
+	double       landing_sound_touch = 0;
+	AeroplaneStrikeLook strike;
+};
+
+struct HelicopterLook
+{
+	// "rotor", the main one: its blades, its hub (a point as those of "effects"),
+	// its radius in metres (it blows up dust in a ring there; 0: none), its full
+	// speed in degrees a second and the arc in degrees each blade is smeared over
+	// at full speed (0: drawn sharp at any speed); "clockwise": it turns so, seen from
+	// above (else anticlockwise, as the American ones)
+	uint8_t      blades       = 4;
+	VehiclePoint hub{ 0, 0, 0 };
+	double       rotor_radius = 0;
+	double       rotor_speed  = 760;
+	double       rotor_smear  = 22;
+	bool         rotor_clockwise = false;
+	// "rearRotor": a second main rotor, as fast as the first one with the same blades, but
+	// turning the other way (docs/mh-47e-chinook-pipeline-plan.md); instead of a tail rotor
+	bool         has_rear_rotor = false;
+	VehiclePoint rear_hub{ 0, 0, 0 };
+	// "tailRotor": the degrees after which its picture repeats, its full speed
+	double       tail_repeat  = 180;
+	double       tail_speed   = 1350;
+	// the engines' start and stop; the climb to the lowest flight height
+	uint16_t     spin_up_ms   = 4500;
+	uint16_t     spin_down_ms = 4500;
+	uint16_t     climb_ms     = 2600;
+	// "flightHeights": screen pixels above the ground, rising; Page Up and Page
+	// Down go from one to the next
+	std::vector<uint16_t> flight_heights;
+	// how far it sways up and down while it hovers, in screen pixels
+	double       hover_sway = 1.6;
+	// turn-based: AP the Pilot pays for starting or stopping the engines, for
+	// taking off or climbing to the next height, for landing or going down
+	uint8_t      engine_ap   = 10;
+	uint8_t      take_off_ap = 10;
+	uint8_t      landing_ap  = 10;
+	// to another place in the air: its speed in tiles a second, the Pilot's AP a tile
+	// (turn-based), the fuel of 100 tiles and of a minute in the air (real time), both
+	// of a tank of 10000
+	double       flight_speed              = 10;
+	double       flight_ap_per_tile        = 0.5;
+	uint16_t     flight_fuel_per_100_tiles = 600;
+	uint16_t     hover_fuel_per_minute     = 60;
+	// on the strategic map by air: the minutes and the fuel of a sector (stage G9)
+	uint8_t      minutes_per_sector        = 10;
+	uint16_t     fuel_per_sector           = 600;
+	// "panel": its own inventory panel on the tactical screen, a 1920x284 file of the
+	// interface folder (docs/helicopter-panel-plan.md); empty: the tank's or the Hummer's
+	ST::string   panel;
+	// "landingCostMapEdges", "landingCostAnywhere": dollars for a landing in a sector
+	// with enemies
+	uint32_t     landing_cost_map_edges = 0;
+	uint32_t     landing_cost_anywhere  = 0;
+	// "minCrew": so many people fit for it must be in its first seats, the Pilot's, the 2nd
+	// Pilot's (Gunner) and so on; with fewer it doesn't start or fly
+	uint8_t      min_crew = 2;
+	// "crewRoles": the names of these seats, as many as "minCrew"; empty: the Pilot and the
+	// Co-Pilot (Gunner)
+	std::vector<ST::string> crew_roles;
+	// "dropsSoldiers": those aboard beyond its crew can go down ropes in a sector with
+	// enemies, in one of these two zones (docs/helicopter-panel-plan.md, section 8)
+	bool         drops_soldiers = false;
+	// "ropePoint": the lower edge of its hull where their rope hangs, beside the door; of
+	// one with sliding doors the hook of the winch over its right door. "ropePoints": as many
+	// ropes as points, the first one hangs over the chosen spot (docs/mh-47e-chinook-pipeline-plan.md, G3)
+	std::vector<VehiclePoint> rope_points{ { 0, 0, 1 } };
+	static constexpr size_t   MOST_ROPES = 3;
+	// "dropDirections": the two directions of its hull (of the 32) while they go down; the
+	// second one is the first one's mirror image on the screen
+	std::array<uint8_t, 2> drop_directions{ { 4, 20 } };
+	// "doorway": the open door, metres from that hook to its edges; all 0: no doors. Of a
+	// ramp: "front" the way they come along it, "down" its floor below the hooks
+	struct { double back = 0, front = 0, down = 0, up = 0; } doorway;
+	// "rampWay": the way over its ramp for those who walk out instead, from the hold to the
+	// ground behind it, metres; "right" is how far each of the two files goes from the middle.
+	// Empty: they don't walk out (docs/mh-47e-chinook-pipeline-plan.md, G4)
+	std::vector<VehiclePoint> ramp_way;
+	// "rampDoors": the ground below its open clamshell doors, metres: no walls and trees may stand
+	// there; all 0: none (docs/mi-26-halo-pipeline-plan.md, G2)
+	struct { double front = 0, back = 0, side = 0; } ramp_doors;
+	// the rotor's sound, repeated while it turns; empty: silent
+	ST::string   rotor_sound;
+	// "gunItem": the gun under its nose (the "turret" picture), an item of the class
+	// gun; 0: unarmed. "gunArc": the degrees it turns to each side of the nose (G5)
+	uint16_t     gun_item = 0;
+	double       gun_arc  = 90;
+	// "sideGuns": at most one on each side
+	std::vector<HelicopterSideGun> side_guns;
+	HelicopterRockets rockets;
+	// only an aeroplane's: it has no rotors, guns or drops, and its engines are the
+	// "rotor" here (their time to start and stop, their sound)
+	std::optional<AeroplaneLook> aeroplane;
+};
+
+// "helicopter" of vehicles.json; std::runtime_error (DataError) when wrong
+HelicopterLook ParseHelicopterLook(JsonObject const&);
+
+// "aeroplane" of vehicles.json, the items of its racks left out; the same when wrong
+HelicopterLook ParseAeroplaneLook(JsonObject const&);
+
 class VehicleModel
 {
 public:
@@ -140,14 +328,20 @@ public:
 	const uint8_t   gun_stack_small_pocket;
 	const VehicleKind kind;
 
-	bool isTank() const { return kind == VehicleKind::TANK; }
+	bool isTank()       const { return kind == VehicleKind::TANK; }
+	bool isHelicopter() const { return kind == VehicleKind::HELICOPTER; }
+	bool isAeroplane()  const { return kind == VehicleKind::AEROPLANE; }
 
 	// a tank's look (only for "kind": "tank")
 	std::optional<TankLook> tank_look;
+	// a helicopter's rotors and flight, an aeroplane's engines and racks (only for
+	// "kind": "helicopter" and "aeroplane")
+	std::optional<HelicopterLook> helicopter_look;
 	// a 3D car's (the M1025's, the Tigr-M's) hull picture (its wheels, lamps and shadow by
 	// its name) and roof turret picture, vehicles.json "hull" and "turret"; empty: the
 	// code's (docs/m1025-separate-vehicle-plan.md, section 8; docs/tigr-m-pipeline-plan.md);
-	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md)
+	// the 3D trucks' hull only (docs/m923a2-pipeline-plan.md, docs/ural-4320-pipeline-plan.md);
+	// a helicopter's hull and the gun under its nose (docs/ah-64d-apache-pipeline-plan.md)
 	ST::string hull;
 	ST::string turret;
 	// exhaust and dust (docs/vehicle-particles-plan.md); none by default

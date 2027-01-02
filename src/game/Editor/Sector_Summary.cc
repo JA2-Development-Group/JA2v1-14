@@ -22,6 +22,7 @@
 #include "MouseSystem.h"
 #include "StrategicMap.h"
 #include "FileMan.h"
+#include "Map_File.h"
 #include "Map_Information.h"
 #include "Summary_Info.h"
 #include "Animated_ProgressBar.h"
@@ -2022,6 +2023,11 @@ static BOOLEAN LoadSummary(const SGPSector& sMap, const UINT8 level, const char*
 
 	try {
 		AutoSGPFile file{GCM->userPrivateFiles()->openForReading(summary_filename)};
+		if (file->size() != sizeof(SUMMARYFILE))
+		{ // of a version with another layout: as if there were none, the maps are all right
+			++gusNumEntriesWithOutdatedOrNoSummaryInfo;
+			return TRUE;
+		}
 
 		/* Even if the info is outdated (but existing), allocate the structure, but
 		 * indicate that the info is bad. */
@@ -2458,6 +2464,7 @@ static void SetupItemDetailsMode(BOOLEAN fAllowRecursion)
 	}
 	//Open the original map for the sector
 	AutoSGPFile hfile(GCM->openMapForReading(gszFilename));
+	WideMapFile const wide(ReadMapFileHeader(hfile).IsWide());
 	//Now fileseek directly to the file position where the number of world items are stored
 	hfile->seek(gpCurrentSectorSummary->uiNumItemsPosition, FILE_SEEK_FROM_START);
 	//Now load the number of world items from the map.
@@ -2481,8 +2488,8 @@ static void SetupItemDetailsMode(BOOLEAN fAllowRecursion)
 		gpWorldItemsSummaryArray.assign(uiNumItems, WORLDITEM{});
 		for (WORLDITEM& wi : gpWorldItemsSummaryArray)
 		{
-			BYTE data[LEGACY_WORLDITEM_SIZE];
-			hfile->read(data, sizeof(data));
+			BYTE data[LEGACY_WORLDITEM_SIZE + 2];
+			hfile->read(data, MapFileWorldItemSize());
 			DataReader d{data};
 			ExtractLegacyWorldItem(d, &wi);
 		}

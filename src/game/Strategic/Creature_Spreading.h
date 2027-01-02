@@ -25,7 +25,7 @@ BOOLEAN MineClearOfMonsters( UINT8 ubMineIndex );
 bool GetWarpOutOfMineCodes(SGPSector& sector, GridNo* insertion_grid_no);
 
 extern INT16 gsCreatureInsertionCode;
-extern INT16 gsCreatureInsertionGridNo;
+extern GridNo gsCreatureInsertionGridNo;
 extern UINT8 gubNumCreaturesAttackingTown;
 extern UINT8 gubSectorIDOfCreatureAttack;
 enum{

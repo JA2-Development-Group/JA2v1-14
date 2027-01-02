@@ -1,4 +1,8 @@
 #include "Animation_Control.h"
+#include "Aeroplane.h"
+#include "Aeroplane_StrikeFlight.h"
+#include "Aeroplane_Landing.h"
+#include "Aeroplane_TakeOff.h"
 #include "Animation_Data.h"
 #include "ContentManager.h"
 #include "Debug.h"
@@ -12,19 +16,24 @@
 #include "HImage.h"
 #include "Handle_Items.h"
 #include "Handle_UI.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
 #include "Interactive_Tiles.h"
 #include "Interface.h"
 #include "Interface_Control.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
+#include "Merc_Entering.h"
 #include "Overhead.h"
 #include "Radar_Screen.h"
 #include "Render_Dirty.h"
 #include "Render_Fun.h"
 #include "RenderWorld.h"
+#include "VehicleModel.h"
 #include "Vehicle_Particles.h"
 #include "Vehicles.h"
 #include "Map_Screen_Helicopter.h"
+#include "Place_Choice.h"
 #include "Rotting_Corpses.h"
 #include "Shading.h"
 #include "Lighting.h"
@@ -53,11 +62,14 @@
 #include <string_theory/string>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
 #include <initializer_list>
+#include <optional>
 #include <stdint.h>
+#include <vector>
 
 UINT16* gpZBuffer = NULL;
 UINT16  gZBufferPitch = 0;
@@ -95,6 +107,17 @@ void ShutdownZBuffers()
 	g_world_z = g_frame_z = gpZBuffer = NULL;
 }
 
+void ResizeWorldZBuffer(SGPVSurface& world)
+{
+	UINT16* z;
+	UINT16  pitch;
+	MakeZBuffer(&world, world.Height(), z, pitch);
+	if (g_world_z) ShutdownZBuffer(g_world_z);
+	if (gpZBuffer == g_world_z) gpZBuffer = NULL; // (SelectZBuffer() before the next drawing)
+	g_world_z       = z;
+	g_world_z_pitch = pitch;
+}
+
 void SelectZBuffer()
 {
 	// The world's buffers are made after the game screen's init: its
@@ -123,16 +146,20 @@ static INT16 gsCurrentItemGlowFrame = 0;
 // NOTE: THESE VALUES MUST BE MULTIPLES OF TILE SIZES!
 #define VIEWPORT_XOFFSET_S        (WORLD_TILE_X * 1)
 #define VIEWPORT_YOFFSET_S        (WORLD_TILE_Y * 2)
-#define LARGER_VIEWPORT_XOFFSET_S (VIEWPORT_XOFFSET_S * 3)
-#define LARGER_VIEWPORT_YOFFSET_S (VIEWPORT_YOFFSET_S * 5)
+// How far the static pictures may reach from their tile's 40 x 20 pixels, these taken at
+// the height of the low ground (up: a cliff). So far around what is drawn their tiles are
+// looked for.
+#define STATIC_REACH_X            (WORLD_TILE_X * 4)
+#define STATIC_REACH_UP           (WORLD_TILE_Y * 18)
+#define STATIC_REACH_DOWN         (WORLD_TILE_Y * 6)
 
 enum RenderTilesFlags
 {
 	TILES_NONE                      = 0,
 	TILES_DYNAMIC_CHECKFOR_INT_TILE = 0x00000400,
 	TILES_DIRTY                     = 0x80000000,
-	TILES_MARKED                    = 0x10000000,
-	TILES_OBSCURED                  = 0x01000000
+	TILES_OBSCURED                  = 0x01000000,
+	TILES_BASE                      = 0x02000000  // the raised tiles only, at the height of the low ground
 };
 
 
@@ -155,6 +182,8 @@ enum RenderLayerID : int8_t
 	RENDER_DYNAMIC_ROOF,
 	RENDER_DYNAMIC_HIGHMERCS,
 	RENDER_DYNAMIC_ONROOF,
+	RENDER_DYNAMIC_ROTORS, // of the helicopters on the ground, under those in the air
+	RENDER_DYNAMIC_AIR,
 	RENDER_DYNAMIC_TOPMOST,
 	NUM_RENDER_FX_TYPES
 };
@@ -204,7 +233,7 @@ BOOLEAN gfIgnoreScrollDueToCenterAdjust = FALSE;
 
 // Map coordiante system
 // ---------------------
-//   Center of the map independently of its size is always (0, 1625).
+//   Center of the map is always (0, gsCY): (0, 1625) on a classic one.
 //
 
 // GLOBAL SCROLLING PARAMS
@@ -212,10 +241,6 @@ INT16 gsLeftX;      // Left edge of the current map in screen coordinates.
 INT16 gsTopY;       // Top edge of the current map in screen coordinates.
 INT16 gsRightX;     // Right edge of the current map in screen coordinates.
 INT16 gsBottomY;    // Bottom edge of the current map in screen coordinates.
-double gdScaleX;
-double gdScaleY;
-double gdBigScaleX;
-double gdBigScaleY;
 
 bool g_scroll_inertia = false;
 
@@ -263,14 +288,14 @@ INT16   gsRenderWorldOffsetY = 10;
 
 #ifdef _DEBUG
 
-extern UINT8 gubFOVDebugInfoInfo[WORLD_MAX];
-extern UINT8 gubGridNoMarkers[WORLD_MAX];
+extern TileArray<UINT8> gubFOVDebugInfoInfo;
+extern TileArray<UINT8> gubGridNoMarkers;
 extern UINT8 gubGridNoValue;
 
 extern BOOLEAN gfDisplayCoverValues;
 static BOOLEAN gfDisplayGridNoVisibleValues = 0;
-extern INT16   gsCoverValue[WORLD_MAX];
-extern INT16   gsBestCover;
+extern TileArray<INT16> gsCoverValue;
+extern GridNo  gsBestCover;
 
 static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
 static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
@@ -346,12 +371,12 @@ static void Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(UINT16* pBuf
 // an equal one) and still burns through as the hull behind walls. In the dirty
 // pass it registers its own background rectangle. dx: the turret's offset
 // right of the hull's anchor (x includes it), for z-strips that line up with
-// the hull's.
+// the hull's. is_hull: drawn in the hull's place, as deep as that one.
 static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 const x, INT16 const y, INT16 const dx,
 	UINT32 const uiFlags, UINT32 const uiLevelNodeFlags, BackgroundFlags const uiDirtyFlags, BOOLEAN const fSaveZ,
 	bool const z_strips, BOOLEAN const fObscuredBlitter, UINT16 const sZLevel, INT16 const z_index,
 	UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade, UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES,
-	UINT16 const z_above = 1)
+	UINT16 const z_above = 1, bool const is_hull = false)
 {
 	if (uiFlags & TILES_DIRTY)
 	{
@@ -366,20 +391,22 @@ static void RenderTankTurret(SGPVObject* const vo, UINT16 const frame, INT16 con
 	}
 
 	if (!z_strips) return; // a tank is always drawn with its z-strips
-	SetTankLayerZStrips(vo, frame, z_index, dx); // the strips of this frame's own rectangle, from the hull's anchor
+	// (a layer with fewer frames than the hull has directions keeps the strips in its first one)
+	INT16 const slot = z_index < vo->SubregionCount() ? z_index : INT16(0);
+	SetTankLayerZStrips(vo, frame, z_index, dx, z_above == 0 && !is_hull, slot); // the strips of this frame's own rectangle, from the hull's anchor
 	UINT16 const z = sZLevel + z_above;
 	if (vo->IsRGBA())
 	{
 		RGBAShade const& shade = pRGBAShade ? *pRGBAShade : RGBA_SHADE_NONE;
-		Blt32BPPDataTo16BPPBufferShadeZStrips(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, Z_SUBLAYERS, shade, NULL, fObscuredBlitter);
+		Blt32BPPDataTo16BPPBufferShadeZStrips(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, Z_SUBLAYERS, shade, NULL, fObscuredBlitter);
 	}
 	else if (fObscuredBlitter)
 	{
-		Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, pShadeTable);
 	}
 	else
 	{
-		Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, z_index, pShadeTable);
+		Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip(pDestBuf, uiDestPitchBYTES, gpZBuffer, z, vo, x, y, frame, &gClippingRect, slot, pShadeTable);
 	}
 }
 
@@ -422,6 +449,825 @@ static void RenderVehicleShadow(VehicleShadowMask const& m, INT16 const x, INT16
 }
 
 
+// ---- the 3D helicopters (docs/ah-64d-apache-pipeline-plan.md, sections 4 to 6)
+
+// What one of them shows. Each layer's picture follows from the state it shows and
+// its place from the hull's; none knows anything of the others.
+struct HelicopterPictures
+{
+	struct Layer
+	{
+		SGPVObject* vo;
+		UINT16      frame;
+		INT16       dx; // from the hull's anchor
+		INT16       dy;
+	};
+	Layer gun;      // hangs under the nose: the hull is drawn over it
+	Layer flash;    // the gun's, while it fires
+	Layer hull;
+	Layer wheels;
+	Layer lamps;
+	Layer missiles; // those left on the wings
+	Layer launch;   // the flash behind the one that leaves
+	Layer tail;     // the tail rotor
+	Layer rotor;    // the main rotor
+	Layer doors;    // the open sliding door, the cabin behind it and the winch, over the hull
+	Layer ramp;      // the open ramp in its tail and the hold, over the hull and its wheels
+	Layer ramp_hull; // the hull in place of its own till the ramp is shut
+	Layer ramp_crew; // the operators at the ropes on it
+	Layer ramp_extensions; // from its end down to the ground
+	Layer ramp_door_far;   // its clamshell doors (docs/mi-26-halo-pipeline-plan.md, G2): behind the open ramp, ...
+	Layer ramp_door_near;  // ... and before all of it
+	bool  ramp_doors_move; // the far one hides what it shuts
+	std::vector<Layer> walkers; // (no pictures) the feet of each of drop.walkers
+	INT32 ramp_end_y; // that way's end, on the ground
+	Layer hooks[HELI_MOST_ROPES]; // (no pictures) the winch's hook, or each rope's
+	Layer pylon;    // what of the hull stands over the main rotor, once more over it
+	Layer rear_rotor; // the second main rotor, over the pylon
+	Layer side_guns[2];        // in the windows of its sides
+	Layer side_gun_shadows[2];
+	// an aeroplane's (docs/su-24m-fencer-pipeline-plan.md, G1):
+	Layer weapons[AEROPLANE_WEAPONS]; // those that hang there; none hides another
+	Layer weapon_shadow;              // theirs together
+	Layer nozzles;                    // the flames in its nozzles
+	bool  takes_off;                  // all of it is from the films of its take-off (G2), with ...
+	Layer film_parts;                 // ... what moves on the hull, over its wheels, ...
+	Layer film_lamps;
+	Layer film_shadows[2 + AEROPLANE_WEAPONS]; // ... and the shadows of the hull, of those parts and of its weapons
+	Layer side_flashes[2];     // theirs while they cover those who go down, under the hull or over it as they are
+	bool  side_gun_over_hull[2]; // that side faces the viewer
+	HelicopterDropView drop; // the door, the ropes and who goes down
+	bool  wheels_up; // the hull is the picture with its wheels folded, without their own
+	bool  tail_in_front; // nearer to the viewer than the main rotor
+	bool  flash_over_hull; // the gun points to the viewer's side: its flash is in front
+	bool  launch_over_missiles; // the tails of its missiles point to the viewer's side
+	INT32 hub_height;    // the main rotor's, pixels above the ground it stands on
+	INT32 rear_hub_height;
+	VehicleShadowMask const* shadow; // the hull's and the gun's
+};
+
+
+static HelicopterPictures GetHelicopterPictures(SOLDIERTYPE const& s, HelicopterLook const& look, UINT16 const hull_surface)
+{
+	HelicopterPictures p{};
+	UINT8 const hull = UINT8(s.usAniFrame % 32);
+
+	// (its side guns are layers of their own, below)
+	UINT16 const gun_surface = HelicopterSideGunInHand(s) ? UINT16(INVALID_ANIMATION_SURFACE) : VehicleTurretSurface(s, hull_surface);
+	UINT16 const turn = TankTurretFrame(VehicleTurretDirection(s));
+	p.gun.vo    = GetTankTurretObject(gun_surface);
+	p.gun.frame = VehicleTurretFrame(s, gun_surface); // (at its angle)
+	if (p.gun.vo && p.gun.frame >= p.gun.vo->SubregionCount()) p.gun.vo = NULL;
+	GetTankTurretOffset(gun_surface, s.usAniFrame, p.gun.dx, p.gun.dy);
+
+	// its wheels folded: the hull's other picture, where it has one
+	SGPVObject* const folded = GetHelicopterLayer(hull_surface, HelicopterLayer::WHEELS_UP);
+	p.wheels_up = folded && HelicopterWheelsUp(s.helicopter);
+	if (p.wheels_up) p.hull = { folded, hull, 0, 0 };
+	p.shadow = GetVehicleShadowMask(hull_surface, s.usAniFrame, gun_surface, turn, p.gun.dx, p.gun.dy, 0xFFFF, p.wheels_up);
+
+	// its flash, a few frames after each shot, has its angle's own pictures
+	auto const flash_at = [&](HelicopterPictures::Layer& to, UINT16 const surface, HelicopterPictures::Layer const& gun, UINT16 const direction, UINT8 const step, INT32 ms, bool const again)
+	{
+		UINT16 per_dir = 0;
+		SGPVObject* const flash = ms >= 0 ? GetTankGunFlash(surface, step, per_dir) : NULL;
+		if (!flash) return;
+		auto const duration = [&](UINT32 const i) { return flash->FrameDurationOr(i, TURRET_FLASH_MG_MS); };
+		if (again)
+		{
+			UINT32 all = 0;
+			for (UINT32 i = 0; i != per_dir; ++i) all += duration(UINT32(direction) * per_dir + i);
+			ms %= std::max<INT32>(all, 1);
+		}
+		INT32 const f = TankTurretFlashFrame(UINT32(direction) * per_dir, per_dir, UINT32(ms), duration);
+		if (f >= 0 && UINT32(f) < flash->SubregionCount()) to = { flash, UINT16(f), gun.dx, gun.dy };
+	};
+	auto const show_flash = [&](UINT16 const surface, HelicopterPictures::Layer const& gun)
+	{
+		bool machine_gun = false;
+		flash_at(p.flash, surface, gun, turn, s.ubGunStep, gun.vo ? TankTurretFlashTime(s, machine_gun) : -1, false);
+	};
+	show_flash(gun_surface, p.gun);
+	// (frame 0 points up on the screen, 8 to the right, 16 down)
+	p.flash_over_hull = turn >= 8 && turn <= 24;
+
+	// (all the files at the first look, not one by one while the engines run up)
+	SGPVObject* const missiles      = GetHelicopterLayer(hull_surface, HelicopterLayer::MISSILES);
+	SGPVObject* const rotor         = GetHelicopterLayer(hull_surface, HelicopterLayer::ROTOR);
+	SGPVObject* const rotor_smeared = GetHelicopterLayer(hull_surface, HelicopterLayer::ROTOR_SMEARED);
+	SGPVObject* const tail          = GetHelicopterLayer(hull_surface, HelicopterLayer::TAIL_ROTOR);
+	SGPVObject* const tail_smeared  = GetHelicopterLayer(hull_surface, HelicopterLayer::TAIL_ROTOR_SMEARED);
+
+	// the frames count those left, from one; without a launcher for them all are there
+	UINT16 const most = missiles ? UINT16(missiles->SubregionCount() / 32) : 0;
+	UINT16 const left = HelicopterRocketLauncher(s) ? std::min<UINT16>(HelicopterRocketsLeft(s), most) : most;
+	if (left != 0) p.missiles = { missiles, UINT16(hull * most + left - 1), 0, 0 };
+
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	// where a point of the model is on the screen, from the hull's anchor; its height
+	auto const place = [&](VehiclePoint const& pt, HelicopterPictures::Layer& l) -> INT16
+	{
+		double dx, dy;
+		INT16  up;
+		VehiclePointPlace(pt, UINT8((hull + 28) % 32), fx.units_per_metre, dx, dy, up); // (frame 0: north-west)
+		dx += fx.shift_x;
+		dy += fx.shift_y;
+		l.dx = INT16(std::lround(2 * (dx - dy)));
+		l.dy = INT16(std::lround(dx + dy) - up);
+		return up;
+	};
+
+	// the door open for soldiers to go down (docs/mi-24v-sliding-doors-plan.md), or the ramp
+	// (docs/mh-47e-chinook-pipeline-plan.md, G3)
+	SGPVObject* const doors = GetHelicopterLayer(hull_surface, HelicopterLayer::DOORS);
+	SGPVObject* const ramp  = GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP);
+	size_t const side = s.ubHiResDirection == look.drop_directions[0] ? 0 : s.ubHiResDirection == look.drop_directions[1] ? 1 : 2;
+	if ((doors || ramp) && side != 2)
+	{
+		p.drop = HelicopterDropShown(s);
+		SGPVObject* const door_far = GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_DOOR_FAR);
+		bool const clamshell = ramp && door_far && p.drop.clamshell != 0;
+		if (clamshell)
+		{
+			UINT16 const f = UINT16(side * HELI_DOOR_PHASES + p.drop.clamshell - 1);
+			p.ramp_door_far   = { door_far, f, 0, 0 };
+			p.ramp_door_near  = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_DOOR_NEAR), f, 0, 0 };
+			p.ramp_doors_move = p.drop.clamshell != HELI_DOOR_PHASES;
+		}
+		if (p.drop.door != 0 || clamshell)
+		{
+			// (behind the opening clamshell doors the ramp is still up)
+			UINT16 const f = UINT16(side * HELI_DOOR_PHASES + std::max<UINT8>(p.drop.door, 1) - 1);
+			if (doors) p.doors = { doors, f, 0, 0 };
+			if (ramp)
+			{
+				p.ramp      = { ramp, f, 0, 0 };
+				p.ramp_hull = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_HULL), UINT16(side), 0, 0 };
+				if (p.drop.ready) p.ramp_crew = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_CREW), UINT16(side), 0, 0 };
+				if (p.drop.extensions != 0)
+				{
+					p.ramp_extensions = { GetHelicopterLayer(hull_surface, HelicopterLayer::RAMP_EXTENSIONS),
+						UINT16(side * HELI_RAMP_EXTENSION_PHASES + p.drop.extensions - 1), 0, 0 };
+					if (door_far && p.ramp_extensions.vo) p.ramp.vo = NULL; // (it is in their pictures)
+				}
+			}
+		}
+		if (!look.ramp_way.empty())
+		{
+			for (HelicopterDropView::Walker const& w : p.drop.walkers)
+			{
+				place(HelicopterRampPoint(look, fx.units_per_metre, w.file, w.cells), p.walkers.emplace_back());
+			}
+			HelicopterPictures::Layer end;
+			place(VehiclePoint{ look.ramp_way.back().forward, 0, 0 }, end);
+			p.ramp_end_y = end.dy;
+		}
+		for (size_t i = 0; i != look.rope_points.size(); ++i) place(HelicopterRopePoint(look, i, s.ubHiResDirection), p.hooks[i]);
+	}
+
+	if (HelicopterRockets const* const rockets = HelicopterRocketsOf(s))
+	{
+		// where a missile left: the flash of its motor (docs/ah-64d-apache-pipeline-plan.md, G6)
+		LoadHelicopterRocketPictures(*rockets);
+		UINT16 per_side;
+		SGPVObject* const launch = GetHelicopterLaunchFlash(hull_surface, rockets->flash, per_side);
+		UINT8 rail = 0;
+		INT32 const launch_ms = launch ? HelicopterLaunchTime(s, rail) : -1;
+		if (launch_ms >= 0)
+		{
+			VehiclePoint const& pt = rockets->points[std::min<size_t>(rail, rockets->points.size() - 1)];
+			INT32 const f = TankTurretFlashFrame(UINT32(hull * 2 + (pt.right > 0 ? 1 : 0)) * per_side, per_side, UINT32(launch_ms),
+				[&](UINT32 const i) { return launch->FrameDurationOr(i, TURRET_FLASH_MG_MS); });
+			if (f >= 0)
+			{
+				p.launch.vo    = launch;
+				p.launch.frame = UINT16(f);
+				place(pt, p.launch);
+			}
+		}
+	}
+	p.launch_over_missiles = hull < 8 || hull > 24;
+
+	RotorPicture const m = MainRotorPicture(s.helicopter, look, hull,
+		rotor_smeared ? UINT16(rotor_smeared->SubregionCount() / HELI_SMEAR_PHASES) : 0);
+	p.rotor.vo    = m.smeared ? rotor_smeared : rotor;
+	p.rotor.frame = m.frame;
+	p.hub_height  = place(look.hub, p.rotor);
+	if (look.has_rear_rotor)
+	{
+		SGPVObject* const rear         = GetHelicopterLayer(hull_surface, HelicopterLayer::REAR_ROTOR);
+		SGPVObject* const rear_smeared = GetHelicopterLayer(hull_surface, HelicopterLayer::REAR_ROTOR_SMEARED);
+		RotorPicture const b = RearRotorPicture(s.helicopter, look, hull,
+			rear_smeared ? UINT16(rear_smeared->SubregionCount() / HELI_SMEAR_PHASES) : 0);
+		p.rear_rotor.vo    = b.smeared ? rear_smeared : rear;
+		p.rear_rotor.frame = b.frame;
+		p.rear_hub_height  = place(look.rear_hub, p.rear_rotor);
+		p.pylon = { GetHelicopterLayer(hull_surface, HelicopterLayer::PYLON), hull, 0, 0 };
+	}
+
+	// the guns in its windows, each as it points (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	for (size_t i = 0; i != std::min(look.side_guns.size(), std::size(p.side_guns)); ++i)
+	{
+		bool   const right   = look.side_guns[i].right;
+		UINT16 const surface = HelicopterSideGunSurface(hull_surface, right);
+		HelicopterPictures::Layer& g = p.side_guns[i];
+		g.vo = GetTankTurretObject(surface);
+		if (!g.vo) continue;
+		UINT8 aim, step;
+		HelicopterSideGunAim(s, i, aim, step);
+		UINT16 const direction = TankTurretFrame(aim);
+		g.frame = GetTankGunSteps(surface) != 0 ? TankGunFrame(surface, direction, step) : direction;
+		if (g.frame >= g.vo->SubregionCount()) g.vo = NULL;
+		GetTankTurretOffset(surface, hull, g.dx, g.dy);
+		p.side_gun_over_hull[i] = HelicopterSideGunOverHull(hull, right);
+		p.side_gun_shadows[i]   = { GetVehicleTurretShadow(surface), direction, g.dx, g.dy };
+		if (HelicopterSideGunInHand(s) == &look.side_guns[i])
+		{
+			show_flash(surface, g);
+			p.flash_over_hull = p.side_gun_over_hull[i];
+		}
+		// (it covers those who go down)
+		if (INT32 const ms = g.vo ? HelicopterCoverFlashTime(s, i) : -1; ms >= 0)
+		{
+			flash_at(p.side_flashes[i], surface, g, direction, step, ms, true);
+		}
+	}
+
+	if (AeroplaneTakeOffMoment const* const m = AeroplaneRunwayView(s))
+	{
+		using Film  = AeroplaneTakeOffMoment::Film;
+		using Flame = AeroplaneTakeOffMoment::Flame;
+		p.takes_off = true;
+		p.shadow    = NULL;
+		p.hull      = {};
+		p.wheels    = {};
+		UINT16 const direction = s.ubHiResDirection / 8 % 4;
+		UINT8  const shown     = AeroplaneWeaponsShown(s);
+		auto const film = [&](TakeOffFilm const f, UINT32 const frame) { return HelicopterPictures::Layer{ GetTakeOffFilm(f), UINT16(frame), 0, 0 }; };
+		auto const set  = [&](TakeOffFilm const parts, TakeOffFilm const weapons, TakeOffFilm const parts_shadow, TakeOffFilm const weapons_shadow, UINT16 const steps)
+		{
+			UINT32 const frame = UINT32(direction) * steps + m->step;
+			p.film_parts      = film(parts, frame);
+			p.film_shadows[1] = film(parts_shadow, frame);
+			for (size_t i = 0; i != AEROPLANE_WEAPONS; ++i)
+			{
+				if (!(shown & 1 << i)) continue;
+				p.weapons[i]          = film(weapons,        UINT32(frame * AEROPLANE_WEAPONS + i));
+				p.film_shadows[2 + i] = film(weapons_shadow, UINT32(frame * AEROPLANE_WEAPONS + i));
+			}
+		};
+		switch (m->film)
+		{
+			case Film::SWEEP:
+				p.hull            = film(TakeOffFilm::SWEEP_HULL, direction);
+				p.film_shadows[0] = film(TakeOffFilm::SWEEP_HULL_SHADOW, direction);
+				p.wheels          = film(TakeOffFilm::RUN_WHEELS, direction * TAKE_OFF_WHEEL_STEPS + AeroplaneRunwayWheelStep());
+				set(TakeOffFilm::SWEEP_PARTS, TakeOffFilm::SWEEP_WEAPONS, TakeOffFilm::SWEEP_PARTS_SHADOW, TakeOffFilm::SWEEP_WEAPONS_SHADOW, TAKE_OFF_SWEEP_STEPS);
+				break;
+			case Film::NOSE:
+				p.film_lamps = film(TakeOffFilm::NOSE_LAMPS, direction * TAKE_OFF_NOSE_STEPS + m->step);
+				set(TakeOffFilm::NOSE_PARTS, TakeOffFilm::NOSE_WEAPONS, TakeOffFilm::NOSE_PARTS_SHADOW, TakeOffFilm::NOSE_WEAPONS_SHADOW, TAKE_OFF_NOSE_STEPS);
+				break;
+			case Film::GEAR:
+				p.hull            = film(TakeOffFilm::GEAR_HULL, direction);
+				p.film_shadows[0] = film(TakeOffFilm::GEAR_HULL_SHADOW, direction);
+				p.film_lamps      = film(TakeOffFilm::NOSE_LAMPS, direction * TAKE_OFF_NOSE_STEPS + TAKE_OFF_NOSE_STEPS - 1);
+				set(TakeOffFilm::GEAR_PARTS, TakeOffFilm::GEAR_WEAPONS, TakeOffFilm::GEAR_PARTS_SHADOW, TakeOffFilm::GEAR_WEAPONS_SHADOW, TAKE_OFF_GEAR_STEPS);
+				break;
+		}
+		switch (m->flame)
+		{
+			case Flame::IDLE:
+				if (INT32 const phase = AeroplaneNozzlePhase(s, GetJA2Clock()); phase >= 0)
+				{
+					p.nozzles = { GetHelicopterLayer(hull_surface, HelicopterLayer::NOZZLES), UINT16(hull * AEROPLANE_NOZZLE_PHASES + phase), 0, 0 };
+				}
+				break;
+			case Flame::IGNITES: p.nozzles = film(TakeOffFilm::FLAME_IGNITES, direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::BURNS:   p.nozzles = film(TakeOffFilm::FLAME_BURNS,   direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::NOSE:    p.nozzles = film(TakeOffFilm::FLAME_NOSE,    direction * TAKE_OFF_NOSE_STEPS  + m->flame_step); break;
+			case Flame::CLIMBS:  p.nozzles = film(TakeOffFilm::FLAME_CLIMBS,  direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+			case Flame::IDLE_NOSE:  p.nozzles = film(TakeOffFilm::FLAME_IDLE_NOSE,  direction * TAKE_OFF_NOSE_STEPS  + m->flame_step); break;
+			case Flame::IDLE_CLIMB: p.nozzles = film(TakeOffFilm::FLAME_IDLE_CLIMB, direction * TAKE_OFF_FLAME_STEPS + m->flame_step); break;
+		}
+	}
+	else if (look.aeroplane)
+	{
+		SGPVObject* const weapons = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPONS);
+		SGPVObject* const shadows = GetHelicopterLayer(hull_surface, HelicopterLayer::WEAPON_SHADOWS);
+		SGPVObject* const flames  = GetHelicopterLayer(hull_surface, HelicopterLayer::NOZZLES);
+		UINT8 const shown = AeroplaneWeaponsShown(s);
+		for (size_t i = 0; i != AEROPLANE_WEAPONS; ++i)
+		{
+			if (shown & 1 << i) p.weapons[i] = { weapons, UINT16(hull * AEROPLANE_WEAPONS + i), 0, 0 };
+		}
+		if (shown) p.weapon_shadow = { shadows, UINT16((hull << AEROPLANE_WEAPONS) + shown), 0, 0 };
+		INT32 const phase = AeroplaneNozzlePhase(s, GetJA2Clock());
+		if (phase >= 0) p.nozzles = { flames, UINT16(hull * AEROPLANE_NOZZLE_PHASES + phase), 0, 0 };
+	}
+
+	RotorPicture t = TailRotorPicture(s.helicopter, look, hull, tail ? UINT16(tail->SubregionCount() / 32) : 0);
+	p.tail.vo = tail;
+	if (t.smeared && tail_smeared)
+	{
+		t = TailRotorPicture(s.helicopter, look, hull, UINT16(tail_smeared->SubregionCount() / 32));
+		p.tail.vo = tail_smeared;
+	}
+	p.tail.frame    = t.frame;
+	p.tail_in_front = hull <= 7 || hull >= 25; // it flies away from the viewer
+	return p;
+}
+
+
+// A rectangle around all that is drawn of a helicopter; it may begin left of the
+// screen or above it (an SGPRect has no negative numbers)
+struct HelicopterArea
+{
+	INT32 left   = INT32_MAX;
+	INT32 top    = INT32_MAX;
+	INT32 right  = INT32_MIN;
+	INT32 bottom = INT32_MIN;
+
+	void Add(INT32 const x, INT32 const y, INT32 const w, INT32 const h)
+	{
+		left   = std::min(left, x);
+		top    = std::min(top, y);
+		right  = std::max(right, x + w);
+		bottom = std::max(bottom, y + h);
+	}
+
+	void Add(HelicopterPictures::Layer const& l, INT32 const x, INT32 const y)
+	{
+		ETRLEObject const& e = l.vo->SubregionProperties(l.frame);
+		Add(x + l.dx + e.sOffsetX, y + l.dy + e.sOffsetY, e.usWidth, e.usHeight);
+	}
+
+	// the dirty pass: the next frame puts back what is there now
+	void Register(BackgroundFlags const flags) const
+	{
+		INT32 const end = std::min<INT32>(bottom, WorldLayerBottom());
+		if (right <= left || end <= top) return;
+		RegisterBackgroundRect(flags, INT16(left), INT16(top), INT16(right - left), INT16(end - top));
+	}
+
+	bool OnScreen() const
+	{
+		return left < gClippingRect.iRight && right > gClippingRect.iLeft &&
+			top < gClippingRect.iBottom && bottom > gClippingRect.iTop;
+	}
+};
+
+
+// Where the sun puts the shadow of a thing, from the ground right under it, for each
+// pixel of its height: the rendered shadows' sun (tools/blender/render_tank_32.py,
+// render.json "shadow_vector" for a metre, 24.4949 pixels)
+constexpr double SUN_SHADOW_X = -9 / 24.4949;
+constexpr double SUN_SHADOW_Y =  1 / 24.4949;
+
+
+// A helicopter's shadow: the hull's and the guns' pictures and the main rotors' as
+// dark as it is dense in the picture it shows now, no darker where both lie. x, y:
+// the hull's anchor on the screen; flight: its height above the ground in pixels,
+// which moves the shadow along the sun's rays. On the ground (z) it lies only where
+// nothing in front of the helicopter does, else on everything below. It writes no Z.
+static void RenderHelicopterShadow(HelicopterPictures const& p, INT32 const x, INT32 const y, INT32 const flight,
+	UINT32 const uiFlags, BackgroundFlags const uiDirtyFlags, UINT16 const* const z, UINT16 const sZLevel,
+	UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
+{
+	auto const shadow_x = [x](INT32 const height) { return x + INT32(std::lround(height * SUN_SHADOW_X)); };
+	auto const shadow_y = [y](INT32 const height) { return y + height + INT32(std::lround(height * SUN_SHADOW_Y)); };
+
+	HelicopterArea area;
+	VehicleShadowMask const* const hull = p.shadow;
+	if (hull) area.Add(shadow_x(flight) + hull->x, shadow_y(flight) + hull->y, hull->w, hull->h);
+	// what else throws one, and its height above the ground
+	struct { HelicopterPictures::Layer const* layer; INT32 height; } const others[] =
+	{
+		{ &p.side_gun_shadows[0], flight },
+		{ &p.side_gun_shadows[1], flight },
+		{ &p.weapon_shadow,       flight },
+		{ &p.rotor,               flight + p.hub_height },
+		{ &p.rear_rotor,          flight + p.rear_hub_height },
+		{ &p.film_shadows[0],     flight },
+		{ &p.film_shadows[1],     flight },
+		{ &p.film_shadows[2],     flight },
+		{ &p.film_shadows[3],     flight },
+		{ &p.film_shadows[4],     flight },
+		{ &p.film_shadows[5],     flight },
+	};
+	static_assert(std::size(decltype(p.film_shadows){}) == 6);
+	for (auto const& o : others)
+	{
+		if (o.layer->vo && o.layer->frame < o.layer->vo->SubregionCount()) area.Add(*o.layer, shadow_x(o.height), shadow_y(o.height));
+	}
+
+	if (uiFlags & TILES_DIRTY)
+	{
+		area.Register(uiDirtyFlags);
+		return;
+	}
+	if (!area.OnScreen()) return;
+
+	static std::vector<UINT8> shares; // of the full shadow, for each of the area's pixels
+	INT32 const w = area.right - area.left;
+	INT32 const h = area.bottom - area.top;
+	shares.assign(size_t(w) * h, 0);
+	auto const row = [&](INT32 const sx, INT32 const sy) { return &shares[size_t(sy - area.top) * w + (sx - area.left)]; };
+	if (hull)
+	{
+		for (INT32 i = 0; i != hull->h; ++i)
+		{
+			UINT8 const* const src = &hull->px[size_t(i) * hull->w];
+			UINT8*       const dst = row(shadow_x(flight) + hull->x, shadow_y(flight) + hull->y + i);
+			for (INT32 k = 0; k != hull->w; ++k) dst[k] = src[k] ? 255 : 0;
+		}
+	}
+	for (auto const& o : others)
+	{
+		RotorShadowMask const* const m = GetRotorShadowMask(o.layer->vo, o.layer->frame);
+		if (!m) continue;
+		for (INT32 i = 0; i != m->h; ++i)
+		{
+			UINT8 const* const src = &m->share[size_t(i) * m->w];
+			UINT8*       const dst = row(shadow_x(o.height) + o.layer->dx + m->x, shadow_y(o.height) + o.layer->dy + m->y + i);
+			for (INT32 k = 0; k != m->w; ++k) dst[k] = std::max(dst[k], src[k]);
+		}
+	}
+	Blt16BPPBufferSoftShadow(pDestBuf, uiDestPitchBYTES, z, sZLevel, shares.data(), w, h, area.left, area.top, &gClippingRect);
+}
+
+
+// What of a helicopter hides a man, each at dx, dy on the screen (no picture: nothing): its hull
+// and its near clamshell door
+using HelicopterCovers = std::array<HelicopterPictures::Layer, 2>;
+
+
+// A man beside or in a helicopter; z: not where something nearer than sZLevel is, NULL: over everything
+static void DrawManBehindHull(UINT16* const buf, UINT32 const pitch, UINT16* const z, UINT16 const sZLevel, SOLDIERTYPE const& man,
+	SGPVObject* const vo, UINT16 const frame, INT32 const x_, INT32 const y_, UINT8 const shade_level, SGPRect clip, HelicopterCovers const& covers)
+{
+	// what is there now comes back where the hull hides him
+	std::vector<UINT16> behind;
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	INT32 const x0 = std::max<INT32>(clip.iLeft, x_ + e.sOffsetX), x1 = std::min<INT32>(clip.iRight,  x_ + e.sOffsetX + e.usWidth);
+	INT32 const y0 = std::max<INT32>(clip.iTop,  y_ + e.sOffsetY), y1 = std::min<INT32>(clip.iBottom, y_ + e.sOffsetY + e.usHeight);
+	if ((covers[0].vo || covers[1].vo) && x0 < x1)
+	{
+		for (INT32 y = y0; y < y1; ++y) behind.insert(behind.end(), &buf[y * (pitch / 2) + x0], &buf[y * (pitch / 2) + x1]);
+	}
+	if (vo->IsRGBA())
+	{
+		Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, z, sZLevel, vo, x_, y_, frame, &clip, man.rgbaShades[shade_level], &man.rgbaRecolour, false, false, false);
+	}
+	else if (z)
+	{
+		Blt8BPPDataTo16BPPBufferTransShadowZNBClip(buf, pitch, z, sZLevel, vo, x_, y_, frame, &clip, man.pShades[shade_level]);
+	}
+	else
+	{
+		Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, vo, x_, y_, frame, &clip, man.pShades[shade_level]);
+	}
+	if (behind.empty()) return;
+	for (HelicopterPictures::Layer const& l : covers)
+	{
+		RotorShadowMask const* const m = GetRotorShadowMask(l.vo, l.frame);
+		if (!m) continue;
+		for (INT32 y = std::max<INT32>(y0, l.dy + m->y); y < std::min<INT32>(y1, l.dy + m->y + m->h); ++y)
+		{
+			for (INT32 x = std::max<INT32>(x0, l.dx + m->x); x < std::min<INT32>(x1, l.dx + m->x + m->w); ++x)
+			{
+				if (m->share[size_t(y - l.dy - m->y) * m->w + (x - l.dx - m->x)] < 128) continue;
+				buf[y * (pitch / 2) + x] = behind[size_t(y - y0) * (x1 - x0) + (x - x0)];
+			}
+		}
+	}
+}
+
+
+// Those who walk out over the ramp (docs/mh-47e-chinook-pipeline-plan.md, G4): they are not on
+// the map yet, their pictures go along the ramp; those just off it on a roof, too, as they
+// stand there. x, y: the hull's anchor on the screen; the farthest first.
+class HelicopterWalkersPicture
+{
+	public:
+		HelicopterWalkersPicture(SOLDIERTYPE const& s, HelicopterPictures const& p, INT32 const x, INT32 const y) :
+			covers_{ { { p.ramp_hull.vo, p.ramp_hull.frame, INT16(x), INT16(y) },
+				{ p.ramp_door_near.vo, p.ramp_door_near.frame, INT16(x), INT16(y) } } }
+		{
+			UINT8 const node = s.pLevelNode ? s.pLevelNode->ubShadeLevel : DEFAULT_SHADE_LEVEL;
+			for (size_t i = 0; i != p.walkers.size(); ++i)
+			{
+				HelicopterDropView::Walker const& w = p.drop.walkers[i];
+				Man m{ const_cast<SOLDIERTYPE*>(w.man), NULL, 0, x + p.walkers[i].dx, y + p.walkers[i].dy, CharacterShadeLevel(node, false), w.off };
+				if (w.off)
+				{
+					// (on the ground he is drawn as everybody)
+					if (m.man->bLevel == 0 || !m.man->pLevelNode) continue;
+					UINT16 const surface = GetSoldierAnimationSurface(m.man);
+					if (surface == INVALID_ANIMATION_SURFACE) continue;
+					m.vo    = gAnimSurfaceDatabase[surface].hVideoObject;
+					m.frame = m.man->usAniFrame;
+					m.shade = CharacterShadeLevel(m.man->pLevelNode->ubShadeLevel, false);
+					float dx, dy;
+					FloatFromCellToScreenCoordinates(m.man->dXPos - s.dXPos, m.man->dYPos - s.dYPos, &dx, &dy);
+					m.x = x + INT32(std::lround(dx));
+					m.y = y + INT32(std::lround(dy)) + s.sHeightAdjustment + gpWorldLevelData[s.sGridNo].sHeight -
+						m.man->sHeightAdjustment - gpWorldLevelData[m.man->sGridNo].sHeight;
+				}
+				else
+				{
+					UINT16 const surface = LoadSoldierAnimationSurface(*m.man, WALKING);
+					if (surface == INVALID_ANIMATION_SURFACE) continue;
+					AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+					if (a.uiNumFramesPerDir == 0 || a.uiNumDirections != 8) continue;
+					UINT8 const direction = OppositeDirection(HelicopterGameDirection(s.ubHiResDirection));
+					m.vo    = a.hVideoObject;
+					m.frame = UINT16(UINT32(w.cells / WALK_CELLS_A_FRAME) % a.uiNumFramesPerDir + a.uiNumFramesPerDir * OneCDirection(direction));
+				}
+				if (m.vo && m.frame < m.vo->SubregionCount()) men_.push_back(m);
+			}
+			std::stable_sort(men_.begin(), men_.end(), [](Man const& a, Man const& b) { return a.y < b.y; });
+		}
+
+		void AddTo(HelicopterArea& area) const
+		{
+			for (Man const& m : men_)
+			{
+				ETRLEObject const& e = m.vo->SubregionProperties(m.frame);
+				area.Add(m.x + e.sOffsetX, m.y + e.sOffsetY, e.usWidth, e.usHeight);
+			}
+		}
+
+		void Draw(UINT16* const buf, UINT32 const pitch, UINT16* const z = NULL, UINT16 const sZLevel = 0) const
+		{
+			for (Man const& m : men_)
+			{
+				DrawManBehindHull(buf, pitch, z, sZLevel, *m.man, m.vo, m.frame, m.x, m.y, m.shade, gClippingRect,
+					m.off ? HelicopterCovers{} : covers_);
+			}
+		}
+
+	private:
+		static constexpr double WALK_CELLS_A_FRAME = 1.6; // the animation WALKING
+		struct Man
+		{
+			SOLDIERTYPE* man;
+			SGPVObject*  vo;
+			UINT16       frame;
+			INT32        x, y;
+			UINT8        shade;
+			bool         off;
+		};
+		std::vector<Man>          men_;
+		HelicopterCovers          covers_;
+};
+
+
+// Out of an open sliding door or down a ramp: a rope from its hook, and the man in the
+// doorway or on the ramp and then on the rope. His animation's rope ends lower than the winch: the rest is a line.
+class HelicopterRopePicture
+{
+	public:
+		// x, y: the hull's anchor on the screen
+		HelicopterRopePicture(SOLDIERTYPE const& s, HelicopterLook const& look, HelicopterPictures const& p, size_t const rope, INT32 const x, INT32 const y) :
+			hook_x_{ x + p.hooks[rope].dx }, hook_y_{ y + p.hooks[rope].dy }, to_x_{ hook_x_ }, to_y_{ hook_y_ + INT32(std::lround(p.drop.ropes[rope].out)) }
+		{
+			SOLDIERTYPE const* const man = p.drop.ropes[rope].man;
+			if (!man || !man->pLevelNode) return;
+			UINT16 const surface = GetSoldierAnimationSurface(man);
+			if (surface == INVALID_ANIMATION_SURFACE) return;
+			vo_ = gAnimSurfaceDatabase[surface].hVideoObject;
+			if (!vo_ || man->usAniFrame >= vo_->SubregionCount()) { vo_ = NULL; return; }
+			man_   = man;
+			frame_ = man->usAniFrame;
+			if (frame_ < HELI_ROPE_FIRST_FRAME)
+			{
+				if (p.ramp.vo) OnTheRamp(s, look, p, x, y);
+				else           InTheDoorway(s, look);
+				return;
+			}
+
+			float dx, dy;
+			FloatFromCellToScreenCoordinates(man->dXPos - s.dXPos, man->dYPos - s.dYPos, &dx, &dy);
+			x_ = x + INT32(std::lround(dx));
+			y_ = y + INT32(std::lround(dy)) + s.sHeightAdjustment + gpWorldLevelData[s.sGridNo].sHeight -
+				man->sHeightAdjustment - gpWorldLevelData[man->sGridNo].sHeight;
+			ETRLEObject const& e = vo_->SubregionProperties(frame_);
+			y_ -= HelicopterRopeRise(frame_, y_ + e.sOffsetY - hook_y_);
+			// to the upper end of the rope in his picture
+			to_y_ = y_ + e.sOffsetY;
+			to_x_ = x_ + RopeTop(e);
+		}
+
+		void AddTo(HelicopterArea& area) const
+		{
+			if (to_y_ > hook_y_) area.Add(std::min(hook_x_, to_x_), hook_y_, std::abs(to_x_ - hook_x_) + 1, to_y_ - hook_y_ + 1);
+			if (!man_) return;
+			ETRLEObject const& e = vo_->SubregionProperties(frame_);
+			area.Add(x_ + e.sOffsetX, y_ + e.sOffsetY, e.usWidth, e.usHeight);
+		}
+
+		INT32 HookY() const { return hook_y_; }
+
+		void Draw(UINT16* const buf, UINT32 const pitch) const
+		{
+			UINT16 const* shades = NULL;
+			UINT8 level = 0;
+			if (man_)
+			{
+				level  = CharacterShadeLevel(man_->pLevelNode->ubShadeLevel, false);
+				shades = man_->pShades[level];
+			}
+			UINT16 const colour = shades && !vo_->IsRGBA() ? shades[ROPE_COLOUR] : Get16BPPColor(FROMRGB(56, 56, 56));
+			for (INT32 y = hook_y_; y < to_y_; ++y)
+			{
+				INT32 const x = hook_x_ + (to_x_ - hook_x_) * (y - hook_y_) / (to_y_ - hook_y_);
+				if (x < gClippingRect.iLeft || gClippingRect.iRight <= x || y < gClippingRect.iTop || gClippingRect.iBottom <= y) continue;
+				buf[y * (pitch / 2) + x] = colour;
+			}
+			if (!man_) return;
+
+			SGPRect clip = gClippingRect;
+			if (frame_ != man_->usAniFrame)
+			{
+				INT32 const left   = std::max<INT32>(clip.iLeft,   left_);
+				INT32 const top    = std::max<INT32>(clip.iTop,    top_);
+				INT32 const right  = std::min<INT32>(clip.iRight,  right_);
+				INT32 const bottom = std::min<INT32>(clip.iBottom, bottom_);
+				if (left >= right || top >= bottom) return;
+				clip.iLeft   = UINT16(left);
+				clip.iTop    = UINT16(top);
+				clip.iRight  = UINT16(right);
+				clip.iBottom = UINT16(bottom);
+			}
+			// (under its tail the hull hides him)
+			DrawManBehindHull(buf, pitch, NULL, 0, *man_, vo_, frame_, x_, y_, level, clip, HelicopterCovers{ { hull_ } });
+		}
+
+	private:
+		static constexpr UINT8  ROPE_COLOUR   = 200; // of the soldiers' palettes
+		static constexpr UINT16 CROUCHES      = 69;  // his picture in the doorway: the animation's last, ...
+		static constexpr INT32  CROUCHES_LEFT = -9;  // ... from here on; its rope is left of that
+		static constexpr UINT16 COMES_FRAMES  = 9;   // he comes from behind the open door
+
+		// the column of the picture's topmost pixels: the rope
+		INT32 RopeTop(ETRLEObject const& e) const
+		{
+			if (vo_->IsRGBA()) return e.sOffsetX + e.usWidth / 2;
+			for (UINT16 i = 0; i != e.usWidth; ++i)
+			{
+				if (vo_->GetETRLEPixelValue(frame_, i, 0) != 0) return e.sOffsetX + i;
+			}
+			return e.sOffsetX;
+		}
+
+		void InTheDoorway(SOLDIERTYPE const& s, HelicopterLook const& look)
+		{
+			UINT16 const f = frame_;
+			frame_ = std::min<UINT16>(CROUCHES, UINT16(vo_->SubregionCount() - 1));
+			// a metre along the hull across the screen and a metre up
+			double const upm    = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.units_per_metre;
+			double const along  = upm * 4 * std::sqrt(0.5) * (s.ubHiResDirection == look.drop_directions[0] ? 1 : -1);
+			double const up     = upm / 10 * 24.4949;
+			INT32  const back   = hook_x_ - INT32(std::lround(look.doorway.back  * along));
+			INT32  const front  = hook_x_ + INT32(std::lround(look.doorway.front * along));
+			left_   = std::min(back, front);
+			right_  = std::max(back, front);
+			top_    = hook_y_ - INT32(std::lround(look.doorway.up   * up));
+			bottom_ = hook_y_ + INT32(std::lround(look.doorway.down * up));
+			// from behind the door to a third of the doorway
+			double const come = std::min(1.0, double(f) / COMES_FRAMES);
+			x_ = INT32(std::lround(back + (front - back) * (1.05 * come - 0.7))) - 5;
+			y_ = bottom_ - 5;
+			left_ = std::max(left_, x_ + CROUCHES_LEFT);
+		}
+
+		// he comes along the ramp to its end, under the hook
+		void OnTheRamp(SOLDIERTYPE const& s, HelicopterLook const& look, HelicopterPictures const& p, INT32 const x, INT32 const y)
+		{
+			double const come = std::min(1.0, double(frame_) / COMES_FRAMES);
+			frame_ = std::min<UINT16>(CROUCHES, UINT16(vo_->SubregionCount() - 1));
+			double const upm = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects.units_per_metre;
+			double dx, dy;
+			INT16  up;
+			VehiclePointPlace(VehiclePoint{ look.doorway.front * (1 - come), 0, 0 }, s.ubHiResDirection, upm, dx, dy, up);
+			x_ = hook_x_ + INT32(std::lround(2 * (dx - dy)));
+			y_ = hook_y_ + INT32(std::lround(dx + dy + look.doorway.down * upm / 10 * 24.4949));
+			// (without the rope in that picture)
+			left_   = x_ + CROUCHES_LEFT;
+			top_    = y_ - 200;
+			right_  = x_ + 200;
+			bottom_ = y_ + 200;
+			hull_   = { p.ramp_hull.vo, p.ramp_hull.frame, INT16(x), INT16(y) };
+		}
+
+		INT32 hook_x_, hook_y_;
+		INT32 to_x_, to_y_; // the lower end of the line
+		SOLDIERTYPE const* man_ = NULL;
+		SGPVObject*        vo_  = NULL;
+		UINT16 frame_ = 0;
+		INT32  x_ = 0, y_ = 0; // his picture's anchor
+		INT32  left_ = 0, top_ = 0, right_ = 0, bottom_ = 0; // the doorway
+		HelicopterPictures::Layer hull_{}; // on the ramp: what hides him, at dx, dy on the screen
+};
+
+
+// Over everything (RENDER_DYNAMIC_ROTORS, RENDER_DYNAMIC_AIR). In the air: the whole helicopter, its shadow
+// on all that lies below, then its layers from the lowest to the highest. On the
+// ground, where it is drawn among the other things: only its main rotors, which turn
+// over the heads of those beside it, and the pylon between the two.
+static void RenderHelicopterAir(SOLDIERTYPE const& s, HelicopterPictures const& p, INT32 const x, INT32 const y,
+	UINT32 const uiFlags, BackgroundFlags const uiDirtyFlags, UINT16 const* const pShadeTable, RGBAShade const* const pRGBAShade,
+	UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES)
+{
+	bool const in_air = HelicopterDrawnInAir(s);
+	if (in_air) RenderHelicopterShadow(p, x, y, s.sHeightAdjustment, uiFlags, uiDirtyFlags, NULL, 0, pDestBuf, uiDestPitchBYTES);
+
+	HelicopterPictures::Layer const* layers[29 + AEROPLANE_WEAPONS + 1];
+	size_t before_rotor = 0; // after so many of them the ropes
+	size_t n = 0;
+	auto const add = [&](HelicopterPictures::Layer const& l)
+	{
+		if (l.vo && l.frame < l.vo->SubregionCount()) layers[n++] = &l;
+	};
+	if (in_air)
+	{
+		auto const side_guns = [&](bool const over_hull)
+		{
+			for (size_t i = 0; i != std::size(p.side_guns); ++i)
+			{
+				if (p.side_gun_over_hull[i] != over_hull) continue;
+				add(p.side_guns[i]);
+				add(p.side_flashes[i]);
+			}
+		};
+		side_guns(false);
+		add(p.gun);
+		if (!p.flash_over_hull) add(p.flash);
+		for (HelicopterPictures::Layer const* const l : { &p.hull, &p.doors, &p.wheels, &p.film_parts, &p.lamps }) add(*l);
+		if (!p.ramp_doors_move) add(p.ramp_door_far);
+		for (HelicopterPictures::Layer const* const l : { &p.ramp, &p.ramp_extensions, &p.ramp_crew }) add(*l);
+		if (p.ramp_doors_move) add(p.ramp_door_far);
+		add(p.ramp_door_near);
+		side_guns(true);
+		if (!p.launch_over_missiles) add(p.launch);
+		add(p.missiles);
+		for (HelicopterPictures::Layer const& l : p.weapons) add(l);
+		add(p.nozzles);
+		if (p.launch_over_missiles) add(p.launch);
+		if (p.flash_over_hull) add(p.flash);
+		if (!p.tail_in_front) add(p.tail);
+		before_rotor = n;
+	}
+	add(p.rotor);
+	add(p.pylon);
+	add(p.rear_rotor);
+	if (in_air && p.tail_in_front) add(p.tail);
+
+	std::vector<HelicopterRopePicture> ropes;
+	if (HelicopterLook const* const look = in_air && (p.doors.vo || p.ramp.vo) ? HelicopterLookOf(s) : NULL)
+	{
+		for (size_t i = 0; i != look->rope_points.size(); ++i) ropes.emplace_back(s, *look, p, i, x, y);
+		// (the farthest first)
+		std::stable_sort(ropes.begin(), ropes.end(), [](HelicopterRopePicture const& a, HelicopterRopePicture const& b) { return a.HookY() < b.HookY(); });
+	}
+
+	std::optional<HelicopterWalkersPicture> walkers;
+	if (in_air && !p.walkers.empty()) walkers.emplace(s, p, x, y);
+
+	if (uiFlags & TILES_DIRTY)
+	{
+		HelicopterArea area;
+		for (size_t i = 0; i != n; ++i) area.Add(*layers[i], x, y);
+		if (walkers) walkers->AddTo(area);
+		for (HelicopterRopePicture const& r : ropes) r.AddTo(area);
+		area.Register(uiDirtyFlags);
+		return;
+	}
+	auto const draw_ropes = [&]
+	{
+		for (HelicopterRopePicture const& r : ropes) r.Draw(pDestBuf, uiDestPitchBYTES);
+		if (walkers) walkers->Draw(pDestBuf, uiDestPitchBYTES);
+	};
+	for (size_t i = 0; i != n; ++i)
+	{
+		if (i == before_rotor) draw_ropes();
+		HelicopterPictures::Layer const& l = *layers[i];
+		bool const shines = &l == &p.lamps || &l == &p.flash || &l == &p.launch || &l == &p.nozzles || &l == &p.side_flashes[0] || &l == &p.side_flashes[1]; // (not shaded)
+		if (l.vo->IsRGBA())
+		{
+			RGBAShade const& shade = pRGBAShade && !shines ? *pRGBAShade : RGBA_SHADE_NONE;
+			Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, l.vo, x + l.dx, y + l.dy, l.frame, &gClippingRect, shade, NULL, false, false, false, true);
+		}
+		else
+		{
+			Blt8BPPDataTo16BPPBufferTransShadowClip(pDestBuf, uiDestPitchBYTES, l.vo, x + l.dx, y + l.dy, l.frame, &gClippingRect, shines ? l.vo->CurrentShade() : pShadeTable);
+		}
+	}
+	if (before_rotor == n) draw_ropes();
+}
+
+
 class RenderTiles
 {
 	struct RenderFXType
@@ -433,31 +1279,32 @@ class RenderTiles
 		bool fShadowBlitter;
 		bool fLinkedListDirection;
 		bool fMerc;
-		bool fCheckForRedundency;
 		bool fObscured;
 		MAP_ELEMENT::NodeIndex startIndex;
 	};
 
 	static constexpr RenderFXType RenderFX[]
 	{
-		//                            Dynamc ZWrite ZBlit  Shadow LLDir  Merc   ChkRd  Obscrd
-		{ TILES_STATIC_LAND,          false, false, false, false, false, false, true,  false, MAP_ELEMENT::LAND_START_INDEX    },
-		{ TILES_STATIC_OBJECTS,       false, true,  true,  false, true,  false, true,  false, MAP_ELEMENT::OBJECT_START_INDEX  },
-		{ TILES_STATIC_SHADOWS,       false, true,  true,  true,  true,  false, false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
-		{ TILES_STATIC_STRUCTURES,    false, true,  true,  false, true,  false, false, true , MAP_ELEMENT::STRUCT_START_INDEX  },
-		{ TILES_STATIC_ROOF,          false, true,  true,  false, true,  false, false, false, MAP_ELEMENT::ROOF_START_INDEX    },
-		{ TILES_STATIC_ONROOF,        false, true,  true,  false, true,  false, false, true , MAP_ELEMENT::ONROOF_START_INDEX  },
-		{ TILES_STATIC_TOPMOST,       false, true,  true,  false, true,  false, false, false, MAP_ELEMENT::TOPMOST_START_INDEX },
-		{ TILES_DYNAMIC_LAND,         true,  false, true,  false, false, false, true,  false, MAP_ELEMENT::LAND_START_INDEX    },
-		{ TILES_DYNAMIC_OBJECTS,      true,  false, true,  false, true,  false, true,  false, MAP_ELEMENT::OBJECT_START_INDEX  },
-		{ TILES_DYNAMIC_SHADOWS,      true,  false, false, true,  true,  false, false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
-		{ TILES_DYNAMIC_STRUCT_MERCS, true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_MERCS,        true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_STRUCTURES,   true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::STRUCT_START_INDEX  },
-		{ TILES_DYNAMIC_ROOF,         true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::ROOF_START_INDEX    },
-		{ TILES_DYNAMIC_HIGHMERCS,    true,  false, true,  false, true,  true,  false, false, MAP_ELEMENT::MERC_START_INDEX    },
-		{ TILES_DYNAMIC_ONROOF,       true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::ONROOF_START_INDEX  },
-		{ TILES_DYNAMIC_TOPMOST,      true,  false, true,  false, true,  false, false, false, MAP_ELEMENT::TOPMOST_START_INDEX }
+		//                            Dynamc ZWrite ZBlit  Shadow LLDir  Merc   Obscrd
+		{ TILES_STATIC_LAND,          false, false, false, false, false, false, false, MAP_ELEMENT::LAND_START_INDEX    },
+		{ TILES_STATIC_OBJECTS,       false, true,  true,  false, true,  false, false, MAP_ELEMENT::OBJECT_START_INDEX  },
+		{ TILES_STATIC_SHADOWS,       false, true,  true,  true,  true,  false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
+		{ TILES_STATIC_STRUCTURES,    false, true,  true,  false, true,  false, true , MAP_ELEMENT::STRUCT_START_INDEX  },
+		{ TILES_STATIC_ROOF,          false, true,  true,  false, true,  false, false, MAP_ELEMENT::ROOF_START_INDEX    },
+		{ TILES_STATIC_ONROOF,        false, true,  true,  false, true,  false, true , MAP_ELEMENT::ONROOF_START_INDEX  },
+		{ TILES_STATIC_TOPMOST,       false, true,  true,  false, true,  false, false, MAP_ELEMENT::TOPMOST_START_INDEX },
+		{ TILES_DYNAMIC_LAND,         true,  false, true,  false, false, false, false, MAP_ELEMENT::LAND_START_INDEX    },
+		{ TILES_DYNAMIC_OBJECTS,      true,  false, true,  false, true,  false, false, MAP_ELEMENT::OBJECT_START_INDEX  },
+		{ TILES_DYNAMIC_SHADOWS,      true,  false, false, true,  true,  false, false, MAP_ELEMENT::SHADOW_START_INDEX  },
+		{ TILES_DYNAMIC_STRUCT_MERCS, true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_MERCS,        true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_STRUCTURES,   true,  false, true,  false, true,  false, false, MAP_ELEMENT::STRUCT_START_INDEX  },
+		{ TILES_DYNAMIC_ROOF,         true,  false, true,  false, true,  false, false, MAP_ELEMENT::ROOF_START_INDEX    },
+		{ TILES_DYNAMIC_HIGHMERCS,    true,  false, true,  false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_ONROOF,       true,  false, true,  false, true,  false, false, MAP_ELEMENT::ONROOF_START_INDEX  },
+		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_AIR,          true,  false, false, false, true,  true,  false, MAP_ELEMENT::MERC_START_INDEX    },
+		{ TILES_DYNAMIC_TOPMOST,      true,  false, true,  false, true,  false, false, MAP_ELEMENT::TOPMOST_START_INDEX }
 	};
 	static_assert(std::size(RenderFX) == NUM_RENDER_FX_TYPES);
 
@@ -503,11 +1350,12 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 	UINT32 uiTileElemFlags = 0;
 
 	UINT16          usImageIndex = 0;
-	INT16           sZLevel      = 0;
+	INT32           sZLevel      = 0;
 	BackgroundFlags uiDirtyFlags = BGND_FLAG_NONE;
 	UINT16 const*   pShadeTable  = 0;
 	RGBAShade const* pRGBAShade  = 0; // the same shade for full colour soldiers
 	RGBARecolour const* pRGBARecolour = 0; // their colours, see RGBARecolour
+	HelicopterPictures heli{}; // a 3D helicopter's, see helicopter below
 
 	INT32 iAnchorPosX_M = iStartPointX_M;
 	INT32 iAnchorPosY_M = iStartPointY_M;
@@ -544,10 +1392,15 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 			INT32 iTempPosX_S = iAnchorPosX_S;
 			UINT32 uiMapPosIndex = 0;
 
-			// Build tile index list
+			// Build tile index list. The view's corners reach over the map's edges: a place
+			// there is kept as -1 - the nearest tile of the map, whose full ground picture
+			// goes on (nothing else is drawn there)
 			do
 			{
-				iTileMapPos[uiMapPosIndex] = FASTMAPROWCOLTOPOS(iTempPosY_M, iTempPosX_M);
+				INT32 const iMapX = std::clamp<INT32>(iTempPosX_M, 0, WORLD_COLS - 1);
+				INT32 const iMapY = std::clamp<INT32>(iTempPosY_M, 0, WORLD_ROWS - 1);
+				INT32 const iTile = FASTMAPROWCOLTOPOS(iMapY, iMapX);
+				iTileMapPos[uiMapPosIndex] = iMapX == iTempPosX_M && iMapY == iTempPosY_M ? iTile : -1 - iTile;
 
 				iTempPosX_S += 40;
 				iTempPosX_M++;
@@ -576,7 +1429,9 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 
 			do
 			{
-				const UINT32 uiTileIndex = iTileMapPos[uiMapPosIndex];
+				INT32 const iMapPos = iTileMapPos[uiMapPosIndex];
+				bool const fBeyondMap = iMapPos < 0;
+				const UINT32 uiTileIndex = fBeyondMap && psLevelIDs[cnt] == RENDER_STATIC_LAND ? -1 - iMapPos : iMapPos;
 				uiMapPosIndex++;
 
 				if (uiTileIndex < GRIDSIZE)
@@ -590,7 +1445,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						LogMouseOverInteractiveTile(uiTileIndex);
 					}
 
-					if (uiFlags & TILES_MARKED && !(me.uiFlags & MAPELEMENT_REDRAW)) goto next_tile;
+					if (uiFlags & TILES_BASE && me.sHeight == 0) goto next_tile;
 
 					INT8             n_visible_items = 0;
 					ITEM_POOL const* item_pool       = 0;
@@ -610,7 +1465,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						BOOLEAN fObscuredBlitter          = FALSE;
 						UINT32 uiAniTileFlags = 0;
 						RGBAShade lit_shade = RGBA_SHADE_NONE; // ANITILE_LIT: the ground's light
-						INT16 gsForceSoldierZLevel = 0;
+						INT32 gsForceSoldierZLevel = 0;
 
 						// a tank drawn as two layers: its turret, drawn after the hull
 						// (docs/tank-hull-and-turret-layers-plan.md)
@@ -637,22 +1492,13 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 						INT16  layer_y = 0;
 						// its shadow, drawn before the hull (docs/vehicle-code-shadow-plan.md)
 						VehicleShadowMask const* shadow = NULL;
+						// a 3D helicopter: heli has its layers and its shadow
+						SOLDIERTYPE const* helicopter = NULL;
 
 						const UINT32 uiLevelNodeFlags = pNode->uiFlags;
 
-						if (RenderingFX.fCheckForRedundency                      &&
-								me.uiFlags & MAPELEMENT_REDUNDENT                &&
-								!(me.uiFlags & MAPELEMENT_REEVALUATE_REDUNDENCY) && // If we donot want to re-evaluate first
-								!(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY))
-						{
-							break;
-						}
-
-						// Force z-buffer blitting for marked tiles (even ground!)
-						if (uiFlags & TILES_MARKED) fZBlitter = TRUE;
-
 						//Looking up height every time here is alot better than doing it above!
-						INT16 const sTileHeight = me.sHeight;
+						INT16 const sTileHeight = uiFlags & TILES_BASE ? 0 : me.sHeight;
 
 						INT16 sModifiedTileHeight = (sTileHeight / 80 - 1) * 80;
 						if (sModifiedTileHeight < 0) sModifiedTileHeight = 0;
@@ -783,7 +1629,7 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 									hVObject         = gpTileCache[a.sCachedTileID].pImagery->vo;
 									usImageIndex     = a.sCurrentFrame;
 									uiAniTileFlags   = a.uiFlags;
-									if (uiAniTileFlags & ANITILE_LIT)
+									if (uiAniTileFlags & ANITILE_LIT && !(uiAniTileFlags & ANITILE_SHINES))
 									{
 										// the light of the ground under it (docs/vehicle-particles-plan.md)
 										LEVELNODE const* const ground = a.sGridNo != NOWHERE ? gpWorldLevelData[a.sGridNo].pLandHead : NULL;
@@ -856,7 +1702,8 @@ private: void Render(RenderTilesFlags const uiFlags, size_t const ubNumLevels, R
 
 									if (!(uiFlags & TILES_DIRTY))
 									{
-										hVObject->CurrentShade(pNode->ubShadeLevel);
+										// no lamp lights the ground past the map's edge
+										hVObject->CurrentShade(fBeyondMap ? pNode->ubNaturalShadeLevel : pNode->ubShadeLevel);
 									}
 								}
 
@@ -1116,14 +1963,22 @@ zlevel_topmost:
 							case TILES_DYNAMIC_MERCS:
 							case TILES_DYNAMIC_HIGHMERCS:
 							case TILES_DYNAMIC_STRUCT_MERCS:
+							case TILES_DYNAMIC_AIR:
 							{
+								SOLDIERTYPE const& s = *pNode->pSoldier;
+								if (uiRowFlags == TILES_DYNAMIC_AIR && !IsModelHelicopterBody(s.ubBodyType)) goto next_node;
+								if (uiRowFlags == TILES_DYNAMIC_AIR && HelicopterDrawnInAir(s) == (psLevelIDs[cnt] == RENDER_DYNAMIC_ROTORS)) goto next_node;
+								if (IsOnHelicopterRope(s)) goto next_node; // drawn with the helicopter
+								if (AeroplaneIsNotThereYet(s)) goto next_node; // its landing is still to be seen
+
 								// Set flag to set layer as used
 								uiAdditiveLayerUsedFlags |= uiRowFlags;
 
-								SOLDIERTYPE const& s = *pNode->pSoldier;
 								switch (uiRowFlags)
 								{
 									case TILES_DYNAMIC_MERCS:
+										// (it takes no tiles then, so it is not multi-tiled: drawn over everything, TILES_DYNAMIC_AIR)
+										if (AeroplaneIsOnRunwayFilm(s)) goto next_node;
 										// If we are multi-tiled, ignore here
 										if (s.uiStatusFlags & SOLDIER_MULTITILE) goto next_node;
 										// If we are at a higher level, no not do anything unless we are at the highmerc stage
@@ -1146,6 +2001,9 @@ zlevel_topmost:
 										}
 										else
 										{
+											// up in the air it is drawn over everything (TILES_DYNAMIC_AIR)
+											if (HelicopterDrawnInAir(s)) goto next_node;
+
 											fSaveZ                    = TRUE;
 											fMultiTransShadowZBlitter = TRUE;
 											fZBlitter                 = TRUE;
@@ -1166,7 +2024,7 @@ zlevel_topmost:
 								// Skip if we cannot see the guy!
 								if (s.bLastRenderVisibleValue == -1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) goto next_node;
 								// ... and everybody while a helicopter landing spot is picked
-								if (IsHeliLandingSelectionActive()) goto next_node;
+								if (PlaceChoiceHidesPeople()) goto next_node;
 
 								// Get animation surface....
 								UINT16 const usAnimSurface = GetSoldierAnimationSurface(&s);
@@ -1310,9 +2168,9 @@ zlevel_topmost:
 									{
 										sZLevel = gsForceSoldierZLevel;
 									}
-									else if (s.sZLevelOverride != -1)
+									else if (s.fTopmostZLevel)
 									{
-										sZLevel = s.sZLevelOverride;
+										sZLevel = TOPMOST_Z_LEVEL;
 									}
 									else if (s.dHeightAdjustment > 0)
 									{
@@ -1399,7 +2257,32 @@ zlevel_topmost:
 									};
 
 									UINT16 const turret_surface = VehicleTurretSurface(s, usAnimSurface);
-									if (turret_surface != INVALID_ANIMATION_SURFACE)
+									if (HelicopterLook const* const look = HelicopterLookOf(s))
+									{
+										// a 3D helicopter, on the ground or in the air
+										hull_layers();
+										helicopter  = &s;
+										heli        = GetHelicopterPictures(s, *look, usAnimSurface);
+										if (!heli.wheels_up && !heli.takes_off)
+										{
+											heli.hull   = { hVObject, s.usAniFrame, 0, 0 };
+											heli.wheels = { tracks_vo, tracks_frame, 0, 0 };
+										}
+										if (heli.ramp_hull.vo) heli.hull = heli.ramp_hull;
+										heli.lamps  = { lamps_vo, lamps_frame, 0, 0 };
+										if (lamps_vo && heli.film_lamps.vo) heli.lamps = heli.film_lamps;
+										// (on the ground: with a turret's over the hull, else
+										// between the gun and the hull)
+										if (heli.flash.vo && heli.flash.frame >= heli.flash.vo->SubregionCount()) heli.flash.vo = NULL;
+										if (heli.flash_over_hull)
+										{
+											flash_vo    = heli.flash.vo;
+											flash_frame = heli.flash.frame;
+											turret_dx   = heli.flash.dx;
+											turret_dy   = heli.flash.dy;
+										}
+									}
+									else if (turret_surface != INVALID_ANIMATION_SURFACE)
 									{
 										turret_vo    = GetTankTurretObject(turret_surface);
 										turret_frame = TankTurretFrame(VehicleTurretDirection(s));
@@ -1588,6 +2471,39 @@ zlevel_topmost:
 						layer_x = sXPos;
 						layer_y = sYPos;
 
+						if (uiRowFlags == TILES_DYNAMIC_AIR)
+						{
+							if (helicopter) RenderHelicopterAir(*helicopter, heli, layer_x, layer_y,
+								uiFlags, uiDirtyFlags, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES);
+							goto next_prev_node;
+						}
+						if (helicopter)
+						{
+							// on the ground: its shadow, then the gun under its nose and
+							// over it the hull, one Z sublayer higher (see RenderTankTurret())
+							RenderHelicopterShadow(heli, layer_x, layer_y, helicopter->sHeightAdjustment,
+								uiFlags, uiDirtyFlags, gpZBuffer, sZLevel, pDestBuf, uiDestPitchBYTES);
+							for (size_t i = 0; i != std::size(heli.side_guns); ++i)
+							{
+								HelicopterPictures::Layer const& g = heli.side_guns[i];
+								if (heli.side_gun_over_hull[i]) continue;
+								if (g.vo) RenderTankTurret(g.vo, g.frame, layer_x + g.dx, layer_y + g.dy, g.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0);
+								HelicopterPictures::Layer const& f = heli.side_flashes[i];
+								if (f.vo) RenderTankTurret(f.vo, f.frame, layer_x + f.dx, layer_y + f.dy, f.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, f.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 0);
+							}
+							if (heli.gun.vo) RenderTankTurret(heli.gun.vo, heli.gun.frame, layer_x + heli.gun.dx, layer_y + heli.gun.dy, heli.gun.dx,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0);
+							if (heli.flash.vo && !heli.flash_over_hull) RenderTankTurret(heli.flash.vo, heli.flash.frame, layer_x + heli.flash.dx, layer_y + heli.flash.dy, heli.flash.dx,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.flash.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 0);
+							sZLevel += 1;
+						}
+
 						if (shadow) RenderVehicleShadow(*shadow, layer_x, layer_y,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, sZLevel, pDestBuf, uiDestPitchBYTES);
 
@@ -1595,6 +2511,13 @@ zlevel_topmost:
 						if (uiLevelNodeFlags & LEVELNODE_WIREFRAME &&
 								!gGameSettings.fOptions[TOPTION_TOGGLE_WIREFRAME])
 						{
+						}
+						else if (helicopter && heli.ramp_hull.vo)
+						{
+							// (its own hull has parts that vanish when the ramp opens)
+							RenderTankTurret(heli.ramp_hull.vo, heli.ramp_hull.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 0, true);
 						}
 						else if (uiFlags & TILES_DIRTY)
 						{
@@ -1738,11 +2661,12 @@ zlevel_topmost:
 									Blt32BPPDataTo16BPPBufferShadeZ(pDestBuf, uiDestPitchBYTES, NULL, 0, hVObject, sXPos, sYPos, usImageIndex, clip, shade, pRGBARecolour, false, false, false);
 								}
 							}
-							else if (hVObject->IsRGBA() && (uiAniTileFlags & ANITILE_LIT))
+							else if (hVObject->IsRGBA() && (uiAniTileFlags & (ANITILE_LIT | ANITILE_EXPLOSION)))
 							{
 								// Full colour tile cache animations shaded by the ground's light
 								// (docs/vehicle-particles-plan.md): as the full colour objects below,
-								// with the shade, dithered (no green tint while fading out)
+								// with the shade, dithered (no green tint while fading out); explosions
+								// too, which shine by themselves
 								SGPRect const* const clip = &gClippingRect;
 								if (fPixelate)
 								{
@@ -2109,6 +3033,75 @@ zlevel_topmost:
 						if (flash_vo) RenderTankTurret(flash_vo, flash_frame, layer_x + turret_dx, layer_y + turret_dy, turret_dx,
 							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
 							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, flash_vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above_gun + (shtora_vo ? 1 : 0));
+						// a helicopter's missiles and its tail rotor (the hull's parts in front
+						// of them are cut out of their pictures); its main rotor turns over
+						// everything (TILES_DYNAMIC_AIR)
+						// and the flash of the one that leaves, unshaded, on their far or near side
+						if (helicopter)
+						{
+							// its open ramp and those who walk out over it (docs/mh-47e-chinook-pipeline-plan.md, G4);
+							// a tile nearer than the hull, for the grass under it
+							INT32 before_hull = 1 + above + 10 * Z_SUBLAYERS; // (each before the one drawn before it)
+							for (HelicopterPictures::Layer const* const l : { heli.ramp_doors_move ? &heli.ramp : &heli.ramp_door_far,
+								heli.ramp_doors_move ? &heli.ramp_door_far : &heli.ramp, &heli.ramp_extensions, &heli.ramp_door_near })
+							{
+								if (l->vo && l->frame < l->vo->SubregionCount()) RenderTankTurret(l->vo, l->frame, layer_x, layer_y, 0,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, before_hull++);
+							}
+							if (!heli.walkers.empty())
+							{
+								HelicopterWalkersPicture const men(*helicopter, heli, layer_x, layer_y);
+								if (uiFlags & TILES_DIRTY)
+								{
+									HelicopterArea area;
+									men.AddTo(area);
+									area.Register(uiDirtyFlags);
+								}
+								else
+								{
+									// (as deep as those who stand at its end: before all of the helicopter)
+									men.Draw(pDestBuf, uiDestPitchBYTES, gpZBuffer, UINT16(sZLevel + heli.ramp_end_y * Z_SUBLAYERS));
+								}
+							}
+							for (size_t i = 0; i != std::size(heli.side_guns); ++i)
+							{
+								HelicopterPictures::Layer const& g = heli.side_guns[i];
+								if (!heli.side_gun_over_hull[i]) continue;
+								if (g.vo) RenderTankTurret(g.vo, g.frame, layer_x + g.dx, layer_y + g.dy, g.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+								HelicopterPictures::Layer const& f = heli.side_flashes[i];
+								if (f.vo) RenderTankTurret(f.vo, f.frame, layer_x + f.dx, layer_y + f.dy, f.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, f.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
+							}
+							auto const launch_flash = [&]()
+							{
+								if (heli.launch.vo) RenderTankTurret(heli.launch.vo, heli.launch.frame, layer_x + heli.launch.dx, layer_y + heli.launch.dy, heli.launch.dx,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.launch.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 1 + above);
+							};
+							if (!heli.launch_over_missiles) launch_flash();
+							if (heli.missiles.vo) RenderTankTurret(heli.missiles.vo, heli.missiles.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+							if (heli.launch_over_missiles) launch_flash();
+							// an aeroplane's hanging weapons (the hull's parts in front of them are cut out), then
+							// the flames in its nozzles, unshaded
+							for (HelicopterPictures::Layer const& w : heli.weapons)
+							{
+								if (w.vo) RenderTankTurret(w.vo, w.frame, layer_x, layer_y, 0,
+									uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+									fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 1 + above);
+							}
+							if (heli.nozzles.vo) RenderTankTurret(heli.nozzles.vo, heli.nozzles.frame, layer_x, layer_y, 0,
+								uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+								fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, heli.nozzles.vo->CurrentShade(), NULL, pDestBuf, uiDestPitchBYTES, 2 + above);
+						}
+						if (helicopter && heli.tail.vo && heli.tail.frame < heli.tail.vo->SubregionCount()) RenderTankTurret(heli.tail.vo, heli.tail.frame, layer_x, layer_y, 0,
+							uiFlags, uiLevelNodeFlags, uiDirtyFlags, fSaveZ, fMultiTransShadowZBlitter && fZBlitter,
+							fObscuredBlitter, sZLevel, sMultiTransShadowZBlitterIndex, pShadeTable, pRGBAShade, pDestBuf, uiDestPitchBYTES, 2 + above);
 
 next_prev_node:
 						if (RenderingFX.fLinkedListDirection)
@@ -2118,7 +3111,7 @@ next_node:
 						}
 						else
 						{
-							pNode = pNode->pPrevNode;
+							pNode = fBeyondMap ? nullptr : pNode->pPrevNode;
 						}
 					}
 				}
@@ -2171,16 +3164,16 @@ next_tile:
 // memcpy's the background to the new scroll position, and renders the missing strip
 // via the RenderStaticWorldRect. Dynamic stuff will be updated on the next frame
 // by the normal render cycle
-// Renders a part of the world anew after a shift (its z-buffer cleared as
-// the video manager's scroll strips do).
-static void RenderWorldStrip(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
+// Renders a part of the world anew, after a shift or in a new light (its z-buffer
+// cleared as the video manager's scroll strips do).
+static void RenderWorldPart(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom, BOOLEAN const fDynamicsToo)
 {
 	if (left >= right || top >= bottom) return;
 	for (INT32 y = top; y != bottom; ++y)
 	{
-		std::fill_n(gpZBuffer + y * ZBufferWidth() + left, right - left, 0);
+		std::fill_n(gpZBuffer + y * ZBufferWidth() + left, right - left, LAND_Z_LEVEL);
 	}
-	RenderStaticWorldRect(left, top, right, bottom, TRUE);
+	RenderStaticWorldRect(left, top, right, bottom, fDynamicsToo);
 }
 
 
@@ -2227,10 +3220,10 @@ static void ShiftWorldLayer(INT16 const dx, INT16 const dy)
 		}
 	}
 
-	if (dx > 0) RenderWorldStrip(WorldLayerRight() - dx, top, WorldLayerRight(), bottom);
-	if (dx < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, gsVIEWPORT_START_X + adx, bottom);
-	if (dy > 0) RenderWorldStrip(gsVIEWPORT_START_X, bottom - dy, WorldLayerRight(), bottom);
-	if (dy < 0) RenderWorldStrip(gsVIEWPORT_START_X, top, WorldLayerRight(), top + ady);
+	if (dx > 0) RenderWorldPart(WorldLayerRight() - dx, top, WorldLayerRight(), bottom, TRUE);
+	if (dx < 0) RenderWorldPart(gsVIEWPORT_START_X, top, gsVIEWPORT_START_X + adx, bottom, TRUE);
+	if (dy > 0) RenderWorldPart(gsVIEWPORT_START_X, bottom - dy, WorldLayerRight(), bottom, TRUE);
+	if (dy < 0) RenderWorldPart(gsVIEWPORT_START_X, top, WorldLayerRight(), top + ady, TRUE);
 
 	// all of the world's zone moved
 	WorldDrawScope const world;
@@ -2277,7 +3270,6 @@ enum ScrollType {
 static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY, BOOLEAN fForceAdjust, BOOLEAN fCheckOnly,
 				ScrollType scrollType=ScrollType_Undefined);
 static void ClearMarkedTiles(void);
-static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom);
 static void RenderDynamicWorld(void);
 static void RenderMarkedWorld(void);
 static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
@@ -2393,12 +3385,7 @@ void RenderWorld(void)
 
 	if (gRenderFlags & RENDER_FLAG_MARKED) ClearMarkedTiles();
 
-	if (gRenderFlags & RENDER_FLAG_CHECKZ && !(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY))
-	{
-		ExamineZBufferRect(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom());
-	}
-
-	gRenderFlags &= ~(RENDER_FLAG_FULL | RENDER_FLAG_MARKED | RENDER_FLAG_ROOMIDS | RENDER_FLAG_CHECKZ);
+	gRenderFlags &= ~(RENDER_FLAG_FULL | RENDER_FLAG_MARKED | RENDER_FLAG_ROOMIDS);
 
 	if (gTacticalStatus.uiFlags & SHOW_Z_BUFFER)
 	{
@@ -2416,6 +3403,27 @@ void RenderWorld(void)
 
 static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom);
 static void ResetRenderParameters(void);
+
+// The tiles the moving things are looked for on when something of a vehicle, a wreck or
+// a 3D helicopter in the air may be seen though its tile is well beyond the edges
+// (CalcRenderParameters() reckons them)
+struct FarTiles
+{
+	bool  wanted = false;
+	INT32 start_x_m, start_y_m, start_x_s, start_y_s, end_x_s, end_y_s;
+};
+static FarTiles g_far_tiles;
+
+
+// Where RenderTiles draws a tile's 40 x 20 pixels, were it as high as the low ground
+static void TilePlace(INT32 const grid, INT32& x, INT32& y)
+{
+	INT16 dx;
+	INT16 dy;
+	FromCellToScreenCoordinates((grid % WORLD_COLS - 1) * CELL_X_SIZE - gsRenderCenterX, grid / WORLD_COLS * CELL_Y_SIZE - gsRenderCenterY, &dx, &dy);
+	x = g_ui.m_tacticalMapCenterX + dx;
+	y = g_ui.m_tacticalMapCenterY + dy;
+}
 
 
 // Start with a center X,Y,Z world coordinate and render direction
@@ -2437,6 +3445,7 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 	RenderTiles const RenderTiles(gsLStartPointX_M, gsLStartPointY_M, gsLStartPointX_S, gsLStartPointY_S, gsLEndXS, gsLEndYS);
 
 	// STATICS
+	RenderTiles(TILES_BASE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_OBJECTS);
 
@@ -2457,7 +3466,10 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 	if (fDynamicsToo)
 	{
 		// DYNAMICS
-		RenderTiles(TILES_NONE,
+		FarTiles const& f = g_far_tiles;
+		class RenderTiles const RenderMoving = f.wanted ?
+			::RenderTiles(f.start_x_m, f.start_y_m, f.start_x_s, f.start_y_s, f.end_x_s, f.end_y_s) : RenderTiles;
+		RenderMoving(TILES_NONE,
 			RENDER_DYNAMIC_LAND,
 			RENDER_DYNAMIC_OBJECTS,
 			RENDER_DYNAMIC_SHADOWS,
@@ -2467,6 +3479,8 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 			RENDER_DYNAMIC_ROOF,
 			RENDER_DYNAMIC_HIGHMERCS,
 			RENDER_DYNAMIC_ONROOF);
+		RenderMoving(TILES_NONE, RENDER_DYNAMIC_ROTORS);
+		RenderMoving(TILES_NONE, RENDER_DYNAMIC_AIR);
 
 		SumAdditiveLayerOptimization();
 	}
@@ -2490,6 +3504,13 @@ static void RenderStaticWorld(void)
 
 	RenderTiles const RenderTiles(gsLStartPointX_M, gsLStartPointY_M, gsLStartPointX_S, gsLStartPointY_S, gsLEndXS, gsLEndYS);
 
+	// Every ground tile, always: where nothing is drawn here the last frame's picture
+	// stays, and UpdateSaveBuffer() makes it the background. (Once the tiles wholly
+	// hidden by something were left out, found by the Z buffer after the moving things
+	// were drawn: a vehicle hid some too, and there pieces of it and of its shadow
+	// stayed behind; docs/vehicles-current-implementation.md, section 25)
+	// First the ground below the raised tiles: the cliffs' pictures leave gaps.
+	RenderTiles(TILES_BASE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_LAND);
 	RenderTiles(TILES_NONE, RENDER_STATIC_OBJECTS);
 
@@ -2512,33 +3533,165 @@ static void RenderStaticWorld(void)
 }
 
 
+struct ViewPart
+{
+	INT32 left, top, right, bottom;
+	INT32 Area() const { return (right - left) * (bottom - top); }
+};
+
+
+// The parts of the view the pictures on the marked tiles may reach into. Tiles near
+// one another share a part.
+static std::vector<ViewPart> PartsOfMarkedTiles(void)
+{
+	ViewPart const view = { gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom() };
+	std::vector<ViewPart> parts;
+	for (INT32 i = 0; i != WORLD_MAX; ++i)
+	{
+		MAP_ELEMENT const& me = gpWorldLevelData[i];
+		if (!(me.uiFlags & MAPELEMENT_REDRAW)) continue;
+
+		INT32 x;
+		INT32 y;
+		TilePlace(i, x, y);
+		y += gsRenderHeight - me.sHeight;
+		INT32 const down = std::max<INT32>(STATIC_REACH_DOWN, me.sHeight); // its ground lies on the low ground too
+		ViewPart p =
+		{
+			std::max<INT32>(x - STATIC_REACH_X,                view.left),
+			std::max<INT32>(y - WORLD_TILE_Y * 11,             view.top),
+			std::min<INT32>(x + WORLD_TILE_X + STATIC_REACH_X, view.right),
+			std::min<INT32>(y + WORLD_TILE_Y + down,           view.bottom)
+		};
+		if (p.left >= p.right || p.top >= p.bottom) continue;
+
+		// joined with another part where this makes less to draw
+		for (size_t k = 0; k < parts.size();)
+		{
+			ViewPart const& q = parts[k];
+			ViewPart const both = { std::min(p.left, q.left), std::min(p.top, q.top), std::max(p.right, q.right), std::max(p.bottom, q.bottom) };
+			if (both.Area() > p.Area() + q.Area())
+			{
+				++k;
+				continue;
+			}
+			p = both;
+			parts.erase(parts.begin() + k);
+			k = 0;
+		}
+		parts.push_back(p);
+	}
+
+	// parts lying partly over one another may come to more than the view itself
+	INT32 area = 0;
+	for (ViewPart const& p : parts) area += p.Area();
+	if (area > view.Area()) parts.assign(1, view);
+	return parts;
+}
+
+
+// Draws anew the parts of the view where the marked tiles are (their light has changed,
+// an item has gone), all that is there and with the z-buffer cleared: the picture is that
+// of a full redraw. (Once only the pictures on the marked tiles were drawn, over the old
+// ones: bushes and rubble kept their old light, the z-buffer held them already, and what
+// is seen through a wall vanished behind it.)
 static void RenderMarkedWorld(void)
 {
-	CalcRenderParameters(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, WorldLayerRight(), WorldRenderBottom());
-
 	RestoreBackgroundRects();
 	FreeBackgroundRectType(BGND_FLAG_ANIMATED);
 	InvalidateBackgroundRects();
 
-	ResetLayerOptimizing();
-
-	RenderTiles const RenderTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
-
-	RenderTiles(TILES_MARKED, RENDER_STATIC_LAND, RENDER_STATIC_OBJECTS);
-
-	if (gRenderFlags & RENDER_FLAG_SHADOWS)
+	for (ViewPart const& p : PartsOfMarkedTiles())
 	{
-		RenderTiles(TILES_MARKED, RENDER_STATIC_SHADOWS);
+		RenderWorldPart(p.left, p.top, p.right, p.bottom, FALSE);
+		// (the world's own layer has been told of it there)
+		if (!WorldLayerOn()) InvalidateRegionEx(p.left, p.top, p.right, p.bottom);
+	}
+}
+
+
+// An aeroplane's strike over the map (Aeroplane_StrikeFlight.h): it stands on no tile and comes from
+// beyond the map's edges. Its shadows on all that lies below, or the rest over everything
+static void RenderAeroplaneStrike(bool const shadows, UINT32 const uiFlags)
+{
+	using Kind = AeroplaneStrikeScene::Kind;
+	AeroplaneStrikeScene const* const scene = AeroplaneStrikeSceneNow();
+	if (!scene) return;
+
+	// the target's middle on the screen
+	INT16 cell_x, cell_y, dx, dy;
+	ConvertGridNoToCenterCellXY(scene->target, &cell_x, &cell_y);
+	FromCellToScreenCoordinates(cell_x - gsRenderCenterX, cell_y - gsRenderCenterY, &dx, &dy);
+	INT32 const x0 = g_ui.m_tacticalMapCenterX + dx - gsRenderWorldOffsetX;
+	INT32 const y0 = g_ui.m_tacticalMapCenterY + dy - gsRenderWorldOffsetY + gsRenderHeight - gpWorldLevelData[scene->target].sHeight;
+
+	SGPVSurface::Lockable lock;
+	UINT16* buf   = NULL;
+	UINT32  pitch = 0;
+	if (!(uiFlags & TILES_DIRTY))
+	{
+		lock.Lock(WorldTarget());
+		buf   = lock.Buffer<UINT16>();
+		pitch = lock.Pitch();
+	}
+	BackgroundFlags const dirty = BGND_FLAG_SINGLE | BGND_FLAG_ANIMATED;
+
+	if (shadows)
+	{
+		for (Kind const kind : { Kind::WEAPON_SHADOW, Kind::AEROPLANE_SHADOW })
+		{
+			HelicopterPictures p{};
+			size_t n = 0;
+			AeroplaneStrikeScene::Sprite const* one = NULL;
+			for (AeroplaneStrikeScene::Sprite const& s : scene->sprites)
+			{
+				if (s.kind != kind || n == std::size(p.film_shadows)) continue;
+				p.film_shadows[n++] = { s.vo, s.frame, 0, 0 };
+				one = &s; // (all of a kind are at one place)
+			}
+			if (!one) continue;
+			INT32 const height = INT32(std::lround(one->height));
+			RenderHelicopterShadow(p, x0 + INT32(std::lround(one->x)), y0 + INT32(std::lround(one->y)) - height, height,
+				uiFlags, dirty, NULL, 0, buf, pitch);
+		}
+		return;
 	}
 
-	RenderTiles(TILES_MARKED, RENDER_STATIC_STRUCTS);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_ROOF);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_ONROOF);
-	RenderTiles(TILES_MARKED, RENDER_STATIC_TOPMOST);
+	// in the day's or the night's light, at its own brightness, as on the ground
+	SOLDIERTYPE const& s = *scene->aeroplane;
+	UINT8  const level      = CharacterShadeLevel(ubAmbientLightLevel, false);
+	double const brightness = TankBrightness(s, GetSoldierAnimationSurface(&s));
+	UINT16 const* const shade_table = s.pShades[level];
+	static UINT16 table[256];
+	if (shade_table) DarkenShadeTable(shade_table, brightness, table);
+	RGBAShade const rgba = DarkenedRGBAShade(s.rgbaShades[level], brightness);
+	// (the ground's own light would make white smoke bright blue at night)
+	RGBAShade const smoke_shade = s.rgbaShades[level];
 
-	InvalidateRegionEx(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, WorldLayerRight(), WorldLayerBottom());
-
-	ResetRenderParameters();
+	HelicopterArea smoke; // (all of its puffs as one)
+	for (AeroplaneStrikeScene::Sprite const& i : scene->sprites)
+	{
+		if (i.kind == Kind::AEROPLANE_SHADOW || i.kind == Kind::WEAPON_SHADOW) continue;
+		INT32 const x = x0 + INT32(std::lround(i.x));
+		INT32 const y = y0 + INT32(std::lround(i.y - i.height));
+		if (uiFlags & TILES_DIRTY)
+		{
+			HelicopterArea area;
+			(i.kind == Kind::SMOKE ? smoke : area).Add({ i.vo, i.frame, 0, 0 }, x, y);
+			area.Register(dirty);
+		}
+		else if (i.vo->IsRGBA())
+		{
+			RGBAShade const& shade = i.kind == Kind::SHINES ? RGBA_SHADE_NONE : i.kind == Kind::SMOKE ? smoke_shade : rgba;
+			Blt32BPPDataTo16BPPBufferShadeZ(buf, pitch, NULL, 0, i.vo, x, y, i.frame, &gClippingRect, shade, NULL, false, false, false, true);
+		}
+		else
+		{
+			Blt8BPPDataTo16BPPBufferTransShadowClip(buf, pitch, i.vo, x, y, i.frame, &gClippingRect,
+				i.kind == Kind::SHINES || !shade_table ? i.vo->CurrentShade() : table);
+		}
+	}
+	smoke.Register(dirty);
 }
 
 
@@ -2548,7 +3701,10 @@ static void RenderDynamicWorld(void)
 
 	RestoreBackgroundRects();
 
-	RenderTiles const RenderTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
+	RenderTiles const RenderView(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
+	FarTiles const& f = g_far_tiles;
+	RenderTiles const RenderTiles = f.wanted ?
+		::RenderTiles(f.start_x_m, f.start_y_m, f.start_x_s, f.start_y_s, f.end_x_s, f.end_y_s) : RenderView;
 
 	RenderTiles(TILES_DIRTY,
 		RENDER_DYNAMIC_OBJECTS,
@@ -2559,7 +3715,11 @@ static void RenderDynamicWorld(void)
 		RENDER_DYNAMIC_HIGHMERCS,
 		RENDER_DYNAMIC_ROOF,
 		RENDER_DYNAMIC_ONROOF,
+		RENDER_DYNAMIC_ROTORS,
+		RENDER_DYNAMIC_AIR,
 		RENDER_DYNAMIC_TOPMOST);
+	RenderAeroplaneStrike(true,  TILES_DIRTY);
+	RenderAeroplaneStrike(false, TILES_DIRTY);
 
 	// The tactical placement (1:1 view) has no tactical panel: its own panel
 	// is drawn over the world afterwards.
@@ -2586,8 +3746,14 @@ static void RenderDynamicWorld(void)
 		RENDER_DYNAMIC_HIGHMERCS,
 		RENDER_DYNAMIC_ONROOF);
 
+	// the 3D helicopters: the rotors of those on the ground, then those in the air
+	RenderTiles(TILES_NONE, RENDER_DYNAMIC_ROTORS);
+	RenderTiles(TILES_NONE, RENDER_DYNAMIC_AIR);
+	RenderAeroplaneStrike(true, TILES_NONE);
+
 	// ATE: check here for mouse over structs.....
-	RenderTiles(TILES_DYNAMIC_CHECKFOR_INT_TILE, RENDER_DYNAMIC_TOPMOST);
+	RenderView(TILES_DYNAMIC_CHECKFOR_INT_TILE, RENDER_DYNAMIC_TOPMOST);
+	RenderAeroplaneStrike(false, TILES_NONE);
 
 	SumAdditiveLayerOptimization();
 	ResetRenderParameters();
@@ -2691,8 +3857,13 @@ void ScrollWorld(void)
 
 	BOOLEAN fIgnoreInput = FALSE;
 
-	if (gfIgnoreScrolling) return;
-	if (gCurrentUIMode == LOCKUI_MODE) fIgnoreInput = TRUE;
+	// While mercs come out of a helicopter the UI is locked, but the player looks around the map
+	// as he likes: only what would move the camera by itself stays locked (SetRenderCenter()).
+	bool const watches_drop = IsHelicopterRunActive();
+	if (watches_drop) gTacticalStatus.sSlideTarget = NOWHERE;
+
+	if (gfIgnoreScrolling && !watches_drop) return;
+	if (gCurrentUIMode == LOCKUI_MODE && !watches_drop) fIgnoreInput = TRUE;
 
 	// If in editor, ignore scrolling if any of the shift keys pressed with arrow keys
 	if (gfEditMode && _KeyDown(CTRL)) return;
@@ -2861,7 +4032,7 @@ void ScrollWorld(void)
 		// Check if we have just stopped scrolling!
 		if (g_scroll_inertia)
 		{
-			SetRenderFlags(RENDER_FLAG_FULL | RENDER_FLAG_CHECKZ);
+			SetRenderFlags(RENDER_FLAG_FULL);
 
 			// Restore Interface!
 			RestoreInterface();
@@ -2877,56 +4048,18 @@ void ScrollWorld(void)
 
 void InitRenderParams(UINT8 ubRestrictionID)
 {
-	// FIXME incorrect use of CELL_X_SIZE/CELL_Y_SIZE and WORLD_ROWS/WORLD_COLS
-	//       it only works as intended because they have the same value as the counterpart
-	INT16 gTopLeftWorldLimitX;     // XXX HACK000E
-	INT16 gTopLeftWorldLimitY;     // XXX HACK000E
-	INT16 gBottomRightWorldLimitX; // XXX HACK000E
-	INT16 gBottomRightWorldLimitY; // XXX HACK000E
-	switch (ubRestrictionID)
-	{
-		case 0: // Default!
-			gTopLeftWorldLimitX = CELL_X_SIZE;
-			gTopLeftWorldLimitY = CELL_X_SIZE * WORLD_ROWS / 2;
-
-			gBottomRightWorldLimitX = CELL_Y_SIZE * WORLD_COLS;
-			gBottomRightWorldLimitY = CELL_X_SIZE * WORLD_ROWS / 2;
-			break;
-
-		case 1: // BAEMENT LEVEL 1
-			gTopLeftWorldLimitX = CELL_X_SIZE * WORLD_ROWS * 3 / 10;
-			gTopLeftWorldLimitY = CELL_X_SIZE * WORLD_ROWS     /  2;
-
-			gBottomRightWorldLimitX = CELL_X_SIZE * WORLD_ROWS * 7 / 10;
-			gBottomRightWorldLimitY = CELL_X_SIZE * WORLD_ROWS     /  2;
-			break;
-
-		default: abort(); // HACK000E
-	}
+	if (ubRestrictionID > 1) abort(); // HACK000E
 
 	// A new map (sector change, basement, loaded game): back to no zoom.
 	ViewportZoomReset();
 
-	// Convert Bounding box into screen coords
-	FromCellToScreenCoordinates(gTopLeftWorldLimitX,     gTopLeftWorldLimitY,     &gsLeftX, &gsTopY);
-	FromCellToScreenCoordinates(gBottomRightWorldLimitX, gBottomRightWorldLimitY, &gsRightX, &gsBottomY);
+	MapLimits const limits = LimitsOfMap(g_world_size.map, ubRestrictionID == 1);
+	gsLeftX   = limits.left;
+	gsRightX  = limits.right;
+	gsTopY    = limits.top;
+	gsBottomY = limits.bottom;
 
-	// Adjust for interface height tabbing!
-	gsTopY += ROOF_LEVEL_HEIGHT;
-
-	SLOGD("World Screen Width {} Height {}", gsRightX - gsLeftX, gsBottomY - gsTopY);
-
-	// Determine scale factors
-	// First scale world screen coords for VIEWPORT ratio
-	const double dWorldX = gsRightX - gsLeftX;
-	const double dWorldY = gsBottomY - gsTopY;
-
-	// for the 88x44 radar; Radar_Screen.cc scales them to its current size
-	gdScaleX = (double)RADAR_WINDOW_SMALL_WIDTH  / dWorldX;
-	gdScaleY = (double)RADAR_WINDOW_SMALL_HEIGHT / dWorldY;
-
-	gdBigScaleX = (double)RADAR_WINDOW_BIG_WIDTH  / dWorldX;
-	gdBigScaleY = (double)RADAR_WINDOW_BIG_HEIGHT / dWorldY;
+	SLOGD("World Screen Width {} Height {}", limits.Width(), limits.Height());
 
 	const UINT32 n = NUM_ITEM_CYCLE_COLORS;
 	for (UINT32 i = 0; i < n; ++i)
@@ -2945,9 +4078,15 @@ void InitRenderParams(UINT8 ubRestrictionID)
 static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY, BOOLEAN fForceAdjust, BOOLEAN fCheckOnly,
 				ScrollType scrollType)
 {
-	// Make sure it's a multiple of 5
-	sTempRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
-	sTempRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+	// The view goes from tile to tile. Only after an aeroplane that takes off it goes by cells:
+	// so fast an aeroplane would tremble in a view that jumps by whole tiles.
+	bool const by_cells = AeroplaneOnRunwayGoesOn() || AeroplaneStrikeMovesCamera();
+	if (!by_cells)
+	{
+		// Make sure it's a multiple of 5
+		sTempRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
+		sTempRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+	}
 
 	// From render center in world coords, convert to render center in "screen" coords
 	INT16 sScreenCenterX;
@@ -2967,11 +4106,11 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 	const INT16 bottom_padding = SCROLL_BOTTOM_PADDING + gsScrollBottomExtra;
 
 	// Get corners in screen coords
-	const INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
-	const INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
+	INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
+	INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
 
-	const INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
-	const INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
+	INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
+	INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
 
 	// Checking if screen shows areas outside of the map
 	const BOOLEAN fOutLeft   = (gsLeftX + SCROLL_LEFT_PADDING > sTopLeftWorldX);
@@ -2984,6 +4123,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 
 	const int mapWidth = (gsRightX + SCROLL_RIGHT_PADDING) - (gsLeftX + SCROLL_LEFT_PADDING);
 	const int screenWidth = 2 * sX_S; // the world shown (zoomed out: larger)
+
+	// The whole of an enlarged map is shown, with its own middle in the view's
+	bool const zoomed_out = WorldLayerRight() > SCREEN_WIDTH;
 
 	BOOLEAN fScrollGood = FALSE;
 
@@ -3028,7 +4170,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			if (screenHeight > mapHeight)
 			{
 				// printf("screen height is bigger than map height\n");
-				newScreenCenterY = gsCY + (top_padding + bottom_padding) / 2;
+				newScreenCenterY = zoomed_out ?
+					(gsTopY + gsBottomY + top_padding + bottom_padding) / 2 + ViewportZoomMapRaise() :
+					gsCY + (top_padding + bottom_padding) / 2;
 			}
 			else if (fOutTop)
 			{
@@ -3042,7 +4186,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			if (screenWidth > mapWidth)
 			{
 				// printf("screen width is bigger than map width\n");
-				newScreenCenterX = gsCX + (SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2;
+				newScreenCenterX = zoomed_out ?
+					(gsLeftX + gsRightX + SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2 :
+					gsCX + (SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2;
 			}
 			else if (fOutLeft)
 			{
@@ -3059,14 +4205,23 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			sTempRenderCenterX = sTempPosX_W;
 			sTempRenderCenterY = sTempPosY_W;
 			fScrollGood = TRUE;
+
+			if (zoomed_out)
+			{
+				// what is seen after the move (the radar map's frame, the edges reached)
+				sTopLeftWorldX     = newScreenCenterX - sX_S;
+				sTopLeftWorldY     = newScreenCenterY - sY_S;
+				sBottomRightWorldX = newScreenCenterX + sX_S;
+				sBottomRightWorldY = newScreenCenterY + sY_S;
+			}
 		}
 	}
 
 	if (fScrollGood && !fCheckOnly)
 	{
 		// Make sure it's a multiple of 5
-		gsRenderCenterX = sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2;
-		gsRenderCenterY = sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2;
+		gsRenderCenterX = by_cells ? sTempRenderCenterX : INT16(sTempRenderCenterX / CELL_X_SIZE * CELL_X_SIZE + CELL_X_SIZE / 2);
+		gsRenderCenterY = by_cells ? sTempRenderCenterY : INT16(sTempRenderCenterY / CELL_X_SIZE * CELL_Y_SIZE + CELL_Y_SIZE / 2);
 
 		gsTopLeftWorldX = sTopLeftWorldX - gsLeftX;
 		gsTopLeftWorldY = sTopLeftWorldY - gsTopY;
@@ -3078,6 +4233,15 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 		gfScrolledToRight  = std::abs(sBottomRightWorldX  - gsRightX) <= std::abs(SCROLL_RIGHT_PADDING) + CELL_X_SIZE;
 		gfScrolledToTop    = std::abs(sTopLeftWorldY  - gsTopY) <= std::abs(top_padding);
 		gfScrolledToBottom = std::abs(sBottomRightWorldY  - gsBottomY) <= std::abs(bottom_padding) + CELL_Y_SIZE * 2;
+
+		if (zoomed_out)
+		{
+			// the view may reach beyond the map's edges then
+			gfScrolledToLeft   |= sTopLeftWorldX     <= gsLeftX;
+			gfScrolledToRight  |= sBottomRightWorldX >= gsRightX;
+			gfScrolledToTop    |= sTopLeftWorldY     <= gsTopY;
+			gfScrolledToBottom |= sBottomRightWorldY >= gsBottomY;
+		}
 
 		SetPositionSndsVolumeAndPanning();
 	}
@@ -3091,16 +4255,6 @@ static void ClearMarkedTiles(void)
 	FOR_EACH_WORLD_TILE(i)
 	{
 		i->uiFlags &= ~MAPELEMENT_REDRAW;
-	}
-}
-
-
-void InvalidateWorldRedundency(void)
-{
-	SetRenderFlags(RENDER_FLAG_CHECKZ);
-	FOR_EACH_WORLD_TILE(i)
-	{
-		i->uiFlags |= MAPELEMENT_REEVALUATE_REDUNDENCY;
 	}
 }
 
@@ -4460,7 +5614,7 @@ static void RenderRoomInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sSt
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -4534,7 +5688,7 @@ static void RenderFOVDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -4610,7 +5764,7 @@ static void RenderCoverDebugInfo(INT16 sStartPointX_M, INT16 sStartPointY_M, INT
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -4686,7 +5840,7 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 
 		do
 		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+			const GridNo usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
 			if (usTileIndex < GRIDSIZE)
 			{
 				const INT16 sX = sTempPosX_S + WORLD_TILE_X / 2 - 5;
@@ -4735,108 +5889,35 @@ static void RenderGridNoVisibleDebugInfo(INT16 sStartPointX_M, INT16 sStartPoint
 #endif
 
 
-static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS);
-
-
-static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
+// How far from its tile something of a vehicle on the ground may be seen, in pixels: beside
+// it, below and above it, and how high what throws the farthest shadow is. The numbers
+// here hold for every vehicle but a larger helicopter.
+struct VehicleReach
 {
-	CalcRenderParameters(sLeft, sTop, sRight, sBottom);
-	ExamineZBufferForHiddenTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
-}
+	INT32 beside = 520;
+	INT32 below  = 270;
+	INT32 above  = 430;
+	INT32 height = 170;
+};
 
 
-static BOOLEAN IsTileRedundant(UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex);
-
-
-static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS)
+// A helicopter's: as far as its main rotors' blades turn (and no part of its hull or its
+// tail rotor is farther away)
+static VehicleReach HelicopterReach(HelicopterLook const& look, double const units_per_metre)
 {
-	// Begin Render Loop
-	INT16 sAnchorPosX_M = sStartPointX_M;
-	INT16 sAnchorPosY_M = sStartPointY_M;
-	INT16 sAnchorPosX_S = sStartPointX_S;
-	INT16 sAnchorPosY_S = sStartPointY_S;
-
-	// Get VObject for firt land peice!
-	const TILE_ELEMENT* const TileElem = &gTileDatabase[FIRSTTEXTURE1];
-
-	BOOLEAN bXOddFlag = FALSE;
-	do
+	VehicleReach r;
+	auto const add = [&](VehiclePoint const& hub)
 	{
-		INT16       sTempPosX_M = sAnchorPosX_M;
-		INT16       sTempPosY_M = sAnchorPosY_M;
-		INT16       sTempPosX_S = sAnchorPosX_S;
-		const INT16 sTempPosY_S = sAnchorPosY_S;
-
-		if (bXOddFlag) sTempPosX_S += 20;
-
-		do
-		{
-			const UINT16 usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
-			if (usTileIndex < GRIDSIZE)
-			{
-				// ATE: Don;t let any vehicle sit here....
-				if (FindStructure(usTileIndex, STRUCTURE_MOBILE))
-				{
-					// Continue...
-					goto ENDOFLOOP;
-				}
-
-				const INT16 sX = sTempPosX_S;
-				INT16       sY = sTempPosY_S - gpWorldLevelData[usTileIndex].sHeight;
-
-				// Adjust for interface level
-				sY += gsRenderHeight;
-
-				// Caluluate zvalue
-				// Look for anything less than struct layer!
-				INT16 sWorldX;
-				INT16 sZLevel;
-				GetAbsoluteScreenXYFromMapPos(usTileIndex, &sWorldX, &sZLevel);
-
-				sZLevel += gsRenderHeight;
-				sZLevel  = sZLevel * Z_SUBLAYERS + STRUCT_Z_LEVEL;
-
-				if (gpWorldLevelData[usTileIndex].uiFlags & MAPELEMENT_REEVALUATE_REDUNDENCY)
-				{
-					const INT8 bBlitClipVal = BltIsClippedOrOffScreen(TileElem->hTileSurface, sX, sY, TileElem->usRegionIndex, &gClippingRect);
-					if (bBlitClipVal == FALSE)
-					{
-						// Set flag to not evaluate again!
-						gpWorldLevelData[usTileIndex].uiFlags &= ~MAPELEMENT_REEVALUATE_REDUNDENCY;
-
-						if (IsTileRedundant(gpZBuffer, sZLevel, TileElem->hTileSurface, sX, sY, TileElem->usRegionIndex))
-						{
-							// Mark in the world!
-							gpWorldLevelData[usTileIndex].uiFlags |= MAPELEMENT_REDUNDENT;
-						}
-						else
-						{
-							// Un Mark in the world!
-							gpWorldLevelData[usTileIndex].uiFlags &= ~MAPELEMENT_REDUNDENT;
-						}
-					}
-				}
-			}
-
-ENDOFLOOP:
-			sTempPosX_S += 40;
-			sTempPosX_M++;
-			sTempPosY_M--;
-		} while (sTempPosX_S < sEndXS);
-
-		if (bXOddFlag)
-		{
-			++sAnchorPosY_M;
-		}
-		else
-		{
-			++sAnchorPosX_M;
-		}
-
-		bXOddFlag = !bXOddFlag;
-		sAnchorPosY_S += 10;
-	}
-	while (sAnchorPosY_S < sEndYS);
+		double const units  = (std::hypot(hub.forward, hub.right) + look.rotor_radius) * units_per_metre;
+		double const height = hub.up * units_per_metre / 10 * 24.4949; // as VehiclePointPlace()
+		r.beside = std::max(r.beside, INT32(std::ceil(units * 2 * std::sqrt(2))));
+		r.below  = std::max(r.below,  INT32(std::ceil(units * std::sqrt(2) + height * SUN_SHADOW_Y))); // the shadow
+		r.above  = std::max(r.above,  INT32(std::ceil(units * std::sqrt(2) + height)));
+		r.height = std::max(r.height, INT32(std::ceil(height)));
+	};
+	add(look.hub);
+	if (look.has_rear_rotor) add(look.rear_hub);
+	return r;
 }
 
 
@@ -4893,13 +5974,16 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 
 	/////////////////////////////////////////
 	//ATE: CALCULATE LARGER OFFSET VALUES
-	gsLEndXS = sRight  + LARGER_VIEWPORT_XOFFSET_S;
-	gsLEndYS = sBottom + LARGER_VIEWPORT_YOFFSET_S;
+	// Everything is drawn gsRenderHeight lower (the ground's height below the view's
+	// centre, a level more on the roofs)
+	INT16 const sDown = (gsRenderHeight + WORLD_TILE_Y - 1) / WORLD_TILE_Y * WORLD_TILE_Y;
+	gsLEndXS = sRight  + STATIC_REACH_X;
+	gsLEndYS = sBottom + STATIC_REACH_UP - gsRenderHeight;
 
 	// STEP THREE - determine starting point in world coords
 	// a) Determine where in screen coords to start rendering
-	gsLStartPointX_S = g_ui.m_tacticalMapCenterX - (sLeft - LARGER_VIEWPORT_XOFFSET_S);
-	gsLStartPointY_S = g_ui.m_tacticalMapCenterY - (sTop  - LARGER_VIEWPORT_YOFFSET_S);
+	gsLStartPointX_S = g_ui.m_tacticalMapCenterX - (sLeft - STATIC_REACH_X);
+	gsLStartPointY_S = g_ui.m_tacticalMapCenterY - (sTop  - STATIC_REACH_DOWN - sDown);
 
 	// b) Convert these distances into world distances
 	FromScreenToCellCoordinates(gsLStartPointX_S, gsLStartPointY_S, &sTempPosX_W, &sTempPosY_W);
@@ -4909,8 +5993,8 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	const INT16 sLStartPointY_W = sRenderCenterY_W - sTempPosY_W;
 
 	// d) screen start point is screen distances minus screen center
-	gsLStartPointX_S = sLeft - LARGER_VIEWPORT_XOFFSET_S;
-	gsLStartPointY_S = sTop  - LARGER_VIEWPORT_YOFFSET_S;
+	gsLStartPointX_S = sLeft - STATIC_REACH_X;
+	gsLStartPointY_S = sTop  - STATIC_REACH_DOWN - sDown;
 
 	// STEP FOUR - Determine Start block
 	// a) Find start block
@@ -4920,6 +6004,63 @@ static void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sB
 	// STEP 5 - Adjust screen coordinates to tile center, so it matches small viewport
 	gsLStartPointX_S -= sOffsetX_S;
 	gsLStartPointY_S -= sOffsetY_S;
+
+	/////////////////////////////////////////
+	// The moving things are looked for farther away where a vehicle, a wreck or a 3D
+	// helicopter needs it: its tile is beyond the first offsets, but something of it, of its
+	// gun, flash or rotor or of their shadows may be seen (VehicleReach; the higher it flies,
+	// the farther away is its tile below the view and its shadow to the left)
+	INT32 side  = STATIC_REACH_X;
+	INT32 above = STATIC_REACH_DOWN + sDown;
+	INT32 below = STATIC_REACH_UP - gsRenderHeight;
+	FarTiles& f = g_far_tiles;
+	f.wanted = false;
+	auto const reach = [&](GridNo const grid, INT32 const flight, VehicleReach const& r)
+	{
+		if (grid == NOWHERE) return;
+		INT32 x;
+		INT32 y;
+		TilePlace(grid, x, y);
+		INT32 const beside = std::max(sLeft - x, x - sRight);
+		INT32 const over   = sTop - y;
+		INT32 const under  = y - sBottom;
+		if (beside < VIEWPORT_XOFFSET_S && over < VIEWPORT_YOFFSET_S && under < VIEWPORT_YOFFSET_S) return; // found anyway
+		if (beside > r.beside + INT32((r.height + flight) * -SUN_SHADOW_X)) return;
+		if (over   > r.below + gsRenderHeight) return;
+		if (under  > r.above + flight + gpWorldLevelData[grid].sHeight - gsRenderHeight) return;
+		f.wanted = true;
+		side  = std::max(side,  beside / WORLD_TILE_X * WORLD_TILE_X + WORLD_TILE_X);
+		above = std::max(above, over   / WORLD_TILE_Y * WORLD_TILE_Y + WORLD_TILE_Y);
+		below = std::max(below, under  + 1);
+	};
+	CFOR_EACH_SOLDIER(s)
+	{
+		if (!(s->uiStatusFlags & SOLDIER_VEHICLE) || !s->bInSector) continue;
+		HelicopterLook const* const look = HelicopterLookOf(*s);
+		if (AeroplaneIsOnRunwayFilm(*s) && s->sGridNo != NOWHERE)
+		{
+			// (its flame is long, and beyond the map's edge its tile stays behind)
+			INT32 const dx = std::abs(INT32(s->dXPos) - s->sGridNo % WORLD_COLS * CELL_X_SIZE);
+			INT32 const dy = std::abs(INT32(s->dYPos) - s->sGridNo / WORLD_COLS * CELL_Y_SIZE);
+			reach(s->sGridNo, s->sHeightAdjustment, VehicleReach{ 900 + 2 * (dx + dy), 450 + dx + dy, 600 + dx + dy, 170 });
+			continue;
+		}
+		reach(s->sGridNo, s->sHeightAdjustment, look ?
+			HelicopterReach(*look, GCM->getVehicle(GetVehicle(s->bVehicleID).ubVehicleType)->effects.units_per_metre) : VehicleReach());
+	}
+	CFOR_EACH_ROTTING_CORPSE(c)
+	{
+		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE) reach(c->def.sGridNo, 0, VehicleReach());
+	}
+	ForEachHelicopterRocket([&](GridNo const grid, INT32 const height) { reach(grid, height, VehicleReach()); });
+	if (!f.wanted) return;
+	FromScreenToCellCoordinates(INT16(g_ui.m_tacticalMapCenterX - (sLeft - side)), INT16(g_ui.m_tacticalMapCenterY - (sTop - above)), &sTempPosX_W, &sTempPosY_W);
+	f.start_x_m = INT32(floor(DOUBLE(sRenderCenterX_W - sTempPosX_W + CELL_X_SIZE) / CELL_X_SIZE));
+	f.start_y_m = INT32(floor(DOUBLE(sRenderCenterY_W - sTempPosY_W) / CELL_Y_SIZE));
+	f.start_x_s = sLeft - side - sOffsetX_S;
+	f.start_y_s = sTop - above - sOffsetY_S;
+	f.end_x_s   = sRight + side;
+	f.end_y_s   = sBottom + below;
 }
 
 
@@ -4927,58 +6068,6 @@ static void ResetRenderParameters(void)
 {
 	// Restore clipping rect
 	gClippingRect = gOldClipRect;
-}
-
-
-static BOOLEAN IsTileRedundant(UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex)
-{
-	BOOLEAN fHidden = TRUE;
-
-	Assert(hSrcVObject != NULL);
-
-	// Get Offsets from Index into structure
-	ETRLEObject const& pTrav    = hSrcVObject->SubregionProperties(usIndex);
-	UINT32             usHeight = pTrav.usHeight;
-	UINT32      const  usWidth  = pTrav.usWidth;
-
-	// Add to start position of dest buffer
-	INT32 const iTempX = iX + pTrav.sOffsetX;
-	INT32 const iTempY = iY + pTrav.sOffsetY;
-
-	CHECKF(iTempX >= 0);
-	CHECKF(iTempY >= 0);
-
-	UINT8 const* SrcPtr   = hSrcVObject->PixData(pTrav);
-	const UINT8* ZPtr     = (const UINT8*)(pZBuffer + iTempY * ZBufferWidth() + iTempX);
-	const UINT32 LineSkip = (ZBufferWidth() - usWidth) * 2;
-
-	do
-	{
-		for (;;)
-		{
-			UINT8 data = *SrcPtr++;
-
-			if (data == 0) break;
-			if (data & 0x80)
-			{
-				data &= 0x7F;
-				ZPtr += 2 * data;
-			}
-			else
-			{
-				SrcPtr += data;
-				do
-				{
-					if (*(const UINT16*)ZPtr < usZValue) return FALSE;
-					ZPtr += 2;
-				}
-				while (--data > 0);
-			}
-		}
-		ZPtr += LineSkip;
-	}
-	while (--usHeight > 0);
-	return fHidden;
 }
 
 

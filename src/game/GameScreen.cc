@@ -1,5 +1,6 @@
 #include "GameLoop.h"
 #include "Interface_Panels.h"
+#include "Map_Grid.h"
 #include "VSurface.h"
 #include "Overhead.h"
 #include "Event_Pump.h"
@@ -32,6 +33,11 @@
 #include "Cursor_Control.h"
 #include "Strategic_Turns.h"
 #include "Merc_Entering.h"
+#include "Aeroplane_Strike.h"
+#include "Aeroplane_Landing.h"
+#include "Aeroplane_TakeOff.h"
+#include "Helicopter.h"
+#include "Helicopter_Travel.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Information.h"
 #include "Squads.h"
@@ -191,7 +197,7 @@ void EnterTacticalScreen(void)
 
 	if ( gTacticalStatus.uiFlags & IN_DEIDRANNA_ENDGAME )
 	{
-		InternalLocateGridNo( 4561, TRUE );
+		InternalLocateGridNo( MapGrid(4561), TRUE );
 	}
 
 	// Clear tactical message q
@@ -215,6 +221,7 @@ void InternalLeaveTacticalScreen(ScreenID const uiNewScreen)
 
 	// a helicopter landing spot being picked: given up, picked again next time
 	CancelHeliLandingSelection();
+	AeroplaneStrikeLeavesScreen();
 
 	// unload the sector they teleported out of
 	if ( !gfAutomaticallyStartAutoResolve )
@@ -223,6 +230,7 @@ void InternalLeaveTacticalScreen(ScreenID const uiNewScreen)
 	}
 
 	SetPositionSndsInActive( );
+	StopHelicopterSounds();
 
 	fFirstTimeInGameScreen = TRUE;
 
@@ -417,9 +425,13 @@ ScreenID MainGameScreenHandle(void)
 
 
 	HandleHeliDrop( );
+	HandleAeroplaneTakeOff();
+	HandleAeroplaneLanding();
 
 	// the helicopter in the loaded sector, landed or hovering, or no longer
 	UpdateHelicopterInTactical();
+	HandleHelicopterEntersSector();
+	HandleAeroplaneStrike();
 
 	if ( !ARE_IN_FADE_IN( ) )
 	{
@@ -646,8 +658,19 @@ void EnterModalTactical( INT8 bMode )
 		}
 	}
 
-	UpdateSaveBuffer();
-
+	if (bMode == TACTICAL_MODAL_NOMOUSE && !gfInSectorExitMenu)
+	{
+		// The next frame still moves everybody one step. With the picture as it is
+		// now for the background the people and the vehicles on the move would stand
+		// in it twice, and every shadow, until the quote ends.
+		SetRenderFlags(RENDER_FLAG_FULL);
+	}
+	else
+	{
+		// The exit menu puts the background back after the people and the vehicles are
+		// drawn (RenderSectorExitMenu()), so they have to be part of it.
+		UpdateSaveBuffer();
+	}
 }
 
 void EndModalTactical( )

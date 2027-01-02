@@ -144,6 +144,13 @@ static void SetBloodType(MAP_ELEMENT & me, int const level, BloodKind const bloo
 void RemoveBlood(GridNo const gridno, INT8 const level)
 {
 	MAP_ELEMENT& me = gpWorldLevelData[gridno];
+	if (level != 0)
+	{
+		// (never drawn there; the ground below keeps its own)
+		me.ubBloodInfo &= 0x1F;
+		if (NO_BLOOD_STRENGTH(me.ubBloodInfo)) me.ubBloodInfo = 0;
+		return;
+	}
 	me.ubBloodInfo  = 0;
 	me.uiFlags     |= MAPELEMENT_REEVALUATEBLOOD;
 	UpdateBloodGraphics(gridno, level);

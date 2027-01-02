@@ -1,4 +1,5 @@
 #include "Map_Information.h"
+#include "Map_Grid.h"
 #include "MouseSystem.h"
 #include "Font.h"
 #include "Font_Control.h"
@@ -12,6 +13,9 @@
 #include "EditorMapInfo.h"
 #include "Environment.h"
 #include "Simple_Render_Utils.h"
+#include "Tactical_Save.h"
+
+#include <algorithm>
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -22,6 +26,13 @@ INT8 gbDefaultLightType = PRIMETIME_LIGHT;
 SGPPaletteEntry	gEditorLightColor;
 
 BOOLEAN gfEditorForceShadeTableRebuild = FALSE;
+
+// The designer sees and types the tile as it is on the other map now; kept is its fixed number
+static GridNo ExitGridTile()
+{
+	return MapGrid(gExitGrid.ubGotoSector, gExitGrid.usGridNo);
+}
+
 
 void SetupTextInputForMapInfo()
 {
@@ -53,8 +64,8 @@ void SetupTextInputForMapInfo()
 	AddTextInputField(338, EDITOR_TASKBAR_POS_Y +  3, 30, 18, MSYS_PRIORITY_NORMAL, str, 3, INPUTTYPE_COORDINATE);
 	str = ST::format("{}", gExitGrid.ubGotoSector.z);
 	AddTextInputField( 338, EDITOR_TASKBAR_POS_Y + 23, 30, 18, MSYS_PRIORITY_NORMAL, str, 1, INPUTTYPE_NUMERICSTRICT );
-	str = ST::format("{}", gExitGrid.usGridNo);
-	AddTextInputField( 338, EDITOR_TASKBAR_POS_Y + 43, 40, 18, MSYS_PRIORITY_NORMAL, str, 5, INPUTTYPE_NUMERICSTRICT );
+	str = ST::format("{}", ExitGridTile());
+	AddTextInputField( 338, EDITOR_TASKBAR_POS_Y + 43, 40, 18, MSYS_PRIORITY_NORMAL, str, 6, INPUTTYPE_NUMERICSTRICT );
 }
 
 void UpdateMapInfo()
@@ -184,7 +195,9 @@ void ExtractAndUpdateMapInfo()
 		gExitGrid.ubGotoSector.y = (UINT8)std::clamp(int(gExitGrid.ubGotoSector.y), 1, 16);
 	}
 	gExitGrid.ubGotoSector.z = (UINT8)std::clamp(GetNumericStrictValueFromField(8), 0, 3);
-	gExitGrid.usGridNo      = (UINT16)std::clamp(GetNumericStrictValueFromField(9), 0, 25600);
+	MapSize const goto_size = MapSizeOfSector(gExitGrid.ubGotoSector).value_or(MapSize{});
+	INT32   const goto_max  = goto_size.Side() * goto_size.Side() - 1;
+	gExitGrid.usGridNo      = FixedGrid(goto_size, std::clamp(GetNumericStrictValueFromField(9), 0, goto_max));
 
 	UpdateMapInfoFields();
 }
@@ -199,7 +212,7 @@ BOOLEAN ApplyNewExitGridValuesToTextFields()
 	SetInputFieldString( 7, str );
 	str = ST::format("{}", gExitGrid.ubGotoSector.z);
 	SetInputFieldString( 8, str );
-	str = ST::format("{}", gExitGrid.usGridNo);
+	str = ST::format("{}", ExitGridTile());
 	SetInputFieldString( 9, str );
 	SetActiveField( 0 );
 	return TRUE;
@@ -208,10 +221,10 @@ BOOLEAN ApplyNewExitGridValuesToTextFields()
 
 void LocateNextExitGrid()
 {
-	static UINT16 usCurrentExitGridNo = 0;
+	static GridNo usCurrentExitGridNo = 0;
 
 	EXITGRID ExitGrid;
-	UINT16 i;
+	GridNo i;
 	for( i = usCurrentExitGridNo + 1; i < WORLD_MAX; i++ )
 	{
 		if( GetExitGrid( i, &ExitGrid ) )

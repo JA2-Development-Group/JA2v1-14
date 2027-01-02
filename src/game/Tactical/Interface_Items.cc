@@ -1,4 +1,5 @@
 #include "Assignments.h"
+#include "Aeroplane.h"
 #include "Viewport_Layers.h"
 #include "Directories.h"
 #include "Font.h"
@@ -45,6 +46,9 @@
 #include "Interface_Utils.h"
 #include "Interface_Items.h"
 #include "Vehicles.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
+#include "VehicleModel.h"
 #include "WordWrap.h"
 #include "Interface_Control.h"
 #include "VObject_Blitters.h"
@@ -2067,8 +2071,10 @@ void LayoutTankWeaponSlots(SOLDIERTYPE const& s)
 {
 	MOUSE_REGION& hand   = gSMInvRegion[HANDPOS];
 	MOUSE_REGION& second = gSMInvRegion[SECONDHANDPOS];
-	// laid out for the cannon in the main hand
-	if (!IsTankCannon(s.inv[HANDPOS].usItem))
+	// laid out for the cannon in the main hand (the helicopter: for its missiles, or
+	// the gun of its right side: the left one is always above it; an aeroplane: its missiles)
+	HelicopterSideGun const* const side_gun = HelicopterSideGunInHand(s);
+	if (side_gun ? !side_gun->right : !IsTankCannon(s.inv[HANDPOS].usItem) && !HelicopterRocketsReady(s) && !IsPlayerAeroplane(s))
 	{
 		std::swap(hand.RegionTopLeftX,     second.RegionTopLeftX);
 		std::swap(hand.RegionTopLeftY,     second.RegionTopLeftY);
@@ -2204,7 +2210,7 @@ static void INVRenderINVPanelItem(SOLDIERTYPE const& s, INT16 const pocket, Dirt
 
 		// If it's the second hand and this hand cannot contain anything, remove the
 		// second hand position graphic
-		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerTank(s))
+		if (pocket == SECONDHANDPOS && GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !HasTwoVehicleWeapons(s) && !IsPlayerAeroplane(s))
 		{
 			// Checked once -- secondary_gun_hidden_big.sti is optional.
 			static bool const big_cover_exists = GCM->doesGameResExists(INTERFACEDIR "/secondary_gun_hidden_big.sti");
@@ -3963,6 +3969,12 @@ static void ItemDescAttachmentsCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 	}
 	else
 	{
+		// the helicopter's missiles are taken off as they are hung up: on the ground
+		if ( gpItemDescSoldier && IsHelicopterRocketLauncher( *gpItemDescSoldier, gpItemDescObject->usItem ) &&
+			gpItemDescObject->usAttachItem[uiItemPos] != NOTHING && !HelicopterMayTakeRockets( *gpItemDescSoldier, true ) )
+		{
+			return;
+		}
 		// ATE: Make sure we have enough AP's to drop it if we pick it up!
 		if ( EnoughPoints( gpItemDescSoldier, ( AP_ATTACH_ITEM + AP_PICKUP_ITEM ), 0, TRUE ) )
 		{
@@ -5567,7 +5579,7 @@ void DrawItemFreeCursor( )
 }
 
 
-static BOOLEAN SoldierCanSeeCatchComing(const SOLDIERTYPE* pSoldier, INT16 sSrcGridNo)
+static BOOLEAN SoldierCanSeeCatchComing(const SOLDIERTYPE* pSoldier, GridNo sSrcGridNo)
 {
 	return( TRUE );
 	/*
@@ -5611,12 +5623,12 @@ void DrawItemTileCursor( )
 {
 	INT16 sAPCost;
 	BOOLEAN fRecalc;
-	INT16 sFinalGridNo;
+	GridNo sFinalGridNo;
 	UINT32 uiCursorId = CURSOR_ITEM_GOOD_THROW;
 	BOOLEAN fGiveItem = FALSE;
-	INT16 sActionGridNo;
+	GridNo sActionGridNo;
 	static UINT32 uiOldCursorId = 0;
-	static UINT16 usOldMousePos = 0;
+	static GridNo usOldMousePos = 0;
 	INT16 sEndZ = 0;
 	INT16 sDist;
 	INT8 bLevel;
@@ -5964,7 +5976,7 @@ static BOOLEAN PassItemIntoVehicleCargo(SOLDIERTYPE& vehicle)
 }
 
 
-BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
+BOOLEAN HandleItemPointerClick( GridNo usMapPos )
 {
 	// Determine what to do
 	UINT8 ubDirection;
@@ -5973,7 +5985,7 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 	UINT8 ubThrowActionCode=0;
 	INT16 sEndZ = 0;
 	OBJECTTYPE TempObject;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT16 sDist;
 	INT16 sDistVisible;
 
@@ -6108,9 +6120,9 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 				// Check if we can reload robot....
 				if (IsValidAmmoToReloadRobot(*tgt, TempObject))
 				{
-					INT16 sActionGridNo;
+					GridNo sActionGridNo;
 					UINT8 ubDirection;
-					INT16 sAdjustedGridNo;
+					GridNo sAdjustedGridNo;
 
 					// Walk up to him and reload!
 					// See if we can get there to stab
@@ -6756,6 +6768,16 @@ void DeleteItemStackPopup(void)
 {
 	INT32 cnt;
 
+	if (guiCurrentItemDescriptionScreen != MAP_SCREEN && !gfTacBigStackPopup && gsItemPopupY < gsItemPopupInvY)
+	{
+		// a vehicle's large stack reaches over the panel: nothing else clears its
+		// boxes there while the world is a layer of its own
+		ETRLEObject const& box = guiItemPopupBoxes->SubregionProperties(0);
+		INT32 const y = std::max<INT32>(gsItemPopupY, 0);
+		RestoreExternBackgroundRect(gsItemPopupX, y, std::min<INT32>(MAX_STACK_POPUP_WIDTH * box.usWidth, SCREEN_WIDTH - gsItemPopupX), gsItemPopupInvY - y);
+		if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+	}
+
 	DeleteVideoObject(guiItemPopupBoxes);
 
 	MSYS_RemoveRegion( &gItemPopupRegion);
@@ -7327,7 +7349,7 @@ struct ITEM_PICKUP_MENU_STRUCT
 	GUIButtonRef iCancelButton;
 	BOOLEAN fDirtyLevel;
 	BOOLEAN fHandled;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT8 bZLevel;
 	INT16 sButtomPanelStartY;
 	SOLDIERTYPE *pSoldier;
@@ -7385,7 +7407,7 @@ static void ItemPickupScrollUp(GUI_BUTTON* btn, UINT32 reason);
 static void SetupPickupPage(INT8 bPage);
 
 
-void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, ITEM_POOL* const pItemPool, INT8 const bZLevel)
+void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, GridNo const sGridNo, ITEM_POOL* const pItemPool, INT8 const bZLevel)
 {
 	EraseInterfaceMenus(TRUE);
 	LocateSoldier(pSoldier, FALSE);

@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <cmath>
 
 #include "Font_Control.h"
 #include "Handle_Items.h"
+#include "Helicopter.h"
 #include "Structure.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
@@ -43,6 +45,7 @@
 #include "WeaponModels.h"
 #include "Logger.h"
 #include "Vehicle_Particles.h"
+#include "Helicopter_Rockets.h"
 #include "Render_Fun.h"
 
 #define STEPS_FOR_BULLET_MOVE_TRAILS				10
@@ -51,6 +54,50 @@
 
 #define ALWAYS_CONSIDER_HIT					(STRUCTURE_WALLSTUFF | STRUCTURE_CAVEWALL | STRUCTURE_FENCE)
 
+
+// The highest point of a line of sight or fire, in height units: a FIXEDPT holds
+// no more than 2047 on the old scale of 32 bits, and a helicopter 400 pixels up is at 2048
+// (docs/ah-64d-apache-pipeline-plan.md, G6)
+constexpr FLOAT HIGHEST_LOS_Z = 2000;
+static_assert(HIGHEST_LOS_Z < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
+
+// A step of a steep shot is no higher than this many height units (half a cube),
+// so it passes no cube of a target in the air unseen (the plan's G7)
+constexpr INT32 HIGHEST_BULLET_STEP = 32;
+
+// A rising bullet is gone from this cube on, before its height leaves a FIXEDPT
+constexpr INT32 HIGHEST_BULLET_CUBE = 31;
+constexpr INT32 HIGHEST_BULLET_Z    = HIGHEST_BULLET_CUBE * HEIGHT_UNITS_PER_INDEX;
+static_assert(HIGHEST_BULLET_Z + HIGHEST_BULLET_STEP < INT32_MAX / FIXEDPT_FRACTIONAL_RESOLUTION);
+
+
+// how many of these steps a bullet may take at once with its height in a FIXEDPT
+static INT32 StepsWithinHeight(FIXEDPT const z, FIXEDPT const incr, INT32 const steps)
+{
+	if (incr > 0) return static_cast<INT32>(std::min<FIXEDPT>(steps, std::max<FIXEDPT>(1, (INT32_TO_FIXEDPT(HIGHEST_BULLET_Z) - z) / incr + 1)));
+	if (incr < 0) return static_cast<INT32>(std::min<FIXEDPT>(steps, std::max<FIXEDPT>(1, INT32_TO_FIXEDPT(1900) / -incr)));
+	return steps;
+}
+
+
+// The steps of a shot this far across and up: one a cell, more for a steep one
+static INT32 ShotSteps(INT32 const cells, FLOAT const height)
+{
+	return std::max({ 1, cells, INT32(std::ceil(std::abs(height) / HIGHEST_BULLET_STEP)) });
+}
+
+
+// The step of a bullet at these angles: one cell across and its share up, a steep
+// one shorter
+static void AngleSteps(DOUBLE const horizontal, DOUBLE const vertical, DOUBLE& x, DOUBLE& y, DOUBLE& z)
+{
+	DOUBLE const across = std::cos(vertical);
+	DOUBLE const up     = std::sin(vertical) * 2.56;
+	DOUBLE const whole  = std::max(across, std::abs(up) / HIGHEST_BULLET_STEP);
+	x = std::cos(horizontal) * across / whole;
+	y = std::sin(horizontal) * across / whole;
+	z = up / whole;
+}
 
 static const FIXEDPT gqStandardWallHeight         = INT32_TO_FIXEDPT(WALL_HEIGHT_UNITS);
 static const FIXEDPT gqStandardWindowBottomHeight = INT32_TO_FIXEDPT(WINDOW_BOTTOM_HEIGHT_UNITS);
@@ -202,7 +249,7 @@ static FIXEDPT FloatToFixed(FLOAT dN)
 	// verify that dN is within the range storable by FIXEDPT?
 
 	// first get the whole part
-	qN = (INT32) (dN * FIXEDPT_FRACTIONAL_RESOLUTION);
+	qN = (FIXEDPT) (dN * FIXEDPT_FRACTIONAL_RESOLUTION);
 
 	//qN = INT32_TO_FIXEDPT( (INT32)dN );
 	// now add the fractional part
@@ -313,9 +360,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc(SOUTH))) &&
-					!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo)) &&
-					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((INT16) (iGridNo + DirectionInc(SOUTH))))
+				if (!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc(SOUTH))) &&
+					!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo)) &&
+					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((GridNo) (iGridNo + DirectionInc(SOUTH))))
 				{
 					return( FALSE );
 				}
@@ -327,9 +374,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 		{
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(WEST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( SOUTHWEST))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( WEST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(WEST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( SOUTHWEST))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( WEST))))
 				{
 					return( FALSE );
 				}
@@ -342,9 +389,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 		{
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(EAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo)) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc(EAST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(EAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo)) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc(EAST))))
 				{
 					return( FALSE );
 				}
@@ -363,9 +410,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			}
 			else if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(NORTHEAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( NORTH))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( NORTHEAST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(NORTHEAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( NORTH))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( NORTHEAST))))
 				{
 					return( FALSE );
 				}
@@ -391,8 +438,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopRight )
 			{
-				if (!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc(NORTH))) &&
-					!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc( NORTH))))
+				if (!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc(NORTH))) &&
+					!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc( NORTH))))
 				{
 					return( FALSE );
 				}
@@ -414,8 +461,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			// if no wall of same orientation there, let bullet through
 			if ( fTopLeft )
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(WEST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( WEST))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(WEST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( WEST))))
 				{
 					return( FALSE );
 				}
@@ -429,10 +476,10 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 			if ((bLocation == LOC_3_4 && fTopLeft) || (bLocation == LOC_4_3 && fTopRight) ||
 				(bLocation == LOC_4_4))
 			{
-				if (!WallOrClosedDoorExistsOfTopLeftOrientation((INT16) (iGridNo + DirectionInc(EAST))) &&
-					!WallOrClosedDoorExistsOfTopRightOrientation((INT16) (iGridNo + DirectionInc( SOUTH))) &&
-					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((INT16) (iGridNo + DirectionInc( EAST))) &&
-					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((INT16) (iGridNo + DirectionInc(SOUTH))))
+				if (!WallOrClosedDoorExistsOfTopLeftOrientation((GridNo) (iGridNo + DirectionInc(EAST))) &&
+					!WallOrClosedDoorExistsOfTopRightOrientation((GridNo) (iGridNo + DirectionInc( SOUTH))) &&
+					!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists((GridNo) (iGridNo + DirectionInc( EAST))) &&
+					!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists((GridNo) (iGridNo + DirectionInc(SOUTH))))
 				{
 					return( FALSE );
 				}
@@ -477,8 +524,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if (!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) &&
-							!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) )
+					if (!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) &&
+							!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -492,9 +539,9 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( WEST )) ) &&
-						!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( SOUTHWEST ) ) ) &&
-						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (INT16) (iGridNo + DirectionInc( WEST )) ) )
+					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( WEST )) ) &&
+						!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( SOUTHWEST ) ) ) &&
+						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (GridNo) (iGridNo + DirectionInc( WEST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -515,8 +562,8 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT )
 				{
-					if (!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( NORTH )) ) &&
-							!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( NORTH )) ) )
+					if (!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( NORTH )) ) &&
+							!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( NORTH )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -544,18 +591,18 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 				// if no wall of same orientation there, let bullet through
 				if ( pStructure->ubWallOrientation == INSIDE_TOP_LEFT || pStructure->ubWallOrientation == OUTSIDE_TOP_LEFT )
 				{
-					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo + DirectionInc( EAST )) ) &&
-						!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo) ) &&
-						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (INT16) (iGridNo + DirectionInc( EAST )) ) )
+					if ( !WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo + DirectionInc( EAST )) ) &&
+						!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo) ) &&
+						!OpenLeftOrientedDoorWithDoorOnLeftOfEdgeExists( (GridNo) (iGridNo + DirectionInc( EAST )) ) )
 					{
 						fResolveHit = FALSE;
 					}
 				}
 				else if ( pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT )
 				{
-					if (!WallOrClosedDoorExistsOfTopRightOrientation( (INT16) (iGridNo + DirectionInc( SOUTH )) ) &&
-							!WallOrClosedDoorExistsOfTopLeftOrientation( (INT16) (iGridNo) ) &&
-							!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( (INT16) (iGridNo + DirectionInc( SOUTH )) ) )
+					if (!WallOrClosedDoorExistsOfTopRightOrientation( (GridNo) (iGridNo + DirectionInc( SOUTH )) ) &&
+							!WallOrClosedDoorExistsOfTopLeftOrientation( (GridNo) (iGridNo) ) &&
+							!OpenRightOrientedDoorWithDoorOnRightOfEdgeExists( (GridNo) (iGridNo + DirectionInc( SOUTH )) ) )
 					{
 						fResolveHit = FALSE;
 					}
@@ -593,7 +640,7 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 // - starts at height relative to stance
 // - ignores windows
 // - stops at other obstacles
-static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FLOAT dEndZ, UINT8 ubTileSightLimit, UINT8 ubTreeSightReduction, INT8 bAware, INT8 bCamouflage, BOOLEAN fSmell, INT16* psWindowGridNo)
+static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FLOAT dEndZ, UINT8 ubTileSightLimit, UINT8 ubTreeSightReduction, INT8 bAware, INT8 bCamouflage, BOOLEAN fSmell, GridNo* psWindowGridNo)
 {
 	// Parameters...
 	// the X,Y,Z triplets should be obvious
@@ -689,6 +736,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 		ubTreeSightReduction = (ubTreeSightReduction * 3) * (100 + bCamouflage) / 100;
 	}
 	// verify start and end to make sure we'll always be inside the map
+	if (!IsOnTheMap(start_pos) || !IsOnTheMap(end_pos)) return 0;
 
 	// hack end location to the centre of the tile, because there was a problem
 	// seeing a presumably off-centre merc...
@@ -853,7 +901,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 
 		if (fCheckForRoof)
 		{
-			pRoofStructure = FindStructure( (INT16) iGridNo, STRUCTURE_ROOF );
+			pRoofStructure = FindStructure( (GridNo) iGridNo, STRUCTURE_ROOF );
 
 			if ( pRoofStructure )
 			{
@@ -1160,7 +1208,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 												// we abort
 												if (*psWindowGridNo == NOWHERE)
 												{
-													*psWindowGridNo = (INT16) iGridNo;
+													*psWindowGridNo = (GridNo) iGridNo;
 													return( iLoop );
 												}
 												else
@@ -1505,6 +1553,8 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 		// on a roof
 		*pdZPos += WALL_HEIGHT_UNITS;
 	}
+	// a helicopter in the air (docs/ah-64d-apache-pipeline-plan.md)
+	*pdZPos += HelicopterHeightUnits(*pSoldier);
 
 	// IF this is a plane, strafe!
 	// ATE: Don;t panic - this is temp - to be changed to a status flag....
@@ -1522,6 +1572,7 @@ BOOLEAN CalculateSoldierZPos(const SOLDIERTYPE* pSoldier, UINT8 ubPosType, FLOAT
 		FLOAT  sight_z;
 		if (CrewSightPoint(*pSoldier, sight_grid_no, sight_z)) *pdZPos = sight_z;
 	}
+	*pdZPos = std::min(*pdZPos, HIGHEST_LOS_Z);
 	return( TRUE );
 }
 
@@ -1665,7 +1716,7 @@ INT32 SoldierToSoldierLineOfSightTest(const SOLDIERTYPE* const pStartSoldier, co
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, pEndSoldier->sGridNo, dEndZPos, ubTileSightLimit, ubTreeReduction, bAware, bEffectiveCamo, fSmell, NULL);
 }
 
-INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGridNo)
+GridNo SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, GridNo sEndGridNo)
 {
 	// figure out if there is a SINGLE window between the looker and target
 	FLOAT dStartZPos, dEndZPos;
@@ -1682,14 +1733,14 @@ INT16 SoldierToLocationWindowTest(const SOLDIERTYPE* pStartSoldier, INT16 sEndGr
 
 	// We don't want to consider distance limits here so pass in tile sight limit of 255
 	// and consider trees as little as possible
-	INT16 sWindowGridNo = NOWHERE;
+	GridNo sWindowGridNo = NOWHERE;
 	LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sEndGridNo, dEndZPos, 255, 0, TRUE, 0, FALSE, &sWindowGridNo);
 	if (sWindowGridNo == pStartSoldier->sGridNo) sWindowGridNo = NOWHERE; // XXX TODO0012
 	return( sWindowGridNo );
 }
 
 
-INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bCubeLevel, UINT8 ubTileSightLimit, INT8 bAware)
+INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bCubeLevel, UINT8 ubTileSightLimit, INT8 bAware)
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1721,7 +1772,7 @@ INT32 SoldierTo3DLocationLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
-INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16 sGridNo, INT8 bLevel, UINT8 ubAimLocation, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, GridNo sGridNo, INT8 bLevel, UINT8 ubAimLocation, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1762,7 +1813,7 @@ INT32 SoldierToBodyPartLineOfSightTest( const SOLDIERTYPE * pStartSoldier, INT16
 }
 
 
-INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bStance, UINT8 ubTileSightLimit, INT8 bAware)
+INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bStance, UINT8 ubTileSightLimit, INT8 bAware)
 {
 	FLOAT dStartZPos, dEndZPos;
 	BOOLEAN fOk;
@@ -1797,12 +1848,12 @@ INT32 SoldierToVirtualSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, I
 	return LineOfSightTest(SightGridNo(*pStartSoldier), dStartZPos, sGridNo, dEndZPos, ubTileSightLimit, gubTreeSightReduction[ANIM_STAND], bAware, 0, FALSE, NULL);
 }
 
-INT32 SoldierToLocationLineOfSightTest( SOLDIERTYPE * pStartSoldier, INT16 sGridNo, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 SoldierToLocationLineOfSightTest( SOLDIERTYPE * pStartSoldier, GridNo sGridNo, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	return( SoldierTo3DLocationLineOfSightTest( pStartSoldier, sGridNo, 0, 0, ubTileSightLimit, bAware ) );
 }
 
-INT32 LocationToLocationLineOfSightTest( INT16 sStartGridNo, INT8 bStartLevel, INT16 sEndGridNo, INT8 bEndLevel, UINT8 ubTileSightLimit, INT8 bAware )
+INT32 LocationToLocationLineOfSightTest( GridNo sStartGridNo, INT8 bStartLevel, GridNo sEndGridNo, INT8 bEndLevel, UINT8 ubTileSightLimit, INT8 bAware )
 {
 	FLOAT dStartZPos, dEndZPos;
 
@@ -1836,7 +1887,7 @@ INT32 BulletImpactReducedByRange( INT32 iImpact, INT32 iDistanceTravelled, INT32
 }*/
 
 
-static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIntended)
+static BOOLEAN BulletHitMerc(BULLET* pBullet, SOLDIERTYPE& tgt, BOOLEAN fIntended)
 {
 	SOLDIERTYPE* const pFirer = pBullet->pFirer;
 	INT32 iImpact, iDamage;
@@ -1851,12 +1902,9 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	INT8 bSlot;
 	INT8 bHeadSlot = NO_SLOT;
 	OBJECTTYPE Object;
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 	BOOLEAN fCanSpewBlood = FALSE;
 	INT8 bSpewBloodLevel;
-
-	// structure IDs for mercs match their merc IDs
-	SOLDIERTYPE& tgt = GetMan(pStructure->usStructureID);
 
 	if (pBullet->usFlags & BULLET_FLAG_KNIFE)
 	{
@@ -2253,7 +2301,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	if (ubAmmoType == AMMO_EXPL)
 	{
 		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
-		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, MINI_GRENADE, tgt.bLevel);
+		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, HelicopterBlastHeight(tgt), tgt.sGridNo, MINI_GRENADE, TargetLevelOf(tgt));
 		SLOGD("Freeing up attacker - explosive round hit a soldier");
 		FreeUpAttacker(pFirer);
 		return( fStopped );
@@ -2264,7 +2312,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 	if (pBullet->usExplosive != NOTHING && (IsRocketLauncher(pBullet->usWeapon) || IsFlameGun(pBullet->usWeapon)))
 	{
 		MakeNoise(pFirer, tgt.sGridNo, tgt.bLevel, GCM->getWeapon(pBullet->usWeapon)->ubHitVolume, NOISE_BULLET_IMPACT);
-		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, 0, tgt.sGridNo, pBullet->usExplosive, tgt.bLevel);
+		IgniteExplosionXY(pFirer, tgt.dXPos, tgt.dYPos, HelicopterBlastHeight(tgt), tgt.sGridNo, pBullet->usExplosive, TargetLevelOf(tgt));
 		SLOGD("Freeing up attacker - end of LAW fire");
 		FreeUpAttacker(pFirer);
 		return( fStopped );
@@ -2276,7 +2324,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 }
 
 
-static void BulletHitWindow(BULLET* pBullet, INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth)
+static void BulletHitWindow(BULLET* pBullet, GridNo sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth)
 {
 	WindowHit( sGridNo, usStructureID, fBlowWindowSouth, FALSE );
 }
@@ -2360,7 +2408,7 @@ static INT32 HandleBulletStructureInteraction(BULLET* pBullet, STRUCTURE* pStruc
 
 	// ATE: Alrighty, check for shooting door locks...
 	// First check this is a type of struct that can handle locks...
-	if ( pStructure->fFlags & ( STRUCTURE_DOOR | STRUCTURE_OPENABLE ) && PythSpacesAway( (INT16) pBullet->sTargetGridNo, pStructure->sGridNo ) <= 2 )
+	if ( pStructure->fFlags & ( STRUCTURE_DOOR | STRUCTURE_OPENABLE ) && PythSpacesAway( (GridNo) pBullet->sTargetGridNo, pStructure->sGridNo ) <= 2 )
 	{
 		// lookup lock table to see if we have a lock,
 		// and then remove lock if enough damage done....
@@ -2688,7 +2736,7 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 				{
 					// could hit this corpse!
 					// but we should ignore the corpse if there is someone standing there
-					if ( FindStructure( (INT16) iGridNo, STRUCTURE_PERSON ) == NULL )
+					if ( FindStructure( (GridNo) iGridNo, STRUCTURE_PERSON ) == NULL )
 					{
 						gpLocalStructure[iNumLocalStructures] = pStructure;
 						iNumLocalStructures++;
@@ -2770,6 +2818,7 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 
 				// add 1 to the # of steps to travel to go INTO the next tile
 				iStepsToTravel = std::min( iStepsToTravelX, iStepsToTravelY ) + 1;
+				iStepsToTravel = StepsWithinHeight(pBullet->qCurrZ, pBullet->qIncrZ, iStepsToTravel);
 
 				pBullet->qCurrX += pBullet->qIncrX * iStepsToTravel;
 				pBullet->qCurrY += pBullet->qIncrY * iStepsToTravel;
@@ -3033,7 +3082,7 @@ UINT8 SoldierToSoldierBodyPartChanceToGetThrough(SOLDIERTYPE* const pStartSoldie
 }
 
 
-UINT8 SoldierToLocationChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, const INT16 sGridNo, const INT8 bLevel, const INT8 bCubeLevel, const SOLDIERTYPE* const target)
+UINT8 SoldierToLocationChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, const GridNo sGridNo, const INT8 bLevel, const INT8 bCubeLevel, const SOLDIERTYPE* const target)
 {
 	FLOAT dEndZPos;
 
@@ -3111,7 +3160,7 @@ UINT8 AISoldierToSoldierChanceToGetThrough(SOLDIERTYPE* const pStartSoldier, con
 	return( ubChance );
 }
 
-UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT16 sGridNo, INT8 bLevel, INT8 bCubeLevel )
+UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, GridNo sGridNo, INT8 bLevel, INT8 bCubeLevel )
 {
 	FLOAT dEndZPos;
 
@@ -3250,13 +3299,14 @@ static void CalculateFiringIncrements(DOUBLE ddHorizAngle, DOUBLE ddVerticAngle,
 	*pddNewHorizAngle = ddHorizAngle;
 	*pddNewVerticAngle = ddVerticAngle;
 
-	pBullet->qIncrX = FloatToFixed( (FLOAT) cos( ddHorizAngle ) );
-	pBullet->qIncrY = FloatToFixed( (FLOAT) sin( ddHorizAngle ) );
-
 	// this is the same as multiplying the X and Y increments by the projection of the line in
 	// 3-space onto the horizontal plane, without reducing the X/Y increments and thus slowing
-	// the LOS code
-	pBullet->qIncrZ = FloatToFixed( (FLOAT) ( sin( ddVerticAngle ) / sin( (PI/2) - ddVerticAngle ) * 2.56 ) );
+	// the LOS code (they are reduced only for a steep shot)
+	DOUBLE x, y, z;
+	AngleSteps(ddHorizAngle, ddVerticAngle, x, y, z);
+	pBullet->qIncrX = FloatToFixed(FLOAT(x));
+	pBullet->qIncrY = FloatToFixed(FLOAT(y));
+	pBullet->qIncrZ = FloatToFixed(FLOAT(z));
 }
 
 
@@ -3308,6 +3358,8 @@ static INT8 FireBullet(BULLET* pBullet, BOOLEAN fFake)
 		{
 			pBullet->usClockTicksPerUpdate = GCM->getWeapon( pBullet->usWeapon )->ubBulletSpeed / 10;
 		}
+		// (a helicopter's missile speeds up on its way: MoveHelicopterRocket() moves it)
+		if (pBullet->usFlags & BULLET_FLAG_HELICOPTER_MISSILE) pBullet->usClockTicksPerUpdate = 0;
 
 		HandleBulletSpecialFlags(pBullet);
 
@@ -3370,6 +3422,10 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * 2.56f) );
 
+	// (a helicopter may be right above him)
+	d2DDistance = std::max(d2DDistance, 1.f);
+	iDistance   = ShotSteps(iDistance, dDeltaZ);
+
 	ubShots = 1;
 
 	// Check if we have spit as a weapon!
@@ -3384,6 +3440,7 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	else if (IsRocketLauncher(usHandItem))
 	{
 		usBulletFlags |= BULLET_FLAG_MISSILE;
+		if (!fFake && IsHelicopterRocketLauncher(*pFirer, usHandItem)) usBulletFlags |= BULLET_FLAG_HELICOPTER_MISSILE;
 	}
 	else if (IsTankCannon(usHandItem))
 	{
@@ -3530,6 +3587,8 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 
 		// the picture from the muzzle (docs/bullet-muzzle-start-plan.md)
 		if (!fFake) SetBulletMuzzle(pBullet, *pFirer, dStartX, dStartY, dStartZ, d2DDistance);
+		// a helicopter's missile from its rail
+		if (usBulletFlags & BULLET_FLAG_HELICOPTER_MISSILE) StartHelicopterRocket(*pBullet, *pFirer, dStartX, dStartY, dStartZ, iDistance);
 
 		// NB we can only apply correction for leftovers if the bullet is going to hit
 		// because otherwise the increments are not right for the calculations!
@@ -3569,6 +3628,8 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 
 static INT8 ChanceToGetThrough(SOLDIERTYPE* const pFirer, const GridNo end_pos, const FLOAT dEndZ)
 {
+	if (!IsOnTheMap(end_pos)) return 0;
+
 	UINT16  weapon = pFirer->usAttackingWeapon;
 	BOOLEAN buck_shot;
 	if (GCM->getItem(weapon)->getItemClass() == IC_GUN ||
@@ -3589,6 +3650,30 @@ static INT8 ChanceToGetThrough(SOLDIERTYPE* const pFirer, const GridNo end_pos, 
 	INT16 end_y;
 	ConvertGridNoToCenterCellXY(end_pos, &end_x, &end_y);
 	return FireBulletGivenTarget(pFirer, end_x, end_y, dEndZ, weapon, 0, buck_shot, TRUE);
+}
+
+
+// a bullet still rising over everything there is, flying helicopters too
+static bool BulletLeavesSky(BULLET const& b)
+{
+	if (b.qIncrZ <= 0) return false;
+	if (b.iCurrCubesZ >= HIGHEST_BULLET_CUBE) return true;
+	if (b.iCurrCubesZ <= PROFILE_Z_SIZE * 2 || FIXEDPT_TO_INT32(b.qIncrZ) <= 0) return false;
+	return FIXEDPT_TO_INT32(b.qCurrZ) > HighestFlyingHelicopterTop();
+}
+
+
+// the helicopter in the air above this tile, if this bullet may hit it: by the
+// rules for people (MoveBullet())
+static SOLDIERTYPE* HelicopterInBulletsWay(BULLET const& b, GridNo const grid)
+{
+	SOLDIERTYPE* const h = FlyingHelicopterOver(grid);
+	if (!h || h == b.pFirer || h == FirersVehicle(b.pFirer)) return NULL;
+	if (h == b.pFirer->target || grid == b.sTargetGridNo) return h;
+	if (b.pFirer->uiStatusFlags & SOLDIER_MONSTER) return h;
+	if (h->bVisible != TRUE) return NULL;
+	if (b.iLoop > (b.fAimed ? MIN_DIST_FOR_HIT_FRIENDS : MIN_DIST_FOR_HIT_FRIENDS_UNAIMED)) return h;
+	return PreRandom(100) < MIN_CHANCE_TO_ACCIDENTALLY_HIT_SOMEONE ? h : NULL;
 }
 
 
@@ -3657,7 +3742,7 @@ void MoveBullet(BULLET* const pBullet)
 		// check a particular tile
 		// retrieve values from world for this particular tile
 		iGridNo = pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS;
-		if (!GridNoOnVisibleWorldTile( (INT16) iGridNo ) || (pBullet->iCurrCubesZ > PROFILE_Z_SIZE * 2 && FIXEDPT_TO_INT32( pBullet->qIncrZ ) > 0 ) )
+		if (!GridNoOnVisibleWorldTile( (GridNo) iGridNo ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			// NB remove bullet only flags a bullet for deletion; we still have access to the
@@ -3883,7 +3968,7 @@ void MoveBullet(BULLET* const pBullet)
 				{
 					// could hit this corpse!
 					// but ignore if someone is here
-					if ( FindStructure( (INT16) iGridNo, STRUCTURE_PERSON ) == NULL )
+					if ( FindStructure( (GridNo) iGridNo, STRUCTURE_PERSON ) == NULL )
 					{
 						gpLocalStructure[iNumLocalStructures] = pStructure;
 						iNumLocalStructures++;
@@ -3980,6 +4065,9 @@ void MoveBullet(BULLET* const pBullet)
 			}
 		}
 
+		// a helicopter in the air has no structure (docs/ah-64d-apache-pipeline-plan.md, G7)
+		SOLDIERTYPE* helicopter = HelicopterInBulletsWay(*pBullet, iGridNo);
+
 		// record old tile location for loop purposes
 		iOldTileX = pBullet->iCurrTileX;
 		iOldTileY = pBullet->iCurrTileY;
@@ -3998,7 +4086,7 @@ void MoveBullet(BULLET* const pBullet)
 				return;
 			}
 			// check for the existence of structures
-			if (iNumLocalStructures == 0 && !pRoofStructure)
+			if (iNumLocalStructures == 0 && !pRoofStructure && !helicopter)
 			{
 				// no structures in this tile, AND THAT INCLUDES ROOFS! :-)
 				// new system; figure out how many steps until we cross the next edge
@@ -4042,6 +4130,8 @@ void MoveBullet(BULLET* const pBullet)
 
 				// add 1 to the # of steps to travel to go INTO the next tile
 				iStepsToTravel = std::min( iStepsToTravelX, iStepsToTravelY ) + 1;
+
+				iStepsToTravel = StepsWithinHeight(pBullet->qCurrZ, pBullet->qIncrZ, iStepsToTravel);
 
 				// special coding (compared with other versions above) to deal with
 				// bullets hitting the ground
@@ -4107,6 +4197,12 @@ void MoveBullet(BULLET* const pBullet)
 			}
 			else
 			{
+				if (helicopter && HelicopterHullAt(*helicopter, iGridNo, pBullet->bLOSIndexX, pBullet->bLOSIndexY, FIXEDPT_TO_INT32(pBullet->qCurrZ)))
+				{
+					if (BulletHitMerc(pBullet, *helicopter, fIntended || helicopter == pBullet->pFirer->target)) return;
+					helicopter = NULL; // not again
+				}
+
 				// there are structures in this tile
 				iCurrCubesAboveLevelZ = CONVERT_HEIGHTUNITS_TO_INDEX( iCurrAboveLevelZ );
 				// figure out the LOS cube level of the current point
@@ -4135,7 +4231,8 @@ void MoveBullet(BULLET* const pBullet)
 								if (pStructure->fFlags & STRUCTURE_PERSON)
 								{
 									// hit someone!
-									fStopped = BulletHitMerc( pBullet, pStructure, fIntended );
+									// structure IDs for mercs match their merc IDs
+									fStopped = BulletHitMerc(pBullet, GetMan(pStructure->usStructureID), fIntended);
 									if (fStopped)
 									{
 										// remove bullet function now called from within BulletHitMerc, so just quit
@@ -4169,7 +4266,7 @@ void MoveBullet(BULLET* const pBullet)
 												CreateItem(pBullet->usWeapon, (INT8) pBullet->ubItemStatus, &Object);
 
 												// by default knife at same tile as window
-												iKnifeGridNo = (INT16) iGridNo;
+												iKnifeGridNo = (GridNo) iGridNo;
 
 												if (pStructure->ubWallOrientation == INSIDE_TOP_RIGHT || pStructure->ubWallOrientation == OUTSIDE_TOP_RIGHT)
 												{
@@ -4257,7 +4354,7 @@ void MoveBullet(BULLET* const pBullet)
 												// Now that we have hit a corpse, make the bugger twich!
 												RemoveBullet(pBullet);
 
-												CorpseHit( (INT16)pBullet->sGridNo, pStructure->usStructureID );
+												CorpseHit( (GridNo)pBullet->sGridNo, pStructure->usStructureID );
 												SLOGD("Reducing attacker busy count..., CORPSE HIT");
 
 												FreeUpAttacker(pBullet->pFirer);
@@ -4350,9 +4447,9 @@ void MoveBullet(BULLET* const pBullet)
 				pBullet->iCurrTileX = FIXEDPT_TO_INT32( pBullet->qCurrX ) / CELL_X_SIZE;
 				pBullet->iCurrTileY = FIXEDPT_TO_INT32( pBullet->qCurrY ) / CELL_Y_SIZE;
 			}
-		} while( (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY));
+		} while( (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY) && !BulletLeavesSky(*pBullet));
 
-		if ( !GridNoOnVisibleWorldTile( (INT16) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || (pBullet->iCurrCubesZ > PROFILE_Z_SIZE * 2 && FIXEDPT_TO_INT32( pBullet->qIncrZ ) > 0 ) )
+		if (!GridNoOnVisibleWorldTile( (GridNo) (pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS) ) || BulletLeavesSky(*pBullet))
 		{
 			// bullet outside of world!
 			RemoveBullet(pBullet);
@@ -4729,3 +4826,55 @@ INT32 CheckForCollision(FLOAT dX, FLOAT dY, FLOAT dZ, FLOAT dDeltaX, FLOAT dDelt
 
 	return( COLLISION_NONE );
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+// (docs/ah-64d-apache-pipeline-plan.md, G7)
+TEST(LOS, ShotStepsAreOneACellButForSteepShots)
+{
+	EXPECT_EQ(ShotSteps(100, 0), 100);
+	EXPECT_EQ(ShotSteps(100, -1024), 100);
+	EXPECT_EQ(ShotSteps(10, 256), 10); // from the next tile onto a roof
+	EXPECT_EQ(ShotSteps(10, 1024), 32);
+	EXPECT_EQ(ShotSteps(0, -1536), 48); // right beneath
+	EXPECT_EQ(ShotSteps(0, 0), 1);
+}
+
+
+TEST(LOS, AngleStepsAreOneACellButForSteepShots)
+{
+	double x, y, z;
+	AngleSteps(0.5, 1.2, x, y, z);
+	EXPECT_NEAR(x, std::cos(0.5), 1e-9);
+	EXPECT_NEAR(y, std::sin(0.5), 1e-9);
+	EXPECT_NEAR(z, std::tan(1.2) * 2.56, 1e-9);
+	AngleSteps(0, PI / 2, x, y, z); // straight up
+	EXPECT_NEAR(x, 0, 1e-5);
+	EXPECT_NEAR(z, HIGHEST_BULLET_STEP, 1e-5);
+	AngleSteps(0, -PI / 2, x, y, z);
+	EXPECT_NEAR(z, -HIGHEST_BULLET_STEP, 1e-5);
+	AngleSteps(0, PI / 2 + 0.01, x, y, z); // over the top: back
+	EXPECT_LT(x, 0);
+	EXPECT_GT(z, 0);
+}
+
+
+TEST(LOS, StepsKeepTheHeightInItsNumber)
+{
+	FIXEDPT const one = INT32_TO_FIXEDPT(1);
+	EXPECT_EQ(StepsWithinHeight(100 * one, 0, 1000001), 1000001);
+	EXPECT_EQ(StepsWithinHeight(100 * one, one, 11), 11);
+	EXPECT_EQ(StepsWithinHeight(100 * one, -one, 11), 11);
+	for (INT32 const z : { 0, 1000, 1983, 2000 })
+	{
+		INT32 const up = StepsWithinHeight(z * one, 32 * one, 1000001);
+		EXPECT_GE(up, 1);
+		EXPECT_LT(z + up * 32, 2048);
+		INT32 const down = StepsWithinHeight(z * one, -32 * one, 1000001);
+		EXPECT_GT(z - down * 32, -2048);
+	}
+}
+
+#endif

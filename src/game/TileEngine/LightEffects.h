@@ -6,7 +6,7 @@
 
 struct LIGHTEFFECT
 {
-	INT16        sGridNo; // gridno at which the tear gas cloud is centered
+	GridNo        sGridNo; // gridno at which the tear gas cloud is centered
 
 	UINT8        ubDuration; // the number of turns will remain effective
 	UINT8        bRadius; // the current radius
@@ -21,7 +21,7 @@ struct LIGHTEFFECT
 // Decays all light effects...
 void DecayLightEffects(UINT32 uiTime, bool updateSightings);
 
-LIGHTEFFECT* NewLightEffect(INT16 sGridNo, UINT8 radius, UINT8 duration);
+LIGHTEFFECT* NewLightEffect(GridNo sGridNo, UINT8 radius, UINT8 duration);
 
 
 void LoadLightEffectsFromLoadGameFile(HWFILE);

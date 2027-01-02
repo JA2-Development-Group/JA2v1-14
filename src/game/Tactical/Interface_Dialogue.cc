@@ -11,6 +11,7 @@
 #include "Campaign.h"
 #include "Cheats.h"
 #include "ContentManager.h"
+#include "Map_Grid.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Cursors.h"
@@ -93,8 +94,9 @@
 #include <string_theory/string>
 
 
-static const INT16 sBasementEnterGridNos[] = { 13362, 13363, 13364, 13365, 13525, 13524 };
-static const INT16 sBasementExitGridNos[] = { 8047, 8207, 8208, 8048, 7888, 7728, 7727, 7567 };
+// (Map_Grid.h)
+static const GridNo sBasementEnterGridNos[] = { 13362, 13363, 13364, 13365, 13525, 13524 };
+static const GridNo sBasementExitGridNos[] = { 8047, 8207, 8208, 8048, 7888, 7728, 7727, 7567 };
 static const SGPSector carmenSector(13, MAP_ROW_C);
 
 #define TALK_PANEL_FACE_X			6
@@ -267,7 +269,7 @@ void HandlePendingInitConv( )
 }
 
 
-static void InitTalkingMenu(UINT8 ubCharacterNum, INT16 sGridNo);
+static void InitTalkingMenu(UINT8 ubCharacterNum, GridNo sGridNo);
 
 
 static void InternalInitiateConversation(SOLDIERTYPE* const pDestSoldier, SOLDIERTYPE* const pSrcSoldier, Approach const bApproach, UINT8 const approach_record, OBJECTTYPE* const approach_object)
@@ -349,7 +351,7 @@ static void InternalInitiateConversation(SOLDIERTYPE* const pDestSoldier, SOLDIE
 
 
 // This fuction will allocate and setup an NPCDiaogue structure. Loads the face for the character..
-static void InitTalkingMenu(UINT8 const ubCharacterNum, INT16 const sGridNo)
+static void InitTalkingMenu(UINT8 const ubCharacterNum, GridNo const sGridNo)
 {
 	INT16 sXMapPos, sYMapPos, sScreenX, sScreenY;
 	INT16 sX, sY;
@@ -1176,10 +1178,10 @@ static void CalculatePopupTextPosition(INT16 sWidth, INT16 sHeight)
 }
 
 
-static void HandleNPCGotoGridNo(UINT8 ubTargetNPC, UINT16 usGridNo, UINT8 ubQuoteNum);
+static void HandleNPCGotoGridNo(UINT8 ubTargetNPC, GridNo usGridNo, UINT8 ubQuoteNum);
 
 
-void NPCGotoGridNo(ProfileID const ubTargetNPC, UINT16 const usGridNo, UINT8 const ubRecordNum)
+void NPCGotoGridNo(ProfileID const ubTargetNPC, GridNo const usGridNo, UINT8 const ubRecordNum)
 {
 	class DialogueEventGotoGridno : public DialogueEvent
 	{
@@ -1235,7 +1237,7 @@ void NPCDoAction(UINT8 const ubTargetNPC, UINT16 const usActionCode, UINT8 const
 
 static BOOLEAN SourceSoldierPointerIsValidAndReachableForGive(SOLDIERTYPE* pGiver)
 {
-	INT16 sAdjGridNo;
+	GridNo sAdjGridNo;
 
 	if ( !gpSrcSoldier )
 	{
@@ -1377,7 +1379,7 @@ void HandleNPCTriggerNPC(UINT8 const ubTargetNPC, UINT8 const ubTargetRecord, BO
 
 static void HandleNPCTrigger(void)
 {
-	INT16 sPlayerGridNo;
+	GridNo sPlayerGridNo;
 
 	SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(gubTargetNPC);
 	if (!pSoldier)
@@ -1460,7 +1462,7 @@ void HandleWaitTimerForNPCTrigger( )
 }
 
 
-static void HandleNPCGotoGridNo(UINT8 const ubTargetNPC, UINT16 const usGridNo, UINT8 const ubQuoteNum)
+static void HandleNPCGotoGridNo(UINT8 const ubTargetNPC, GridNo const usGridNo, UINT8 const ubQuoteNum)
 {
 	// OK, Move to gridNo!
 
@@ -1631,7 +1633,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				ExitGrid.usGridNo = 12722;
 
 				{ ApplyMapChangesToMapTempFile app;
-					AddExitGridToWorld( params->getGridNo(7887), &ExitGrid );
+					AddExitGridToWorld( MapGrid(params->getGridNo(7887)), &ExitGrid );
 				}
 
 				// For one, loop through our current squad and move them over
@@ -1656,7 +1658,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 
 							// Set gridno
 							pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-							pSoldier->usStrategicInsertionData = sBasementEnterGridNos[ bNumDone ];
+							pSoldier->usStrategicInsertionData = MapGrid(basement, sBasementEnterGridNos[ bNumDone ]);
 						}
 						bNumDone++;
 					}
@@ -1784,7 +1786,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if (pSoldier && pSoldier->inv[HANDPOS].usItem != NOTHING)
 				{
-					const INT16 sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
+					const GridNo sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
 					SoldierReadyWeapon(pSoldier, sGridNo, FALSE);
 				}
 				break;
@@ -1942,7 +1944,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 
 							// Set gridno
 							pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-							pSoldier->usStrategicInsertionData = sBasementExitGridNos[ bNumDone ];
+							pSoldier->usStrategicInsertionData = MapGrid(upstairs, sBasementExitGridNos[ bNumDone ]);
 						}
 						bNumDone++;
 					}
@@ -2068,7 +2070,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				if (bItemIn != NO_SLOT && bItemIn != HANDPOS)
 				{
 					SwapObjs( &(pSoldier->inv[HANDPOS]), &(pSoldier->inv[bItemIn]) );
-					const INT16 sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
+					const GridNo sGridNo = pSoldier->sGridNo + DirectionInc(pSoldier->bDirection);
 					SoldierReadyWeapon(pSoldier, sGridNo, FALSE);
 				}
 				// and face the nearest merc!
@@ -2080,7 +2082,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if (pSoldier)
 				{
-					const INT16 sGridNo = ClosestPC(pSoldier, NULL);
+					const GridNo sGridNo = ClosestPC(pSoldier, NULL);
 					if (sGridNo != NOWHERE)
 					{
 						// see if we are facing this person
@@ -2098,7 +2100,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_SEND_PACOS_INTO_HIDING:
 			{
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(PACOS);
-				const INT16 sGridNo = params->getGridNo(16028);
+				const GridNo sGridNo = MapGrid(params->getGridNo(16028));
 				if (pSoldier)
 				{
 					if (NewOKDestination( pSoldier, sGridNo, TRUE, 0 ) )
@@ -2108,7 +2110,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					}
 					else
 					{
-						const INT16 sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
+						const GridNo sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
 						if (sAdjustedGridNo != -1)
 						{
 							NPCGotoGridNo(PACOS, sAdjustedGridNo, ubQuoteNum);
@@ -2121,7 +2123,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_HAVE_PACOS_FOLLOW:
 			{
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(PACOS);
-				const INT16 sGridNo = params->getGridNo(18193);
+				const GridNo sGridNo = MapGrid(params->getGridNo(18193));
 				if (pSoldier)
 				{
 					if (NewOKDestination( pSoldier, sGridNo, TRUE, 0 ) )
@@ -2131,7 +2133,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					}
 					else
 					{
-						const INT16 sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
+						const GridNo sAdjustedGridNo = FindAdjacentGridEx(pSoldier, sGridNo, NULL, NULL, FALSE, FALSE);
 						if (sAdjustedGridNo != -1)
 						{
 							NPCGotoGridNo(PACOS, sAdjustedGridNo, ubQuoteNum);
@@ -2219,7 +2221,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				// and then have him pick it up
 				{
 					OBJECTTYPE Object;
-					INT16      sGridNo  = params->getGridNo(14952);
+					GridNo      sGridNo  = MapGrid(params->getGridNo(14952));
 					UINT32     uiAmount = params->getAmount(10000);
 					SLOGI("add a money item with ${} to tile {} in front of Kyle", uiAmount, sGridNo);
 
@@ -2265,7 +2267,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				if ( CheckOnBoxers() )
 				{
 					DeleteTalkingMenu();
-					PlayLocationJA2Sample(11237, BOXING_BELL, MIDVOLUME, 5);
+					PlayLocationJA2Sample(MapGrid(11237), BOXING_BELL, MIDVOLUME, 5);
 					ClearAllBoxerFlags();
 					SetBoxingState( BOXING_WAITING_FOR_PLAYER );
 				}
@@ -2301,7 +2303,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			case NPC_ACTION_OPEN_CINDYS_DOOR:
 			case NPC_ACTION_OPEN_BAMBIS_DOOR:
 			case NPC_ACTION_OPEN_MARIAS_DOOR:
-				INT16 sGridNo = params->getGridNo(10852);
+				GridNo sGridNo = MapGrid(params->getGridNo(10852));
 
 				// JA3Gold: unlock the doors instead of opening them
 				{
@@ -2550,7 +2552,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					const INT8 bItemIn = FindObj(pSoldier, DEED);
 					if (bItemIn != NO_SLOT)
 					{
-						AddItemToPool(params->getGridNo(12541), &pSoldier->inv[bItemIn], INVISIBLE, 0, 0, 0);
+						AddItemToPool(MapGrid(params->getGridNo(12541)), &pSoldier->inv[bItemIn], INVISIBLE, 0, 0, 0);
 						DeleteObj( &(pSoldier->inv[ bItemIn ]) );
 						RemoveObjectFromSoldierProfile( ubTargetNPC, DEED );
 					}
@@ -2634,7 +2636,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 						if (ubQuoteNum == 9) // quote triggered by proximity to Martha
 						{
 							// since he has no map editor placement in Cambria, make him spawn in the room he was sent to
-							gMercProfiles[JOEY].usStrategicInsertionData = 18326;
+							gMercProfiles[JOEY].usStrategicInsertionData = MapGrid(gMercProfiles[JOEY].sSector, 18326);
 						}
 						break;
 				}
@@ -2929,7 +2931,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 				if ( pSoldier )
 				{
-					INT16 sNearestPC;
+					GridNo sNearestPC;
 					INT8  bMoneySlot;
 					INT8  bEmptySlot;
 
@@ -3012,10 +3014,10 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 					pSoldier->fInNonintAnim = FALSE;
 					pSoldier->fRTInNonintAnim = FALSE;
 
-					INT16 sGridNo;
+					GridNo sGridNo;
 					if ( pSoldier->ubProfile == ARMAND )
 					{
-						sGridNo = 6968;
+						sGridNo = MapGrid(6968);
 					}
 					else
 					{
@@ -3048,21 +3050,21 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			}
 
 			{
-				INT16    sGridNo;
+				GridNo    sGridNo;
 				Approach approach;
 
 			case NPC_ACTION_PUNCH_PC_SLOT_0:
-				sGridNo  = gsInterrogationGridNo[0];
+				sGridNo  = MapGrid(gsInterrogationGridNo[0]);
 				approach = APPROACH_DONE_PUNCH_0;
 				goto action_punch_pc;
 
 			case NPC_ACTION_PUNCH_PC_SLOT_1:
-				sGridNo  = gsInterrogationGridNo[1];
+				sGridNo  = MapGrid(gsInterrogationGridNo[1]);
 				approach = APPROACH_DONE_PUNCH_1;
 				goto action_punch_pc;
 
 			case NPC_ACTION_PUNCH_PC_SLOT_2:
-				sGridNo  = gsInterrogationGridNo[2];
+				sGridNo  = MapGrid(gsInterrogationGridNo[2]);
 				approach = APPROACH_DONE_PUNCH_2;
 				goto action_punch_pc;
 
@@ -3157,7 +3159,7 @@ action_punch_pc:
 
 					for ( cnt = 0; cnt < 3; cnt++ )
 					{
-						const SOLDIERTYPE* const pTarget = WhoIsThere2(gsInterrogationGridNo[cnt], 0);
+						const SOLDIERTYPE* const pTarget = WhoIsThere2(MapGrid(gsInterrogationGridNo[cnt]), 0);
 						if (pTarget == NULL) continue;
 
 						pSoldier->uiPendingActionData4 = APPROACH_DONE_PUNCH_1;
@@ -3528,11 +3530,11 @@ action_punch_pc:
 
 				if( ( pSoldier ) && ( pSoldier2 ) )
 				{
-					if( pSoldier->sGridNo == params->getGridNo(10343) )
+					if( pSoldier->sGridNo == MapGrid(params->getGridNo(10343)) )
 					{
 						pSoldier2 = NULL;
 					}
-					else if( pSoldier2->sGridNo == params->getGridNo(10343) )
+					else if( pSoldier2->sGridNo == MapGrid(params->getGridNo(10343)) )
 					{
 						pSoldier = NULL;
 					}
@@ -3567,7 +3569,7 @@ action_punch_pc:
 			case NPC_ACTION_INVOKE_CONVERSATION_MODE:
 				if ( !gfInTalkPanel )
 				{
-					INT16		sNearestPC;
+					GridNo		sNearestPC;
 
 					SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubTargetNPC);
 					if ( pSoldier )
@@ -3754,7 +3756,7 @@ action_punch_pc:
 			{
 				gMercProfiles[ MANNY ].ubMiscFlags3 |= PROFILE_MISC_FLAG3_PERMANENT_INSERTION_CODE;
 				gMercProfiles[ MANNY ].ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-				gMercProfiles[ MANNY ].usStrategicInsertionData = params->getGridNo(19904);
+				gMercProfiles[ MANNY ].usStrategicInsertionData = MapGrid(params->getGridNo(19904));
 				gMercProfiles[ MANNY ].fUseProfileInsertionInfo = TRUE;
 				SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(MANNY);
 				if ( pSoldier )
@@ -4035,7 +4037,7 @@ add_log:
 				const SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(BREWSTER);
 				if ( pSoldier )
 				{
-					const INT16 sGridNo = GetGridNoOfCorpseGivenProfileID(WARDEN);
+					const GridNo sGridNo = GetGridNoOfCorpseGivenProfileID(WARDEN);
 					if ( sGridNo != NOWHERE && PythSpacesAway( pSoldier->sGridNo, sGridNo ) <= 10 )
 					{
 						TriggerNPCRecord( BREWSTER, 16 );
@@ -4065,8 +4067,8 @@ add_log:
 						pSoldier = pSoldier2;
 					}
 				}
-				// the 3D cars and the truck too (docs/m1025-separate-vehicle-plan.md D5)
-				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR })
+				// the 3D cars, the trucks and the helicopters too (docs/m1025-separate-vehicle-plan.md D5)
+				for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI, MI24_HELI, MH47_HELI, MI26_HELI, SU24_PLANE })
 				{
 					SOLDIERTYPE* const car = FindSoldierByProfileIDOnPlayerTeam(GCM->getVehicle(type)->profile);
 					if (car && (!pSoldier || (pSoldier->sBreathRed == 10000 && car->sBreathRed != 10000)))
@@ -4152,7 +4154,7 @@ UINT32 CalcPatientMedicalCost(const SOLDIERTYPE* const pSoldier)
 UINT32 CalcMedicalCost( UINT8 ubId )
 {
 	UINT32 uiCostSoFar;
-	INT16  sGridNo = 0;
+	GridNo  sGridNo = 0;
 
 	uiCostSoFar = 0;
 
@@ -4552,12 +4554,12 @@ static void DoneFadeOutActionBasement(void)
 
 	// Remove crate
 	SGPSector upstairs(10, 1);
-	RemoveStructFromUnLoadedMapTempFile(7887, SECONDOSTRUCT1, upstairs);
+	RemoveStructFromUnLoadedMapTempFile(MapGrid(upstairs, 7887), SECONDOSTRUCT1, upstairs);
 	// Add crate
-	AddStructToUnLoadedMapTempFile(8207, SECONDOSTRUCT1, upstairs);
+	AddStructToUnLoadedMapTempFile(MapGrid(upstairs, 8207), SECONDOSTRUCT1, upstairs);
 
 	// Add trapdoor
-	AddStructToUnLoadedMapTempFile(7887, DEBRIS2MISC1, upstairs);
+	AddStructToUnLoadedMapTempFile(MapGrid(upstairs, 7887), DEBRIS2MISC1, upstairs);
 
 
 	gFadeInDoneCallback = DoneFadeInActionBasement;
@@ -4609,10 +4611,10 @@ static void DoneFadeInActionLeaveBasement(void)
 static BOOLEAN NPCOpenThing(SOLDIERTYPE* pSoldier, BOOLEAN fDoor)
 {
 	STRUCTURE *pStructure;
-	INT16 sStructGridNo;
-	INT16 sActionGridNo;
+	GridNo sStructGridNo;
+	GridNo sActionGridNo;
 	UINT8 ubDirection;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	DOOR  *pDoor;
 
 	// Find closest door and get struct data for it!
@@ -4632,7 +4634,7 @@ static BOOLEAN NPCOpenThing(SOLDIERTYPE* pSoldier, BOOLEAN fDoor)
 		// for Armand, hard code to tile 6968
 		if ( pSoldier->ubProfile == ARMAND )
 		{
-			sStructGridNo = 6968;
+			sStructGridNo = MapGrid(6968);
 		}
 		else
 		{

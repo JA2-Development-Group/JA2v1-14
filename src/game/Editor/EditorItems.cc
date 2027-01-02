@@ -44,7 +44,7 @@ INT32 giDefaultExistChance = 100;
 
 struct IPListNode
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	IPListNode* next;
 };
 
@@ -62,7 +62,7 @@ void BuildItemPoolList(void)
 	KillItemPoolList();
 
 	IPListNode** anchor = &pIPHead;
-	for (UINT16 i = 0; i < WORLD_MAX; ++i)
+	for (GridNo i = 0; i < WORLD_MAX; ++i)
 	{
 		if (GetItemPool(i, 0) == NULL) continue;
 
@@ -687,7 +687,7 @@ static void HideItemCursor(INT32 iMapIndex)
 }
 
 
-static BOOLEAN TriggerAtGridNo(INT16 sGridNo)
+static BOOLEAN TriggerAtGridNo(GridNo sGridNo)
 {
 	return ItemTypeExistsAtLocation(sGridNo, SWITCH, 0, 0);
 }
@@ -703,7 +703,7 @@ static INT8 CalcItemFrequency(UINT16 const item_idx)
 }
 
 
-void AddSelectedItemToWorld(INT16 sGridNo)
+void AddSelectedItemToWorld(GridNo sGridNo)
 {
 	// Extract the currently selected item.
 	SpecifyItemToEdit(NULL, -1);
@@ -827,7 +827,7 @@ void AddSelectedItemToWorld(INT16 sGridNo)
 }
 
 
-void HandleRightClickOnItem( INT16 sGridNo )
+void HandleRightClickOnItem( GridNo sGridNo )
 {
 	ITEM_POOL *pItemPool;
 	IPListNode *pIPCurr;
@@ -891,7 +891,7 @@ void DeleteSelectedItem()
 		}
 		//remove the item
 		WORLDITEM&  wi      = GetWorldItem(gpItemPool->iItemIndex);
-		INT16 const sGridNo = wi.sGridNo;
+		GridNo const sGridNo = wi.sGridNo;
 		if (wi.o.usItem == ACTION_ITEM)
 		{
 			switch (wi.o.bActionValue)

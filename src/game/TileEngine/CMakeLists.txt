@@ -17,6 +17,8 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveRealObject.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveSmokeEffect.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Map_Edgepoints.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Map_File.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Map_Grid.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Overhead_Map.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Phys_Math.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Physics.cc
@@ -25,6 +27,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/RenderWorld.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Render_Dirty.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Render_Fun.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Roof_Destruction.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadMap.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Simple_Render_Utils.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Smell.cc
@@ -41,6 +44,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Viewport_Zoom.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldDat.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldDef.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/World_Size.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WorldMan.cc
 )
 

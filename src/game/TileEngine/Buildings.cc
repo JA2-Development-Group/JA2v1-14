@@ -17,7 +17,7 @@
 
 #define ROOF_LOCATION_CHANCE 8
 
-UINT8						gubBuildingInfo[ WORLD_MAX ];
+TileArray<UINT8> gubBuildingInfo;
 BUILDING				gBuildings[ MAX_BUILDINGS ];
 UINT8						gubNumberOfBuildings;
 
@@ -38,15 +38,36 @@ static BUILDING* CreateNewBuilding(UINT8* pubBuilding)
 }
 
 
-static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
+static bool IsPartOfRoof(GridNo const grid_no)
+{
+	return (gpWorldLevelData[grid_no].uiFlags & MAPELEMENT_REACHABLE) != 0;
+}
+
+
+// From a hole in the middle of a roof (a room without a roof, with more of this roof
+// behind it) to the first tile of the roof behind it, else NOWHERE.
+static GridNo RoofBehindHole(GridNo grid_no, INT8 const direction)
+{
+	while (GetRoom(grid_no) != NO_ROOM && !FindStructure(grid_no, STRUCTURE_ROOF))
+	{
+		GridNo const next = NewGridNo(grid_no, DirectionInc(direction));
+		if (next == grid_no) break;
+		if (IsPartOfRoof(next)) return next;
+		grid_no = next;
+	}
+	return NOWHERE;
+}
+
+
+static BUILDING* GenerateBuilding(GridNo sDesiredSpot)
 {
 	UINT32	uiLoop;
-	INT16		sTempGridNo, sNextTempGridNo, sVeryTemporaryGridNo;
-	INT16		sStartGridNo, sCurrGridNo, sPrevGridNo = NOWHERE, sRightGridNo;
+	GridNo		sTempGridNo, sNextTempGridNo, sVeryTemporaryGridNo;
+	GridNo		sStartGridNo, sCurrGridNo, sPrevGridNo = NOWHERE, sRightGridNo;
 	INT8		bDirection, bTempDirection;
 	BOOLEAN	fFoundDir, fFoundWall;
 	UINT32	uiChanceIn = ROOF_LOCATION_CHANCE; // chance of a location being considered
-	INT16		sWallGridNo;
+	GridNo		sWallGridNo;
 	INT8		bDesiredOrientation;
 	INT8		bSkipSpots = 0;
 	SOLDIERTYPE 	FakeSoldier;
@@ -66,7 +87,7 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 	FakeSoldier.bTeam = 1;
 
 #ifdef ROOF_DEBUG
-	std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+	gsCoverValue.fill(0x7F7F);
 #endif
 
 	// Set reachable
@@ -88,6 +109,12 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 		else
 		{
 			sTempGridNo = sNextTempGridNo;
+			// the outline to walk along is the outer one
+			if (!IsPartOfRoof(sTempGridNo))
+			{
+				GridNo const behind = RoofBehindHole(sTempGridNo, bDirection);
+				if (behind != NOWHERE) sTempGridNo = behind;
+			}
 		}
 	}
 
@@ -109,8 +136,14 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 
 	gpWorldLevelData[ sStartGridNo ].ubExtFlags[0] |= MAPELEMENT_EXT_ROOFCODE_VISITED;
 
-	while( 1 )
+	// (a destroyed roof may have an outline that never comes back to its start)
+	for( INT32 steps = 0; ; steps++ )
 	{
+		if (steps == WORLD_MAX)
+		{
+			SLOGW("The outline of the roof at {} has no end", sDesiredSpot);
+			break;
+		}
 
 		// if point to (2 clockwise) is not part of building and is not visited,
 		// or is starting point, turn!
@@ -223,11 +256,11 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 					bDesiredOrientation = OUTSIDE_TOP_LEFT;
 					break;
 				case SOUTH:
-					sWallGridNo = (INT16)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
+					sWallGridNo = (GridNo)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
 					bDesiredOrientation = OUTSIDE_TOP_RIGHT;
 					break;
 				case WEST:
-					sWallGridNo = (INT16)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
+					sWallGridNo = (GridNo)(sCurrGridNo + DirectionInc(TwoCDirection(bDirection)));
 					bDesiredOrientation = OUTSIDE_TOP_LEFT;
 					break;
 				default:
@@ -339,7 +372,7 @@ static BUILDING* GenerateBuilding(INT16 sDesiredSpot)
 	return( pBuilding );
 }
 
-BUILDING * FindBuilding( INT16 sGridNo )
+BUILDING * FindBuilding( GridNo sGridNo )
 {
 	UINT8					ubBuildingID;
 
@@ -379,7 +412,7 @@ BUILDING * FindBuilding( INT16 sGridNo )
 void GenerateBuildings( void )
 {
 	// init building structures and variables
-	std::fill_n(gubBuildingInfo, WORLD_MAX, 0);
+	gubBuildingInfo.fill(0);
 	std::fill_n(gBuildings, MAX_BUILDINGS, BUILDING{});
 	gubNumberOfBuildings = 0;
 
@@ -409,13 +442,14 @@ void GenerateBuildings( void )
 	}
 }
 
-INT16 FindClosestClimbPoint( INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN fClimbUp )
+GridNo FindClosestClimbPoint( GridNo sStartGridNo, GridNo sDesiredGridNo, BOOLEAN fClimbUp )
 {
 	BUILDING *	pBuilding;
 	UINT8				ubNumClimbSpots;
-	INT16 *			psClimbSpots;
+	GridNo *			psClimbSpots;
 	UINT8				ubLoop;
-	INT16				sDistance, sClosestDistance = 1000, sClosestSpot= NOWHERE;
+	GridNo				sClosestSpot= NOWHERE;
+	INT16				sDistance, sClosestDistance = 1000;
 
 	pBuilding = FindBuilding( sDesiredGridNo );
 	if (!pBuilding)
@@ -451,7 +485,7 @@ INT16 FindClosestClimbPoint( INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN f
 	return( sClosestSpot );
 }
 
-BOOLEAN SameBuilding( INT16 sGridNo1, INT16 sGridNo2 )
+BOOLEAN SameBuilding( GridNo sGridNo1, GridNo sGridNo2 )
 {
 	if ( gubBuildingInfo[ sGridNo1 ] == NO_BUILDING )
 	{

@@ -8,6 +8,7 @@
 #include "Environment.h"
 #include "Message.h"
 #include "Game_Events.h"
+#include "Helicopter_Travel.h"
 #include "MercTextBox.h"
 #include "RenderWorld.h"
 #include "Lighting.h"
@@ -206,6 +207,8 @@ static void AdvanceClock(UINT8 ubWarpCode)
 		// fix it if assertions are disabled
 		guiGameClock = guiPreviousGameClock;
 	}
+
+	HelicoptersHoverOnMap(guiGameClock - guiPreviousGameClock);
 
 	// store previous game clock value (for error-checking purposes only)
 	guiPreviousGameClock = guiGameClock;

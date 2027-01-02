@@ -54,6 +54,7 @@
 #include "strategic/CreatureLairModel.h"
 #include "strategic/FactParamsModel.h"
 #include "strategic/MineModel.h"
+#include "strategic/AirfieldModel.h"
 #include "strategic/SamSiteModel.h"
 #include "strategic/SamSiteAirControlModel.h"
 #include "strategic/SectorLandTypes.h"
@@ -193,6 +194,7 @@ DefaultContentManager::~DefaultContentManager()
 	deleteElements(m_npcActionParams);
 	deleteElements(m_npcPlacements);
 	deleteElements(m_samSites);
+	deleteElements(m_airfields);
 	deleteElements(m_mapSecrets);
 	deleteElements(m_shippingDestinations);
 	deleteElements(m_towns);
@@ -1583,6 +1585,10 @@ bool DefaultContentManager::loadStrategicLayerData()
 	}
 	SamSiteModel::validateData(m_samSites);
 
+	json = readJsonDataFileWithSchema("airfields.json");
+	for (auto& element : json.toVec()) m_airfields.push_back(AirfieldModel::deserialize(element));
+	AirfieldModel::validateData(m_airfields);
+
 	json = readJsonDataFileWithSchema("strategic-map-sam-sites-air-control.json");
 	m_samSitesAirControl.reset(SamSiteAirControlModel::deserialize(json));
 	SamSiteAirControlModel::validateData(m_samSitesAirControl.get(), m_samSites.size());
@@ -2122,6 +2128,20 @@ const SamSiteModel* DefaultContentManager::findSamSiteBySector(uint8_t sectorId)
 {
 	auto i = findSamIDBySector(sectorId);
 	return (i > -1) ? m_samSites[i] : NULL;
+}
+
+const std::vector<const AirfieldModel*>& DefaultContentManager::getAirfields() const
+{
+	return m_airfields;
+}
+
+const AirfieldModel* DefaultContentManager::findAirfieldBySector(uint8_t sectorId) const
+{
+	for (AirfieldModel const* const a : m_airfields)
+	{
+		if (a->sectorId == sectorId) return a;
+	}
+	return nullptr;
 }
 
 int8_t DefaultContentManager::getControllingSamSite(uint8_t sectorId) const

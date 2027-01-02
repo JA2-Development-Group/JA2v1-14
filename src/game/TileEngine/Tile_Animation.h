@@ -15,7 +15,8 @@ enum AnimationFlags
 	ANITILE_EXISTINGTILE                   = 0x00000400,
 	ANITILE_LOOPING                        = 0x00020000,
 	ANITILE_NOZBLITTER                     = 0x00040000,
-	// 0x80000 was the unused ANITILE_REVERSE_LOOPING
+	// with ANITILE_LIT: it burns itself and is not shaded
+	ANITILE_SHINES                         = 0x00080000,
 	ANITILE_ALWAYS_TRANSLUCENT             = 0x00100000,
 	ANITILE_OPTIMIZEFORSLOWMOVING          = 0x00400000,
 	ANITILE_ANIMATE_Z                      = 0x00800000,
@@ -75,7 +76,7 @@ struct ANITILE
 	INT16          sRelativeX;
 	INT16          sRelativeY;
 	INT16          sRelativeZ;
-	INT16          sGridNo;
+	GridNo          sGridNo;
 	UINT16         usTileIndex;
 
 	INT16          sCachedTileID; // Index into cached tile ID
@@ -91,6 +92,16 @@ struct ANITILE
 
 	UINT16         usSpeed; // its frames' pace in percent (shorter above 100), 0 = 100
 
+	// blown away while it plays (ANITILE_LIT, DriftAniTile()): so many world cells in
+	// all, fast at first and softly to rest, and so many pixels a second upwards, from
+	// where it was put
+	FLOAT          dDriftX;
+	FLOAT          dDriftY;
+	FLOAT          dDriftZ;
+	INT16          sDriftFromX;
+	INT16          sDriftFromY;
+	INT16          sDriftFromZ;
+	UINT32         uiDriftStart;
 };
 
 
@@ -104,7 +115,7 @@ struct ANITILE_PARAMS
 	INT16          sX; // World X ( optional )
 	INT16          sY; // World Y ( optional )
 	INT16          sZ; // World Z ( optional )
-	INT16          sGridNo; // World GridNo
+	GridNo          sGridNo; // World GridNo
 
 	LEVELNODE      *pGivenLevelNode; // Levelnode for existing tile ( optional )
 	const char     *zCachedFile; // Filename for cached tile name ( optional )
@@ -133,6 +144,12 @@ enum KeyFrameEnums
 ANITILE* CreateAnimationTile(const ANITILE_PARAMS*);
 
 
+// Begins to blow a full colour animation (ANITILE_LIT) away; its tile stays the one
+// it was put on (docs/ah-64d-apache-pipeline-plan.md, G6)
+void DriftAniTile(ANITILE&, FLOAT cells_x, FLOAT cells_y, FLOAT pixels_up_a_second);
+// how much of its way it has made after so many seconds, 0-1
+double AniTileDriftShare(double seconds);
+
 void DeleteAniTile( ANITILE *pAniTile );
 void UpdateAniTiles(void);
 
@@ -151,6 +168,6 @@ void DeleteAniTiles(void);
 
 void HideAniTile( ANITILE *pAniTile, BOOLEAN fHide );
 
-ANITILE* GetCachedAniTileOfType(INT16 sGridNo, UINT8 ubLevelID, AnimationFlags);
+ANITILE* GetCachedAniTileOfType(GridNo sGridNo, UINT8 ubLevelID, AnimationFlags);
 
 #endif

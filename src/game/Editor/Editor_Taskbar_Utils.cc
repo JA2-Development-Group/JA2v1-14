@@ -4,6 +4,7 @@
 #include "Handle_Items.h"
 #include "ItemModel.h"
 #include "Local.h"
+#include "Map_Grid.h"
 #include "Timer_Control.h"
 #include "Types.h"
 #include "MouseSystem.h"
@@ -594,7 +595,7 @@ void EnableEditorButtons( INT32 iFirstEditorButtonID, INT32 iLastEditorButtonID 
 }
 
 
-static void RenderEntryPoint(INT16 const gridno, const ST::string& label)
+static void RenderEntryPoint(GridNo const gridno, const ST::string& label)
 {
 	if (gridno == -1) return;
 	INT16 x;
@@ -622,7 +623,7 @@ static void RenderMapEntryPointsAndLights(void)
 	{
 		INT16       x;
 		INT16       y;
-		INT16 const gridno = l->iY * WORLD_COLS + l->iX;
+		GridNo const gridno = l->iY * WORLD_COLS + l->iX;
 		GetGridNoScreenPos(gridno, 0, &x, &y);
 		if (x < -40 || SCREEN_WIDTH <= x || y < -50 || TASKBAR_Y - 60 <= y) continue;
 
@@ -806,6 +807,10 @@ static void RenderEditorInfo(void)
 				MPrint(260, EDITOR_TASKBAR_POS_Y + 85, "No map currently loaded.");
 			} else {
 				ST::string filename = FileMan::getFileName(gFileForIO);
+				if (iMapIndex != NOWHERE && !g_world_size.map.IsClassic())
+				{ // what the code and the data have to call this tile (Map_Grid.h)
+					MPrint(505, EDITOR_TASKBAR_POS_Y + 18, ST::format("Number in data: {}   ", FixedGrid(iMapIndex)));
+				}
 				MPrint(260, EDITOR_TASKBAR_POS_Y + 85, ST::format("File:  {}, Current Tileset:  {}", filename, gTilesets[giCurrentTilesetID].zName));
 			}
 			break;

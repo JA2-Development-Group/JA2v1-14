@@ -68,7 +68,7 @@ void InitAI(void)
 #ifdef _DEBUG
 	if (gfDisplayCoverValues)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 
@@ -552,7 +552,6 @@ void EndAIGuysTurn(SOLDIERTYPE& s)
 	{
 		ts.uiFlags &= ~SHOW_ALL_ROOFS;
 		SetRenderFlags(RENDER_FLAG_FULL);
-		InvalidateWorldRedundency();
 	}
 
 	// End this NPC's control, move to next dude
@@ -633,7 +632,6 @@ void StartNPCAI(SOLDIERTYPE& s)
 			{
 				ts.uiFlags |= SHOW_ALL_ROOFS;
 				SetRenderFlags(RENDER_FLAG_FULL);
-				InvalidateWorldRedundency();
 			}
 
 			// Skip locator for green friendly militia.
@@ -1351,7 +1349,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			SLOGD("ExecuteAction: SkipCoverCheck ON");
 
 			//pSoldier->bDesiredDirection = (UINT8) ;   // turn to face direction in actionData
-			SendSoldierSetDesiredDirectionEvent( pSoldier, pSoldier->usActionData );
+			SendSoldierSetDesiredDirectionEvent( pSoldier, static_cast<UINT16>(pSoldier->usActionData) );
 			// now we'll have to wait for the turning to finish; no need to call TurnSoldier here
 			//TurnSoldier( pSoldier );
 			/*
@@ -1549,7 +1547,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			if (pSoldier->sFinalDestination != pSoldier->usActionData)
 			{
 				// temporarily black list this gridno to stop enemy from going there
-				pSoldier->sBlackList = (INT16) pSoldier->usActionData;
+				pSoldier->sBlackList = pSoldier->usActionData;
 
 				SLOGW("Setting blacklist for {} to {}",
 							pSoldier->ubID, pSoldier->sBlackList);
@@ -1625,7 +1623,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 		case AI_ACTION_PULL_TRIGGER:          // activate an adjacent panic trigger
 
 			// turn to face trigger first
-			if ( FindStructure( (INT16)(pSoldier->sGridNo + DirectionInc( NORTH )), STRUCTURE_SWITCH ) )
+			if ( FindStructure( (GridNo)(pSoldier->sGridNo + DirectionInc( NORTH )), STRUCTURE_SWITCH ) )
 			{
 				SendSoldierSetDesiredDirectionEvent( pSoldier, NORTH );
 			}
@@ -1752,7 +1750,7 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			{
 				STRUCTURE *pStructure;
 				INT8      bDirection;
-				INT16     sDoorGridNo;
+				GridNo     sDoorGridNo;
 
 				bDirection = (INT8) GetDirectionFromGridNo( pSoldier->usActionData, pSoldier );
 				if (bDirection == EAST || bDirection == SOUTH)
@@ -1785,6 +1783,13 @@ INT8 ExecuteAction(SOLDIERTYPE *pSoldier)
 			break;
 
 		case AI_ACTION_CLIMB_ROOF:
+			if (!(pSoldier->bLevel == 0 ? FindHigherLevel(pSoldier) : FindLowerLevel(pSoldier)))
+			{
+				// the roof isn't there any more, or the way is barred
+				CancelAIAction(pSoldier);
+				if (gfTurnBasedAI) EndAIGuysTurn(*pSoldier);
+				return( FALSE );
+			}
 			if (pSoldier->bLevel == 0)
 			{
 				BeginSoldierClimbUpRoof( pSoldier );

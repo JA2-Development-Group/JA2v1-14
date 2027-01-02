@@ -1,4 +1,6 @@
 #include "Interface_Panels.h"
+#include "Aeroplane_Strike.h"
+#include "Aeroplane.h"
 #include "Viewport_Layers.h"
 #include "SaveLoadGameStates.h"
 #include "AIMSort.h"
@@ -29,6 +31,8 @@
 #include "Input.h"
 #include "Interface.h"
 #include "Interface_Control.h"
+#include "Helicopter.h"
+#include "Helicopter_Travel.h"
 #include "Interface_Items.h"
 #include "Interface_Utils.h"
 #include "Isometric_Utils.h"
@@ -88,6 +92,7 @@
 #include "WordWrap.h"
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <iterator>
 #include <memory>
@@ -545,7 +550,15 @@ static SGPVSurface* guiSMPanelEldorado;
 static SGPVSurface* guiSMPanelJeep;
 // ... and the tank's (TANK_SMPANEL_FILE)
 static SGPVSurface* guiSMPanelTank;
-// Its check boxes (sector_inventory_popupcheck.sti 4 unchecked / 6
+// ... and a 3D helicopter's, as wide as the screen: its own graphic
+// ("panel" of its "helicopter" in vehicles.json, docs/helicopter-panel-plan.md);
+// built when it is shown, for the type and the check boxes of the one shown
+static SGPVSurface* guiSMPanelModelHeli;
+static INT32        giSMPanelModelHeliBuilt = -1; // its type * 4 + its check boxes; -1: none
+static GUIButtonRef giSMModelHeliCheckbox[NUM_HELI_INV_CHECKS];
+// that wide panel is on the screen: the others leave its right part to clear
+static bool         gfSMWidePanelShown;
+// Skyrider's check boxes (sector_inventory_popupcheck.sti 4 unchecked / 6
 // checked), for now each only showing or hiding the lines under it: the one
 // under "Allow Landing in Enemy Sectors" the two landing places and the
 // damage risk, the one next to "Waldo:" his three repair lines. Unchecked in a new game, saved with
@@ -899,7 +912,7 @@ void CheckForDisabledForGiveItem(void)
 			return;
 		}
 
-		const INT16 sDestGridNo = cur->sGridNo;
+		const GridNo sDestGridNo = cur->sGridNo;
 		const INT8  bDestLevel  = cur->bLevel;
 
 		// Get distance....
@@ -978,7 +991,8 @@ enum
 	HELI_SM_TXT_WALDO_RATE,
 	HELI_SM_TXT_WALDO_RATE_VALUE,
 	HELI_SM_TXT_WALDO_COST,
-	HELI_SM_TXT_WALDO_COST_VALUE
+	HELI_SM_TXT_WALDO_COST_VALUE,
+	HELI_SM_TXT_FORCED_LANDING  // a 3D helicopter's, in place of the forced return
 };
 
 // The blocks' places on the strategic panel (heli_strategic_inv_1366x768.png):
@@ -988,6 +1002,27 @@ struct HeliInvBlockShift { INT16 x, y; };
 static HeliInvBlockShift const g_heli_map_upgrades    = { -235,  -36 };
 static HeliInvBlockShift const g_heli_map_flight      = { -451,  201 };
 static HeliInvBlockShift const g_heli_map_maintenance = { -694,  -36 };
+
+// What the texts of a helicopter's panel depend on: where its blocks are, and
+// the machine's own values
+struct HeliInvPanel
+{
+	HeliInvBlockShift up, fl, mt;  // the blocks moved from Skyrider's tactical panel
+	INT16 upgrades_bar_w;          // the UPGRADES bar and the boxes under it
+	INT16 upgrades_box_w;
+	bool  maintenance;             // MAINTENANCE has a bar of its own
+	INT32 cost_map_edges, cost_anywhere;
+	INT32 minutes_per_sector;
+	INT32 forced_text;             // HELI_SM_TXT_FORCED_RETURN or _LANDING
+	bool  aeroplane = false;       // wings for blades, what a take-off needs for the landing options
+	INT32 crew      = 0;
+	bool  checked[NUM_HELI_INV_CHECKS];
+};
+
+// The blocks of a 3D helicopter's panel (apache_tactical_inv_1920x1080.png):
+// "Who Can Repair" is the right box of its VEHICLE DETAILS
+static HeliInvBlockShift const g_heli_model_flight = { 304,  0 };
+static HeliInvBlockShift const g_heli_model_repair = { 517, -2 };
 
 // The check boxes' tactical panel positions, and the blocks they are in
 static INT16 const gHeliSMCheckboxX[NUM_HELI_INV_CHECKS] = { 567, 994 };
@@ -1002,29 +1037,41 @@ void GetHeliInventoryCheckboxPos(INT32 const check, bool const map, INT16* const
 }
 
 
-void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, bool const map)
+// "+$1,000", but "$0"
+static ST::string HeliLandingPrice(INT32 const text, INT32 const cost)
+{
+	ST::string const money = SPrintMoney(cost);
+	return cost == 0 ? money : st_format_printf(pHeliInventoryStrings[text], money);
+}
+
+
+static void DrawHeliPanelTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, HeliInvPanel const& p)
 {
 	SetFontDestBuffer(dst);
 	INT16 x;
 	INT16 y;
-
-	// the tactical panel's coordinates; on the map moved with their block
-	HeliInvBlockShift const none{ 0, 0 };
-	HeliInvBlockShift const up = map ? g_heli_map_upgrades    : none;
-	HeliInvBlockShift const fl = map ? g_heli_map_flight      : none;
-	HeliInvBlockShift const mt = map ? g_heli_map_maintenance : none;
+	// the tactical panel's coordinates, moved with their block
+	HeliInvBlockShift const up = p.up;
+	HeliInvBlockShift const fl = p.fl;
+	HeliInvBlockShift const mt = p.mt;
 
 	// centred in a box, both ways
+	auto const text = [&](INT32 const i) -> ST::string const&
+	{
+		if (p.aeroplane && i == HELI_SM_TXT_BLADES)          return pAeroplaneInventoryStrings[0];
+		if (p.aeroplane && i == HELI_SM_TXT_LANDING_OPTIONS) return pAeroplaneInventoryStrings[1];
+		return pHeliInventoryStrings[i];
+	};
 	auto const centred = [&](INT32 const i, SGPFont const font, HeliInvBlockShift const b, INT16 const bx, INT16 const by, INT16 const bw, INT16 const bh)
 	{
-		ST::string const& str = pHeliInventoryStrings[i];
+		ST::string const& str = text(i);
 		FindFontCenterCoordinates(x0 + b.x + bx, y0 + b.y + by, bw, bh, str, font, &x, &y);
 		MPrint(x, y, str);
 	};
 	// centred across a box, at a given height
 	auto const title = [&](INT32 const i, HeliInvBlockShift const b, INT16 const bx, INT16 const bw, INT16 const ty)
 	{
-		ST::string const& str = pHeliInventoryStrings[i];
+		ST::string const& str = text(i);
 		MPrint(x0 + b.x + bx + (bw - StringPixLength(str, FONT14ARIAL)) / 2, y0 + b.y + ty, str);
 	};
 	auto const line = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const ly)
@@ -1032,11 +1079,15 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 		MPrint(x0 + b.x + lx, y0 + b.y + ly, pHeliInventoryStrings[i]);
 	};
 	// a label, and its value right-aligned to x + w (10 px from the wall)
-	auto const label_value_of = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
+	auto const text_value = [&](ST::string const& label, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
 	{
-		line(i, b, lx, ly);
+		MPrint(x0 + b.x + lx, y0 + b.y + ly, label);
 		FindFontRightCoordinates(x0 + b.x + lx, y0 + b.y + ly, w, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
 		MPrint(x, y0 + b.y + ly, value);
+	};
+	auto const label_value_of = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly, ST::string const& value)
+	{
+		text_value(pHeliInventoryStrings[i], b, lx, w, ly, value);
 	};
 	auto const label_value = [&](INT32 const i, HeliInvBlockShift const b, INT16 const lx, INT16 const w, INT16 const ly)
 	{
@@ -1045,15 +1096,15 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 
 	// the headers, in the title bars
 	SetFontAttributes(FONT14HUMANIST, HELI_SM_TEXT_HEADER_COLOUR);
-	centred(HELI_SM_TXT_UPGRADES,          FONT14HUMANIST, up, 265, 66, 168, 25);
+	centred(HELI_SM_TXT_UPGRADES,          FONT14HUMANIST, up, 265, 66, p.upgrades_bar_w, 25);
 	centred(HELI_SM_TXT_FLIGHT_OPERATIONS, FONT14HUMANIST, fl, 481, 66, 411, 25);
-	centred(HELI_SM_TXT_MAINTENANCE,       FONT14HUMANIST, mt, 940, 66, 164, 25);
+	if (p.maintenance) centred(HELI_SM_TXT_MAINTENANCE, FONT14HUMANIST, mt, 940, 66, 164, 25);
 
-	// upgrades: one in each of the three 174x52 boxes; the section titles
+	// upgrades: one in each of the three boxes, 52 high; the section titles
 	SetFontAttributes(FONT14ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(HELI_SM_TXT_BLADES + i, FONT14ARIAL, up, 262, 97 + 55 * i, 174, 52);
+		centred(HELI_SM_TXT_BLADES + i, FONT14ARIAL, up, 262, 97 + 55 * i, p.upgrades_box_w, 52);
 	}
 	title(HELI_SM_TXT_LANDING_OPTIONS, fl, 481, 188, 117);
 	title(HELI_SM_TXT_FLIGHT_STATUS,   fl, 685, 207, 117);
@@ -1062,15 +1113,27 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
 	// landing options (box 481,107 188x148): the enemy sectors option centred,
 	// its check box under it, the two landing places at the bottom
-	ST::string const& enemy = pHeliInventoryStrings[HELI_SM_TXT_ENEMY_SECTORS];
-	MPrint(x0 + fl.x + 481 + (188 - StringPixLength(enemy, FONT12ARIAL)) / 2, y0 + fl.y + 143, enemy);
-	// ... those three only while its check box is checked
-	if (gfSMHeliChecked[HELI_INV_CHECK_ENEMY_LANDING])
+	// (an aeroplane lands only at airfields: what it takes off with instead,
+	// docs/su-24m-fencer-pipeline-plan.md, U1)
+	if (p.aeroplane)
 	{
-		label_value_of(HELI_SM_TXT_MAP_EDGES,   fl, 491, 168, 193,
-			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_MAP_EDGES_COST], SPrintMoney(COST_HELI_LANDING_MAP_EDGES)));
-		label_value_of(HELI_SM_TXT_ANYWHERE,    fl, 491, 168, 213,
-			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_ANYWHERE_COST], SPrintMoney(COST_HELI_LANDING_ANYWHERE)));
+		auto const& t = pAeroplaneInventoryStrings;
+		text_value(t[2],  fl, 491, 168, 143, t[3]);
+		text_value(t[4],  fl, 491, 168, 165, st_format_printf(t[5], AEROPLANE_TAKE_OFF_WEAPONS));
+		text_value(t[6],  fl, 491, 168, 187, st_format_printf(t[7], AEROPLANE_TAKE_OFF_FUEL / 100));
+		text_value(t[8],  fl, 491, 168, 209, st_format_printf(t[9], p.crew));
+		text_value(t[10], fl, 491, 168, 231, t[11]);
+	}
+	else
+	{
+		ST::string const& enemy = pHeliInventoryStrings[HELI_SM_TXT_ENEMY_SECTORS];
+		MPrint(x0 + fl.x + 481 + (188 - StringPixLength(enemy, FONT12ARIAL)) / 2, y0 + fl.y + 143, enemy);
+	}
+	// ... those three only while its check box is checked
+	if (!p.aeroplane && p.checked[HELI_INV_CHECK_ENEMY_LANDING])
+	{
+		label_value_of(HELI_SM_TXT_MAP_EDGES,   fl, 491, 168, 193, HeliLandingPrice(HELI_SM_TXT_MAP_EDGES_COST, p.cost_map_edges));
+		label_value_of(HELI_SM_TXT_ANYWHERE,    fl, 491, 168, 213, HeliLandingPrice(HELI_SM_TXT_ANYWHERE_COST,  p.cost_anywhere));
 		label_value_of(HELI_SM_TXT_DAMAGE_RISK, fl, 491, 168, 233,
 			st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_DAMAGE_RISK_VALUE], HELI_ENEMY_LANDING_DAMAGE_CHANCE));
 	}
@@ -1078,12 +1141,12 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	// flight status (box 685,107 207x148)
 	// (all the values from the constants the helicopter's code uses)
 	label_value_of(HELI_SM_TXT_FLIGHT_SPEED,  fl, 695, 187, 143,
-		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FLIGHT_SPEED_VALUE], AIR_TRAVEL_TIME));
+		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FLIGHT_SPEED_VALUE], p.minutes_per_sector));
 	label_value_of(HELI_SM_TXT_SAM_HIT,       fl, 695, 187, 165,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_SAM_HIT_VALUE], HELI_SAM_HIT_DAMAGE));
 	label_value_of(HELI_SM_TXT_MINIMUM_HP,    fl, 695, 187, 195,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_MINIMUM_HP_VALUE], GetHelicopterFlightMinCondition()));
-	label_value_of(HELI_SM_TXT_FORCED_RETURN, fl, 695, 187, 215,
+	label_value_of(p.forced_text,             fl, 695, 187, 215,
 		st_format_printf(pHeliInventoryStrings[HELI_SM_TXT_FORCED_RETURN_VALUE],
 			HELI_MAJOR_DAMAGE_MIN_CONDITION, HELI_MINOR_DAMAGE_MIN_CONDITION - 1));
 	label_value_of(HELI_SM_TXT_CRASH,         fl, 695, 187, 235,
@@ -1093,7 +1156,7 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	line(HELI_SM_TXT_MERCENARIES, mt, 950, 140);
 	line(HELI_SM_TXT_WALDO,       mt, 950, 165);
 	// ... the three of them only while the check box next to "Waldo:" is checked
-	if (gfSMHeliChecked[HELI_INV_CHECK_WALDO])
+	if (p.checked[HELI_INV_CHECK_WALDO])
 	{
 		label_value(HELI_SM_TXT_WALDO_DRASSEN, mt, 960, 134, 187);
 		// his rate and price from the very constants his work uses
@@ -1104,6 +1167,61 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 	}
 
 	SetFontDestBuffer(FRAME_BUFFER);
+}
+
+
+// Skyrider's
+void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const y0, bool const map)
+{
+	HeliInvBlockShift const none{ 0, 0 };
+	HeliInvPanel p;
+	p.up = map ? g_heli_map_upgrades    : none;
+	p.fl = map ? g_heli_map_flight      : none;
+	p.mt = map ? g_heli_map_maintenance : none;
+	p.upgrades_bar_w     = 168;
+	p.upgrades_box_w     = 174;
+	p.maintenance        = true;
+	p.cost_map_edges     = COST_HELI_LANDING_MAP_EDGES;
+	p.cost_anywhere      = COST_HELI_LANDING_ANYWHERE;
+	p.minutes_per_sector = AIR_TRAVEL_TIME;
+	p.forced_text        = HELI_SM_TXT_FORCED_RETURN;
+	std::copy(std::begin(gfSMHeliChecked), std::end(gfSMHeliChecked), p.checked);
+	DrawHeliPanelTexts(dst, x0, y0, p);
+}
+
+
+// The five lines of a vehicle's Specifications, from vehicles.json: a label at
+// x, and its value right-aligned to x + 193; y as on the tactical panels
+static void DrawVehicleSpecification(INT16 const spec_x, INT16 const y0, UINT8 const vehicle_type)
+{
+	VehicleModel const* const model = GCM->getVehicle(vehicle_type);
+	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
+	auto const label_value = [&](INT32 const i, INT16 const ly, ST::string const& value)
+	{
+		MPrint(spec_x, y0 + ly, pHummerInventoryStrings[i]);
+		if (value.empty()) return;
+		INT16 x;
+		INT16 y;
+		FindFontRightCoordinates(spec_x, y0 + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
+		MPrint(x, y0 + ly, value);
+	};
+	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
+	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
+	label_value(11, 136, HasTankPanel(vehicle_type) || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
+		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
+	// (from the constant its travel uses; a 3D helicopter always goes by air)
+	auto const& heli = model->helicopter_look;
+	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(heli ? heli->minutes_per_sector : model->travel_time_per_sector)));
+	// the sectors outside towns a full tank lasts for, the last one reached
+	// with what is left (through towns it lasts longer)
+	// (a helicopter does not set out for one its fuel is not enough for)
+	INT32 const fuel_per_sector = std::max(1, heli ? INT32(heli->fuel_per_sector) : model->travel_time_per_sector * model->fuel_per_travel_minute);
+	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + (heli ? 0 : fuel_per_sector - 1)) / fuel_per_sector));
+	// the protection of its armour (vehicles.json), which stops the bullets
+	label_value(16, 219, ST::format("{}", GCM->getArmour(model->armour_type)->getProtection()));
+	// its repair points per point of condition (vehicles.json), shown negative
+	// like a weapon's Repair Ease: the lower, the harder to repair
+	label_value(17, 239, ST::format("{}", -static_cast<INT32>(model->repair_points_divisor)));
 }
 
 
@@ -1118,11 +1236,9 @@ void DrawHeliInventoryTexts(SGPVSurface* const dst, INT16 const x0, INT16 const 
 
 // The texts of the panels with the narrower UPGRADES block and the common
 // VEHICLE DETAILS block: the Hummer's, the ice cream truck's, the Jeep's, the
-// Eldorado's, the tank's
+// Eldorado's, the tank's (and the helicopter's with missiles)
 void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool const map, UINT8 const vehicle_type)
 {
-	VehicleModel const* const model = GCM->getVehicle(vehicle_type);
-
 	SetFontDestBuffer(dst);
 	if (map)
 	{
@@ -1132,7 +1248,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// the tank's VEHICLE DETAILS block has three boxes, and on its strategic
 	// panel it lies under the UPGRADES block
-	bool  const tank = IsTankVehicleType(vehicle_type);
+	bool  const tank = HasTankPanel(vehicle_type);
 	INT16 const dx   = tank && map ? TANK_MAP_DETAILS_SHIFT_X : 0;
 	INT16 const dy   = tank && map ? TANK_MAP_DETAILS_SHIFT_Y : 0;
 
@@ -1162,7 +1278,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 	// place of Tyres)
 	for (INT32 i = 0; i != 3; ++i)
 	{
-		centred(i == 2 && tank ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
+		centred(i == 2 && IsTankVehicleType(vehicle_type) ? 6 : 1 + i, FONT14ARIAL, 262, 97 + 55 * i, 130, 52);
 	}
 	if (tank)
 	{
@@ -1183,32 +1299,7 @@ void DrawHummerDetailsTexts(SGPVSurface* const dst, INT16 x0, INT16 y0, bool con
 
 	// Specification (box 633,99 213x159, the tank's 750,99): a label, and its
 	// value right-aligned 10 px from the wall
-	SetFontAttributes(FONT12ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
-	INT16 const spec_x = x0 + dx + (tank ? 760 : 643);
-	auto const label_value = [&](INT32 const i, INT16 const ly, ST::string const& value)
-	{
-		MPrint(spec_x, y0 + dy + ly, pHummerInventoryStrings[i]);
-		if (value.empty()) return;
-		INT16 x;
-		INT16 y;
-		FindFontRightCoordinates(spec_x, y0 + dy + ly, 193, GetFontHeight(FONT12ARIAL), value, FONT12ARIAL, &x, &y);
-		MPrint(x, y0 + dy + ly, value);
-	};
-	// (a tank: its profile's name, each tank its own, docs/four-tanks-plan.md D8)
-	// (the 3D cars and the truck too, docs/m1025-separate-vehicle-plan.md)
-	label_value(11, 136, tank || IsModelVehicleType(vehicle_type) ? GetProfile(model->profile).zNickname :
-		pHummerInventoryStrings[vehicle_type == ICE_CREAM_TRUCK ? 19 : vehicle_type == JEEP_CAR ? 20 : vehicle_type == ELDORADO_CAR ? 21 : 12]);
-	// (from the constant its travel uses)
-	label_value(13, 167, st_format_printf(pHummerInventoryStrings[14], static_cast<INT32>(model->travel_time_per_sector)));
-	// the sectors outside towns a full tank lasts for, the last one reached
-	// with what is left (through towns it lasts longer)
-	INT32 const fuel_per_sector = model->travel_time_per_sector * model->fuel_per_travel_minute;
-	label_value(15, 187, st_format_printf(pHummerInventoryStrings[18], (VEHICLE_FULL_TANK + fuel_per_sector - 1) / fuel_per_sector));
-	// the protection of its armour (vehicles.json), which stops the bullets
-	label_value(16, 219, ST::format("{}", GCM->getArmour(model->armour_type)->getProtection()));
-	// its repair points per point of condition (vehicles.json), shown negative
-	// like a weapon's Repair Ease: the lower, the harder to repair
-	label_value(17, 239, ST::format("{}", -static_cast<INT32>(model->repair_points_divisor)));
+	DrawVehicleSpecification(x0 + dx + (tank ? 760 : 643), y0 + dy, vehicle_type);
 
 	SetFontDestBuffer(FRAME_BUFFER);
 }
@@ -1310,6 +1401,117 @@ static void HeliSMCheckboxCallback(INT32 const check, GUI_BUTTON* const btn, UIN
 
 
 static void ApplyHeliSMCheckboxes();
+
+
+// The check boxes of a 3D helicopter are its own: kept in the game's states, so
+// they are saved with it and gone in a new game. By default both are off, as
+// Skyrider's: it does not land among enemies and Waldo leaves it alone.
+static ST::string HelicopterCheckKey(SOLDIERTYPE const& s, INT32 const check)
+{
+	return ST::format("{}::{}", gHeliSMCheckKeys[check], s.bVehicleID);
+}
+
+
+bool IsHelicopterChecked(SOLDIERTYPE const& s, INT32 const check)
+{
+	ST::string const key = HelicopterCheckKey(s, check);
+	return g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key);
+}
+
+
+// The "helicopter" of a soldier with a panel graphic of its own that fits on
+// this screen, else none (narrower screens show it on the tank's)
+static HelicopterLook const* ModelHeliPanelOf(SOLDIERTYPE const* const s)
+{
+	if (!s || !guiSMPanelModelHeli) return nullptr;
+	HelicopterLook const* const look = HelicopterLookOf(*s);
+	if (!look || look->panel.empty()) return nullptr;
+	static std::map<ST::string, bool> there; // (asked for every frame)
+	auto const i = there.find(look->panel);
+	bool const found = i != there.end() ? i->second :
+		(there[look->panel] = GCM->doesGameResExists(ST::format(INTERFACEDIR "/{}", look->panel)));
+	return found ? look : nullptr;
+}
+
+
+// The panel of this helicopter: its graphic and texts, the check boxes as its
+// own. Built again only when another type is shown or a box has changed.
+static void UpdateModelHeliSMPanelSurface(SOLDIERTYPE const& s, HelicopterLook const& look)
+{
+	UINT8 const type = pVehicleList[s.bVehicleID].ubVehicleType;
+	HeliInvPanel p;
+	INT32 built = type * 4;
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		p.checked[i] = IsHelicopterChecked(s, i);
+		if (p.checked[i]) built += 1 << i;
+	}
+	if (built == giSMPanelModelHeliBuilt) return;
+	giSMPanelModelHeliBuilt = built;
+
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		GUIButtonRef const b = giSMModelHeliCheckbox[i];
+		if (!b) continue;
+		if (p.checked[i]) b->uiFlags |=  BUTTON_CLICKED_ON;
+		else              b->uiFlags &= ~BUTTON_CLICKED_ON;
+		b->uiFlags |= BUTTON_DIRTY;
+	}
+
+	SGPVSurface* const dst = guiSMPanelModelHeli;
+	dst->Fill(UiEmptyColour());
+	AutoSGPVObject const picture{ AddVideoObjectFromFile(ST::format(INTERFACEDIR "/{}", look.panel)) };
+	BltVideoObject(dst, picture.get(), 0, 0, 0);
+
+	// UPGRADES, FLIGHT OPERATIONS and "Who Can Repair" as Skyrider's
+	p.up = HeliInvBlockShift{ 0, 0 };
+	p.fl = g_heli_model_flight;
+	p.mt = g_heli_model_repair;
+	p.upgrades_bar_w     = 124;
+	p.upgrades_box_w     = 130;
+	p.maintenance        = false;
+	p.cost_map_edges     = look.landing_cost_map_edges;
+	p.cost_anywhere      = look.landing_cost_anywhere;
+	p.minutes_per_sector = look.minutes_per_sector;
+	p.forced_text        = HELI_SM_TXT_FORCED_LANDING;
+	p.aeroplane          = look.aeroplane.has_value();
+	p.crew               = look.min_crew;
+	DrawHeliPanelTexts(dst, 0, 0, p);
+
+	// SYSTEMS (Armament and Fuel) and VEHICLE DETAILS (Specifications)
+	SetFontDestBuffer(dst);
+	auto const centred = [](INT32 const i, SGPFont const font, INT16 const bx, INT16 const bw, INT16 const ty)
+	{
+		ST::string const& str = pHummerInventoryStrings[i];
+		MPrint(bx + (bw - StringPixLength(str, font)) / 2, ty, str);
+	};
+	auto const header = [](INT32 const i, INT16 const bx, INT16 const bw)
+	{
+		INT16 x;
+		INT16 y;
+		FindFontCenterCoordinates(bx, 66, bw, 25, pHummerInventoryStrings[i], FONT14HUMANIST, &x, &y);
+		MPrint(x, y, pHummerInventoryStrings[i]);
+	};
+	SetFontAttributes(FONT14HUMANIST, HELI_SM_TEXT_HEADER_COLOUR);
+	header(24, 437, 300);
+	header(7, 1240, 381);
+	SetFontAttributes(FONT14ARIAL, HELI_SM_TEXT_LABEL_COLOUR);
+	centred(10, FONT14ARIAL,  434, 189, 112);
+	centred(23, FONT14ARIAL,  633, 107, 112);
+	centred(9,  FONT14ARIAL, 1237, 213, 112);
+	DrawVehicleSpecification(1247, 0, type);
+	SetFontDestBuffer(FRAME_BUFFER);
+}
+
+
+static void ModelHeliSMCheckboxCallback(INT32 const check, GUI_BUTTON* const btn, UINT32 const reason)
+{
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	if (!gpSMCurrentMerc || !ModelHeliPanelOf(gpSMCurrentMerc)) return;
+	g_gameStates.Set(HelicopterCheckKey(*gpSMCurrentMerc, check), (btn->uiFlags & BUTTON_CLICKED_ON) != 0);
+	if (check == HELI_INV_CHECK_ENEMY_LANDING) HelicopterLandingBoxChanged(*gpSMCurrentMerc);
+	fInterfacePanelDirty = DIRTYLEVEL2;
+}
 
 
 bool IsHeliInventoryChecked(INT32 const check)
@@ -1430,6 +1632,14 @@ static void LayoutSMPanelSlots()
 	bool const car    = IsEldoradoSMPanel(gpSMCurrentMerc);
 	bool const jeep   = IsJeepSMPanel(gpSMCurrentMerc);
 	bool const tank   = IsTankSMPanel(gpSMCurrentMerc);
+	// a 3D helicopter's own panel: the tank's slots, its weapons too
+	if (ModelHeliPanelOf(gpSMCurrentMerc))
+	{
+		// (under the weapon box all of them, as the tank's)
+		LayoutInvSlotRegions(gfSMPanelUnderItemDesc ? g_ui.m_invSlotPositionTacTank : g_ui.m_invSlotPositionTacModelHeli, true);
+		LayoutTankWeaponSlots(*gpSMCurrentMerc);
+		return;
+	}
 	LayoutInvSlotRegions(heli ? g_ui.m_invSlotPositionTacHeli : hummer ? g_ui.m_invSlotPositionTacHummer :
 		truck ? g_ui.m_invSlotPositionTacIceTruck : car ? g_ui.m_invSlotPositionTacEldorado :
 		jeep ? g_ui.m_invSlotPositionTacJeep : tank ? g_ui.m_invSlotPositionTacTank : g_ui.m_invSlotPositionTac,
@@ -1441,7 +1651,14 @@ static void LayoutSMPanelSlots()
 void SwapTankWeapons(SOLDIERTYPE& s)
 {
 	if (IsVehicleMoving(s) || gTacticalStatus.ubAttackBusyCount > 0) return;
+	// a gun in each side window: the other one (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	if (HelicopterSideGunInHand(s)) TakeOtherHelicopterSideGun(s);
+	else SwapVehicleWeapons(s);
+}
 
+
+void SwapVehicleWeapons(SOLDIERTYPE& s)
+{
 	// not SwapHandItems(), which moves the main hand's item out for a two handed
 	// one; no raising or lowering either, a mounted gun is always ready
 	SwapObjs(&s.inv[HANDPOS], &s.inv[SECONDHANDPOS]);
@@ -1644,6 +1861,21 @@ static void UpdateSMVehicleCargoPanel(SOLDIERTYPE& v)
 			EnableButton(iSMPanelButtons[LOOK_BUTTON],
 				&v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM &&
 				!gfSMDisableForItems && PlayerVehicleCanFire(v));
+			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
+		}
+	}
+
+	// A helicopter: the stance buttons are its engines and its height, as the Page Up
+	// and Page Down keys; Look turns it on the spot
+	// (docs/ah-64d-apache-pipeline-plan.md, L8)
+	if (IsModelHelicopterBody(v.ubBodyType))
+	{
+		bool const ours = &v == GetSelectedMan() && gTacticalStatus.ubCurrentTeam == OUR_TEAM && !gfSMDisableForItems;
+		if (iSMPanelButtons[STANCEUP_BUTTON])   EnableButton(iSMPanelButtons[STANCEUP_BUTTON],   ours && HelicopterCanGoUp(v));
+		if (iSMPanelButtons[STANCEDOWN_BUTTON]) EnableButton(iSMPanelButtons[STANCEDOWN_BUTTON], ours && HelicopterCanGoDown(v));
+		if (iSMPanelButtons[LOOK_BUTTON])
+		{
+			EnableButton(iSMPanelButtons[LOOK_BUTTON], ours && HelicopterMayTurn(v) && CarCanMove(GetVehicle(v.bVehicleID)));
 			SetButtonState(LOOK_BUTTON, gCurrentUIMode == LOOKCURSOR_MODE);
 		}
 	}
@@ -2140,6 +2372,12 @@ void InitializeSMPanel()
 			guiSMPanelTank = new SGPVSurface(g_ui.m_smPanelWidth, INV_INTERFACE_HEIGHT, PIXEL_DEPTH);
 			BuildTankSMPanelSurface();
 		}
+		// ... and the 3D helicopters', on a screen wide enough
+		giSMPanelModelHeliBuilt = -1;
+		if (SCREEN_WIDTH >= WIDE_SMPANEL_WIDTH)
+		{
+			guiSMPanelModelHeli = new SGPVSurface(WIDE_SMPANEL_WIDTH, INV_INTERFACE_HEIGHT, PIXEL_DEPTH);
+		}
 	}
 	SGPVObject* voSMPanel = SM_BIG ? 0 : AddVideoObjectFromFile(INTERFACEDIR "/inventory_bottom_panel.sti");
 	// a graphic as wide as the panel (1366x768: the user's 1366 px
@@ -2434,25 +2672,32 @@ void CreateSMPanelButtons(void)
 		ToggleHideEmptyAttachmentSlotsCallback); // sub-images 0-3, per user request
 	giSMHideEmptySlotsCheckbox->SetFastHelpText("Hide empty attachment slots");
 
-	// the helicopter panel's check boxes -- shown only over that panel (see
+	// the helicopter panels' check boxes -- shown only over their panel (see
 	// UpdateHeliSMPanelCheckboxes())
-	if (guiSMPanelHeli)
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
 	{
-		for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+		INT16 cx;
+		INT16 cy;
+		GetHeliInventoryCheckboxPos(i, false, &cx, &cy);
+		auto const make = [&](HeliInvBlockShift const at, GUI_CALLBACK const callback)
 		{
 			// a toggle with sub-images 4 (unchecked) and 6 (checked) only -- a
 			// check box button would show 5 / 7 under the mouse
 			BUTTON_PICS* const img = LoadButtonImage(INTERFACEDIR "/Sector_Inventory_PopupCheck.sti", 4, 6);
-			INT16 cx;
-			INT16 cy;
-			GetHeliInventoryCheckboxPos(i, false, &cx, &cy);
-			GUIButtonRef const b   = QuickCreateButtonToggle(img,
-				dx + cx, dy + cy, MSYS_PRIORITY_HIGHEST,
-				[i](GUI_BUTTON* const btn, UINT32 const reason) { HeliSMCheckboxCallback(i, btn, reason); });
+			GUIButtonRef const b = QuickCreateButtonToggle(img, dx + cx + at.x, dy + cy + at.y, MSYS_PRIORITY_HIGHEST, callback);
 			b->uiFlags |= BUTTON_SELFDELETE_IMAGE;
-			if (gfSMHeliChecked[i]) b->uiFlags |= BUTTON_CLICKED_ON;
 			HideButton(b);
-			giSMHeliCheckbox[i] = b;
+			return b;
+		};
+		if (guiSMPanelHeli)
+		{
+			giSMHeliCheckbox[i] = make({ 0, 0 }, [i](GUI_BUTTON* const btn, UINT32 const reason) { HeliSMCheckboxCallback(i, btn, reason); });
+			if (gfSMHeliChecked[i]) giSMHeliCheckbox[i]->uiFlags |= BUTTON_CLICKED_ON;
+		}
+		if (guiSMPanelModelHeli)
+		{
+			giSMModelHeliCheckbox[i] = make(i == HELI_INV_CHECK_ENEMY_LANDING ? g_heli_model_flight : g_heli_model_repair,
+				[i](GUI_BUTTON* const btn, UINT32 const reason) { ModelHeliSMCheckboxCallback(i, btn, reason); });
 		}
 	}
 
@@ -2518,6 +2763,10 @@ void RemoveSMPanelButtons(void)
 	{
 		if (b) RemoveButton(b);
 	}
+	for (GUIButtonRef& b : giSMModelHeliCheckbox)
+	{
+		if (b) RemoveButton(b);
+	}
 
 	UnloadButtonImage(iBurstButtonImages[WM_NORMAL]);
 	UnloadButtonImage(iBurstButtonImages[WM_BURST_SHORT]);
@@ -2568,6 +2817,12 @@ void HideSMPanelUnderItemDesc(void)
 	{
 		if (b) HideButton(b);
 	}
+	if (gfSMWidePanelShown)
+	{
+		// the rest of the wide panel goes, its pockets too
+		LayoutSMPanelSlots();
+		fInterfacePanelDirty = DIRTYLEVEL2;
+	}
 }
 
 
@@ -2583,6 +2838,7 @@ void ShowSMPanelUnderItemDesc(void)
 		if (b) ShowButton(b);
 	}
 	// the hide-empty checkbox has no place on the big panel yet: stays hidden
+	if (gfSMWidePanelShown) LayoutSMPanelSlots();
 	fInterfacePanelDirty = DIRTYLEVEL2;
 }
 
@@ -2664,6 +2920,9 @@ void ShutdownSMPanel()
 	guiSMPanelJeep = 0;
 	delete guiSMPanelTank;
 	guiSMPanelTank = 0;
+	delete guiSMPanelModelHeli;
+	guiSMPanelModelHeli = 0;
+	gfSMWidePanelShown  = false;
 	DeleteVideoObject(guiSMObjects);
 	DeleteVideoObject(guiSMObjects2);
 
@@ -2884,7 +3143,7 @@ static void RenderBigSMPanelStats(SOLDIERTYPE const& s, INT32 const dx, INT32 co
 	// the helicopter's, the Hummer's, the ice cream truck's, the Eldorado's
 	// the Jeep's and the tank's panels have no armour/weight/camo boxes
 	if (IsHeliSMPanel(&s) || IsHummerSMPanel(&s) || IsIceTruckSMPanel(&s) || IsEldoradoSMPanel(&s) || IsJeepSMPanel(&s) ||
-		IsTankSMPanel(&s)) return;
+		IsTankSMPanel(&s) || ModelHeliPanelOf(&s)) return;
 	UINT8 const value_colour = s.bLife >= OKLIFE ? SM_BIG_VALUE_COLOR : FONT_MCOLOR_DKGRAY;
 	PrintBigSMInfoBox(dx + SM_BIG_ARMOR_BOX_X,  dy + SM_BIG_ARMOR_BOX_Y,  pInvPanelTitleStrings[0], ST::format("{}%", ArmourPercent(&s)),          value_colour);
 	PrintBigSMInfoBox(dx + SM_BIG_WEIGHT_BOX_X, dy + SM_BIG_WEIGHT_BOX_Y, pInvPanelTitleStrings[1], ST::format("{}%", CalculateCarriedWeight(&s)), value_colour);
@@ -2911,29 +3170,34 @@ static void BtnSMRadarMapCallback(GUI_BUTTON* btn, UINT32 reason)
 }
 
 
-// The helicopter panel's check boxes: shown over that panel, unless a box or
+// The helicopter panels' check boxes: shown over their panel, unless a box or
 // popup lies over them (buttons are drawn on top of them)
 static void UpdateHeliSMPanelCheckboxes()
 {
-	bool const show = IsHeliSMPanel(gpSMCurrentMerc) && !gfSMPanelUnderItemDesc &&
+	bool const free = !gfSMPanelUnderItemDesc &&
 		!InItemDescriptionBox() && !InItemStackPopup() && !InKeyRingPopup() &&
 		!InStatsPopup() && !InSkillsPopup();
-	for (GUIButtonRef const b : giSMHeliCheckbox)
+	auto const update = [](GUIButtonRef const b, bool const show)
 	{
-		if (!b) continue;
+		if (!b) return;
 		// hidden = its mouse region disabled (GUI_BUTTON::Hide())
 		bool const shown = (b->Area.uiFlags & MSYS_REGION_ENABLED) != 0;
-		if (show == shown) continue;
+		if (show == shown) return;
 		if (show) ShowButton(b);
 		else      HideButton(b);
+	};
+	for (GUIButtonRef const b : giSMHeliCheckbox)      update(b, free && IsHeliSMPanel(gpSMCurrentMerc));
+	HelicopterLook const* const model = ModelHeliPanelOf(gpSMCurrentMerc);
+	for (INT32 i = 0; i != NUM_HELI_INV_CHECKS; ++i)
+	{
+		// (an aeroplane has no landings among enemies to choose)
+		update(giSMModelHeliCheckbox[i], free && model && !(i == HELI_INV_CHECK_ENEMY_LANDING && model->aeroplane));
 	}
 }
 
 
 void RenderSMPanel(DirtyLevel* const dirty_level)
 {
-	UpdateHeliSMPanelCheckboxes();
-
 	// Give him the panel
 	if (gSelectSMPanelToMerc) SetSMPanelCurrentMerc(gSelectSMPanelToMerc);
 
@@ -2949,6 +3213,9 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 			SetSMPanelCurrentMerc(v);
 		}
 	}
+
+	// (after the change of the one shown: else they are drawn once more over it)
+	UpdateHeliSMPanelCheckboxes();
 
 	// ATE: Don't do anything if we are in stack popup and are refreshing stuff
 	if ((InItemStackPopup() || InKeyRingPopup() || InStatsPopup() || InSkillsPopup()) && *dirty_level == DIRTYLEVEL1)
@@ -2982,9 +3249,26 @@ void RenderSMPanel(DirtyLevel* const dirty_level)
 	{
 		if (IsTankSMPanel(&s)) UpdateTankSMPanelSurface(s);
 		if (IsHummerSMPanel(&s)) UpdateHummerSMPanelSurface(s);
-		BltVideoSurface(guiSAVEBUFFER, IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
+		HelicopterLook const* const wide = ModelHeliPanelOf(&s);
+		if (wide) UpdateModelHeliSMPanelSurface(s, *wide);
+		if (gfSMWidePanelShown && !wide)
+		{
+			// the ground is seen again beside a narrower panel
+			FillEmptySpaceAtBottom();
+			if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+		}
+		gfSMWidePanelShown = wide != nullptr;
+		BltVideoSurface(guiSAVEBUFFER, wide ? guiSMPanelModelHeli :
+			IsHeliSMPanel(&s) ? guiSMPanelHeli : IsHummerSMPanel(&s) ? guiSMPanelHummer :
 			IsIceTruckSMPanel(&s) ? guiSMPanelIceTruck : IsEldoradoSMPanel(&s) ? guiSMPanelEldorado :
 			IsJeepSMPanel(&s) ? guiSMPanelJeep : IsTankSMPanel(&s) ? guiSMPanelTank : guiSMPanel, dx, dy, NULL);
+		if (wide && gfSMPanelUnderItemDesc)
+		{
+			// the weapon box covers the width of the other panels: nothing of
+			// this one is left beside it
+			FillEmptySpaceAtBottom();
+			if (!WorldKeyMode()) SetRenderFlags(RENDER_FLAG_FULL);
+		}
 
 		{
 			SGPVObject const* gfx;
@@ -3050,6 +3334,11 @@ no_plate:
 			// world in between DIRTYLEVEL2 refreshes, and from this block's
 			// own RestoreExternBackgroundRect() below (scoped to
 			// INV_INTERFACE_HEIGHT only) on close.
+			// (beside the weapon box the wide panel goes, see above)
+			if (wide && gfSMPanelUnderItemDesc)
+			{
+				RestoreExternBackgroundRect(dx + BIG_SMPANEL_WIDTH, dy, SCREEN_WIDTH - dx - BIG_SMPANEL_WIDTH, SCREEN_HEIGHT - dy);
+			}
 		}
 		else
 		{
@@ -3169,7 +3458,7 @@ stats_done:
 		SGPRect ClipRect;
 		// the big panel: its whole inventory part
 		ClipRect.iLeft = dx + (SM_BIG ? 236 : 87);
-		ClipRect.iRight = dx + (SM_BIG ? BIG_SMPANEL_WIDTH : 536);
+		ClipRect.iRight = dx + (gfSMWidePanelShown ? WIDE_SMPANEL_WIDTH : SM_BIG ? BIG_SMPANEL_WIDTH : 536);
 		ClipRect.iTop = INV_INTERFACE_START_Y;
 		ClipRect.iBottom = SCREEN_HEIGHT;
 		SGPVSurface::Lock l(FRAME_BUFFER);
@@ -3402,7 +3691,7 @@ static void SMInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 
 	// the tank's weapons stay where they are, its gun only takes magazines (the
 	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*gpSMCurrentMerc) &&
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && HasBuiltInWeapons(*gpSMCurrentMerc) &&
 		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*gpSMCurrentMerc, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	//if we are in the shop keeper interface
@@ -3704,7 +3993,7 @@ static void MergeMessageBoxCallBack(MessageBoxReturnValue const ubExitValue)
 
 static void HandleMouseOverSoldierFaceForContMove(SOLDIERTYPE* pSoldier, BOOLEAN fOn)
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	if ( pSoldier == NULL )
 	{
@@ -3881,6 +4170,11 @@ static void BtnStanceUpCallback(GUI_BUTTON* btn, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
+		if (IsModelHelicopterBody(gpSMCurrentMerc->ubBodyType))
+		{
+			HelicopterUp(*gpSMCurrentMerc);
+			return;
+		}
 		INT8 bNewStance = gAnimControl[gpSMCurrentMerc->usAnimState].ubEndHeight;
 		switch (bNewStance)
 		{
@@ -3931,6 +4225,11 @@ static void BtnStanceDownCallback(GUI_BUTTON* btn, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
+		if (IsModelHelicopterBody(gpSMCurrentMerc->ubBodyType))
+		{
+			HelicopterDown(*gpSMCurrentMerc);
+			return;
+		}
 		INT8 bNewStance = gAnimControl[gpSMCurrentMerc->usAnimState].ubEndHeight;
 		switch (bNewStance)
 		{
@@ -4282,7 +4581,7 @@ static SOLDIERTYPE* gBigTeamPanelVehicles[BIG_TEAMPANEL_MAX_VEHICLES];
 static INT32        giBigTeamPanelNumVehicles = 0;
 static MOUSE_REGION gBigTeamPanelVehicleFace[BIG_TEAMPANEL_MAX_VEHICLES];
 // the seat belt in the second hand's window (the low panel: the first's) --
-// everyone aboard gets out
+// the passengers get out, without any the crew
 static MOUSE_REGION gBigTeamPanelVehicleExit[BIG_TEAMPANEL_MAX_VEHICLES];
 // the player's tank: the weapon it fires in the first hand's window (the low
 // panel has no room beside the seat belt), a click changes it
@@ -4310,18 +4609,20 @@ static INT32 BigTeamVehicleExitY()
 }
 
 
-// Everyone aboard this vehicle gets out at once, all into the squad of the
-// first one out (as one by one with the passengers' seat belts otherwise)
+// All passengers of this vehicle get out at once, its crew when there are none
+// (WhoLeavesVehicleTogether()), all into the squad of the first one out (as one by
+// one with the passengers' seat belts otherwise)
 static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 {
 	VEHICLETYPE const& v = GetVehicle(vs.bVehicleID);
-	std::vector<SOLDIERTYPE*> aboard;
-	CFOR_EACH_PASSENGER(v, i) aboard.push_back(*i);
+	std::vector<SOLDIERTYPE*> const aboard = WhoLeavesVehicleTogether(v);
 
-	INT8 squad = -1;
+	INT8 squad     = -1;
+	bool may_leave = false;
 	for (SOLDIERTYPE* const s : aboard)
 	{
-		if (!MayExitVehicleInTactical(*s, aboard.size() == 1)) continue;
+		if (!MayExitVehicleInTactical(*s, false)) continue;
+		may_leave = true;
 		if (!ExitVehicle(s)) break; // no place left around it: the rest stay inside
 		ChargeVehicleExit(*s);
 		if (squad == -1)
@@ -4333,6 +4634,8 @@ static void ExitEveryoneFromVehicle(SOLDIERTYPE& vs)
 			AddCharacterToSquad(s, squad); // (a full squad: he keeps his own)
 		}
 	}
+	// (none of them may: why, the crew doesn't leave instead)
+	if (!may_leave && !aboard.empty()) MayExitVehicleInTactical(*aboard.front(), true);
 	if (squad != -1 && guiCurrentScreen == GAME_SCREEN) SetCurrentSquad(squad, TRUE);
 }
 
@@ -4357,6 +4660,11 @@ static int BigTeamPanelVehicleRank(SOLDIERTYPE const& s)
 		case ICE_CREAM_TRUCK: return 2;
 		case M923_CAR:        return 2;
 		case URAL_CAR:        return 2;
+		case AH64_HELI:       return 0;
+		case MI24_HELI:       return 0;
+		case MH47_HELI:       return 0;
+		case MI26_HELI:       return 0;
+		case SU24_PLANE:      return 0;
 		default:              return 3;
 	}
 }
@@ -4788,7 +5096,7 @@ static void BigTeamVehicleFaceCallbackSecondary(MOUSE_REGION* const r, UINT32)
 }
 
 
-// a vehicle's seat belt: everyone aboard gets out
+// a vehicle's seat belt: the passengers get out, without any the crew
 static void BigTeamVehicleExitCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
@@ -4803,12 +5111,12 @@ static void BigTeamVehicleExitCallback(MOUSE_REGION* const r, UINT32)
 }
 
 
-// the tank's weapon: either button changes it, as Ctrl+Q
+// the tank's weapon, the helicopter's: either button changes it, as Ctrl+Q
 static void BigTeamVehicleWeaponCallback(MOUSE_REGION* const r, UINT32)
 {
 	SOLDIERTYPE* const v = BigTeamPanelVehicleOf(r);
 	if (!v || fInMapMode || gpItemPointer || !BigTeamVehicleShowsWeapon(*v)) return;
-	if (IsPlayerTank(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
+	if (HasTwoVehicleWeapons(*v)) SwapTankWeapons(*v); // (the Hummer has one gun)
 }
 
 
@@ -5048,10 +5356,12 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const&, INT16 x, INT16 y, DirtyLeve
 
 // The current squad is a tank's or the turret Hummer's: its first slots are
 // its crew's roles, whoever sits there or nobody (crew plan, R4;
-// docs/hummer-turret-plan.md, stage 3). The roles' names per slot, none for
-// another squad.
+// docs/hummer-turret-plan.md, stage 3); the same for a 3D helicopter's Pilot and
+// Co-Pilot (Gunner) (docs/ah-64d-apache-pipeline-plan.md, L12). The roles' names per slot,
+// none for another squad.
 static std::vector<ST::string> TeamPanelRoles()
 {
+	if (IsAeroplaneStrikeAlone()) return {}; // (nobody is there, the crew is in the air)
 	if (gfHelicopterPassengersView) return {};
 	INT32 const squad = CurrentSquad();
 	if (squad < 0 || squad >= NUMBER_OF_SQUADS) return {};
@@ -5068,6 +5378,28 @@ static std::vector<ST::string> TeamPanelRoles()
 			s.bVehicleID < static_cast<INT32>(pVehicleList.size()) && IsTurretHummer(pVehicleList[s.bVehicleID]))
 		{
 			return { pTankCrewStrings[TANK_DRIVER], pTankCrewStrings[TANK_GUNNER] };
+		}
+		if (s.uiStatusFlags & SOLDIER_VEHICLE && IsModelHelicopterBody(s.ubBodyType))
+		{
+			// one with a crew of its own ("crewRoles")
+			auto const& look = GCM->getVehicle(pVehicleList[s.bVehicleID].ubVehicleType)->helicopter_look;
+			if (look && !look->crew_roles.empty())
+			{
+				std::vector<ST::string> roles = look->crew_roles;
+				if (!g_ui.isBigTeamPanel())
+				{
+					// (what doesn't fit into the small window: only what is in the brackets)
+					for (ST::string& r : roles)
+					{
+						auto const from = r.find('('), to = r.find(')');
+						if (StringPixLength(r, TINYFONT1) > TM_INV_WIDTH && from >= 0 && to > from) r = r.substr(from + 1, to - from - 1);
+					}
+				}
+				return roles;
+			}
+			// (their names come after the tank's four; the small panel's window is too
+			// narrow for the second)
+			return { pTankCrewStrings[NUM_TANK_ROLES], pTankCrewStrings[g_ui.isBigTeamPanel() ? NUM_TANK_ROLES + 1 : INT32(TANK_GUNNER)] };
 		}
 		// every other vehicle that drives: its Driver on the first seat
 		// (docs/vehicle-driver-ap-plan.md, D2)
@@ -5208,7 +5540,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			SetFontDestBuffer(FRAME_BUFFER);
 
 			// someone aboard: the seat belt (the passengers' exit picture),
-			// everyone out at once
+			// the passengers out at once, without any the crew
 			ST::string exit_help;
 			// (the helicopter's: those aboard in the sector)
 			bool const aboard = IsHelicopterSoldier(v) ? !HelicopterPassengersInSector(v).empty() :
@@ -5228,6 +5560,10 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 		}
 
 		std::vector<ST::string> const roles = TeamPanelRoles();
+		// (the names of one crew in one font: the smaller one if one of them doesn't fit)
+		SGPFont const role_font = !big ? TINYFONT1 :
+			std::any_of(roles.begin(), roles.end(), [](ST::string const& r) { return StringPixLength(r, BIG_TM_FONT) > BIG_TM_INV_WIDTH; }) ?
+			FONT12ARIAL : BIG_TM_FONT;
 
 		// LOOP THROUGH ALL MERCS ON TEAM PANEL
 		INT32       dx = TEAM_PANEL_X + vehicles_w;
@@ -5344,7 +5680,7 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 			{
 				i.first_hand.SetFastHelpText(roles[n]);
 
-				SetFontAttributes(big ? BIG_TM_FONT : TINYFONT1, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
+				SetFontAttributes(role_font, big ? BIG_TM_NAME_COLOR : FONT_MCOLOR_LTGRAY);
 				SetFontDestBuffer(guiSAVEBUFFER);
 				MPrint(dx + (big ? BIG_TM_INV_X : TM_INV_HAND1STARTX), dy + (big ? BIG_TM_INV_Y : TM_INV_HAND1STARTY),
 					roles[n],
@@ -5383,6 +5719,16 @@ void RenderTEAMPanel(DirtyLevel dirty_level)
 					SetFontDestBuffer(guiSAVEBUFFER);
 					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
 					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, FiresArc(*v) ? "ARC" : "DIRECT");
+					SetFontDestBuffer(FRAME_BUFFER);
+					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
+				}
+				// a helicopter with a gun on each side: which one fires, there too; a click on
+				// the window or Ctrl+Q changes it
+				if (HelicopterArmedSideGuns(*v) > 1)
+				{
+					SetFontDestBuffer(guiSAVEBUFFER);
+					SetFontAttributes(big_text.font, FONT_MCOLOR_LTYELLOW);
+					MPrint(vx + BIG_TM_INV_X + 3, TEAM_PANEL_Y + BIG_TM_INV_Y + 2, HelicopterSideGunInHand(*v)->right ? "Right" : "Left");
 					SetFontDestBuffer(FRAME_BUFFER);
 					RestoreExternBackgroundRect(vx + BIG_TM_INV_X, TEAM_PANEL_Y + BIG_TM_INV_Y, BIG_TM_INV_WIDTH, BIG_TM_LIGHTS_HEIGHT + 2);
 				}
@@ -5597,7 +5943,9 @@ static INT32 TeamPanelMoveRange(SOLDIERTYPE const& s)
 		if (gTeamPanel[i].merc == &s) shown = true;
 	}
 	if (!shown) return 0;
-	// the tank: always its roles, even empty ones; else up to the last one shown
+	// the tank and the 3D helicopter: always their roles, even empty ones; else up to
+	// the last one shown
+	if (HasHelicopterRole(s)) return std::min<INT32>(HelicopterCrewSeats(GetVehicle(s.iVehicleId)), size);
 	return IsTankCrewMember(s) ? std::min<INT32>(NUM_TANK_ROLES, size) : last + 1;
 }
 
@@ -6225,7 +6573,7 @@ static void RenderSoldierTeamInv(SOLDIERTYPE const& s, INT16 const x, INT16 y, D
 		static InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 		text = &big_text;
 	}
-	if (IsTankCrewMember(s) || HasHummerRole(s))
+	if (IsTankCrewMember(s) || HasHummerRole(s) || HasHelicopterRole(s))
 	{
 		// (the window holds his role, RenderTEAMPanel())
 	}
@@ -6269,11 +6617,11 @@ static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerArmedVehicle(*s))
+	if (HasBuiltInWeapons(*s))
 	{
-		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
+		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
-	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s)) // (crew plan, R7: the window holds his role)
+	else if (!AM_A_ROBOT(s) && !IsTankCrewMember(*s) && !HasHelicopterRole(*s)) // (crew plan, R7: the window holds his role)
 	{
 		const UINT16 usOldHandItem = s->inv[HANDPOS].usItem;
 		SwapHandItems(s);
@@ -6308,9 +6656,9 @@ static void TMClickSecondHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s) return;
 
-	if (IsPlayerArmedVehicle(*s))
+	if (HasBuiltInWeapons(*s))
 	{
-		if (IsPlayerTank(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
+		if (HasTwoVehicleWeapons(*s)) SwapTankWeapons(*s); // (the Hummer has one gun)
 	}
 	else if (!(s->uiStatusFlags & (SOLDIER_PASSENGER | SOLDIER_DRIVER)) && !AM_A_ROBOT(s))
 	{

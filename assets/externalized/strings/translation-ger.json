@@ -1879,12 +1879,33 @@
         "- repair rate:",
         "%d HP/hour",
         "- repair cost:",
-        "$%d/hour"
+        "$%d/hour",
+        "Forced landing:"
+    ],
+    "pAeroplaneInventoryStrings": [
+        "Wings",
+        "Take-off Conditions",
+        "Place:",
+        "airfield runway",
+        "Weapons on board:",
+        "at least %d",
+        "Fuel:",
+        "at least %d%%",
+        "Crew in their seats:",
+        "%d",
+        "Combat:",
+        "none"
     ],
     "pHeliLandingZoneStrings": [
         "Choose Landing Zone",
         "Map Edges",
-        "Anywhere"
+        "Anywhere",
+        "Select a Drop Zone for the Soldiers",
+        "Enter Sector and Hover at Map Edge",
+        "Seile",
+        "Rampe",
+        "Hier ist kein Platz für die Rampe des Hubschraubers.",
+        "In diesem Sektor ist kein Platz für die Rampe des Hubschraubers: Alle bleiben an Bord."
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",
@@ -1915,7 +1936,8 @@
         "Jeep Wrangler YJ \"Soft-top\"",
         "Cadillac Eldorado '76",
         "T-55 Main Battle Tank",
-        "Fuel"
+        "Fuel",
+        "SYSTEMS"
     ],
     "pVehicleFuelStrings": [
         "The %s was refueled from gas cans."
@@ -1941,7 +1963,9 @@
         "COMMANDER",
         "DRIVER",
         "GUNNER",
-        "LOADER"
+        "LOADER",
+        "PILOT",
+        "Co-Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "Eine Milizeinheit für diese Stadt zu trainieren kostet $",
@@ -2507,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s geht bald und lässt seine Ausrüstung in %s.",
     "str_he_leaves_where_drop_equipment": "Soll %s seine Ausrüstung hier lassen (%s) oder in %s (%s), bevor er Arulco verlässt?",
     "str_iron_man_mode_warning": "You have chosen IRON MAN mode. This setting makes the game considerably more challenging as you will not be able to save your game when in a sector occupied by enemies. This setting will affect the entire course of the game.  Are you sure want to play in IRON MAN mode?",
+    "str_map_size_changed": "Karte mit anderer Größe in %s: Dieser Ort beginnt von vorn.",
     "str_left_equipment": "%ss Ausrüstung ist in %s (%s) angekommen.",
     "str_she_leaves_drops_equipment": "%s geht bald und lässt ihre Ausrüstung in %s.",
     "str_she_leaves_where_drop_equipment": "Soll %s ihre Ausrüstung hier lassen (%s) oder in %s (%s), bevor sie Arulco verlässt?",

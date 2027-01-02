@@ -2295,6 +2295,100 @@ TEST(PNG, ditheredBlendKeepsTheColour)
 }
 
 
+TEST(PNG, ditheredBlendIsExact)
+{
+	// the shift-only way of the usual 5-6-5 pixels against the plain formula
+	RGB565Format const format;
+	static UINT32 const bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+	auto const channel = [](INT32 const level, INT32 const bits, INT32 const src, INT32 const alpha, INT32 const t)
+	{
+		INT32 const step = 1 << (8 - bits), d0 = level * step;
+		INT32 const v    = (src * alpha + d0 * (255 - alpha) + 127) / 255;
+		INT32 const up   = (v - d0) * 16 + t * step;
+		INT32 const by   = 16 * step;
+		return std::clamp(level + (up >= 0 ? up / by : -((by - 1 - up) / by)), 0, (1 << bits) - 1);
+	};
+	int wrong = 0;
+	for (INT32 alpha = 1; alpha < 255; ++alpha)
+	{
+		for (INT32 src = 0; src <= 255; src += 5)
+		{
+			for (INT32 level = 0; level != 64; ++level)
+			{
+				UINT32 const x = (level + src) & 3, y = (alpha + level / 4) & 3;
+				INT32  const t = INT32(bayer[y][x]);
+				INT32  const rb = level >> 1;
+				UINT16 const px = UINT16(channel(rb, 5, src, alpha, t) << 11 | channel(level, 6, 255 - src, alpha, t) << 5 | channel(31 - rb, 5, src, alpha, t));
+				UINT16 const is = DitheredBlend16(UINT16(rb << 11 | level << 5 | (31 - rb)), UINT8(src), UINT8(255 - src), UINT8(src), UINT32(alpha), x, y);
+				if (is != (px != 0 ? AvoidUiKeys(px) : is)) ++wrong;
+			}
+		}
+	}
+	EXPECT_EQ(wrong, 0);
+}
+
+
+TEST(PNG, softShadowDarkensByItsShares)
+{
+	// a flying helicopter's shadow (docs/ah-64d-apache-pipeline-plan.md, section 5)
+	RGB565Format const format;
+	BuildShadeTable();
+	UINT16 const grass = (100 >> 3) << 11 | (120 >> 2) << 5 | (60 >> 3); // 96, 120, 56
+	UINT16 const dark  = ShadeTable[grass];
+	ASSERT_NE(dark, grass);
+
+	// 8 x 4 pixels: no shadow, half of it (four columns each a sixteenth of the pattern), all of it
+	std::vector<UINT8> shares(8 * 4, 0);
+	for (INT32 y = 0; y != 4; ++y)
+	{
+		for (INT32 x = 2; x != 6; ++x) shares[y * 8 + x] = 128;
+		for (INT32 x = 6; x != 8; ++x) shares[y * 8 + x] = 255;
+	}
+	auto const draw = [&](ZTarget& t, bool const z, INT32 const x, INT32 const y, SGPRect const& clip)
+	{
+		SGPVSurface::Lock l(&t.surface);
+		Blt16BPPBufferSoftShadow(l.Buffer<UINT16>(), l.Pitch(), z ? t.zbuf.data() : nullptr, 10, shares.data(), 8, 4, x, y, &clip);
+	};
+	SGPRect const all{ 0, 0, 8, 4 };
+	ZTarget t(8, 4, grass, 0);
+	draw(t, false, 0, 0, all);
+	double sum = 0;
+	for (INT32 y = 0; y != 4; ++y)
+	{
+		EXPECT_EQ(Pixel(t.surface, 0, y), grass);
+		EXPECT_EQ(Pixel(t.surface, 7, y), dark);
+		for (INT32 x = 2; x != 6; ++x) sum += Pixel(t.surface, x, y) >> 5 & 63;
+	}
+	EXPECT_NEAR(sum / 16, ((grass >> 5 & 63) + (dark >> 5 & 63)) / 2.0, 0.6); // half way on average
+
+	// what stands in front of it (Z at least its own) stays light, no Z is written
+	ZTarget n(8, 4, grass, 9);
+	n.Z(6, 1) = 10;
+	draw(n, true, 0, 0, all);
+	EXPECT_EQ(Pixel(n.surface, 6, 1), grass);
+	EXPECT_EQ(Pixel(n.surface, 6, 0), dark);
+	EXPECT_EQ(n.Z(6, 0), 9);
+
+	// past the clipped area nothing changes, from any side
+	SGPRect const inner{ 1, 1, 7, 3 };
+	for (INT32 y = -5; y <= 5; ++y)
+	{
+		for (INT32 x = -9; x <= 9; ++x)
+		{
+			ZTarget c(8, 4, grass, 0);
+			draw(c, true, x, y, inner);
+			for (INT32 i = 0; i != 8; ++i)
+			{
+				EXPECT_EQ(Pixel(c.surface, i, 0), grass);
+				EXPECT_EQ(Pixel(c.surface, i, 3), grass);
+			}
+			EXPECT_EQ(Pixel(c.surface, 0, 1), grass);
+			EXPECT_EQ(Pixel(c.surface, 7, 2), grass);
+		}
+	}
+}
+
+
 TEST_F(PNGLoadTest, characterNeedsColourMask)
 {
 	UINT16 const flags = IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA | IMAGE_COLOUR_MASK;

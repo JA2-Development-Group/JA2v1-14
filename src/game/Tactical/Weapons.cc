@@ -2,6 +2,8 @@
 #include "Directories.h"
 #include "Font_Control.h"
 #include "Handle_Items.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
 #include "Overhead_Types.h"
 #include "SGPStrings.h"
 #include "Soldier_Control.h"
@@ -461,7 +463,8 @@ INT8 GunRoofBonus(SOLDIERTYPE const* const s)
 	// simplification already used for the other stance/attachment display
 	// bonuses. Deliberately excludes the separate, target-independent
 	// ONROOF skill trait bonus also applied there.
-	return s->bLevel > 0 ? AIM_BONUS_FIRING_DOWN : 0;
+	// (a helicopter in the air fires down on both storeys)
+	return s->bLevel > 0 || !HelicopterOnGround(*s) ? AIM_BONUS_FIRING_DOWN : 0;
 }
 
 
@@ -790,7 +793,7 @@ FireWeaponResult FireWeapon(SOLDIERTYPE * const pSoldier, GridNo const sTargetGr
 }
 
 
-void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos )
+void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo, FLOAT *pdXPos, FLOAT *pdYPos, FLOAT *pdZPos )
 {
 	FLOAT  dTargetX;
 	FLOAT  dTargetY;
@@ -991,7 +994,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	BOOLEAN fBuckshot;
 	UINT8   ubVolume;
 	UINT8   ubDirection;
-	INT16   sNewGridNo;
+	GridNo   sNewGridNo;
 	UINT16  usExpGain = 0;
 	UINT32  uiDepreciateTest;
 
@@ -1220,7 +1223,9 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 		}
 	}
 
-	if ( IsRocketLauncher( usItemNum ) )
+	// (a helicopter's launcher never fails, as no vehicle's weapon wears or jams)
+	bool const fHelicopterRocket = IsHelicopterRocketLauncher( *pSoldier, usItemNum );
+	if ( IsRocketLauncher( usItemNum ) && !fHelicopterRocket )
 	{
 		if ( WillExplosiveWeaponFail( pSoldier, &( pSoldier->inv[ HANDPOS ] ) ) )
 		{
@@ -1279,17 +1284,25 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	}
 	else if ( IsRocketLauncher( usItemNum ) )
 	{
+		// Direction to center of explosion
+		ubDirection = OppositeDirection(pSoldier->bDirection);
+		sNewGridNo  = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( ubDirection ) );
+		if ( fHelicopterRocket )
+		{
+			// (docs/ah-64d-apache-pipeline-plan.md, G6: the flash and the smoke at its
+			// rail; the blast behind it hurts somebody only on the ground)
+			UINT8 const left = HelicopterRocketsLeft( *pSoldier );
+			StartHelicopterLaunch( *pSoldier, left );
+			sNewGridNo = HelicopterLaunchBlastTile( *pSoldier, left );
+		}
+
 		// the warhead is gone, a single-use launcher is thrown away (docs/explosives-plan.md E4, E5)
 		DischargeRocketLauncher( pSoldier->inv[ HANDPOS ] );
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
-		// Direction to center of explosion
-		ubDirection = OppositeDirection(pSoldier->bDirection);
-		sNewGridNo  = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubDirection ) );
-
 		// Check if a person exists here and is not prone....
-		SOLDIERTYPE* const tgt = WhoIsThere2(sNewGridNo, pSoldier->bLevel);
-		if (tgt != NULL)
+		SOLDIERTYPE* const tgt = sNewGridNo != NOWHERE ? WhoIsThere2(sNewGridNo, pSoldier->bLevel) : NULL;
+		if (tgt != NULL && tgt != pSoldier)
 		{
 			if (gAnimControl[tgt->usAnimState].ubHeight != ANIM_PRONE)
 			{
@@ -1486,7 +1499,7 @@ static void UseBlade(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 static UINT32 CalcChanceToSteal(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT8 ubAimTime);
 
 
-void UseHandToHand(SOLDIERTYPE* const pSoldier, INT16 const sTargetGridNo, BOOLEAN const fStealing)
+void UseHandToHand(SOLDIERTYPE* const pSoldier, GridNo const sTargetGridNo, BOOLEAN const fStealing)
 {
 	INT32          iHitChance, iDiceRoll;
 	INT16          sAPCost;
@@ -1869,7 +1882,7 @@ static void UseLauncher(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo
 }
 
 
-static BOOLEAN DoSpecialEffectAmmoMiss(SOLDIERTYPE* const attacker, const INT16 sGridNo, const INT16 sXPos, const INT16 sYPos, const INT16 sZPos, const BOOLEAN fSoundOnly, const BOOLEAN fFreeupAttacker, BULLET* const bullet)
+static BOOLEAN DoSpecialEffectAmmoMiss(SOLDIERTYPE* const attacker, const GridNo sGridNo, const INT16 sXPos, const INT16 sYPos, const INT16 sZPos, const BOOLEAN fSoundOnly, const BOOLEAN fFreeupAttacker, BULLET* const bullet)
 {
 	ANITILE_PARAMS AniParams;
 	UINT8          ubAmmoType;
@@ -1949,7 +1962,7 @@ void WeaponHit(SOLDIERTYPE* const pTargetSoldier, const UINT16 usWeaponIndex, co
 		// Reduce attacker count! (a rocket's bullet explodes in LOS.cc with its own
 		// warhead; this is the event path, docs/explosives-plan.md E5)
 		const UINT16 item = (IsRocketLauncher(usWeaponIndex) ? DefaultRocketExplosive(usWeaponIndex) : CannonShell(usWeaponIndex));
-		IgniteExplosionXY(attacker, sXPos, sYPos, 0, GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, pTargetSoldier->bLevel);
+		IgniteExplosionXY(attacker, sXPos, sYPos, HelicopterBlastHeight(*pTargetSoldier), GETWORLDINDEXFROMWORLDCOORDS(sYPos, sXPos), item, TargetLevelOf(*pTargetSoldier));
 
 		SLOGD("Freeing up attacker - end of LAW fire");
 		FreeUpAttacker(attacker);
@@ -2239,11 +2252,11 @@ void StructureHit(BULLET* const pBullet, const UINT16 usStructureID, const INT32
 	}
 }
 
-void WindowHit( INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce )
+void WindowHit( GridNo sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce )
 {
 	STRUCTURE      *pWallAndWindow;
 	DB_STRUCTURE   *pWallAndWindowInDB;
-	INT16          sShatterGridNo;
+	GridNo          sShatterGridNo;
 	UINT16         usTileIndex;
 	ANITILE_PARAMS AniParams;
 
@@ -2362,7 +2375,7 @@ void WindowHit( INT16 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, B
 }
 
 
-BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
+BOOLEAN InRange(const SOLDIERTYPE* pSoldier, GridNo sGridNo)
 {
 	INT16  sRange;
 	UINT16 usInHand;
@@ -2396,7 +2409,7 @@ BOOLEAN InRange(const SOLDIERTYPE* pSoldier, INT16 sGridNo)
 	return( FALSE );
 }
 
-UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify )
+UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, BOOLEAN fModify )
 {
 	INT32 iChance, iRange, iSightRange, iMaxRange, iScopeBonus, iBonus; //, minRange;
 	INT32 iGunCondition, iMarksmanship;
@@ -2794,7 +2807,13 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 	}
 
 	// adjust for roof/not on roof
-	if ( pSoldier->bLevel == 0 )
+	if ( !HelicopterOnGround( *pSoldier ) )
+	{
+		// a helicopter in the air is above the roofs too
+		// (docs/ah-64d-apache-pipeline-plan.md, 5.4)
+		iChance += AIM_BONUS_FIRING_DOWN;
+	}
+	else if ( pSoldier->bLevel == 0 )
 	{
 		if ( pSoldier->bTargetLevel > 0 )
 		{
@@ -2990,7 +3009,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime
 }
 
 
-UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, UINT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
+UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos )
 {
 	UINT16 usTrueState;
 	UINT32 uiChance;
@@ -4096,7 +4115,7 @@ std::optional<INT32> GetThrowRangeForDisplay(SOLDIERTYPE const* const s, UINT16 
 }
 
 
-UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
+UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubAimTime, UINT8 ubAimPos, INT8 const level )
 {
 	INT32  iChance, iMaxRange, iRange;
 	UINT16 usHandItem;

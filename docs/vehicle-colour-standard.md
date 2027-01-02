@@ -181,3 +181,49 @@ gets the mean new colour of the pixels it stands for in the turret (T-55) or the
 ways. Checked on the half of the frames not used for it: mean error 2.9 of 255 (T-55) and 1.9
 (Paladin), as much as the palette's own. Shadows, lamps, muzzle flashes and points are the present ones under the new names.
 Back to the former colours: the names without `_b`, all of a vehicle's together.
+
+## 8. The AH-64D in American drab
+
+2026-12-25, the user's choice from three trials, **checked in the game by the user.** The user: the real Apache
+is a dull, dirty olive with a little ochre and ash grey in it, ours runs into green.
+
+Measured on the hull (red / green, blue / green, saturation):
+
+| | Red / green | Blue / green | Saturation |
+|---|---|---|---|
+| the reference photograph | 1.00-1.02 | 0.83-0.88 | 0.12-0.17 |
+| the game before, `standard-c`, saturation 1.8 | 0.98 | 0.75 | 0.26 |
+| the game now, `standard-e` | 1.03 | 0.83 | 0.20 |
+
+Three causes:
+
+- the saturation 1.8 was too much for this paint;
+- one tint for all lights made the bright parts cream; on the photograph they are ash grey;
+- the game keeps 5 bits of red and blue and 6 of green and cuts the rest off, so a dark colour loses more
+  red and blue than green and turns greenish.
+
+`standard-e` is `standard-c` with saturation 1.3 and a tint by light (`'by_light'`: rows of luminance, red, blue; the
+luminance is kept), warm in the shadows and nearly neutral in the lights. `'lift'` adds 2 to red and blue
+against the cut to 16 bits.
+
+- **The numbers are a little warmer than the photograph's:** taken exactly from it the machine looks plain grey on
+  the warm ground of the game.
+- **The glass keeps its own hue:** what is blue in the render itself gets neither the tint nor the lift.
+- **The palette needs colours for the glass:** its pixels go into the palette's sample as a part of their own.
+  Without it the panes were green, violet or grey from one direction to the next.
+
+Only colours changed: outlines, frames, shadows and lamps are the same, under the same names (`ah64*`).
+
+**The gloss.** The first pictures in `standard-e` had `--highlights 115` against a glare: a third of the light above
+luminance 115 was kept. The user found the colours the best so far but missed the shine of the first version. Two
+strengths were compared in the game on 2026-12-25, and the user chose the weaker one: `'gloss': (115, 2 / 3)`, two
+thirds are kept. Luminance of the hull in the game, direction 12:
+
+| | Middle | Brightest 10 % | 5 % | 2 % |
+|---|---|---|---|---|
+| the first version, `standard-c`, saturation 1.8 | 46 | 139 | 161 | 184 |
+| `standard-e`, a third kept: too matt | 46 | 123 | 131 | 139 |
+| **`standard-e` now, two thirds kept** | 46 | 131 | 147 | 162 |
+| `standard-e`, all kept: as shiny as the first version | 46 | 139 | 162 | 184 |
+
+Hue, middle tones, shadows and glass are the same in all three. `--highlights K` replaces the standard's own gloss.

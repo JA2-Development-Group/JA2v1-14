@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Facts.h"
 #include "Item_Types.h"
 #include "Types.h"
@@ -68,7 +69,7 @@ extern Observable<> BeforePrepareSector;
  * @param fSkipDamage damage processing will be skipped if it is set to TRUE
  * @ingroup observables
  */
-extern Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged;
+extern Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged;
 
 /**
   * Callback just after a structure has just been damaged by explosives
@@ -81,7 +82,7 @@ extern Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT32, BOOLEAN_S*> Bef
   * @param fIsDestroyed whether or not the structure has been destroyed
   * @ingroup observables
   */
-extern Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged;
+extern Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged;
 
 /**
  * Callback when an event is due and to be handled. Implement handlers here if custom strategic events are added.
@@ -224,13 +225,24 @@ OBJECTTYPE* CreateItem(const UINT16 usItem, const INT8 ubStatus);
 OBJECTTYPE* CreateMoney(const UINT32 amt);
 
 /**
+ * The tile of the loaded map that a fixed number stands for. Write fixed tile numbers of a
+ * sector as those of its classic 160 x 160 map and pass them through this function: then
+ * they stay right when the map is enlarged. A tile of the new land has a number from 300000
+ * on, which the editor shows (Options). On a map of the classic size the number comes back unchanged.
+ * @param fixed a fixed tile number
+ * @return the gridNo on the current tactical map
+ * @ingroup funclib-items
+ */
+GridNo MapGrid_(const GridNo fixed);
+
+/**
  * Places the given object at the specified grid
- * @param sGridNo gridNo to a grid on the current tactical map
+ * @param sGridNo gridNo to a grid on the current tactical map, see MapGrid
  * @param pObject pointer to an object created by CreateItem or CreateMoney
  * @param bVisibility determines if the object is known by the player. Must match one of the Visibility enum
  * @ingroup funclib-items
  */
-void PlaceItem(const INT16 sGridNo, OBJECTTYPE* const pObject, const INT8 bVisibility);
+void PlaceItem(const GridNo sGridNo, OBJECTTYPE* const pObject, const INT8 bVisibility);
 /**
  * Adds a recurring event that happens at the same time every day.
  * @param ubCallbackID strategic event ID

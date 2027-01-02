@@ -4,7 +4,7 @@ ShippingDestinationModel::ShippingDestinationModel(uint8_t locationId_,
 	uint16_t chargeRateOverNight_, uint16_t chargeRate2Days_, uint16_t chargeRateStandard_,
 	uint8_t flowersNextDayDeliveryCost_, uint8_t flowersWhenItGetsThereCost_,
 	bool canDeliver_, bool isPrimary_,
-	uint8_t deliverySectorId_, uint8_t deliverySectorZ_, int16_t deliverySectorGridNo_,
+	uint8_t deliverySectorId_, uint8_t deliverySectorZ_, GridNo deliverySectorGridNo_,
 	int16_t emailOffset_, int16_t emailLength_):
 		locationId(locationId_),
 		chargeRateOverNight(chargeRateOverNight_), chargeRate2Days(chargeRate2Days_), chargeRateStandard(chargeRateStandard_),
@@ -22,7 +22,7 @@ ShippingDestinationModel* ShippingDestinationModel::deserialize(const JsonValue&
 {
 	auto obj = json.toObject();
 	uint8_t destSectorId = 0, destSectorZ = 0;
-	int16_t destGridNo = 0;
+	GridNo destGridNo = 0;
 	bool isPrimary = false;
 	bool canDeliver = obj.getOptionalBool("canDeliver");
 	if (canDeliver) {

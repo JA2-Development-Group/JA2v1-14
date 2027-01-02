@@ -1,11 +1,18 @@
 #include "ItemModel.h"
+#include "Aeroplane.h"
 #include "MagazineModel.h"
+#include "Map_Grid.h"
 #include "WeaponModels.h"
 #include "Items.h"
 #include "LoadSaveVehicleType.h"
 #include "Map_Screen_Interface_Map.h"
 #include "SaveLoadGame.h"
 #include "Vehicles.h"
+#include "Handle_UI.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
+#include "Interface_Panels.h"
+#include "Helicopter_Travel.h"
 #include "Strategic_Pathing.h"
 #include "Assignments.h"
 #include "Strategic_Movement.h"
@@ -119,7 +126,7 @@ INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const& vehicles, UINT8 const vehi
 }
 
 
-INT32 AddVehicleToList(const SGPSector& sMap, const INT16 sGridNo, const UINT8 ubType)
+INT32 AddVehicleToList(const SGPSector& sMap, const GridNo sGridNo, const UINT8 ubType)
 {
 	INT32 const vid = FreeVehicleSlot(pVehicleList, ubType);
 	if (vid == -1)
@@ -183,12 +190,52 @@ bool IsThisVehicleAccessibleToSoldier(SOLDIERTYPE const& s, VEHICLETYPE const& v
 	return !s.fBetweenSectors &&
 		!v.fBetweenSectors &&
 		s.sSector == v.sSector &&
+		// (one that waits above the sector: only for those aboard)
+		(s.iVehicleId == VEHICLE2ID(v) || !IsModelHelicopter(v) || !HelicopterHoldsAbove(*GetGroup(v.ubMovementGroup))) &&
 		OKUseVehicle(GCM->getVehicle(v.ubVehicleType)->profile);
 }
 
 
-static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
+// The player's vehicles that enemies fight while there is a crew aboard; empty ones,
+// and all the others, are neutral
+static bool IsFoughtWithCrew(SOLDIERTYPE const& vs)
 {
+	return IsPlayerTank(vs) || (IsModelHelicopterBody(vs.ubBodyType) && vs.bTeam != ENEMY_TEAM);
+}
+
+
+// The player's selection when somebody gets in (docs/vehicle-groups-plan.md, section 1): he leaves
+// it, and nobody else is touched by that. The others of his group stay selected, one of them
+// becomes the current one. The vehicle is selected only after the last one the player had, which
+// is what this returns
+static bool LeaveSelectionForVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs)
+{
+	SOLDIERTYPE* next = nullptr;
+	FOR_EACH_IN_TEAM(o, OUR_TEAM)
+	{
+		if (o == &s || o == &vs || !o->bInSector || !(o->uiStatusFlags & SOLDIER_MULTI_SELECTED)) continue;
+		// (a merc before a vehicle, as in EndMultiSoldierSelection())
+		if (!next || (next->uiStatusFlags & SOLDIER_VEHICLE && !(o->uiStatusFlags & SOLDIER_VEHICLE))) next = o;
+	}
+
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (next)
+	{
+		s.uiStatusFlags &= ~SOLDIER_MULTI_SELECTED;
+		if (sel == &s) SelectSoldier(next, SELSOLDIER_NONE);
+		return false;
+	}
+
+	if (s.uiStatusFlags & SOLDIER_MULTI_SELECTED) ResetMultiSelection();
+	return !sel || sel == &s || sel == &vs;
+}
+
+
+// selects: whether the vehicle became the selected one
+static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v, bool& selects)
+{
+	selects = false;
+
 	// ok now check if any free slots in the vehicle
 
 	SOLDIERTYPE* vs = 0;
@@ -204,6 +251,12 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 		}
 		if (vs->bTeam != OUR_TEAM)
 		{
+			// (it takes a place of the team, too: without one it would be gone)
+			if (PlayerTeamFull())
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Your team is full: there is no place for another vehicle.");
+				return false;
+			}
 			// Change sides
 			vs = ChangeSoldierTeam(vs, OUR_TEAM);
 			// add it to mapscreen list
@@ -214,9 +267,12 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 		// sides above copies the old soldier's inventory over the new one
 		// (docs/hummer-turret-plan.md, H4)
 		if (IsPlayerTurretHummer(*vs)) EquipPlayerHummer(*vs);
+		if (IsPlayerArmedHelicopter(*vs)) EquipPlayerHelicopter(*vs);
+		if (IsPlayerAeroplane(*vs)) EquipPlayerAeroplane(*vs);
 
-		// with a crew, the player's tank can fire and be fought (G5)
-		if (IsPlayerTank(*vs) && vs->bNeutral)
+		// with a crew, the player's tank can fire and be fought (G5), and so can a
+		// helicopter (docs/ah-64d-apache-pipeline-plan.md, G7)
+		if (IsFoughtWithCrew(*vs) && vs->bNeutral)
 		{
 			SetSoldierNonNeutral(vs);
 			RecalculateOppCntsDueToNoLongerNeutral(vs);
@@ -261,7 +317,8 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 		// can't call SelectSoldier in mapscreen, that will initialize interface panels!!!
 		if (guiCurrentScreen == GAME_SCREEN)
 		{
-			SelectSoldier(vs, SELSOLDIER_FORCE_RESELECT);
+			selects = LeaveSelectionForVehicle(s, *vs);
+			if (selects) SelectSoldier(vs, SELSOLDIER_FORCE_RESELECT);
 		}
 
 		PlayLocationJA2Sample(vs->sGridNo, GCM->getVehicle(v.ubVehicleType)->enter_sound, HIGHVOLUME, 1);
@@ -342,9 +399,14 @@ static bool AddSoldierToVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 
 			// can't call SetCurrentSquad OR SelectSoldier in mapscreen,
 			// that will initialize interface panels!!!
-			if (guiCurrentScreen == GAME_SCREEN)
+			if (selects)
 			{
 				SetCurrentSquad(vs->bAssignment, TRUE);
+			}
+			else if (guiCurrentScreen == GAME_SCREEN && CurrentSquad() == vs->bAssignment)
+			{
+				// (one of its passengers is selected: the newcomer beside him in the panel)
+				CheckForAndAddMercToTeamPanel(vs);
 			}
 		}
 
@@ -372,7 +434,7 @@ void SetSoldierExitHelicopterInsertionData(SOLDIERTYPE* const s)
 	{
 		// This is Drassen, make insertion gridno specific
 		s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-		s->usStrategicInsertionData = 10125;
+		s->usStrategicInsertionData = MapGrid(s->sSector, 10125);
 	}
 	else
 	{
@@ -441,8 +503,8 @@ static bool RemoveSoldierFromVehicle(SOLDIERTYPE& s)
 
 		SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 
-		// an empty tank is neutral again (G5)
-		if (IsPlayerTank(vs) && vs.bLife > 0 && !vs.bNeutral)
+		// an empty tank or helicopter is neutral again (G5)
+		if (IsFoughtWithCrew(vs) && vs.bLife > 0 && !vs.bNeutral)
 		{
 			SetSoldierNeutral(&vs);
 			RecalculateOppCntsDueToBecomingNeutral(&vs);
@@ -675,7 +737,8 @@ bool ExitHelicopterAt(SOLDIERTYPE& s, GridNo const grid_no)
 
 bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 {
-	if (!InHelicopter(s)) return false;
+	bool const model = s.bAssignment == VEHICLE && IsModelHelicopter(GetVehicle(s.iVehicleId));
+	if (!InHelicopter(s) && !model) return false;
 
 	// the helicopter branch of RemoveSoldierFromVehicle() hands him to the
 	// run (UpdateMercInSector()); the run puts him on the map
@@ -685,6 +748,8 @@ bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 	bool const out = RemoveSoldierFromVehicle(s);
 	g_exit_helicopter_at = false;
 	if (!out) return false;
+	// (a 3D one is left as any vehicle)
+	if (model) UpdateMercInSector(s, gWorldSector);
 
 	s.iVehicleId = -1;
 	AddCharacterToUniqueSquad(&s);
@@ -694,9 +759,11 @@ bool PutHelicopterPassengerOnRope(SOLDIERTYPE& s)
 
 bool PutSoldierInVehicle(SOLDIERTYPE& s, VEHICLETYPE& v)
 {
-	if (!AddSoldierToVehicle(s, v)) return false;
+	bool selects;
+	if (!AddSoldierToVehicle(s, v, selects)) return false;
 
-	if (s.sSector == gWorldSector &&
+	if (selects &&
+		s.sSector == gWorldSector &&
 		!IsHelicopter(v) &&
 		guiCurrentScreen == GAME_SCREEN)
 	{
@@ -711,7 +778,7 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 {
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(GetVehicle(s->iVehicleId));
 
-	INT16 sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 3, &vs);
+	GridNo sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier(s, s->usUIMovementMode, 5, 3, &vs);
 	if (sGridNo == NOWHERE)
 	{
 		// ATE: BUT we need a place, widen the search
@@ -765,10 +832,10 @@ BOOLEAN ExitVehicle(SOLDIERTYPE* const s, bool const forced)
 }
 
 
-static void HandleCriticalHitForVehicleInLocation(UINT8 ubID, INT16 sDmg, INT16 sGridNo, SOLDIERTYPE* att);
+static void HandleCriticalHitForVehicleInLocation(UINT8 ubID, INT16 sDmg, GridNo sGridNo, SOLDIERTYPE* att);
 
 
-void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDamage, const INT16 sGridNo, SOLDIERTYPE* const att)
+void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDamage, const GridNo sGridNo, SOLDIERTYPE* const att)
 {
 	if ( ubReason != TAKE_DAMAGE_GAS )
 	{
@@ -798,12 +865,10 @@ void VehicleTakeDamage(const UINT8 ubID, const UINT8 ubReason, const INT16 sDama
 
 
 // handle crit hit to vehicle in this location
-static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 sDmg, const INT16 sGridNo, SOLDIERTYPE* const att)
+static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 sDmg, const GridNo sGridNo, SOLDIERTYPE* const att)
 {
 	// check state the armor was s'posed to be in vs. the current state..the difference / orig state is % chance
 	// that a critical hit will occur
-	BOOLEAN	fMadeCorpse = FALSE;
-
 	VEHICLETYPE& v  = pVehicleList[ubID];
 	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
 
@@ -840,24 +905,37 @@ static void HandleCriticalHitForVehicleInLocation(const UINT8 ubID, const INT16 
 
 	if (vs.bLife == 0 && !v.fDestroyed)
 	{
-		v.fDestroyed = TRUE;
-
-		// The explosion damages the cargo, which is dropped with the wreck: like
-		// items lying where something blows up, twice the blast's damage
-		// (explosives aboard may go off, too). Not for the enemy's tanks.
-		CheckEquipmentForDamage(&vs, VEHICLE_CARGO_EXPLOSION_DAMAGE);
-
-		// Explode vehicle...
-		IgniteExplosion(att, 0, sGridNo, GREAT_BIG_EXPLOSION, 0);
-
-		CheckForAndHandleSoldierDeath(&vs, &fMadeCorpse);
-
-		KillAllInVehicle(v);
-
-		// the helicopter's wreck and cargo are on the ground now; the rest as
-		// when it is shot down (Skyrider dies)
-		if (IsHelicopter(v)) HelicopterDestroyedInTactical();
+		// a 3D helicopter in the air falls first and calls DestroyVehicle() when it
+		// hits the ground (docs/ah-64d-apache-pipeline-plan.md, G8)
+		if (!StartHelicopterFall(vs, att)) DestroyVehicle(v, sGridNo, 0, att);
 	}
+}
+
+
+void DestroyVehicle(VEHICLETYPE& v, GridNo const grid, INT8 const level, SOLDIERTYPE* const att)
+{
+	if (v.fDestroyed) return;
+	v.fDestroyed = TRUE;
+	SOLDIERTYPE& vs = GetSoldierStructureForVehicle(v);
+
+	// The explosion damages the cargo, which is dropped with the wreck: like
+	// items lying where something blows up, twice the blast's damage
+	// (explosives aboard may go off, too). Not for the enemy's tanks.
+	CheckEquipmentForDamage(&vs, VEHICLE_CARGO_EXPLOSION_DAMAGE);
+
+	// Explode vehicle...
+	IgniteExplosion(att, 0, grid, GREAT_BIG_EXPLOSION, level);
+
+	HelicopterBlowsUp(vs);
+
+	BOOLEAN fMadeCorpse = FALSE;
+	CheckForAndHandleSoldierDeath(&vs, &fMadeCorpse);
+
+	KillAllInVehicle(v);
+
+	// the helicopter's wreck and cargo are on the ground now; the rest as
+	// when it is shot down (Skyrider dies)
+	if (IsHelicopter(v)) HelicopterDestroyedInTactical();
 }
 
 
@@ -1153,10 +1231,23 @@ void SpendVehicleFuelInTactical(SOLDIERTYPE& vs, INT16 const fuel)
 }
 
 
+static SOLDIERTYPE* VehicleSoldierOrNull(VEHICLETYPE const& v);
+
+
 // D15 (changed 2026-10-29): in combat getting in or out takes the merc's own
 // turn and AP_ENTER_EXIT_VEHICLE (5); getting in, also the walk up to it
 bool MayExitVehicleInTactical(SOLDIERTYPE const& s, bool const explain)
 {
+	// nobody jumps out of a helicopter (docs/ah-64d-apache-pipeline-plan.md)
+	if (s.iVehicleId != -1)
+	{
+		SOLDIERTYPE const* const vs = VehicleSoldierOrNull(GetVehicle(s.iVehicleId));
+		if (vs && !HelicopterOnGround(*vs))
+		{
+			if (explain) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, "Nobody gets out while the helicopter is in the air.");
+			return false;
+		}
+	}
 	// he may need a new squad; the last one out of a car leaves the car's
 	if (CountEmptySquads() == 0 && s.iVehicleId != -1)
 	{
@@ -1187,7 +1278,9 @@ void ChargeVehicleEntry(SOLDIERTYPE& s)
 
 INT16 GetAPsToEnterVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vs, GridNo* const action_pos)
 {
-	GridNo const pos = FindGridNoFromSweetSpotWithStructDataFromSoldier(&s, s.usUIMovementMode, 5, 0, &vs);
+	// (a helicopter in the air can't be got into)
+	GridNo const pos = HelicopterOnGround(vs) ?
+		FindGridNoFromSweetSpotWithStructDataFromSoldier(&s, s.usUIMovementMode, 5, 0, &vs) : NOWHERE;
 	if (action_pos) *action_pos = pos;
 	if (pos == NOWHERE) return -1;
 	INT16 walk = 0;
@@ -1204,14 +1297,15 @@ bool VehicleDrivesInTactical(VEHICLETYPE const& v)
 {
 	return IsHummerVehicleType(v.ubVehicleType) || v.ubVehicleType == ICE_CREAM_TRUCK || IsTankVehicleType(v.ubVehicleType) ||
 		v.ubVehicleType == ELDORADO_CAR || v.ubVehicleType == JEEP_CAR || v.ubVehicleType == CHOPPER_CAR ||
-		IsModelTruckType(v.ubVehicleType);
+		IsModelTruckType(v.ubVehicleType) || IsModelHelicopterType(v.ubVehicleType);
 }
 
 
 bool IsDrivingVehicleBody(SOLDIERTYPE const& vs)
 {
 	return IsHummerBody(vs.ubBodyType) || vs.ubBodyType == ICECREAMTRUCK || vs.ubBodyType == ELDORADO ||
-		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) || IsPlayerTank(vs);
+		vs.ubBodyType == JEEP || vs.ubBodyType == CHOPPER_M || IsModelTruckBody(vs.ubBodyType) ||
+		IsModelHelicopterBody(vs.ubBodyType) || IsPlayerTank(vs);
 }
 
 
@@ -1226,6 +1320,28 @@ SOLDIERTYPE* VehicleDriver(VEHICLETYPE const& v)
 {
 	if (!v.fValid || v.ubVehicleType == HELICOPTER) return NULL;
 	return IsTankVehicle(v) ? GetTankCrewMember(v, TANK_DRIVER) : v.pPassengers[0];
+}
+
+
+SOLDIERTYPE* VehicleSpeaker(VEHICLETYPE const& v)
+{
+	auto const able = [](SOLDIERTYPE const* const s) { return s && s->bLife >= OKLIFE && !IsMechanical(*s) && !AM_AN_EPC(s); };
+	SOLDIERTYPE* const commander = v.fValid && IsTankVehicle(v) ? GetTankCrewMember(v, TANK_COMMANDER) : NULL;
+	if (able(commander)) return commander;
+	SOLDIERTYPE* const driver = VehicleDriver(v);
+	return able(driver) ? driver : NULL;
+}
+
+
+SOLDIERTYPE* VehicleSpeakerInGroup(GROUP const& g)
+{
+	CFOR_EACH_PLAYER_IN_GROUP(i, &g)
+	{
+		SOLDIERTYPE& s = *i->pSoldier;
+		if (s.bAssignment != VEHICLE || s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) continue;
+		if (VehicleSpeaker(pVehicleList[s.iVehicleId]) == &s) return &s;
+	}
+	return NULL;
 }
 
 
@@ -1398,7 +1514,7 @@ bool CarCanMove(VEHICLETYPE const& v)
 
 bool CarCanTravel(VEHICLETYPE const& v)
 {
-	return IsCrewSeatAble(v, 0, true);
+	return IsCrewSeatAble(v, 0, true) && WhyHelicopterCrewCantFly(v, true).empty();
 }
 
 
@@ -1420,9 +1536,22 @@ bool IsModelTruckType(UINT8 const vehicle_type)
 }
 
 
+bool IsModelHelicopterType(UINT8 const vehicle_type)
+{
+	return vehicle_type == AH64_HELI || vehicle_type == MI24_HELI || vehicle_type == MH47_HELI ||
+		vehicle_type == MI26_HELI || IsModelAeroplaneType(vehicle_type);
+}
+
+
+bool IsModelAeroplaneType(UINT8 const vehicle_type)
+{
+	return vehicle_type == SU24_PLANE;
+}
+
+
 bool IsModelVehicleType(UINT8 const vehicle_type)
 {
-	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type);
+	return IsModelCarType(vehicle_type) || IsModelTruckType(vehicle_type) || IsModelHelicopterType(vehicle_type);
 }
 
 
@@ -1453,11 +1582,122 @@ bool HasHummerRole(SOLDIERTYPE const& s)
 }
 
 
+bool IsModelHelicopter(VEHICLETYPE const& v)
+{
+	return v.fValid && IsModelHelicopterType(v.ubVehicleType);
+}
+
+
+bool HasHelicopterRole(SOLDIERTYPE const& s)
+{
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return false;
+	if (s.iVehicleId < 0 || s.iVehicleId >= static_cast<INT32>(pVehicleList.size())) return false;
+	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+	if (!IsModelHelicopter(v)) return false;
+	INT32 const crew = std::min<INT32>(HelicopterCrewSeats(v), GetVehicleSeats(v));
+	return std::find(v.pPassengers, v.pPassengers + crew, &s) != v.pPassengers + crew;
+}
+
+
+// "minCrew" of its type; 0: no helicopter
+static INT32 HelicopterMinCrew(VEHICLETYPE const& v)
+{
+	if (!IsModelHelicopter(v)) return 0;
+	auto const& look = GCM->getVehicle(v.ubVehicleType)->helicopter_look;
+	return look ? std::min<INT32>(look->min_crew, GetVehicleSeats(v)) : 0;
+}
+
+
+// The first seats belong to its crew: those with a role, and all it needs to fly
+INT32 HelicopterCrewSeats(VEHICLETYPE const& v)
+{
+	return std::max<INT32>(HelicopterMinCrew(v), NUM_HELICOPTER_ROLES);
+}
+
+
+std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const& v)
+{
+	std::vector<SOLDIERTYPE*> soldiers;
+	if (!IsModelHelicopter(v)) return soldiers;
+	INT32 const seats = GetVehicleSeats(v);
+	for (INT32 seat = HelicopterCrewSeats(v); seat < seats; ++seat)
+	{
+		if (v.pPassengers[seat]) soldiers.push_back(v.pPassengers[seat]);
+	}
+	return soldiers;
+}
+
+
+INT32 VehicleCrewSeats(VEHICLETYPE const& v)
+{
+	INT32 const crew =
+		v.ubVehicleType == HELICOPTER ? 0 :
+		IsTankVehicle(v)              ? INT32(NUM_TANK_ROLES) :
+		IsModelHelicopter(v)          ? HelicopterCrewSeats(v) :
+		IsTurretHummer(v)             ? INT32(NUM_HUMMER_ROLES) : 1;
+	return std::min<INT32>(crew, GetVehicleSeats(v));
+}
+
+
+// The people in seats beyond the first crew ones; without any, those in the first ones
+static std::vector<SOLDIERTYPE*> PassengersElseCrew(SOLDIERTYPE* const* const seats, INT32 const crew, INT32 const all)
+{
+	std::vector<SOLDIERTYPE*> out;
+	auto const add = [&](INT32 const from, INT32 const to) { std::copy_if(seats + from, seats + to, std::back_inserter(out), [](SOLDIERTYPE const* const s) { return s != NULL; }); };
+	add(crew, all);
+	if (out.empty()) add(0, crew);
+	return out;
+}
+
+
+std::vector<SOLDIERTYPE*> WhoLeavesVehicleTogether(VEHICLETYPE const& v)
+{
+	return PassengersElseCrew(v.pPassengers, VehicleCrewSeats(v), GetVehicleSeats(v));
+}
+
+
+ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const& v, bool const ignore_asleep)
+{
+	INT32 const crew = HelicopterMinCrew(v);
+	for (INT32 seat = 0; seat != crew; ++seat)
+	{
+		if (IsCrewSeatAble(v, seat, ignore_asleep)) continue;
+		std::vector<ST::string> const& roles = GCM->getVehicle(v.ubVehicleType)->helicopter_look->crew_roles;
+		ST::string const place = size_t(seat) < roles.size() ? ST::format("the seat of the {}", roles[seat]) :
+			seat == HELICOPTER_PILOT  ? ST::string("the Pilot's seat") :
+			seat == HELICOPTER_GUNNER ? ST::string("the seat of the Co-Pilot (Gunner)") : ST::format("seat {}", seat + 1);
+		return AircraftText(IsModelAeroplaneType(v.ubVehicleType),
+			ST::format("The helicopter flies only with its crew of {}: it needs somebody fit in {}.", crew, place));
+	}
+	return {};
+}
+
+
 SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const& v)
 {
 	if (!IsTurretHummer(v) || !IsCrewSeatAble(v, HUMMER_GUNNER, false)) return NULL;
 	SOLDIERTYPE* const s = v.pPassengers[HUMMER_GUNNER];
 	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const& v, INT32 const seat)
+{
+	if (!IsModelHelicopter(v) || !IsCrewSeatAble(v, seat, false)) return NULL;
+	SOLDIERTYPE* const s = v.pPassengers[seat];
+	return s->bMarksmanship > 0 ? s : NULL;
+}
+
+
+SOLDIERTYPE* HelicopterOtherGunner(SOLDIERTYPE const& s)
+{
+	if (HelicopterArmedSideGuns(s) != 2) return NULL;
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	for (HelicopterSideGun const& gun : HelicopterLookOf(s)->side_guns)
+	{
+		if (gun.gunner != HelicopterGunSeat(s)) return v.pPassengers[gun.gunner];
+	}
+	return NULL;
 }
 
 
@@ -1500,9 +1740,10 @@ void UpdateTankCrewFlags(VEHICLETYPE const& v)
 
 void CancelRouteWithoutDriver(VEHICLETYPE& v)
 {
-	bool const crewed = IsTankVehicle(v) ?
+	bool crewed = IsTankVehicle(v) ?
 		GetTankCrewMember(v, TANK_COMMANDER) && GetTankCrewMember(v, TANK_DRIVER) :
 		v.pPassengers[0] != NULL;
+	for (INT32 seat = HelicopterMinCrew(v); seat-- > 0;) crewed = crewed && v.pPassengers[seat];
 	if (crewed) return;
 	if (GetLengthOfMercPath(&GetSoldierStructureForVehicle(v)) > 0) CancelPathForVehicle(v, FALSE);
 }
@@ -1583,18 +1824,99 @@ void EquipPlayerHummer(SOLDIERTYPE& s)
 }
 
 
+bool IsPlayerArmedHelicopter(SOLDIERTYPE const& s)
+{
+	return HasHelicopterGun(s) && HasVehicleTurret(s);
+}
+
+
+void EquipPlayerHelicopter(SOLDIERTYPE& s)
+{
+	HelicopterLook const& look = *HelicopterLookOf(s);
+	HelicopterSideGun const* const side = HelicopterSideGunInHand(s);
+	UINT16 const gun      = side ? side->item : look.gun_item;
+	UINT16 const launcher = look.rockets.item;
+	if (HelicopterArmedSideGuns(s) == 2)
+	{
+		// the gun of its other side (docs/mh-47e-chinook-pipeline-plan.md, G2)
+		UINT16 const other = look.side_guns[side == &look.side_guns[0] ? 1 : 0].item;
+		if (s.inv[SECONDHANDPOS].usItem != other) CreateItem(other, 100, &s.inv[SECONDHANDPOS]);
+		s.inv[SECONDHANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	}
+	// (also again on boarding: either of them may be in either hand, and the launcher
+	// stays as empty as it is)
+	if (s.inv[HANDPOS].usItem != gun && (launcher == 0 || s.inv[HANDPOS].usItem != launcher))
+	{
+		CreateItem(gun, 100, &s.inv[HANDPOS]);
+	}
+	s.inv[HANDPOS].fFlags |= OBJECT_UNDROPPABLE;
+	if (launcher != 0)
+	{
+		// its missiles (docs/ah-64d-apache-pipeline-plan.md, G6)
+		OBJECTTYPE& other = s.inv[SECONDHANDPOS];
+		if (s.inv[HANDPOS].usItem == launcher)
+		{
+			if (other.usItem != gun) CreateItem(gun, 100, &other);
+		}
+		else if (other.usItem != launcher)
+		{
+			CreateItem(launcher, 100, &other);
+			UINT16 const missile = HelicopterMissileItem(launcher);
+			if (missile != NOTHING)
+			{
+				UINT16 const most = LauncherDrumSize(launcher);
+				for (UINT16 i = 0; i != most; ++i)
+				{
+					other.usAttachItem[i]  = missile;
+					other.bAttachStatus[i] = 100;
+				}
+				other.ubGunShotsLeft = LaunchablesInLauncher(other);
+			}
+		}
+		other.fFlags |= OBJECT_UNDROPPABLE;
+	}
+#if CARS_IN_A9_FOR_TESTING
+	// a missile in each of the first four pockets, to hang up on the ground
+	if (UINT16 const missile = launcher != 0 ? HelicopterMissileItem(launcher) : UINT16(NOTHING); missile != NOTHING)
+	{
+		for (INT8 i = BIGPOCK1POS; i <= BIGPOCK4POS; ++i)
+		{
+			if (s.inv[i].usItem == NOTHING) CreateItems(missile, 100, SoldierSlotLimit(s, missile, i), &s.inv[i]);
+		}
+	}
+	// a magazine of its size of each kind for it, from the last pocket back
+	INT8 pocket = BIGPOCK8POS;
+	for (UINT16 i = 0; i != MAXITEMS && pocket >= BIGPOCK5POS; ++i)
+	{
+		ItemModel const* const item = GCM->getItem(i, ItemSystem::nothrow);
+		if (!item || !item->asAmmo() || !GCM->getWeapon(gun)->matches(item->asAmmo())) continue;
+		if (s.inv[pocket].usItem == NOTHING) CreateItems(i, 100, SoldierSlotLimit(s, i, pocket), &s.inv[pocket]);
+		--pocket;
+	}
+#endif
+}
+
+
+bool HasTwoVehicleWeapons(SOLDIERTYPE const& s)
+{
+	return IsPlayerTank(s) || (IsPlayerArmedHelicopter(s) && (HelicopterRocketLauncher(s) != NULL || HelicopterArmedSideGuns(s) == 2));
+}
+
+
 bool IsPlayerArmedVehicle(SOLDIERTYPE const& s)
 {
-	return IsPlayerTank(s) || IsPlayerTurretHummer(s);
+	return IsPlayerTank(s) || IsPlayerTurretHummer(s) || IsPlayerArmedHelicopter(s);
 }
 
 
 SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs)
 {
 	if (IsPlayerTank(vs)) return GetTankGunner(vs);
-	if (!IsPlayerTurretHummer(vs)) return NULL;
+	bool const helicopter = IsPlayerArmedHelicopter(vs);
+	if (!helicopter && !IsPlayerTurretHummer(vs)) return NULL;
 	if (vs.bVehicleID < 0 || vs.bVehicleID >= static_cast<INT32>(pVehicleList.size())) return NULL;
-	return GetHummerGunner(pVehicleList[vs.bVehicleID]);
+	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
+	return helicopter ? GetHelicopterGunner(v, HelicopterGunSeat(vs)) : GetHummerGunner(v);
 }
 
 
@@ -1707,8 +2029,12 @@ bool PlayerVehicleCanFire(SOLDIERTYPE const& vs)
 bool IsVehicleGunReload(SOLDIERTYPE const& s, OBJECTTYPE const& ammo, INT8 const slot)
 {
 	if (IsPlayerTank(s)) return IsTankGunReload(s, ammo, slot);
-	if (!IsPlayerTurretHummer(s) || slot != HANDPOS) return false;
+	if (IsPlayerAeroplane(s)) return AeroplaneRackOf(s, s.inv[slot].usItem) != -1 && ValidLaunchable(ammo.usItem, s.inv[slot].usItem);
+	bool const two = HasTwoVehicleWeapons(s);
+	if ((!IsPlayerTurretHummer(s) && !IsPlayerArmedHelicopter(s)) || (slot != HANDPOS && (!two || slot != SECONDHANDPOS))) return false;
 	UINT16 const gun = s.inv[slot].usItem;
+	// (a missile, one a click takes as many as hang free)
+	if (two && IsHelicopterRocketLauncher(s, gun)) return ValidLaunchable(ammo.usItem, gun);
 	return GCM->getItem(gun)->getItemClass() == IC_GUN && GCM->getItem(ammo.usItem)->getItemClass() == IC_AMMO &&
 		GCM->getWeapon(gun)->matches(GCM->getItem(ammo.usItem)->asAmmo()->calibre);
 }
@@ -1816,11 +2142,29 @@ UINT8 TankCommanderLeadershipSight(SOLDIERTYPE const& s)
 bool IsVehicleMoving(SOLDIERTYPE const& vs)
 {
 	if (!(vs.uiStatusFlags & SOLDIER_VEHICLE) || !vs.bInSector) return false;
+	// (a helicopter flies to another place without a moving animation)
+	if (HelicopterIsOnItsWay(vs)) return true;
 	// only while it is in its moving animation: stopped short of its final
 	// destination -- no APs left in combat (it keeps the rest of its path for
 	// the next turn), blocked, out of fuel -- it isn't moving
 	// (out of APs it stays in that animation, held by fNoAPToFinishMove)
 	return !(gAnimControl[vs.usAnimState].uiFlags & ANIM_STATIONARY) && !vs.fNoAPToFinishMove;
+}
+
+
+INT8 VehicleTurnSide(UINT8 const from, UINT8 const to, INT8 const quickest, std::function<bool(UINT8)> const& has_room)
+{
+	if (from == to || quickest == 0) return quickest;
+	auto const free = [&](INT8 const side)
+	{
+		for (UINT8 d = from; d != to;)
+		{
+			d = UINT8(d + MAXDIR + side) % MAXDIR;
+			if (!has_room(d)) return false;
+		}
+		return true;
+	};
+	return !free(quickest) && free(INT8(-quickest)) ? INT8(-quickest) : quickest;
 }
 
 
@@ -1834,6 +2178,10 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs)
 	VEHICLETYPE const& v = pVehicleList[vs.bVehicleID];
 	if (v.fDestroyed || !OKUseVehicle(GCM->getVehicle(v.ubVehicleType)->profile)) return false;
 	if (vs.sBreathRed <= 0) return false; // (no fuel)
+
+	// a helicopter only with its engines off and its rotors still, or it flies there
+	if (HelicopterFlies(vs)) return HelicopterMayFly(vs);
+	if (!AircraftMayDrive(vs)) return false; // (an aeroplane only with them running)
 
 	return IsTankVehicle(v) ? TankCanMove(v) : CarCanMove(v);
 }
@@ -2026,10 +2374,19 @@ static INT32 VehicleTypeOfSoldier(SOLDIERTYPE const& s)
 }
 
 
+bool HasTankPanel(UINT8 const vehicle_type)
+{
+	if (IsTankVehicleType(vehicle_type)) return true;
+	auto const& look = GCM->getVehicle(vehicle_type)->helicopter_look;
+	return look && (look->rockets.item != 0 || !look->panel.empty());
+}
+
+
 bool IsHummerSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)));
+	return type != -1 && (IsHummerVehicleType(UINT8(type)) || IsModelTruckType(UINT8(type)) ||
+		(IsModelHelicopterType(UINT8(type)) && !HasTankPanel(UINT8(type))));
 }
 
 
@@ -2054,7 +2411,7 @@ bool IsJeepSoldier(SOLDIERTYPE const& s)
 bool IsTankSoldier(SOLDIERTYPE const& s)
 {
 	INT32 const type = VehicleTypeOfSoldier(s);
-	return type >= 0 && IsTankVehicleType(UINT8(type));
+	return type >= 0 && HasTankPanel(UINT8(type));
 }
 
 
@@ -2113,6 +2470,8 @@ bool IsSelectablePassenger(SOLDIERTYPE const& s)
 	if (IsTankVehicle(v) && GetTankCrewMember(v, TANK_GUNNER) == &s) return false;
 	// the turret Hummer's Gunner too: he fires the turret only (H2 A)
 	if (IsTurretHummer(v) && v.pPassengers[HUMMER_GUNNER] == &s) return false;
+	// and a helicopter's (docs/ah-64d-apache-pipeline-plan.md, L12), as all of its crew
+	if (HasHelicopterRole(s)) return false;
 	return v.ubVehicleType != HELICOPTER;
 }
 
@@ -2126,6 +2485,7 @@ bool SelectsTankAsGunner(SOLDIERTYPE const& s)
 bool SelectsVehicleAsGunner(SOLDIERTYPE const& s)
 {
 	if (SelectsTankAsGunner(s)) return true;
+	if (HasHelicopterRole(s)) return pVehicleList[s.iVehicleId].pPassengers[HELICOPTER_PILOT] != &s;
 	if (!HasHummerRole(s)) return false;
 	return pVehicleList[s.iVehicleId].pPassengers[HUMMER_GUNNER] == &s;
 }
@@ -2169,6 +2529,32 @@ SOLDIERTYPE* GetHelicopterSoldier()
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
 
+// docs/mh-47e-chinook-pipeline-plan.md, "Everyone out"
+TEST(Vehicles, PassengersLeaveBeforeTheCrew)
+{
+	SOLDIERTYPE people[6]{};
+	using List = std::vector<SOLDIERTYPE*>;
+	// a crew of two, four passengers' seats, one of them empty
+	SOLDIERTYPE* seats[6] = { &people[0], &people[1], &people[2], NULL, &people[4], NULL };
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[2], &people[4] }));
+	// the crew once they are out
+	seats[2] = seats[4] = NULL;
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[0], &people[1] }));
+	// somebody got in meanwhile: the passenger again
+	seats[5] = &people[5];
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[5] }));
+	// a crew's seat is empty, and nobody at all
+	seats[0] = seats[5] = NULL;
+	EXPECT_EQ(PassengersElseCrew(seats, 2, 6), (List{ &people[1] }));
+	seats[1] = NULL;
+	EXPECT_TRUE(PassengersElseCrew(seats, 2, 6).empty());
+	// all seats are the crew's, and none is
+	seats[0] = &people[0];
+	seats[3] = &people[3];
+	EXPECT_EQ(PassengersElseCrew(seats, 6, 6), (List{ &people[0], &people[3] }));
+	EXPECT_EQ(PassengersElseCrew(seats, 0, 6), (List{ &people[0], &people[3] }));
+}
+
 TEST(Vehicles, FreeVehicleSlot)
 {
 	auto const vehicle = [](UINT8 const type) {
@@ -2198,5 +2584,17 @@ TEST(Vehicles, FreeVehicleSlot)
 	list.push_back(vehicle(JEEP_CAR));
 	EXPECT_EQ(FreeVehicleSlot(list, JEEP_CAR), -1);
 	EXPECT_EQ(FreeVehicleSlot(list, HELICOPTER), -1);
+}
+
+TEST(Vehicles, TurnsToTheSideWithRoom)
+{
+	auto const all_but = [](int const blocked) { return [blocked](UINT8 const d) { return d != blocked; }; };
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(-1)), -1);
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(4)), 1);  // over 6, 7, 0, 1 and 2
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(7)), -1);
+	EXPECT_EQ(VehicleTurnSide(7, 1, 1, all_but(0)), -1);
+	EXPECT_EQ(VehicleTurnSide(5, 3, -1, all_but(3)), -1); // nowhere: as before
+	EXPECT_EQ(VehicleTurnSide(2, 2, 1, all_but(-1)), 1);
+	EXPECT_EQ(VehicleTurnSide(2, 4, 0, all_but(3)), 0);
 }
 #endif

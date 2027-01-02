@@ -7,13 +7,13 @@
 
 void ExtractRottingCorpseFromFile(HWFILE const file, ROTTING_CORPSE_DEFINITION* const c)
 {
-	BYTE data[160];
+	BYTE data[162];
 	file->read(data, sizeof(data));
 
 	DataReader d{data};
 	EXTR_U8(d, c->ubType)
 	EXTR_U8(d, c->ubBodyType)
-	EXTR_I16(d, c->sGridNo)
+	EXTR_I32(d, c->sGridNo)
 	EXTR_SKIP(d, 8)
 	EXTR_I16(d, c->sHeightAdjustment)
 	c->HeadPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
@@ -37,12 +37,12 @@ void ExtractRottingCorpseFromFile(HWFILE const file, ROTTING_CORPSE_DEFINITION* 
 
 void InjectRottingCorpseIntoFile(HWFILE const file, ROTTING_CORPSE_DEFINITION const* const c)
 {
-	BYTE data[160];
+	BYTE data[162];
 
 	DataWriter d{data};
 	INJ_U8(d, c->ubType)
 	INJ_U8(d, c->ubBodyType)
-	INJ_I16(d, c->sGridNo)
+	INJ_I32(d, c->sGridNo)
 	INJ_SKIP(d, 8)
 	INJ_I16(d, c->sHeightAdjustment)
 	d.writeUTF8(c->HeadPal, PaletteRepID_LENGTH);

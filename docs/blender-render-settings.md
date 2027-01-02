@@ -315,7 +315,7 @@ carry no shadow (section 5).
 
 ```
 blender -b HULL.blend -P tools/blender/render_tank_32.py -- --turret TURRET.blend --out SHADOW_DIR --model realistic --shadow
-python tools/blender/pack_shadows.py SHADOW_DIR OUT_DIR --scale 3/2 --preview preview.png --game-dir <Data>/Anims/VEHICLES --classic <Data>/UNSLF/Anims/VEHICLES/TNK2_ROT.STI
+python tools/blender/pack_shadows.py SHADOW_DIR OUT_DIR --scale 3/2 --preview preview.png --game-dir <Data>/Anims/VEHICLES --classic K:/JA2v1-14_Data/UNSLF/Anims/VEHICLES/TNK2_ROT.STI
 ```
 
 - `--flat-shadow` with `--shadow`: no Cycles, the parts flattened onto the ground

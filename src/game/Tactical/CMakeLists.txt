@@ -19,9 +19,18 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/FOV.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Faces.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Gap.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Group_Orders.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Doors.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_Items.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Handle_UI.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_Landing.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_Strike.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_StrikeFlight.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Aeroplane_TakeOff.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Airfields.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Helicopter_Rockets.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface_Control.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Interface_Cursors.cc
@@ -50,6 +59,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/OppList.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Overhead.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/PathAI.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Place_Choice.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Points.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/QArray.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Real_Time_Input.cc
@@ -84,6 +94,7 @@ set(LOCAL_JA2_SOURCES
 if (WITH_UNITTESTS)
     set(LOCAL_JA2_SOURCES
         ${LOCAL_JA2_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/GridNoSave_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Inventory_Choosing_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Items_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveMercProfile_unittest.cc

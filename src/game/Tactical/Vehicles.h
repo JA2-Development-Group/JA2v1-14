@@ -4,6 +4,9 @@
 #include "JA2Types.h"
 #include "Strategic_Movement.h"
 
+#include <string_theory/string>
+
+#include <functional>
 #include <vector>
 
 
@@ -12,7 +15,7 @@
 // yet). One of the places is kept for the helicopter. At most 27: the team
 // list's INT8 entries (MAX_CHARACTER_COUNT).
 #define MAX_VEHICLES 27
-#define MAX_PASSENGERS_IN_VEHICLE 30
+#define MAX_PASSENGERS_IN_VEHICLE 84
 // the tank's capacity (sBreathRed); a gas can at 100% holds half of it
 #define VEHICLE_FULL_TANK 10000
 
@@ -42,6 +45,11 @@ enum{
 	TIGR_CAR,    // the AMN 233114 Tigr-M (body TIGR_M, docs/tigr-m-pipeline-plan.md, E1)
 	M923_CAR,    // the M923A2 cargo truck (body M923A2, docs/m923a2-pipeline-plan.md, E1)
 	URAL_CAR,    // the Ural-4320 truck (body URAL4320, docs/ural-4320-pipeline-plan.md, E1)
+	AH64_HELI,   // the AH-64D Apache Longbow (body AH64D, docs/ah-64d-apache-pipeline-plan.md, G1)
+	MI24_HELI,   // the Mil Mi-24V Hind-E (body MI24V, docs/mi-24v-hind-e-pipeline-plan.md, G1)
+	MH47_HELI,   // the MH-47E Chinook (body MH47E, docs/mh-47e-chinook-pipeline-plan.md, G1)
+	MI26_HELI,   // the Mil Mi-26 Halo (body MI26, docs/mi-26-halo-pipeline-plan.md, G1)
+	SU24_PLANE,  // the Sukhoi Su-24M Fencer-D, an aeroplane (body SU24M, docs/su-24m-fencer-pipeline-plan.md, G1)
 	NUMBER_OF_TYPES_OF_VEHICLES,
 };
 
@@ -54,7 +62,7 @@ struct VEHICLETYPE
 	UINT8   ubVehicleType; // type of vehicle
 	SGPSector sSector; // position on the Stategic Map
 	BOOLEAN fBetweenSectors; // between sectors?
-	INT16   sGridNo; // location in tactical
+	GridNo   sGridNo; // location in tactical
 	SOLDIERTYPE *pPassengers[MAX_PASSENGERS_IN_VEHICLE];
 	BOOLEAN fDestroyed;
 	UINT32  uiMovementSoundID;
@@ -88,7 +96,7 @@ void SetVehicleValuesIntoSoldierType( SOLDIERTYPE *pVehicle );
 INT32 FreeVehicleSlot(std::vector<VEHICLETYPE> const&, UINT8 vehicle_type);
 
 // add vehicle to list and return id value, -1: the limit (MAX_VEHICLES) is reached
-INT32 AddVehicleToList(const SGPSector& sMap, INT16 sGridNo, UINT8 ubType);
+INT32 AddVehicleToList(const SGPSector& sMap, GridNo sGridNo, UINT8 ubType);
 
 // remove this vehicle from the list
 void RemoveVehicleFromList(VEHICLETYPE&);
@@ -134,7 +142,9 @@ BOOLEAN ExitVehicle(SOLDIERTYPE*, bool forced = false);
 bool ExitHelicopterAt(SOLDIERTYPE&, GridNo);
 
 
-void VehicleTakeDamage(UINT8 ubID, UINT8 ubReason, INT16 sDamage, INT16 sGridNo, SOLDIERTYPE* att);
+void VehicleTakeDamage(UINT8 ubID, UINT8 ubReason, INT16 sDamage, GridNo sGridNo, SOLDIERTYPE* att);
+// Its life is 0: it blows up there, leaves its wreck, everybody aboard dies
+void DestroyVehicle(VEHICLETYPE&, GridNo, INT8 level, SOLDIERTYPE* att);
 
 // the soldiertype containing this tactical incarnation of this vehicle
 SOLDIERTYPE& GetSoldierStructureForVehicle(VEHICLETYPE const&);
@@ -158,6 +168,7 @@ void LoadVehicleInformationFromSavedGameFile(HWFILE, UINT32 uiSavedGameVersion);
 // take soldier out of vehicle
 BOOLEAN TakeSoldierOutOfVehicle( SOLDIERTYPE *pSoldier );
 
+// (the vehicle becomes the selected one only when the player had nobody but him selected)
 bool PutSoldierInVehicle(SOLDIERTYPE&, VEHICLETYPE&);
 
 void SetVehicleSectorValues(VEHICLETYPE&, const SGPSector& sMap);
@@ -182,6 +193,11 @@ bool CanVehicleDriveInTactical(SOLDIERTYPE const& vs);
 // is this vehicle driving on the tactical map now? (D13: nobody gets in or
 // out and no items are passed then)
 bool IsVehicleMoving(SOLDIERTYPE const& vs);
+
+/** To which side a vehicle turns on its tile, 1 or -1: the quickest one, or the other
+ * if only on that side its footprint has room in every direction on the way.
+ * @param from, to of the 8 directions */
+INT8 VehicleTurnSide(UINT8 from, UINT8 to, INT8 quickest, std::function<bool(UINT8 direction)> const& has_room);
 // the vehicle types that drive in tactical (D1: Hummer, ice cream truck, tank; also
 // the Eldorado and the Jeep)
 bool VehicleDrivesInTactical(VEHICLETYPE const&);
@@ -193,6 +209,12 @@ bool IsDrivingVehicleBody(SOLDIERTYPE const&);
 bool VehicleAPFromDriver(SOLDIERTYPE const& vehicle);
 // its driver (the tank's Driver role, else the first seat), NULL if none
 SOLDIERTYPE* VehicleDriver(VEHICLETYPE const&);
+// Who speaks for a vehicle (arrival, confirmed orders): the Commander of a tank or a
+// howitzer, else its Driver or Pilot. NULL in Skyrider's helicopter (he speaks himself),
+// and when they can't speak
+SOLDIERTYPE* VehicleSpeaker(VEHICLETYPE const&);
+// the same for a group, NULL on foot
+SOLDIERTYPE* VehicleSpeakerInGroup(GROUP const&);
 // the vehicle's AP = its able driver's, 0 without one
 void SyncVehicleAPFromDriver(SOLDIERTYPE& vehicle);
 // the same for the vehicle this soldier drives, if he does
@@ -241,8 +263,13 @@ enum HummerRole { HUMMER_DRIVER, HUMMER_GUNNER, NUM_HUMMER_ROLES };
 bool IsModelCarType(UINT8 vehicle_type);
 // a truck drawn from a 3D model: the M923A2, the Ural-4320 (docs/ural-4320-pipeline-plan.md)
 bool IsModelTruckType(UINT8 vehicle_type);
-// any vehicle but a tank drawn from a 3D model: the cars and the trucks above; a truck
-// has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
+// a helicopter drawn from a 3D model: the AH-64D (docs/ah-64d-apache-pipeline-plan.md);
+// not Skyrider's HELICOPTER
+bool IsModelHelicopterType(UINT8 vehicle_type);
+// ... an aeroplane, which is one of the above too (docs/su-24m-fencer-pipeline-plan.md, Aeroplane.h)
+bool IsModelAeroplaneType(UINT8 vehicle_type);
+// any vehicle but a tank drawn from a 3D model: the cars, the trucks and the helicopters
+// above; a truck has no turret and not the Hummers' roles (docs/m923a2-pipeline-plan.md)
 bool IsModelVehicleType(UINT8 vehicle_type);
 // the classic Hummer or a 3D car, which follows its rules (docs/m1025-separate-vehicle-plan.md)
 bool IsHummerVehicleType(UINT8 vehicle_type);
@@ -252,14 +279,41 @@ bool IsTurretHummer(VEHICLETYPE const&);
 SOLDIERTYPE* GetHummerGunner(VEHICLETYPE const&);
 // In the turret Hummer's Driver's or Gunner's seat
 bool HasHummerRole(SOLDIERTYPE const&);
+// The crew of a 3D helicopter (docs/ah-64d-apache-pipeline-plan.md, L12): seat 0 the
+// Pilot, who is its Driver by the cars' rules, seat 1 the Co-Pilot (Gunner), and, of one
+// that needs more people to fly ("minCrew"), the further ones up to that number, by the
+// names of its "crewRoles"; the seats after them are passengers' without a role
+enum HelicopterRole { HELICOPTER_PILOT, HELICOPTER_GUNNER, NUM_HELICOPTER_ROLES };
+bool IsModelHelicopter(VEHICLETYPE const&);
+// How many of its first seats are the crew's
+INT32 HelicopterCrewSeats(VEHICLETYPE const&);
+// In one of them
+bool HasHelicopterRole(SOLDIERTYPE const&);
+// The others aboard it, the only ones it can put down
+std::vector<SOLDIERTYPE*> HelicopterSoldiersAboard(VEHICLETYPE const&);
+// It takes off and flies only with "minCrew" (vehicles.json) people fit for it in its first
+// seats; passengers don't replace them. Why it can't; empty: it can, or is no helicopter
+ST::string WhyHelicopterCrewCantFly(VEHICLETYPE const&, bool ignore_asleep);
+// Someone in its Gunner's seat (HelicopterGunSeat()) who can do the job, as GetHummerGunner(), or NULL
+SOLDIERTYPE* GetHelicopterGunner(VEHICLETYPE const&, INT32 seat = HELICOPTER_GUNNER);
+// The one at its other side gun, able or not, or NULL
+SOLDIERTYPE* HelicopterOtherGunner(SOLDIERTYPE const& helicopter);
+// How many of a vehicle's first seats are its crew's: all of a tank's, the Driver's and the
+// Gunner's of a turret Hummer, a 3D helicopter's crew, the Driver's of every other one;
+// none in Skyrider's helicopter, whose pilot is no merc. The seats after them are the
+// passengers'
+INT32 VehicleCrewSeats(VEHICLETYPE const&);
+// Who gets out when all are told to at once: the passengers, and the crew only when there
+// are none aboard. Asked anew each time, by the seats they sit in now
+std::vector<SOLDIERTYPE*> WhoLeavesVehicleTogether(VEHICLETYPE const&);
 // SOLDIER_DRIVER for the Driver's seat, SOLDIER_PASSENGER for the others
 void UpdateTankCrewFlags(VEHICLETYPE const&);
 // A car: the first seat is the Driver's, and nobody else drives
 void UpdateCarDriverFlags(VEHICLETYPE const&);
 bool CarCanMove(VEHICLETYPE const&);
-// The same on the strategic map, as TankCanTravel()
+// The same on the strategic map, as TankCanTravel(); a helicopter needs its whole crew
 bool CarCanTravel(VEHICLETYPE const&);
-// A vehicle without its Driver, or the tank's Commander, goes nowhere: its route is
+// A vehicle without its Driver, the tank's Commander or a helicopter's crew goes nowhere: its route is
 // cancelled
 void CancelRouteWithoutDriver(VEHICLETYPE&);
 // Gives a newly created player's tank its cannon (G3)
@@ -287,15 +341,24 @@ bool VehicleCantFireDriving(SOLDIERTYPE const& vs);
 // turret fires the turret's machine gun, mounted in HANDPOS (H4 A)
 bool IsPlayerTurretHummer(SOLDIERTYPE const&);
 void EquipPlayerHummer(SOLDIERTYPE&);
-// The player's armed vehicles: the tank, the turret Hummer
+// docs/ah-64d-apache-pipeline-plan.md, G5: the player's 3D helicopter with a gun
+// (vehicles.json "gunItem"), mounted in HANDPOS; with "rockets" (G6) their launcher in
+// SECONDHANDPOS: SwapTankWeapons() changes them over
+bool IsPlayerArmedHelicopter(SOLDIERTYPE const&);
+void EquipPlayerHelicopter(SOLDIERTYPE&);
+// A weapon in each hand, one of them fires: the tank, the helicopter with missiles
+bool HasTwoVehicleWeapons(SOLDIERTYPE const&);
+// The player's armed vehicles: the tank, the turret Hummer, the helicopter
 bool IsPlayerArmedVehicle(SOLDIERTYPE const&);
-// Their Gunner (the tank's or the Hummer's seat), NULL if he isn't able
+// Their Gunner (the tank's, the Hummer's or the helicopter's seat), NULL if he isn't
+// able
 SOLDIERTYPE* GetVehicleGunner(SOLDIERTYPE const& vs);
-// The tank with its whole crew, the Hummer with its Gunner
+// The tank with its whole crew, the Hummer and the helicopter with their Gunner
 bool PlayerVehicleCanFire(SOLDIERTYPE const& vs);
 // A click on him selects the vehicle: the tank's or the Hummer's Gunner
 bool SelectsVehicleAsGunner(SOLDIERTYPE const&);
-// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS)
+// A magazine for the armed vehicle's gun in that hand (tank: both, Hummer: HANDPOS), or
+// a missile for the helicopter's launcher
 bool IsVehicleGunReload(SOLDIERTYPE const&, OBJECTTYPE const& ammo, INT8 slot);
 // Who gets the credit for a shot: the gunner for the player's armed vehicles
 // (or the vehicle if nobody is able), everyone else himself
@@ -372,8 +435,10 @@ bool IsEldoradoSoldier(SOLDIERTYPE const&);
 // ... the Jeep's (6 cargo slots: big pockets 1-2, small pockets 1-4, and 2 fuel
 // slots)
 bool IsJeepSoldier(SOLDIERTYPE const&);
-// ... the tank's (8 cargo slots: big pockets 1-8, and 2 fuel slots)
+// ... the tank's (8 cargo slots: big pockets 1-8, and 2 fuel slots); the helicopter's
+// with missiles too: its panel has places for two weapons
 bool IsTankSoldier(SOLDIERTYPE const&);
+bool HasTankPanel(UINT8 vehicle_type);
 // any of them: the vehicles with cargo and fuel slots
 bool HasVehicleCargoSlots(SOLDIERTYPE const&);
 // a slot the vehicle can hold items in

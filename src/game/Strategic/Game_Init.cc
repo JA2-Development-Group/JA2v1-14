@@ -29,7 +29,9 @@
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
 #include "Meanwhile.h"
+#include "MercProfile.h"
 #include "Merc_Entering.h"
+#include "Merc_Hiring.h"
 #include "Message.h"
 #include "Music_Control.h"
 #include "NPC.h"
@@ -51,6 +53,7 @@
 #include "Soldier_Profile_Type.h"
 #include "SoundMan.h"
 #include "Squads.h"
+#include "Strategic.h"
 #include "Strategic_AI.h"
 #include "Strategic_Mines.h"
 #include "Strategic_Movement.h"
@@ -165,6 +168,13 @@ void InitStrategicLayer( void )
 	InitBloodCatSectors();
 
 	InitializeSAMSites();
+// TEMPORARY FOR TESTING: in a new game the SAM site in D15 doesn't work, so the
+// north-east, with Drassen, is free for the helicopter (0 before a merge)
+#define SAM_D15_BROKEN_FOR_TESTING 0
+#if SAM_D15_BROKEN_FOR_TESTING
+	StrategicMap[SGPSector(15, MAP_ROW_D).AsStrategicIndex()].bSAMCondition = 0;
+	UpdateAirspaceControl();
+#endif
 
 	// make Orta, Tixa, SAM sites not found
 	InitMapSecrets();
@@ -188,6 +198,11 @@ void InitStrategicLayer( void )
 	GetProfile(GCM->getVehicle(TIGR_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(M923_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
 	GetProfile(GCM->getVehicle(URAL_CAR)->profile).sSector     = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(AH64_HELI)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(MI24_HELI)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(MH47_HELI)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(MI26_HELI)->profile).sSector    = SGPSector(9, MAP_ROW_A);
+	GetProfile(GCM->getVehicle(SU24_PLANE)->profile).sSector   = SGPSector(9, MAP_ROW_A);
 	SetFactTrue(FACT_OK_USE_HUMMER); // mercs may get in at once (normally after a quest)
 #endif
 
@@ -217,6 +232,33 @@ void ShutdownStrategicLayer()
 	DeleteCreatureDirectives();
 	KillStrategicAI();
 }
+
+
+#if MERCS_HIRED_FOR_TESTING
+static void HireMercsForTesting()
+{
+	int hired = 0;
+	for (int i = 0; i != NUM_PROFILES && hired != MERCS_HIRED_FOR_TESTING; ++i)
+	{
+		ProfileID const pid = ProfileID(i);
+		if (!MercProfile(pid).isAIMMerc()) continue;
+		GetProfile(pid).bMercStatus = 0; // (some are away at the beginning)
+
+		// as in AimMemberHireMerc()
+		MERC_HIRE_STRUCT h{};
+		h.ubProfileID               = pid;
+		h.sSector                   = g_merc_arrive_sector;
+		h.fUseLandingZoneForArrival = TRUE;
+		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+		h.fCopyProfileItemsOver     = TRUE;
+		h.uiTimeTillMercArrives     = GetMercArrivalTimeOfDay();
+		h.bWhatKindOfMerc           = MERC_TYPE__AIM_MERC;
+		h.iTotalContractLength      = 14;
+		if (HireMerc(h) == MERC_HIRE_OK) ++hired;
+	}
+	SLOGI("{} mercs hired for testing", hired);
+}
+#endif
 
 
 void InitNewGame()
@@ -272,6 +314,9 @@ void InitNewGame()
 			default: throw std::logic_error("invalid difficulty level");
 		}
 		AddTransactionToPlayersBook(ANONYMOUS_DEPOSIT, 0, now, starting_cash);
+#if MERCS_HIRED_FOR_TESTING
+		HireMercsForTesting();
+#endif
 
 		// M.E.R.C. is online from the start (its Web bookmark is set in the laptop init), Speck's
 		// welcome mail is in the mailbox already read instead of arriving on a later day

@@ -15,7 +15,6 @@ enum RenderFlags
 	RENDER_FLAG_SAVEOFF  = 0x00000008,
 	RENDER_FLAG_NOZ      = 0x00000010,
 	RENDER_FLAG_ROOMIDS  = 0x00000020,
-	RENDER_FLAG_CHECKZ   = 0x00000040,
 	RENDER_FLAG_FOVDEBUG = 0x00000200
 };
 ENUM_BITSET(RenderFlags)
@@ -34,7 +33,9 @@ ENUM_BITSET(RenderFlags)
 #define STRUCT_Z_LEVEL      4
 #define ROOF_Z_LEVEL        5
 #define ONROOF_Z_LEVEL      6
-#define TOPMOST_Z_LEVEL 32767
+// In front of everything: the z-buffer has 16 bits without a sign, and the lowest row of
+// the biggest map (300 % x 300 %) lies at about 38,600
+#define TOPMOST_Z_LEVEL 60000
 
 /* number of pixels to show the exit sector cursor at the edge of the map */
 #define NO_PX_SHOW_EXIT_CURS			15
@@ -58,6 +59,7 @@ enum RenderLayerFlags
 	TILES_STATIC_ONROOF        = 0x00001000,
 	TILES_STATIC_TOPMOST       = 0x00000800,
 	TILES_ALL_DYNAMICS         = 0x00000FFF,
+	TILES_DYNAMIC_AIR          = 0x00000400, // the 3D helicopters, over everything
 	TILES_DYNAMIC_LAND         = 0x00000200,
 	TILES_DYNAMIC_OBJECTS      = 0x00000100,
 	TILES_DYNAMIC_SHADOWS      = 0x00000080,
@@ -104,21 +106,15 @@ extern INT16 gsBottomRightWorldY;
 
 
 // GLOBAL COORDINATES
-constexpr INT16 gCenterWorldX = 800; // (was a variable in vanilla, always computed to 800).
-constexpr INT16 gCenterWorldY = 800; // (was a variable in vanilla, always computed to 800).
+// The centre of the loaded map, 800 on a classic one
+#define gCenterWorldX (static_cast<INT16>(WORLD_COORD_COLS / 2))
+#define gCenterWorldY (static_cast<INT16>(WORLD_COORD_ROWS / 2))
 extern INT16 gsLeftX;
 extern INT16 gsTopY;
 extern INT16 gsRightX;
 extern INT16 gsBottomY;
 constexpr INT16 gsCX = 0;    // Center of the map in screen coordinates (was a variable in vanilla, always computed to 0).
-constexpr INT16 gsCY = 1625; // Center of the map in screen coordinates (was a variable in vanilla, always computed to 1625).
-extern double gdScaleX;
-extern double gdScaleY;
-// Scale factors for the sector-inventory "big minimap" (Radar_Screen.h's
-// RADAR_WINDOW_BIG_WIDTH/HEIGHT) -- computed alongside gdScaleX/gdScaleY
-// above, from the same world bounding box, in InitRenderParams().
-extern double gdBigScaleX;
-extern double gdBigScaleY;
+#define gsCY (static_cast<INT16>(WORLD_COORD_ROWS + 25)) // Center of the map in screen coordinates, 1625 on a classic one
 
 extern BOOLEAN gfIgnoreScrollDueToCenterAdjust;
 
@@ -141,14 +137,14 @@ extern UINT16  gZBufferPitch;
 void InitZBuffers();
 void ShutdownZBuffers();
 void SelectZBuffer();
+// The world layer's z-buffer anew, for a world buffer of another size
+void ResizeWorldZBuffer(SGPVSurface& world);
 extern BOOLEAN gfIgnoreScrolling;
 
 extern bool    g_scroll_inertia;
 extern BOOLEAN gfScrollPending;
 
 void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom, BOOLEAN fDynamicsToo);
-
-void InvalidateWorldRedundency(void);
 
 void SetRenderCenter(INT16 sNewX, INT16 sNewY);
 

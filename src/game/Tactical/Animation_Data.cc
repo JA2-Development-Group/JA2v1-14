@@ -1,4 +1,5 @@
 #include "Directories.h"
+#include "Aeroplane.h"
 #include "HImage.h"
 #include "Overhead.h"
 #include "STCI.h"
@@ -19,6 +20,7 @@
 #include "SGPFile.h"
 #include "policy/GamePolicy.h"
 #include "Rotting_Corpses.h"
+#include "Helicopter.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "Game_Clock.h"
@@ -581,6 +583,20 @@ AnimationSurfaceType gAnimSurfaceDatabase[NUM_ANIMATION_SURFACES] =
 	// the Ural-4320 truck (docs/ural-4320-pipeline-plan.md, E1)
 	M(URAL_BASIC,           ANIMSDIR "/vehicles/ural.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
 	M(URAL_DIE,             ANIMSDIR "/corpses/ural_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(AH64_BASIC,           ANIMSDIR "/vehicles/ah64.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(AH64_GUN,             ANIMSDIR "/vehicles/ah64_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(AH64_DIE,             ANIMSDIR "/corpses/ah64_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MI24_BASIC,           ANIMSDIR "/vehicles/mi24.sti",      S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MI24_GUN,             ANIMSDIR "/vehicles/mi24_gun.sti",  S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MI24_DIE,             ANIMSDIR "/corpses/mi24_wreck.sti", S_STRUCT,  ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MH47_BASIC,           ANIMSDIR "/vehicles/mh47.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MH47_GUN_L,           ANIMSDIR "/vehicles/mh47_gun_l.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MH47_GUN_R,           ANIMSDIR "/vehicles/mh47_gun_r.sti", S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MH47_DIE,             ANIMSDIR "/corpses/mh47_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(MI26_BASIC,           ANIMSDIR "/vehicles/mi26.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(MI26_DIE,             ANIMSDIR "/corpses/mi26_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
+	M(SU24_BASIC,           ANIMSDIR "/vehicles/su24.sti",       S_STRUCT, ANIM_DATA_FLAG_NOFRAMES, 32, -1),
+	M(SU24_DIE,             ANIMSDIR "/corpses/su24_wreck.sti",  S_STRUCT, ANIM_DATA_FLAG_NOFRAMES,  8, -1),
 };
 
 #undef M
@@ -682,7 +698,12 @@ static AnimationStructureType gAnimStructureDatabase[TOTALBODYTYPES][NUM_STRUCT_
 	AAAAAB("TNK3_ROT",  "M_CROUCH"),                                                // TANK_PLAYER6 (from vehicles.json, as the other tanks)
 	AAAAAB("TIGR",      "M_CROUCH"),                                                // TIGR_M (7 x 3, docs/tigr-m-pipeline-plan.md)
 	AAAAAB("M923",      "M_CROUCH"),                                                // M923A2 (9 x 3, docs/m923a2-pipeline-plan.md)
-	AAAAAB("URAL",      "M_CROUCH")                                                 // URAL4320 (9 x 3, docs/ural-4320-pipeline-plan.md)
+	AAAAAB("URAL",      "M_CROUCH"),                                                // URAL4320 (9 x 3, docs/ural-4320-pipeline-plan.md)
+	AAAAAB("AH64",      "M_CROUCH"),                                                // AH64D (by its shape, docs/ah-64d-apache-pipeline-plan.md)
+	AAAAAB("MI24",      "M_CROUCH"),                                                // MI24V (the same, docs/mi-24v-hind-e-pipeline-plan.md)
+	AAAAAB("MH47",      "M_CROUCH"),                                                // MH47E (the same, docs/mh-47e-chinook-pipeline-plan.md)
+	AAAAAB("MI26",      "M_CROUCH"),                                                // MI26 (without its tail boom, docs/mi-26-halo-pipeline-plan.md)
+	AAAAAB("SU24",      "M_CROUCH")                                                 // SU24M (without its wings, docs/su-24m-fencer-pipeline-plan.md)
 };
 
 #undef ABCCCD
@@ -763,14 +784,23 @@ void InitAnimationSystem()
 	}
 
 	// the 3D cars' hull and turret pictures (docs/m1025-separate-vehicle-plan.md,
-	// section 8, docs/tigr-m-pipeline-plan.md), the truck's hull (docs/m923a2-pipeline-plan.md)
-	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR })
+	// section 8, docs/tigr-m-pipeline-plan.md), the trucks' hulls (docs/m923a2-pipeline-plan.md),
+	// the helicopters' hulls and guns (docs/helicopter-standard.md)
+	for (UINT8 const type : { M1025_CAR, TIGR_CAR, M923_CAR, URAL_CAR, AH64_HELI, MI24_HELI, MH47_HELI, MI26_HELI, SU24_PLANE })
 	{
 		VehicleModel const* const car = GCM->getVehicle(type);
-		UINT16 const hull = type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC : type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
+		UINT16 const hull = type == SU24_PLANE ? SU24_BASIC : type == MI26_HELI ? MI26_BASIC : type == MH47_HELI ? MH47_BASIC : type == MI24_HELI ? MI24_BASIC : type == AH64_HELI ? AH64_BASIC : type == URAL_CAR ? URAL_BASIC : type == M923_CAR ? M923_BASIC :
+			type == TIGR_CAR ? TIGR_BASIC : M1025_BASIC;
 		if (!car->hull.empty())   std::strcpy(gAnimSurfaceDatabase[hull].Filename, car->hull.c_str());
-		// (the trucks have none: VehicleModel::validateData())
-		if (!car->turret.empty()) std::strcpy(gAnimSurfaceDatabase[TankTurretSurface(hull)].Filename, car->turret.c_str());
+		// (the trucks have none: VehicleModel::validateData(); nor have the MH-47E and the Mi-26)
+		UINT16 const turret = TankTurretSurface(hull);
+		if (!car->turret.empty() && turret != INVALID_ANIMATION_SURFACE) std::strcpy(gAnimSurfaceDatabase[turret].Filename, car->turret.c_str());
+		if (!car->helicopter_look) continue;
+		for (HelicopterSideGun const& g : car->helicopter_look->side_guns)
+		{
+			UINT16 const surface = HelicopterSideGunSurface(hull, g.right);
+			if (surface != INVALID_ANIMATION_SURFACE) std::strcpy(gAnimSurfaceDatabase[surface].Filename, g.picture.c_str());
+		}
 	}
 
 	// the heavy minigunner's size: its pictures' folder (docs/heavy-gunner-engine-plan.md)
@@ -981,10 +1011,48 @@ static TurretLayer const gTurretLayers[] =
 	{ TIGR_BASIC,    TIGR_TURRET,    TIGR_M       },
 	{ M923_BASIC,    INVALID_ANIMATION_SURFACE, M923A2 },
 	{ URAL_BASIC,    INVALID_ANIMATION_SURFACE, URAL4320 },
+	// the gun under its nose, drawn below the hull (docs/ah-64d-apache-pipeline-plan.md, G1)
+	{ AH64_BASIC,    AH64_GUN,       AH64D        },
+	{ MI24_BASIC,    MI24_GUN,       MI24V        },
+	// (the first of a hull is the one under its nose: none; docs/mh-47e-chinook-pipeline-plan.md, G1)
+	{ MH47_BASIC,    INVALID_ANIMATION_SURFACE, MH47E },
+	{ MH47_BASIC,    MH47_GUN_L,     MH47E        },
+	{ MH47_BASIC,    MH47_GUN_R,     MH47E        },
+	{ MI26_BASIC,    INVALID_ANIMATION_SURFACE, MI26 }, // unarmed (docs/mi-26-halo-pipeline-plan.md)
+	{ SU24_BASIC,    INVALID_ANIMATION_SURFACE, SU24M }, // no gun (docs/su-24m-fencer-pipeline-plan.md)
 };
+
+// the guns in a helicopter's side windows: the left one, the right one
+struct HelicopterSideGunSurfaces
+{
+	UINT16 hull;
+	UINT16 left;
+	UINT16 right;
+};
+static HelicopterSideGunSurfaces const gHelicopterSideGuns[] =
+{
+	{ MH47_BASIC, MH47_GUN_L, MH47_GUN_R },
+};
+
+
+UINT16 HelicopterSideGunSurface(UINT16 const hull_surface, bool const right)
+{
+	for (HelicopterSideGunSurfaces const& g : gHelicopterSideGuns)
+	{
+		if (g.hull == hull_surface) return right ? g.right : g.left;
+	}
+	return INVALID_ANIMATION_SURFACE;
+}
 
 // the structure of each loaded turret layer object (turret, flash, recoil)
 static std::map<SGPVObject const*, STRUCTURE_FILE_REF const*> gTurretLayerStructure;
+
+
+static bool IsHelicopterGunSurface(UINT16 const turret_surface)
+{
+	return std::any_of(std::begin(gTurretLayers), std::end(gTurretLayers),
+		[&](TurretLayer const& l) { return l.turret == turret_surface && IsModelHelicopterBody(l.body); });
+}
 
 
 static STRUCTURE_FILE_REF const* TurretStructure(UINT16 const turret_surface)
@@ -1056,6 +1124,10 @@ UINT16 VehicleTurretSurface(SOLDIERTYPE const& s, UINT16 const hull_surface)
 	if (!TurretLayerOn(hull_surface)) return INVALID_ANIMATION_SURFACE;
 	if (IsPlayerTankBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
 	if (IsHummerBody(s.ubBodyType) && HasVehicleTurret(s)) return TankTurretSurface(hull_surface);
+	// a helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G1)
+	// ... or the one of its two side guns that fires (docs/mh-47e-chinook-pipeline-plan.md, G2)
+	if (HelicopterSideGun const* const side = HelicopterSideGunInHand(s)) return HelicopterSideGunSurface(hull_surface, side->right);
+	if (IsModelHelicopterBody(s.ubBodyType)) return TankTurretSurface(hull_surface);
 	return INVALID_ANIMATION_SURFACE;
 }
 
@@ -1141,7 +1213,8 @@ std::vector<TurretOffset> ParseTurretOffsets(char const* const json, UINT32 cons
 		}
 		int const x = xy[0].toInt();
 		int const y = xy[1].toInt();
-		if (x < -200 || x > 200 || y < -200 || y > 200)
+		// (the Mi-24V's gun under its chin is 274 pixels from its middle)
+		if (x < -400 || x > 400 || y < -400 || y > 400)
 		{
 			throw std::runtime_error(ST::format("offset {} [{}, {}] is out of range", offsets.size(), x, y).to_std_string());
 		}
@@ -1184,6 +1257,9 @@ static bool                      gHullLightsTried[NUM_ANIMATION_SURFACES];
 // <hull>_lck, a howitzer's travel lock (docs/m109a6-paladin-pipeline-plan.md, E3)
 static SGPVObject*               gHullLock[NUM_ANIMATION_SURFACES];
 static bool                      gHullLockTried[NUM_ANIMATION_SURFACES];
+// a helicopter's rotors and missiles (docs/ah-64d-apache-pipeline-plan.md, section 3)
+static SGPVObject*               gHelicopterLayers[size_t(HelicopterLayer::NUM)][NUM_ANIMATION_SURFACES];
+static bool                      gHelicopterLayersTried[size_t(HelicopterLayer::NUM)][NUM_ANIMATION_SURFACES];
 static std::vector<MuzzlePoint>  gTurretMuzzle[NUM_ANIMATION_SURFACES];
 
 
@@ -1252,6 +1328,9 @@ ST::string VehicleShadowFileName(char const* const picture_file)
 // when first wanted
 static bool        gVehicleShadowTried[NUM_ANIMATION_SURFACES];
 static SGPVObject* gVehicleShadow[NUM_ANIMATION_SURFACES];
+// ... of a helicopter with its wheels folded
+static bool        gWheelsUpShadowTried[NUM_ANIMATION_SURFACES];
+static SGPVObject* gWheelsUpShadow[NUM_ANIMATION_SURFACES];
 
 
 static SGPVObject* LoadVehicleShadow(ST::string const& file, UINT32 const frames)
@@ -1306,10 +1385,12 @@ SGPVObject* GetVehicleTurretShadow(UINT16 const turret_surface)
 }
 
 
-// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2)
+// The elevating guns by their turret's surface (docs/m109a6-paladin-pipeline-plan.md, E2);
+// a helicopter's, whose turret is the gun itself (docs/ah-64d-apache-pipeline-plan.md, G5)
 struct TankGunLayer
 {
 	SGPVObject*             vo = NULL;
+	bool                    is_turret = false; // vo is the turret surface's own
 	SGPVObject*             shadow = NULL;
 	bool                    shadow_tried = false;
 	std::vector<double>     elevations; // degrees, one a step
@@ -1323,15 +1404,16 @@ struct TankGunLayer
 	UINT16                   recoil_frames = 0; // of one shot
 	UINT32                   recoil_ms = 0;
 	std::vector<std::pair<UINT8, SGPVObject*>> flashes; // by step, the last used first
+	size_t                   flashes_kept = TANK_GUN_FLASHES_KEPT;
 	std::vector<UINT8>       no_flash;     // steps without a usable file
 };
 static TankGunLayer gTankGuns[NUM_ANIMATION_SURFACES];
 
 
-std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps)
+std::vector<double> ParseGunElevations(char const* const json, UINT32 const steps, char const* const key)
 {
 	JsonObject const root = JsonValue::deserialize(json).toObject();
-	std::vector<JsonValue> const list = root["elevations"].toVec();
+	std::vector<JsonValue> const list = root[key].toVec();
 	if (list.empty() || list.size() != steps)
 	{
 		throw std::runtime_error(ST::format("{} elevations, the gun has {} a direction", list.size(), steps).to_std_string());
@@ -1424,6 +1506,15 @@ UINT16 TankGunFrame(UINT16 const turret_surface, UINT16 const turret_frame, UINT
 	UINT16 const steps = GetTankGunSteps(turret_surface);
 	if (steps == 0) return 0;
 	return UINT16(turret_frame * steps + std::min<UINT16>(step, steps - 1));
+}
+
+
+UINT16 VehicleTurretFrame(SOLDIERTYPE const& s, UINT16 const turret_surface)
+{
+	UINT16 const frame = TankTurretFrame(VehicleTurretDirection(s));
+	// (a tank's gun is a layer of its own, its turret has one frame a direction)
+	return IsModelHelicopterBody(s.ubBodyType) && GetTankGunSteps(turret_surface) != 0 ?
+		TankGunFrame(turret_surface, frame, s.ubGunStep) : frame;
 }
 
 
@@ -1624,14 +1715,35 @@ static VehicleShadowMask FrameShadowMask(SGPVObject const* const vo, UINT16 cons
 }
 
 
-VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
-	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame)
+// The shadow of a helicopter's hull with its wheels folded: <hull>_air_shd; without it
+// NULL, as without the hull's own shadow
+static SGPVObject* GetWheelsUpShadow(UINT16 const hull_surface)
 {
-	SGPVObject* const hull = GetVehicleHullShadow(hull_surface);
+	if (!GetVehicleHullShadow(hull_surface)) return NULL;
+	if (!gWheelsUpShadowTried[hull_surface])
+	{
+		gWheelsUpShadowTried[hull_surface] = true;
+		ST::string const file = TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, "_air");
+		gWheelsUpShadow[hull_surface] = LoadVehicleShadow(VehicleShadowFileName(file.c_str()),
+			gAnimSurfaceDatabase[hull_surface].hVideoObject->SubregionCount());
+	}
+	return gWheelsUpShadow[hull_surface];
+}
+
+
+VehicleShadowMask const* GetVehicleShadowMask(UINT16 const hull_surface, UINT16 const hull_frame,
+	UINT16 const turret_surface, UINT16 const turret_frame, INT16 const turret_dx, INT16 const turret_dy, UINT16 const gun_frame, bool wheels_up)
+{
+	SGPVObject* hull = wheels_up ? GetWheelsUpShadow(hull_surface) : NULL;
+	if (!hull)
+	{
+		wheels_up = false;
+		hull      = GetVehicleHullShadow(hull_surface);
+	}
 	if (!hull || hull_frame >= hull->SubregionCount()) return NULL;
 	SGPVObject* const turret = turret_surface != INVALID_ANIMATION_SURFACE ? GetVehicleTurretShadow(turret_surface) : NULL;
 	SGPVObject* const gun = turret && gun_frame != 0xFFFF ? GetTankGunShadow(turret_surface) : NULL;
-	uint64_t const key = uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
+	uint64_t const key = uint64_t(wheels_up) << 48 | uint64_t(hull_frame) << 32 | UINT32(turret ? turret_frame : 0xFFFF) << 16 | (gun ? gun_frame : 0xFFFF);
 	std::map<uint64_t, VehicleShadowMask>& cache = gVehicleShadowMasks[hull_surface];
 	auto const it = cache.find(key);
 	if (it != cache.end()) return &it->second;
@@ -1673,7 +1785,7 @@ SGPVObject* GetVehicleHullShadow(UINT16 const hull_surface)
 
 // A layer of 32 directions x N frames over the turret: a flash or the recoil
 static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_REF const* const sfr,
-	char const* const what = "flash")
+	char const* const what = "flash", UINT32 const whole = 32)
 {
 	{ // the STI or a PNG of its name (a PNG alone is enough)
 		ST::string const png = file.ends_with(".sti", ST::case_insensitive) ? file.substr(0, file.size() - 4) + ".png" : file;
@@ -1685,11 +1797,11 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 		hImage->fFlags |= IMAGE_NO_OUTLINE;
 		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
 		UINT32 const n = hVObject->SubregionCount();
-		if (n == 0 || n % 32 != 0)
+		if (n == 0 || n % whole != 0)
 		{
-			throw std::runtime_error(ST::format("{} frames, a {} has 32 x N", n, what).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, a {} has {} x N", n, what, whole).to_std_string());
 		}
-		// the z-strips of a frame cover at most 32 strips of 20 pixels
+		// the z-strips of a frame cover at most 64 strips of 20 pixels
 		// (VObject.h pbZChange; a wider frame fails an assertion in
 		// Structure.cc): a layer's frames are cropped to their pixels
 		for (UINT32 i = 0; i != n; ++i)
@@ -1707,7 +1819,7 @@ static SGPVObject* LoadTankTurretFlash(ST::string const& file, STRUCTURE_FILE_RE
 			AddZStripInfoToVObject(hVObject.get(), sfr, TRUE, 0);
 			gTurretLayerStructure[hVObject.get()] = sfr;
 		}
-		SLOGI("Tank turret: {} {} loaded, {} frames per direction", what, file, n / 32);
+		SLOGI("Tank turret: {} {} loaded, {} x {} frames", what, file, whole, n / whole);
 		return hVObject.release();
 	}
 	catch (std::exception const& e)
@@ -1771,21 +1883,46 @@ INT32 TankTurretFlashFrame(UINT32 const first, UINT16 const per_dir, UINT32 cons
 }
 
 
-void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx)
+void FillZStripsAtDistance(DB_STRUCTURE const& s, ETRLEObject const& e, ZStripInfo& z)
 {
-	if (!vo->ppZStripInfo || z_index < 0 || z_index >= vo->SubregionCount()) return;
-	std::unique_ptr<ZStripInfo> const& zi = vo->ppZStripInfo[z_index];
-	if (!zi) return;
+	FillZStripInfo(s, e, z);
+	INT32 constexpr strip = WORLD_TILE_X / 2;
+	// the frame's edges from the vehicle's middle, as FillZStripInfo() counts them
+	INT32 left = e.sOffsetX;
+	if (s.fFlags & (STRUCTURE_MOBILE | STRUCTURE_CORPSE)) left += strip * (1 - s.bZTileOffsetX + s.bZTileOffsetY);
+	left -= strip;
+	INT32 const right = left + e.usWidth;
+	if (right <= 0) // wholly to the left: its last strip is not the nearest one
+	{
+		z.bInitialZChange -= INT8(-right / strip);
+	}
+	else if (left >= 0) // wholly to the right: each strip farther than the one before
+	{
+		z.bInitialZChange = INT8(-(left / strip));
+		std::fill_n(z.pbZChange, z.ubNumberOfZChanges, INT8(-1));
+	}
+}
+
+
+void SetTankLayerZStrips(SGPVObject* const vo, UINT16 const frame, INT16 const z_index, INT16 const dx, bool const under_hull, INT16 const slot)
+{
+	INT16 const to = slot < 0 ? z_index : slot;
+	if (!vo->ppZStripInfo || z_index < 0 || to >= vo->SubregionCount()) return;
+	std::unique_ptr<ZStripInfo>& zi = vo->ppZStripInfo[to];
+	if (!zi && slot < 0) return;
 	auto const it = gTurretLayerStructure.find(vo);
 	if (it == gTurretLayerStructure.end()) return;
 	STRUCTURE_FILE_REF const* const sfr = it->second;
 	if (!sfr || z_index >= sfr->usNumberOfStructures) return;
 	DB_STRUCTURE const* const db = sfr->pDBStructureRef[z_index].pDBStructure;
 	if (!db) return;
+	// (AddZStripInfoToVObject() leaves the first one out with fewer frames than directions)
+	if (!zi) zi = std::make_unique<ZStripInfo>();
 	// the frame's rectangle from the hull's anchor
 	ETRLEObject e = vo->SubregionProperties(frame);
 	e.sOffsetX += dx;
-	FillZStripInfo(*db, e, *zi);
+	if (under_hull) FillZStripsAtDistance(*db, e, *zi);
+	else FillZStripInfo(*db, e, *zi);
 }
 
 
@@ -1815,7 +1952,7 @@ SGPVObject* GetTankGunFlash(UINT16 const turret_surface, UINT8 const step, UINT1
 	if (it == g.flashes.end())
 	{
 		// (the oldest goes first: the memory of only so many at a time)
-		while (g.flashes.size() >= TANK_GUN_FLASHES_KEPT)
+		while (g.flashes.size() >= g.flashes_kept)
 		{
 			DeleteTankLayer(g.flashes.back().second);
 			g.flashes.pop_back();
@@ -1887,7 +2024,7 @@ void TankRecoilScreenOffset(UINT8 const hires_direction, double const distance, 
 // wanted with the hull's footprint z-strips, as the turret's
 static SGPVObject* GetHullLayer(UINT16 const hull_surface, SGPVObject* (&layers)[NUM_ANIMATION_SURFACES],
 	bool (&tried)[NUM_ANIMATION_SURFACES], ST::string (*file_name)(char const*), char const* const what,
-	UINT16& frames_per_dir)
+	UINT16& frames_per_dir, UINT32 const whole = 32)
 {
 	frames_per_dir = 0;
 	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
@@ -1898,7 +2035,7 @@ static SGPVObject* GetHullLayer(UINT16 const hull_surface, SGPVObject* (&layers)
 		{
 			if (l.hull != hull_surface) continue;
 			STRUCTURE_FILE_REF const* const sfr = gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef;
-			layers[hull_surface] = LoadTankTurretFlash(file_name(gAnimSurfaceDatabase[hull_surface].Filename), sfr, what);
+			layers[hull_surface] = LoadTankTurretFlash(file_name(gAnimSurfaceDatabase[hull_surface].Filename), sfr, what, whole);
 			break;
 		}
 	}
@@ -1935,6 +2072,183 @@ SGPVObject* GetTankHullLock(UINT16 const hull_surface)
 	UINT16 per_dir;
 	SGPVObject* const vo = GetHullLayer(hull_surface, gHullLock, gHullLockTried, HullLockFileName, "travel lock", per_dir);
 	return per_dir == GUN_LOCK_PHASES ? vo : NULL;
+}
+
+
+namespace {
+
+struct HelicopterLayerFile
+{
+	char const* suffix;
+	char const* what;
+	UINT32      whole;     // its frames are a multiple of this ...
+	UINT32      exactly;   // ... or, not 0, exactly this many
+	bool        for_alpha; // smeared: full colour, for its alpha
+	ST::string (*file_name)(char const*);
+};
+
+HelicopterLayerFile const gHelicopterLayerFiles[size_t(HelicopterLayer::NUM)] =
+{
+	{ "_mro", "main rotor",          HELI_ROTOR_PHASES, HELI_ROTOR_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_mro"); } },
+	{ "_mrs", "smeared main rotor",  HELI_SMEAR_PHASES, 0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_mrs"); } },
+	{ "_tro", "tail rotor",          32,                0,                 false, [](char const* const f) { return TurretLayerFileName(f, "_tro"); } },
+	{ "_trs", "smeared tail rotor",  32,                0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_trs"); } },
+	{ "_msl", "missiles",            32,                0,                 false, [](char const* const f) { return TurretLayerFileName(f, "_msl"); } },
+	{ "_air", "hull with its wheels folded", 32,         32,                false, [](char const* const f) { return TurretLayerFileName(f, "_air"); } },
+	{ "_dor", "sliding doors",       32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_dor"); } },
+	{ "_pyl", "rear pylon",          32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_pyl"); } },
+	{ "_rro", "rear rotor",          HELI_ROTOR_PHASES, HELI_ROTOR_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_rro"); } },
+	{ "_rrs", "smeared rear rotor",  HELI_SMEAR_PHASES, 0,                 true,  [](char const* const f) { return TurretLayerFileName(f, "_rrs"); } },
+	{ "_rmp", "ramp",                32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_rmp"); } },
+	{ "_rmh", "hull with its ramp open", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rmh"); } },
+	{ "_rop", "operators at the ropes", 2,                2,                 false, [](char const* const f) { return TurretLayerFileName(f, "_rop"); } },
+	{ "_rmx", "ramp's extensions",   2 * HELI_RAMP_EXTENSION_PHASES, 2 * HELI_RAMP_EXTENSION_PHASES, false, [](char const* const f) { return TurretLayerFileName(f, "_rmx"); } },
+	{ "_cld", "far clamshell door",  32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_cld"); } },
+	{ "_cln", "near clamshell door", 32,                32,                false, [](char const* const f) { return TurretLayerFileName(f, "_cln"); } },
+	{ "_wpn", "hanging weapons",     32,                32 * AEROPLANE_WEAPONS, false, [](char const* const f) { return TurretLayerFileName(f, "_wpn"); } },
+	{ "_wps", "shadows of the weapons", 32,             32 << AEROPLANE_WEAPONS, false, [](char const* const f) { return TurretLayerFileName(f, "_wps"); } },
+	{ "_noz", "flames in the nozzles", 32,              32 * AEROPLANE_NOZZLE_PHASES, true, [](char const* const f) { return TurretLayerFileName(f, "_noz"); } },
+};
+
+}
+
+
+SGPVObject* GetHelicopterLayer(UINT16 const hull_surface, HelicopterLayer const layer)
+{
+	size_t const i = size_t(layer);
+	if (hull_surface >= NUMANIMATIONSURFACETYPES || i >= size_t(HelicopterLayer::NUM)) return NULL;
+	HelicopterLayerFile const& f = gHelicopterLayerFiles[i];
+	bool const first = !gHelicopterLayersTried[i][hull_surface];
+	UINT16 per_dir;
+	SGPVObject* const vo = GetHullLayer(hull_surface, gHelicopterLayers[i], gHelicopterLayersTried[i], f.file_name, f.what, per_dir, f.whole);
+	if (!vo || !first) return vo;
+	UINT32 const n = vo->SubregionCount();
+	if ((f.exactly == 0 || n == f.exactly) && n % f.whole == 0 && (!f.for_alpha || vo->IsRGBA())) return vo;
+	SLOGE("Helicopter: {} of {}: {} frames{}, not used", f.what, gAnimSurfaceDatabase[hull_surface].Filename, n,
+		f.for_alpha && !vo->IsRGBA() ? " without alpha" : "");
+	gTurretLayerStructure.erase(vo);
+	DeleteVideoObject(vo);
+	return gHelicopterLayers[i][hull_surface] = NULL;
+}
+
+
+static SGPVObject* gHelicopterLaunchFlash[NUM_ANIMATION_SURFACES];
+static bool        gHelicopterLaunchFlashTried[NUM_ANIMATION_SURFACES];
+
+
+SGPVObject* GetHelicopterLaunchFlash(UINT16 const hull_surface, ST::string const& file, UINT16& frames_per_side)
+{
+	frames_per_side = 0;
+	if (hull_surface >= NUMANIMATIONSURFACETYPES || file.empty()) return NULL;
+	SGPVObject*& vo = gHelicopterLaunchFlash[hull_surface];
+	if (!gHelicopterLaunchFlashTried[hull_surface])
+	{
+		gHelicopterLaunchFlashTried[hull_surface] = true;
+		for (TurretLayer const& l : gTurretLayers)
+		{
+			if (l.hull != hull_surface) continue;
+			vo = LoadTankTurretFlash(file, gAnimStructureDatabase[l.body][S_STRUCT].pStructureFileRef, "launch flash");
+			break;
+		}
+		if (vo && vo->SubregionCount() % 64 != 0)
+		{
+			SLOGE("Helicopter: launch flash {}: {} frames, not 32 x 2 wings x N, not used", file, vo->SubregionCount());
+			gTurretLayerStructure.erase(vo);
+			DeleteVideoObject(vo);
+			vo = NULL;
+		}
+	}
+	if (vo) frames_per_side = UINT16(vo->SubregionCount() / 64);
+	return vo;
+}
+
+
+SGPVObject* LoadVehicleFilm(ST::string const& file, UINT32 const frames)
+{
+	SGPVObject* const vo = LoadTankTurretFlash(file, NULL, "film", frames);
+	if (vo && vo->SubregionCount() != frames)
+	{
+		SLOGE("Aeroplane: film {}: {} frames, not {}, not used", file, vo->SubregionCount(), frames);
+		DeleteVideoObject(vo);
+		return NULL;
+	}
+	return vo;
+}
+
+
+SGPVObject* LoadVehicleFilm(UINT16 const hull_surface, char const* const suffix, UINT32 const frames)
+{
+	if (hull_surface >= NUMANIMATIONSURFACETYPES) return NULL;
+	return LoadVehicleFilm(TurretLayerFileName(gAnimSurfaceDatabase[hull_surface].Filename, suffix), frames);
+}
+
+
+static SGPVObject* gTakeOffFilms[size_t(TakeOffFilm::NUM)];
+
+
+void LoadTakeOffFilm(UINT16 const hull_surface, TakeOffFilm const film)
+{
+	static struct { char const* suffix; UINT32 frames; } const files[size_t(TakeOffFilm::NUM)] =
+	{
+		{ "_swp_hul", 4 }, { "_swp_prt", 468 }, { "_swp_wpn", 1872 }, { "_swp_hsh", 4 }, { "_swp_psh", 468 }, { "_swp_wsh", 1872 },
+		{ "_run_prt", 64 },
+		{ "_rot_prt", 196 }, { "_rot_wpn", 784 }, { "_rot_psh", 196 }, { "_rot_wsh", 784 }, { "_rot_lgt", 196 },
+		{ "_gup_hul", 4 }, { "_gup_prt", 244 }, { "_gup_wpn", 976 }, { "_gup_hsh", 4 }, { "_gup_psh", 244 }, { "_gup_wsh", 976 },
+		{ "_ign", 64 }, { "_abn", 64 }, { "_arot", 196 }, { "_aup", 64 },
+		{ "_irot", 196 }, { "_iup", 64 },
+	};
+	SGPVObject*& vo = gTakeOffFilms[size_t(film)];
+	auto const& f = files[size_t(film)];
+	if (!vo) vo = LoadVehicleFilm(hull_surface, f.suffix, f.frames);
+}
+
+
+SGPVObject* GetTakeOffFilm(TakeOffFilm const film)
+{
+	return gTakeOffFilms[size_t(film)];
+}
+
+
+void UnloadTakeOffFilms()
+{
+	for (SGPVObject*& vo : gTakeOffFilms)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+}
+
+
+RotorShadowMask const* GetRotorShadowMask(SGPVObject const* const vo, UINT16 const frame)
+{
+	static RotorShadowMask m;
+	if (!vo || frame >= vo->SubregionCount()) return NULL;
+	ETRLEObject const& e = vo->SubregionProperties(frame);
+	m.x = e.sOffsetX;
+	m.y = e.sOffsetY;
+	m.w = e.usWidth;
+	m.h = e.usHeight;
+	try
+	{
+		if (vo->IsRGBA())
+		{
+			size_t const n = size_t(m.w) * m.h;
+			UINT8 const* const rgba = vo->RGBAData(e);
+			m.share.resize(n);
+			for (size_t i = 0; i != n; ++i) m.share[i] = rgba[i * 4 + 3];
+		}
+		else
+		{
+			m.share = DecodeShadowFrame(vo->PixData(e), e.uiDataLength, e.usWidth, e.usHeight);
+			for (UINT8& s : m.share) s = s ? 255 : 0;
+		}
+	}
+	catch (std::exception const& ex)
+	{
+		SLOGE("Helicopter: the rotor's shadow, frame {}: {}", frame, ex.what());
+		return NULL;
+	}
+	return &m;
 }
 
 
@@ -2044,6 +2358,37 @@ static void LoadTankGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sf
 }
 
 
+// A helicopter's gun, the turret surface itself: 32 directions x angles below the
+// horizon ("angles" of <turret>.muzzle.json), its muzzle on each of these frames
+// and its flash at each angle (docs/ah-64d-apache-pipeline-plan.md, G5)
+static void LoadHelicopterGun(UINT16 const surface, STRUCTURE_FILE_REF const* const sfr)
+{
+	AnimationSurfaceType const& a = gAnimSurfaceDatabase[surface];
+	UINT32 const steps = a.uiNumFramesPerDir;
+	ST::string const file = MuzzleFileName(a.Filename);
+	try
+	{
+		AutoSGPFile f(GCM->openGameResForReading(file));
+		ST::string const json = f->readStringToEnd();
+		std::vector<double> const angles = ParseGunElevations(json.c_str(), steps, "angles");
+		if (angles.front() < 0) throw std::runtime_error("an angle above the horizon");
+		gTurretMuzzle[surface] = ParseMuzzlePoints(json.c_str(), UINT16(steps), a.hVideoObject->SubregionCount());
+		TankGunLayer& g = gTankGuns[surface];
+		g.vo           = a.hVideoObject;
+		g.is_turret    = true;
+		g.elevations   = angles;
+		g.file         = a.Filename;
+		g.sfr          = sfr;
+		g.flashes_kept = steps; // (small pictures, and the gun follows its target)
+		SLOGI("Helicopter gun: {}, {} angles", a.Filename, steps);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("Helicopter gun: {} not used, the gun stays level: {}", file, e.what());
+	}
+}
+
+
 SGPVObject* GetTankTurretObject(UINT16 const surface)
 {
 	if (surface >= NUMANIMATIONSURFACETYPES) return NULL;
@@ -2051,6 +2396,7 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	if (a.hVideoObject || gTurretTried[surface]) return a.hVideoObject;
 	gTurretTried[surface] = true;
 	STRUCTURE_FILE_REF const* const sfr = TurretStructure(surface);
+	bool const helicopter = IsHelicopterGunSurface(surface);
 	{ // a vehicle without its turret file has no turret (no error)
 		ST::string const png = ST::string(a.Filename).substr(0, std::strlen(a.Filename) - 4) + ".png";
 		if (!GCM->doesGameResExists(a.Filename) && !GCM->doesGameResExists(png)) return NULL;
@@ -2060,11 +2406,13 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 		AutoSGPImage hImage(CreateImage(a.Filename, IMAGE_ALLDATA | IMAGE_ANIMATION_METADATA));
 		hImage->fFlags |= IMAGE_NO_OUTLINE;
 		AutoSGPVObject hVObject(AddVideoObjectFromHImage(hImage.get()));
-		if (hVObject->SubregionCount() != 32)
+		UINT32 const steps = hVObject->SubregionCount() / 32;
+		if (hVObject->SubregionCount() != steps * 32 || steps == 0 || steps > (helicopter ? 90 : 1))
 		{
-			throw std::runtime_error(ST::format("{} frames, a turret has 32", hVObject->SubregionCount()).to_std_string());
+			throw std::runtime_error(ST::format("{} frames, a turret has 32{}", hVObject->SubregionCount(),
+				helicopter ? " for each angle of the gun" : "").to_std_string());
 		}
-		a.uiNumFramesPerDir = 1;
+		a.uiNumFramesPerDir = steps;
 		a.uiNumDirections   = 32;
 
 		// the z-strips of the hull's footprint: the turret lies on the hull
@@ -2115,7 +2463,8 @@ SGPVObject* GetTankTurretObject(UINT16 const surface)
 	std::vector<MuzzlePoint>& muzzle = gTurretMuzzle[surface];
 	muzzle.clear();
 	ST::string const muzzle_file = MuzzleFileName(a.Filename);
-	if (GCM->doesGameResExists(muzzle_file))
+	if (helicopter) LoadHelicopterGun(surface, sfr);
+	else if (GCM->doesGameResExists(muzzle_file))
 	{
 		try
 		{
@@ -2207,8 +2556,21 @@ double CorpseBrightness(UINT8 const corpse_type)
 		TankLook const* const l = PlayerTankLook(body);
 		return VehicleBrightnessAt(GetWorldHour(), l ? l->day_brightness : 0, l ? l->night_brightness : 0);
 	}
-	if (corpse_type != M1025_DEAD && corpse_type != TIGR_DEAD && corpse_type != M923_DEAD && corpse_type != URAL_DEAD) return 1;
-	VehicleModel const* const v = GCM->getVehicle(corpse_type == URAL_DEAD ? URAL_CAR : corpse_type == M923_DEAD ? M923_CAR : corpse_type == TIGR_DEAD ? TIGR_CAR : M1025_CAR);
+	UINT8 type;
+	switch (corpse_type)
+	{
+		case M1025_DEAD: type = M1025_CAR; break;
+		case TIGR_DEAD:  type = TIGR_CAR;  break;
+		case M923_DEAD:  type = M923_CAR;  break;
+		case URAL_DEAD:  type = URAL_CAR;  break;
+		case AH64_DEAD:  type = AH64_HELI; break;
+		case MI24_DEAD:  type = MI24_HELI; break;
+		case MH47_DEAD:  type = MH47_HELI; break;
+		case MI26_DEAD:  type = MI26_HELI; break;
+		case SU24_DEAD:  type = SU24_PLANE; break;
+		default:         return 1;
+	}
+	VehicleModel const* const v = GCM->getVehicle(type);
 	return VehicleBrightnessAt(GetWorldHour(), v->day_brightness, v->night_brightness);
 }
 
@@ -2440,12 +2802,34 @@ void DeInitAnimationSystem()
 		vo = NULL;
 	}
 	std::fill(std::begin(gHullLockTried), std::end(gHullLockTried), false);
+	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
+	{
+		for (SGPVObject*& vo : gHelicopterLayers[i])
+		{
+			if (vo) DeleteVideoObject(vo);
+			vo = NULL;
+		}
+		std::fill(std::begin(gHelicopterLayersTried[i]), std::end(gHelicopterLayersTried[i]), false);
+	}
+	UnloadTakeOffFilms();
+	for (SGPVObject*& vo : gHelicopterLaunchFlash)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gHelicopterLaunchFlashTried), std::end(gHelicopterLaunchFlashTried), false);
 	for (SGPVObject*& vo : gVehicleShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
 		vo = NULL;
 	}
 	std::fill(std::begin(gVehicleShadowTried), std::end(gVehicleShadowTried), false);
+	for (SGPVObject*& vo : gWheelsUpShadow)
+	{
+		if (vo) DeleteVideoObject(vo);
+		vo = NULL;
+	}
+	std::fill(std::begin(gWheelsUpShadowTried), std::end(gWheelsUpShadowTried), false);
 	for (SGPVObject*& vo : gTurretShadow)
 	{
 		if (vo) DeleteVideoObject(vo);
@@ -2454,7 +2838,7 @@ void DeInitAnimationSystem()
 	std::fill(std::begin(gTurretShadowTried), std::end(gTurretShadowTried), false);
 	for (TankGunLayer& g : gTankGuns)
 	{
-		if (g.vo)     DeleteVideoObject(g.vo);
+		if (g.vo && !g.is_turret) DeleteVideoObject(g.vo);
 		if (g.shadow) DeleteVideoObject(g.shadow);
 		if (g.recoil) DeleteVideoObject(g.recoil);
 		for (auto const& f : g.flashes) DeleteVideoObject(f.second);
@@ -2660,6 +3044,20 @@ AnimationColours GetAnimationSurfaceColours(UINT16 const usSurfaceIndex)
 		case M923_DIE:
 		case URAL_BASIC:
 		case URAL_DIE:
+		case AH64_BASIC:
+		case AH64_GUN:
+		case AH64_DIE:
+		case MI24_BASIC:
+		case MI24_GUN:
+		case MI24_DIE:
+		case MH47_BASIC:
+		case MH47_GUN_L:
+		case MH47_GUN_R:
+		case MH47_DIE:
+		case MI26_BASIC:
+		case MI26_DIE:
+		case SU24_BASIC:
+		case SU24_DIE:
 		case T55_DIE:
 		case M1A2_DIE:
 		case T90_DIE:
@@ -3355,6 +3753,30 @@ TEST(AnimationData, HummerStructure)
 	EXPECT_TRUE(IsModelTruckBody(URAL4320));
 	EXPECT_FALSE(IsModelTruckBody(ICECREAMTRUCK));
 	EXPECT_FALSE(IsModelTruckBody(TIGR_M));
+	EXPECT_STREQ(gAnimStructureDatabase[AH64D][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/AH64.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(AH64D));
+	EXPECT_TRUE(IsModelVehicleBody(AH64D));
+	EXPECT_FALSE(IsHummerBody(AH64D));
+	EXPECT_FALSE(IsModelCarBody(AH64D));
+	EXPECT_FALSE(IsModelTruckBody(AH64D));
+	EXPECT_STREQ(gAnimStructureDatabase[MI24V][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/MI24.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(MI24V));
+	EXPECT_TRUE(IsModelVehicleBody(MI24V));
+	EXPECT_FALSE(IsHummerBody(MI24V));
+	EXPECT_STREQ(gAnimStructureDatabase[MH47E][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/MH47.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(MH47E));
+	EXPECT_TRUE(IsModelVehicleBody(MH47E));
+	EXPECT_FALSE(IsHummerBody(MH47E));
+	EXPECT_STREQ(gAnimStructureDatabase[MI26][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/MI26.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(MI26));
+	EXPECT_TRUE(IsModelVehicleBody(MI26));
+	EXPECT_FALSE(IsHummerBody(MI26));
+	EXPECT_STREQ(gAnimStructureDatabase[SU24M][S_STRUCT].Filename, ANIMSDIR "/STRUCTDATA/SU24.JSD");
+	EXPECT_TRUE(IsModelHelicopterBody(SU24M));
+	EXPECT_TRUE(IsModelAeroplaneBody(SU24M));
+	EXPECT_FALSE(IsModelAeroplaneBody(MI26));
+	EXPECT_FALSE(IsModelHelicopterBody(HELICOPTERBODY)); // Skyrider's
+	EXPECT_FALSE(IsModelHelicopterBody(URAL4320));
 	EXPECT_TRUE(IsModelVehicleBody(M1025));
 	EXPECT_TRUE(IsModelVehicleBody(TIGR_M));
 	EXPECT_FALSE(IsModelVehicleBody(HUMVEE));
@@ -3408,6 +3830,41 @@ TEST(AnimationData, TigrFiles)
 	EXPECT_TRUE(IsModelVehicle(s));
 }
 
+// docs/ah-64d-apache-pipeline-plan.md, G8: its own wreck, 8 directions
+TEST(AnimationData, HelicopterWreck)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[AH64_DIE].Filename, ANIMSDIR "/corpses/ah64_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(AH64_DEAD), ANIMSDIR "/corpses/ah64_wreck.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[AH64_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(AH64_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(AH64_DEAD));
+	// the Mi-24V: its own, too (docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	EXPECT_STREQ(CorpseFileName(MI24_DEAD), ANIMSDIR "/corpses/mi24_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(MI24_DEAD), gAnimSurfaceDatabase[MI24_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[MI24_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(MI24_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(MI24_DEAD));
+	// the MH-47E: its own, too (docs/mh-47e-chinook-pipeline-plan.md, G5)
+	EXPECT_STREQ(CorpseFileName(MH47_DEAD), ANIMSDIR "/corpses/mh47_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(MH47_DEAD), gAnimSurfaceDatabase[MH47_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[MH47_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(MH47_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(MH47_DEAD));
+	// the Mi-26: its own, too (docs/mi-26-halo-pipeline-plan.md, G3)
+	EXPECT_STREQ(CorpseFileName(MI26_DEAD), ANIMSDIR "/corpses/mi26_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(MI26_DEAD), gAnimSurfaceDatabase[MI26_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[MI26_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(MI26_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(MI26_DEAD));
+	// the Su-24M: its own, too (docs/su-24m-fencer-pipeline-plan.md, G6)
+	EXPECT_STREQ(CorpseFileName(SU24_DEAD), ANIMSDIR "/corpses/su24_wreck.sti");
+	EXPECT_STREQ(CorpseFileName(SU24_DEAD), gAnimSurfaceDatabase[SU24_DIE].Filename);
+	EXPECT_EQ(gAnimSurfaceDatabase[SU24_DIE].uiNumDirections, 8u);
+	EXPECT_EQ(GetAnimationSurfaceColours(SU24_DIE), AnimationColours::FullColour);
+	EXPECT_TRUE(IsModelWreck(SU24_DEAD));
+}
+
+
 // docs/ural-4320-pipeline-plan.md E1: the second truck, as the M923A2
 TEST(AnimationData, UralFiles)
 {
@@ -3430,6 +3887,109 @@ TEST(AnimationData, UralFiles)
 	EXPECT_EQ(VehicleTurretSurface(s, URAL_BASIC), INVALID_ANIMATION_SURFACE);
 }
 
+// docs/ah-64d-apache-pipeline-plan.md G1: the helicopter, its hull and the gun under its nose
+TEST(AnimationData, Ah64Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[AH64_BASIC].Filename, ANIMSDIR "/vehicles/ah64.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[AH64_GUN].Filename, ANIMSDIR "/vehicles/ah64_gun.sti");
+	for (UINT16 const surface : { AH64_BASIC, AH64_GUN })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	EXPECT_EQ(BodyHullSurface(AH64D), AH64_BASIC);
+	EXPECT_EQ(BodyTurretSurface(AH64D), AH64_GUN);
+	EXPECT_EQ(TankTurretSurface(AH64_BASIC), AH64_GUN);
+	EXPECT_FALSE(IsTurretlessHull(AH64_BASIC));
+	SOLDIERTYPE s{};
+	s.ubBodyType = AH64D;
+	EXPECT_TRUE(IsModelVehicle(s));
+	// without a gun ("gunItem", G5) the hull's way
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, AH64_BASIC), AH64_GUN);
+	s.ubHiResDirection = 9;
+	EXPECT_EQ(VehicleTurretDirection(s), 9);
+	// the layers by the hull's name, in the order of HelicopterLayer
+	char const* const files[] = { "_mro", "_mrs", "_tro", "_trs", "_msl", "_air", "_dor", "_pyl", "_rro", "_rrs", "_rmp", "_rmh", "_rop", "_rmx", "_cld", "_cln", "_wpn", "_wps", "_noz" };
+	ASSERT_EQ(std::size(files), size_t(HelicopterLayer::NUM));
+	for (size_t i = 0; i != size_t(HelicopterLayer::NUM); ++i)
+	{
+		EXPECT_STREQ(gHelicopterLayerFiles[i].suffix, files[i]);
+		EXPECT_EQ(gHelicopterLayerFiles[i].file_name("anims/vehicles/ah64.sti"), ST::format("anims/vehicles/ah64{}.sti", files[i]));
+	}
+	EXPECT_EQ(GetHelicopterLayer(INVALID_ANIMATION_SURFACE, HelicopterLayer::ROTOR), nullptr);
+	EXPECT_EQ(GetRotorShadowMask(NULL, 0), nullptr);
+}
+
+// docs/mi-24v-hind-e-pipeline-plan.md G1: the second helicopter, as the AH-64D
+TEST(AnimationData, Mi24Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[MI24_BASIC].Filename, ANIMSDIR "/vehicles/mi24.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[MI24_GUN].Filename, ANIMSDIR "/vehicles/mi24_gun.sti");
+	for (UINT16 const surface : { MI24_BASIC, MI24_GUN })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	EXPECT_EQ(BodyHullSurface(MI24V), MI24_BASIC);
+	EXPECT_EQ(BodyTurretSurface(MI24V), MI24_GUN);
+	EXPECT_EQ(TankTurretSurface(MI24_BASIC), MI24_GUN);
+	EXPECT_FALSE(IsTurretlessHull(MI24_BASIC));
+	SOLDIERTYPE s{};
+	s.ubBodyType = MI24V;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_EQ(VehicleTurretSurface(s, MI24_BASIC), MI24_GUN);
+}
+
+// docs/mh-47e-chinook-pipeline-plan.md G1: no gun under its nose, one in a window of each side
+TEST(AnimationData, Mh47Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[MH47_BASIC].Filename, ANIMSDIR "/vehicles/mh47.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[MH47_GUN_L].Filename, ANIMSDIR "/vehicles/mh47_gun_l.sti");
+	EXPECT_STREQ(gAnimSurfaceDatabase[MH47_GUN_R].Filename, ANIMSDIR "/vehicles/mh47_gun_r.sti");
+	for (UINT16 const surface : { MH47_BASIC, MH47_GUN_L, MH47_GUN_R })
+	{
+		EXPECT_EQ(gAnimSurfaceDatabase[surface].uiNumDirections, 32u);
+		EXPECT_EQ(GetAnimationSurfaceColours(surface), AnimationColours::FullColour);
+	}
+	EXPECT_EQ(BodyHullSurface(MH47E), MH47_BASIC);
+	EXPECT_EQ(BodyTurretSurface(MH47E), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(MH47_BASIC));
+	EXPECT_EQ(HelicopterSideGunSurface(MH47_BASIC, false), MH47_GUN_L);
+	EXPECT_EQ(HelicopterSideGunSurface(MH47_BASIC, true), MH47_GUN_R);
+	EXPECT_EQ(HelicopterSideGunSurface(MI24_BASIC, true), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsHelicopterGunSurface(MH47_GUN_L));
+	EXPECT_TRUE(IsHelicopterGunSurface(MH47_GUN_R));
+	SOLDIERTYPE s{};
+	s.ubBodyType = MH47E;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, MH47_BASIC), INVALID_ANIMATION_SURFACE);
+}
+
+// docs/mi-26-halo-pipeline-plan.md G1: no gun at all
+TEST(AnimationData, Mi26Files)
+{
+	EXPECT_STREQ(gAnimSurfaceDatabase[MI26_BASIC].Filename, ANIMSDIR "/vehicles/mi26.sti");
+	EXPECT_EQ(gAnimSurfaceDatabase[MI26_BASIC].uiNumDirections, 32u);
+	EXPECT_EQ(GetAnimationSurfaceColours(MI26_BASIC), AnimationColours::FullColour);
+	EXPECT_EQ(BodyHullSurface(MI26), MI26_BASIC);
+	EXPECT_EQ(BodyTurretSurface(MI26), INVALID_ANIMATION_SURFACE);
+	EXPECT_TRUE(IsTurretlessHull(MI26_BASIC));
+	EXPECT_STREQ(gAnimSurfaceDatabase[SU24_BASIC].Filename, ANIMSDIR "/vehicles/su24.sti");
+	EXPECT_EQ(BodyHullSurface(SU24M), SU24_BASIC);
+	EXPECT_TRUE(IsTurretlessHull(SU24_BASIC));
+	for (bool const right : { false, true }) EXPECT_EQ(HelicopterSideGunSurface(MI26_BASIC, right), INVALID_ANIMATION_SURFACE);
+	SOLDIERTYPE s{};
+	s.ubBodyType = MI26;
+	EXPECT_TRUE(IsModelVehicle(s));
+	EXPECT_FALSE(HasVehicleTurret(s));
+	EXPECT_EQ(VehicleTurretSurface(s, MI26_BASIC), INVALID_ANIMATION_SURFACE);
+	// its pictures are up to 1175 pixels wide: a frame of the widest allowed one fits the z-strips
+	EXPECT_LE(MAX_TANK_LAYER_FRAME_WIDTH / 20 + 2, lengthof(ZStripInfo::pbZChange));
+	EXPECT_GE(MAX_TANK_LAYER_FRAME_WIDTH, 1175);
+}
+
 // docs/m923a2-pipeline-plan.md E1: the truck, a hull with its own layers and no turret
 TEST(AnimationData, M923Files)
 {
@@ -3448,7 +4008,7 @@ TEST(AnimationData, M923Files)
 	EXPECT_TRUE(IsTurretlessHull(M923_BASIC));
 	// the vehicles with a turret, and those without any layer, are drawn as before
 	for (UINT16 const surface : std::initializer_list<UINT16>{ TANKPL_READY, TANKPL6_READY, HUMVEE_BASIC, M1025_BASIC, TIGR_BASIC,
-		TIGR_TURRET, TANKNE_READY, ICECREAMTRUCK_BASIC, CHOPPER_M_BASIC, INVALID_ANIMATION_SURFACE })
+		TIGR_TURRET, TANKNE_READY, ICECREAMTRUCK_BASIC, CHOPPER_M_BASIC, AH64_BASIC, INVALID_ANIMATION_SURFACE })
 	{
 		EXPECT_FALSE(IsTurretlessHull(surface));
 	}
@@ -3525,6 +4085,24 @@ TEST(AnimationData, TankWrecks)
 	EXPECT_FALSE(IsModelTruckType(ICE_CREAM_TRUCK));
 	EXPECT_TRUE(IsModelVehicleType(TIGR_CAR));
 	EXPECT_FALSE(IsModelVehicleType(ICE_CREAM_TRUCK));
+	EXPECT_TRUE(IsModelHelicopterType(AH64_HELI));
+	EXPECT_TRUE(IsModelVehicleType(AH64_HELI));
+	EXPECT_TRUE(IsModelHelicopterType(MI24_HELI));
+	EXPECT_TRUE(IsModelVehicleType(MI24_HELI));
+	EXPECT_FALSE(IsHummerVehicleType(MI24_HELI));
+	EXPECT_TRUE(IsModelHelicopterType(MH47_HELI));
+	EXPECT_TRUE(IsModelVehicleType(MH47_HELI));
+	EXPECT_FALSE(IsHummerVehicleType(MH47_HELI));
+	EXPECT_TRUE(IsModelHelicopterType(MI26_HELI));
+	EXPECT_TRUE(IsModelVehicleType(MI26_HELI));
+	EXPECT_FALSE(IsHummerVehicleType(MI26_HELI));
+	EXPECT_TRUE(IsModelAeroplaneType(SU24_PLANE));
+	EXPECT_TRUE(IsModelVehicleType(SU24_PLANE));
+	EXPECT_FALSE(IsModelAeroplaneType(MI26_HELI));
+	EXPECT_FALSE(IsModelHelicopterType(HELICOPTER)); // Skyrider's
+	EXPECT_FALSE(IsHummerVehicleType(AH64_HELI));
+	EXPECT_FALSE(IsModelCarType(AH64_HELI));
+	EXPECT_FALSE(IsModelTruckType(AH64_HELI));
 }
 
 #endif
@@ -3583,6 +4161,11 @@ TEST(TankTurret, gunElevations)
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 4] }", 3), std::runtime_error);
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 0] }", 2), std::runtime_error);
 	EXPECT_THROW(ParseGunElevations("{ \"elevations\": [0, 100] }", 2), std::runtime_error);
+	// a helicopter's gun, degrees below the horizon (docs/ah-64d-apache-pipeline-plan.md, G5)
+	std::vector<double> const down = ParseGunElevations("{ \"angles\": [0.0, 11.0, 22.0] }", 3, "angles");
+	ASSERT_EQ(down.size(), 3u);
+	EXPECT_EQ(NearestGunStep(down, 17), 2);
+	EXPECT_EQ(NearestGunStep(down, 16), 1);
 	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER5), TANKPL5_TURRET);
 	EXPECT_EQ(BodyTurretSurface(TANK_PLAYER6), TANKPL6_TURRET);
 	EXPECT_EQ(BodyTurretSurface(REGMALE), INVALID_ANIMATION_SURFACE);
@@ -3700,6 +4283,38 @@ TEST(TankTurret, gunLock)
 }
 
 
+// docs/ah-64d-apache-pipeline-plan.md, G5: a layer under the hull is behind it everywhere
+TEST(TankTurret, stripsUnderTheHull)
+{
+	DB_STRUCTURE s{};
+	s.fFlags = STRUCTURE_MOBILE;
+	// the depth of a frame's column, in strips below the vehicle's middle
+	auto const depth = [](ZStripInfo const& z, INT32 const column)
+	{
+		INT32 at = z.bInitialZChange;
+		for (INT32 i = 0, end = z.ubFirstZStripWidth; column >= end; ++i, end += WORLD_TILE_X / 2) at += z.pbZChange[i];
+		return at;
+	};
+	ETRLEObject hull{};
+	hull.sOffsetX = -233;
+	hull.usWidth  = 470;
+	ZStripInfo below{};
+	FillZStripInfo(s, hull, below);
+	for (INT16 const width : { 30, 47, 60, 95 })
+	{
+		for (INT16 x = -230; x + width <= 230; ++x)
+		{
+			ETRLEObject layer{};
+			layer.sOffsetX = x;
+			layer.usWidth  = width;
+			ZStripInfo z{};
+			FillZStripsAtDistance(s, layer, z);
+			for (INT32 c = 0; c != width; ++c) ASSERT_EQ(depth(z, c), depth(below, x + 233 + c)) << x << " " << width << " " << c;
+		}
+	}
+}
+
+
 TEST(TankTurret, offsets)
 {
 	EXPECT_EQ(TankTurretSurface(TANKPL_READY), TANKPL_TURRET);
@@ -3733,6 +4348,7 @@ TEST(TankTurret, offsets)
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1, 2], null ] })", 2), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [1] ] })", 1), std::runtime_error);
 	EXPECT_THROW(ParseTurretOffsets(R"({ "offsets": [ [500, 1] ] })", 1), std::runtime_error);
+	EXPECT_EQ(ParseTurretOffsets(R"({ "offsets": [ [-274, 2] ] })", 1)[0].x, -274); // the Mi-24V's
 
 	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [] })"), TANK_MUZZLE_REACH);
 	EXPECT_EQ(ParseTurretMuzzleReach(R"({ "offsets": [], "muzzle_reach": 70 })"), 70);

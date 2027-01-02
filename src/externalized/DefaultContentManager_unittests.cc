@@ -4,10 +4,16 @@
 #include "FileMan.h"
 #include "TestUtils.h"
 #include "Animation_Data.h"
+#include "ItemModel.h"
+#include "ItemSystem.h"
+#include "MagazineModel.h"
+#include "WeaponModels.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 
 #include "gtest/gtest.h"
+
+#include <algorithm>
 
 TEST(TempFiles, createFile)
 {
@@ -147,8 +153,8 @@ TEST(ExternalizedData, tankVehicleKind)
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
 		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->flash_speed, 1.0);
-		// stage 2; the truck slower (docs/m923a2-pipeline-plan.md, T6)
-		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) ? 0.8 : 1.0);
+		// stage 2; the trucks (docs/m923a2-pipeline-plan.md, T6) and the helicopter slower
+		EXPECT_DOUBLE_EQ(cm->getVehicle(v)->move_speed, IsModelTruckType(v) || IsModelHelicopterType(v) ? 0.8 : 1.0);
 	}
 	// stage 3: the classic tank, its own body
 	TankLook const& c = *cm->getVehicle(TANK2_CAR)->tank_look;
@@ -200,7 +206,7 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_DOUBLE_EQ(cm->getVehicle(M1025_CAR)->night_brightness, 0.3);
 	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
 	{
-		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v)) continue;
+		if (v == M1025_CAR || v == TIGR_CAR || IsModelTruckType(v) || IsModelHelicopterType(v)) continue;
 		EXPECT_EQ(cm->getVehicle(v)->day_brightness, 0);
 		EXPECT_EQ(cm->getVehicle(v)->night_brightness, 0);
 	}
@@ -260,6 +266,211 @@ TEST(ExternalizedData, tankVehicleKind)
 	EXPECT_EQ(ural.effects.exhaust_points.size(), 1u);
 	EXPECT_EQ(ural.effects.track_points.size(), 2u);
 	EXPECT_EQ(ural.effects.lamp_points.size(), 2u);
+	// docs/ah-64d-apache-pipeline-plan.md: the first of its kind, a Pilot and a Gunner, the
+	// flight height chosen in the game; Skyrider's helicopter is not of this kind
+	for (UINT8 v = 0; v < NUMBER_OF_TYPES_OF_VEHICLES; ++v)
+	{
+		// (an aeroplane goes through the helicopters' machinery, docs/su-24m-fencer-pipeline-plan.md)
+		EXPECT_EQ(cm->getVehicle(v)->isAeroplane(), IsModelAeroplaneType(v));
+		EXPECT_EQ(cm->getVehicle(v)->isHelicopter(), IsModelHelicopterType(v) && !IsModelAeroplaneType(v));
+		EXPECT_EQ(cm->getVehicle(v)->helicopter_look.has_value(), IsModelHelicopterType(v));
+	}
+	VehicleModel const& apache = *cm->getVehicle(AH64_HELI);
+	EXPECT_EQ(apache.profile, 243);
+	EXPECT_FALSE(apache.isTank());
+	EXPECT_EQ(apache.hull, "anims/vehicles/ah64.sti");
+	EXPECT_FALSE(apache.turret.empty());
+	EXPECT_EQ(apache.seats, NUM_HELICOPTER_ROLES);
+	EXPECT_DOUBLE_EQ(apache.effects.track_link, 2.054);
+	EXPECT_EQ(apache.effects.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_EQ(apache.effects.exhaust_points.size(), 2u);
+	EXPECT_EQ(apache.effects.track_points.size(), 2u);
+	EXPECT_EQ(apache.effects.lamp_points.size(), 1u);
+	HelicopterLook const& flight = *apache.helicopter_look;
+	EXPECT_EQ(flight.blades, 4);
+	EXPECT_DOUBLE_EQ(flight.hub.up, 3.74);
+	EXPECT_LE(flight.rotor_smear, 45);
+	EXPECT_GT(flight.rotor_speed, 0);
+	EXPECT_EQ(flight.flight_heights, (std::vector<uint16_t>{ 200 }));
+	EXPECT_FALSE(flight.rotor_sound.empty());
+	// its own panel, and its landings among enemies cost nothing (docs/helicopter-panel-plan.md)
+	EXPECT_FALSE(flight.panel.empty());
+	EXPECT_EQ(flight.landing_cost_map_edges, 0u);
+	EXPECT_EQ(flight.landing_cost_anywhere, 0u);
+	// stage G5: the gun under its nose, with ammunition of its calibre
+	EXPECT_EQ(flight.gun_item, cm->getItemByName("M230")->getItemIndex());
+	EXPECT_DOUBLE_EQ(flight.gun_arc, 90);
+	EXPECT_EQ(apache.turret_step_ms, 90);
+	int belts = 0;
+	for (MagazineModel const* const mag : cm->getMagazines())
+	{
+		if (mag->calibre != cm->getWeapon(flight.gun_item)->calibre) continue;
+		EXPECT_EQ(mag->capacity, cm->getWeapon(flight.gun_item)->ubMagSize);
+		++belts;
+	}
+	EXPECT_EQ(belts, 2);
+	// stage G6: eight missiles, each shown at its own place under the wings, items of their own
+	ASSERT_NE(flight.rockets.item, 0);
+	WeaponModel const& launcher = *cm->getWeapon(flight.rockets.item);
+	EXPECT_EQ(launcher.getInternalName(), "HELLFIRE_LAUNCHER");
+	EXPECT_EQ(launcher.ubMagSize, 8);
+	EXPECT_EQ(flight.rockets.points.size(), size_t(launcher.ubMagSize));
+	EXPECT_EQ(flight.rockets.angles.size(), 7u);
+	EXPECT_FALSE(flight.rockets.picture.empty());
+	EXPECT_FALSE(flight.rockets.flash.empty());
+	EXPECT_TRUE(launcher.shootsExplosiveCalibre());
+	EXPECT_EQ(cm->getItemByName("AGM114_HELLFIRE")->getItemIndex(), 4018);
+	// docs/mi-24v-hind-e-pipeline-plan.md G1: the second one, six soldiers beside its crew of
+	// two, five blades that turn the other way; else as the first
+	VehicleModel const& hind = *cm->getVehicle(MI24_HELI);
+	EXPECT_EQ(hind.profile, 244);
+	EXPECT_EQ(hind.hull, "anims/vehicles/mi24.sti");
+	EXPECT_EQ(hind.turret, "anims/vehicles/mi24_gun.sti");
+	EXPECT_EQ(hind.seats, 8);
+	EXPECT_LE(hind.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(hind.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(hind.day_brightness, apache.day_brightness);
+	EXPECT_DOUBLE_EQ(hind.night_brightness, apache.night_brightness);
+	EXPECT_EQ(hind.effects.exhaust, VehicleExhaust::TURBINE);
+	EXPECT_DOUBLE_EQ(hind.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(hind.effects.exhaust_points.size(), 2u);
+	EXPECT_EQ(hind.effects.track_points.size(), 2u);
+	EXPECT_EQ(hind.effects.lamp_points.size(), 1u);
+	HelicopterLook const& transport = *hind.helicopter_look;
+	EXPECT_EQ(transport.blades, 5);
+	EXPECT_TRUE(transport.rotor_clockwise);
+	EXPECT_FALSE(flight.rotor_clockwise);
+	// (the last of its blurred pictures, half of the way between two blades)
+	EXPECT_DOUBLE_EQ(transport.rotor_smear, 180.0 / transport.blades);
+	EXPECT_DOUBLE_EQ(transport.tail_repeat, 120);
+	EXPECT_TRUE(transport.drops_soldiers);
+	EXPECT_FALSE(flight.drops_soldiers);
+	EXPECT_EQ(transport.min_crew, 2);
+	EXPECT_EQ(flight.min_crew, 2);
+	EXPECT_EQ(transport.flight_heights, flight.flight_heights);
+	EXPECT_EQ(transport.panel, flight.panel);
+	EXPECT_DOUBLE_EQ(transport.gun_arc, 60);
+	// G2: its gun, belts of the gun's size (the OSV-96 has the same calibre), eight missiles
+	WeaponModel const& yakb = *cm->getWeapon(transport.gun_item);
+	EXPECT_EQ(yakb.getInternalName(), "YAKB_127");
+	EXPECT_FALSE(yakb.hasSingleShot());
+	EXPECT_EQ(std::count_if(cm->getMagazines().begin(), cm->getMagazines().end(),
+		[&](MagazineModel const* const mag) { return yakb.matches(mag); }), 2);
+	WeaponModel const& tubes = *cm->getWeapon(transport.rockets.item);
+	EXPECT_EQ(tubes.getInternalName(), "ATAKA_LAUNCHER");
+	EXPECT_EQ(transport.rockets.points.size(), size_t(tubes.ubMagSize));
+	EXPECT_EQ(transport.rockets.points.size(), 8u);
+	EXPECT_EQ(transport.rockets.angles, flight.rockets.angles);
+	EXPECT_FALSE(transport.rockets.picture.empty());
+	EXPECT_FALSE(transport.rockets.flash.empty());
+	EXPECT_EQ(cm->getItemByName("ATAKA_9M120")->getItemIndex(), 4019);
+	// docs/mh-47e-chinook-pipeline-plan.md G1: the third one, two main rotors, a crew of four
+	// and 30 soldiers
+	VehicleModel const& chinook = *cm->getVehicle(MH47_HELI);
+	EXPECT_EQ(chinook.profile, 245);
+	EXPECT_EQ(chinook.hull, "anims/vehicles/mh47.sti");
+	EXPECT_TRUE(chinook.turret.empty());
+	EXPECT_EQ(chinook.seats, 34);
+	EXPECT_LE(chinook.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(chinook.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(chinook.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(chinook.effects.exhaust_points.size(), 2u);
+	HelicopterLook const& tandem = *chinook.helicopter_look;
+	EXPECT_EQ(tandem.blades, 3);
+	EXPECT_TRUE(tandem.has_rear_rotor);
+	EXPECT_FALSE(flight.has_rear_rotor);
+	EXPECT_LT(tandem.rear_hub.forward, tandem.hub.forward);
+	EXPECT_GT(tandem.rear_hub.up, tandem.hub.up);
+	EXPECT_DOUBLE_EQ(tandem.rotor_smear, 180.0 / tandem.blades);
+	EXPECT_EQ(tandem.min_crew, 4);
+	EXPECT_EQ(tandem.crew_roles, (std::vector<ST::string>{ "Pilot", "Co-Pilot", "Crew Chief (Gunner)", "Flight Engineer (Gunner)" }));
+	EXPECT_TRUE(flight.crew_roles.empty());
+	ASSERT_EQ(tandem.side_guns.size(), 2u);
+	EXPECT_NE(tandem.side_guns[0].right, tandem.side_guns[1].right);
+	// G2: a Minigun on each side, each with its own gunner, and belts of its size
+	EXPECT_EQ(tandem.gun_item, 0);
+	EXPECT_EQ(tandem.side_guns[0].gunner, 2);
+	EXPECT_EQ(tandem.side_guns[1].gunner, 3);
+	for (HelicopterSideGun const& gun : tandem.side_guns)
+	{
+		WeaponModel const& m134 = *cm->getWeapon(gun.item);
+		EXPECT_EQ(m134.getInternalName(), "M134");
+		EXPECT_TRUE(m134.canBurst());
+		EXPECT_DOUBLE_EQ(gun.arc, 60);
+		EXPECT_EQ(std::count_if(cm->getMagazines().begin(), cm->getMagazines().end(),
+			[&](MagazineModel const* const mag) { return m134.matches(mag) && mag->capacity == m134.ubMagSize; }), 3);
+	}
+	// G3: three soldiers at once down behind the ramp, the ropes a tile from each other
+	EXPECT_TRUE(tandem.drops_soldiers);
+	ASSERT_EQ(tandem.rope_points.size(), 3u);
+	EXPECT_EQ(transport.rope_points.size(), 1u);
+	EXPECT_EQ(tandem.drop_directions, (std::array<uint8_t, 2>{ { 0, 24 } }));
+	EXPECT_EQ(transport.drop_directions, (std::array<uint8_t, 2>{ { 4, 20 } }));
+	EXPECT_NEAR(std::abs(tandem.rope_points[1].right) * chinook.effects.units_per_metre, 10, 2);
+	EXPECT_EQ(tandem.flight_heights, flight.flight_heights);
+	EXPECT_EQ(tandem.panel, flight.panel);
+	// docs/mi-26-halo-pipeline-plan.md G1: the fourth one, unarmed, a crew of four and 80 soldiers
+	VehicleModel const& halo = *cm->getVehicle(MI26_HELI);
+	EXPECT_EQ(halo.profile, 246);
+	EXPECT_EQ(halo.hull, "anims/vehicles/mi26.sti");
+	EXPECT_TRUE(halo.turret.empty());
+	EXPECT_EQ(halo.seats, MAX_PASSENGERS_IN_VEHICLE);
+	EXPECT_EQ(halo.armour_type, apache.armour_type);
+	EXPECT_DOUBLE_EQ(halo.effects.units_per_metre, apache.effects.units_per_metre);
+	EXPECT_EQ(halo.effects.exhaust_points.size(), 2u);
+	HelicopterLook const& large = *halo.helicopter_look;
+	EXPECT_EQ(large.blades, 8);
+	EXPECT_TRUE(large.rotor_clockwise);
+	EXPECT_FALSE(large.has_rear_rotor);
+	EXPECT_DOUBLE_EQ(large.rotor_smear, 180.0 / large.blades);
+	EXPECT_GT(large.rotor_radius, 1.7 * tandem.rotor_radius);
+	EXPECT_EQ(large.min_crew, 4);
+	EXPECT_EQ(large.crew_roles, (std::vector<ST::string>{ "Pilot", "Co-Pilot", "Crew Chief", "Flight Engineer" }));
+	EXPECT_EQ(large.gun_item, 0);
+	EXPECT_EQ(large.rockets.item, 0);
+	EXPECT_TRUE(large.side_guns.empty());
+	// they walk out over its ramp, never down a rope
+	EXPECT_TRUE(large.drops_soldiers);
+	EXPECT_TRUE(large.rope_points.empty());
+	EXPECT_EQ(large.ramp_way.size(), 5u);
+	EXPECT_EQ(large.drop_directions[0], 0);
+	EXPECT_EQ(large.drop_directions[1], 24);
+	EXPECT_GT(large.ramp_doors.side, 0);
+	// docs/su-24m-fencer-pipeline-plan.md G1: the first aeroplane, two of a crew, two missiles, two bombs
+	VehicleModel const& fencer = *cm->getVehicle(SU24_PLANE);
+	EXPECT_EQ(fencer.profile, 247);
+	EXPECT_EQ(fencer.hull, "anims/vehicles/su24.sti");
+	EXPECT_TRUE(fencer.turret.empty());
+	EXPECT_EQ(fencer.seats, 2);
+	EXPECT_DOUBLE_EQ(fencer.effects.track_link, 2.963);
+	EXPECT_DOUBLE_EQ(fencer.effects.units_per_metre, apache.effects.units_per_metre);
+	HelicopterLook const& plane = *fencer.helicopter_look;
+	EXPECT_EQ(plane.min_crew, 2);
+	EXPECT_EQ(plane.crew_roles, (std::vector<ST::string>{ "Pilot", "Navigator" }));
+	EXPECT_EQ(plane.gun_item, 0);
+	EXPECT_EQ(plane.rockets.item, 0);
+	EXPECT_DOUBLE_EQ(plane.rotor_radius, 0);
+	EXPECT_FALSE(plane.drops_soldiers);
+	EXPECT_FALSE(large.aeroplane.has_value());
+	ASSERT_TRUE(plane.aeroplane.has_value());
+	EXPECT_EQ(plane.aeroplane->racks[0].item, cm->getWeaponByName("KH29T_RACK")->getItemIndex());
+	EXPECT_EQ(plane.aeroplane->racks[1].item, cm->getWeaponByName("KAB1500L_RACK")->getItemIndex());
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_run, 60);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->least_landing_run, 45);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_speed, 30);
+	EXPECT_DOUBLE_EQ(plane.aeroplane->landing_sound_touch, 4);
+	EXPECT_EQ(plane.aeroplane->landing_sound, "sounds/su24_landing.wav");
+	for (AeroplaneRack const& r : plane.aeroplane->racks) EXPECT_LT(r.points[0].right, r.points[1].right); // left, right
+	EXPECT_EQ(tandem.rope_points.size(), 3u);
+	EXPECT_EQ(tandem.ramp_doors.side, 0);
+	EXPECT_EQ(large.flight_heights, flight.flight_heights);
+	EXPECT_EQ(large.panel, flight.panel);
+	// left and right in turn, the lower ones first
+	for (size_t i = 0; i != 8; ++i)
+	{
+		EXPECT_EQ(transport.rockets.points[i].right < 0, i % 2 == 0) << i;
+		EXPECT_EQ(transport.rockets.points[i].up < 1.2, i < 4) << i;
+	}
 	// M-3: the classic Hummer's effects on its 2D pictures, its picture 4 px left and
 	// 4 px down (screen x = 2 (dx - dy), y = dx + dy); none shifted otherwise
 	VehicleEffects const& classic = cm->getVehicle(HUMMER)->effects;

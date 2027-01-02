@@ -1,6 +1,7 @@
 #ifndef _INTERFACE_H
 #define _INTERFACE_H
 
+#include "JA2Types.h"
 #include "Handle_UI.h"
 #include "MouseSystem.h"
 
@@ -175,7 +176,7 @@ ST::string GetSoldierHealthString(const SOLDIERTYPE* s);
 void ResetPhysicsTrajectoryUI(void);
 void SetupPhysicsTrajectoryUI(void);
 void EndPhysicsTrajectoryUI(void);
-void BeginPhysicsTrajectoryUI( INT16 sGridNo, INT8 bLevel, BOOLEAN fBadCTGT );
+void BeginPhysicsTrajectoryUI( GridNo sGridNo, INT8 bLevel, BOOLEAN fBadCTGT );
 
 void InitPlayerUIBar( BOOLEAN fInterrupt );
 
@@ -183,7 +184,7 @@ void ToggleTacticalPanels(void);
 
 void DirtyTopMessage(void);
 
-void BeginMultiPurposeLocator(INT16 sGridNo, INT8 bLevel);
+void BeginMultiPurposeLocator(GridNo sGridNo, INT8 bLevel);
 void HandleMultiPurposeLocator(void);
 void RenderTopmostMultiPurposeLocator(void);
 

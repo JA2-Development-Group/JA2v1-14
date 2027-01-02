@@ -1,4 +1,5 @@
 #include "Handle_Items.h"
+#include "Aeroplane.h"
 #include "Real_Time_Input.h"
 #include "Soldier_Find.h"
 #include "Structure.h"
@@ -15,6 +16,10 @@
 #include "Input.h"
 #include "Overhead.h"
 #include "ScreenIDs.h"
+#include "Group_Orders.h"
+#include "Aeroplane_Strike.h"
+#include "Helicopter_Travel.h"
+#include "Place_Choice.h"
 #include "Interface.h"
 #include "Points.h"
 #include "Interactive_Tiles.h"
@@ -52,6 +57,7 @@
 #include "Soldier_Functions.h"
 #include "English.h"
 #include "Random.h"
+#include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
 #include "RenderWorld.h"
 #include "Viewport_Zoom.h"
@@ -1371,9 +1377,10 @@ static void HandleModNone(UINT32 const key, UIEventKind* const new_event)
 	{
 		case SDLK_TAB:
 			// Nothing in hand and either not in SM panel, or the matching button
-			// is enabled if we are in SM panel
-			if (!gpItemPointer &&
-				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[UPDOWN_BUTTON]->Enabled()))
+			// is enabled if we are in SM panel. Always while the place of a drop
+			// is chosen: ground or roof, whosever inventory is open
+			if (IsPlaceChoiceGoingOn() || (!gpItemPointer &&
+				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[UPDOWN_BUTTON]->Enabled())))
 			{
 				UIHandleChangeLevel(0);
 			}
@@ -2357,6 +2364,7 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 		// CHECK ESC KEYS HERE....
 		if (InputEvent.usEvent == KEY_DOWN && InputEvent.usParam == SDLK_ESCAPE)
 		{
+			if (AeroplaneStrikeEscapes()) continue;
 			//EscapeUILock( );
 			// Cancel out of spread burst...
 			gfBeginBurstSpreadTracking = FALSE;
@@ -2435,7 +2443,6 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 							HideStructOfGivenType(x, usType, !fShowRoofs);
 						}
 					}
-					InvalidateWorldRedundency();
 					SetRenderFlags( RENDER_FLAG_FULL );
 				}
 
@@ -2602,7 +2609,8 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 		}
 		else if( gfInvalidTraversal )
 		{
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ CANNOT_LEAVE_SECTOR_FROM_SIDE_STR ] );
+			ST::string const stays = WhyHelicopterStaysInSector(*sel);
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, !stays.empty() ? stays : TacticalStr[CANNOT_LEAVE_SECTOR_FROM_SIDE_STR]);
 			gfInvalidTraversal = FALSE;
 		}
 		else if( gfRobotWithoutControllerAttemptingTraversal )
@@ -3065,11 +3073,14 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 	if (tgt->bVisible == -1)           return false;
 	if (!OKUseVehicle(tgt->ubProfile)) return false;
 	if (IsVehicleMoving(*tgt))         return false; // (D13: not while it drives)
+	if (!HelicopterOnGround(*tgt))     return false; // (nor into a helicopter in the air)
 
 	VEHICLETYPE& v = GetVehicle(tgt->bVehicleID);
 	if (GetNumberInVehicle(v) != 0 && fMovementMode) return false;
 	// a full vehicle (the cursor's red X): the click is done with, nobody walks up
 	if (!IsEnoughSpaceInVehicle(v)) return true;
+	// a group: all of them walk up and get in (docs/vehicle-groups-plan.md)
+	if (OrderGroupToBoard(*gUIFullTarget)) return true;
 
 	// Find a gridno closest to sweetspot, and the AP costs: the walk there
 	// and, in combat, getting in (D15)
@@ -3099,7 +3110,7 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 }
 
 
-void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
+void HandleHandCursorClick(GridNo const map_pos, UIEventKind* const new_event)
 {
 	SOLDIERTYPE* const s = GetSelectedMan();
 	if (!s) return;
@@ -3202,7 +3213,36 @@ void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
 }
 
 
-INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
+void SayWhyVehicleCantDrive(SOLDIERTYPE const& s)
+{
+	// a car out of fuel says so; anything else, as before
+	bool const out_of_fuel = IsDrivingVehicleBody(s) && s.sBreathRed <= 0;
+	VEHICLETYPE const& v = GetVehicle(s.bVehicleID);
+	if (!out_of_fuel && IsTankVehicle(v) && !TankCanMove(v))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[5]);
+		return;
+	}
+	if (!out_of_fuel && !IsTankVehicle(v) && IsDrivingVehicleBody(s) && !CarCanMove(v))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
+		return;
+	}
+	if (!out_of_fuel && !AircraftMayDrive(s))
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
+			IsModelAeroplaneBody(s.ubBodyType) ? "The aeroplane taxies only with its engines running: Page Up starts them." :
+			HelicopterOnGround(s) ?
+			"The helicopter drives only with its engines off and its rotors still." :
+			"The helicopter flies to another place when it is up in the air.");
+		return;
+	}
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
+		out_of_fuel ? gzLateLocalizedString[STR_LATE_62] : TacticalStr[VEHICLE_CANT_MOVE_IN_TACTICAL]);
+}
+
+
+INT8 HandleMoveModeInteractiveClick(GridNo const usMapPos)
 {
 	SOLDIERTYPE* const sel = GetSelectedMan();
 	if (!sel) return 0;
@@ -3226,25 +3266,14 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		// (docs/tank-firing-while-moving-plan.md, stage 3)
 		if (gTacticalStatus.ubAttackBusyCount > 0 &&
 			!(sel->fMoveShotUnderWay && !(gTacticalStatus.uiFlags & INCOMBAT))) return -3;
+		// a group: OrderVehicleGroupToMove() looks at each of them
+		if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect && !(gTacticalStatus.uiFlags & INCOMBAT)) return 0;
 		if (!CanVehicleDriveInTactical(*sel))
 		{
-			// a car out of fuel says so; anything else, as before
-			bool const out_of_fuel = IsDrivingVehicleBody(*sel) && sel->sBreathRed <= 0;
-			VEHICLETYPE const& v = GetVehicle(sel->bVehicleID);
-			if (!out_of_fuel && IsTankVehicle(v) && !TankCanMove(v))
-			{
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[5]);
-				return -3;
-			}
-			if (!out_of_fuel && !IsTankVehicle(v) && IsDrivingVehicleBody(*sel) && !CarCanMove(v))
-			{
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[7]);
-				return -3;
-			}
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK,
-				out_of_fuel ? gzLateLocalizedString[STR_LATE_62] : TacticalStr[VEHICLE_CANT_MOVE_IN_TACTICAL]);
+			SayWhyVehicleCantDrive(*sel);
 			return -3;
 		}
+		if (HelicopterFlies(*sel)) return 0; // (over cliffs too)
 		if (gpWorldLevelData[usMapPos].sHeight != gpWorldLevelData[sel->sGridNo].sHeight)
 		{
 			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[CANT_GET_THERE]);
@@ -3278,7 +3307,7 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		return -3;
 	}
 
-	INT16            sIntTileGridNo;
+	GridNo            sIntTileGridNo;
 	STRUCTURE*       pStructure;
 	LEVELNODE* const pIntTile = GetCurInteractiveTileGridNoAndStructure(&sIntTileGridNo, &pStructure);
 	if (!pIntTile) return 0;
@@ -3305,7 +3334,7 @@ INT8 HandleMoveModeInteractiveClick(UINT16 const usMapPos)
 		}
 	}
 
-	INT16 sActionGridNo = FindAdjacentGridEx(sel, sIntTileGridNo, NULL, NULL, FALSE, TRUE);
+	GridNo sActionGridNo = FindAdjacentGridEx(sel, sIntTileGridNo, NULL, NULL, FALSE, TRUE);
 	if (sActionGridNo == -1) sActionGridNo = sIntTileGridNo;
 
 	// If this is not the same tile as ours, check if we can get to dest!
@@ -3330,8 +3359,8 @@ BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier)
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, pVehiclePassengerStrings[6]);
 		return TRUE;
 	}
-	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md)
-	if (IsPlayerTurretHummer(*pSoldier) && !PlayerVehicleCanFire(*pSoldier))
+	// the turret Hummer without its Gunner (docs/hummer-turret-plan.md), or the helicopter
+	if ((IsPlayerTurretHummer(*pSoldier) || IsPlayerArmedHelicopter(*pSoldier)) && !PlayerVehicleCanFire(*pSoldier))
 	{
 		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pVehiclePassengerStrings[3], pSoldier->name));
 		return TRUE;
@@ -3452,7 +3481,8 @@ void HandleStanceChangeFromUIKeys( UINT8 ubAnimHeight )
 	{
 		FOR_EACH_IN_TEAM(s, OUR_TEAM)
 		{
-			if (s->bInSector && s->uiStatusFlags & SOLDIER_MULTI_SELECTED)
+			// (a vehicle of the group has no stances)
+			if (s->bInSector && s->uiStatusFlags & SOLDIER_MULTI_SELECTED && !(s->uiStatusFlags & SOLDIER_VEHICLE))
 			{
 				UIHandleSoldierStanceChange(s, ubAnimHeight);
 			}
@@ -3490,7 +3520,7 @@ static void HandleStealthChangeFromUIKeys()
 	{
 		FOR_EACH_IN_TEAM(s, OUR_TEAM)
 		{
-			if (AM_A_ROBOT(s)) continue;
+			if (AM_A_ROBOT(s) || s->uiStatusFlags & SOLDIER_VEHICLE) continue;
 			if (!s->bInSector) continue;
 			if (!(s->uiStatusFlags & SOLDIER_MULTI_SELECTED)) continue;
 			ToggleStealthMode(*s);
@@ -3550,9 +3580,13 @@ void HandleTBReload( void )
 void HandleTBSwapHands()
 {
 	SOLDIERTYPE* const pSoldier = GetSelectedMan();
-	if (pSoldier && IsPlayerTank(*pSoldier))
+	if (pSoldier && HasTwoVehicleWeapons(*pSoldier))
 	{
 		SwapTankWeapons(*pSoldier);
+	}
+	else if (pSoldier && HasBuiltInWeapons(*pSoldier))
+	{
+		// (without missiles its gun stays in its mount, an aeroplane's racks in theirs)
 	}
 	else if (pSoldier && !AM_A_ROBOT(pSoldier))
 	{

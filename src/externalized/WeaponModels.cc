@@ -600,6 +600,18 @@ WeaponModel* WeaponModel::deserialize(const JsonValue &json,
 		wep->explosiveCalibre    = explosiveCalibre;
 		wep->impactExplosiveName = obj.getOptionalString("impactExplosive");
 		wep->discardedItemName   = obj.getOptionalString("discardedItem");
+		// several missiles, each on a slot of its own, as a grenade launcher's drum
+		// (docs/ah-64d-apache-pipeline-plan.md, G6)
+		if (obj.has("ubMagSize"))
+		{
+			int const missiles = obj.GetInt("ubMagSize");
+			if (missiles < 1 || missiles > MAX_ATTACHMENTS || (missiles > 1 && !explosiveCalibre))
+			{
+				throw DataError(ST::format("'{}': ubMagSize must be 1-{}, more than 1 only with a calibre, not {}",
+					wep->getInternalName(), MAX_ATTACHMENTS, missiles));
+			}
+			wep->ubMagSize = static_cast<uint16_t>(missiles);
+		}
 	}
 	else if (internalType == "FLAMEGUN")
 	{
@@ -1547,6 +1559,7 @@ JsonValue LAW::serialize() const
 	obj.set("ubHitVolume",          ubHitVolume);
 	obj.set("sound",                sound);
 	if (explosiveCalibre) obj.set("calibre", explosiveCalibre->getName());
+	if (ubMagSize > 1) obj.set("ubMagSize", ubMagSize);
 	if (!impactExplosiveName.empty()) obj.set("impactExplosive", impactExplosiveName);
 	if (!discardedItemName.empty()) obj.set("discardedItem", discardedItemName);
 	serializeAttachments(obj);

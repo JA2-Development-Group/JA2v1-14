@@ -21,7 +21,7 @@
 // TryToResumeMovement - C.O. EscortedMoveCanceled call
 // GoAsFarAsPossibleTowards - C.O. stuff related to current animation esp first aid
 
-int LegalNPCDestination(SOLDIERTYPE *pSoldier, INT16 sGridno, UINT8 ubPathMode, UINT8 ubWaterOK, UINT8 fFlags)
+int LegalNPCDestination(SOLDIERTYPE *pSoldier, GridNo sGridno, UINT8 ubPathMode, UINT8 ubWaterOK, UINT8 fFlags)
 {
 	BOOLEAN fSkipTilesWithMercs;
 
@@ -125,7 +125,7 @@ bool TryToResumeMovement(SOLDIERTYPE * const pSoldier, GridNo const sGridno)
 }
 
 
-static INT16 NextPatrolPoint(SOLDIERTYPE* pSoldier)
+static GridNo NextPatrolPoint(SOLDIERTYPE* pSoldier)
 {
 	// patrol slot 0 is UNUSED, so max patrolCnt is actually only 9
 	if ((pSoldier->bPatrolCnt < 1) || (pSoldier->bPatrolCnt >= MAXPATROLGRIDS))
@@ -278,11 +278,11 @@ bool RandomPointPatrolAI(SOLDIERTYPE * const pSoldier)
 
 
 
-INT16 InternalGoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, INT16 sDesGrid, INT8 bReserveAPs, INT8 bAction, INT8 fFlags )
+GridNo InternalGoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, GridNo sDesGrid, INT8 bReserveAPs, INT8 bAction, INT8 fFlags )
 {
 	INT16 sLoop,sAPCost;
-	INT16 sTempDest,sGoToGrid;
-	INT16 sOrigin;
+	GridNo sTempDest,sGoToGrid;
+	GridNo sOrigin;
 	UINT16 usMaxDist;
 	INT8 fPathFlags;
 
@@ -538,14 +538,15 @@ INT16 InternalGoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, INT16 sDesGrid, IN
 	}
 }
 
-INT16 GoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, INT16 sDesGrid, INT8 bAction)
+GridNo GoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, GridNo sDesGrid, INT8 bAction)
 {
 	return( InternalGoAsFarAsPossibleTowards( pSoldier, sDesGrid, -1, bAction, 0 ) );
 }
 
 void SoldierTriesToContinueAlongPath(SOLDIERTYPE *pSoldier)
 {
-	INT16 usNewGridNo,bAPCost;
+	GridNo usNewGridNo;
+	INT16 bAPCost;
 
 
 	// turn off the flag now that we're going to do something about it...
@@ -592,7 +593,7 @@ void SoldierTriesToContinueAlongPath(SOLDIERTYPE *pSoldier)
 		SLOGD("Soldier ({}) HAS NOT ENOUGH AP to continue along path", pSoldier->ubID);
 	}
 
-	usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ) );
+	usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->ubPathingData[ pSoldier->ubPathIndex ] ) );
 
 	// Find out how much it takes to move here!
 	bAPCost = EstimateActionPointCost( pSoldier, usNewGridNo, (INT8)pSoldier->ubPathingData[ pSoldier->ubPathIndex ], pSoldier->usUIMovementMode, (INT8) pSoldier->ubPathIndex, (INT8) pSoldier->ubPathDataSize );
@@ -635,7 +636,7 @@ void HaltMoveForSoldierOutOfPoints(SOLDIERTYPE& s)
 
 #define RADIUS 3
 
-INT16 TrackScent( SOLDIERTYPE * pSoldier )
+GridNo TrackScent( SOLDIERTYPE * pSoldier )
 {
 	// This function returns the best gridno to go to based on the scent being followed,
 	// and the soldier (creature/animal)'s current direction (which is used to resolve
@@ -748,8 +749,8 @@ INT16 TrackScent( SOLDIERTYPE * pSoldier )
 	}
 	if (iBestGridNo != NOWHERE )
 	{
-		pSoldier->usActionData = (INT16) iBestGridNo;
-		return( (INT16) iBestGridNo );
+		pSoldier->usActionData = (GridNo) iBestGridNo;
+		return( (GridNo) iBestGridNo );
 	}
 	return( 0 );
 }

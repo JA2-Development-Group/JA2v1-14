@@ -1,6 +1,7 @@
 #ifndef __EXIT_GUI_H
 #define __EXIT_GUI_H
 
+#include "JA2Types.h"
 #include "Types.h"
 
 enum
@@ -19,7 +20,7 @@ enum
 
 extern BOOLEAN gfInSectorExitMenu;
 
-void InitSectorExitMenu(UINT8 ubDirection, INT16 sAdditionalData);
+void InitSectorExitMenu(UINT8 ubDirection, GridNo sAdditionalData);
 void RenderSectorExitMenu(void);
 BOOLEAN HandleSectorExitMenu(void);
 void RemoveSectorExitMenu( BOOLEAN fOK );

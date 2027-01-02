@@ -2,6 +2,7 @@
 
 #define BUILDING_H
 
+#include "JA2Types.h"
 #include "WorldDef.h"
 // for what it's worth, 2 bytes, we use roof climb spots as 1-based
 // so the 0th entry is always 0 and can be compared with (and not equal)
@@ -15,16 +16,16 @@
 
 struct BUILDING
 {
-	INT16			sUpClimbSpots[MAX_CLIMBSPOTS_PER_BUILDING];
-	INT16 		sDownClimbSpots[MAX_CLIMBSPOTS_PER_BUILDING];
+	GridNo			sUpClimbSpots[MAX_CLIMBSPOTS_PER_BUILDING];
+	GridNo 		sDownClimbSpots[MAX_CLIMBSPOTS_PER_BUILDING];
 	UINT8			ubNumClimbSpots;
 };
 
-extern UINT8 gubBuildingInfo[ WORLD_MAX ];
+extern TileArray<UINT8> gubBuildingInfo;
 
-BUILDING * FindBuilding( INT16 sGridNo );
+BUILDING * FindBuilding( GridNo sGridNo );
 void GenerateBuildings( void );
-INT16 FindClosestClimbPoint( INT16 sStartGridNo, INT16 sDesiredGridNo, BOOLEAN fClimbUp );
-BOOLEAN SameBuilding( INT16 sGridNo1, INT16 sGridNo2 );
+GridNo FindClosestClimbPoint( GridNo sStartGridNo, GridNo sDesiredGridNo, BOOLEAN fClimbUp );
+BOOLEAN SameBuilding( GridNo sGridNo1, GridNo sGridNo2 );
 
 #endif

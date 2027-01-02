@@ -35,7 +35,7 @@ UINT16 SearchForWallType( UINT32 iMapIndex )
 			if (std::abs(x) == sRadius || std::abs(y) == sRadius)
 			{
 				sOffset = y * WORLD_COLS + x;
-				if( !GridNoOnVisibleWorldTile( (INT16)(iMapIndex + sOffset) ) )
+				if( !GridNoOnVisibleWorldTile( (GridNo)(iMapIndex + sOffset) ) )
 				{
 					continue;
 				}

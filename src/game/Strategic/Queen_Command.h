@@ -41,6 +41,6 @@ BOOLEAN PlayerSectorDefended( UINT8 ubSectorID );
 
 BOOLEAN OnlyHostileCivsInSector(void);
 
-extern INT16 gsInterrogationGridNo[3];
+extern GridNo gsInterrogationGridNo[3];
 
 #endif

@@ -1671,5 +1671,40 @@
     "nickname": "Ural-4320",
     "biography": "",
     "additionalInfo": ""
+  },
+  {
+    "profileID": 243,
+    "fullName": "AH-64D Apache Longbow",
+    "nickname": "Apache",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 244,
+    "fullName": "Mil Mi-24V Hind-E",
+    "nickname": "Mi-24V",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 245,
+    "fullName": "Boeing MH-47E Chinook",
+    "nickname": "MH-47E",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 246,
+    "fullName": "Mil Mi-26 Halo",
+    "nickname": "Mi-26",
+    "biography": "",
+    "additionalInfo": ""
+  },
+  {
+    "profileID": 247,
+    "fullName": "Sukhoi Su-24M Fencer-D",
+    "nickname": "Su-24M",
+    "biography": "",
+    "additionalInfo": ""
   }
 ]

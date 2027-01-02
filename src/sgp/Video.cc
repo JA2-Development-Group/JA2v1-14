@@ -280,6 +280,16 @@ SGPPoint VideoZoomScreenToFrame(int const x, int const y)
 	{
 		return { (UINT16)x, (UINT16)y };
 	}
+	if (z.map.w != 0)
+	{
+		// beside the map: its edge
+		int const mx = std::clamp<int>(x, z.map.x, z.map.x + z.map.w - 1);
+		int const my = std::clamp<int>(y, z.map.y, z.map.y + z.map.h - 1);
+		return {
+			(UINT16)(z.src.x + (mx - z.dst.x) * z.src.w / z.dst.w),
+			(UINT16)(z.src.y + (my - z.dst.y) * z.src.h / z.dst.h)
+		};
+	}
 	return {
 		(UINT16)(z.src.x + (x - z.dst.x) * z.src.w / z.dst.w),
 		(UINT16)(z.src.y + (y - z.dst.y) * z.src.h / z.dst.h)
@@ -317,11 +327,14 @@ static bool  g_ui_table_stale     = true;
 // The parts of the world layer changed since the last upload.
 static std::vector<SDL_Rect> g_world_dirty;
 static bool                  g_world_dirty_all = true;
+// How many of the world layer's pixels make one of its texture's now
+static int                   g_world_shrink = 1;
 
 void VideoWorldChanged(INT32 const left, INT32 const top, INT32 const right, INT32 const bottom)
 {
 	if (left >= right || top >= bottom) return;
-	if (g_world_dirty.size() >= 64)
+	// (all of a far zoom out is many times as much as its moving things)
+	if (g_world_dirty.size() >= (g_world_shrink == 1 ? 64 : 1024))
 	{
 		g_world_dirty_all = true;
 		return;
@@ -413,10 +426,78 @@ static void UploadUiRects(SDL_Rect const* const rects, size_t const n, bool cons
 }
 
 
+void VideoShrinkRect(UINT16 const* src, int const srcPitch, UINT16* dst, int const dstPitch, int const w, int const h, int const n)
+{
+	// Green apart from red and blue: each sum of up to 25 pixels has room
+	UINT32 const mask  = 0x07E0F81F;
+	UINT32 const count = n * n;
+	static std::vector<UINT32> columns;
+	columns.resize(w * n);
+	for (int y = 0; y != h; ++y)
+	{
+		std::fill(columns.begin(), columns.end(), 0);
+		UINT32* const sums = columns.data();
+		for (int k = 0; k != n; ++k)
+		{
+			for (int x = 0; x != w * n; ++x) sums[x] += (src[x] | UINT32(src[x]) << 16) & mask;
+			src = reinterpret_cast<UINT16 const*>(reinterpret_cast<UINT8 const*>(src) + srcPitch);
+		}
+		UINT32 const* column = sums;
+		for (int x = 0; x != w; ++x)
+		{
+			UINT32 sum = 0;
+			for (int k = 0; k != n; ++k) sum += *column++;
+			UINT32 const b = ((sum       & 0x7FF) + count / 2) / count;
+			UINT32 const r = ((sum >> 11 & 0x3FF) + count / 2) / count;
+			UINT32 const g = ((sum >> 21        ) + count / 2) / count;
+			dst[x] = UINT16(r << 11 | g << 5 | b);
+		}
+		dst = reinterpret_cast<UINT16*>(reinterpret_cast<UINT8*>(dst) + dstPitch);
+	}
+}
+
+
+// Uploads the changed parts of the world layer, reduced.
+static void UploadShrunkWorld(SDL_Surface const& world)
+{
+	int const n = g_world_shrink;
+	SDL_Rect const all = { 0, 0,
+		std::min(world.w / n, SCREEN_WIDTH  * WORLD_LAYER_MAX_SCALE),
+		std::min(world.h / n, SCREEN_HEIGHT * WORLD_LAYER_MAX_SCALE) };
+	if (g_world_dirty_all)
+	{
+		g_world_dirty.assign(1, SDL_Rect{ 0, 0, all.w * n, all.h * n });
+		g_world_dirty_all = false;
+	}
+	for (SDL_Rect const& d : g_world_dirty)
+	{
+		SDL_Rect const small = { d.x / n, d.y / n, (d.x + d.w + n - 1) / n - d.x / n, (d.y + d.h + n - 1) / n - d.y / n };
+		SDL_Rect r;
+		if (!SDL_IntersectRect(&small, &all, &r)) continue;
+		void* pixels;
+		int   pitch;
+		if (SDL_LockTexture(WorldTexture, &r, &pixels, &pitch) != 0) continue;
+		UINT8 const* const px = static_cast<UINT8 const*>(world.pixels) + r.y * n * world.pitch + r.x * n * 2;
+		VideoShrinkRect(reinterpret_cast<UINT16 const*>(px), world.pitch, static_cast<UINT16*>(pixels), pitch, r.w, r.h, n);
+		SDL_UnlockTexture(WorldTexture);
+	}
+	g_world_dirty.clear();
+}
+
+
 // Uploads the changed parts of the world layer (no conversion: RGB565).
 static void UploadWorld(SDL_Surface const& world)
 {
-	SDL_Rect const all = { 0, 0, world.w, world.h };
+	if (g_world_shrink != 1)
+	{
+		UploadShrunkWorld(world);
+		return;
+	}
+
+	// (its buffer may be larger than the texture still)
+	SDL_Rect const all = { 0, 0,
+		std::min<int>(world.w, SCREEN_WIDTH  * WORLD_LAYER_MAX_SCALE),
+		std::min<int>(world.h, SCREEN_HEIGHT * WORLD_LAYER_MAX_SCALE) };
 	if (g_world_dirty_all)
 	{
 		g_world_dirty.assign(1, all);
@@ -456,7 +537,7 @@ static bool SameZoomBox(SGPBox const& a, SGPBox const& b)
 static bool SameZoom(VideoZoom const& a, VideoZoom const& b)
 {
 	if (a.active != b.active || a.numKeep != b.numKeep) return false;
-	if (!SameZoomBox(a.src, b.src) || !SameZoomBox(a.dst, b.dst)) return false;
+	if (!SameZoomBox(a.src, b.src) || !SameZoomBox(a.dst, b.dst) || !SameZoomBox(a.map, b.map)) return false;
 	for (UINT8 i = 0; i != a.numKeep; ++i)
 	{
 		if (!SameZoomBox(a.keep[i], b.keep[i])) return false;
@@ -583,10 +664,32 @@ static void CopyZoomed(SDL_Texture* const picture, SDL_Rect const* const src, SD
 }
 
 
+// Black on `all` outside `inside`
+static void BlackenAround(SDL_Rect const& inside, SDL_Rect const& all)
+{
+	int const right  = inside.x + inside.w;
+	int const bottom = inside.y + inside.h;
+	SDL_Rect const bands[] = {
+		{ all.x, all.y,    all.w,                 inside.y - all.y       },
+		{ all.x, bottom,   all.w,                 all.y + all.h - bottom },
+		{ all.x, inside.y, inside.x - all.x,      inside.h               },
+		{ right, inside.y, all.x + all.w - right, inside.h               }
+	};
+	SDL_SetRenderDrawColor(GameRenderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
+	for (SDL_Rect const& b : bands) if (b.w > 0 && b.h > 0) SDL_RenderFillRect(GameRenderer, &b);
+}
+
+
 static void RenderZoom(SDL_Texture* const picture, int const scale, SDL_Rect const& cursorSrc, SGPPoint const cursorDst)
 {
-	SDL_Rect const src = ZoomBoxToRect(g_zoom.src);
+	SDL_Rect src = ZoomBoxToRect(g_zoom.src);
 	SDL_Rect const dst = ZoomBoxToRect(g_zoom.dst, scale);
+	if (ZoomOnlyWorld(picture) && g_world_shrink != 1)
+	{
+		// the texture has the world reduced already
+		int const n = g_world_shrink;
+		src = { src.x / n, src.y / n, src.w / n, src.h / n };
+	}
 
 	if (scale != 1)
 	{
@@ -608,6 +711,7 @@ static void RenderZoom(SDL_Texture* const picture, int const scale, SDL_Rect con
 
 	if (ZoomOnlyWorld(picture))
 	{
+		if (g_zoom.map.w != 0) BlackenAround(ZoomBoxToRect(g_zoom.map, scale), dst);
 		// the whole UI, never zoomed
 		SDL_RenderCopy(GameRenderer, picture, nullptr, nullptr);
 	}
@@ -1215,7 +1319,9 @@ void RefreshScreen(void)
 	bool const world = transparent && g_layers.world && WorldTexture;
 	if (world)
 	{
-		if (!g_world_used_last) g_world_dirty_all = true;
+		int const shrink = std::clamp<int>(g_layers.worldShrink, 1, 5);
+		if (!g_world_used_last || shrink != g_world_shrink) g_world_dirty_all = true;
+		g_world_shrink = shrink;
 		UploadWorld(*g_layers.world);
 	}
 	else

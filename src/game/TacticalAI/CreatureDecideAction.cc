@@ -426,7 +426,7 @@ static INT8 CreatureDecideActionGreen(SOLDIERTYPE* pSoldier)
 static INT8 CreatureDecideActionYellow(SOLDIERTYPE* pSoldier)
 {
 	// monster AI - heard something
-	INT16 sNoiseGridNo;
+	GridNo sNoiseGridNo;
 	INT32 iNoiseValue;
 	INT32 iChance;
 	BOOLEAN fClimb;
@@ -560,8 +560,9 @@ static INT8 CreatureDecideActionYellow(SOLDIERTYPE* pSoldier)
 static INT8 CreatureDecideActionRed(SOLDIERTYPE* pSoldier, UINT8 ubUnconsciousOK)
 {
 	// monster AI - hostile mammals somewhere around!
-	INT16 iChance, sClosestOpponent /*,sClosestOpponent,sClosestFriend*/;
-	INT16 sClosestDisturbance;
+	GridNo sClosestOpponent /*, sClosestOpponent, sClosestFriend*/;
+	INT16 iChance;
+	GridNo sClosestDisturbance;
 	INT16 sDistVisible;
 	//INT8 bInWater;
 	INT8 bInGas;
@@ -737,7 +738,7 @@ static INT8 CreatureDecideActionRed(SOLDIERTYPE* pSoldier, UINT8 ubUnconsciousOK
 			// need smell/visibility check?
 			if (PythSpacesAway( pSoldier->sGridNo, pSoldier->usActionData) < MAX_EAT_DIST )
 			{
-				const INT16 sGridNo = FindAdjacentGridEx(pSoldier, pSoldier->usActionData, NULL, NULL, FALSE, FALSE);
+				const GridNo sGridNo = FindAdjacentGridEx(pSoldier, pSoldier->usActionData, NULL, NULL, FALSE, FALSE);
 				if ( sGridNo != -1 )
 				{
 					pSoldier->usActionData = sGridNo;
@@ -813,8 +814,8 @@ static INT8 CreatureDecideActionRed(SOLDIERTYPE* pSoldier, UINT8 ubUnconsciousOK
 static INT8 CreatureDecideActionBlack(SOLDIERTYPE* pSoldier)
 {
 	// monster AI - hostile mammals in sense range
-	INT16      sClosestOpponent;
-	INT16      sClosestDisturbance;
+	GridNo      sClosestOpponent;
+	GridNo      sClosestDisturbance;
 	UINT8      ubMinAPCost,ubCanMove/*,bInWater*/,bInGas;
 	UINT8      ubBestAttackAction;
 	INT8       bCanAttack;
@@ -1511,7 +1512,7 @@ static INT8 CrowDecideActionRed(SOLDIERTYPE* pSoldier)
 
 static INT8 CrowDecideActionGreen(SOLDIERTYPE* pSoldier)
 {
-	INT16 sCorpseGridNo;
+	GridNo sCorpseGridNo;
 	INT16 sFacingDir;
 
 	// Look for a corse!

@@ -318,8 +318,18 @@ for one of the mercs aboard.
 
 Everyone out at once (1366x768, added 2026-10-27): a vehicle's window on the
 team panel shows the passengers' seat belt in its second hand's window (the
-low panel: the first's) while someone is aboard; a click gets them all out,
+low panel: the first's) while someone is aboard; a click gets them out,
 into the squad of the first one out (one who doesn't fit keeps his own).
+Since 2026-12-28 in two steps, so the crew needn't be seated again: the
+passengers first, and the crew only when there are no passengers aboard.
+Nothing is remembered between the clicks: each one looks at who sits there
+now, so a passenger who got in meanwhile leaves before the crew. Every
+vehicle has this rule from `WhoLeavesVehicleTogether()` (Vehicles.cc); its
+crew are its first seats, `VehicleCrewSeats()`: a tank's or howitzer's all
+four, the Driver and the Gunner of a car with a roof gun, a 3D helicopter's
+crew from its data (`crewRoles`, `minCrew`), the Driver of every other
+vehicle. Skyrider flies his helicopter himself: all aboard are passengers.
+In combat those who lack the AP stay inside, and the crew with them.
 A left click on a vehicle's portrait with someone aboard switches the team
 panel to the vehicle's squad (those aboard), instead of Change Squad, and
 shows the vehicle.

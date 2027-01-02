@@ -143,7 +143,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 	INT8 ubCurrentHeight;
 	UINT16 usOldAnimState;
 	static UINT32 uiJumpAddress = NO_JUMP;
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 	BOOLEAN fStop;
 	UINT32 cnt;
 	UINT8 ubDiceRoll; // Percentile dice roll
@@ -274,7 +274,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// re-enable sight
 					gTacticalStatus.uiFlags &= (~DISALLOW_SIGHT);
 					{
-						//usNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+						//usNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
 						EVENT_SetSoldierPosition(pSoldier, pSoldier->sTempNewGridNo, SSP_NONE);
 					}
 					// Move two CC directions
@@ -461,7 +461,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				case 437:
 
 					// CHANGE DIRECTION AND GET-UP
-					//sGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, (-1 * DirectionInc( pSoldier->bDirection ) ) );
+					//sGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, (-1 * DirectionInc( pSoldier->bDirection ) ) );
 					//ConvertGridNoToCenterCellXY(pSoldier->sGridNo, &sXPos, &sYPos);
 					//SetSoldierPosition( pSoldier, (FLOAT)sXPos, (FLOAT)sYPos );
 
@@ -525,7 +525,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					LightSpritePower(l, TRUE);
 
 					// Get one move forward
-					const UINT16 usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->bDirection));
+					const GridNo usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->bDirection));
 					INT16 x;
 					INT16 y;
 					ConvertGridNoToXY(usNewGridNo, &x, &y);
@@ -578,7 +578,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// MOVE TO FORCASTED GRIDNO
 					EVENT_SetSoldierPosition(pSoldier, pSoldier->sForcastGridno, SSP_NO_DEST | SSP_NO_FINAL_DEST);
 					EVENT_SetSoldierDirection(pSoldier, TwoCDirection(pSoldier->bDirection));
-					pSoldier->sZLevelOverride = -1;
+					pSoldier->fTopmostZLevel = false;
 					EVENT_SetSoldierDesiredDirection( pSoldier, pSoldier->bDirection );
 
 
@@ -652,12 +652,12 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 						// TRY FORWARDS...
 						// FIRST GRIDNO
-						sNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+						sNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
 
 						if ( OKFallDirection( pSoldier, sNewGridNo, pSoldier->bLevel, pSoldier->bDirection, FALLFORWARD_HITDEATH_STOP ) )
 						{
 							// SECOND GRIDNO
-							// sNewGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( pSoldier->bDirection ) );
+							// sNewGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( pSoldier->bDirection ) );
 
 							// if ( OKFallDirection( pSoldier, sNewGridNo, pSoldier->bLevel, pSoldier->bDirection, FALLFORWARD_HITDEATH_STOP ) )
 							{
@@ -887,8 +887,8 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 					//CODE: BEGINHOPFENCE
 					// MOVE TWO FACGIN GRIDNOS
-					sNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
-					sNewGridNo = NewGridNo( (UINT16)sNewGridNo, DirectionInc( pSoldier->bDirection ) );
+					sNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+					sNewGridNo = NewGridNo( (GridNo)sNewGridNo, DirectionInc( pSoldier->bDirection ) );
 					pSoldier->sForcastGridno = sNewGridNo;
 					break;
 
@@ -901,7 +901,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						case NORTH:
 						case WEST:
 
-							pSoldier->sZLevelOverride = TOPMOST_Z_LEVEL;
+							pSoldier->fTopmostZLevel = true;
 							break;
 					}
 					break;
@@ -914,13 +914,13 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						case SOUTH:
 						case EAST:
 
-							pSoldier->sZLevelOverride = TOPMOST_Z_LEVEL;
+							pSoldier->fTopmostZLevel = true;
 							break;
 
 						case NORTH:
 						case WEST:
 
-							pSoldier->sZLevelOverride = -1;
+							pSoldier->fTopmostZLevel = false;
 							break;
 
 					}
@@ -1109,7 +1109,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					EVENT_SetSoldierDirection( pSoldier, EAST );
 					EVENT_SetSoldierDesiredDirection( pSoldier, pSoldier->bDirection );
 
-					gfIngagedInDrop = FALSE;
+					MercIsDownHisRope(*pSoldier);
 
 					// OK, now get a sweetspot ( not the place we are now! )
 					//sNewGridNo =  FindGridNoFromSweetSpotExcludingSweetSpot(pSoldier, pSoldier->sGridNo, 5);
@@ -1732,7 +1732,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					//if ( pSoldier->ubPendingAction == MERC_PICKUPITEM )
 					//{
 						// DROP ITEM
-						HandleSoldierPickupItem( pSoldier, pSoldier->uiPendingActionData1, (INT16)(pSoldier->uiPendingActionData4 ), pSoldier->bPendingActionData3 );
+						HandleSoldierPickupItem( pSoldier, pSoldier->uiPendingActionData1, (GridNo)(pSoldier->uiPendingActionData4 ), pSoldier->bPendingActionData3 );
 						// EVENT HAS BEEN HANDLED
 						Soldier{pSoldier}.removePendingAction();
 
@@ -1776,7 +1776,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						pSoldier->fAIFlags &= ~(AI_LOCK_DOOR_INCLUDES_CLOSE);
 
 						pSoldier->ubDoorOpeningNoise = DoorOpeningNoise( pSoldier );
-						INT16 const sDoorGridNo = pSoldier->sPendingActionData2;
+						GridNo const sDoorGridNo = pSoldier->sPendingActionData2;
 
 						if (SoldierHandleInteractiveObject(*pSoldier))
 						{
@@ -2538,7 +2538,7 @@ no_cry:
 					// Flyback hit - do blood!
 					// PLace in existing tile and one back...
 				{
-					INT16 sNewGridNo;
+					GridNo sNewGridNo;
 
 					InternalDropBlood(pSoldier->sGridNo, pSoldier->bLevel, HUMAN, MAXBLOODQUANTITY, 1);
 
@@ -2758,7 +2758,7 @@ static BOOLEAN ShouldMercSayHappyWithGunQuote(SOLDIERTYPE* pSoldier)
 }
 
 
-static void SayBuddyWitnessedQuoteFromKill(SOLDIERTYPE* pKillerSoldier, INT16 sGridNo, INT8 bLevel)
+static void SayBuddyWitnessedQuoteFromKill(SOLDIERTYPE* pKillerSoldier, GridNo sGridNo, INT8 bLevel)
 {
 	BuddySlot  bBuddyIndex[ PLAYER_TEAM_SIZE ] = { BUDDY_NOT_FOUND };
 	BuddySlot  bTempBuddyIndex;
@@ -2869,7 +2869,7 @@ static void SayBuddyWitnessedQuoteFromKill(SOLDIERTYPE* pKillerSoldier, INT16 sG
 }
 
 
-void HandleKilledQuote(SOLDIERTYPE* pKilledSoldier, SOLDIERTYPE* pKillerSoldier, INT16 sGridNo, INT8 bLevel)
+void HandleKilledQuote(SOLDIERTYPE* pKilledSoldier, SOLDIERTYPE* pKillerSoldier, GridNo sGridNo, INT8 bLevel)
 {
 	UINT8   ubNumMercs = 0;
 	BOOLEAN fDoSomeoneElse = FALSE;
@@ -3223,7 +3223,7 @@ void CheckForAndHandleSoldierDeath(SOLDIERTYPE* pSoldier, BOOLEAN* pfMadeCorpse)
 
 static void CheckForAndHandleSoldierIncompacitated(SOLDIERTYPE* pSoldier)
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	if (pSoldier->bLife >= OKLIFE) return;
 
@@ -3487,7 +3487,7 @@ static BOOLEAN HandleUnjamAnimation(SOLDIERTYPE* pSoldier)
 }
 
 
-BOOLEAN OKFallDirection( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bLevel, INT8 bTestDirection, UINT16 usAnimState )
+BOOLEAN OKFallDirection( SOLDIERTYPE *pSoldier, GridNo sGridNo, INT8 bLevel, INT8 bTestDirection, UINT16 usAnimState )
 {
 	UINT16 usAnimSurface;
 
@@ -3514,7 +3514,7 @@ BOOLEAN OKFallDirection( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bLevel, INT8
 	if ( pStructureFileRef )
 	{
 		UINT16 usStructureID;
-		INT16  sTestGridNo;
+		GridNo  sTestGridNo;
 
 		// must make sure that structure data can be added in the direction of the target
 
@@ -3638,10 +3638,10 @@ void HandleCheckForDeathCommonCode(SOLDIERTYPE* const pSoldier)
 
 void KickOutWheelchair( SOLDIERTYPE *pSoldier )
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	// Move forward one gridno....
-	sNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
+	sNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( pSoldier->bDirection ) );
 
 	// ATE: Make sure that the gridno is unoccupied!
 	if ( !NewOKDestination( pSoldier, sNewGridNo, TRUE, pSoldier->bLevel ) )

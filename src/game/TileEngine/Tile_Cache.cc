@@ -190,12 +190,12 @@ STRUCTURE_FILE_REF* GetCachedTileStructureRefFromFilename(ST::string const& file
 }
 
 
-void CheckForAndAddTileCacheStructInfo(LEVELNODE* const pNode, INT16 const sGridNo, UINT16 const usIndex, UINT16 const usSubIndex)
+void CheckForAndAddTileCacheStructInfo(LEVELNODE* const pNode, GridNo const sGridNo, UINT16 const usIndex, UINT16 const usSubIndex, bool const through_people)
 {
 	STRUCTURE_FILE_REF* const sfr = GetCachedTileStructureRef(usIndex);
 	if (!sfr)  return;
 
-	if (AddStructureToWorld(sGridNo, 0, &sfr->pDBStructureRef[usSubIndex], pNode)) return;
+	if (AddStructureToWorld(sGridNo, 0, &sfr->pDBStructureRef[usSubIndex], pNode, false, through_people)) return;
 
 	if (giDefaultStructIndex == -1) return;
 

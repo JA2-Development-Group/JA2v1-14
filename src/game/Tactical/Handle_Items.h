@@ -52,17 +52,17 @@ struct ITEM_POOL
 };
 
 
-ItemHandleResult HandleItem(SOLDIERTYPE* pSoldier, INT16 usGridNo, INT8 bLevel, UINT16 usHandItem, BOOLEAN fFromUI);
+ItemHandleResult HandleItem(SOLDIERTYPE* pSoldier, GridNo usGridNo, INT8 bLevel, UINT16 usHandItem, BOOLEAN fFromUI);
 
 // iItemIndex is ignored for player soldiers
-void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel );
+void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel );
 
-void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel );
+void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel );
 void HandleFlashingItems(void);
 
 void SoldierDropItem(SOLDIERTYPE*, OBJECTTYPE*);
 
-void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 // The height a merc throws from: ANIM_PRONE when prone and the prone throw is
 // possible, ANIM_CROUCH when crouched or prone (and the crouched throw is
 // possible), else ANIM_STAND (docs/additional-animations-plan.md)
@@ -78,16 +78,19 @@ void NotifySoldiersToLookforItems(void);
 void AllSoldiersLookforItems(void);
 
 
-void SoldierGetItemFromWorld(SOLDIERTYPE* pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel, const BOOLEAN* pfSelectionList);
+void SoldierGetItemFromWorld(SOLDIERTYPE* pSoldier, INT32 iItemIndex, GridNo sGridNo, INT8 bZLevel, const BOOLEAN* pfSelectionList);
 
-INT32 AddItemToPool(INT16 sGridNo, OBJECTTYPE *pObject, Visibility, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel);
-INT32 InternalAddItemToPool(INT16* psGridNo, OBJECTTYPE* pObject, Visibility, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel);
+INT32 AddItemToPool(GridNo sGridNo, OBJECTTYPE *pObject, Visibility, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel);
+INT32 InternalAddItemToPool(GridNo* psGridNo, OBJECTTYPE* pObject, Visibility, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel);
 
 GridNo     AdjustGridNoForItemPlacement(SOLDIERTYPE*, GridNo);
-ITEM_POOL* GetItemPool(UINT16 usMapPos, UINT8 ubLevel);
+ITEM_POOL* GetItemPool(GridNo usMapPos, UINT8 ubLevel);
 void       DrawItemPoolList(const ITEM_POOL* pItemPool, INT8 bZLevel, INT16 sXPos, INT16 sYPos);
 void       RemoveItemFromPool(WORLDITEM& wi);
-void       MoveItemPools(INT16 sStartPos, INT16 sEndPos);
+void       MoveItemPools(GridNo sStartPos, GridNo sEndPos);
+// the roof here is gone (docs/roof-destruction-plan.md); the items, and with them the
+// planted bombs, keep their numbers
+void       DropRoofItemsToGround(GridNo);
 
 BOOLEAN SetItemsVisibilityOn(GridNo, UINT8 level, Visibility bAllGreaterThan, BOOLEAN fSetLocator);
 
@@ -95,38 +98,38 @@ void SetItemsVisibilityHidden(GridNo, UINT8 level);
 
 void RenderTopmostFlashingItems(void);
 
-void RemoveAllUnburiedItems( INT16 sGridNo, UINT8 ubLevel );
+void RemoveAllUnburiedItems( GridNo sGridNo, UINT8 ubLevel );
 
 
 BOOLEAN DoesItemPoolContainAnyHiddenItems(const ITEM_POOL* pItemPool);
 
 
-void HandleSoldierDropBomb( SOLDIERTYPE *pSoldier, INT16 sGridNo );
-void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+void HandleSoldierDropBomb( SOLDIERTYPE *pSoldier, GridNo sGridNo );
+void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 
 BOOLEAN ItemPoolOKForDisplay(const ITEM_POOL* pItemPool, INT8 bZLevel);
 
 void SoldierHandleDropItem( SOLDIERTYPE *pSoldier );
 
-INT8 GetZLevelOfItemPoolGivenStructure(INT16 sGridNo, UINT8 ubLevel, const STRUCTURE* pStructure);
+INT8 GetZLevelOfItemPoolGivenStructure(GridNo sGridNo, UINT8 ubLevel, const STRUCTURE* pStructure);
 
 INT8 GetLargestZLevelOfItemPool(const ITEM_POOL* pItemPool);
 
-BOOLEAN NearbyGroundSeemsWrong( SOLDIERTYPE * pSoldier, INT16 sGridNo, BOOLEAN fCheckAroundGridno, INT16 * psProblemGridNo );
+BOOLEAN NearbyGroundSeemsWrong( SOLDIERTYPE * pSoldier, GridNo sGridNo, BOOLEAN fCheckAroundGridno, GridNo * psProblemGridNo );
 void MineSpottedDialogueCallBack( void );
 
-extern INT16 gsBoobyTrapGridNo;
+extern GridNo gsBoobyTrapGridNo;
 extern SOLDIERTYPE * gpBoobyTrapSoldier;
-void RemoveBlueFlag( INT16 sGridNo, INT8 bLevel  );
+void RemoveBlueFlag( GridNo sGridNo, INT8 bLevel  );
 
 // check if item is booby trapped
 BOOLEAN ContinuePastBoobyTrapInMapScreen( OBJECTTYPE *pObject, SOLDIERTYPE *pSoldier );
 
 void RefreshItemPools(const std::vector<WORLDITEM>& pItemList);
 
-BOOLEAN ItemTypeExistsAtLocation( INT16 sGridNo, UINT16 usItem, UINT8 ubLevel, INT32 * piItemIndex );
+BOOLEAN ItemTypeExistsAtLocation( GridNo sGridNo, UINT16 usItem, UINT8 ubLevel, INT32 * piItemIndex );
 
-INT16 FindNearestAvailableGridNoForItem( INT16 sSweetGridNo, INT8 ubRadius );
+GridNo FindNearestAvailableGridNoForItem( GridNo sSweetGridNo, INT8 ubRadius );
 
 void MakeNPCGrumpyForMinorOffense(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pOffendingSoldier);
 
@@ -136,6 +139,6 @@ void RemoveFlashItemSlot(ITEM_POOL const*);
 
 void ToggleItemGlow(BOOLEAN fOn);
 
-BOOLEAN HandleCheckForBadChangeToGetThrough(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTargetSoldier, INT16 sTargetGridNo, INT8 bLevel);
+BOOLEAN HandleCheckForBadChangeToGetThrough(SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTargetSoldier, GridNo sTargetGridNo, INT8 bLevel);
 
 #endif

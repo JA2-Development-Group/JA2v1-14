@@ -37,8 +37,8 @@
 #include <map>
 
 #ifdef _DEBUG
-	INT16 gsCoverValue[WORLD_MAX];
-	INT16 gsBestCover;
+	TileArray<INT16> gsCoverValue;
+	GridNo gsBestCover;
 	#ifndef PATHAI_VISIBLE_DEBUG
 	// NB Change this to true to get visible cover debug -- CJC
 	BOOLEAN gfDisplayCoverValues = FALSE;
@@ -74,7 +74,7 @@ static INT32 CalcPercentBetter(INT32 iOldValue, INT32 iNewValue, INT32 iOldScale
 }
 
 
-static void AICenterXY(INT16 sGridNo, FLOAT* pdX, FLOAT* pdY)
+static void AICenterXY(GridNo sGridNo, FLOAT* pdX, FLOAT* pdY)
 {
 	INT16 sXPos, sYPos;
 
@@ -86,7 +86,7 @@ static void AICenterXY(INT16 sGridNo, FLOAT* pdX, FLOAT* pdY)
 }
 
 
-static INT8 CalcWorstCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const INT16 sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
+static INT8 CalcWorstCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const GridNo sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
 {
 	// When considering a gridno for cover, we want to take into account cover if we
 	// lie down, so we return the LOWEST chance to get through for that location.
@@ -126,7 +126,7 @@ static INT8 CalcWorstCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIERT
 }
 
 
-static INT8 CalcAverageCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const INT16 sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
+static INT8 CalcAverageCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const GridNo sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
 {
 	// When considering a gridno for cover, we want to take into account cover if we
 	// lie down, so we return the LOWEST chance to get through for that location.
@@ -161,13 +161,14 @@ static INT8 CalcAverageCTGTForPosition(SOLDIERTYPE* const pSoldier, const SOLDIE
 }
 
 
-static INT8 CalcBestCTGT(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const INT16 sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
+static INT8 CalcBestCTGT(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const opponent, const GridNo sOppGridNo, const INT8 bLevel, const INT32 iMyAPsLeft)
 {
 	// NOTE: CTGT stands for "ChanceToGetThrough..."
 
 	// using only ints for maximum execution speed here
 	// CJC: Well, so much for THAT idea!
-	INT16 sCentralGridNo, sAdjSpot, sNorthGridNo, sSouthGridNo, sDir, sCheckSpot;
+	GridNo sCentralGridNo, sAdjSpot, sNorthGridNo, sSouthGridNo, sCheckSpot;
+	INT16 sDir;
 
 	INT8 bThisCTGT, bBestCTGT = 0;
 
@@ -240,12 +241,12 @@ static INT8 CalcBestCTGT(SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const o
 }
 
 
-static INT32 CalcCoverValue(SOLDIERTYPE* pMe, INT16 sMyGridNo, INT32 iMyThreat, INT32 iMyAPsLeft, UINT32 uiThreatIndex, INT32 iRange, INT32 morale, INT32* iTotalScale)
+static INT32 CalcCoverValue(SOLDIERTYPE* pMe, GridNo sMyGridNo, INT32 iMyThreat, INT32 iMyAPsLeft, UINT32 uiThreatIndex, INT32 iRange, INT32 morale, INT32* iTotalScale)
 {
 	// all 32-bit integers for max. speed
 	INT32 iMyPosValue, iHisPosValue, iCoverValue;
 	INT32 iReductionFactor, iThisScale;
-	INT16 sHisGridNo, sMyRealGridNo = NOWHERE, sHisRealGridNo = NOWHERE;
+	GridNo sHisGridNo, sMyRealGridNo = NOWHERE, sHisRealGridNo = NOWHERE;
 	INT16 sTempX, sTempY;
 	FLOAT dMyX, dMyY, dHisX, dHisY;
 	INT8  bHisBestCTGT, bHisActualCTGT, bHisCTGT, bMyCTGT;
@@ -475,9 +476,9 @@ static INT32 CalcCoverValue(SOLDIERTYPE* pMe, INT16 sMyGridNo, INT32 iMyThreat, 
 }
 
 
-static UINT8 NumberOfTeamMatesAdjacent(SOLDIERTYPE* pSoldier, INT16 sGridNo)
+static UINT8 NumberOfTeamMatesAdjacent(SOLDIERTYPE* pSoldier, GridNo sGridNo)
 {
-	INT16 sTempGridNo;
+	GridNo sTempGridNo;
 
 	UINT8 ubCount = 0;
 
@@ -497,24 +498,25 @@ static UINT8 NumberOfTeamMatesAdjacent(SOLDIERTYPE* pSoldier, INT16 sGridNo)
 	return( ubCount );
 }
 
-INT16 FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercentBetter)
+GridNo FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercentBetter)
 {
 	// all 32-bit integers for max. speed
 	INT32 iCurrentCoverValue, iCoverValue, iBestCoverValue;
 	INT32 iCurrentScale, iCoverScale;
 	INT32 iDistFromOrigin, iDistCoverFromOrigin, iThreatCertainty;
-	INT16 sGridNo, sBestCover = NOWHERE;
+	GridNo sGridNo;
+	GridNo sBestCover = NOWHERE;
 	INT32 iPathCost;
 	INT32 iThreatRange, iClosestThreatRange = 1500;
 //	INT16 sClosestThreatGridno = NOWHERE;
 	INT32 iMyThreatValue;
-	INT16 sThreatLoc;
+	GridNo sThreatLoc;
 	INT32 iMaxThreatRange;
 	UINT32 uiThreatCnt = 0;
 	INT32 iMaxMoveTilesLeft, iSearchRange, iRoamRange;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16 sOrigin;	// has to be a short, need a pointer
-	INT16 *pusLastLoc;
+	GridNo sOrigin;	// has to be a short, need a pointer
+	GridNo *pusLastLoc;
 	INT8 *pbPersOL;
 	INT8 *pbPublOL;
 
@@ -552,7 +554,7 @@ INT16 FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercentB
 #if defined( _DEBUG ) && !defined( PATHAI_VISIBLE_DEBUG )
 	if (gfDisplayCoverValues)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 
@@ -771,7 +773,7 @@ INT16 FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercentB
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8) iSearchRange;
+	gubNPCDistLimit = (UINT16) iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -982,17 +984,17 @@ INT16 FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercentB
 	return(NOWHERE);       // return that no suitable cover was found
 }
 
-INT16 FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier)
+GridNo FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier)
 {
-	INT16 sGridNo;
-	INT16 sBestSpot = NOWHERE;
+	GridNo sGridNo;
+	GridNo sBestSpot = NOWHERE;
 	INT32 iThreatRange,iClosestThreatRange = 1500, iSpotClosestThreatRange;
-	INT16 sThreatLoc, sThreatGridNo[MAXMERCS];
+	GridNo sThreatLoc, sThreatGridNo[MAXMERCS];
 	UINT32 uiThreatCnt = 0;
 	INT32 iSearchRange;
 	INT16	sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
 	INT8 * pbPersOL,*pbPublOL, bEscapeDirection, bBestEscapeDirection = -1;
-	INT16	sOrigin;
+	GridNo	sOrigin;
 	INT32	iRoamRange;
 
 	bool const fHasGasMask = IsWearingHeadGear(*pSoldier, GASMASK);
@@ -1128,7 +1130,7 @@ INT16 FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier)
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8) iSearchRange;
+	gubNPCDistLimit = (UINT16) iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1253,9 +1255,10 @@ INT16 FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier)
 	return( sBestSpot );
 }
 
-INT16 FindNearestUngassedLand(SOLDIERTYPE *pSoldier)
+GridNo FindNearestUngassedLand(SOLDIERTYPE *pSoldier)
 {
-	INT16 sGridNo,sClosestLand = NOWHERE,sPathCost,sShortestPath = 1000;
+	GridNo sGridNo, sClosestLand = NOWHERE;
+	INT16 sPathCost, sShortestPath = 1000;
 	INT16 sMaxLeft,sMaxRight,sMaxUp,sMaxDown,sXOffset,sYOffset;
 	INT32 iSearchRange;
 
@@ -1275,7 +1278,7 @@ INT16 FindNearestUngassedLand(SOLDIERTYPE *pSoldier)
 		// walk into within range.  We have to set some things up first...
 
 		// set the distance limit of the square region
-		gubNPCDistLimit = (UINT8) iSearchRange;
+		gubNPCDistLimit = (UINT16) iSearchRange;
 
 		// reset the "reachable" flags in the region we're looking at
 		for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1348,15 +1351,16 @@ INT16 FindNearestUngassedLand(SOLDIERTYPE *pSoldier)
 	return(sClosestLand);
 }
 
-INT16 FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier )
+GridNo FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier )
 {
-	INT16 sGridNo, sClosestSpot = NOWHERE, sPathCost;
+	GridNo sGridNo, sClosestSpot = NOWHERE;
+	INT16 sPathCost;
 	INT32 iSpotValue, iBestSpotValue = 1000;
 	INT16 sMaxLeft,sMaxRight,sMaxUp,sMaxDown,sXOffset,sYOffset;
 	INT32 iSearchRange;
 	INT8 bLightLevel, bCurrLightLevel, bLightDiff;
 	INT32 iRoamRange;
-	INT16 sOrigin;
+	GridNo sOrigin;
 
 	bCurrLightLevel = LightTrueLevel( pSoldier->sGridNo, pSoldier->bLevel );
 
@@ -1378,7 +1382,7 @@ INT16 FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier )
 		// walk into within range.  We have to set some things up first...
 
 		// set the distance limit of the square region
-		gubNPCDistLimit = (UINT8) iSearchRange;
+		gubNPCDistLimit = (UINT16) iSearchRange;
 
 		// reset the "reachable" flags in the region we're looking at
 		for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1558,7 +1562,7 @@ INT8 SearchForItems(SOLDIERTYPE& s, ItemSearchReason const reason, UINT16 const 
 		for (INT16 dx = -max_left; dx <= max_right; ++dx)
 		{
 			// calculate the next potential gridno
-			INT16 const grid_no = s.sGridNo + dx + (MAXCOL * dy);
+			GridNo const grid_no = s.sGridNo + dx + (MAXCOL * dy);
 			if (grid_no < 0 || WORLD_MAX <= grid_no) continue;
 
 			// exclude locations with tear/mustard gas (at this point, smoke is cool!)
@@ -1689,12 +1693,12 @@ INT8 SearchForItems(SOLDIERTYPE& s, ItemSearchReason const reason, UINT16 const 
 }
 
 
-INT16 FindClosestDoor( SOLDIERTYPE * pSoldier )
+GridNo FindClosestDoor( SOLDIERTYPE * pSoldier )
 {
-	INT16 sClosestDoor = NOWHERE;
+	GridNo sClosestDoor = NOWHERE;
 	INT32 iSearchRange;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 iDist, iClosestDist = 10;
 
 	iSearchRange = 5;
@@ -1728,10 +1732,11 @@ INT16 FindClosestDoor( SOLDIERTYPE * pSoldier )
 	return( sClosestDoor );
 }
 
-INT16 FindNearestEdgepointOnSpecifiedEdge( INT16 sGridNo, INT8 bEdgeCode )
+GridNo FindNearestEdgepointOnSpecifiedEdge( GridNo sGridNo, INT8 bEdgeCode )
 {
-	std::vector<INT16>* pEdgepoints;
-	INT16 sClosestSpot = NOWHERE, sClosestDist = 0x7FFF, sTempDist;
+	std::vector<GridNo>* pEdgepoints;
+	GridNo sClosestSpot = NOWHERE;
+	INT16 sClosestDist = 0x7FFF, sTempDist;
 
 	switch( bEdgeCode )
 	{
@@ -1755,7 +1760,7 @@ INT16 FindNearestEdgepointOnSpecifiedEdge( INT16 sGridNo, INT8 bEdgeCode )
 	// Do a 2D search to find the closest map edgepoint and
 	// try to create a path there
 
-	for (INT16 edgepoint : *pEdgepoints)
+	for (GridNo edgepoint : *pEdgepoints)
 	{
 		sTempDist = PythSpacesAway(sGridNo, edgepoint);
 		if ( sTempDist < sClosestDist )
@@ -1797,12 +1802,12 @@ GridNo FindNearestEdgePoint(GridNo const sGridNo)
 
 #define EDGE_OF_MAP_SEARCH 5
 
-INT16 FindNearbyPointOnEdgeOfMap( SOLDIERTYPE * pSoldier, INT8 * pbDirection )
+GridNo FindNearbyPointOnEdgeOfMap( SOLDIERTYPE * pSoldier, INT8 * pbDirection )
 {
 	INT32 iSearchRange;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
 
-	INT16 sGridNo, sClosestSpot = NOWHERE;
+	GridNo sGridNo, sClosestSpot = NOWHERE;
 	INT8  bDirection, bClosestDirection;
 	INT32 iPathCost, iClosestPathCost = 1000;
 
@@ -1882,12 +1887,12 @@ INT16 FindNearbyPointOnEdgeOfMap( SOLDIERTYPE * pSoldier, INT8 * pbDirection )
 }
 
 
-INT16 FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing )
+GridNo FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing )
 {
 	INT32 iSearchRange;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
 
-	INT16 sGridNo, sClosestSpot = NOWHERE;
+	GridNo sGridNo, sClosestSpot = NOWHERE;
 	INT32 iDistance, iClosestDistance = 9999;
 
 	// set the distance limit of the square region
@@ -1932,12 +1937,12 @@ INT16 FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing )
 	return( sClosestSpot );
 }
 
-INT16 FindNearestOpenableNonDoor( INT16 sStartGridNo )
+GridNo FindNearestOpenableNonDoor( GridNo sStartGridNo )
 {
 	INT32 iSearchRange;
 	INT16 sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
 
-	INT16 sGridNo, sClosestSpot = NOWHERE;
+	GridNo sGridNo, sClosestSpot = NOWHERE;
 	INT32 iDistance, iClosestDistance = 9999;
 
 	// set the distance limit of the square region

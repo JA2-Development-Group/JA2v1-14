@@ -4,8 +4,12 @@
 #include "Font_Control.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Aeroplane_Landing.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "ExplosionAnimationModel.h"
+#include "Helicopter.h"
+#include "Helicopter_Rockets.h"
 #include "Isometric_Utils.h"
 #include "Lighting.h"
 #include "LOS.h"
@@ -16,6 +20,7 @@
 #include "Overhead_Types.h"
 #include "Random.h"
 #include "Soldier_Control.h"
+#include "Sound_Control.h"
 #include "Tile_Animation.h"
 #include "TileDef.h"
 #include "Tile_Cache.h"
@@ -42,6 +47,10 @@ char const* VehicleParticleName(VehicleParticle const kind)
 		case VehicleParticle::DUST:         return "dust";
 		case VehicleParticle::SHOT_DUST:    return "shot_dust";
 		case VehicleParticle::MUZZLE_SMOKE: return "muzzle_smoke";
+		case VehicleParticle::ROCKET_TRAIL: return "rocket_trail";
+		case VehicleParticle::ROCKET_LAUNCH: return "rocket_launch";
+		case VehicleParticle::WRECK_SMOKE:  return "wreck_smoke";
+		case VehicleParticle::JET_BLAST:    return "jet_blast";
 		default:                            return "";
 	}
 }
@@ -56,6 +65,10 @@ char const* VehicleParticleFile(VehicleParticle const kind)
 		case VehicleParticle::DUST:         return "tilecache/vp_dust.png";
 		case VehicleParticle::SHOT_DUST:    return "tilecache/vp_shot_dust.png";
 		case VehicleParticle::MUZZLE_SMOKE: return "tilecache/vp_muzzle_smoke.png";
+		case VehicleParticle::ROCKET_TRAIL: return "tilecache/vp_rocket_trail.png";
+		case VehicleParticle::ROCKET_LAUNCH: return "tilecache/vp_rocket_launch.png";
+		case VehicleParticle::WRECK_SMOKE:  return "tilecache/vp_wreck_smoke.png";
+		case VehicleParticle::JET_BLAST:    return "tilecache/vp_jet_blast.png";
 		default:                            return NULL;
 	}
 }
@@ -69,16 +82,18 @@ UINT16 VehicleParticleSpeed(VehicleParticle const kind)
 }
 
 
-UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height)
+UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT16 const world_y, INT16 const height,
+	bool const over, ANITILE** const made)
 {
+	if (made) *made = NULL;
 	char const* const file = VehicleParticleFile(kind);
 	if (!file || world_x < 0 || world_y < 0) return 0;
-	UINT16 const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
-	if (grid == 0xffff || !GridNoOnVisibleWorldTile(grid)) return 0;
+	GridNo const grid = MAPROWCOLTOPOS(world_y / CELL_Y_SIZE, world_x / CELL_X_SIZE);
+	if (grid == NOWHERE || !GridNoOnVisibleWorldTile(grid)) return 0;
 
 	ANITILE_PARAMS p{};
 	p.uiFlags     = ANITILE_FORWARD | ANITILE_LIT;
-	p.ubLevelID   = ANI_STRUCT_LEVEL;
+	p.ubLevelID   = over ? ANI_TOPMOST_LEVEL : ANI_STRUCT_LEVEL;
 	p.sDelay      = 80; // frames without a duration in the PNG
 	p.sGridNo     = grid;
 	p.sX          = world_x;
@@ -108,6 +123,7 @@ UINT32 SpawnVehicleParticle(VehicleParticle const kind, INT16 const world_x, INT
 	{
 		life += AniTileDelayAtSpeed(vo ? vo->FrameDurationOr(i, UINT32(p.sDelay)) : UINT32(p.sDelay), a->usSpeed);
 	}
+	if (made) *made = a;
 	return std::max<UINT32>(life, 1);
 }
 
@@ -147,11 +163,12 @@ bool CrewSightPoint(SOLDIERTYPE const& s, GridNo& grid_no, FLOAT& z)
 	INT32 const x = INT32(std::lround(vs.dXPos + dx + fx.shift_x));
 	INT32 const y = INT32(std::lround(vs.dYPos + dy + fx.shift_y));
 	if (x < 0 || y < 0) return false;
-	UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
-	if (grid == 0xffff) return false;
+	GridNo const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+	if (grid == NOWHERE) return false;
 	grid_no = GridNo(grid);
 	// one metre = 100 height units (a standing man's eyes: 175)
-	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight);
+	z = FLOAT(fx.sight_point.up * 100) + CONVERT_PIXELS_TO_HEIGHTUNITS(gpWorldLevelData[grid_no].sHeight) +
+		HelicopterHeightUnits(vs);
 	return true;
 }
 
@@ -184,6 +201,16 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 		else if (v.pPassengers[HUMMER_GUNNER] == &s) hull = false;
 		else return -1;
 	}
+	else if (IsModelHelicopter(v))
+	{
+		// the Pilot the hull's way, the Gunner the gun's (G5; without one the hull's too);
+		// with a gun on each side their gunners each his own's
+		if (!HasHelicopterRole(s)) return -1;
+		SOLDIERTYPE const& heli = GetSoldierStructureForVehicle(v);
+		INT32 const seat = INT32(std::find(v.pPassengers, v.pPassengers + HelicopterCrewSeats(v), &s) - v.pPassengers);
+		INT32 const gun  = HasOwnTurretDirection(heli) ? HelicopterGunDirectionOf(heli, seat) : -1;
+		return INT8(((gun >= 0 ? gun : VehicleHullDirection(heli)) + 2) / 4 % 8);
+	}
 	else
 	{
 		return -1;
@@ -197,10 +224,15 @@ INT8 CrewLookDirection(SOLDIERTYPE const& s)
 
 UINT8 CrewNightSight(SOLDIERTYPE const& s)
 {
-	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)) || !IsTankCrewMember(s)) return 0;
-	VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
-	if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
-	return GCM->getVehicle(v.ubVehicleType)->effects.night_sight;
+	if (!(s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))) return 0;
+	if (IsTankCrewMember(s))
+	{
+		VEHICLETYPE const& v = pVehicleList[s.iVehicleId];
+		if (&s != GetTankCrewMember(v, TANK_COMMANDER) && &s != GetTankCrewMember(v, TANK_GUNNER)) return 0;
+	}
+	// (a helicopter's crew all have theirs)
+	else if (!HasHelicopterRole(s)) return 0;
+	return GCM->getVehicle(pVehicleList[s.iVehicleId].ubVehicleType)->effects.night_sight;
 }
 
 
@@ -217,6 +249,7 @@ void UpdateCrewLookDirections(SOLDIERTYPE const& vs)
 	INT32 roles;
 	if (IsTankVehicle(v)) roles = NUM_TANK_ROLES;
 	else if (IsHummerVehicleType(v.ubVehicleType)) roles = NUM_HUMMER_ROLES;
+	else if (IsModelHelicopter(v)) roles = std::min<INT32>(HelicopterCrewSeats(v), NUM_TANK_ROLES);
 	else return;
 	roles = std::min<INT32>(roles, GetVehicleSeats(v));
 	for (INT32 role = 0; role != roles; ++role)
@@ -305,6 +338,8 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	double dx, dy;
 	INT16 height;
 	VehiclePointPlace(pt, direction, units_per_metre, dx, dy, height);
+	// (a helicopter's own in the air; dust is always the ground's)
+	if (kind != VehicleParticle::DUST && kind != VehicleParticle::SHOT_DUST) height = INT16(height + s.sHeightAdjustment);
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
 	dx += fx.shift_x;
 	dy += fx.shift_y;
@@ -313,14 +348,51 @@ void Puff(SOLDIERTYPE const& s, VehicleParticleState& st, VehicleParticle const 
 	if (kind == VehicleParticle::DUST || kind == VehicleParticle::SHOT_DUST)
 	{
 		if (x < 0 || y < 0) return;
-		UINT16 const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
-		if (grid == 0xffff) return;
+		GridNo const grid = MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+		if (grid == NOWHERE) return;
 		if (Random(100) >= VehicleDustPercent(GetTerrainType(grid))) return;
 	}
 	UINT32 const life = SpawnVehicleParticle(kind, x, y, height);
 	if (life == 0) return;
 	st.ends.push_back(now + life);
 	g_all_particle_ends.push_back(now + life);
+}
+
+// a helicopter's engines and rotor (docs/ah-64d-apache-pipeline-plan.md, G3): the
+// haze from its exhausts as long as the engines run, standing or in the air; the
+// main rotor blows the dust up in a ring round it, less the higher it is
+void HelicopterParticles(SOLDIERTYPE const& s, VehicleParticleState& st, HelicopterLook const& look, UINT32 const now, UINT8 const hull)
+{
+	// not seen: no particles
+	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) return;
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	GamePolicy::VehicleDrivePuffs const& p = gamepolicy(vehicle_particles_drive);
+
+	if (s.helicopter.order != HELI_ENGINES_OFF && !HelicopterIsFalling(s) && fx.exhaust != VehicleExhaust::NONE &&
+		gamepolicy(vehicle_particles_exhaust) && INT32(now - st.next_exhaust) >= 0)
+	{
+		VehicleParticle const kind = fx.exhaust == VehicleExhaust::TURBINE ? VehicleParticle::TURBINE : VehicleParticle::DIESEL;
+		for (VehiclePoint const& pt : fx.exhaust_points)
+		{
+			Puff(s, st, kind, Scattered(pt, p.exhaust_spread), fx.units_per_metre, now, hull);
+		}
+		st.next_exhaust = NextPuffClock(now, kind == VehicleParticle::TURBINE ? p.turbine_every_ms : p.diesel_every_ms);
+	}
+
+	double const share = HelicopterRotorShareOf(s);
+	if (look.rotor_radius <= 0 || share < 0.5 || !gamepolicy(vehicle_particles_track_dust) || INT32(now - st.next_dust) < 0) return;
+	// all of it on the ground, less with the height, none from four storeys on
+	double const low = 1 - s.helicopter.height / (4 * HelicopterClearHeight(look));
+	if (Random(1000) < share * low * 1000)
+	{
+		double const angle    = Random(3600) * (2 * 3.14159265358979323846 / 3600);
+		double const distance = look.rotor_radius * (0.6 + Random(61) / 100.0);
+		// (of two rotors under either)
+		VehiclePoint const& hub = look.has_rear_rotor && Random(2) ? look.rear_hub : look.hub;
+		VehiclePoint const pt{ hub.forward + std::cos(angle) * distance, hub.right + std::sin(angle) * distance, 0 };
+		Puff(s, st, VehicleParticle::DUST, pt, fx.units_per_metre, now, hull);
+	}
+	st.next_dust = NextPuffClock(now, std::max<UINT32>(p.dust_every_ms / 2, 1));
 }
 
 }
@@ -344,11 +416,14 @@ UINT8 VehicleHullDirection(SOLDIERTYPE const& s)
 void UpdateVehicleParticles(SOLDIERTYPE& s)
 {
 	if (!(s.uiStatusFlags & SOLDIER_VEHICLE) || s.bLife <= 0 || s.sGridNo == NOWHERE || s.bLevel != 0) return;
+	if (AeroplaneIsNotThereYet(s)) return;
 	UINT8 const hull = VehicleHullDirection(s); // the classic tank: not its turret
 	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
-	bool const exhaust = fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
+	// (a helicopter's exhaust is not its driving's: HelicopterParticles)
+	HelicopterLook const* const helicopter = HelicopterLookOf(s);
+	bool const exhaust = !helicopter && fx.exhaust != VehicleExhaust::NONE && !fx.exhaust_points.empty() && gamepolicy(vehicle_particles_exhaust);
 	bool const dust    = !fx.track_points.empty() && gamepolicy(vehicle_particles_track_dust);
-	if (!exhaust && !dust) return;
+	if (!exhaust && !dust && !helicopter) return;
 
 	UINT32 const now = GetJA2Clock();
 	VehicleParticleState& st = g_vehicle_particles[UINT16(s.ubID)];
@@ -369,7 +444,9 @@ void UpdateVehicleParticles(SOLDIERTYPE& s)
 	st.x = s.dXPos;
 	st.y = s.dYPos;
 	st.direction = hull;
-	if (!moved) return;
+	if (helicopter) HelicopterParticles(s, st, *helicopter, now, hull);
+	// (in the air its wheels blow up no dust)
+	if (!moved || !HelicopterOnGround(s)) return;
 	// not seen: no particles (they would show where the vehicle is)
 	if (s.bVisible != 1 && !(gTacticalStatus.uiFlags & SHOW_ALL_MERCS)) { st.last_move = now; return; }
 
@@ -460,6 +537,7 @@ void UpdateVehicleTrack(SOLDIERTYPE const& s)
 	t.direction = hull;
 	double const moved = std::hypot(dx, dy);
 	if (moved > 50) return; // put elsewhere, not driven
+	if (!HelicopterOnGround(s)) return; // (its wheels hang in the air)
 	// driving: the distance, backwards against; turning in place: the
 	// tracks' arc (half their distance apart x the angle)
 	double metres = moved / fx.units_per_metre;
@@ -471,6 +549,17 @@ void UpdateVehicleTrack(SOLDIERTYPE const& s)
 		metres += half * std::min<UINT8>(turned, UINT8(32 - turned)) * (2 * 3.14159265358979323846 / 32);
 	}
 	t.along = VehicleTrackAdvance(t.along, metres, fx.track_link);
+}
+
+
+void RestVehicleTrack(SOLDIERTYPE const& s)
+{
+	VehicleTrackState t;
+	t.seen      = true;
+	t.x         = s.dXPos;
+	t.y         = s.dYPos;
+	t.direction = VehicleHullDirection(s);
+	g_vehicle_tracks[UINT16(s.ubID)] = t;
 }
 
 
@@ -638,7 +727,7 @@ UINT8 VehicleHeadlightDirection(UINT8 const hires_direction)
 
 void UpdateVehicleHeadlights(SOLDIERTYPE const& s)
 {
-	bool const on = VehicleHeadlightsOn(s);
+	bool const on = VehicleHeadlightsOn(s) && !AeroplaneIsNotThereYet(s);
 	auto it = g_vehicle_lights.find(UINT16(s.ubID));
 	if (it == g_vehicle_lights.end())
 	{
@@ -767,22 +856,27 @@ void StartVehicleShotEffects(SOLDIERTYPE const& s)
 			Puff(s, st, VehicleParticle::DUST, VehiclePoint{ axis.forward + d * std::cos(a), axis.right + d * std::sin(a), 0 }, upm, now, dir, true);
 		}
 	}
-	if (light && ubAmbientLightLevel >= MIN_AMB_LEVEL_FOR_MERC_LIGHTS)
+	if (light)
 	{
 		double dx, dy;
 		INT16 height;
 		VehiclePointPlace(VehiclePoint{ axis.forward + reach, axis.right, 0 }, dir, upm, dx, dy, height);
-		dx += fx.shift_x;
-		dy += fx.shift_y;
-		INT32 const x = INT32(std::lround(s.dXPos + dx));
-		INT32 const y = INT32(std::lround(s.dYPos + dy));
-		if (x < 0 || y < 0) return;
-		LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
-		if (!l) return;
-		LightSpritePower(l, TRUE);
-		LightSpritePosition(l, INT16(x / CELL_X_SIZE), INT16(y / CELL_Y_SIZE));
-		g_shot_lights.push_back(ShotLight{ l, now + SHOT_LIGHT_MS });
+		StartVehicleShotLight(s.dXPos + dx + fx.shift_x, s.dYPos + dy + fx.shift_y);
 	}
+}
+
+
+void StartVehicleShotLight(double const world_x, double const world_y, UINT32 const ms)
+{
+	if (!gamepolicy(vehicle_particles_shot_light) || ubAmbientLightLevel < MIN_AMB_LEVEL_FOR_MERC_LIGHTS) return;
+	INT32 const x = INT32(std::lround(world_x)) / CELL_X_SIZE;
+	INT32 const y = INT32(std::lround(world_y)) / CELL_Y_SIZE;
+	if (world_x < 0 || world_y < 0 || x >= WORLD_COLS || y >= WORLD_ROWS) return;
+	LIGHT_SPRITE* const l = LightSpriteCreate("L-R04.LHT");
+	if (!l) return;
+	LightSpritePower(l, TRUE);
+	LightSpritePosition(l, INT16(x), INT16(y));
+	g_shot_lights.push_back(ShotLight{ l, GetJA2Clock() + (ms != 0 ? ms : SHOT_LIGHT_MS) });
 }
 
 
@@ -800,8 +894,180 @@ void UpdateVehicleShotLights()
 }
 
 
+namespace {
+
+// a wreck's smoke: where it rises (world units, pixels) and since when
+struct WreckSmoke
+{
+	std::vector<VehiclePoint> places; // forward, right: the offset in the world; up: pixels
+	INT16  x, y;
+	UINT32 start;
+	UINT32 next;
+};
+std::vector<WreckSmoke> g_wreck_smokes;
+
+constexpr UINT32 WRECK_SMOKE_MS      = 60000;
+constexpr UINT32 WRECK_SMOKE_FULL_MS = 35000; // then it gets thinner
+constexpr UINT32 WRECK_SMOKE_FIRST   = 100;   // from puff to puff
+constexpr UINT32 WRECK_SMOKE_LAST    = 600;
+
+// the engines of a wreck on its belly are lower than on its wheels
+constexpr double WRECK_ENGINES_LOWER = 0.65;
+
+// explosion-animations.json BLAST_2 (ZGRAV_C): a helicopter shot down in the air
+constexpr UINT8  AIR_BLAST          = 2;
+constexpr UINT32 AIR_BLAST_LIGHT_MS = 1200;
+// it stays with its helicopter: by the soldier's number, till the clock's end
+struct AirBlast
+{
+	ANITILE* tile;
+	UINT32   end;
+};
+std::map<UINT16, AirBlast> g_air_blasts;
+
+// where its engines blow out, or its middle
+std::vector<VehiclePoint> EnginePlaces(SOLDIERTYPE const& s, double const lower)
+{
+	VehicleEffects const& fx = GCM->getVehicle(GetVehicle(s.bVehicleID).ubVehicleType)->effects;
+	std::vector<VehiclePoint> places;
+	for (VehiclePoint const& pt : fx.exhaust_points)
+	{
+		double dx, dy;
+		INT16 height;
+		VehiclePointPlace(VehiclePoint{ pt.forward, pt.right, pt.up * lower }, VehicleHullDirection(s), fx.units_per_metre, dx, dy, height);
+		places.push_back(VehiclePoint{ dx + fx.shift_x, dy + fx.shift_y, double(height) });
+	}
+	if (places.empty()) places.push_back(VehiclePoint{ 0, 0, 20 });
+	return places;
+}
+
+// the middle of the places it smokes from: forward, right: in the world; up: pixels
+VehiclePoint MiddleOfEngines(SOLDIERTYPE const& s)
+{
+	std::vector<VehiclePoint> const places = EnginePlaces(s, 1);
+	VehiclePoint m{ s.dXPos, s.dYPos, double(s.sHeightAdjustment) };
+	for (VehiclePoint const& p : places)
+	{
+		m.forward += p.forward / places.size();
+		m.right   += p.right / places.size();
+		m.up      += p.up / places.size();
+	}
+	return m;
+}
+
+void PuffWreckSmoke(double const x, double const y, double const height, bool const over)
+{
+	SpawnVehicleParticle(VehicleParticle::WRECK_SMOKE, INT16(std::lround(x)) + INT16(Random(5)) - 2,
+		INT16(std::lround(y)) + INT16(Random(5)) - 2, INT16(std::lround(height)), over);
+}
+
+}
+
+
+void PuffFallingHelicopter(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_particles_exhaust)) return;
+	for (VehiclePoint const& p : EnginePlaces(s, 1))
+	{
+		PuffWreckSmoke(s.dXPos + p.forward, s.dYPos + p.right, p.up + s.sHeightAdjustment, HelicopterDrawnInAir(s));
+	}
+}
+
+
+void BlastFallingHelicopter(SOLDIERTYPE const& s)
+{
+	g_air_blasts.erase(s.ubID);
+	VehiclePoint const at = MiddleOfEngines(s);
+	if (at.forward < 0 || at.right < 0) return;
+	GridNo const grid = MAPROWCOLTOPOS(INT32(at.right) / CELL_Y_SIZE, INT32(at.forward) / CELL_X_SIZE);
+	if (!GridNoOnVisibleWorldTile(grid)) return;
+
+	try
+	{
+		// not an ANITILE_EXPLOSION: that one hurts, counts as an attack and stops the sight
+		ExplosionAnimationModel const* const blast = GCM->getExplosionAnimation(AIR_BLAST);
+		ANITILE_PARAMS p{};
+		p.uiFlags         = ANITILE_FORWARD;
+		p.ubLevelID       = ANI_TOPMOST_LEVEL;
+		p.sDelay          = blast->getBlastSpeed();
+		p.sGridNo         = grid;
+		p.sX              = INT16(std::lround(at.forward));
+		p.sY              = INT16(std::lround(at.right));
+		p.sZ              = INT16(std::lround(at.up));
+		p.ubKeyFrame1     = blast->getTransparentKeyframe();
+		p.uiKeyFrame1Code = ANI_KEYFRAME_BEGIN_TRANSLUCENCY;
+		p.zCachedFile     = blast->getGraphics().c_str();
+		ANITILE* const a = CreateAnimationTile(&p);
+		// (each of its frames lasts at least its delay, so it surely exists till then)
+		g_air_blasts[s.ubID] = AirBlast{ a, a->uiTimeLastUpdate + UINT32(a->usNumFrames) * UINT32(p.sDelay) };
+		std::vector<ST::string> const& sounds = blast->getSounds();
+		if (!sounds.empty()) PlayLocationJA2Sample(grid, sounds[Random(UINT32(sounds.size()))], HIGHVOLUME, 1);
+	}
+	catch (std::exception const& e)
+	{
+		SLOGW("the blast of a falling helicopter: {}", e.what());
+	}
+	StartVehicleShotLight(at.forward, at.right, AIR_BLAST_LIGHT_MS);
+}
+
+
+void MoveFallingHelicopterBlast(SOLDIERTYPE const& s)
+{
+	auto const i = g_air_blasts.find(s.ubID);
+	if (i == g_air_blasts.end()) return;
+	if (INT32(i->second.end - GetJA2Clock()) <= 0)
+	{
+		g_air_blasts.erase(i);
+		return;
+	}
+	ANITILE& a = *i->second.tile;
+	VehiclePoint const at = MiddleOfEngines(s);
+	a.sRelativeX = INT16(std::lround(at.forward));
+	a.sRelativeY = INT16(std::lround(at.right));
+	a.pLevelNode->sRelativeZ = INT16(std::lround(at.up));
+}
+
+
+void StartHelicopterWreckSmoke(SOLDIERTYPE const& s)
+{
+	if (!gamepolicy(vehicle_particles_exhaust)) return;
+	UINT32 const now = GetJA2Clock();
+	g_wreck_smokes.push_back(WreckSmoke{ EnginePlaces(s, WRECK_ENGINES_LOWER), INT16(std::lround(s.dXPos)), INT16(std::lround(s.dYPos)), now, now });
+}
+
+
+UINT32 WreckSmokePause(UINT32 const passed_ms)
+{
+	if (passed_ms >= WRECK_SMOKE_MS)      return 0;
+	if (passed_ms <= WRECK_SMOKE_FULL_MS) return WRECK_SMOKE_FIRST;
+	return WRECK_SMOKE_FIRST + (WRECK_SMOKE_LAST - WRECK_SMOKE_FIRST) * (passed_ms - WRECK_SMOKE_FULL_MS) / (WRECK_SMOKE_MS - WRECK_SMOKE_FULL_MS);
+}
+
+
+void UpdateWreckSmoke()
+{
+	if (g_wreck_smokes.empty()) return;
+	UINT32 const now = GetJA2Clock();
+	auto const over = std::remove_if(g_wreck_smokes.begin(), g_wreck_smokes.end(), [now](WreckSmoke& w)
+	{
+		UINT32 const pause = WreckSmokePause(now - w.start);
+		if (pause == 0) return true;
+		if (INT32(now - w.next) < 0) return false;
+		w.next = now + pause;
+		VehiclePoint const& p = w.places[Random(UINT32(w.places.size()))];
+		PuffWreckSmoke(w.x + p.forward, w.y + p.right, p.up, true);
+		return false;
+	});
+	g_wreck_smokes.erase(over, g_wreck_smokes.end());
+}
+
+
 void ResetVehicleParticles()
 {
+	g_wreck_smokes.clear();
+	g_air_blasts.clear();
+	ResetHelicopterFalls();
+	ResetHelicopterRockets();
 	for (ShotLight const& l : g_shot_lights) LightSpriteDestroy(l.light);
 	g_shot_lights.clear();
 	g_vehicle_particles.clear();
@@ -813,7 +1079,7 @@ void ResetVehicleParticles()
 }
 
 
-void SpawnTestVehicleParticle(INT16 const grid_no)
+void SpawnTestVehicleParticle(GridNo const grid_no)
 {
 	static UINT8 next = 0;
 	if (grid_no == NOWHERE) return;
@@ -974,6 +1240,15 @@ TEST(VehicleParticles, framesKeepToTheClock)
 	EXPECT_FALSE(AdvanceAniTileByClock(a, 1320));
 }
 
+TEST(VehicleParticles, WreckSmokeGetsThinnerAndEnds)
+{
+	EXPECT_EQ(WreckSmokePause(0), 100u);
+	EXPECT_EQ(WreckSmokePause(35000), 100u);
+	EXPECT_GT(WreckSmokePause(50000), 300u);
+	EXPECT_LE(WreckSmokePause(59999), 600u);
+	EXPECT_EQ(WreckSmokePause(60000), 0u);
+}
+
 TEST(VehicleParticles, animationSpeed)
 {
 	// game.json vehicle_particles "animation_speed": 100 the pictures' own pace
@@ -994,6 +1269,11 @@ TEST(VehicleParticles, animationSpeed)
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 100), 80u);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 0), 80u);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 200), 40u);
+	// the smoke of a launch is blown away and slows down: most of its way in half a second
+	EXPECT_DOUBLE_EQ(AniTileDriftShare(0), 0);
+	EXPECT_GT(AniTileDriftShare(0.1), 0.3);
+	EXPECT_GT(AniTileDriftShare(0.5), 0.9);
+	EXPECT_LE(AniTileDriftShare(10), 1);
 	EXPECT_EQ(AniTileDelayAtSpeed(80, 50), 160u);
 	EXPECT_EQ(AniTileDelayAtSpeed(1, 1000), 1u);
 	ANITILE a{};

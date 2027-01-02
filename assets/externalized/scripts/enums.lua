@@ -1337,7 +1337,12 @@ SoldierBodyType = {
 	TIGR_M = 38,
 	M923A2 = 39,
 	URAL4320 = 40,
-	TOTALBODYTYPES = 41,
+	AH64D = 41,
+	MI24V = 42,
+	MH47E = 43,
+	MI26 = 44,
+	SU24M = 45,
+	TOTALBODYTYPES = 46,
 }
 
 TileType = {

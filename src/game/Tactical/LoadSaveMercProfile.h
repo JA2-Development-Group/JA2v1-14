@@ -15,10 +15,10 @@
 // chars: +3 chars = +6 bytes (UTF-16) / +12 bytes (UTF-32).
 // bMercOpinion has one entry per possible profile ID (NUM_RECRUITABLE = 256) here, the
 // vanilla prof.dat only 75 (+181 bytes). The IDs of the friends and enemies are two bytes here,
-// one in prof.dat (+12 bytes).
+// one in prof.dat (+12 bytes). The three grid numbers are four bytes here, two in prof.dat (+6 bytes).
 #define NICKNAME_LENGTH_OWN_FORMAT      (13)
-#define MERC_PROFILE_SIZE               (995)           /**< This engine's Windows-format Merc profile size */
-#define MERC_PROFILE_SIZE_STRAC_LINUX   (1081)          /**< This engine's Stracciatella Linux Merc profile size */
+#define MERC_PROFILE_SIZE               (1001)          /**< This engine's Windows-format Merc profile size */
+#define MERC_PROFILE_SIZE_STRAC_LINUX   (1087)          /**< This engine's Stracciatella Linux Merc profile size */
 
 // The VANILLA game's OWN, immutable, third-party prof.dat format -- frozen
 // forever at 19 inventory slots / 716 bytes. This is NOT our format and must

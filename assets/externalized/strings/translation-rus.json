@@ -1879,12 +1879,33 @@
         "- repair rate:",
         "%d HP/hour",
         "- repair cost:",
-        "$%d/hour"
+        "$%d/hour",
+        "Forced landing:"
+    ],
+    "pAeroplaneInventoryStrings": [
+        "Wings",
+        "Take-off Conditions",
+        "Place:",
+        "airfield runway",
+        "Weapons on board:",
+        "at least %d",
+        "Fuel:",
+        "at least %d%%",
+        "Crew in their seats:",
+        "%d",
+        "Combat:",
+        "none"
     ],
     "pHeliLandingZoneStrings": [
         "Choose Landing Zone",
         "Map Edges",
-        "Anywhere"
+        "Anywhere",
+        "Select a Drop Zone for the Soldiers",
+        "Enter Sector and Hover at Map Edge",
+        "Канаты",
+        "Рампа",
+        "Здесь нет места для рампы вертолёта.",
+        "В этом секторе нет места для рампы вертолёта: все остаются на борту."
     ],
     "pWaldoHeliRepairStrings": [
         "Waldo has finished repairing the helicopter.",
@@ -1915,7 +1936,8 @@
         "Jeep Wrangler YJ \"Soft-top\"",
         "Cadillac Eldorado '76",
         "T-55 Main Battle Tank",
-        "Fuel"
+        "Fuel",
+        "SYSTEMS"
     ],
     "pVehicleFuelStrings": [
         "The %s was refueled from gas cans."
@@ -1941,7 +1963,9 @@
         "COMMANDER",
         "DRIVER",
         "GUNNER",
-        "LOADER"
+        "LOADER",
+        "PILOT",
+        "Co-Pilot (Gunner)"
     ],
     "pMilitiaConfirmStrings": [
         "Тренировка отряда ополчения будет стоить $",
@@ -2507,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s собрался уйти, оставив свое снаряжение в %s.",
     "str_he_leaves_where_drop_equipment": "%s должен оставить снаряжение в (%s) или потом, в %s (%s), перед вылетом из Арулько?",
     "str_iron_man_mode_warning": "Вы выбрали режим СТАЛЬНОЙ ВОЛИ. Эта настройка сильно усложняет игру, так как вы не сможете сохраняться, когда в секторе есть враги. ЖЕЛЕЗНАЯ ВОЛЯ действует в течение всей игры. Уверены, что хотите включить этот режим?",
+    "str_map_size_changed": "Карта другого размера в %s: это место начинается заново.",
     "str_left_equipment": "%s оставляет снаряжение в %s (%s).",
     "str_she_leaves_drops_equipment": "%s собралась уйти, оставив свое снаряжение в %s.",
     "str_she_leaves_where_drop_equipment": "%s должна оставить свое снаряжение в (%s) или потом, в %s (%s), перед вылетом из Арулько?",

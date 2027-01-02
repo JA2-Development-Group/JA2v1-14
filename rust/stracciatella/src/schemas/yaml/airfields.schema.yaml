@@ -1,0 +1,28 @@
+$schema: http://json-schema.org/draft-04/schema#
+type: array
+title: Airfields
+items:
+  type: object
+  title: Airfield
+  description: |
+    A sector where combat aeroplanes take off and land (docs/su-24m-fencer-pipeline-plan.md, section 5).
+
+    Its runway is not written here, the game finds it in the sector's map as a straight strip of road tiles.
+  properties:
+    sector:
+      title: Sector
+      description: The sector, on the ground.
+      $ref: types/sector-id.schema.yaml
+    name:
+      title: Name
+      description: Its name in the game's messages.
+      type: string
+      minLength: 1
+    repairs:
+      title: Repairs
+      description: Whether an aeroplane is serviced there (default true).
+      type: boolean
+  required:
+  - sector
+  - name
+  additionalProperties: false

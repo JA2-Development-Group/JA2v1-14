@@ -1,4 +1,7 @@
 #include "Font_Control.h"
+#include "Structure.h"
+#include "Vehicles.h"
+#include "WorldDef.h"
 #include "Overhead.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
@@ -24,7 +27,7 @@
 
 constexpr milliseconds NEXT_TILE_CHECK_DELAY = 700ms;
 
-void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, INT16 sCauseGridNo, INT8 bValue )
+void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, GridNo sCauseGridNo, INT8 bValue )
 {
 	// Cancel AI Action
 	// CancelAIAction(pSoldier);
@@ -58,7 +61,7 @@ void SetDelayedTileWaiting( SOLDIERTYPE *pSoldier, INT16 sCauseGridNo, INT8 bVal
 }
 
 
-static void SetFinalTile(SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fGivenUp)
+static void SetFinalTile(SOLDIERTYPE* pSoldier, GridNo sGridNo, BOOLEAN fGivenUp)
 {
 	// OK, If we were waiting for stuff, do it here...
 	pSoldier->sFinalDestination = pSoldier->sGridNo;
@@ -72,7 +75,7 @@ static void SetFinalTile(SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fGivenUp)
 }
 
 
-static void MarkMovementReserved(SOLDIERTYPE& s, INT16 const sGridNo)
+static void MarkMovementReserved(SOLDIERTYPE& s, GridNo const sGridNo)
 {
 	// Check if we have one reserrved already, and free it first!
 	if (s.sReservedMovementGridNo != NOWHERE)
@@ -92,7 +95,7 @@ static void MarkMovementReserved(SOLDIERTYPE& s, INT16 const sGridNo)
 
 void UnMarkMovementReserved(SOLDIERTYPE& s)
 {
-	INT16 sNewGridNo;
+	GridNo sNewGridNo;
 
 	sNewGridNo = GETWORLDINDEXFROMWORLDCOORDS(s.dYPos, s.dXPos);
 
@@ -112,10 +115,49 @@ void UnMarkMovementReserved(SOLDIERTYPE& s)
 }
 
 
-static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, INT8 bLevel)
+// Another vehicle where one of the player's is about to drive with its whole footprint.
+// Its path went around those that stood there when it was found; since then they may have
+// moved, or are about to: two that drive at once must not run into one another
+// (docs/vehicle-groups-plan.md)
+static SOLDIERTYPE const* VehicleInItsWay(SOLDIERTYPE const& s, UINT8 const direction, GridNo const to)
 {
-	INT16 sTempDestGridNo;
-	INT16 sNewGridNo;
+	if (s.bTeam != OUR_TEAM || !(s.uiStatusFlags & SOLDIER_VEHICLE)) return nullptr;
+	DB_STRUCTURE_REF const* const own = VehicleFootprint(s, direction);
+	if (!own) return nullptr;
+	auto const covers = [&](INT32 const g)
+	{
+		for (UINT8 i = 0; i != own->pDBStructure->ubNumberOfTiles; ++i)
+		{
+			if (!(own->ppTile[i]->fFlags & TILE_PASSABLE) && to + own->ppTile[i]->sPosRelToBase == g) return true;
+		}
+		return false;
+	};
+	auto const meets = [&](DB_STRUCTURE_REF const& other, GridNo const at)
+	{
+		for (UINT8 i = 0; i != other.pDBStructure->ubNumberOfTiles; ++i)
+		{
+			if (!(other.ppTile[i]->fFlags & TILE_PASSABLE) && covers(at + other.ppTile[i]->sPosRelToBase)) return true;
+		}
+		return false;
+	};
+	FOR_EACH_SOLDIER(o)
+	{
+		if (o == &s || !o->bInSector || !(o->uiStatusFlags & SOLDIER_VEHICLE)) continue;
+		DB_STRUCTURE_REF const* const now = VehicleFootprintNow(*o);
+		if (!now) continue; // (in the air)
+		if (meets(*now, o->sGridNo)) return o;
+		if (o->sDestination == o->sGridNo || !IsVehicleMoving(*o)) continue;
+		DB_STRUCTURE_REF const* const next = VehicleFootprint(*o, o->bMovementDirection);
+		if (next && meets(*next, o->sDestination)) return o;
+	}
+	return nullptr;
+}
+
+
+static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, GridNo sGridNo, INT8 bLevel)
+{
+	GridNo sTempDestGridNo;
+	GridNo sNewGridNo;
 
 	if ( sGridNo == NOWHERE )
 	{
@@ -164,7 +206,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 							pSoldier->fBlockedByAnotherMerc = FALSE;
 
 							// Is the next tile blocked too?
-							sNewGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( guiPathingData[ 0 ] ) );
+							sNewGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( guiPathingData[ 0 ] ) );
 
 							return( TileIsClear( pSoldier, guiPathingData[ 0 ], sNewGridNo, pSoldier->bLevel ) );
 						}
@@ -224,6 +266,13 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 		}
 	}
 
+	if (SOLDIERTYPE const* const other = VehicleInItsWay(*pSoldier, bDirection, sGridNo))
+	{
+		pSoldier->fBlockedByAnotherMerc = FALSE;
+		// one that drives on makes way; around one that stands or waits itself
+		return IsVehicleMoving(*other) ? MOVE_TILE_TEMP_BLOCKED : MOVE_TILE_STATIONARY_BLOCKED;
+	}
+
 	// Are we clear of structs?
 	if ( !NewOKDestination( pSoldier, sGridNo, FALSE, pSoldier->bLevel ) )
 	{
@@ -236,7 +285,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REVEALED;
 					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REDRAW;
 					SetRenderFlags(RENDER_FLAG_MARKED);
-					RecompileLocalMovementCosts( (UINT16)sGridNo );
+					RecompileLocalMovementCosts( (GridNo)sGridNo );
 				}
 
 				// Unset flag for blocked by soldier...
@@ -269,7 +318,7 @@ static INT8 TileIsClear(SOLDIERTYPE* pSoldier, INT8 bDirection, INT16 sGridNo, I
 
 
 
-BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, INT16 sFinalDestTile )
+BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, GridNo sGridNo, GridNo sFinalDestTile )
 {
 	INT8  bBlocked;
 	INT16 bOverTerrainType;
@@ -310,7 +359,7 @@ BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, I
 			else if ( bBlocked == MOVE_TILE_STATIONARY_BLOCKED )
 			{
 				// Stationary,
-				INT16 sOldFinalDest;
+				GridNo sOldFinalDest;
 
 				// Maintain sFinalDest....
 				sOldFinalDest = pSoldier->sFinalDestination;
@@ -324,7 +373,7 @@ BOOLEAN HandleNextTile( SOLDIERTYPE *pSoldier, INT8 bDirection, INT16 sGridNo, I
 			}
 			else
 			{
-				INT16 sOldFinalDest;
+				GridNo sOldFinalDest;
 
 				// Maintain sFinalDest....
 				sOldFinalDest = pSoldier->sFinalDestination;
@@ -381,7 +430,7 @@ void HandleNextTileWaiting(SOLDIERTYPE* const pSoldier)
 	// Buddy is waiting to continue his path
 	INT8  bBlocked, bPathBlocked;
 	INT16 sCost;
-	INT16 sNewGridNo, sCheckGridNo;
+	GridNo sNewGridNo, sCheckGridNo;
 	UINT8 fFlags = 0;
 
 	if ( pSoldier->fDelayedMovement )

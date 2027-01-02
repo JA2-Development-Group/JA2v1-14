@@ -492,7 +492,7 @@ BOOLEAN SaveGame(const ST::string& saveName, const ST::string& gameDesc)
 
 		SaveMeanwhileDefsToSaveGameFile(f);
 
-		SaveSchedules(f);
+		SaveSchedules(f, true);
 
 		NewSaveVehicleMovementInfoToSavedGameFile(f);
 
@@ -747,9 +747,9 @@ void LoadSavedGame(const ST::string &saveName)
 	// no conversion, by design.
 	if (version < 119) throw std::runtime_error("Savegame too old (pre-27-vehicles)");
 
-	// 120: a passenger takes one byte in a vehicle's record, up to 30 of them --
+	// 127: up to 84 passengers in a vehicle's record (30 since 120), a byte each --
 	// no conversion, by design.
-	if (version < 120) throw std::runtime_error("Savegame too old (pre-30-seats)");
+	if (version < 127) throw std::runtime_error("Savegame too old (pre-84-seats)");
 
 	//Store the loading screenID that was saved
 	gubLastLoadingScreenID = static_cast<LoadingScreenID>(SaveGameHeader.ubLoadScreenID);
@@ -1170,6 +1170,8 @@ void LoadSavedGame(const ST::string &saveName)
 
 	PreloadExternalNPCFaces();
 
+	TellOfSectorsOfOtherMapSizeInSavedGame();
+
 	// OK, turn OFF show all enemies....
 	gTacticalStatus.uiFlags &= ~(SHOW_ALL_MERCS | SHOW_ALL_ITEMS);
 
@@ -1298,8 +1300,10 @@ ST::string IMPSavedProfileCreateFilename(const ST::string& nickname)
 bool IMPSavedProfileDoesFileExist(const ST::string& nickname)
 {
 	ST::string profile_filename = IMPSavedProfileCreateFilename(nickname);
-	bool fexists = GCM->saveGameFiles()->exists(profile_filename);
-	return fexists;
+	if (!GCM->saveGameFiles()->exists(profile_filename)) return false;
+	// Written as it is in the memory: one of a version with another layout is of no use
+	AutoSGPFile f(GCM->saveGameFiles()->openForReading(profile_filename));
+	return f->size() == sizeof(MERCPROFILESTRUCT) + sizeof(OBJECTTYPE) * NUM_INV_SLOTS;
 }
 
 SGPFile* IMPSavedProfileOpenFileForRead(const ST::string& nickname)
@@ -1668,16 +1672,14 @@ static void SaveOppListInfoToSavedGame(HWFILE const hFile)
 	hFile->write(gbSeenOpponents, uiSaveSize);
 
 	// Save the Last Known Opp Locations
-	uiSaveSize = TOTAL_SOLDIERS * TOTAL_SOLDIERS; // XXX TODO000F
-	hFile->write(gsLastKnownOppLoc, uiSaveSize);
+	hFile->write(gsLastKnownOppLoc, sizeof(gsLastKnownOppLoc));
 
 	// Save the Last Known Opp Level
 	uiSaveSize = TOTAL_SOLDIERS * TOTAL_SOLDIERS;
 	hFile->write(gbLastKnownOppLevel, uiSaveSize);
 
 	// Save the Public Last Known Opp Locations
-	uiSaveSize = MAXTEAMS * TOTAL_SOLDIERS; // XXX TODO000F
-	hFile->write(gsPublicLastKnownOppLoc, uiSaveSize);
+	hFile->write(gsPublicLastKnownOppLoc, sizeof(gsPublicLastKnownOppLoc));
 
 	// Save the Public Last Known Opp Level
 	uiSaveSize = MAXTEAMS * TOTAL_SOLDIERS;
@@ -1688,8 +1690,7 @@ static void SaveOppListInfoToSavedGame(HWFILE const hFile)
 	hFile->write(gubPublicNoiseVolume, uiSaveSize);
 
 	// Save the Public Last Noise Gridno
-	uiSaveSize = MAXTEAMS; // XXX TODO000F
-	hFile->write(gsPublicNoiseGridno, uiSaveSize);
+	hFile->write(gsPublicNoiseGridno, sizeof(gsPublicNoiseGridno));
 }
 
 
@@ -1706,16 +1707,14 @@ static void LoadOppListInfoFromSavedGame(HWFILE const hFile)
 	hFile->read(gbSeenOpponents, uiLoadSize);
 
 	// Load the Last Known Opp Locations
-	uiLoadSize = TOTAL_SOLDIERS * TOTAL_SOLDIERS; // XXX TODO000F
-	hFile->read(gsLastKnownOppLoc, uiLoadSize);
+	hFile->read(gsLastKnownOppLoc, sizeof(gsLastKnownOppLoc));
 
 	// Load the Last Known Opp Level
 	uiLoadSize = TOTAL_SOLDIERS * TOTAL_SOLDIERS;
 	hFile->read(gbLastKnownOppLevel, uiLoadSize);
 
 	// Load the Public Last Known Opp Locations
-	uiLoadSize = MAXTEAMS * TOTAL_SOLDIERS; // XXX TODO000F
-	hFile->read(gsPublicLastKnownOppLoc, uiLoadSize);
+	hFile->read(gsPublicLastKnownOppLoc, sizeof(gsPublicLastKnownOppLoc));
 
 	// Load the Public Last Known Opp Level
 	uiLoadSize = MAXTEAMS * TOTAL_SOLDIERS;
@@ -1726,8 +1725,7 @@ static void LoadOppListInfoFromSavedGame(HWFILE const hFile)
 	hFile->read(gubPublicNoiseVolume, uiLoadSize);
 
 	// Load the Public Last Noise Gridno
-	uiLoadSize = MAXTEAMS; // XXX TODO000F
-	hFile->read(gsPublicNoiseGridno, uiLoadSize);
+	hFile->read(gsPublicNoiseGridno, sizeof(gsPublicNoiseGridno));
 }
 
 
@@ -1739,7 +1737,7 @@ static void SaveWatchedLocsToSavedGame(HWFILE const hFile)
 	uiArraySize = TOTAL_SOLDIERS * NUM_WATCHED_LOCS;
 
 	// save locations of watched points
-	uiSaveSize = uiArraySize * sizeof( INT16 );
+	uiSaveSize = uiArraySize * sizeof( GridNo );
 	hFile->write(gsWatchedLoc, uiSaveSize);
 
 	uiSaveSize = uiArraySize * sizeof( INT8 );
@@ -1759,7 +1757,7 @@ static void LoadWatchedLocsFromSavedGame(HWFILE const hFile)
 
 	uiArraySize = TOTAL_SOLDIERS * NUM_WATCHED_LOCS;
 
-	uiLoadSize = uiArraySize * sizeof( INT16 );
+	uiLoadSize = uiArraySize * sizeof( GridNo );
 	hFile->read(gsWatchedLoc, uiLoadSize);
 
 	uiLoadSize = uiArraySize * sizeof( INT8 );
@@ -1903,7 +1901,7 @@ static void SaveGeneralInfo(HWFILE const f)
 	INJ_SKIP( d, 1)
 	INJ_BOOL( d, fDisableDueToBattleRoster)
 	INJ_BOOL( d, fDisableMapInterfaceDueToBattle)
-	INJ_I16A( d, gsBoxerGridNo, lengthof(gsBoxerGridNo))
+	INJ_I32A( d, gsBoxerGridNo, lengthof(gsBoxerGridNo))
 	FOR_EACH(SOLDIERTYPE* const, i, gBoxer)
 	{
 		INJ_SOLDIER(d, *i)
@@ -1977,7 +1975,7 @@ static void SaveGeneralInfo(HWFILE const f)
 	INJ_I8(   d, gfPlayerTeamSawJoey)
 	INJ_I8(   d, gfMikeShouldSayHi)
 	INJ_BOOL( d, gfStrategicMilitiaChangesMade)
-	INJ_SKIP( d, 549)
+	INJ_SKIP( d, 543)
 	Assert(d.getConsumed() == lengthof(data));
 
 	f->write(data, sizeof(data));
@@ -2049,7 +2047,7 @@ static void LoadGeneralInfo(HWFILE const f, UINT32 const savegame_version)
 	EXTR_SKIP( d, 1)
 	EXTR_BOOL( d, fDisableDueToBattleRoster)
 	EXTR_BOOL( d, fDisableMapInterfaceDueToBattle)
-	EXTR_I16A( d, gsBoxerGridNo, lengthof(gsBoxerGridNo))
+	EXTR_I32A( d, gsBoxerGridNo, lengthof(gsBoxerGridNo))
 	FOR_EACH(SOLDIERTYPE*, i, gBoxer)
 	{
 		EXTR_SOLDIER(d, *i)
@@ -2145,7 +2143,7 @@ static void LoadGeneralInfo(HWFILE const f, UINT32 const savegame_version)
 	EXTR_I8(   d, gfPlayerTeamSawJoey)
 	EXTR_I8(   d, gfMikeShouldSayHi)
 	EXTR_BOOL( d, gfStrategicMilitiaChangesMade)
-	EXTR_SKIP( d, 549)
+	EXTR_SKIP( d, 543)
 	Assert(d.getConsumed() == lengthof(data));
 }
 

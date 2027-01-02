@@ -25,7 +25,7 @@ TEST_F(VehicleSaveTest, everySeatRoundTrip)
 	v.fValid        = TRUE;
 	v.fHeadlights   = TRUE;
 	v.ubVehicleType = M923_CAR;
-	v.sGridNo       = 1234;
+	v.sGridNo       = 200000;
 	v.uiMovementSoundID = 0x12345678;
 	for (int i = 0; i != MAX_PASSENGERS_IN_VEHICLE; ++i)
 	{
@@ -44,7 +44,7 @@ TEST_F(VehicleSaveTest, everySeatRoundTrip)
 	VEHICLETYPE l{};
 	{
 		AutoSGPFile f(cm->tempFiles()->openForReading("vehicle.sav"));
-		EXPECT_EQ(f->size(), 128u);
+		EXPECT_EQ(f->size(), 130u);
 		ExtractVehicleTypeFromFile(f, &l, SAVE_GAME_VERSION);
 	}
 
@@ -53,7 +53,7 @@ TEST_F(VehicleSaveTest, everySeatRoundTrip)
 		EXPECT_EQ(l.pPassengers[i], i == EMPTY ? nullptr : &GetMan(i)) << i;
 	}
 	EXPECT_EQ(l.ubVehicleType, M923_CAR);
-	EXPECT_EQ(l.sGridNo, 1234);
+	EXPECT_EQ(l.sGridNo, 200000);
 	EXPECT_EQ(l.uiMovementSoundID, 0x12345678u);
 	EXPECT_TRUE(l.fHeadlights);
 	EXPECT_FALSE(l.fDestroyed);

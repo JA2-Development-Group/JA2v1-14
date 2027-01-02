@@ -1,13 +1,16 @@
 #ifndef __TACTICAL_SAVE_H_
 #define __TACTICAL_SAVE_H_
 
+#include "JA2Types.h"
 #include "Campaign_Types.h"
 #include "Handle_Items.h"
 #include "World_Items.h"
 #include "WorldDef.h"
+#include "World_Size.h"
 #include "Rotting_Corpses.h"
 #include "Soldier_Profile_Type.h"
 #include <string_theory/string>
+#include <optional>
 #include <vector>
 
 
@@ -29,7 +32,7 @@ std::vector<WORLDITEM> LoadWorldItemsFromTempItemFile(const SGPSector& sMap);
 
 //  Adds an array of Item Objects to the specified location on a unloaded map.
 //  If you want to overwrite all the items in the array set fReplaceEntireFile to TRUE.
-void AddItemsToUnLoadedSector(const SGPSector& sMap, INT16 sGridNo, UINT32 uiNumberOfItems, OBJECTTYPE const* pObject, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, Visibility);
+void AddItemsToUnLoadedSector(const SGPSector& sMap, GridNo sGridNo, UINT32 uiNumberOfItems, OBJECTTYPE const* pObject, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, Visibility);
 
 
 void AddWorldItemsToUnLoadedSector(const SGPSector& sMap, const std::vector<WORLDITEM>& wis);
@@ -59,12 +62,21 @@ void AddRottingCorpseToUnloadedSectorsRottingCorpseFile(const SGPSector& sMap, R
 //The gridno if you are passing in either of the flags ADD_DEAD_SOLDIER_USE_GRIDNO, or the ADD_DEAD_SOLDIER_TO_SWEETSPOT
 //
 // This function DOES NOT remove the soldier from the soldier struct.  YOU must do it.
-void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT32 uiFlags);
+void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT32 uiFlags);
 
 
 BOOLEAN GetSectorFlagStatus(const SGPSector& sMap, SectorFlags);
 void    SetSectorFlag(const SGPSector& sMap, SectorFlags);
 void    ReSetSectorFlag(const SGPSector& sMap, SectorFlags);
+
+// The size of a sector's map, loaded or not; none if there is no such map
+std::optional<MapSize> MapSizeOfSector(SGPSector const&);
+
+// A random tile of a sector's map, loaded or not
+GridNo RandomGridNoOfSector(SGPSector const&);
+
+// The message about them, at the end of loading a game
+void TellOfSectorsOfOtherMapSizeInSavedGame();
 
 //Saves the NPC temp Quote file to the saved game file
 void LoadTempNpcQuoteArrayToSaveGameFile(HWFILE);

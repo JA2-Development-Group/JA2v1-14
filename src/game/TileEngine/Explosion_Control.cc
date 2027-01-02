@@ -10,7 +10,9 @@
 #include "FOV.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
+#include "Helicopter.h"
 #include "Handle_Doors.h"
 #include "Handle_Items.h"
 #include "Handle_UI.h"
@@ -40,6 +42,7 @@
 #include "Random.h"
 #include "RenderWorld.h"
 #include "Render_Fun.h"
+#include "Roof_Destruction.h"
 #include "Rotting_Corpses.h"
 #include "SamSiteModel.h"
 #include "SaveLoadMap.h"
@@ -80,8 +83,8 @@ static SOLDIERTYPE* gPersonToSetOffExplosions           = 0;
 #define NUM_EXPLOSION_SLOTS 100
 static EXPLOSIONTYPE gExplosionData[NUM_EXPLOSION_SLOTS];
 
-Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged = {};
-Observable<INT16, INT16, INT8, INT16, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged = {};
+Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT32, BOOLEAN_S*> BeforeStructureDamaged = {};
+Observable<INT16, INT16, INT8, INT32, STRUCTURE*, UINT8, BOOLEAN> OnStructureDamaged = {};
 
 static EXPLOSIONTYPE* GetFreeExplosion(void)
 {
@@ -97,7 +100,7 @@ static void GenerateExplosionFromExplosionPointer(EXPLOSIONTYPE* pExplosion);
 
 
 // GENERATE EXPLOSION
-void InternalIgniteExplosion(SOLDIERTYPE* const owner, const INT16 sX, const INT16 sY, const INT16 sZ, const INT16 sGridNo, const UINT16 usItem, const BOOLEAN fLocate, const INT8 bLevel)
+void InternalIgniteExplosion(SOLDIERTYPE* const owner, const INT16 sX, const INT16 sY, const INT16 sZ, const GridNo sGridNo, const UINT16 usItem, const BOOLEAN fLocate, const INT8 bLevel)
 {
 	auto explosive = GCM->getExplosive(usItem);
 
@@ -150,7 +153,7 @@ void InternalIgniteExplosion(SOLDIERTYPE* const owner, const INT16 sX, const INT
 }
 
 
-void IgniteExplosion(SOLDIERTYPE* const owner, const INT16 z, const INT16 sGridNo, const UINT16 item, const INT8 level)
+void IgniteExplosion(SOLDIERTYPE* const owner, const INT16 z, const GridNo sGridNo, const UINT16 item, const INT8 level)
 {
 	INT16 x;
 	INT16 y;
@@ -159,7 +162,7 @@ void IgniteExplosion(SOLDIERTYPE* const owner, const INT16 z, const INT16 sGridN
 }
 
 
-void IgniteExplosionXY(SOLDIERTYPE* const owner, const INT16 sX, const INT16 sY, const INT16 sZ, const INT16 sGridNo, const UINT16 usItem, const INT8 bLevel)
+void IgniteExplosionXY(SOLDIERTYPE* const owner, const INT16 sX, const INT16 sY, const INT16 sZ, const GridNo sGridNo, const UINT16 usItem, const INT8 bLevel)
 {
 	InternalIgniteExplosion(owner, sX, sY, sZ, sGridNo, usItem, TRUE, bLevel);
 }
@@ -175,7 +178,7 @@ static void GenerateExplosionFromExplosionPointer(EXPLOSIONTYPE* pExplosion)
 	const INT16 sX      = pExplosion->sX;
 	const INT16 sY      = pExplosion->sY;
 	INT16       sZ      = pExplosion->sZ;
-	const INT16 sGridNo = pExplosion->sGridNo;
+	const GridNo sGridNo = pExplosion->sGridNo;
 	const INT16 bLevel  = pExplosion->bLevel;
 
 	// If Z value given is 0 and bLevel > 0, make z heigher
@@ -200,7 +203,7 @@ static void GenerateExplosionFromExplosionPointer(EXPLOSIONTYPE* pExplosion)
 	AniParams.sStartFrame					= pExplosion->sCurrentFrame;
 	AniParams.uiFlags             = ANITILE_FORWARD | ANITILE_EXPLOSION;
 
-	if ( ubTerrainType == LOW_WATER || ubTerrainType == MED_WATER || ubTerrainType == DEEP_WATER )
+	if (bLevel != TARGET_LEVEL_AIR && (ubTerrainType == LOW_WATER || ubTerrainType == MED_WATER || ubTerrainType == DEEP_WATER))
 	{
 		// Change type to water explosion...
 		auto waterAnimation = explosionAnimation->getWaterAnimation();
@@ -271,7 +274,7 @@ void RemoveExplosionData(EXPLOSIONTYPE* const e)
 }
 
 
-static void HandleFencePartnerCheck(INT16 sStructGridNo)
+static void HandleFencePartnerCheck(GridNo sStructGridNo)
 {
 	STRUCTURE *pFenceStructure, *pFenceBaseStructure;
 	INT8		bFenceDestructionPartner = -1;
@@ -298,10 +301,11 @@ static void HandleFencePartnerCheck(INT16 sStructGridNo)
 			UINT16 usTileIndex = GetTileIndexFromTypeSubIndex(uiFenceType, bFenceDestructionPartner);
 
 			ApplyMapChangesToMapTempFile app;
-			// Remove it!
-			RemoveStructFromLevelNode( pFenceBaseStructure->sGridNo, pFenceNode );
+			// Remove it! This deletes the structure, too
+			GridNo const base_grid_no = pFenceBaseStructure->sGridNo;
+			RemoveStructFromLevelNode(base_grid_no, pFenceNode);
 			// Add it!
-			AddStructToHead( pFenceBaseStructure->sGridNo, (UINT16)( usTileIndex ) );
+			AddRemainsToHead(base_grid_no, usTileIndex);
 		}
 	}
 }
@@ -344,7 +348,7 @@ static STRUCTURE* RemoveOnWall(GridNo const grid_no, StructureFlags const flags,
 }
 
 
-static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTURE** const ppNextCurrent, INT16 const grid_no, INT16 const wound_amt, UINT32 const uiDist, BOOLEAN* const pfRecompileMovementCosts, BOOLEAN const only_walls, SOLDIERTYPE* const owner, INT8 const level)
+static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTURE** const ppNextCurrent, GridNo const grid_no, INT16 const wound_amt, UINT32 const uiDist, BOOLEAN* const pfRecompileMovementCosts, BOOLEAN const only_walls, SOLDIERTYPE* const owner, INT8 const level)
 {
 	BOOLEAN_S skipDamage = false;
 	BeforeStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, uiDist, &skipDamage);
@@ -372,11 +376,13 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		// Damage structure!
 		INT16 const sX = CenterX(grid_no);
 		INT16 const sY = CenterY(grid_no);
-		INT8 bDamageReturnVal = DamageStructure(pCurrent, wound_amt, STRUCTURE_DAMAGE_EXPLOSION, grid_no, sX, sY, NULL);
+		// (a structure counts in bytes: more than 255 would start again from 0)
+		UINT8 const damage = UINT8(std::clamp<INT16>(wound_amt, 0, 255));
+		INT8 bDamageReturnVal = DamageStructure(pCurrent, damage, STRUCTURE_DAMAGE_EXPLOSION, grid_no, sX, sY, NULL);
 		if (bDamageReturnVal == STRUCTURE_NOT_DAMAGED) return true;
 
 		BOOLEAN fDestroyed = (bDamageReturnVal == STRUCTURE_DESTROYED);
-		OnStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, wound_amt, fDestroyed);
+		OnStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, damage, fDestroyed);
 
 		STRUCTURE* const base         = FindBaseStructure(pCurrent);
 		GridNo     const base_grid_no = base->sGridNo;
@@ -586,14 +592,10 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		{ // We have a levelnode, get new index for new graphic
 			UINT16 const tile_idx = GetTileIndexFromTypeSubIndex(tile_type, destruction_partner);
 			ApplyMapChangesToMapTempFile app;
-			AddStructToHead(base_grid_no, tile_idx);
+			AddRemainsToHead(base_grid_no, tile_idx);
 		}
 
 		// Rerender world!
-		// Reevaluate world movement costs, redundancy!
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-		// For the next render loop, re-evaluate redundent tiles
-		InvalidateWorldRedundency();
 		SetRenderFlags(RENDER_FLAG_FULL);
 		// Movement costs!
 		*pfRecompileMovementCosts = TRUE;
@@ -611,13 +613,13 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 }
 
 
-static void ExplosiveDamageGridNo(const INT16 sGridNo, const INT16 sWoundAmt, const UINT32 uiDist, BOOLEAN* const pfRecompileMovementCosts, const BOOLEAN fOnlyWalls, INT8 bMultiStructSpecialFlag, SOLDIERTYPE* const owner, const INT8 bLevel)
+static void ExplosiveDamageGridNo(const GridNo sGridNo, const INT16 sWoundAmt, const UINT32 uiDist, BOOLEAN* const pfRecompileMovementCosts, const BOOLEAN fOnlyWalls, INT8 bMultiStructSpecialFlag, SOLDIERTYPE* const owner, const INT8 bLevel)
 {
 	STRUCTURE *pCurrent, *pNextCurrent, *pStructure;
 	STRUCTURE *pBaseStructure;
 	INT16     sDesiredLevel;
 	UINT8     ubLoop, ubLoop2;
-	INT16     sNewGridNo, sNewGridNo2;
+	GridNo     sNewGridNo, sNewGridNo2;
 	BOOLEAN   fToBreak = FALSE;
 	BOOLEAN   fMultiStructure = FALSE;
 	BOOLEAN   fMultiStructSpecialFlag = FALSE;
@@ -733,7 +735,7 @@ static void ExplosiveDamageGridNo(const INT16 sGridNo, const INT16 sWoundAmt, co
 }
 
 
-static BOOLEAN DamageSoldierFromBlast(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const owner, const INT16 sBombGridNo, const INT16 sWoundAmt, const INT16 sBreathAmt, const UINT32 uiDist, const UINT16 usItem)
+static BOOLEAN DamageSoldierFromBlast(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* const owner, const GridNo sBombGridNo, const INT16 sWoundAmt, const INT16 sBreathAmt, const UINT32 uiDist, const UINT16 usItem)
 {
 	INT16 sNewWoundAmt = 0;
 	UINT8		ubDirection;
@@ -773,6 +775,24 @@ static BOOLEAN DamageSoldierFromBlast(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* 
 	}
 
 	return( TRUE );
+}
+
+
+INT16 ReduceDamageAmount(INT16 damage, UINT8 radius, UINT32 distance);
+
+void BlastReachesRoofs(SOLDIERTYPE* const owner, GridNo const centre, UINT16 const item)
+{
+	ExplosiveBlastEffect const* const blast = GCM->getExplosive(item)->getBlastEffect();
+	if (!blast) return;
+	FOR_EACH_SOLDIER(s)
+	{
+		if (!s->bInSector || s->bLife <= 0 || s->bLevel != SECOND_LEVEL) continue;
+		INT32 const dist = PythSpacesAway(centre, s->sGridNo);
+		if (dist > blast->radius) continue;
+		INT16 const most = blast->damage + INT16(blast->damage * PreRandom(100) / 100);
+		DamageSoldierFromBlast(s, owner, centre, ReduceDamageAmount(most, blast->radius, dist), 0, dist, item);
+		s->ubMiscSoldierFlags &= ~SOLDIER_MISC_HURT_BY_EXPLOSION;
+	}
 }
 
 
@@ -919,7 +939,7 @@ BOOLEAN DishOutGasDamage(SOLDIERTYPE* const pSoldier, const SmokeEffectModel* sm
 }
 
 
-static void HandleBuldingDestruction(INT16 sGridNo, const SOLDIERTYPE* owner);
+static void HandleBuldingDestruction(GridNo sGridNo, const SOLDIERTYPE* owner);
 
 // lower effects for distance away from center of explosion
 // If radius is 3, damage % is (100)/66/33/17
@@ -948,7 +968,7 @@ INT16 ReduceDamageAmount(INT16 damage, UINT8 radius, UINT32 distance) {
 }
 
 // Spreads the effects of explosions...
-static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UINT32 uiDist, const UINT16 usItem, SOLDIERTYPE* const owner, const INT16 sSubsequent, BOOLEAN* const pfMercHit, const INT8 bLevel, const SMOKEEFFECT* const smoke)
+static BOOLEAN ExpAffect(const GridNo sBombGridNo, const GridNo sGridNo, const UINT32 uiDist, const UINT16 usItem, SOLDIERTYPE* const owner, const INT16 sSubsequent, BOOLEAN* const pfMercHit, const INT8 bLevel, const SMOKEEFFECT* const smoke)
 {
 	INT16 sWoundAmt = 0, sBreathAmt = 0;
 	BOOLEAN fRecompileMovementCosts = FALSE;
@@ -956,7 +976,7 @@ static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UIN
 	const ExplosiveBlastEffect* blastEffect = nullptr;
 	const ExplosiveStunEffect* stunEffect = nullptr;
 	const ExplosiveSmokeEffect* smokeEffect = nullptr;
-	INT16		sNewGridNo;
+	GridNo		sNewGridNo;
 
 
 	// Some explosions dont have an explosive associated with them, e.g. corpses
@@ -993,7 +1013,8 @@ static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UIN
 
 		if (sWoundAmt > 0) {
 			// damage structures
-			if ( uiDist <= std::max(1U, (UINT32) (blastEffect->damage / 30)))
+			UINT32 const reach = std::max(1U, (UINT32) (blastEffect->damage / 30));
+			if ( uiDist <= reach )
 			{
 				INT16 sStructDmgAmt = sWoundAmt;
 				if ( blastEffect->structuralDamageDisivor != 0 )
@@ -1002,6 +1023,7 @@ static BOOLEAN ExpAffect(const INT16 sBombGridNo, const INT16 sGridNo, const UIN
 				}
 
 				ExplosiveDamageGridNo(sGridNo, sStructDmgAmt, uiDist, &fRecompileMovementCosts, FALSE, -1, owner, bLevel);
+				BlastHitsRoof(sGridNo, sStructDmgAmt, uiDist, reach);
 
 				// ATE: Look for damage to walls ONLY for next two gridnos
 				sNewGridNo = NewGridNo( sGridNo, DirectionInc( NORTH ) );
@@ -1114,7 +1136,7 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 	INT8      Blocking, BlockingTemp;
 	BOOLEAN   fTravelCostObs = FALSE;
 	UINT32    uiRangeReduce;
-	INT16     sNewGridNo;
+	GridNo     sNewGridNo;
 	STRUCTURE *pBlockingStructure;
 	BOOLEAN   fBlowWindowSouth = FALSE;
 	BOOLEAN   fReduceRay = TRUE;
@@ -1141,7 +1163,7 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 	}
 
 
-	Blocking = GetBlockingStructureInfo( (INT16)uiNewSpot, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
+	Blocking = GetBlockingStructureInfo( (GridNo)uiNewSpot, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
 
 	if ( pBlockingStructure )
 	{
@@ -1174,9 +1196,9 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 			{
 				// ATE: For windows, check to the west and north for a broken window, as movement costs
 				// will override there...
-				sNewGridNo = NewGridNo( (INT16)uiNewSpot, DirectionInc( WEST ) );
+				sNewGridNo = NewGridNo( (GridNo)uiNewSpot, DirectionInc( WEST ) );
 
-				BlockingTemp = GetBlockingStructureInfo( (INT16)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
+				BlockingTemp = GetBlockingStructureInfo( (GridNo)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
 				if ( BlockingTemp == BLOCKING_TOPRIGHT_OPEN_WINDOW || BlockingTemp == BLOCKING_TOPLEFT_OPEN_WINDOW )
 				{
 					// If open, fTravelCostObs set to false and reduce range....
@@ -1192,9 +1214,9 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 
 			if ( fTravelCostObs )
 			{
-				sNewGridNo = NewGridNo( (INT16)uiNewSpot, DirectionInc( NORTH ) );
+				sNewGridNo = NewGridNo( (GridNo)uiNewSpot, DirectionInc( NORTH ) );
 
-				BlockingTemp = GetBlockingStructureInfo( (INT16)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
+				BlockingTemp = GetBlockingStructureInfo( (GridNo)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
 				if ( BlockingTemp == BLOCKING_TOPRIGHT_OPEN_WINDOW || BlockingTemp == BLOCKING_TOPLEFT_OPEN_WINDOW )
 				{
 					// If open, fTravelCostObs set to false and reduce range....
@@ -1224,15 +1246,15 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 
 				if ( pBlockingStructure != NULL )
 				{
-					WindowHit( (INT16)uiNewSpot, pBlockingStructure->usStructureID, fBlowWindowSouth, TRUE );
+					WindowHit( (GridNo)uiNewSpot, pBlockingStructure->usStructureID, fBlowWindowSouth, TRUE );
 				}
 			}
 
 			// ATE: For windows, check to the west and north for a broken window, as movement costs
 			// will override there...
-			sNewGridNo = NewGridNo( (INT16)uiNewSpot, DirectionInc( WEST ) );
+			sNewGridNo = NewGridNo( (GridNo)uiNewSpot, DirectionInc( WEST ) );
 
-			BlockingTemp = GetBlockingStructureInfo( (INT16)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure , TRUE );
+			BlockingTemp = GetBlockingStructureInfo( (GridNo)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure , TRUE );
 			if ( pBlockingStructure && pBlockingStructure->pDBStructureRef->pDBStructure->ubDensity <= 15 )
 			{
 				fTravelCostObs = FALSE;
@@ -1246,8 +1268,8 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 				}
 			}
 
-			sNewGridNo = NewGridNo( (INT16)uiNewSpot, DirectionInc( NORTH ) );
-			BlockingTemp = GetBlockingStructureInfo( (INT16)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
+			sNewGridNo = NewGridNo( (GridNo)uiNewSpot, DirectionInc( NORTH ) );
+			BlockingTemp = GetBlockingStructureInfo( (GridNo)sNewGridNo, ubDir, 0, bLevel, &bStructHeight, &pBlockingStructure, TRUE );
 
 			if ( pBlockingStructure && pBlockingStructure->pDBStructureRef->pDBStructure->ubDensity <= 15 )
 			{
@@ -1335,8 +1357,40 @@ static void GetRayStopInfo(UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN f
 }
 
 
-void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem, SOLDIERTYPE* const owner, const BOOLEAN fSubsequent, const INT8 bLevel, const SMOKEEFFECT* const smoke)
+// An explosion on a flying helicopter hits it alone, in full: nothing on the ground
+// or a roof under it (docs/ah-64d-apache-pipeline-plan.md, G7)
+static void ExplodeInTheAir(GridNo const grid, UINT16 const item, SOLDIERTYPE* const owner)
 {
+	if (item == NOTHING) return;
+	ExplosiveModel const* const explosive = GCM->getExplosive(item);
+	if (SOLDIERTYPE* const tgt = WhoIsThere2(grid, TARGET_LEVEL_AIR))
+	{
+		INT32 const roll  = PreRandom(100);
+		INT16       wound = 0;
+		INT16       breath = 0;
+		if (auto const* const blast = explosive->getBlastEffect())
+		{
+			wound = blast->damage + blast->damage * roll / 100;
+		}
+		if (auto const* const stun = explosive->getStunEffect())
+		{
+			breath = stun->breathDamage * 100 + stun->breathDamage / 2 * roll;
+		}
+		if (wound != 0 || breath != 0) DamageSoldierFromBlast(tgt, owner, grid, wound, breath, 0, item);
+		tgt->ubMiscSoldierFlags &= ~SOLDIER_MISC_HURT_BY_EXPLOSION;
+	}
+	MakeNoise(NULL, grid, 0, explosive->getNoise(), NOISE_EXPLOSION);
+}
+
+
+void SpreadEffect(const GridNo sGridNo, const UINT8 ubRadius, const UINT16 usItem, SOLDIERTYPE* const owner, const BOOLEAN fSubsequent, const INT8 bLevel, const SMOKEEFFECT* const smoke)
+{
+	if (bLevel == TARGET_LEVEL_AIR)
+	{
+		ExplodeInTheAir(sGridNo, usItem, owner);
+		return;
+	}
+
 	INT32   uiNewSpot, uiTempSpot, uiBranchSpot, branchCnt;
 	INT32   uiTempRange, ubBranchRange;
 	UINT8   ubDir,ubBranchDir, ubKeepGoing;
@@ -1349,6 +1403,9 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 		auto explosive = GCM->getExplosive(usItem);
 		fSmokeEffect = explosive->getSmokeEffect() != NULL && smoke != NULL;
 	}
+
+	bool const blast = usItem != NOTHING && GCM->getExplosive(usItem)->getBlastEffect() && !smoke;
+	if (blast) RememberRoofSupport(owner);
 
 	// Set values for recompile region to optimize area we need to recompile for MPs
 	gsRecompileAreaTop = sGridNo / WORLD_COLS;
@@ -1383,7 +1440,7 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 		while( cnt <= uiTempRange) // end of range loop
 		{
 			// move one tile in direction
-			uiNewSpot = NewGridNo( (INT16)uiTempSpot, DirectionInc( ubDir ) );
+			uiNewSpot = NewGridNo( (GridNo)uiTempSpot, DirectionInc( ubDir ) );
 
 			// see if this was a different spot & if we should be able to reach
 			// this spot
@@ -1431,7 +1488,7 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 					while( branchCnt <= ubBranchRange) // end of range loop
 					{
 						ubKeepGoing = TRUE;
-						uiNewSpot = NewGridNo( (INT16)uiBranchSpot, DirectionInc(ubBranchDir));
+						uiNewSpot = NewGridNo( (GridNo)uiBranchSpot, DirectionInc(ubBranchDir));
 
 						if (uiNewSpot != uiBranchSpot)
 						{
@@ -1490,6 +1547,11 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 
 	} // end of dir loop
 
+	// everybody has got the blast: now the roofs go
+	if (RemoveBrokenRoofs()) fRecompileMovement = TRUE;
+	// what these or the walls held falls a little later
+	if (blast) ScheduleRoofCollapse();
+
 	// Recompile movement costs...
 	if ( fRecompileMovement )
 	{
@@ -1499,6 +1561,7 @@ void SpreadEffect(const INT16 sGridNo, const UINT8 ubRadius, const UINT16 usItem
 
 		RecompileLocalMovementCostsInAreaWithFlags();
 		RecompileLocalMovementCostsFromRadius( sGridNo, MAX_DISTANCE_EXPLOSIVE_CAN_DESTROY_STRUCTURES );
+		UpdateClimbingAfterRoofs();
 
 		// if anything has been done to change movement costs and this is a potential POW situation, check
 		// paths for POWs
@@ -1568,7 +1631,7 @@ static void ToggleActionItemsByFrequency(INT8 bFrequency)
 }
 
 
-static void TogglePressureActionItemsInGridNo(INT16 sGridNo)
+static void TogglePressureActionItemsInGridNo(GridNo sGridNo)
 {
 	// Go through all the bombs in the world, and look for remote ones
 	CFOR_EACH_WORLD_BOMB(wb)
@@ -1608,7 +1671,7 @@ static BOOLEAN HookerInRoom(UINT8 ubRoom)
 	return FALSE;
 }
 
-static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
+static void PerformItemAction(GridNo sGridNo, OBJECTTYPE* pObj)
 {
 	STRUCTURE * pStructure;
 
@@ -1882,8 +1945,8 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 			if ( ! (gTacticalStatus.uiFlags & INCOMBAT) )
 			{
 				OBJECTTYPE DoorCloser;
-				INT16		sTeleportSpot;
-				INT16		sDoorSpot;
+				GridNo		sTeleportSpot;
+				GridNo		sDoorSpot;
 				UINT8		ubDirection;
 
 				SOLDIERTYPE* tgt = WhoIsThere2(sGridNo, 0);
@@ -1901,7 +1964,7 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 								// stop the merc...
 								EVENT_StopMerc(tgt);
 
-								switch( sGridNo )
+								switch( FixedGrid(sGridNo) )
 								{
 									case 13414:
 										sDoorSpot = 13413;
@@ -1923,6 +1986,8 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 
 
 								}
+								sDoorSpot     = MapGrid(sDoorSpot);
+								sTeleportSpot = MapGrid(sTeleportSpot);
 
 								if ( sDoorSpot != NOWHERE && sTeleportSpot != NOWHERE )
 								{
@@ -2005,6 +2070,9 @@ static void AddBombToQueue(UINT32 const world_bomb_idx, UINT32 const timestamp)
 
 void HandleExplosionQueue()
 {
+	UpdateRoofCollapse();
+	UpdateRoofFalls();
+
 	if (!gfExplosionQueueActive) return;
 
 	UINT32 const now = GetJA2Clock();
@@ -2017,7 +2085,7 @@ void HandleExplosionQueue()
 		// Set off this bomb now.
 		WORLDITEM&  wi     = GetWorldItem(gWorldBombs[e.uiWorldBombIndex].iItemIndex);
 		OBJECTTYPE& o      = wi.o;
-		INT16 const gridno = wi.sGridNo;
+		GridNo const gridno = wi.sGridNo;
 		UINT8 const level  = wi.ubLevel;
 
 		if (o.usItem == ACTION_ITEM && o.bActionValue != ACTION_ITEM_BLOW_UP)
@@ -2257,7 +2325,7 @@ bool PlantedBySoldier(OBJECTTYPE const& o)
 }
 
 
-BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* const s, const INT16 sGridNo, const BOOLEAN fAllBombs, const INT8 bLevel)
+BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* const s, const GridNo sGridNo, const BOOLEAN fAllBombs, const INT8 bLevel)
 {
 	UINT32  uiWorldBombIndex;
 	UINT32  uiTimeStamp;
@@ -2330,7 +2398,7 @@ BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* const s, const INT16 sGridNo, const BOO
 }
 
 
-void ActivateSwitchInGridNo(SOLDIERTYPE* const s, const INT16 sGridNo)
+void ActivateSwitchInGridNo(SOLDIERTYPE* const s, const GridNo sGridNo)
 {
 	// Go through all the bombs in the world, and look for mines at this location
 	CFOR_EACH_WORLD_BOMB(wb)
@@ -2455,7 +2523,7 @@ void LoadExplosionTableFromSavedGameFile(HWFILE const hFile)
 // loop through civ team and find
 // anybody who is an NPC and
 // see if they get angry
-static void HandleBuldingDestruction(const INT16 sGridNo, const SOLDIERTYPE* const owner)
+static void HandleBuldingDestruction(const GridNo sGridNo, const SOLDIERTYPE* const owner)
 {
 	if (owner == NULL || owner->bTeam != OUR_TEAM) return;
 

@@ -214,8 +214,8 @@ const UICursor gUICursors[NUM_UI_CURSORS] =
 
 
 static UINT32 guiCurUICursor = NO_UICURSOR;
-UINT16  gusCurMousePos;
-UINT16  gusTargetDropPos;
+GridNo  gusCurMousePos;
+GridNo  gusTargetDropPos;
 BOOLEAN gfTargetDropPos = FALSE;
 
 

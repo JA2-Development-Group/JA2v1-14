@@ -153,7 +153,7 @@ BASIC_SOLDIERCREATE_STRUCT gTempBasicPlacement;
 SOLDIERCREATE_STRUCT gTempDetailedPlacement;
 
 SOLDIERTYPE*     g_selected_merc;
-INT16						gsSelectedMercGridNo;
+GridNo						gsSelectedMercGridNo;
 SOLDIERINITNODE *gpSelected;
 
 UINT8						gubCurrMercMode									= MERC_TEAMMODE;
@@ -210,7 +210,7 @@ static cache_key_t const guiExclamation{ EDITORDIR "/exclamation.sti" };
 static SoldierBodyType const bEnemyArray[]    = { BODY_RANDOM, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, TANK_NW, TANK_NE };
 static SoldierBodyType const bCreatureArray[] = { BLOODCAT, LARVAE_MONSTER, INFANT_MONSTER, YAF_MONSTER, YAM_MONSTER, ADULTFEMALEMONSTER, AM_MONSTER, QUEENMONSTER };
 static SoldierBodyType const bRebelArray[]    = { BODY_RANDOM, FATCIV, MANCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE };
-static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, TIGR_M, M923A2, URAL4320, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
+static SoldierBodyType const bCivArray[]      = { BODY_RANDOM, FATCIV, MANCIV, MINICIV, DRESSCIV, HATKIDCIV, KIDCIV, REGMALE, BIGMALE, STOCKYMALE, REGFEMALE, HUMVEE, M1025, TIGR_M, M923A2, URAL4320, AH64D, MI24V, MH47E, MI26, SU24M, ELDORADO, ICECREAMTRUCK, JEEP, CHOPPER_M, CRIPPLECIV, ROBOTNOWEAPON, COW };
 static SoldierBodyType gbCurrCreature = BLOODCAT;
 
 constexpr UINT8 NO_PAL_REP = 0xff;
@@ -225,8 +225,8 @@ void GameInitEditorMercsInfo()
 	for( i = 0; i < 4; i++ )
 	{
 		gCurrSchedule.usTime[i] = 0xffff;
-		gCurrSchedule.usData1[i] = 0xffff;
-		gCurrSchedule.usData2[i] = 0xffff;
+		gCurrSchedule.usData1[i] = SCHEDULE_NO_DATA;
+		gCurrSchedule.usData2[i] = SCHEDULE_NO_DATA;
 	}
 }
 
@@ -363,7 +363,7 @@ void AddMercToWorld( INT32 iMapIndex )
 		//Set up some general information.
 		gTempBasicPlacement.fDetailedPlacement = FALSE;
 		gTempBasicPlacement.fPriorityExistance = FALSE;
-		gTempBasicPlacement.usStartingGridNo = (UINT16)iMapIndex;
+		gTempBasicPlacement.usStartingGridNo = (GridNo)iMapIndex;
 		gTempBasicPlacement.bOrders = gbDefaultOrders;
 		gTempBasicPlacement.bAttitude = gbDefaultAttitude;
 		gTempBasicPlacement.bRelativeAttributeLevel = gbDefaultRelativeAttributeLevel;
@@ -443,7 +443,7 @@ void HandleRightClickOnMerc( INT32 iMapIndex )
 				gpSelected->pDetailedPlacement->fOnRoof = FALSE;
 			SetSoldierHeight( gpSelected->pSoldier, 0.0 );
 		}
-		gsSelectedMercGridNo = (INT16)iMapIndex;
+		gsSelectedMercGridNo = (GridNo)iMapIndex;
 		gpSelected->pBasicPlacement->usStartingGridNo = gsSelectedMercGridNo;
 		if( gpSelected->pDetailedPlacement )
 			gpSelected->pDetailedPlacement->sInsertionGridNo = gsSelectedMercGridNo;
@@ -501,10 +501,10 @@ void AddMercWaypoint( UINT32 iMapIndex )
 		// Fill up missing waypoints with same value as new one
 		for(iNum = gpSelected->pSoldier->bPatrolCnt + 1; iNum <= iActionParam; iNum++)
 		{
-			gpSelected->pBasicPlacement->sPatrolGrid[iNum] = (INT16)iMapIndex;
+			gpSelected->pBasicPlacement->sPatrolGrid[iNum] = (GridNo)iMapIndex;
 			if( gpSelected->pDetailedPlacement )
-				gpSelected->pDetailedPlacement->sPatrolGrid[iNum] = (INT16)iMapIndex;
-			gpSelected->pSoldier->usPatrolGrid[iNum] = (UINT16)iMapIndex;
+				gpSelected->pDetailedPlacement->sPatrolGrid[iNum] = (GridNo)iMapIndex;
+			gpSelected->pSoldier->usPatrolGrid[iNum] = (GridNo)iMapIndex;
 		}
 
 		gpSelected->pBasicPlacement->bPatrolCnt = (INT8)iActionParam;
@@ -516,10 +516,10 @@ void AddMercWaypoint( UINT32 iMapIndex )
 	else
 	{
 		// Set this way point
-		gpSelected->pBasicPlacement->sPatrolGrid[iActionParam] = (INT16)iMapIndex;
+		gpSelected->pBasicPlacement->sPatrolGrid[iActionParam] = (GridNo)iMapIndex;
 		if( gpSelected->pDetailedPlacement )
-			gpSelected->pDetailedPlacement->sPatrolGrid[iActionParam] = (INT16)iMapIndex;
-		gpSelected->pSoldier->usPatrolGrid[iActionParam] = (UINT16)iMapIndex;
+			gpSelected->pDetailedPlacement->sPatrolGrid[iActionParam] = (GridNo)iMapIndex;
+		gpSelected->pSoldier->usPatrolGrid[iActionParam] = (GridNo)iMapIndex;
 	}
 	gfRenderWorld = TRUE;
 }
@@ -1435,6 +1435,11 @@ static void ChangeBodyType(CBT const direction)
 			case TIGR_M:
 			case M923A2:
 			case URAL4320:
+			case AH64D:
+			case MI24V:
+			case MH47E:
+			case MI26:
+			case SU24M:
 			case ELDORADO:
 			case ICECREAMTRUCK:
 			case JEEP:
@@ -1503,7 +1508,7 @@ static void SetMercEditability(BOOLEAN fEditable)
 //there isn't going to be any traversing to adjacent maps from that side.
 void SpecifyEntryPoint( UINT32 iMapIndex )
 {
-	INT16 *psEntryGridNo;
+	GridNo *psEntryGridNo;
 	BOOLEAN fErasing = FALSE;
 	if( iDrawMode >= DRAW_MODE_ERASE )
 	{
@@ -1527,7 +1532,7 @@ void SpecifyEntryPoint( UINT32 iMapIndex )
 			AddToUndoList( *psEntryGridNo );
 			RemoveAllTopmostsOfTypeRange( *psEntryGridNo, FIRSTPOINTERS, FIRSTPOINTERS );
 		}
-		*psEntryGridNo = (UINT16)iMapIndex;
+		*psEntryGridNo = (GridNo)iMapIndex;
 		ValidateEntryPointGridNo( psEntryGridNo );
 		AddToUndoList( *psEntryGridNo );
 		AddTopmostToTail( *psEntryGridNo, FIRSTPOINTERS2 );
@@ -1793,6 +1798,11 @@ static void DisplayBodyTypeInfo(void)
 		case TIGR_M:              str = "Tigr-M";         break;
 		case M923A2:              str = "M923A2";         break;
 		case URAL4320:            str = "Ural-4320";      break;
+		case AH64D:               str = "AH-64D Apache";  break;
+		case MI24V:               str = "Mi-24V Hind-E";  break;
+		case MH47E:               str = "MH-47E Chinook"; break;
+		case MI26:                str = "Mi-26 Halo";     break;
+		case SU24M:               str = "Su-24M Fencer-D"; break;
 		case CHOPPER_M:           str = "Chopper";        break;
 		case FATCIV:              str = "Fat Civilian";   break;
 		case MANCIV:              str = "M Civilian";     break;
@@ -2646,7 +2656,7 @@ void RegisterCurrentScheduleAction( INT32 iMapIndex )
 		if( gfSingleAction )
 			return;
 		iDrawMode = DRAW_MODE_PLAYER + gpSelected->pBasicPlacement->bTeam;
-		gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = (UINT16)iMapIndex;
+		gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = (GridNo)iMapIndex;
 		iEditorButton[MERCS_SCHEDULE_DATA1B + gubCurrentScheduleActionIndex]->SpecifyText(str);
 		DetermineScheduleEditability();
 		gubScheduleInstructions = SCHEDULE_INSTRUCTIONS_NONE;
@@ -2689,7 +2699,7 @@ void RegisterCurrentScheduleAction( INT32 iMapIndex )
 			case SCHEDULE_ACTION_NONE:
 				break;
 		}
-		gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = (UINT16)iMapIndex;
+		gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = (GridNo)iMapIndex;
 		iEditorButton[MERCS_SCHEDULE_DATA1A + gubCurrentScheduleActionIndex]->SpecifyText(str);
 	}
 }
@@ -2703,8 +2713,8 @@ void StartScheduleAction()
 			EnableTextFields( 1, 4 );
 			gubScheduleInstructions = SCHEDULE_INSTRUCTIONS_NONE;
 			gfRenderTaskbar = TRUE;
-			gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = 0xffff;
-			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = 0xffff;
+			gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = SCHEDULE_NO_DATA;
+			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = SCHEDULE_NO_DATA;
 			break;
 		case SCHEDULE_ACTION_LOCKDOOR:
 		case SCHEDULE_ACTION_UNLOCKDOOR:
@@ -2733,14 +2743,14 @@ void StartScheduleAction()
 			iDrawMode = DRAW_MODE_SCHEDULEACTION;
 			gubScheduleInstructions = SCHEDULE_INSTRUCTIONS_GRIDNO;
 			gfRenderTaskbar = TRUE;
-			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = 0xffff;
+			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = SCHEDULE_NO_DATA;
 			break;
 		case SCHEDULE_ACTION_LEAVESECTOR:
 		case SCHEDULE_ACTION_STAYINSECTOR:
 			gubScheduleInstructions = SCHEDULE_INSTRUCTIONS_NONE;
 			gfRenderTaskbar = TRUE;
-			gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = 0xffff;
-			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = 0xffff;
+			gCurrSchedule.usData1[ gubCurrentScheduleActionIndex ] = SCHEDULE_NO_DATA;
+			gCurrSchedule.usData2[ gubCurrentScheduleActionIndex ] = SCHEDULE_NO_DATA;
 			break;
 	}
 	MarkWorldDirty();
@@ -2790,7 +2800,7 @@ void FindScheduleGridNo( UINT8 ubScheduleData )
 			SLOGA("FindScheduleGridNo passed incorrect dataID." );
 			abort(); // HACK000E
 	}
-	if( iMapIndex != 0xffff )
+	if( iMapIndex != SCHEDULE_NO_DATA )
 	{
 		CenterScreenAtMapIndex( iMapIndex );
 	}
@@ -2806,9 +2816,9 @@ void ClearCurrentSchedule()
 		iEditorButton[MERCS_SCHEDULE_ACTION1 + i]->SpecifyText("No action");
 		gCurrSchedule.usTime[i] = 0xffff;
 		SetExclusive24HourTimeValue( (UINT8)(i+1), gCurrSchedule.usTime[ i ] ); //blanks the field
-		gCurrSchedule.usData1[i] = 0xffff;
+		gCurrSchedule.usData1[i] = SCHEDULE_NO_DATA;
 		iEditorButton[MERCS_SCHEDULE_DATA1A + i]->SpecifyText({});
-		gCurrSchedule.usData2[i] = 0xffff;
+		gCurrSchedule.usData2[i] = SCHEDULE_NO_DATA;
 		iEditorButton[MERCS_SCHEDULE_DATA1B + i]->SpecifyText({});
 	}
 	//Remove the variance stuff
@@ -2838,11 +2848,11 @@ static void RenderCurrentSchedule(void)
 		else
 			iMapIndex = gCurrSchedule.usData1[ i / 2 ];
 
-		if( iMapIndex == 0xffff )
+		if( iMapIndex == SCHEDULE_NO_DATA )
 			continue;
 
 		// Convert it's location to screen coordinates
-		ConvertGridNoToXY( (INT16)iMapIndex, &sXMapPos, &sYMapPos );
+		ConvertGridNoToXY( (GridNo)iMapIndex, &sXMapPos, &sYMapPos );
 
 		dOffsetX = (FLOAT)(sXMapPos * CELL_X_SIZE) - gsRenderCenterX;
 		dOffsetY = (FLOAT)(sYMapPos * CELL_Y_SIZE) - gsRenderCenterY;
@@ -2885,11 +2895,11 @@ static void UpdateScheduleInfo(void)
 			iEditorButton[MERCS_SCHEDULE_ACTION1 + i]->SetUserData(pSchedule->ubAction[i]);
 			iEditorButton[MERCS_SCHEDULE_ACTION1 + i]->SpecifyText(gszScheduleActions[pSchedule->ubAction[i]]);
 			ST::string str;
-			if( pSchedule->usData1[i] != 0xffff )
+			if( pSchedule->usData1[i] != SCHEDULE_NO_DATA )
 				str = ST::format("{}", pSchedule->usData1[i]);
 			iEditorButton[MERCS_SCHEDULE_DATA1A + i]->SpecifyText(str);
 			str.clear();
-			if( pSchedule->usData2[i] != 0xffff )
+			if( pSchedule->usData2[i] != SCHEDULE_NO_DATA )
 				str = ST::format("{}", pSchedule->usData2[i]);
 			iEditorButton[MERCS_SCHEDULE_DATA1B + i]->SpecifyText(str);
 			if( gubCurrMercMode == MERC_SCHEDULEMODE )
@@ -2986,7 +2996,7 @@ void PasteMercPlacement( INT32 iMapIndex )
 
 		//Set up some general information.
 		//gTempBasicPlacement.fDetailedPlacement = TRUE;
-		gTempBasicPlacement.usStartingGridNo = (UINT16)iMapIndex;
+		gTempBasicPlacement.usStartingGridNo = (GridNo)iMapIndex;
 
 		//Generate detailed placement information given the temp placement information.
 		if( gTempBasicPlacement.fDetailedPlacement )

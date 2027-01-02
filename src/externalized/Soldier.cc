@@ -103,7 +103,7 @@ bool Soldier::handlePendingAction(bool inCombat)
 {
 	if (mSoldier->ubPendingAction == MERC_PICKUPITEM)
 	{
-		const INT16 sGridNo = mSoldier->sPendingActionData2;
+		const GridNo sGridNo = mSoldier->sPendingActionData2;
 		if (sGridNo == mSoldier->sGridNo)
 		{
 			// OK, now, if in realtime
@@ -111,18 +111,18 @@ bool Soldier::handlePendingAction(bool inCombat)
 			{
 				// If the two gridnos are not the same, check to see if we can
 				// now go into it
-				if (sGridNo != (INT16)mSoldier->uiPendingActionData4)
+				if (sGridNo != (GridNo)mSoldier->uiPendingActionData4)
 				{
-					if (NewOKDestination(mSoldier, (INT16)mSoldier->uiPendingActionData4, TRUE, mSoldier->bLevel))
+					if (NewOKDestination(mSoldier, (GridNo)mSoldier->uiPendingActionData4, TRUE, mSoldier->bLevel))
 					{
 						// GOTO NEW TILE!
-						SoldierPickupItem(mSoldier, mSoldier->uiPendingActionData1, (INT16)mSoldier->uiPendingActionData4, mSoldier->bPendingActionData3);
+						SoldierPickupItem(mSoldier, mSoldier->uiPendingActionData1, (GridNo)mSoldier->uiPendingActionData4, mSoldier->bPendingActionData3);
 						return true;
 					}
 				}
 			}
 
-			PickPickupAnimation(mSoldier, mSoldier->uiPendingActionData1, (INT16)mSoldier->uiPendingActionData4, mSoldier->bPendingActionData3);
+			PickPickupAnimation(mSoldier, mSoldier->uiPendingActionData1, (GridNo)mSoldier->uiPendingActionData4, mSoldier->bPendingActionData3);
 		}
 		else
 		{

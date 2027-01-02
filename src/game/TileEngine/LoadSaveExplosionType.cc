@@ -7,7 +7,7 @@
 
 void ExtractExplosionTypeFromFile(HWFILE const file, EXPLOSIONTYPE* const e)
 {
-	BYTE src[36] = { 0 };
+	BYTE src[38] = { 0 };
 	DataReader s{src};
 
 	file->read(src, sizeof(src));
@@ -19,7 +19,7 @@ void ExtractExplosionTypeFromFile(HWFILE const file, EXPLOSIONTYPE* const e)
 	EXTR_U16(s, e->sX)
 	EXTR_U16(s, e->sY)
 	EXTR_U16(s, e->sZ)
-	EXTR_U16(s, e->sGridNo)
+	EXTR_I32(s, e->sGridNo)
 	EXTR_SKIP(s, 1)
 	EXTR_I8(s, e->bLevel)
 	EXTR_SKIP(s, 2)
@@ -35,7 +35,7 @@ void ExtractExplosionTypeFromFile(HWFILE const file, EXPLOSIONTYPE* const e)
 
 void InjectExplosionTypeIntoFile(HWFILE const file, EXPLOSIONTYPE const* e)
 {
-	BYTE dst[36];
+	BYTE dst[38];
 	DataWriter d{dst};
 
 	INJ_SKIP(d, 4)
@@ -45,7 +45,7 @@ void InjectExplosionTypeIntoFile(HWFILE const file, EXPLOSIONTYPE const* e)
 	INJ_U16(d, e->sX)
 	INJ_U16(d, e->sY)
 	INJ_U16(d, e->sZ)
-	INJ_U16(d, e->sGridNo)
+	INJ_I32(d, e->sGridNo)
 	INJ_SKIP(d, 1)
 	INJ_I8(d, e->bLevel)
 	INJ_SKIP(d, 2)

@@ -546,7 +546,7 @@ static INT32 iLastInventoryPoolPage = 0;
 // capped it, exactly undoing the filter on the very next page turn.
 static size_t gVisibleInventorySlotCount = 0;
 
-INT16 sObjectSourceGridNo = 0;
+GridNo sObjectSourceGridNo = 0;
 
 // the inventory slots
 static MOUSE_REGION MapInventoryPoolSlots[MAP_INVENTORY_POOL_SLOT_COUNT];
@@ -2692,7 +2692,7 @@ static BOOLEAN PlaceObjectInInventoryStash(OBJECTTYPE* pInventorySlot, OBJECTTYP
 }
 
 
-void AutoPlaceObjectInInventoryStash(OBJECTTYPE* pItemPtr, INT16 const sGridNo, INT8 const bLevel)
+void AutoPlaceObjectInInventoryStash(OBJECTTYPE* pItemPtr, GridNo const sGridNo, INT8 const bLevel)
 {
 	// Find an actual free slot -- growing the stash by a page if none
 	// exists, same low-space handling CheckAndUnDateSlotAllocation() itself

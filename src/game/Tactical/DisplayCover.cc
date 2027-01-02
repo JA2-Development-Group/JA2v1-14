@@ -38,14 +38,14 @@
 
 struct BEST_COVER_STRUCT
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT8  bCover; //% chance that the gridno is fully covered.  ie 100 if safe, 0  is has no cover
 };
 
 
 struct VISIBLE_TO_SOLDIER_STRUCT
 {
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	INT8    bVisibleToSoldier;
 	BOOLEAN fRoof;
 };
@@ -61,17 +61,17 @@ enum
 
 
 static BEST_COVER_STRUCT gCoverRadius[DC_MAX_COVER_RANGE][DC_MAX_COVER_RANGE];
-static INT16             gsLastCoverGridNo   = NOWHERE;
-static INT16             gsLastSoldierGridNo = NOWHERE;
+static GridNo             gsLastCoverGridNo   = NOWHERE;
+static GridNo             gsLastSoldierGridNo = NOWHERE;
 static INT8              gbLastStance        = -1;
 
 
 static VISIBLE_TO_SOLDIER_STRUCT gVisibleToSoldierStruct[DC__SOLDIER_VISIBLE_RANGE][DC__SOLDIER_VISIBLE_RANGE];
-static INT16                     gsLastVisibleToSoldierGridNo = NOWHERE;
+static GridNo                     gsLastVisibleToSoldierGridNo = NOWHERE;
 
 
 static void AddCoverTileToEachGridNo(void);
-static void CalculateCoverInRadiusAroundGridno(INT16 sTargetGridNo, int bSearchRange);
+static void CalculateCoverInRadiusAroundGridno(GridNo sTargetGridNo, int bSearchRange);
 static INT8 GetCurrentMercForDisplayCoverStance(void);
 
 
@@ -126,7 +126,7 @@ void DisplayCoverOfSelectedGridNo()
 }
 
 
-static void AddCoverObjectToWorld(INT16 sGridNo, UINT16 usGraphic, BOOLEAN fRoof);
+static void AddCoverObjectToWorld(GridNo sGridNo, UINT16 usGraphic, BOOLEAN fRoof);
 
 
 static void AddCoverTileToEachGridNo(void)
@@ -153,7 +153,7 @@ static void AddCoverTileToEachGridNo(void)
 }
 
 
-static void RemoveCoverObjectFromWorld(INT16 sGridNo, UINT16 usGraphic, BOOLEAN fRoof);
+static void RemoveCoverObjectFromWorld(GridNo sGridNo, UINT16 usGraphic, BOOLEAN fRoof);
 
 
 void RemoveCoverOfSelectedGridNo()
@@ -189,11 +189,11 @@ void RemoveCoverOfSelectedGridNo()
 }
 
 
-static INT8 CalcCoverForGridNoBasedOnTeamKnownEnemies(const SOLDIERTYPE* pSoldier, INT16 sTargetGridNo, INT8 bStance);
+static INT8 CalcCoverForGridNoBasedOnTeamKnownEnemies(const SOLDIERTYPE* pSoldier, GridNo sTargetGridNo, INT8 bStance);
 static SOLDIERTYPE* GetCurrentMercForDisplayCover(void);
 
 
-static void CalculateCoverInRadiusAroundGridno(INT16 const sTargetGridNo, int search_range)
+static void CalculateCoverInRadiusAroundGridno(GridNo const sTargetGridNo, int search_range)
 {
 	//clear out the array first
 	for (INT16 y = 0; y < DC_MAX_COVER_RANGE; ++y)
@@ -230,7 +230,7 @@ static void CalculateCoverInRadiusAroundGridno(INT16 const sTargetGridNo, int se
 	{
 		for (INT16 sXOffset = -max_left; sXOffset <= max_right; ++sXOffset)
 		{
-			INT16 const sGridNo = sTargetGridNo + sXOffset + (MAXCOL * sYOffset);
+			GridNo const sGridNo = sTargetGridNo + sXOffset + (MAXCOL * sYOffset);
 
 			gCoverRadius[x][y].sGridNo = sGridNo;
 
@@ -269,7 +269,7 @@ static void CalculateCoverInRadiusAroundGridno(INT16 const sTargetGridNo, int se
 }
 
 
-static INT8 CalcCoverForGridNoBasedOnTeamKnownEnemies(SOLDIERTYPE const* const pSoldier, INT16 const sTargetGridNo, INT8 const bStance)
+static INT8 CalcCoverForGridNoBasedOnTeamKnownEnemies(SOLDIERTYPE const* const pSoldier, GridNo const sTargetGridNo, INT8 const bStance)
 {
 	// loop through all the enemies and determine the cover
 	INT32 iTotalCoverPoints = 0;
@@ -336,7 +336,7 @@ static INT8 CalcCoverForGridNoBasedOnTeamKnownEnemies(SOLDIERTYPE const* const p
 }
 
 
-static void AddCoverObjectToWorld(INT16 const sGridNo, UINT16 const usGraphic, BOOLEAN const fRoof)
+static void AddCoverObjectToWorld(GridNo const sGridNo, UINT16 const usGraphic, BOOLEAN const fRoof)
 {
 	LEVELNODE* const n = fRoof ?
 		AddOnRoofToHead(sGridNo, usGraphic) :
@@ -352,7 +352,7 @@ static void AddCoverObjectToWorld(INT16 const sGridNo, UINT16 const usGraphic, B
 }
 
 
-static void RemoveCoverObjectFromWorld(INT16 sGridNo, UINT16 usGraphic, BOOLEAN fRoof)
+static void RemoveCoverObjectFromWorld(GridNo sGridNo, UINT16 usGraphic, BOOLEAN fRoof)
 {
 	if( fRoof )
 	{
@@ -404,7 +404,7 @@ static INT8 GetCurrentMercForDisplayCoverStance(void)
 }
 
 
-void DisplayRangeToTarget(SOLDIERTYPE* s, INT16 const sTargetGridNo)
+void DisplayRangeToTarget(SOLDIERTYPE* s, GridNo const sTargetGridNo)
 {
 	if (sTargetGridNo == NOWHERE || sTargetGridNo == 0) return;
 
@@ -447,7 +447,7 @@ void DisplayRangeToTarget(SOLDIERTYPE* s, INT16 const sTargetGridNo)
 }
 
 static void AddVisibleToSoldierToEachGridNo(void);
-static void CalculateVisibleToSoldierAroundGridno(INT16 sTargetGridNo, int bSearchRange);
+static void CalculateVisibleToSoldierAroundGridno(GridNo sTargetGridNo, int bSearchRange);
 
 
 void DisplayGridNoVisibleToSoldierGrid( )
@@ -497,14 +497,14 @@ void DisplayGridNoVisibleToSoldierGrid( )
 }
 
 
-static INT8 CalcIfSoldierCanSeeGridNo(const SOLDIERTYPE* pSoldier, INT16 sTargetGridNo, BOOLEAN fRoof);
-static BOOLEAN IsTheRoofVisible(INT16 sGridNo);
+static INT8 CalcIfSoldierCanSeeGridNo(const SOLDIERTYPE* pSoldier, GridNo sTargetGridNo, BOOLEAN fRoof);
+static BOOLEAN IsTheRoofVisible(GridNo sGridNo);
 
 
-static void CalculateVisibleToSoldierAroundGridno(INT16 sTargetGridNo, int bSearchRange)
+static void CalculateVisibleToSoldierAroundGridno(GridNo sTargetGridNo, int bSearchRange)
 {
 	INT16   sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	INT16   sCounterX, sCounterY;
 	BOOLEAN fRoof=FALSE;
 
@@ -599,7 +599,7 @@ static void AddVisibleToSoldierToEachGridNo(void)
 	UINT32  uiCntX, uiCntY;
 	INT8    bVisibleToSoldier=0;
 	BOOLEAN fRoof;
-	INT16   sGridNo;
+	GridNo   sGridNo;
 
 	//loop through all the gridnos
 	for(uiCntY=0; uiCntY<DC_MAX_COVER_RANGE ;uiCntY++)
@@ -707,7 +707,7 @@ void RemoveVisibleGridNoAtSelectedGridNo()
 }
 
 
-static INT8 CalcIfSoldierCanSeeGridNo(const SOLDIERTYPE* pSoldier, INT16 sTargetGridNo, BOOLEAN fRoof)
+static INT8 CalcIfSoldierCanSeeGridNo(const SOLDIERTYPE* pSoldier, GridNo sTargetGridNo, BOOLEAN fRoof)
 {
 	INT8    bRetVal=0;
 	INT32   iLosForGridNo=0;
@@ -761,7 +761,7 @@ static INT8 CalcIfSoldierCanSeeGridNo(const SOLDIERTYPE* pSoldier, INT16 sTarget
 }
 
 
-static BOOLEAN IsTheRoofVisible(INT16 sGridNo)
+static BOOLEAN IsTheRoofVisible(GridNo sGridNo)
 {
 	if (GetRoom(sGridNo) == NO_ROOM) return FALSE;
 
@@ -786,13 +786,13 @@ static BOOLEAN IsTheRoofVisible(INT16 sGridNo)
 // several mercs' rings may overlap.
 struct CAMO_RING_TILE
 {
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	BOOLEAN fRoof;
 };
 
 struct CAMO_RINGS
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT16 sStill;
 	INT16 sCrawling;
 	std::vector<CAMO_RING_TILE> tiles;
@@ -811,7 +811,7 @@ static void AddCamoRing(CAMO_RINGS& r, INT16 const sRadius)
 		for (INT16 x = sX - sRadius; x <= sX + sRadius; ++x)
 		{
 			if (x < 0 || x >= MAXCOL) continue;
-			INT16 const sGridNo = x + y * MAXCOL;
+			GridNo const sGridNo = x + y * MAXCOL;
 			if (PythSpacesAway(r.sGridNo, sGridNo) != sRadius) continue;
 
 			// on a visible flat roof above the tile, as the line of sight display

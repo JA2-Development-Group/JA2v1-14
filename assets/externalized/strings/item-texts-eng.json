@@ -3158,6 +3158,96 @@
         "bobbyRayName": "152 mm Howitzer",
         "bobbyRayDescription": "Not for sale through BR."
     },
+    // 2212
+    {
+        "internalName": "M230",
+        "shortName": "M230",
+        "name": "30 mm M230 Chain Gun",
+        "description": "The AH-64D Apache's automatic cannon, 625 rounds a minute. It stays in its mount under the helicopter's nose.",
+        "bobbyRayName": "30 mm M230 Chain Gun",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 2213
+    {
+        "internalName": "HELLFIRE_LAUNCHER",
+        "shortName": "Hellfire",
+        "name": "AGM-114 Hellfire Launcher",
+        "description": "The AH-64D Apache's rails under the wings, eight missiles in all. They take new ones only on the ground, with the engines off.",
+        "bobbyRayName": "AGM-114 Hellfire Launcher",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 2214
+    {
+        "internalName": "YAKB_127",
+        "shortName": "YakB-12.7",
+        "name": "12.7 mm YakB-12.7 Gatling Gun",
+        "description": "The Mi-24V Hind-E's four-barrelled machine gun, over 4000 rounds a minute. It stays in the turret under the helicopter's chin.",
+        "bobbyRayName": "12.7 mm YakB-12.7 Gatling Gun",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 2215
+    {
+        "internalName": "ATAKA_LAUNCHER",
+        "shortName": "Ataka",
+        "name": "9M120 Ataka Launcher",
+        "description": "The Mi-24V Hind-E's launch tubes on the wing tips, eight missiles in all. They take new ones only on the ground, with the engines off.",
+        "bobbyRayName": "9M120 Ataka Launcher",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 2216
+    {
+        "internalName": "KH29T_RACK",
+        "shortName": "Kh-29T Rack",
+        "name": "Kh-29T Kedge Rack",
+        "description": "The Su-24M Fencer-D's pylons under its wings for two Kh-29T missiles. They take new ones only on the ground, with the engines off.",
+        "bobbyRayName": "Kh-29T Kedge Rack",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 2217
+    {
+        "internalName": "KAB1500L_RACK",
+        "shortName": "KAB-1500L Rack",
+        "name": "KAB-1500L Rack",
+        "description": "The Su-24M Fencer-D's pylons under its hull for two KAB-1500L bombs. They take new ones only on the ground, with the engines off.",
+        "bobbyRayName": "KAB-1500L Rack",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3086
+    {
+        "internalName": "CLIP30_113_300_HE",
+        "shortName": "30mm HE",
+        "name": "30x113mm Belt, HE",
+        "description": "300 high explosive rounds for the AH-64D Apache's M230 chain gun. Each one bursts where it hits.",
+        "bobbyRayName": "30x113mm Belt, HE",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3087
+    {
+        "internalName": "CLIP30_113_300_AP",
+        "shortName": "30mm AP",
+        "name": "30x113mm Belt, AP",
+        "description": "300 armor piercing rounds for the AH-64D Apache's M230 chain gun.",
+        "bobbyRayName": "30x113mm Belt, AP",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3088
+    {
+        "internalName": "CLIP127_108_490_HE",
+        "shortName": "12.7x108mm HE",
+        "name": "12.7x108mm Belt, HE",
+        "description": "490 high explosive rounds for the Mi-24V Hind-E's YakB-12.7. Each one bursts where it hits.",
+        "bobbyRayName": "12.7x108mm Belt, HE",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 3089
+    {
+        "internalName": "CLIP127_108_490_AP",
+        "shortName": "12.7x108mm AP",
+        "name": "12.7x108mm Belt, AP",
+        "description": "490 armor piercing rounds for the Mi-24V Hind-E's YakB-12.7.",
+        "bobbyRayName": "12.7x108mm Belt, AP",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
     // 4017
     {
         "internalName": "HE_SHELL_152MM",
@@ -3166,6 +3256,42 @@
         "description": "High-explosive shell of the 2S19 Msta-S's howitzer.",
         "bobbyRayName": "152 mm HE Shell",
         "bobbyRayDescription": "High explosive, 43 kilograms, Russian calibre. It does not fit the 155 mm gun, so please don't ask."
+    },
+    // 4018
+    {
+        "internalName": "AGM114_HELLFIRE",
+        "shortName": "Hellfire",
+        "name": "AGM-114 Hellfire Missile",
+        "description": "The AH-64D Apache's laser guided anti-tank missile, 45 kilograms.",
+        "bobbyRayName": "AGM-114 Hellfire Missile",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 4019
+    {
+        "internalName": "ATAKA_9M120",
+        "shortName": "Ataka",
+        "name": "9M120 Ataka Missile",
+        "description": "The Mi-24V Hind-E's radio guided anti-tank missile, 50 kilograms in its tube.",
+        "bobbyRayName": "9M120 Ataka Missile",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 4020
+    {
+        "internalName": "KH29T",
+        "shortName": "Kh-29T",
+        "name": "Kh-29T Kedge Missile",
+        "description": "The Su-24M Fencer-D's television guided missile against strong points, 680 kilograms.",
+        "bobbyRayName": "Kh-29T Kedge Missile",
+        "bobbyRayDescription": "Not for sale through BR."
+    },
+    // 4021
+    {
+        "internalName": "KAB1500L",
+        "shortName": "KAB-1500L",
+        "name": "KAB-1500L Guided Bomb",
+        "description": "The Su-24M Fencer-D's laser guided bomb, 1500 kilograms. Nothing near its target stands.",
+        "bobbyRayName": "KAB-1500L Guided Bomb",
+        "bobbyRayDescription": "Not for sale through BR."
     },
 
 

@@ -48,7 +48,7 @@ enum RefineAim : INT8
 #define DISALLOW_SIGHT					0x000001000
 #define CHECK_SIGHT_AT_END_OF_ATTACK			0x000002000
 #define IN_CREATURE_LAIR				0x000004000
-#define NOHIDE_REDUNDENCY				0x000010000
+// 0x000010000 was NOHIDE_REDUNDENCY: draw the hidden ground tiles too (now always)
 #define DEBUGCLIFFS					0x000020000
 #define INCOMBAT					0x000040000
 // 0x000100000 was the unused ACTIVE
@@ -149,6 +149,8 @@ enum
 #define FIRE_WEAPON_SLEEP_DART_SPECIAL			6
 #define FIRE_WEAPON_BLINDED_BY_SPIT_SPECIAL		7
 #define FIRE_WEAPON_TOSSED_OBJECT_SPECIAL		8
+#define FIRE_WEAPON_ROOF_FALL_SPECIAL			9 // fell down with a roof (docs/roof-destruction-plan.md)
+#define FIRE_WEAPON_ROOF_RUBBLE_SPECIAL		10 // a roof fell on the person
 
 
 #define NO_INTERRUPTS					0

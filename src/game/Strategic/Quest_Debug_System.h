@@ -6,7 +6,7 @@
 #include "ScreenIDs.h"
 
 
-extern	INT16				gsQdsEnteringGridNo;
+extern	GridNo				gsQdsEnteringGridNo;
 
 
 void NpcRecordLoggingInit(ProfileID npc_id, ProfileID merc_id, UINT8 quote_id, Approach);

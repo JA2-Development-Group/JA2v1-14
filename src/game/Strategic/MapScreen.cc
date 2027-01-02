@@ -1,4 +1,7 @@
 #include "MapScreen.h"
+#include "Aeroplane.h"
+#include "Aeroplane_Strike.h"
+#include "Aeroplane_Travel.h"
 #include "Animated_ProgressBar.h"
 #include "Campaign.h"
 #include "Cheats.h"
@@ -24,6 +27,7 @@
 #include "GamePolicy.h"
 #include "GameRes.h"
 #include "GameSettings.h"
+#include "Helicopter_Travel.h"
 #include "HelpScreen.h"
 #include "HImage.h"
 #include "Interface_Control.h"
@@ -90,6 +94,7 @@
 #include "VObject_Blitters.h"
 #include "VSurface.h"
 
+#include <algorithm>
 #include <map>
 #include <string>
 #include <string_theory/format>
@@ -1213,7 +1218,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	InvItemTextLayout const big_text = GetMapInvBigItemTextLayout();
 	for (EquipSlot const& slot : slots)
 	{
-		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && IsPlayerArmedVehicle(s)) continue; // its weapons are not shown
+		if ((slot.pocket == HANDPOS || slot.pocket == SECONDHANDPOS) && HasBuiltInWeapons(s)) continue; // its weapons are not shown
 		INVRenderItem(guiSAVEBUFFER, &s, s.inv[slot.pocket], slot.x, slot.y, slot.w, CHARINFO_EQUIP_HEIGHT, DIRTYLEVEL2, 0, SGP_TRANSPARENT, TRUE, &big_text);
 	}
 
@@ -1221,7 +1226,7 @@ static void RenderCharInfoEquipment(SOLDIERTYPE const& s)
 	// cover the second hand's slot (its whole 124x52 frame) like the merc
 	// inventory does -- charinfo_second_hand_hide_1366x768.png is optional.
 	static cache_key_t const second_hand_hide = INTERFACEDIR "/charinfo_second_hand_hide_1366x768.png";
-	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !IsPlayerArmedVehicle(s) && IsInterfaceAssetUsable(second_hand_hide))
+	if (GCM->getItem(s.inv[HANDPOS].usItem)->isTwoHanded() && !HasBuiltInWeapons(s) && IsInterfaceAssetUsable(second_hand_hide))
 	{
 		INT16 const x = CHARINFO_SECOND_HAND_HIDE_X;
 		INT16 const y = CHARINFO_SECOND_HAND_HIDE_Y;
@@ -1281,7 +1286,7 @@ static void RenderHandPosItem()
 		return;
 	}
 
-	if (IsPlayerArmedVehicle(*s)) return; // its cannon (the Hummer's roof gun) is not shown
+	if (HasBuiltInWeapons(*s)) return; // its cannon (the Hummer's roof gun) is not shown
 	INVRenderItem(guiSAVEBUFFER, s, s->inv[HANDPOS], SOLDIER_HAND_X, SOLDIER_HAND_Y, 58, 23, DIRTYLEVEL2, 0, SGP_TRANSPARENT);
 }
 
@@ -2921,6 +2926,8 @@ ScreenID MapScreenHandle(void)
 
 
 	HandleHeliEnterLandingSector();
+	HandleHelicopterEntersSector();
+	HandleAeroplaneStrike();
 
 	if( gfFirstMapscreenFrame )
 	{
@@ -3134,6 +3141,14 @@ static UINT32 HandleMapUI(void)
 	// We handled the next map event, reset it to none
 	nextMapEvent = MAP_EVENT_NONE;
 
+	// the hostile airspace shows while a helicopter's way is chosen
+	static bool airspace_shown = false;
+	if (airspace_shown != PlottingForHelicopterTraveller())
+	{
+		airspace_shown = !airspace_shown;
+		fMapPanelDirty = TRUE;
+	}
+
 	// Switch on event
 	switch (currentMapEvent)
 	{
@@ -3188,6 +3203,7 @@ static UINT32 HandleMapUI(void)
 						bool  const tank    = s->uiStatusFlags & SOLDIER_VEHICLE ?
 							IsPlayerTank(*s) : IsTankCrewMember(*s);
 						BeginMapUIMessage(0,
+							IsHelicopterTraveller(*s) ? HelicopterPathRefusal() :
 							!tank ? pMapErrorString[40] :
 							through == SWAMP || through == SWAMP_ROAD ? pVehiclePassengerStrings[8] :
 							pVehiclePassengerStrings[9]);
@@ -4473,7 +4489,8 @@ static bool WantMapInvJeepPanel()
 
 // ... and the tank its own
 // the vehicle type of the selected tank (docs/four-tanks-plan.md: each its own),
-// also of the selected Hummer (the classic one, the M1025, the Tigr-M) or a 3D truck
+// also of the selected Hummer (the classic one, the M1025, the Tigr-M), a 3D truck or a
+// 3D helicopter
 static UINT8 SelectedTankVehicleType()
 {
 	SOLDIERTYPE const* const s = GetSelectedInfoChar();
@@ -4752,7 +4769,7 @@ static void MAPInvClickCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 
 	// the tank's weapons stay where they are, its gun only takes magazines (the
 	// turret Hummer's roof gun too, docs/hummer-turret-plan.md)
-	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && IsPlayerArmedVehicle(*pSoldier) &&
+	if ((uiHandPos == HANDPOS || uiHandPos == SECONDHANDPOS) && HasBuiltInWeapons(*pSoldier) &&
 		(!gpItemPointer || _KeyDown(CTRL) || !IsVehicleGunReload(*pSoldier, *gpItemPointer, (INT8)uiHandPos))) return;
 
 	// If we do not have an item in hand, start moving it
@@ -7157,8 +7174,11 @@ static BOOLEAN CheckIfClickOnLastSectorInPath(const SGPSector& sector)
 			}
 			else	// no previous path
 			{
-				// then it means the route was UNCHANGED
-				BeginMapUIMessage(0, pMapPlotStrings[2]);
+				// then it means the route was UNCHANGED (or an aeroplane is to land where it is)
+				if (fPlotForHelicopter || bSelectedDestChar == -1 || !AskForAeroplaneLanding(*gCharactersList[bSelectedDestChar].merc))
+				{
+					BeginMapUIMessage(0, pMapPlotStrings[2]);
+				}
 			}
 		}
 	}
@@ -7215,6 +7235,7 @@ static void RebuildWayPointsForAllSelectedCharsGroups(void)
 		{
 			// rebuild it now
 			RebuildWayPointsForGroupPath(*ppMovePath, *GetGroup(ubGroupId));
+			if (GetLengthOfPath(*ppMovePath) > 1) AeroplaneGetsOrder(*GetGroup(ubGroupId));
 
 			// mark it as rebuilt
 			fGroupIDRebuilt[ ubGroupId ] = TRUE;
@@ -9244,6 +9265,8 @@ static void HandleNewDestConfirmation(const SGPSector& sMap)
 	}
 	else
 	{
+		// (he has to be awake first, to confirm it)
+		WakeUpAnySleepingSelectedMercsOnFootOrDriving();
 		RandomAwakeSelectedMercConfirmsStrategicMove( );
 
 		// tell player the route was CONFIRMED
@@ -9270,14 +9293,32 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		const MapScreenCharacterSt* const c = &gCharactersList[iCounter];
 		if (!c->selected) continue;
 
-		SOLDIERTYPE* const pSoldier = c->merc;
+		SOLDIERTYPE* pSoldier = c->merc;
+		INT32        index    = iCounter;
+
+		// For a vehicle and everybody aboard its Commander, Driver or Pilot speaks
+		bool const vehicle = pSoldier->uiStatusFlags & SOLDIER_VEHICLE;
+		if (vehicle || pSoldier->bAssignment == VEHICLE)
+		{
+			SOLDIERTYPE* const speaker = VehicleSpeaker(GetVehicle(vehicle ? pSoldier->bVehicleID : pSoldier->iVehicleId));
+			if (speaker && speaker != pSoldier && !speaker->fMercAsleep)
+			{
+				if (std::find(selected_merc, selected_merc + ubNumMercs, speaker) != selected_merc + ubNumMercs) continue;
+				pSoldier = speaker;
+				for (index = 0; index < MAX_CHARACTER_COUNT && gCharactersList[index].merc != speaker; ++index) {}
+				// (already counted, or to come, as one of the selected)
+				if (index < MAX_CHARACTER_COUNT && gCharactersList[index].selected) continue;
+				index = MAX_CHARACTER_COUNT;
+			}
+		}
+
 		if (pSoldier->bLife >= OKLIFE &&
 				!IsMechanical(*pSoldier)  &&
 				!AM_AN_EPC(pSoldier)      &&
 				!pSoldier->fMercAsleep)
 		{
 			selected_merc[ubNumMercs] = pSoldier;
-			ubSelectedMercIndex[ ubNumMercs ] = (UINT8)iCounter;
+			ubSelectedMercIndex[ ubNumMercs ] = (UINT8)index;
 
 			ubNumMercs++;
 		}
@@ -9288,7 +9329,11 @@ static void RandomAwakeSelectedMercConfirmsStrategicMove(void)
 		ubChosenMerc = (UINT8)Random( ubNumMercs );
 
 		// select that merc so that when he speaks we're showing his portrait and not someone else
-		ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
+		// (not a speaker the player didn't select: only his vehicle or its passengers)
+		if (ubSelectedMercIndex[ubChosenMerc] < MAX_CHARACTER_COUNT)
+		{
+			ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
+		}
 
 		DoMercBattleSound(selected_merc[ubChosenMerc], BATTLE_SOUND_OK1);
 		//TacticalCharacterDialogue(selected_merc[ubChosenMerc], ubQuoteNum);

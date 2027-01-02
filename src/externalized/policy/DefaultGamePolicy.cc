@@ -244,6 +244,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		gun_stack_size = static_cast<uint8_t>(n);
 	}
 
+	flat_roof_strength = gp.getOptionalUInt("flat_roof_strength", 40);
+
 	{
 		unsigned int const n = gp.getOptionalUInt("bullet_from_muzzle", 0);
 		if (n > 1)
@@ -498,7 +500,8 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 		// the particles' animation pace in percent
 		{
 			JsonObject const sp = vp.has("animation_speed") ? vp["animation_speed"].toObject() : JsonObject();
-			char const* const kinds[] = { "diesel", "turbine", "dust", "shot_dust", "muzzle_smoke" };
+			char const* const kinds[] = { "diesel", "turbine", "dust", "shot_dust", "muzzle_smoke", "rocket_trail", "rocket_launch", "wreck_smoke", "jet_blast" };
+			static_assert(std::size(kinds) == std::tuple_size<decltype(vehicle_particles_speed)>::value);
 			for (size_t i = 0; i != vehicle_particles_speed.size(); ++i)
 			{
 				unsigned int const v = sp.getOptionalUInt(kinds[i], 100);

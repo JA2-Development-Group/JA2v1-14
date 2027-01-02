@@ -1,4 +1,5 @@
 #include "Cursors.h"
+#include "Map_Grid.h"
 #include "TileDat.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -33,10 +34,10 @@
 #include <string_theory/string>
 
 
-static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, INT16 sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations);
+static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, GridNo sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations);
 
 
-void HandleDoorChangeFromGridNo(SOLDIERTYPE* const s, INT16 const grid_no, BOOLEAN const no_animation)
+void HandleDoorChangeFromGridNo(SOLDIERTYPE* const s, GridNo const grid_no, BOOLEAN const no_animation)
 {
 	STRUCTURE* const structure = FindStructure(grid_no, STRUCTURE_ANYDOOR);
 	if (!structure)
@@ -269,11 +270,12 @@ static void ProcessImplicationsOfPCMessingWithDoor(SOLDIERTYPE* pSoldier)
 	// if player is hacking at a door in the brothel and a kingpin guy can see him
 	const SGPSector brothel(5, MAP_ROW_D);
 	UINT8 const room = GetRoom(pSoldier->sGridNo);
+	GridNo const fixed = FixedGrid(pSoldier->sGridNo);
 	if (IN_BROTHEL(room) ||
 		(gWorldSector == brothel &&
-		(pSoldier->sGridNo == 11010 ||
-		pSoldier->sGridNo == 11177 ||
-		pSoldier->sGridNo == 11176)))
+		(fixed == 11010 ||
+		fixed == 11177 ||
+		fixed == 11176)))
 	{
 		// see if a kingpin goon can see us
 		FOR_EACH_IN_TEAM(pGoon, CIV_TEAM)
@@ -308,7 +310,7 @@ static void ProcessImplicationsOfPCMessingWithDoor(SOLDIERTYPE* pSoldier)
 
 
 
-BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *pStructure )
+BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, GridNo sGridNo, STRUCTURE *pStructure )
 {
 	BOOLEAN fHandleDoor = FALSE;
 	INT16   sAPCost = 0, sBPCost = 0;
@@ -783,7 +785,7 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 }
 
 
-static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, INT16 sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations)
+static BOOLEAN HandleDoorsOpenClose(SOLDIERTYPE* pSoldier, GridNo sGridNo, STRUCTURE* pStructure, BOOLEAN fNoAnimations)
 try
 {
 	INT32 cnt;
@@ -1009,10 +1011,6 @@ try
 
 	if ( fDoAnimation )
 	{
-		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
-		// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
-		InvalidateWorldRedundency( );
-
 		if ( GridNoOnScreen( sGridNo ) )
 		{
 			SetRenderFlags(RENDER_FLAG_FULL);
@@ -1024,7 +1022,7 @@ try
 catch (...) { return FALSE; }
 
 
-void SetDoorString(INT16 const sGridNo)
+void SetDoorString(GridNo const sGridNo)
 {
 	if (GetIntTileLocationText().empty())
 	{

@@ -17,7 +17,7 @@ static_assert(SPARE_BYTES >= 0, "no room for the passengers in the saved vehicle
 
 void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 const savegame_version)
 {
-	BYTE data[128];
+	BYTE data[130];
 	file->read(data, sizeof(data));
 
 	DataReader d{data};
@@ -29,7 +29,7 @@ void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 
 	EXTR_I16(d, v->sSector.z)
 	EXTR_BOOL(d, v->fBetweenSectors)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, v->sGridNo);
+	EXTR_I32(d, v->sGridNo);
 	const ProfileID noone = (savegame_version < 86 ? 0 : NO_PROFILE);
 	// The ProfileID of the passengers gets stored, not their SoldierID
 	for (auto & soldier : v->pPassengers)
@@ -85,7 +85,7 @@ void ExtractVehicleTypeFromFile(HWFILE const file, VEHICLETYPE* const v, UINT32 
 
 void InjectVehicleTypeIntoFile(HWFILE const file, VEHICLETYPE const* const v)
 {
-	BYTE data[128];
+	BYTE data[130];
 
 	DataWriter d{data};
 	INJ_PTR(d, v->pMercPath)
@@ -96,7 +96,7 @@ void InjectVehicleTypeIntoFile(HWFILE const file, VEHICLETYPE const* const v)
 	INJ_I16(d, v->sSector.z)
 	INJ_BOOL(d, v->fBetweenSectors)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, v->sGridNo);
+	INJ_I32(d, v->sGridNo);
 	// The ProfileID of the passengers gets stored, not their SoldierID
 	FOR_EACH(SOLDIERTYPE* const, i, v->pPassengers)
 	{

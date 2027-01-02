@@ -6,6 +6,7 @@
 // structure_extern.h, not structure.h!
 //
 
+#include "JA2Types.h"
 #include "SGPFile.h"
 #include "Types.h"
 #include <cstddef>
@@ -168,7 +169,7 @@ struct STRUCTURE
 {
 	STRUCTURE*                    pPrev;
 	STRUCTURE*                    pNext;
-	INT16													sGridNo;
+	GridNo													sGridNo;
 	UINT16												usStructureID;
 	const DB_STRUCTURE_REF*       pDBStructureRef;
 	union
@@ -180,7 +181,7 @@ struct STRUCTURE
 		};
 		struct
 		{
-			INT16											sBaseGridNo;
+			GridNo											sBaseGridNo;
 		};
 	}; // 2 bytes
 	INT16													sCubeOffset;// height of bottom of object in profile "cubes"

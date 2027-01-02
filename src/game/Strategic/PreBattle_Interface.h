@@ -14,6 +14,8 @@ void StartMilitiaAttackBattle(const SGPSector&);
 void RenderPreBattleInterface(void);
 
 extern BOOLEAN gfPreBattleInterfaceActive;
+// its buttons do nothing yet (until its first frame)
+extern BOOLEAN gfIgnoreAllInput;
 extern bool    gfDisplayPotentialRetreatPaths;
 extern BOOLEAN gfAutomaticallyStartAutoResolve;
 extern BOOLEAN fDisableMapInterfaceDueToBattle;

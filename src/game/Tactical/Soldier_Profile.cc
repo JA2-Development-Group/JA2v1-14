@@ -95,7 +95,7 @@ static TerroristInfo const g_terrorist_infos[] =
 	{T_REX,    { SEC_F9,  SEC_H14, SEC_H2,  SEC_G1,  SEC_B2 }}  // Rexall
 };
 
-INT16 gsRobotGridNo;
+GridNo gsRobotGridNo;
 
 
 struct AssassinInfo
@@ -602,6 +602,7 @@ SOLDIERTYPE* ChangeSoldierTeam(SOLDIERTYPE* const old_s, UINT8 const team)
 	{
 		new_s->inv[i] = old_s->inv[i];
 	}
+	new_s->ubHandSideGun = old_s->ubHandSideGun;
 
 	// Loop through all active merc slots, change any attacker's target if they
 	// were once on this guy.
@@ -992,7 +993,7 @@ SOLDIERTYPE* SwapLarrysProfiles(SOLDIERTYPE* const s)
 }
 
 
-BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, INT16 sGridNo )
+BOOLEAN DoesNPCOwnBuilding( SOLDIERTYPE *pSoldier, GridNo sGridNo )
 {
 	UINT8 ubRoomInfo;
 

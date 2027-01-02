@@ -32,7 +32,7 @@ ap.add_argument('out')
 ap.add_argument('--scales', default='1.3,1.5,1.7,2.0')
 ap.add_argument('--no-flash', action='store_true')
 ap.add_argument('--shift', default='0,0', help='moves every frame (game pixels)')
-ap.add_argument('--big-male', default='E:/JA2_Release1/Data/UNSLF/ANIMS/M_MERC/M_R_STD.STI')
+ap.add_argument('--big-male', default='K:/JA2v1-14_Data/UNSLF/ANIMS/M_MERC/M_R_STD.STI')
 a = ap.parse_args()
 SX, SY = [int(v) for v in a.shift.split(',')]
 ROW_DIR = [7, 0, 1, 2, 3, 4, 5, 6]          # file row -> render direction

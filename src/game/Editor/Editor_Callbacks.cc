@@ -513,7 +513,8 @@ void MapInfoEntryPointsCallback( GUI_BUTTON *btn, UINT32 reason )
 {
 	if( reason & (MSYS_CALLBACK_REASON_POINTER_UP | MSYS_CALLBACK_REASON_RBUTTON_UP) )
 	{
-		INT16 x, sGridNo; // HACK000E
+		GridNo sGridNo;
+		INT16 x; // HACK000E
 		for( x = MAPINFO_NORTH_POINT; x <= MAPINFO_ISOLATED_POINT; x++ )
 		{
 			if (btn == iEditorButton[x])

@@ -1,15 +1,20 @@
 # The vehicle's effect points from its Blender empties for vehicles.json
 # "effects" (docs/vehicle-particles-plan.md, stage 2):
 #   blender -b HULL.blend -P vehicle_points.py -- --render-json RENDER/render.json
-#           --middle X,Y --front-deg DEG --scale 3/2 [--exhaust turbine]
+#           --middle X,Y --front-deg DEG --scale 3/2 [--exhaust turbine] [--wheels]
+#           [--also main_rotor,gun,missile_]
 # Reads the empties named exhaust*, track_*_rear, track_*_front, lamp* (children of
 # the hull or not) and prints the "effects" block: each point as
 # [forward, right, up] in the game's metres (the model's units x render.json
 # metres_per_unit) from the hull's middle (--middle, as render_tank_32.py's
-# hull_middle) on the ground (the hull's lowest vertex), with the model's
+# hull_middle) on the ground (the hull's lowest vertex; with --wheels the
+# lowest one of its wheels, the objects wheel_*, for a hull that ends above
+# its tyres), with the model's
 # front at --front-deg (as hull_front_deg: 90 = front along -X, 0 = along
 # +Y) and unitsPerMetre = 10 x --scale (the pictures' pack_frames.py
 # --scale: one metre is one tile, 10 world units, at scale 1).
+# --also prints the origins of the objects whose names begin so (a rotor's hub,
+# a gun's trunnion, the rockets; docs/ah-64d-apache-pipeline-plan.md) the same way.
 import argparse
 import json
 import math
@@ -25,6 +30,8 @@ def args():
     p.add_argument('--front-deg', type=float, required=True)
     p.add_argument('--scale', default='1')
     p.add_argument('--exhaust', default='diesel', choices=('diesel', 'turbine', 'none'))
+    p.add_argument('--wheels', action='store_true', help='the ground under the wheels (objects wheel_*), not under the hull')
+    p.add_argument('--also', default='', help='NAME,...: print the origins of these objects too')
     return p.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
 
@@ -37,7 +44,12 @@ def main():
     mx, my = (float(v) for v in a.middle.split(','))
     sc = bpy.context.scene
     hull = sc.objects.get('Hull') or next(o for o in sc.objects if o.type == 'MESH')
-    ground = min((hull.matrix_world @ v.co).z for v in hull.data.vertices)
+    feet = [hull]
+    if a.wheels:
+        feet = [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('wheel_')]
+        if not feet:
+            raise SystemExit('vehicle_points.py: no wheel_* objects')
+    ground = min((o.matrix_world @ v.co).z for o in feet for v in o.data.vertices)
     # the model's forward and right on its ground plane
     t = math.radians(a.front_deg)
     fwd = (-math.sin(t), math.cos(t))            # 90 -> -X, 0 -> +Y
@@ -60,6 +72,10 @@ def main():
     if lamps:
         block['lampPoints'] = lamps
     print('EFFECTS "effects": ' + json.dumps(block))
+    names = tuple(n for n in a.also.split(',') if n)
+    for o in sorted(sc.objects, key=lambda o: o.name):
+        if names and o.name.startswith(names):
+            print(f'POINT {o.name}: {json.dumps(point(o))}')
 
 
 main()

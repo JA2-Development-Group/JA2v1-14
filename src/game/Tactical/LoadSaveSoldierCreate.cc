@@ -5,6 +5,7 @@
 #include "Logger.h"
 #include "SGPFile.h"
 #include "Soldier_Control.h"
+#include "Map_File.h"
 
 #include <algorithm>
 #include <string_theory/string>
@@ -44,7 +45,8 @@ UINT16 CalcSoldierCreateCheckSum(const SOLDIERCREATE_STRUCT* const s)
 // MAX_OBJECTS_PER_SLOT. Used only for our own save data (see
 // Enemy_Soldier_Save.cc) - never for sector map files.
 //
-// The byte totals below (3652/3632, then 7084/7064, now 10984/10964 after +39 * 100 for two-byte round counters, docs/large-magazines-plan.md) include
+// The byte totals below (3652/3632, then 7084/7064, then 10984/10964 after +39 * 100 for two-byte round counters, docs/large-magazines-plan.md,
+// now 11006/10986 with grid numbers of four bytes, docs/variable-map-size-plan.md) include
 // lengthof(c->Inv) == NUM_INV_SLOTS == 39 calls to ExtractObject()/
 // InjectObject() -- when MAX_OBJECTS_PER_SLOT went from 8 to 100 those grew
 // by +88 bytes each, so the totals below grew by 39 * 88 = 3432.
@@ -62,7 +64,7 @@ static void ExtractSoldierCreate(const BYTE* const data, SOLDIERCREATE_STRUCT* c
 	EXTR_I16(d, c->sSector.y)
 	EXTR_I8(d, c->bDirection)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, c->sInsertionGridNo)
+	EXTR_I32(d, c->sInsertionGridNo)
 	EXTR_I8(d, c->bTeam)
 	EXTR_I8(d, c->bBodyType)
 	EXTR_I8(d, c->bAttitude)
@@ -90,7 +92,7 @@ static void ExtractSoldierCreate(const BYTE* const data, SOLDIERCREATE_STRUCT* c
 	c->VestPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	c->SkinPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	EXTR_SKIP(d, 30)
-	EXTR_I16A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
+	EXTR_I32A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
 	EXTR_I8(d, c->bPatrolCnt)
 	EXTR_BOOL(d, c->fVisible);
 	c->name = d.readString(SOLDIERTYPE_NAME_LENGTH, stracLinuxFormat);
@@ -107,11 +109,11 @@ static void ExtractSoldierCreate(const BYTE* const data, SOLDIERCREATE_STRUCT* c
 	EXTR_SKIP(d, 117)
 	if(stracLinuxFormat)
 	{
-		Assert(d.getConsumed() == 10984);
+		Assert(d.getConsumed() == 11006);
 	}
 	else
 	{
-		Assert(d.getConsumed() == 10964);
+		Assert(d.getConsumed() == 10986);
 	}
 }
 
@@ -120,13 +122,13 @@ void ExtractSoldierCreateFromFile(HWFILE const f, SOLDIERCREATE_STRUCT* const c,
 {
 	if(stracLinuxFormat)
 	{
-		BYTE data[10984];
+		BYTE data[11006];
 		f->read(data, sizeof(data));
 		ExtractSoldierCreate(data, c, stracLinuxFormat);
 	}
 	else
 	{
-		BYTE data[10964];
+		BYTE data[10986];
 		f->read(data, sizeof(data));
 		ExtractSoldierCreate(data, c, stracLinuxFormat);
 	}
@@ -169,7 +171,7 @@ static void InjectSoldierCreate(BYTE* const data, const SOLDIERCREATE_STRUCT* co
 	INJ_I16(d, c->sSector.y)
 	INJ_I8(d, c->bDirection)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, c->sInsertionGridNo)
+	INJ_I32(d, c->sInsertionGridNo)
 	INJ_I8(d, c->bTeam)
 	INJ_I8(d, c->bBodyType)
 	INJ_I8(d, c->bAttitude)
@@ -197,7 +199,7 @@ static void InjectSoldierCreate(BYTE* const data, const SOLDIERCREATE_STRUCT* co
 	d.writeUTF8(c->VestPal, PaletteRepID_LENGTH);
 	d.writeUTF8(c->SkinPal, PaletteRepID_LENGTH);
 	INJ_SKIP(d, 30)
-	INJ_I16A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
+	INJ_I32A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
 	INJ_I8(d, c->bPatrolCnt)
 	INJ_BOOL(d, c->fVisible)
 	d.writeUTF16(c->name, SOLDIERTYPE_NAME_LENGTH);
@@ -212,13 +214,13 @@ static void InjectSoldierCreate(BYTE* const data, const SOLDIERCREATE_STRUCT* co
 	INJ_I8(d, c->bUseGivenVehicleID)
 	INJ_BOOL(d, c->fHasKeys)
 	INJ_SKIP(d, 117)
-	Assert(d.getConsumed() == 10964);
+	Assert(d.getConsumed() == 10986);
 }
 
 
 void InjectSoldierCreateIntoFile(HWFILE const f, SOLDIERCREATE_STRUCT const* const c)
 {
-	BYTE data[10964];
+	BYTE data[10986];
 	InjectSoldierCreate(data, c);
 	f->write(data, sizeof(data));
 }
@@ -240,6 +242,9 @@ void InjectSoldierCreateIntoFile(HWFILE const f, SOLDIERCREATE_STRUCT const* con
 // shipped with the base game (and any authored with the in-game map editor).
 static constexpr size_t LEGACY_INV_SLOTS = 19;
 
+// The grid numbers in it: the place and the patrol grids
+static constexpr size_t LEGACY_GRID_NOS = 1 + MAXPATROLGRIDS;
+
 static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STRUCT* const c, bool stracLinuxFormat)
 {
 	DataReader d{data};
@@ -252,7 +257,7 @@ static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STR
 	EXTR_I16(d, c->sSector.y)
 	EXTR_I8(d, c->bDirection)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, c->sInsertionGridNo)
+	c->sInsertionGridNo = ReadMapFileGridNo<INT16>(d);
 	EXTR_I8(d, c->bTeam)
 	EXTR_I8(d, c->bBodyType)
 	EXTR_I8(d, c->bAttitude)
@@ -284,7 +289,7 @@ static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STR
 	c->VestPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	c->SkinPal = d.readUTF8(PaletteRepID_LENGTH, ST::substitute_invalid);
 	EXTR_SKIP(d, 30)
-	EXTR_I16A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
+	for (GridNo& g : c->sPatrolGrid) g = ReadMapFileGridNo<INT16>(d);
 	EXTR_I8(d, c->bPatrolCnt)
 	EXTR_BOOL(d, c->fVisible);
 	c->name = d.readString(SOLDIERTYPE_NAME_LENGTH, stracLinuxFormat);
@@ -301,11 +306,11 @@ static void ExtractLegacySoldierCreate(const BYTE* const data, SOLDIERCREATE_STR
 	EXTR_SKIP(d, 117)
 	if(stracLinuxFormat)
 	{
-		Assert(d.getConsumed() == 1060);
+		Assert(d.getConsumed() == MapFileRecordSize(1060, LEGACY_GRID_NOS));
 	}
 	else
 	{
-		Assert(d.getConsumed() == 1040);
+		Assert(d.getConsumed() == MapFileRecordSize(1040, LEGACY_GRID_NOS));
 	}
 }
 
@@ -314,14 +319,14 @@ void ExtractLegacySoldierCreateFromFile(HWFILE const f, SOLDIERCREATE_STRUCT* co
 {
 	if(stracLinuxFormat)
 	{
-		BYTE data[1060];
-		f->read(data, sizeof(data));
+		BYTE data[1060 + LEGACY_GRID_NOS * 2];
+		f->read(data, MapFileRecordSize(1060, LEGACY_GRID_NOS));
 		ExtractLegacySoldierCreate(data, c, stracLinuxFormat);
 	}
 	else
 	{
-		BYTE data[1040];
-		f->read(data, sizeof(data));
+		BYTE data[1040 + LEGACY_GRID_NOS * 2];
+		f->read(data, MapFileRecordSize(1040, LEGACY_GRID_NOS));
 		ExtractLegacySoldierCreate(data, c, stracLinuxFormat);
 	}
 }
@@ -338,7 +343,7 @@ static void InjectLegacySoldierCreate(BYTE* const data, const SOLDIERCREATE_STRU
 	INJ_I16(d, c->sSector.y)
 	INJ_I8(d, c->bDirection)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, c->sInsertionGridNo)
+	WriteMapFileGridNo<INT16>(d, c->sInsertionGridNo);
 	INJ_I8(d, c->bTeam)
 	INJ_I8(d, c->bBodyType)
 	INJ_I8(d, c->bAttitude)
@@ -370,7 +375,7 @@ static void InjectLegacySoldierCreate(BYTE* const data, const SOLDIERCREATE_STRU
 	d.writeUTF8(c->VestPal, PaletteRepID_LENGTH);
 	d.writeUTF8(c->SkinPal, PaletteRepID_LENGTH);
 	INJ_SKIP(d, 30)
-	INJ_I16A(d, c->sPatrolGrid, lengthof(c->sPatrolGrid))
+	for (GridNo const g : c->sPatrolGrid) WriteMapFileGridNo<INT16>(d, g);
 	INJ_I8(d, c->bPatrolCnt)
 	INJ_BOOL(d, c->fVisible)
 	d.writeUTF16(c->name, SOLDIERTYPE_NAME_LENGTH);
@@ -385,13 +390,13 @@ static void InjectLegacySoldierCreate(BYTE* const data, const SOLDIERCREATE_STRU
 	INJ_I8(d, c->bUseGivenVehicleID)
 	INJ_BOOL(d, c->fHasKeys)
 	INJ_SKIP(d, 117)
-	Assert(d.getConsumed() == 1040);
+	Assert(d.getConsumed() == MapFileRecordSize(1040, LEGACY_GRID_NOS));
 }
 
 
 void InjectLegacySoldierCreateIntoFile(HWFILE const f, SOLDIERCREATE_STRUCT const* const c)
 {
-	BYTE data[1040];
+	BYTE data[1040 + LEGACY_GRID_NOS * 2];
 	InjectLegacySoldierCreate(data, c);
-	f->write(data, sizeof(data));
+	f->write(data, MapFileRecordSize(1040, LEGACY_GRID_NOS));
 }

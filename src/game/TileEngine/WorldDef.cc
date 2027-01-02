@@ -28,10 +28,14 @@
 #include "LoadScreen.h"
 #include "Logger.h"
 #include "Map_Edgepoints.h"
+#include "Map_File.h"
 #include "Map_Information.h"
 #include "Meanwhile.h"
+#include "NewSmooth.h"
+#include "Smooth.h"
 #include "OppList.h"
 #include "Overhead.h"
+#include "Group_Orders.h"
 #include "Map_Screen_Helicopter.h"
 #include "Overhead_Map.h"
 #include "Overhead_Types.h"
@@ -39,6 +43,7 @@
 #include "Random.h"
 #include "Render_Fun.h"
 #include "RenderWorld.h"
+#include "Roof_Destruction.h"
 #include "Rotting_Corpses.h"
 #include "Scheduling.h"
 #include "SGPFile.h"
@@ -61,7 +66,10 @@
 #include "WorldMan.h"
 #include "Vehicle_Particles.h"
 #include "DisplayCover.h"
+#include <algorithm>
 #include <cstdint>
+#include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_theory/format>
@@ -98,7 +106,14 @@ void SetAllNewTileSurfacesLoaded( BOOLEAN fNew )
 
 
 // Global Variables
-UINT8						gubWorldMovementCosts[ WORLD_MAX ][MAXDIR][2];
+static MovementCosts OffMapMovementCosts()
+{
+	MovementCosts costs;
+	for (auto& i : costs) i.fill(TRAVELCOST_OFF_MAP);
+	return costs;
+}
+
+TileArray<MovementCosts> gubWorldMovementCosts{ OffMapMovementCosts() };
 
 // set to nonzero (locs of base gridno of structure are good) to have it defined by structure code
 INT16		gsRecompileAreaTop = 0;
@@ -331,7 +346,7 @@ static void DestroyTileSurfaces(void)
 
 static void CompileWorldTerrainIDs(void)
 {
-	for (INT16 sGridNo = 0; sGridNo < WORLD_MAX; ++sGridNo)
+	for (GridNo sGridNo = 0; sGridNo < WORLD_MAX; ++sGridNo)
 	{
 		if (!GridNoOnVisibleWorldTile(sGridNo)) continue;
 
@@ -363,7 +378,7 @@ static void CompileWorldTerrainIDs(void)
 		{
 			for (UINT8 ubLoop = 0; ubLoop < te->ubNumberOfTiles; ++ubLoop)
 			{
-				const INT16 sTempGridNo = sGridNo + te->pTileLocData[ubLoop].bTileOffsetX + te->pTileLocData[ubLoop].bTileOffsetY * WORLD_COLS;
+				const GridNo sTempGridNo = sGridNo + te->pTileLocData[ubLoop].bTileOffsetX + te->pTileLocData[ubLoop].bTileOffsetY * WORLD_COLS;
 				gpWorldLevelData[sTempGridNo].ubTerrainID = te->ubTerrainID;
 			}
 		}
@@ -375,7 +390,7 @@ static void CompileWorldTerrainIDs(void)
 }
 
 
-static void CompileTileMovementCosts(UINT16 usGridNo)
+static void CompileTileMovementCosts(GridNo usGridNo)
 {
 	UINT8						ubTerrainID;
 	LEVELNODE *			pLand;
@@ -435,7 +450,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 			// Set TEMPORARY cost here
 
 			// Get terrain type
-			ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (INT16)usGridNo );
+			ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (GridNo)usGridNo );
 
 			for (ubDirLoop=0; ubDirLoop < NUM_WORLD_DIRECTIONS; ubDirLoop++)
 			{
@@ -1150,7 +1165,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 		// consider just the land
 
 		// Get terrain type
-		ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (INT16)usGridNo );
+		ubTerrainID =	gpWorldLevelData[usGridNo].ubTerrainID; // = GetTerrainType( (GridNo)usGridNo );
 		for (ubDirLoop=0; ubDirLoop < 8; ubDirLoop++)
 		{
 			SET_MOVEMENTCOST( usGridNo ,ubDirLoop, 0, gTileTypeMovementCost[ ubTerrainID ] );
@@ -1163,7 +1178,7 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 			// Set cost here
 
 			// Get terrain type
-			ubTerrainID =	GetTerrainType( (INT16)usGridNo );
+			ubTerrainID =	GetTerrainType( (GridNo)usGridNo );
 
 			for (ubDirLoop=0; ubDirLoop < 8; ubDirLoop++)
 			{
@@ -1190,16 +1205,16 @@ static void CompileTileMovementCosts(UINT16 usGridNo)
 }
 
 
-void RecompileLocalMovementCosts( INT16 sCentreGridNo )
+void RecompileLocalMovementCosts( GridNo sCentreGridNo )
 {
 	constexpr INT8 LOCAL_RADIUS{ 4 };
 	RecompileLocalMovementCostsFromRadius(sCentreGridNo, LOCAL_RADIUS);
 }
 
 
-void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius )
+void RecompileLocalMovementCostsFromRadius( GridNo sCentreGridNo, INT8 bRadius )
 {
-	INT16		usGridNo;
+	GridNo		usGridNo;
 	INT16		sGridX, sGridY;
 	INT16		sCentreGridX, sCentreGridY;
 	INT8		bDirLoop;
@@ -1246,9 +1261,9 @@ void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius )
 	}
 }
 
-void AddTileToRecompileArea( INT16 sGridNo )
+void AddTileToRecompileArea( GridNo sGridNo )
 {
-	INT16	sCheckGridNo;
+	GridNo	sCheckGridNo;
 	INT16	sCheckX;
 	INT16 sCheckY;
 
@@ -1289,7 +1304,7 @@ void AddTileToRecompileArea( INT16 sGridNo )
 
 void RecompileLocalMovementCostsInAreaWithFlags( void )
 {
-	INT16		usGridNo;
+	GridNo		usGridNo;
 	INT16		sGridX, sGridY;
 	INT8		bDirLoop;
 
@@ -1322,11 +1337,12 @@ void RecompileLocalMovementCostsInAreaWithFlags( void )
 	}
 }
 
-void RecompileLocalMovementCostsForWall( INT16 sGridNo, UINT8 ubOrientation )
+void RecompileLocalMovementCostsForWall( GridNo sGridNo, UINT8 ubOrientation )
 {
 	INT8		bDirLoop;
 	INT16		sUp, sDown, sLeft, sRight;
-	INT16		sX, sY, sTempGridNo;
+	GridNo		sTempGridNo;
+	INT16		sX, sY;
 
 	switch( ubOrientation )
 	{
@@ -1369,15 +1385,9 @@ void RecompileLocalMovementCostsForWall( INT16 sGridNo, UINT8 ubOrientation )
 // GLOBAL WORLD MANIPULATION FUNCTIONS
 void CompileWorldMovementCosts( )
 {
-	UINT16					usGridNo;
+	GridNo					usGridNo;
 
-	for (auto& i : gubWorldMovementCosts)
-	{
-		for (auto& j : i)
-		{
-			std::fill(std::begin(j), std::end(j), 0);
-		}
-	}
+	gubWorldMovementCosts.fill(MovementCosts{});
 
 	CompileWorldTerrainIDs();
  	for( usGridNo = 0; usGridNo < WORLD_MAX; usGridNo++ )
@@ -1428,13 +1438,16 @@ static void SaveMapLights(HWFILE);
 BOOLEAN SaveWorldToSGPFile(SGPFile* f)
 try
 {
-	// Write JA2 Version ID
-	FLOAT mapVersion = getMajorMapVersion();
-	f->write(&mapVersion, sizeof(FLOAT));
-	if (mapVersion >= 4.00)
+	// Write JA2 Version ID, and the size of a map that hasn't the classic one
+	// Exit grids to the new land of other maps have numbers that two bytes don't hold
+	bool big_numbers = false;
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
 	{
-		f->write(&gubMinorMapVersion, sizeof(UINT8));
+		EXITGRID exit_grid;
+		if (GetExitGrid(g, &exit_grid) && exit_grid.usGridNo > UINT16_MAX) big_numbers = true;
 	}
+	MapFileHeader const header = WriteMapFileHeader(f, getMajorMapVersion(), gubMinorMapVersion, big_numbers);
+	WideMapFile   const wide(header.IsWide());
 
 	// Write FLAGS FOR WORLD
 	UINT32 flags = 0;
@@ -1460,16 +1473,16 @@ try
 	// Remove world visibility tiles
 	RemoveWorldWireFrameTiles();
 
-	MAP_ELEMENT const* const world_data = gpWorldLevelData;
+	MAP_ELEMENT const* const world_data = gpWorldLevelData.data();
 
 	{ // Write out height values
-		UINT8 heights[2 * WORLD_MAX];
+		std::vector<UINT8> heights(2 * WORLD_MAX);
 		for (INT32 i = 0; i != WORLD_MAX; ++i)
 		{
 			heights[2 * i]     = world_data[i].sHeight;
 			heights[2 * i + 1] = 0; // Filler byte
 		}
-		f->write(heights, sizeof(heights));
+		f->write(heights.data(), heights.size());
 	}
 
 	// Write out # values - we'll have no more than 15 per level!
@@ -1553,7 +1566,7 @@ try
 		f->write(&ubCombine, sizeof(ubCombine));
 	}
 
-	if(getMajorMapVersion() == 6.00 && gubMinorMapVersion == 26)
+	if (header.major == 6.00 && header.minor == 26)
 	{
 		// the data appears to be 37 INT32/UINT32 numbers and is present in russian ja2 maps
 		UINT8 data[148] = {0};
@@ -1651,7 +1664,7 @@ try
 	}
 
 	// Write out room information
-	f->write(gubWorldRoomInfo, sizeof(gubWorldRoomInfo));
+	f->write(gubWorldRoomInfo.data(), sizeof(UINT8) * gubWorldRoomInfo.size());
 
 	if (flags & MAP_WORLDITEMS_SAVED)
 	{
@@ -1692,7 +1705,7 @@ try
 	}
 	if (flags & MAP_NPCSCHEDULES_SAVED)
 	{
-		SaveSchedules(f);
+		SaveSchedules(f, false);
 	}
 
 	return TRUE;
@@ -1823,13 +1836,10 @@ try
 	pSummary->ubSummaryVersion = GLOBAL_SUMMARY_VERSION;
 	pSummary->dMajorMapVersion = getMajorMapVersion();
 
-	//skip JA2 Version ID
-	FLOAT	dMajorMapVersion;
-	f->read(&dMajorMapVersion, sizeof(dMajorMapVersion));
-	if (dMajorMapVersion >= 4.00)
-	{
-		f->seek(sizeof(UINT8), FILE_SEEK_FROM_CURRENT);
-	}
+	// the size of this map, not of the loaded one
+	MapFileHeader const header = ReadMapFileHeader(f);
+	WideMapFile   const wide(header.IsWide());
+	INT32         const side = header.size.Side();
 
 	//Read FLAGS FOR WORLD
 	UINT32 uiFlags;
@@ -1841,36 +1851,37 @@ try
 	pSummary->ubTilesetID = (UINT8)iTilesetID;
 
 	// Skip soldier size and height values
-	f->seek(sizeof(UINT32) + (1 + 1) * WORLD_MAX, FILE_SEEK_FROM_CURRENT);
+	f->seek(sizeof(UINT32) + (1 + 1) * side * side, FILE_SEEK_FROM_CURRENT);
 
 	// Skip all layers
+	using LayerCounts = std::array<UINT8, 4>;
+	std::vector<LayerCounts> combine(side);
 	INT32 skip = 0;
-	for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+	for (INT32 row = 0; row != side; ++row)
 	{
-		if (row % 16 == 0) RenderProgressBar(0, row * 90 / WORLD_ROWS + 1); // 1 - 90
+		if (row % 16 == 0) RenderProgressBar(0, row * 90 / side + 1); // 1 - 90
 
-		UINT8 combine[WORLD_COLS][4];
-		f->read(combine, sizeof(combine));
-		for (UINT8 const (*i)[4] = combine; i != endof(combine); ++i)
+		f->read(combine.data(), combine.size() * sizeof(LayerCounts));
+		for (LayerCounts const& i : combine)
 		{
 			skip +=
-				((*i)[0] & 0x0F) * 2 + // #land
-				((*i)[1] & 0x0F) * 3 + // #objects
-				((*i)[1] >> 4)   * 2 + // #structs
-				((*i)[2] & 0x0F) * 2 + // #shadows
-				((*i)[2] >> 4)   * 2 + // #roof
-				((*i)[3] & 0x0F) * 2;  // #on roof
+				(i[0] & 0x0F) * 2 + // #land
+				(i[1] & 0x0F) * 3 + // #objects
+				(i[1] >> 4)   * 2 + // #structs
+				(i[2] & 0x0F) * 2 + // #shadows
+				(i[2] >> 4)   * 2 + // #roof
+				(i[3] & 0x0F) * 2;  // #on roof
 		}
 	}
 	f->seek(skip, FILE_SEEK_FROM_CURRENT);
 
 	//extract highest room number
 	UINT8 max_room = 0;
-	for (INT32 row = 0; row != WORLD_ROWS; ++row)
+	std::vector<UINT8> room(side);
+	for (INT32 row = 0; row != side; ++row)
 	{
-		UINT8 room[WORLD_COLS];
-		f->read(room, sizeof(room));
-		for (INT32 col = 0; col != WORLD_COLS; ++col)
+		f->read(room.data(), room.size());
+		for (INT32 col = 0; col != side; ++col)
 		{
 			if (max_room < room[col]) max_room = room[col];
 		}
@@ -1888,7 +1899,7 @@ try
 		f->read(&n_items, sizeof(n_items));
 		pSummary->usNumItems = n_items;
 		//Skip the contents of the world items.
-		f->seek(LEGACY_WORLDITEM_SIZE * n_items, FILE_SEEK_FROM_CURRENT);
+		f->seek(MapFileWorldItemSize() * n_items, FILE_SEEK_FROM_CURRENT);
 	}
 
 	if (uiFlags & MAP_AMBIENTLIGHTLEVEL_SAVED) f->seek(3, FILE_SEEK_FROM_CURRENT);
@@ -1915,7 +1926,7 @@ try
 	}
 
 	//read the mapinformation
-	f->read(&pSummary->MapInfo, sizeof(pSummary->MapInfo));
+	pSummary->MapInfo = ReadMapInformation(f);
 
 	if (uiFlags & MAP_FULLSOLDIER_SAVED)
 	{
@@ -2053,10 +2064,8 @@ try
 
 		for (INT32 n = cnt; n != 0; --n)
 		{
-			UINT16 usMapIndex;
-			f->read(&usMapIndex, sizeof(usMapIndex));
 			EXITGRID exitGrid;
-			f->read(&exitGrid, 5 /* XXX sic! The 6th byte luckily is padding */);
+			ReadMapExitGrid(f, exitGrid);
 			for (INT32 loop = 0;; ++loop)
 			{
 				if (loop >= pSummary->ubNumExitGridDests)
@@ -2093,8 +2102,7 @@ try
 
 		for (INT32 n = pSummary->ubNumDoors; n != 0; --n)
 		{
-			DOOR Door;
-			f->read(&Door, sizeof(Door));
+			DOOR const Door = ReadMapDoor(f);
 
 			if      (Door.ubLockID && Door.ubTrapID) ++pSummary->ubNumDoorsLockedAndTrapped;
 			else if (Door.ubLockID)                  ++pSummary->ubNumDoorsLocked;
@@ -2112,7 +2120,6 @@ catch (...) { return FALSE; }
 
 static void LoadMapLights(HWFILE);
 
-void LoadWorldFromSGPFile(SGPFile *f);
 
 void LoadWorld(const ST::string &name)
 try
@@ -2138,42 +2145,216 @@ catch (const std::runtime_error& err)
 	throw;
 }
 
+/* The tiles of a map file on the map that is being made of it: the same ones, or those of a
+ * bigger map (EnlargeWorld()). Out of sight, outside the visible rectangle, the designers
+ * left all sorts of things; on a bigger map that land comes in sight, so there it is
+ * made anew like the rest. A few tiles next to the edge stay, for what stands across it. */
+struct MapFileTiles
+{
+	INT32               max;       // in the file
+	std::vector<GridNo> to;        // on the map
+	std::vector<bool>   left_out;  // empty: none
+
+	MapFileTiles(MapSize const& file, MapSize const* const enlarge_to, bool const restricted) :
+		max(file.Side() * file.Side()), to(max)
+	{
+		for (INT32 i = 0; i != max; ++i) to[i] = enlarge_to ? SameTileOnOtherMap(i, file, *enlarge_to) : i;
+		if (!enlarge_to) return;
+
+		constexpr INT32 KEPT = 3;
+		INT32 const side = file.Side();
+		left_out.assign(max, true);
+		for (INT32 i = 0; i != max; ++i)
+		{
+			if (!IsOnVisiblePart(file, restricted, i)) continue;
+			INT32 const col = i % side;
+			INT32 const row = i / side;
+			for (INT32 y = std::max(row - KEPT, 0); y <= std::min(row + KEPT, side - 1); ++y)
+			{
+				for (INT32 x = std::max(col - KEPT, 0); x <= std::min(col + KEPT, side - 1); ++x) left_out[y * side + x] = false;
+			}
+		}
+	}
+
+	// Cliffs stay, they make the height of the land in sight (RaiseWorldLand())
+	bool LeavesOut(INT32 const i, UINT8 const type) const
+	{
+		return !left_out.empty() && left_out[i] &&
+			(type < FIRSTCLIFFHANG || FIRSTCLIFFSHADOW < type);
+	}
+};
+
+
+// Ground without water, and the ten whole tiles of each kind; the others are edges (SmoothTerrain())
+static bool IsWholeGround(UINT16 const index)
+{
+	UINT32 const type = GetTileType(index);
+	if (type < FIRSTTEXTURE || SEVENTHTEXTURE < type) return false;
+	UINT16 const sub_index = GetTypeSubIndexFromTileIndex(type, index);
+	return 1 <= sub_index && sub_index <= 10;
+}
+
+
+// The kind of ground there is most of
+static UINT32 MostFrequentType(std::map<UINT16, INT32> const& land)
+{
+	std::map<UINT32, INT32> types;
+	for (auto const& [index, n] : land) types[GetTileType(index)] += n;
+	UINT32 type = FIRSTTEXTURE;
+	INT32  most = 0;
+	for (auto const& [t, n] : types)
+	{
+		if (n <= most) continue;
+		type = t;
+		most = n;
+	}
+	return type;
+}
+
+
+/* Ground for every tile without any: the kind there is most of along the border
+ * of what was in sight, with its variants. Under the ground, or without any in sight, it is the background
+ * the designer began with (background: out of sight, tile index, how many). */
+static void MakeNewLand(MapSize const& before, bool const restricted, std::map<UINT16, INT32> const& background)
+{
+	auto const in_sight_before = [&](GridNo const i)
+	{
+		GridNo const old = SameTileOnOtherMap(i, g_world_size.map, before);
+		return old != NOWHERE && IsOnVisiblePart(before, restricted, old);
+	};
+
+	// so many tiles from the border inwards
+	auto const at_border = [&](GridNo const i)
+	{
+		constexpr INT32 WIDTH = 8;
+		for (INT32 const step : { -WIDTH * WORLD_COLS, -WIDTH, WIDTH, WIDTH * WORLD_COLS })
+		{
+			if (!in_sight_before(i + step)) return true;
+		}
+		return false;
+	};
+
+	std::map<UINT16, INT32> in_sight;
+	if (!gfBasement && !gfCaves)
+	{
+		for (GridNo i = 0; i != WORLD_MAX; ++i)
+		{
+			LEVELNODE const* const land = gpWorldLevelData[i].pLandHead;
+			if (land && IsWholeGround(land->usIndex) && in_sight_before(i) && at_border(i)) ++in_sight[land->usIndex];
+		}
+	}
+	std::map<UINT16, INT32> const& plain_land = in_sight.empty() ? background : in_sight;
+
+	UINT32 const                          type = MostFrequentType(plain_land);
+	UINT32 const                          background_type = MostFrequentType(background);
+	std::vector<std::pair<UINT16, INT32>> variants;
+	INT32                                 total = 0;
+	for (auto const& [index, n] : plain_land)
+	{
+		if (GetTileType(index) != type) continue;
+		total += n;
+		variants.emplace_back(index, total);
+	}
+
+	std::vector<bool> is_new(WORLD_MAX);
+	INT32 const side = before.Side();
+	for (GridNo i = 0; i != WORLD_MAX; ++i)
+	{
+		MAP_ELEMENT& e = gpWorldLevelData[i];
+		if (SameTileOnOtherMap(i, g_world_size.map, before) == NOWHERE)
+		{ // as high as the nearest tile of the map before
+			INT32  const col  = std::clamp(i % WORLD_COLS - g_world_size.map.offset_col + before.offset_col, 0, side - 1);
+			INT32  const row  = std::clamp(i / WORLD_COLS - g_world_size.map.offset_row + before.offset_row, 0, side - 1);
+			e.sHeight = gpWorldLevelData[SameTileOnOtherMap(row * side + col, before, g_world_size.map)].sHeight;
+		}
+		if (e.pLandHead)
+		{ // the background along the old border, out of sight before, is new land too
+			if (in_sight.empty() || e.pLandHead->pNext || in_sight_before(i) ||
+				!IsWholeGround(e.pLandHead->usIndex) || GetTileType(e.pLandHead->usIndex) != background_type) continue;
+			delete e.pLandHead;
+			e.pLandHead  = nullptr;
+			e.pLandStart = nullptr;
+		}
+		is_new[i] = true;
+
+		UINT16 land = static_cast<UINT16>(Random(10)); // as in NewWorld()
+		if (total != 0)
+		{
+			INT32 const n = Random(total);
+			land = std::find_if(variants.begin(), variants.end(), [&](auto const& v) { return n < v.second; })->first;
+		}
+		AddLandToHead(i, land);
+
+		// as in the editor's new maps (CreateNewMap())
+		if (gfBasement && !e.pRoofHead)
+		{
+			AddRoofToHead(i, GetTileIndexFromTypeSubIndex(FIRSTROOF, 9 + Random(3)));
+		}
+		else if (gfCaves && !e.pStructHead)
+		{
+			AddCave(i, GetTileIndexFromTypeSubIndex(FIRSTWALL, 60 + Random(6)));
+		}
+	}
+	if (in_sight.empty()) return;
+
+	// Blend the seam. What was in sight before stays as it is.
+	for (GridNo i = 0; i != WORLD_MAX; ++i)
+	{
+		if (is_new[i])
+		{ // the ground of the neighbour lies under the edge of the new one
+			UINT16 under = NO_TILE;
+			for (INT32 const step : { -WORLD_COLS, -1, 1, INT32(WORLD_COLS) })
+			{
+				GridNo const n = i + step;
+				if (n < 0 || WORLD_MAX <= n || is_new[n] || FindTypeInLandLayer(n, type)) continue;
+				for (LEVELNODE const* l = gpWorldLevelData[n].pLandHead; l; l = l->pNext)
+				{
+					if (IsWholeGround(l->usIndex)) under = l->usIndex;
+				}
+			}
+			if (under == NO_TILE) continue;
+			AddLandToTail(i, under);
+		}
+		else if (in_sight_before(i) || !FindTypeInLandLayer(i, type))
+		{
+			continue;
+		}
+		UINT16 tile;
+		SmoothTerrain(i, type, &tile, TRUE);
+		if (tile != NO_TILE) SetLandIndex(i, tile, type);
+		CompleteLand(i);
+	}
+}
+
+
 /// Internal load world that reads from sgp file
-void LoadWorldFromSGPFile(SGPFile *f)
+void LoadWorldFromSGPFile(SGPFile* const f, MapSize const* const enlarge_to)
 {
 	// Reset flags for outdoors/indoors
 	gfBasement = FALSE;
 	gfCaves    = FALSE;
 
+	bool const restricted = gMapInformation.ubRestrictedScrollID != 0; // of the map to enlarge
+
 	SetRelativeStartAndEndPercentage(0, 0, 1, "Trashing world...");
 	TrashWorld();
+	// Read JA2 Version ID, and the size of a map that hasn't the classic one
+	MapFileHeader const header = ReadMapFileHeader(f);
+	WideMapFile   const wide(header.IsWide());
+	FLOAT const dMajorMapVersion  = header.major;
+	UINT8 const ubMinorMapVersion = header.minor;
+	SetWorldSize(enlarge_to ? *enlarge_to : header.size);
+	std::optional<MovedMapFile> moved;
+	if (enlarge_to) moved.emplace(header.size, *enlarge_to);
 
 	LightReset();
-
-	// Read JA2 Version ID
-	FLOAT dMajorMapVersion;
-	f->read(&dMajorMapVersion, sizeof(dMajorMapVersion));
-
-	UINT8 ubMinorMapVersion;
-	if (dMajorMapVersion >= 4.00)
-	{
-		// major version 4 probably started in minor version 15 since
-		// this value is needed to detect the change in the object layer
-		f->read(&ubMinorMapVersion, sizeof(ubMinorMapVersion));
-	}
-	else
-	{
-		ubMinorMapVersion = 0;
-	}
-
-	if (dMajorMapVersion > 6.00 || ubMinorMapVersion > 26)
-	{
-		throw std::runtime_error("newer versions are not supported");
-	}
 
 	// Read flags for world
 	UINT32 uiFlags;
 	f->read(&uiFlags, sizeof(uiFlags));
+
+	MapFileTiles const tiles(header.size, enlarge_to, restricted);
+	INT32        const n_tiles = tiles.max;
 
 	INT32 iTilesetID;
 	f->read(&iTilesetID, sizeof(iTilesetID));
@@ -2184,53 +2365,48 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	f->seek(4, FILE_SEEK_FROM_CURRENT);
 
 	{ // Read height values
-		MAP_ELEMENT* world = gpWorldLevelData;
-		for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+		std::vector<BYTE> heights(2 * n_tiles);
+		f->read(heights.data(), heights.size());
+		for (INT32 i = 0; i != n_tiles; ++i)
 		{
-			BYTE height[WORLD_COLS * 2];
-			f->read(height, sizeof(height));
-			for (BYTE const* i = height; i != endof(height); i += 2)
-			{
-				(world++)->sHeight = *i;
-			}
+			gpWorldLevelData[tiles.to[i]].sHeight = heights[2 * i]; // and a filler byte
 		}
 	}
 
 	SetRelativeStartAndEndPercentage(0, 35, 40, "Counting layers...");
 	RenderProgressBar(0, 100);
 
-	UINT8 bCounts[WORLD_MAX][6];
+	std::vector<std::array<UINT8, 6>> bCounts(n_tiles);
 	{ // Read layer counts
-		UINT8        (*cnt)[6] = bCounts;
-		MAP_ELEMENT* world     = gpWorldLevelData;
-		for (UINT32 row = 0; row != WORLD_ROWS; ++row)
+		std::vector<std::array<UINT8, 4>> combine(n_tiles);
+		f->read(combine.data(), combine.size() * sizeof(combine[0]));
+		for (INT32 i = 0; i != n_tiles; ++i)
 		{
-			BYTE combine[WORLD_COLS][4];
-			f->read(combine, sizeof(combine));
-			for (UINT8 const (*i)[4] = combine; i != endof(combine); ++world, ++cnt, ++i)
-			{
-				// Read combination of land/world flags
-				(*cnt)[0]       = (*i)[0] & 0x0F;
-				world->uiFlags |= (*i)[0] >> 4;
+			std::array<UINT8, 4> const& c   = combine[i];
+			std::array<UINT8, 6>&       cnt = bCounts[i];
 
-				// Read #objects, structs
-				(*cnt)[1] = (*i)[1] & 0x0F;
-				(*cnt)[2] = (*i)[1] >> 4;
+			// Read combination of land/world flags
+			cnt[0]                       = c[0] & 0x0F;
+			gpWorldLevelData[tiles.to[i]].uiFlags |= c[0] >> 4;
 
-				// Read shadows, roof
-				(*cnt)[3] = (*i)[2] & 0x0F;
-				(*cnt)[4] = (*i)[2] >> 4;
+			// Read #objects, structs
+			cnt[1] = c[1] & 0x0F;
+			cnt[2] = c[1] >> 4;
 
-				// Read OnRoof, nothing
-				(*cnt)[5] = (*i)[3] & 0x0F;
-			}
+			// Read shadows, roof
+			cnt[3] = c[2] & 0x0F;
+			cnt[4] = c[2] >> 4;
+
+			// Read OnRoof, nothing
+			cnt[5] = c[3] & 0x0F;
 		}
 	}
 
 	SetRelativeStartAndEndPercentage(0, 40, 43, "Loading land layers...");
 	RenderProgressBar(0, 100);
 
-	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+	std::map<UINT16, INT32> plain_land; // out of sight: tile index, how many
+	for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 	{
 		for (INT32 n = bCounts[cnt][0]; n != 0; --n)
 		{
@@ -2245,8 +2421,17 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			Assert(d.getConsumed() == lengthof(data));
 
 			UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
-			AddLandToHead(cnt, usTileIndex);
+			if (enlarge_to && tiles.left_out[cnt])
+			{ // plain land only is a pattern for the new land
+				if (bCounts[cnt][0] == 1) ++plain_land[usTileIndex];
+				continue;
+			}
+			AddLandToHead(tiles.to[cnt], usTileIndex);
 		}
+	}
+	for (INT32 i = 0; i != n_tiles; ++i)
+	{ // what was left out gets new land (MakeNewLand())
+		if (gpWorldLevelData[tiles.to[i]].pLandHead || !enlarge_to) CompleteLand(tiles.to[i]);
 	}
 
 	SetRelativeStartAndEndPercentage(0, 43, 46, "Loading object layer...");
@@ -2254,7 +2439,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 
 	if (ubMinorMapVersion < 15)
 	{ // Old loads
-		for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+		for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 		{
 			for (INT32 n = bCounts[cnt][1]; n != 0; --n)
 			{
@@ -2268,16 +2453,16 @@ void LoadWorldFromSGPFile(SGPFile *f)
 				EXTR_U8(d, ubSubIndex)
 				Assert(d.getConsumed() == lengthof(data));
 
-				if (ubType >= FIRSTPOINTERS) continue;
+				if (ubType >= FIRSTPOINTERS || tiles.LeavesOut(cnt, ubType)) continue;
 				UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
-				AddObjectToTail(cnt, usTileIndex);
+				AddObjectToTail(tiles.to[cnt], usTileIndex);
 			}
 		}
 	}
 	else
 	{ /* New load: Require UINT16 for the type subindex due to the fact that
 		 * ROADPIECES contains over 300 type subindices. */
-		for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+		for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 		{
 			for (INT32 n = bCounts[cnt][1]; n != 0; --n)
 			{
@@ -2291,9 +2476,9 @@ void LoadWorldFromSGPFile(SGPFile *f)
 				EXTR_U16(d, usTypeSubIndex)
 				Assert(d.getConsumed() == lengthof(data));
 
-				if (ubType >= FIRSTPOINTERS) continue;
+				if (ubType >= FIRSTPOINTERS || tiles.LeavesOut(cnt, ubType)) continue;
 				UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, usTypeSubIndex);
-				AddObjectToTail(cnt, usTileIndex);
+				AddObjectToTail(tiles.to[cnt], usTileIndex);
 			}
 		}
 	}
@@ -2301,7 +2486,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	SetRelativeStartAndEndPercentage(0, 46, 49, "Loading struct layer...");
 	RenderProgressBar(0, 100);
 
-	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+	for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 	{ // Set structs
 		for (INT32 n = bCounts[cnt][2]; n != 0; --n)
 		{
@@ -2315,6 +2500,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			EXTR_U8(d, ubSubIndex)
 			Assert(d.getConsumed() == lengthof(data));
 
+			if (tiles.LeavesOut(cnt, ubType)) continue;
 			UINT16 usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
 
 			if (ubMinorMapVersion <= 25)
@@ -2332,7 +2518,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 
 			try
 			{
-				AddStructToTail(cnt, usTileIndex);
+				AddStructToTail(tiles.to[cnt], usTileIndex);
 			}
 			catch (FailedToAddNode const&)
 			{ /* HACK0010 Workaround: Ignore, because there are defective maps with
@@ -2344,7 +2530,7 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	SetRelativeStartAndEndPercentage(0, 49, 52, "Loading shadow layer...");
 	RenderProgressBar(0, 100);
 
-	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+	for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 	{
 		for (INT32 n = bCounts[cnt][3]; n != 0; --n)
 		{
@@ -2358,15 +2544,16 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			EXTR_U8(d, ubSubIndex)
 			Assert(d.getConsumed() == lengthof(data));
 
+			if (tiles.LeavesOut(cnt, ubType)) continue;
 			UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
-			AddShadowToTail(cnt, usTileIndex);
+			AddShadowToTail(tiles.to[cnt], usTileIndex);
 		}
 	}
 
 	SetRelativeStartAndEndPercentage(0, 52, 55, "Loading roof layer...");
 	RenderProgressBar(0, 100);
 
-	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+	for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 	{
 		for (INT32 n = bCounts[cnt][4]; n != 0; --n)
 		{
@@ -2380,15 +2567,16 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			EXTR_U8(d, ubSubIndex)
 			Assert(d.getConsumed() == lengthof(data));
 
+			if (tiles.LeavesOut(cnt, ubType)) continue;
 			UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
-			AddRoofToTail(cnt, usTileIndex);
+			AddRoofToTail(tiles.to[cnt], usTileIndex);
 		}
 	}
 
 	SetRelativeStartAndEndPercentage(0, 55, 58, "Loading on roof layer...");
 	RenderProgressBar(0, 100);
 
-	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
+	for (INT32 cnt = 0; cnt != n_tiles; ++cnt)
 	{
 		for (INT32 n = bCounts[cnt][5]; n != 0; --n)
 		{
@@ -2402,8 +2590,9 @@ void LoadWorldFromSGPFile(SGPFile *f)
 			EXTR_U8(d, ubSubIndex)
 			Assert(d.getConsumed() == lengthof(data));
 
+			if (tiles.LeavesOut(cnt, ubType)) continue;
 			UINT16 const usTileIndex = GetTileIndexFromTypeSubIndex(ubType, ubSubIndex);
-			AddOnRoofToTail(cnt, usTileIndex);
+			AddOnRoofToTail(tiles.to[cnt], usTileIndex);
 		}
 	}
 
@@ -2416,7 +2605,14 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	SetRelativeStartAndEndPercentage(0, 58, 59, "Loading room information...");
 	RenderProgressBar(0, 100);
 
-	f->read(gubWorldRoomInfo, sizeof(gubWorldRoomInfo));
+	{
+		std::vector<UINT8> rooms(n_tiles);
+		f->read(rooms.data(), rooms.size());
+		for (INT32 i = 0; i != n_tiles; ++i)
+		{
+			if (tiles.left_out.empty() || !tiles.left_out[i]) gubWorldRoomInfo[tiles.to[i]] = rooms[i];
+		}
+	}
 
 	if(GameMode::getInstance()->isEditorMode())
 	{
@@ -2525,6 +2721,10 @@ void LoadWorldFromSGPFile(SGPFile *f)
 		// the unknown data is skipped
 		SLOGD("Map is a russian ja2 map");
 	}
+	else if (header.IsWide())
+	{
+		SLOGD("Map of {} % x {} % of the classic size", header.size.width, header.size.height);
+	}
 	else if (dMajorMapVersion == 5.00 && ubMinorMapVersion >= 24 && ubMinorMapVersion <= 25)
 	{
 		SLOGD("Map is a non-russian ja2 map");
@@ -2541,6 +2741,13 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	}
 
 	ValidateAndUpdateMapVersionIfNecessary();
+
+	if (enlarge_to)
+	{
+		moved.reset();
+		MakeNewLand(header.size, restricted, plain_land);
+		generate_edge_points = true;
+	}
 
 	SetRelativeStartAndEndPercentage(0, 93, 94, "Init Loaded World...");
 	RenderProgressBar(0, 0);
@@ -2571,8 +2778,6 @@ void LoadWorldFromSGPFile(SGPFile *f)
 
 	RenderProgressBar(0, 60);
 
-	InvalidateWorldRedundency();
-
 	RenderProgressBar(0, 80);
 
 	gfWorldLoaded = TRUE;
@@ -2584,10 +2789,43 @@ void LoadWorldFromSGPFile(SGPFile *f)
 }
 
 
-void NewWorld()
+void EnlargeWorld(INT32 const top, INT32 const right, INT32 const bottom, INT32 const left)
+{
+	/* The map file holds all there is in a map, each tile number in a known place. So the map
+	 * is saved and loaded as one of the other size. */
+	MapSize const size = EnlargedMapSize(g_world_size.map, top, right, bottom, left);
+	if (top < 0 || right < 0 || bottom < 0 || left < 0 || !size.IsValid())
+	{
+		throw std::runtime_error("the map can't have that size");
+	}
+
+	ST::string const file = "enlarged_map.dat";
+	DirFs*     const temp = GCM->tempFiles();
+	{
+		AutoSGPFile f(temp->openForWriting(file, true));
+		if (!SaveWorldToSGPFile(f)) throw std::runtime_error("could not write the map to enlarge");
+	}
+	try
+	{
+		AutoSGPFile f(temp->openForReading(file));
+		LoadWorldFromSGPFile(f, &size);
+	}
+	catch (std::exception const&)
+	{ // the map as it was
+		AutoSGPFile f(temp->openForReading(file));
+		LoadWorldFromSGPFile(f);
+		throw;
+	}
+	temp->deleteFile(file);
+}
+
+
+void NewWorld(INT32 const width, INT32 const height)
 {
 	SetSelectedMan(0);
 	TrashWorld();
+	SetWorldSize(width, height);
+	InitRenderParams(gMapInformation.ubRestrictedScrollID == 1 ? 1 : 0); // the edges of this size
 
 	// Create world randomly from tiles
 	for (INT32 cnt = 0; cnt != WORLD_MAX; ++cnt)
@@ -2619,6 +2857,7 @@ void FreeLevelNodeList(LEVELNODE** const head)
 void TrashWorld(void)
 {
 	ResetCamouflageRings(); // their tiles go with the world
+	ResetRoofCollapse();
 	if (!gfWorldLoaded) return;
 
 	TrashWorldItems();
@@ -2631,6 +2870,7 @@ void TrashWorld(void)
 
 	// the helicopter's soldier, put in by UpdateHelicopterInTactical()
 	ResetHelicopterInTactical();
+	CancelGroupOrders();
 
 	// Set soldiers to not active!
 	FOR_EACH_SOLDIER(s)
@@ -2648,6 +2888,7 @@ void TrashWorld(void)
 	RemoveCorpses();
 	DeleteAniTiles();
 	ResetVehicleParticles(); // (docs/vehicle-particles-plan.md)
+	StopHelicopterSounds();
 
 	// Kill both soldier init lists.
 	UseEditorAlternateList();
@@ -2683,7 +2924,7 @@ void TrashWorld(void)
 	}
 
 	// Zero world
-	std::fill_n(gpWorldLevelData, WORLD_MAX, MAP_ELEMENT{});
+	gpWorldLevelData.fill(MAP_ELEMENT{});
 
 	// Set some default flags
 	FOR_EACH_WORLD_TILE(i)
@@ -2736,7 +2977,7 @@ static void AddWireFrame(GridNo const gridno, UINT16 const idx, bool const force
 }
 
 
-static UINT16 GetWireframeGraphicNumToUseForWall(const INT16 sGridNo, STRUCTURE* const s)
+static UINT16 GetWireframeGraphicNumToUseForWall(const GridNo sGridNo, STRUCTURE* const s)
 {
 	const STRUCTURE* const base_structure = FindBaseStructure(s);
 	if (base_structure)
@@ -2785,7 +3026,7 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 {
 	INT32     cnt;
 	STRUCTURE *pStructure;
-	INT16     sGridNo;
+	GridNo     sGridNo;
 	UINT8     ubWallOrientation;
 	INT8      bNumWallsSameGridNo;
 	UINT16    usWireFrameIndex;
@@ -2799,12 +3040,12 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 			gpWorldLevelData[ cnt ].uiFlags &= (~MAPELEMENT_RECALCULATE_WIREFRAMES );
 
 			// Remove old ones
-			RemoveWireFrameTiles( (INT16)cnt );
+			RemoveWireFrameTiles( (GridNo)cnt );
 
 			bNumWallsSameGridNo = 0;
 
 			// Check our gridno, if we have a roof over us that has not beenr evealed, no need for a wiereframe
-			if ( IsRoofVisibleForWireframe( (UINT16)cnt ) && !( gpWorldLevelData[ cnt ].uiFlags & MAPELEMENT_REVEALED ) )
+			if ( IsRoofVisibleForWireframe( (GridNo)cnt ) && !( gpWorldLevelData[ cnt ].uiFlags & MAPELEMENT_REVEALED ) )
 			{
 				continue;
 			}
@@ -2829,11 +3070,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES4, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES4, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2841,11 +3082,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES3, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES3, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2867,11 +3108,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES2, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES2, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2879,11 +3120,11 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) && !( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REVEALED ) )
 								{
-									AddWireFrame((INT16)cnt, WIREFRAMES1, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, WIREFRAMES1, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 								}
 								break;
 
@@ -2898,7 +3139,7 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 						// Based on orientation
 						ubWallOrientation = pStructure->ubWallOrientation;
 
-						usWireFrameIndex = GetWireframeGraphicNumToUseForWall( (UINT16)cnt, pStructure );
+						usWireFrameIndex = GetWireframeGraphicNumToUseForWall( (GridNo)cnt, pStructure );
 
 						switch( ubWallOrientation )
 						{
@@ -2906,21 +3147,21 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_LEFT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( SOUTH ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( SOUTH ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) )
 								{
 									bNumWallsSameGridNo++;
 
-									AddWireFrame((INT16)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 
 									// Check along our direction to see if we are a corner
-									sGridNo = NewGridNo( (INT16)cnt, DirectionInc( WEST ) );
+									sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( WEST ) );
 									sGridNo = NewGridNo( sGridNo, DirectionInc( SOUTH ) );
 									if (!IsHiddenTileMarkerThere(sGridNo))
 									{
 										// Place corner!
-										AddWireFrame((INT16)cnt, WIREFRAMES9, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+										AddWireFrame((GridNo)cnt, WIREFRAMES9, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 									}
 								}
 								break;
@@ -2929,21 +3170,21 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 							case INSIDE_TOP_RIGHT:
 
 								// Get gridno
-								sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+								sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 
 								if ( IsRoofVisibleForWireframe( sGridNo ) )
 								{
 									bNumWallsSameGridNo++;
 
-									AddWireFrame((INT16)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+									AddWireFrame((GridNo)cnt, usWireFrameIndex, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 
 									// Check along our direction to see if we are a corner
-									sGridNo = NewGridNo( (INT16)cnt, DirectionInc( NORTH ) );
+									sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( NORTH ) );
 									sGridNo = NewGridNo( sGridNo, DirectionInc( EAST ) );
 									if (!IsHiddenTileMarkerThere(sGridNo))
 									{
 										// Place corner!
-										AddWireFrame((INT16)cnt, WIREFRAMES8, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+										AddWireFrame((GridNo)cnt, WIREFRAMES8, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 									}
 
 								}
@@ -2954,9 +3195,9 @@ void CalculateWorldWireFrameTiles( BOOLEAN fForce )
 						// Check for both walls
 						if ( bNumWallsSameGridNo == 2 )
 						{
-							sGridNo = NewGridNo( (INT16)cnt, DirectionInc( EAST ) );
+							sGridNo = NewGridNo( (GridNo)cnt, DirectionInc( EAST ) );
 							sGridNo = NewGridNo( sGridNo, DirectionInc( SOUTH ) );
-							AddWireFrame((INT16)cnt, WIREFRAMES7, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
+							AddWireFrame((GridNo)cnt, WIREFRAMES7, (gpWorldLevelData[sGridNo].uiFlags & MAPELEMENT_REVEALED) != 0);
 						}
 					}
 				}
@@ -3101,7 +3342,7 @@ static bool IsRoofVisibleForWireframe(GridNo const sMapPos)
 TEST(WorldDef, asserts)
 {
 	EXPECT_EQ(sizeof(TEAMSUMMARY), 15u);
-	EXPECT_EQ(sizeof(SUMMARYFILE), 416u);
+	EXPECT_EQ(sizeof(SUMMARYFILE), 364u);
 }
 
 #endif

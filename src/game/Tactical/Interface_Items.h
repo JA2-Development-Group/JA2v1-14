@@ -1,6 +1,7 @@
 #ifndef __INTERFACE_ITEMS_H
 #define __INTERFACE_ITEMS_H
 
+#include "JA2Types.h"
 #include "Button_System.h"
 #include "Interface.h"
 #include "MouseSystem.h"
@@ -29,7 +30,7 @@ struct ItemModel;
 
 
 // Itempickup stuff
-void InitializeItemPickupMenu(SOLDIERTYPE* pSoldier, INT16 sGridNo, ITEM_POOL* pItemPool, INT8 bZLevel);
+void InitializeItemPickupMenu(SOLDIERTYPE* pSoldier, GridNo sGridNo, ITEM_POOL* pItemPool, INT8 bZLevel);
 void RenderItemPickupMenu(void);
 void RemoveItemPickupMenu(void);
 void SetItemPickupMenuDirty( BOOLEAN fDirtyLevel );
@@ -177,7 +178,7 @@ void InternalBeginItemPointer( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObject, INT8 
 void EndItemPointer(void);
 void DrawItemFreeCursor(void);
 void DrawItemTileCursor(void);
-BOOLEAN HandleItemPointerClick( UINT16 usMapPos );
+BOOLEAN HandleItemPointerClick( GridNo usMapPos );
 UINT8 GetAttachmentHintColor(const OBJECTTYPE* pObj);
 std::pair<const SGPVObject*, UINT16> GetSmallInventoryGraphicForItem(const ItemModel *item);
 std::pair<SGPVObject*, UINT16> GetBigInventoryGraphicForItem(const ItemModel *item);

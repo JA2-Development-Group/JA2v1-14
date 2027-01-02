@@ -12,6 +12,7 @@
 #include "Game_Init.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
+#include "Map_Grid.h"
 #include "StrategicMap_Secrets.h"
 #include "Interface_Dialogue.h"
 #include "Logger.h"
@@ -2352,8 +2353,8 @@ void LoadStrategicAI(HWFILE const hFile)
 				SOLDIERTYPE& s = *i;
 				if (s.ubProfile != QUEEN) continue;
 				// Found queen, relocate her to 16866
-				BumpAnyExistingMerc(16866);
-				TeleportSoldier(s, 16866, true);
+				BumpAnyExistingMerc(MapGrid(16866));
+				TeleportSoldier(s, MapGrid(16866), true);
 				break;
 			}
 		}

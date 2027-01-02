@@ -1,4 +1,5 @@
 #include "ItemModel.h"
+#include "Map_Grid.h"
 #include "SaveLoadMap.h"
 #include "Strategic_Event_Handler.h"
 #include "Item_Types.h"
@@ -65,7 +66,8 @@ void BobbyRayPurchaseEventCallback(const UINT8 ubOrderID)
 		return;
 	}
 
-	UINT16 usStandardMapPos = dest->deliverySectorGridNo;
+	GridNo const delivery_grid_no = MapGrid(dest->deliverySector, dest->deliverySectorGridNo);
+	GridNo usStandardMapPos = delivery_grid_no;
 	auto destSector = StrategicMap[SGPSector(dest->getDeliverySector()).AsStrategicIndex()];
 	if (CheckFact(FACT_NEXT_PACKAGE_CAN_BE_LOST, 0))
 	{
@@ -113,7 +115,7 @@ void BobbyRayPurchaseEventCallback(const UINT8 ubOrderID)
 	}
 
 	const BOOLEAN fSectorLoaded =
-		CloseCrate(dest->deliverySector, dest->deliverySectorGridNo);
+		CloseCrate(dest->deliverySector, delivery_grid_no);
 
 	OBJECTTYPE* pObject       = NULL;
 	OBJECTTYPE* pStolenObject = NULL;
@@ -348,10 +350,11 @@ static void HandleDelayedItemsArrival(UINT32 uiReason)
 {
 	// This function moves all the items that Pablos has stolen
 	// (or items that were delayed) to the arrival location for new shipments,
-	INT16			sStartGridNo;
+	GridNo			sStartGridNo;
 	UINT8			ubLoop;
 	OBJECTTYPE Object;
 	auto shippingDest = GCM->getPrimaryShippingDestination();
+	GridNo const delivery_grid_no = MapGrid(shippingDest->deliverySector, shippingDest->deliverySectorGridNo);
 
 	if (uiReason == NPC_SYSTEM_EVENT_ACTION_PARAM_BONUS + NPC_ACTION_RETURN_STOLEN_SHIPMENT_ITEMS )
 	{
@@ -392,11 +395,11 @@ static void HandleDelayedItemsArrival(UINT32 uiReason)
 			}
 			if (gWorldSector == shippingDest->deliverySector)
 			{
-				AddItemToPool(shippingDest->deliverySectorGridNo, &Object, INVISIBLE, 0, 0, 0);
+				AddItemToPool(delivery_grid_no, &Object, INVISIBLE, 0, 0, 0);
 			}
 			else
 			{
-				AddItemsToUnLoadedSector(shippingDest->deliverySector, shippingDest->deliverySectorGridNo, 1, &Object, 0, 0, 0, INVISIBLE);
+				AddItemsToUnLoadedSector(shippingDest->deliverySector, delivery_grid_no, 1, &Object, 0, 0, 0, INVISIBLE);
 			}
 		}
 	}
@@ -414,7 +417,7 @@ static void HandleDelayedItemsArrival(UINT32 uiReason)
 	{
 		// sector is loaded!
 		// just move the hidden item pool
-		MoveItemPools( sStartGridNo, shippingDest->deliverySectorGridNo );
+		MoveItemPools( sStartGridNo, delivery_grid_no );
 	}
 	else
 	{
@@ -425,7 +428,7 @@ static void HandleDelayedItemsArrival(UINT32 uiReason)
 		{
 			if (wi.sGridNo == PABLOS_STOLEN_DEST_GRIDNO)
 			{
-				wi.sGridNo = shippingDest->deliverySectorGridNo;
+				wi.sGridNo = delivery_grid_no;
 			}
 		}
 		SaveWorldItemsToTempItemFile(shippingDest->deliverySector, pTemp);
@@ -950,8 +953,9 @@ static void DropOffItemsInDestination(UINT8 ubOrderNum, const ShippingDestinatio
 		return;
 	}
 
+	GridNo const delivery_grid_no = MapGrid(shippingDest->deliverySector, shippingDest->deliverySectorGridNo);
 	const BOOLEAN fSectorLoaded =
-		CloseCrate(shippingDest->deliverySector, shippingDest->deliverySectorGridNo);
+		CloseCrate(shippingDest->deliverySector, delivery_grid_no);
 
 	for(i=0; i<gpNewBobbyrShipments[ ubOrderNum ].ubNumberPurchases; i++)
 	{
@@ -986,7 +990,7 @@ static void DropOffItemsInDestination(UINT8 ubOrderNum, const ShippingDestinatio
 			// stack as many as possible
 			if( fSectorLoaded )
 			{
-				AddItemToPool(shippingDest->deliverySectorGridNo, &Object, INVISIBLE, 0, 0, 0);
+				AddItemToPool(delivery_grid_no, &Object, INVISIBLE, 0, 0, 0);
 			}
 			else
 			{
@@ -1004,7 +1008,7 @@ static void DropOffItemsInDestination(UINT8 ubOrderNum, const ShippingDestinatio
 		//add all the items from the array that was built above
 
 		//The item are to be added to the Top part of Drassen, grid loc's  10112, 9950
-		AddItemsToUnLoadedSector(shippingDest->deliverySector, shippingDest->deliverySectorGridNo, uiCount, pObject, 0, 0, 0, INVISIBLE);
+		AddItemsToUnLoadedSector(shippingDest->deliverySector, delivery_grid_no, uiCount, pObject, 0, 0, 0, INVISIBLE);
 		delete[] pObject;
 		pObject = NULL;
 	}

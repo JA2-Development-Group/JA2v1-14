@@ -5,18 +5,18 @@
 
 
 // Finds a gridno given a sweet spot
-UINT16 FindGridNoFromSweetSpot(const SOLDIERTYPE* pSoldier, INT16 sSweetGridNo, INT8 ubRadius);
+GridNo FindGridNoFromSweetSpot(const SOLDIERTYPE* pSoldier, GridNo sSweetGridNo, INT8 ubRadius);
 
 // Ensures a good path.....
-UINT16 FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* pSoldier, INT16 sSweetGridNo, INT8 ubRadius);
+GridNo FindGridNoFromSweetSpotThroughPeople(const SOLDIERTYPE* pSoldier, GridNo sSweetGridNo, INT8 ubRadius);
 
 // Returns a good sweetspot but not the swetspot!
-UINT16 FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* pSoldier, INT16 sSweetGridNo, INT8 ubRadius);
+GridNo FindGridNoFromSweetSpotExcludingSweetSpot(const SOLDIERTYPE* pSoldier, GridNo sSweetGridNo, INT8 ubRadius);
 
-UINT16 FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* pSoldier, INT16 sSweetGridNo, INT8 ubRadius, INT8 ubQuardentDir);
+GridNo FindGridNoFromSweetSpotExcludingSweetSpotInQuardent(const SOLDIERTYPE* pSoldier, GridNo sSweetGridNo, INT8 ubRadius, INT8 ubQuardentDir);
 
 // Finds a gridno near a sweetspot but a random one!
-UINT16 FindRandomGridNoFromSweetSpot(const SOLDIERTYPE* pSoldier, INT16 sSweetGridNo, INT8 ubRadius);
+GridNo FindRandomGridNoFromSweetSpot(const SOLDIERTYPE* pSoldier, GridNo sSweetGridNo, INT8 ubRadius);
 
 
 // Adds a soldier ( already created in mercptrs[] array )!
@@ -33,15 +33,15 @@ BOOLEAN IsMercOnTeam(UINT8 ubMercID);
 BOOLEAN IsMercOnTeamAndInOmertaAlreadyAndAlive(UINT8 ubMercID);
 
 
-UINT16 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAnimState, INT16 sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc );
+GridNo FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAnimState, GridNo sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc );
 
-UINT16 FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* pSoldier, UINT16 usAnimState, INT8 ubRadius, BOOLEAN fClosestToMerc, const SOLDIERTYPE* pSrcSoldier);
+GridNo FindGridNoFromSweetSpotWithStructDataFromSoldier(const SOLDIERTYPE* pSoldier, UINT16 usAnimState, INT8 ubRadius, BOOLEAN fClosestToMerc, const SOLDIERTYPE* pSrcSoldier);
 
-void SoldierInSectorPatient( SOLDIERTYPE *pSoldier, INT16 sGridNo );
-void SoldierInSectorDoctor( SOLDIERTYPE *pSoldier, INT16 sGridNo );
-void SoldierInSectorRepair( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+void SoldierInSectorPatient( SOLDIERTYPE *pSoldier, GridNo sGridNo );
+void SoldierInSectorDoctor( SOLDIERTYPE *pSoldier, GridNo sGridNo );
+void SoldierInSectorRepair( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 
-BOOLEAN CanSoldierReachGridNoInGivenTileLimit( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT16 sMaxTiles, INT8 bLevel );
+BOOLEAN CanSoldierReachGridNoInGivenTileLimit( SOLDIERTYPE *pSoldier, GridNo sGridNo, INT16 sMaxTiles, INT8 bLevel );
 
 
 #endif

@@ -24,6 +24,8 @@
 #include "GameSettings.h"
 #include "Handle_Doors.h"
 #include "Handle_Items.h"
+#include "Group_Orders.h"
+#include "Helicopter_Rockets.h"
 #include "History.h"
 #include "Interactive_Tiles.h"
 #include "Interface.h"
@@ -39,6 +41,8 @@
 #include "Keys.h"
 #include "Lighting.h"
 #include "LOS.h"
+#include "Aeroplane_Strike.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
 #include "MapScreen.h"
 #include "Meanwhile.h"
@@ -374,7 +378,7 @@ void MoveSoldierFromAwayToMercSlot(SOLDIERTYPE* const pSoldier)
 	AddMercSlot(pSoldier);
 }
 
-static void HandleBrothelWallDestroyed(INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ, INT16 sGridNo, STRUCTURE* s, UINT8 ubDamage, BOOLEAN fDestroyed);
+static void HandleBrothelWallDestroyed(INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ, GridNo sGridNo, STRUCTURE* s, UINT8 ubDamage, BOOLEAN fDestroyed);
 
 void InitTacticalEngine()
 {
@@ -420,7 +424,7 @@ void InitOverhead()
 	t.uiTimeOfLastInput       = GetJA2Clock();
 	t.uiTimeSinceDemoOn       = GetJA2Clock();
 	t.bRealtimeSpeed          = MAX_REALTIME_SPEED_VAL / 2;
-	FOR_EACH(INT16, i, t.sPanicTriggerGridNo) *i = NOWHERE;
+	FOR_EACH(GridNo, i, t.sPanicTriggerGridNo) *i = NOWHERE;
 	t.fDidGameJustStart       = TRUE;
 	t.ubLastRequesterTargetID = NO_PROFILE;
 
@@ -573,6 +577,9 @@ void ExecuteOverhead(void)
 		UpdateAniTiles();
 		// the cannon shots' lights go out (docs/vehicle-particles-plan.md)
 		UpdateVehicleShotLights();
+		UpdateHelicopterLaunches();
+		UpdateGroupOrders();
+		UpdateWreckSmoke();
 
 		// BOMBS!!!
 		HandleExplosionQueue();
@@ -756,6 +763,8 @@ void ExecuteOverhead(void)
 				RaiseTankGunOnItsOwn(*pSoldier);
 				// a truck's front wheels (docs/m923a2-pipeline-plan.md, section 3)
 				UpdateVehicleSteering(*pSoldier);
+				// a helicopter's engines, rotors and height (docs/ah-64d-apache-pipeline-plan.md)
+				UpdateHelicopter(*pSoldier);
 				// the tank's crew looks the turret's / the hull's way (docs/tank-sight-plan.md, S5)
 				UpdateCrewLookDirections(*pSoldier);
 
@@ -917,7 +926,7 @@ void ExecuteOverhead(void)
 										if (pSoldier->ubPendingAction == MERC_OPENDOOR ||
 											pSoldier->ubPendingAction == MERC_OPENSTRUCT)
 										{
-											const INT16 sGridNo = pSoldier->sPendingActionData2;
+											const GridNo sGridNo = pSoldier->sPendingActionData2;
 											//usStructureID = (UINT16)pSoldier->uiPendingActionData1;
 											//pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1036,7 +1045,7 @@ void ExecuteOverhead(void)
 											// that our final dest may now have people on it....
 											if (FindBestPath(pSoldier, pSoldier->sFinalDestination, pSoldier->bLevel, pSoldier->usUIMovementMode, NO_COPYROUTE, PATH_THROUGH_PEOPLE) != 0)
 											{
-												const INT16 sNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(guiPathingData[0]));
+												const GridNo sNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(guiPathingData[0]));
 												SetDelayedTileWaiting(pSoldier, sNewGridNo, 1);
 											}
 
@@ -1297,9 +1306,9 @@ static void HandleLocateToGuyAsHeWalks(SOLDIERTYPE* pSoldier)
 }
 
 
-static void CheckIfNearbyGroundSeemsWrong(SOLDIERTYPE* const s, UINT16 const gridno, BOOLEAN const check_around, BOOLEAN* const keep_moving)
+static void CheckIfNearbyGroundSeemsWrong(SOLDIERTYPE* const s, GridNo const gridno, BOOLEAN const check_around, BOOLEAN* const keep_moving)
 {
-	INT16 mine_gridno;
+	GridNo mine_gridno;
 	if (!NearbyGroundSeemsWrong(s, gridno, check_around, &mine_gridno)) return;
 
 	if (s->uiStatusFlags & SOLDIER_PC)
@@ -1390,7 +1399,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 
 	}
 
-	const UINT16 usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
+	const GridNo usNewGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
 
 	// OK, check if this is a fence cost....
 	if (gubWorldMovementCosts[usNewGridNo][pSoldier->ubPathingData[pSoldier->ubPathIndex]][pSoldier->bLevel] == TRAVELCOST_FENCE)
@@ -1404,7 +1413,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 		if (EnoughPoints(pSoldier, sAPCost, sBPCost, FALSE))
 		{
 			// ATE: Check for tile being clear....
-			const UINT16 sOverFenceGridNo = NewGridNo(usNewGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex + 1]));
+			const GridNo sOverFenceGridNo = NewGridNo(usNewGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex + 1]));
 
 			if (HandleNextTile(pSoldier, (INT8)pSoldier->ubPathingData[pSoldier->ubPathIndex + 1], sOverFenceGridNo, pSoldier->sFinalDestination))
 			{
@@ -1444,7 +1453,7 @@ BOOLEAN HandleGotoNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving, BOOLEA
 		const INT8 bDirection = pSoldier->ubPathingData[pSoldier->ubPathIndex];
 
 		// OK, based on the direction, get door gridno
-		INT16 sDoorGridNo;
+		GridNo sDoorGridNo;
 		if (bDirection == NORTH || bDirection == WEST)
 		{
 			sDoorGridNo = NewGridNo(pSoldier->sGridNo, DirectionInc(pSoldier->ubPathingData[pSoldier->ubPathIndex]));
@@ -1756,7 +1765,7 @@ static void HandleMaryArrival(SOLDIERTYPE* pSoldier)
 	if (CheckFact( FACT_JOHN_ALIVE, 0)) return;
 
 	// new requirements: player close by
-	else if (PythSpacesAway(pSoldier->sGridNo, 8228) < 40)
+	else if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8228)) < 40)
 	{
 		INT16 sDist;
 		if (ClosestPC(pSoldier, &sDist) != NOWHERE && sDist > NPC_TALK_RADIUS * 2)
@@ -1781,7 +1790,7 @@ static void HandleJohnArrival(SOLDIERTYPE* pSoldier)
 		if (!pSoldier) return;
 	}
 
-	if (PythSpacesAway(pSoldier->sGridNo, 8228) < 40)
+	if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8228)) < 40)
 	{
 		INT16 sDist;
 		if (ClosestPC(pSoldier, &sDist) != NOWHERE && sDist > NPC_TALK_RADIUS * 2)
@@ -2029,7 +2038,7 @@ static BOOLEAN HandleAtNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving)
 				switch (pSoldier->ubProfile)
 				{
 					case SKYRIDER:
-						if (PythSpacesAway(pSoldier->sGridNo, 8842) < 11)
+						if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8842)) < 11)
 						{
 							// Skyrider has arrived!
 							EVENT_StopMerc(pSoldier);
@@ -2278,7 +2287,7 @@ void LocateSoldier(SOLDIERTYPE* s, BOOLEAN fSetLocator)
 }
 
 
-void InternalLocateGridNo(UINT16 sGridNo, BOOLEAN fForce)
+void InternalLocateGridNo(GridNo sGridNo, BOOLEAN fForce)
 {
 	INT16 sNewCenterWorldX;
 	INT16 sNewCenterWorldY;
@@ -2294,7 +2303,7 @@ void InternalLocateGridNo(UINT16 sGridNo, BOOLEAN fForce)
 }
 
 
-void LocateGridNo(UINT16 sGridNo)
+void LocateGridNo(GridNo sGridNo)
 {
 	InternalLocateGridNo(sGridNo, FALSE);
 }
@@ -2332,7 +2341,7 @@ void SlideTo(SOLDIERTYPE* const tgt, const BOOLEAN fSetLocator)
 }
 
 
-void SlideToLocation(const INT16 sDestGridNo)
+void SlideToLocation(const GridNo sDestGridNo)
 {
 	if (sDestGridNo == NOWHERE) return;
 
@@ -3138,7 +3147,7 @@ static bool IsDestinationBlocked(GridNo const grid_no, INT8 const level, SOLDIER
 
 
 // NB if making changes don't forget to update NewOKDestinationAndDirection
-INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN fPeopleToo, INT8 bLevel)
+INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, GridNo sGridNo, BOOLEAN fPeopleToo, INT8 bLevel)
 {
 	if (!GridNoOnVisibleWorldTile(sGridNo)) // grid is outside visible world.. it's NOT OK
 		return FALSE;
@@ -3208,7 +3217,7 @@ INT16 NewOKDestination(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, BOOLEAN f
 
 
 // NB if making changes don't forget to update NewOKDestination
-static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, INT16 sGridNo, INT8 bDirection, BOOLEAN fPeopleToo, INT8 bLevel)
+static INT16 NewOKDestinationAndDirection(const SOLDIERTYPE* pCurrSoldier, GridNo sGridNo, INT8 bDirection, BOOLEAN fPeopleToo, INT8 bLevel)
 {
 	if (fPeopleToo)
 	{
@@ -3294,7 +3303,7 @@ BOOLEAN IsLocationSittable( INT32 iMapIndex, BOOLEAN fOnRoof )
 	{
 		// Something is here, check obstruction in future
 		sDesiredLevel = fOnRoof ? STRUCTURE_ON_ROOF : STRUCTURE_ON_GROUND;
-		FOR_EACH_STRUCTURE(pStructure, (INT16)iMapIndex, STRUCTURE_BLOCKSMOVES)
+		FOR_EACH_STRUCTURE(pStructure, (GridNo)iMapIndex, STRUCTURE_BLOCKSMOVES)
 		{
 			if( !(pStructure->fFlags & STRUCTURE_PASSABLE) && pStructure->sCubeOffset == sDesiredLevel )
 				return FALSE;
@@ -3317,7 +3326,7 @@ BOOLEAN IsLocationSittableExcludingPeople( INT32 iMapIndex, BOOLEAN fOnRoof )
 	{
 		// Something is here, check obstruction in future
 		sDesiredLevel = fOnRoof ? STRUCTURE_ON_ROOF : STRUCTURE_ON_GROUND;
-		FOR_EACH_STRUCTURE(pStructure, (INT16)iMapIndex, STRUCTURE_BLOCKSMOVES)
+		FOR_EACH_STRUCTURE(pStructure, (GridNo)iMapIndex, STRUCTURE_BLOCKSMOVES)
 		{
 			if( !(pStructure->fFlags & STRUCTURE_PASSABLE) && pStructure->sCubeOffset == sDesiredLevel )
 				return FALSE;
@@ -3327,7 +3336,7 @@ BOOLEAN IsLocationSittableExcludingPeople( INT32 iMapIndex, BOOLEAN fOnRoof )
 }
 
 
-BOOLEAN TeamMemberNear(INT8 bTeam, INT16 sGridNo, INT32 iRange)
+BOOLEAN TeamMemberNear(INT8 bTeam, GridNo sGridNo, INT32 iRange)
 {
 	CFOR_EACH_IN_TEAM(s, bTeam)
 	{
@@ -3357,59 +3366,61 @@ struct IntStructAdjTileInfo {
 	uint8_t close_AP;
 	bool isDiagonal;
 };
+// steps on a classic map, used through GridStepFromClassic()
+constexpr int16_t CLASSIC_COL = CLASSIC_WORLD_SIDE;
 const IntStructAdjTileInfo adjacentTiles[] = {
 	//                         INSIDE_TOP_LEFT                                 INSIDE_TOP_RIGHT                                  OUTSIDE_TOP_LEFT                                    OUTSIDE_TOP_RIGHT                                 opening mode                 closing mode                 is interaction diagonal?
-	{ STRUCTURE_DOOR,        {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {WORLD_COLS,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
-	{ STRUCTURE_DOOR,        {{WORLD_COLS,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
-	{ STRUCTURE_DOOR,        {{1,            SOUTHWEST,EAST},                 {WORLD_COLS,   NORTHEAST,SOUTH},                  {WORLD_COLS+1,  NORTHWEST,EAST},                    {WORLD_COLS+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
-	{ STRUCTURE_DOOR,        {{WORLD_COLS+1, NORTHWEST,EAST},                 {WORLD_COLS+1, NORTHWEST,SOUTH},                  {1,             SOUTHWEST,EAST},                    {WORLD_COLS,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
-	{ STRUCTURE_DOOR,        {{-1,           SOUTHEAST,WEST},                 {-WORLD_COLS,  SOUTHEAST,NORTH},                  {WORLD_COLS-1,  NORTHEAST,WEST},                    {-WORLD_COLS+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
-	{ STRUCTURE_DOOR,        {{WORLD_COLS-1, NORTHEAST,WEST},                 {-WORLD_COLS+1,SOUTHWEST,NORTH},                  {-1,            SOUTHEAST,WEST},                    {-WORLD_COLS,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
-	{ STRUCTURE_DOOR,        {{WORLD_COLS-1, NORTHEAST,SOUTH, -1, WEST},      {-WORLD_COLS+1,SOUTHWEST,EAST,-WORLD_COLS,NORTH}, {-1,            SOUTHEAST,NORTH,WORLD_COLS-1,WEST}, {-WORLD_COLS,    SOUTHEAST,WEST,-WORLD_COLS+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // interior, on the hinge side, closing
-	{ STRUCTURE_DOOR,        {{-WORLD_COLS,  SOUTHWEST,NORTH},                {-1,           NORTHEAST,WEST},                   {WORLD_COLS*2,  NORTHWEST,SOUTH},                   {2,              NORTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
-	{ STRUCTURE_DOOR,        {{-WORLD_COLS-1,SOUTHEAST,NORTH, -1, WEST},      {-WORLD_COLS-1,SOUTHEAST,WEST,-WORLD_COLS,NORTH}, {WORLD_COLS*2-1,NORTHEAST,SOUTH,WORLD_COLS-1,WEST}, {-WORLD_COLS+2,  SOUTHWEST,EAST,-WORLD_COLS+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {WORLD_COLS,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_DOOR,        {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {CLASSIC_COL,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
+	{ STRUCTURE_DOOR,        {{CLASSIC_COL,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
+	{ STRUCTURE_DOOR,        {{1,            SOUTHWEST,EAST},                 {CLASSIC_COL,   NORTHEAST,SOUTH},                  {CLASSIC_COL+1,  NORTHWEST,EAST},                    {CLASSIC_COL+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
+	{ STRUCTURE_DOOR,        {{CLASSIC_COL+1, NORTHWEST,EAST},                 {CLASSIC_COL+1, NORTHWEST,SOUTH},                  {1,             SOUTHWEST,EAST},                    {CLASSIC_COL,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
+	{ STRUCTURE_DOOR,        {{-1,           SOUTHEAST,WEST},                 {-CLASSIC_COL,  SOUTHEAST,NORTH},                  {CLASSIC_COL-1,  NORTHEAST,WEST},                    {-CLASSIC_COL+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
+	{ STRUCTURE_DOOR,        {{CLASSIC_COL-1, NORTHEAST,WEST},                 {-CLASSIC_COL+1,SOUTHWEST,NORTH},                  {-1,            SOUTHEAST,WEST},                    {-CLASSIC_COL,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
+	{ STRUCTURE_DOOR,        {{CLASSIC_COL-1, NORTHEAST,SOUTH, -1, WEST},      {-CLASSIC_COL+1,SOUTHWEST,EAST,-CLASSIC_COL,NORTH}, {-1,            SOUTHEAST,NORTH,CLASSIC_COL-1,WEST}, {-CLASSIC_COL,    SOUTHEAST,WEST,-CLASSIC_COL+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // interior, on the hinge side, closing
+	{ STRUCTURE_DOOR,        {{-CLASSIC_COL,  SOUTHWEST,NORTH},                {-1,           NORTHEAST,WEST},                   {CLASSIC_COL*2,  NORTHWEST,SOUTH},                   {2,              NORTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
+	{ STRUCTURE_DOOR,        {{-CLASSIC_COL-1,SOUTHEAST,NORTH, -1, WEST},      {-CLASSIC_COL-1,SOUTHEAST,WEST,-CLASSIC_COL,NORTH}, {CLASSIC_COL*2-1,NORTHEAST,SOUTH,CLASSIC_COL-1,WEST}, {-CLASSIC_COL+2,  SOUTHWEST,EAST,-CLASSIC_COL+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {CLASSIC_COL,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
 	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {WORLD_COLS-1,  NORTH,    DIRECTION_IRRELEVANT},    {-WORLD_COLS+1,  WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {-1,            SOUTH,    DIRECTION_IRRELEVANT},    {-WORLD_COLS,    EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {-2,            SOUTHEAST,EAST},                    {-WORLD_COLS*2,  SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {1,             SOUTHWEST,WEST},                    {-WORLD_COLS*2+1,SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {WORLD_COLS-2,  NORTHEAST,WEST},                    {WORLD_COLS,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {WORLD_COLS+1,  NORTHWEST,EAST},                    {WORLD_COLS+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_DDOOR_LEFT,  {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {WORLD_COLS,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
-	{ STRUCTURE_DDOOR_LEFT,  {{WORLD_COLS,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
-	{ STRUCTURE_DDOOR_LEFT,  {{1,            SOUTHWEST,EAST},                 {-WORLD_COLS,  SOUTHEAST,NORTH},                  {WORLD_COLS+1,  NORTHWEST,EAST},                    {-WORLD_COLS+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
-	{ STRUCTURE_DDOOR_LEFT,  {{WORLD_COLS+1, NORTHWEST,EAST},                 {-WORLD_COLS+1,SOUTHWEST,NORTH},                  {1,             SOUTHWEST,EAST},                    {-WORLD_COLS,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
-	{ STRUCTURE_DDOOR_LEFT,  {{-1,           SOUTHEAST,WEST},                 {WORLD_COLS,   NORTHEAST,SOUTH},                  {WORLD_COLS-1,  NORTHEAST,WEST},                    {WORLD_COLS+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
-	{ STRUCTURE_DDOOR_LEFT,  {{WORLD_COLS-1, NORTHEAST,WEST},                 {WORLD_COLS+1, NORTHWEST,SOUTH},                  {-1,            SOUTHEAST,WEST},                    {WORLD_COLS,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
-	{ STRUCTURE_DDOOR_LEFT,  {{WORLD_COLS-1, NORTHEAST,SOUTH, -1, WEST},      {WORLD_COLS+1, NORTHWEST,EAST,WORLD_COLS,SOUTH},  {-1,            SOUTHEAST,NORTH,WORLD_COLS-1,WEST}, {WORLD_COLS,     NORTHEAST,WEST,WORLD_COLS+1,SOUTH} }, HANDLE_DOOR_DENIED,  HANDLE_DOOR_OPEN_DIAG_SHORT,         true}, // interior, on the hinge side, closing
-	{ STRUCTURE_DDOOR_LEFT,  {{-WORLD_COLS,  SOUTHWEST,NORTH},                {-1,           SOUTHEAST,WEST},                   {WORLD_COLS*2,  NORTHWEST,SOUTH},                   {2,              SOUTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
-	{ STRUCTURE_DDOOR_LEFT,  {{-WORLD_COLS-1,SOUTHEAST,NORTH, -1, WEST},      {WORLD_COLS-1, NORTHEAST,WEST,WORLD_COLS,SOUTH},  {WORLD_COLS*2-1,NORTHEAST,SOUTH,WORLD_COLS-1,WEST}, {WORLD_COLS+2,   NORTHWEST,EAST,WORLD_COLS+1,SOUTH} }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
-	{ STRUCTURE_DDOOR_RIGHT, {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {WORLD_COLS,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
-	{ STRUCTURE_DDOOR_RIGHT, {{WORLD_COLS,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
-	{ STRUCTURE_DDOOR_RIGHT, {{-1,           SOUTHEAST,WEST},                 {WORLD_COLS,   NORTHEAST,SOUTH},                  {WORLD_COLS-1,  NORTHEAST,WEST},                    {WORLD_COLS+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
-	{ STRUCTURE_DDOOR_RIGHT, {{WORLD_COLS-1, NORTHEAST,WEST},                 {WORLD_COLS+1, NORTHWEST,SOUTH},                  {-1,            SOUTHEAST,WEST},                    {WORLD_COLS,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
-	{ STRUCTURE_DDOOR_RIGHT, {{1,            SOUTHWEST,EAST},                 {-WORLD_COLS,  SOUTHEAST,NORTH},                  {WORLD_COLS+1,  NORTHWEST,EAST},                    {-WORLD_COLS+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
-	{ STRUCTURE_DDOOR_RIGHT, {{WORLD_COLS+1, NORTHWEST,EAST},                 {-WORLD_COLS+1,SOUTHWEST,NORTH},                  {1,             SOUTHWEST,EAST},                    {-WORLD_COLS,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
-	{ STRUCTURE_DDOOR_RIGHT, {{WORLD_COLS+1, NORTHWEST,SOUTH, 1, EAST},       {-WORLD_COLS+1,SOUTHWEST,EAST,-WORLD_COLS,NORTH}, {1,             SOUTHWEST,NORTH,WORLD_COLS+1,EAST}, {-WORLD_COLS,    SOUTHEAST,WEST,-WORLD_COLS+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // interior, on the hinge side, closing
-	{ STRUCTURE_DDOOR_RIGHT, {{-WORLD_COLS,  SOUTHEAST,NORTH},                {-1,           NORTHEAST,WEST},                   {WORLD_COLS*2,  NORTHEAST,SOUTH},                   {2,              NORTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
-	{ STRUCTURE_DDOOR_RIGHT, {{-WORLD_COLS+1,SOUTHWEST,NORTH, 1, EAST},       {-WORLD_COLS-1,SOUTHEAST,WEST,-WORLD_COLS,NORTH}, {WORLD_COLS*2+1,NORTHWEST,SOUTH,WORLD_COLS+1,EAST}, {-WORLD_COLS+2,  SOUTHWEST,EAST,-WORLD_COLS+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
-	{ STRUCTURE_SLIDINGDOOR, {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {WORLD_COLS,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_SLIDINGDOOR, {{WORLD_COLS,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_SLIDINGDOOR, {{-1,           SOUTHEAST,WEST},                 {-WORLD_COLS,  SOUTHEAST,NORTH},                  {-1,            SOUTHEAST,WEST},                    {-WORLD_COLS,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_SLIDINGDOOR, {{WORLD_COLS-1, NORTHEAST,WEST},                 {-WORLD_COLS+1,SOUTHWEST,NORTH},                  {WORLD_COLS-1,  NORTHEAST,WEST},                    {-WORLD_COLS+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_SLIDINGDOOR, {{1,            SOUTHWEST,EAST},                 {WORLD_COLS,   NORTHEAST,SOUTH},                  {1,             SOUTHWEST,EAST},                    {WORLD_COLS,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_SLIDINGDOOR, {{WORLD_COLS+1, NORTHWEST,EAST},                 {WORLD_COLS+1, NORTHWEST,SOUTH},                  {WORLD_COLS+1,  NORTHWEST,EAST},                    {WORLD_COLS+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
-	{ STRUCTURE_SWITCH,      {{WORLD_COLS,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
-	{ STRUCTURE_SWITCH,      {{WORLD_COLS-1, NORTHEAST,WEST},                 {WORLD_COLS+1, NORTHWEST,SOUTH},                  {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_OPEN_DIAG_SHORT, true},
-	{ STRUCTURE_SWITCH,      {{WORLD_COLS+1, NORTHWEST,EAST},                 {-WORLD_COLS+1,SOUTHWEST,NORTH},                  {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_OPEN_DIAG_SHORT, true},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {CLASSIC_COL-1,  NORTH,    DIRECTION_IRRELEVANT},    {-CLASSIC_COL+1,  WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {-1,            SOUTH,    DIRECTION_IRRELEVANT},    {-CLASSIC_COL,    EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {-2,            SOUTHEAST,EAST},                    {-CLASSIC_COL*2,  SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {1,             SOUTHWEST,WEST},                    {-CLASSIC_COL*2+1,SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {CLASSIC_COL-2,  NORTHEAST,WEST},                    {CLASSIC_COL,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_GARAGEDOOR,  {{DIRECTION_IRRELEVANT},                         {DIRECTION_IRRELEVANT},                           {CLASSIC_COL+1,  NORTHWEST,EAST},                    {CLASSIC_COL+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_DDOOR_LEFT,  {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {CLASSIC_COL,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
+	{ STRUCTURE_DDOOR_LEFT,  {{CLASSIC_COL,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
+	{ STRUCTURE_DDOOR_LEFT,  {{1,            SOUTHWEST,EAST},                 {-CLASSIC_COL,  SOUTHEAST,NORTH},                  {CLASSIC_COL+1,  NORTHWEST,EAST},                    {-CLASSIC_COL+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
+	{ STRUCTURE_DDOOR_LEFT,  {{CLASSIC_COL+1, NORTHWEST,EAST},                 {-CLASSIC_COL+1,SOUTHWEST,NORTH},                  {1,             SOUTHWEST,EAST},                    {-CLASSIC_COL,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
+	{ STRUCTURE_DDOOR_LEFT,  {{-1,           SOUTHEAST,WEST},                 {CLASSIC_COL,   NORTHEAST,SOUTH},                  {CLASSIC_COL-1,  NORTHEAST,WEST},                    {CLASSIC_COL+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
+	{ STRUCTURE_DDOOR_LEFT,  {{CLASSIC_COL-1, NORTHEAST,WEST},                 {CLASSIC_COL+1, NORTHWEST,SOUTH},                  {-1,            SOUTHEAST,WEST},                    {CLASSIC_COL,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
+	{ STRUCTURE_DDOOR_LEFT,  {{CLASSIC_COL-1, NORTHEAST,SOUTH, -1, WEST},      {CLASSIC_COL+1, NORTHWEST,EAST,CLASSIC_COL,SOUTH},  {-1,            SOUTHEAST,NORTH,CLASSIC_COL-1,WEST}, {CLASSIC_COL,     NORTHEAST,WEST,CLASSIC_COL+1,SOUTH} }, HANDLE_DOOR_DENIED,  HANDLE_DOOR_OPEN_DIAG_SHORT,         true}, // interior, on the hinge side, closing
+	{ STRUCTURE_DDOOR_LEFT,  {{-CLASSIC_COL,  SOUTHWEST,NORTH},                {-1,           SOUTHEAST,WEST},                   {CLASSIC_COL*2,  NORTHWEST,SOUTH},                   {2,              SOUTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
+	{ STRUCTURE_DDOOR_LEFT,  {{-CLASSIC_COL-1,SOUTHEAST,NORTH, -1, WEST},      {CLASSIC_COL-1, NORTHEAST,WEST,CLASSIC_COL,SOUTH},  {CLASSIC_COL*2-1,NORTHEAST,SOUTH,CLASSIC_COL-1,WEST}, {CLASSIC_COL+2,   NORTHWEST,EAST,CLASSIC_COL+1,SOUTH} }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
+	{ STRUCTURE_DDOOR_RIGHT, {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {CLASSIC_COL,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false}, // exterior, directly in front of the threshold
+	{ STRUCTURE_DDOOR_RIGHT, {{CLASSIC_COL,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN_DIAG_LONG,  false}, // interior, directly in front of the threshold
+	{ STRUCTURE_DDOOR_RIGHT, {{-1,           SOUTHEAST,WEST},                 {CLASSIC_COL,   NORTHEAST,SOUTH},                  {CLASSIC_COL-1,  NORTHEAST,WEST},                    {CLASSIC_COL+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // exterior, on the latch side
+	{ STRUCTURE_DDOOR_RIGHT, {{CLASSIC_COL-1, NORTHEAST,WEST},                 {CLASSIC_COL+1, NORTHWEST,SOUTH},                  {-1,            SOUTHEAST,WEST},                    {CLASSIC_COL,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_DENIED,          true}, // interior, on the latch side
+	{ STRUCTURE_DDOOR_RIGHT, {{1,            SOUTHWEST,EAST},                 {-CLASSIC_COL,  SOUTHEAST,NORTH},                  {CLASSIC_COL+1,  NORTHWEST,EAST},                    {-CLASSIC_COL+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN,            true}, // exterior, on the hinge side
+	{ STRUCTURE_DDOOR_RIGHT, {{CLASSIC_COL+1, NORTHWEST,EAST},                 {-CLASSIC_COL+1,SOUTHWEST,NORTH},                  {1,             SOUTHWEST,EAST},                    {-CLASSIC_COL,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_DENIED,          true}, // interior, on the hinge side, opening
+	{ STRUCTURE_DDOOR_RIGHT, {{CLASSIC_COL+1, NORTHWEST,SOUTH, 1, EAST},       {-CLASSIC_COL+1,SOUTHWEST,EAST,-CLASSIC_COL,NORTH}, {1,             SOUTHWEST,NORTH,CLASSIC_COL+1,EAST}, {-CLASSIC_COL,    SOUTHEAST,WEST,-CLASSIC_COL+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // interior, on the hinge side, closing
+	{ STRUCTURE_DDOOR_RIGHT, {{-CLASSIC_COL,  SOUTHEAST,NORTH},                {-1,           NORTHEAST,WEST},                   {CLASSIC_COL*2,  NORTHEAST,SOUTH},                   {2,              NORTHWEST,EAST}                    }, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, pull-closing the lock side
+	{ STRUCTURE_DDOOR_RIGHT, {{-CLASSIC_COL+1,SOUTHWEST,NORTH, 1, EAST},       {-CLASSIC_COL-1,SOUTHEAST,WEST,-CLASSIC_COL,NORTH}, {CLASSIC_COL*2+1,NORTHWEST,SOUTH,CLASSIC_COL+1,EAST}, {-CLASSIC_COL+2,  SOUTHWEST,EAST,-CLASSIC_COL+1,NORTH}}, HANDLE_DOOR_DENIED,          HANDLE_DOOR_OPEN_DIAG_SHORT, true}, // exterior, push-closing the lock side
+	{ STRUCTURE_SLIDINGDOOR, {{0,            SOUTH,    DIRECTION_IRRELEVANT}, {0,            EAST,     DIRECTION_IRRELEVANT},   {CLASSIC_COL,    NORTH,    DIRECTION_IRRELEVANT},    {1,              WEST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_SLIDINGDOOR, {{CLASSIC_COL,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {0,             SOUTH,    DIRECTION_IRRELEVANT},    {0,              EAST,     DIRECTION_IRRELEVANT}    }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_SLIDINGDOOR, {{-1,           SOUTHEAST,WEST},                 {-CLASSIC_COL,  SOUTHEAST,NORTH},                  {-1,            SOUTHEAST,WEST},                    {-CLASSIC_COL,    SOUTHEAST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_SLIDINGDOOR, {{CLASSIC_COL-1, NORTHEAST,WEST},                 {-CLASSIC_COL+1,SOUTHWEST,NORTH},                  {CLASSIC_COL-1,  NORTHEAST,WEST},                    {-CLASSIC_COL+1,  SOUTHWEST,NORTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_SLIDINGDOOR, {{1,            SOUTHWEST,EAST},                 {CLASSIC_COL,   NORTHEAST,SOUTH},                  {1,             SOUTHWEST,EAST},                    {CLASSIC_COL,     NORTHEAST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_SLIDINGDOOR, {{CLASSIC_COL+1, NORTHWEST,EAST},                 {CLASSIC_COL+1, NORTHWEST,SOUTH},                  {CLASSIC_COL+1,  NORTHWEST,EAST},                    {CLASSIC_COL+1,   NORTHWEST,SOUTH}                   }, HANDLE_DOOR_OPEN_DIAG_LONG,  HANDLE_DOOR_OPEN_DIAG_LONG,  true},
+	{ STRUCTURE_SWITCH,      {{CLASSIC_COL,   NORTH,    DIRECTION_IRRELEVANT}, {1,            WEST,     DIRECTION_IRRELEVANT},   {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN,            HANDLE_DOOR_OPEN,            false},
+	{ STRUCTURE_SWITCH,      {{CLASSIC_COL-1, NORTHEAST,WEST},                 {CLASSIC_COL+1, NORTHWEST,SOUTH},                  {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_OPEN_DIAG_SHORT, true},
+	{ STRUCTURE_SWITCH,      {{CLASSIC_COL+1, NORTHWEST,EAST},                 {-CLASSIC_COL+1,SOUTHWEST,NORTH},                  {DIRECTION_IRRELEVANT},                             {DIRECTION_IRRELEVANT},                             }, HANDLE_DOOR_OPEN_DIAG_SHORT, HANDLE_DOOR_OPEN_DIAG_SHORT, true},
 };
 
 GridNo FindAdjacentGridExAdvanced(SOLDIERTYPE* soldier, STRUCTURE& intStruct, GridNo baseGridNo, uint8_t* dirToTurnTo)
 {
 	GridNo adjGridNo;
 	int16_t distance = 0;
-	int16_t closest = NOWHERE;
+	INT32 closest = NOWHERE;
 	GridNo closeGridNo = NOWHERE;
 	IntStructAdjTileInfo::RelativeDefines wallRelDefs;
 
@@ -3434,11 +3445,11 @@ GridNo FindAdjacentGridExAdvanced(SOLDIERTYPE* soldier, STRUCTURE& intStruct, Gr
 		}
 
 		wallRelDefs = tile.relativeTo[intStruct.ubWallOrientation - 1];
-		adjGridNo = baseGridNo + wallRelDefs.incRelToBase;
+		adjGridNo = baseGridNo + GridStepFromClassic(wallRelDefs.incRelToBase);
 		if (wallRelDefs.dirToTest != DIRECTION_IRRELEVANT) {
 			if (gubWorldMovementCosts[adjGridNo][wallRelDefs.dirToTest][soldier->bLevel] >= TRAVELCOST_BLOCKED) continue;
 			if (wallRelDefs.offset != 0) {
-				if (gubWorldMovementCosts[baseGridNo + wallRelDefs.offset][wallRelDefs.offsetDirToTest][soldier->bLevel] >= TRAVELCOST_BLOCKED) continue;
+				if (gubWorldMovementCosts[baseGridNo + GridStepFromClassic(wallRelDefs.offset)][wallRelDefs.offsetDirToTest][soldier->bLevel] >= TRAVELCOST_BLOCKED) continue;
 			}
 		}
 		if (adjGridNo == soldier->sGridNo) {
@@ -3461,7 +3472,7 @@ GridNo FindAdjacentGridExAdvanced(SOLDIERTYPE* soldier, STRUCTURE& intStruct, Gr
 	return closeGridNo;
 }
 
-INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirection, INT16* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor)
+GridNo FindAdjacentGridEx(SOLDIERTYPE* pSoldier, GridNo sGridNo, UINT8* pubDirection, GridNo* psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor)
 {
 	// psAdjustedGridNo gets the original gridno or the new one if updated
 	// It will ONLY be updated IF we were over a merc, ( it's updated to their gridno )
@@ -3473,8 +3484,9 @@ INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirecti
 	INT16 sDistance = 0;
 	INT16 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
 	INT32 cnt;
-	INT16 sClosest=NOWHERE, sSpot;
-	INT16 sCloseGridNo=NOWHERE;
+	GridNo sSpot;
+	INT32 sClosest=NOWHERE;
+	GridNo sCloseGridNo=NOWHERE;
 	UINT8 ubDir;
 	STRUCTURE *pDoor;
 	//STRUCTURE *pWall;
@@ -3730,7 +3742,7 @@ INT16 FindAdjacentGridEx(SOLDIERTYPE* pSoldier, INT16 sGridNo, UINT8* pubDirecti
 }
 
 
-INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pubDirection, INT16 *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor )
+GridNo FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 *pubDirection, GridNo *psAdjustedGridNo, BOOLEAN fForceToPerson, BOOLEAN fDoor )
 {
 	// This function works in a similar way as FindAdjacentGridEx, but looks for a location 2 tiles away
 
@@ -3743,8 +3755,10 @@ INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pub
 	INT16     sDistance=0;
 	INT16     sDirs[4] = { NORTH, EAST, SOUTH, WEST };
 	INT32     cnt;
-	INT16     sClosest=WORLD_MAX, sSpot, sSpot2;
-	INT16     sCloseGridNo=NOWHERE;
+	GridNo     sSpot;
+	INT32     sClosest=WORLD_MAX;
+	GridNo    sSpot2;
+	GridNo     sCloseGridNo=NOWHERE;
 	UINT8     ubDir;
 	STRUCTURE *pDoor;
 	UINT8     ubWallOrientation;
@@ -3969,13 +3983,13 @@ INT16 FindNextToAdjacentGridEx( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 *pub
 }
 
 
-INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, INT16* const psAdjustedTargetGridNo)
+GridNo FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTYPE* const pTargetSoldier, GridNo* const psAdjustedTargetGridNo)
 {
 	Assert(pTargetSoldier != NULL);
 
 	for (UINT8 i = 0; i < NUM_WORLD_DIRECTIONS; ++i)
 	{
-		const INT16 sSpot = NewGridNo(pSoldier->sGridNo, DirectionInc(i));
+		const GridNo sSpot = NewGridNo(pSoldier->sGridNo, DirectionInc(i));
 
 		if (DoorTravelCost(pSoldier, sSpot, gubWorldMovementCosts[sSpot][i][pSoldier->bLevel], FALSE, NULL) >= TRAVELCOST_BLOCKED)
 		{
@@ -3997,8 +4011,11 @@ INT16 FindAdjacentPunchTarget(const SOLDIERTYPE* const pSoldier, const SOLDIERTY
 }
 
 
-BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, UINT16 usMapPos)
+BOOLEAN UIOKMoveDestination(const SOLDIERTYPE* pSoldier, GridNo usMapPos)
 {
+	// a helicopter in the air flies over anything, whichever level is shown
+	if (HelicopterFlies(*pSoldier)) return GridNoOnVisibleWorldTile(usMapPos);
+
 	if ( !NewOKDestination( pSoldier, usMapPos, FALSE, (INT8) gsInterfaceLevel ) )
 	{
 		return( FALSE );
@@ -4202,6 +4219,12 @@ void EnterCombatMode( UINT8 ubStartingTeam )
 	if ( NumCapableEnemyInSector( ) == 0 )
 	{
 		SLOGD("Can't enter combat when no capable enemies" );
+		return;
+	}
+
+	if (IsHeliDropGoingOn())
+	{
+		PutOffFightUntilHeliDropIsOver(ubStartingTeam);
 		return;
 	}
 
@@ -4635,6 +4658,10 @@ BOOLEAN CheckForEndOfBattle( BOOLEAN fAnEnemyRetreated )
 		// no way are we going to exit boxing prematurely, thank you! :-)
 		return( FALSE );
 	}
+
+	// nobody wins or loses a sector during an air strike, least of all with nobody of the
+	// player's there; with some it is checked again right after (Aeroplane_Strike.cc)
+	if (IsAeroplaneStrikeGoingOn()) return FALSE;
 
 	// We can only check for end of battle if in combat mode or there are enemies
 	// present (they might bleed to death or run off the map!)
@@ -5417,7 +5444,7 @@ static INT8 CalcSuppressionTolerance(SOLDIERTYPE* pSoldier)
 static void HandleSuppressionFire(const SOLDIERTYPE* const targeted_merc, SOLDIERTYPE* const caused_attacker)
 {
 	INT8  bTolerance;
-	INT16 sClosestOpponent, sClosestOppLoc;
+	GridNo sClosestOpponent, sClosestOppLoc;
 	UINT8 ubPointsLost, ubTotalPointsLost, ubNewStance;
 	UINT8 ubLoop2;
 
@@ -6301,9 +6328,9 @@ void DoPOWPathChecks(void)
 		// check to see if POW has been freed!
 		// this will be true if a path can be made from the POW to either of 3 gridnos
 		// 10492 (hallway) or 10482 (outside), or 9381 (outside)
-		if (!FindBestPath(s, 10492, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
-				!FindBestPath(s, 10482, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
-				!FindBestPath(s,  9381, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE))
+		if (!FindBestPath(s, MapGrid(10492), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
+				!FindBestPath(s, MapGrid(10482), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
+				!FindBestPath(s, MapGrid( 9381), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE))
 		{
 			continue;
 		}
@@ -6481,7 +6508,7 @@ void HandleThePlayerBeNotifiedOfSomeoneElseInSector(void)
 	DoMessageBox(MSG_BOX_BASIC_STYLE, *(GCM->getNewString(NS_SOMEONE_ELSE_IN_SECTOR)), GAME_SCREEN, MSG_BOX_FLAG_OK, NULL, NULL);
 }
 
-static void HandleBrothelWallDestroyed(INT16 const sSectorX, INT16 const sSectorY, INT8 const sSectorZ, INT16 const sGridNo, STRUCTURE* const s, UINT8 const ubDamage, BOOLEAN const fDestroyed)
+static void HandleBrothelWallDestroyed(INT16 const sSectorX, INT16 const sSectorY, INT8 const sSectorZ, GridNo const sGridNo, STRUCTURE* const s, UINT8 const ubDamage, BOOLEAN const fDestroyed)
 {
     // CJC, Sept 16: if we destroy any wall of the brothel, make Kingpin's men hostile!
     if (sSectorX == 5 && sSectorY == MAP_ROW_C && sSectorZ == 0 && s->fFlags & STRUCTURE_WALLSTUFF && fDestroyed)
@@ -6544,6 +6571,7 @@ static void HandleSpottingStops()
 		SOLDIERTYPE& s = GetMan(i);
 		if (!s.bActive || !s.bInSector || s.bLife < OKLIFE) continue;
 		if (gTacticalStatus.uiFlags & INCOMBAT) continue; // the turns stop him anyway
+		CancelGroupOrder(s);
 		if (s.sGridNo == s.sFinalDestination && !(gAnimControl[s.usAnimState].uiFlags & ANIM_MOVING)) continue;
 
 		// stop where he is and wait for orders (still in real time)

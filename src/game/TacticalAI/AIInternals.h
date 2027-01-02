@@ -81,7 +81,7 @@ enum
 struct THREATTYPE
 {
 	SOLDIERTYPE *pOpponent;
-	INT16       sGridNo;
+	GridNo       sGridNo;
 	INT32       iValue;
 	INT32       iAPs;
 	INT32       iCertainty;
@@ -98,7 +98,7 @@ struct ATTACKTYPE
 	UINT8 ubAimTime;           // how many extra APs to spend on aiming
 	UINT8 ubChanceToReallyHit; // chance to hit * chance to get through cover
 	INT32 iAttackValue;        // relative worthiness of this type of attack
-	INT16 sTarget;             // target gridno of this attack
+	GridNo sTarget;             // target gridno of this attack
 	INT8  bTargetLevel;        // target level of this attack
 	UINT8 ubAPCost;            // how many APs the attack will use up
 	INT8  bWeaponIn;           // the inv slot of the weapon in question
@@ -121,21 +121,21 @@ enum ItemSearchReason
 
 #define STOPSHORTDIST 5
 
-INT16 AdvanceToFiringRange( SOLDIERTYPE * pSoldier, INT16 sClosestOpponent );
+GridNo AdvanceToFiringRange( SOLDIERTYPE * pSoldier, GridNo sClosestOpponent );
 
 void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot);
 void CalcBestStab(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestStab, BOOLEAN fBladeAttack);
 void CalcTentacleAttack(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestStab );
 
-INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetLevel );
-INT32 CalcManThreatValue(SOLDIERTYPE *pSoldier, INT16 sMyGrid, UINT8 ubReduceForCover, SOLDIERTYPE * pMe );
+GridNo CalcSpreadBurst( SOLDIERTYPE * pSoldier, GridNo sFirstTarget, INT8 bTargetLevel );
+INT32 CalcManThreatValue(SOLDIERTYPE *pSoldier, GridNo sMyGrid, UINT8 ubReduceForCover, SOLDIERTYPE * pMe );
 INT8 CanNPCAttack(SOLDIERTYPE *pSoldier);
 void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow);
-BOOLEAN ClimbingNecessary( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel );
+BOOLEAN ClimbingNecessary( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel );
 INT8 ClosestPanicTrigger( SOLDIERTYPE * pSoldier );
-INT16 ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK, BOOLEAN * pfChangeLevel );
-INT16 ClosestReachableFriendInTrouble(SOLDIERTYPE *pSoldier, BOOLEAN * pfClimbingNecessary);
-INT16 ClosestSeenOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLevel);
+GridNo ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK, BOOLEAN * pfChangeLevel );
+GridNo ClosestReachableFriendInTrouble(SOLDIERTYPE *pSoldier, BOOLEAN * pfClimbingNecessary);
+GridNo ClosestSeenOpponent(SOLDIERTYPE *pSoldier, GridNo * psGridNo, INT8 * pbLevel);
 void CreatureCall( SOLDIERTYPE * pCaller );
 INT8 CreatureDecideAction( SOLDIERTYPE * pCreature );
 void CreatureDecideAlertStatus( SOLDIERTYPE *pCreature );
@@ -144,13 +144,13 @@ void DecideAlertStatus( SOLDIERTYPE *pSoldier );
 INT8 DecideAutoBandage( SOLDIERTYPE * pSoldier );
 UINT16 DetermineMovementMode( SOLDIERTYPE * pSoldier, INT8 bAction );
 
-INT16 EstimatePathCostToLocation( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel, BOOLEAN fAddCostAfterClimbingUp, BOOLEAN * pfClimbingNecessary, INT16 * psClimbGridNo );
+INT16 EstimatePathCostToLocation( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel, BOOLEAN fAddCostAfterClimbingUp, BOOLEAN * pfClimbingNecessary, GridNo * psClimbGridNo );
 
 bool FindBetterSpotForItem(SOLDIERTYPE&, INT8 slot);
-INT16 FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing );
-INT16 GetInterveningClimbingLocation( SOLDIERTYPE * pSoldier, INT16 sDestGridNo, INT8 bDestLevel, BOOLEAN * pfClimbingNecessary );
+GridNo FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing );
+GridNo GetInterveningClimbingLocation( SOLDIERTYPE * pSoldier, GridNo sDestGridNo, INT8 bDestLevel, BOOLEAN * pfClimbingNecessary );
 UINT8 GetTraversalQuoteActionID( INT8 bDirection );
-INT16 GoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, INT16 sDesGrid, INT8 bAction);
+GridNo GoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, GridNo sDesGrid, INT8 bAction);
 
 INT8 HeadForTheStairCase( SOLDIERTYPE * pSoldier );
 
@@ -160,11 +160,11 @@ bool InWaterGasOrSmoke(SOLDIERTYPE const*, GridNo);
 
 void InitAttackType(ATTACKTYPE *pAttack);
 
-INT16 InternalGoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, INT16 sDesGrid, INT8 bReserveAPs, INT8 bAction, INT8 fFlags );
+GridNo InternalGoAsFarAsPossibleTowards(SOLDIERTYPE *pSoldier, GridNo sDesGrid, INT8 bReserveAPs, INT8 bAction, INT8 fFlags );
 
-int LegalNPCDestination(SOLDIERTYPE *pSoldier, INT16 sGridno, UINT8 ubPathMode, UINT8 ubWaterOK, UINT8 fFlags);
+int LegalNPCDestination(SOLDIERTYPE *pSoldier, GridNo sGridno, UINT8 ubPathMode, UINT8 ubWaterOK, UINT8 fFlags);
 void LoadWeaponIfNeeded(SOLDIERTYPE *pSoldier);
-INT16 MostImportantNoiseHeard( SOLDIERTYPE *pSoldier, INT32 *piRetValue, BOOLEAN * pfClimbingNecessary, BOOLEAN * pfReachable );
+GridNo MostImportantNoiseHeard( SOLDIERTYPE *pSoldier, INT32 *piRetValue, BOOLEAN * pfClimbingNecessary, BOOLEAN * pfReachable );
 void NPCDoesAct(SOLDIERTYPE *pSoldier);
 INT8 OKToAttack(const SOLDIERTYPE *ptr, int target);
 BOOLEAN NeedToRadioAboutPanicTrigger( void );
@@ -178,10 +178,10 @@ void RTHandleAI( SOLDIERTYPE * pSoldier );
 INT8  SearchForItems(SOLDIERTYPE&, ItemSearchReason, UINT16 usItem);
 UINT8 ShootingStanceChange( SOLDIERTYPE * pSoldier, ATTACKTYPE * pAttack, INT8 bDesiredDirection );
 UINT8 StanceChange( SOLDIERTYPE * pSoldier, UINT8 ubAttackAPCost );
-INT16 TrackScent( SOLDIERTYPE * pSoldier );
+GridNo TrackScent( SOLDIERTYPE * pSoldier );
 void RefreshAI(SOLDIERTYPE *pSoldier);
-BOOLEAN InLightAtNight( INT16 sGridNo, INT8 bLevel );
-INT16 FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier );
+BOOLEAN InLightAtNight( GridNo sGridNo, INT8 bLevel );
+GridNo FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier );
 
 BOOLEAN ArmySeesOpponents( void );
 

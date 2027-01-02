@@ -9,7 +9,7 @@ extern INT8	gubAIPathCosts[19][19];
 #define AI_PATHCOST_RADIUS 9
 
 extern BOOLEAN gfDisplayCoverValues;
-extern INT16 gsCoverValue[WORLD_MAX];
+extern TileArray<INT16> gsCoverValue;
 
 // AI actions
 
@@ -132,22 +132,22 @@ bool ActionInProgress(SOLDIERTYPE *pSoldier);
 
 INT8 CalcMorale(SOLDIERTYPE *pSoldier);
 void CallAvailableEnemiesTo(GridNo);
-void CallAvailableKingpinMenTo( INT16 sGridNo );
+void CallAvailableKingpinMenTo( GridNo sGridNo );
 void CallAvailableTeamEnemiesTo(GridNo, INT8 team);
 void CallAvailableTeamEnemiesToAmbush(GridNo);
-void CallEldinTo( INT16 sGridNo );
+void CallEldinTo( GridNo sGridNo );
 void CancelAIAction(SOLDIERTYPE* pSoldier);
 void CheckForChangingOrders(SOLDIERTYPE *pSoldier );
 
 INT8 ClosestPanicTrigger( SOLDIERTYPE * pSoldier );
 
-INT16 ClosestKnownOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLevel);
-INT16 ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance);
+GridNo ClosestKnownOpponent(SOLDIERTYPE *pSoldier, GridNo * psGridNo, INT8 * pbLevel);
+GridNo ClosestPC(const SOLDIERTYPE* pSoldier, INT16* psDistance);
 BOOLEAN CanAutoBandage( BOOLEAN fDoFullCheck );
 
 INT8	DecideAction(SOLDIERTYPE *pSoldier);
 // docs/heavy-gunner-engine-plan.md, stage 3: false for what the heavy minigunner never does
-bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 action, UINT16 action_data);
+bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 action, INT32 action_data);
 INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK);
 
 INT16 DistanceToClosestFriend( SOLDIERTYPE * pSoldier );
@@ -157,9 +157,9 @@ void EndAIGuysTurn(SOLDIERTYPE&);
 
 INT8  ExecuteAction(SOLDIERTYPE *pSoldier);
 
-INT16 FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *pPercentBetter);
-INT16 FindClosestDoor( SOLDIERTYPE * pSoldier );
-INT16 FindNearbyPointOnEdgeOfMap( SOLDIERTYPE * pSoldier, INT8 * pbDirection );
+GridNo FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *pPercentBetter);
+GridNo FindClosestDoor( SOLDIERTYPE * pSoldier );
+GridNo FindNearbyPointOnEdgeOfMap( SOLDIERTYPE * pSoldier, INT8 * pbDirection );
 GridNo FindNearestEdgePoint(GridNo);
 
 //Kris:  Added these as I need specific searches on certain sides.
@@ -170,10 +170,10 @@ enum
 	SOUTH_EDGEPOINT_SEARCH,
 	WEST_EDGEPOINT_SEARCH,
 };
-INT16 FindNearestEdgepointOnSpecifiedEdge( INT16 sGridNo, INT8 bEdgeCode );
+GridNo FindNearestEdgepointOnSpecifiedEdge( GridNo sGridNo, INT8 bEdgeCode );
 
-INT16 FindNearestUngassedLand(SOLDIERTYPE *pSoldier);
-INT16 FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier);
+GridNo FindNearestUngassedLand(SOLDIERTYPE *pSoldier);
+GridNo FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier);
 
 void FreeUpNPCFromAttacking(SOLDIERTYPE* s);
 void FreeUpNPCFromPendingAction( SOLDIERTYPE * pSoldier );
@@ -191,14 +191,14 @@ void InitAI(void);
 
 void MakeClosestEnemyChosenOne(void);
 
-void NewDest(SOLDIERTYPE *pSoldier, UINT16 sGridno);
+void NewDest(SOLDIERTYPE *pSoldier, GridNo sGridno);
 
 INT8 PanicAI(SOLDIERTYPE *pSoldier, UINT8 ubCanMove);
 void HaltMoveForSoldierOutOfPoints(SOLDIERTYPE&);
 
-INT16 RandDestWithinRange(SOLDIERTYPE *pSoldier);
+GridNo RandDestWithinRange(SOLDIERTYPE *pSoldier);
 INT16 RandomFriendWithin(SOLDIERTYPE *pSoldier);
-INT16 RoamingRange(SOLDIERTYPE *pSoldier, INT16 *pFromGridno);
+INT16 RoamingRange(SOLDIERTYPE *pSoldier, GridNo *pFromGridno);
 
 void SetNewSituation( SOLDIERTYPE * pSoldier );
 

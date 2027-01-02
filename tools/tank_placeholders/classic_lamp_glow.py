@@ -17,7 +17,7 @@ onto the hull.
 
 Usage: classic_lamp_glow.py VEHICLES_DIR OUT_DIR [--radius 5] [--preview PNG]
 
-VEHICLES_DIR holds TNK2_ROT.STI and TANK_ROT.STI (e.g. Data/UNSLF/Anims/VEHICLES).
+VEHICLES_DIR holds TNK2_ROT.STI and TANK_ROT.STI (e.g. K:/JA2v1-14_Data/UNSLF/Anims/VEHICLES).
 """
 
 import argparse

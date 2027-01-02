@@ -15,6 +15,7 @@
 #include "Interface_Dialogue.h"
 #include "Interface_Items.h"
 #include "JAScreens.h"
+#include "Map_Grid.h"
 #include "MapScreen.h"
 #include "Map_Information.h"
 #include "Map_Screen_Helicopter.h"
@@ -43,8 +44,8 @@
 
 #define MAX_MEANWHILE_PROFILES	10
 
-// the snap to grid nos for meanwhile scenes
-static const UINT16 gusMeanWhileGridNo[] =
+// the snap to grid nos for meanwhile scenes (Map_Grid.h)
+static const GridNo gusMeanWhileGridNo[] =
 {
 	12248,
 	12248,
@@ -70,7 +71,7 @@ struct NPC_SAVE_INFO
 {
 	UINT8 ubProfile;
 	SGPSector sector;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 
@@ -378,7 +379,7 @@ static void DoneFadeOutMeanwhile(void)
 	SetCurrentWorldSector(gCurrentMeanwhileDef.sSector);
 
 	// go to the approp. gridno
-	InternalLocateGridNo(gusMeanWhileGridNo[ubCurrentMeanWhileId], TRUE);
+	InternalLocateGridNo(MapGrid(gusMeanWhileGridNo[ubCurrentMeanWhileId]), TRUE);
 
 	gFadeInDoneCallback = DoneFadeInMeanwhile;
 

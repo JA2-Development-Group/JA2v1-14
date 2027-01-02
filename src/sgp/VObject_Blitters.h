@@ -48,6 +48,11 @@ void Blt32BPPDataTo16BPPBufferShadeZ(UINT16* buf, UINT32 uiDestPitchBYTES, UINT1
 // and the 5 bit red and blue not at all: a green tint (vehicle particles,
 // docs/vehicle-particles-plan.md).
 UINT16 DitheredBlend16(UINT16 dst, UINT8 r, UINT8 g, UINT8 b, UINT32 alpha, UINT32 x, UINT32 y);
+// A soft shadow: each of the buffer's pixels under the w x h block at iX, iY
+// darkened by its share (0-255) of ShadeTable's shade, a part of it dithered as by
+// DitheredBlend16(). With a Z-buffer only where its value is < usZValue; no Z is
+// written.
+void Blt16BPPBufferSoftShadow(UINT16* buf, UINT32 uiDestPitchBYTES, UINT16 const* pZBuffer, UINT16 usZValue, UINT8 const* shares, INT32 w, INT32 h, INT32 iX, INT32 iY, SGPRect const* clipregion);
 // Full colour characters and corpses on several tiles, like
 // Blt8BPPDataTo16BPPBufferTransZTransShadowIncClip() and
 // Blt8BPPDataTo16BPPBufferTransZTransShadowIncObscureClip() in RenderWorld.cc:

@@ -1,4 +1,6 @@
 #include "Soldier_Create.h"
+#include "Aeroplane_Landing.h"
+#include "Aeroplane.h"
 #include "ItemModel.h"
 #include "AmmoTypeModel.h"
 #include "MagazineModel.h"
@@ -184,6 +186,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 				case TIGR_M:
 				case M923A2:
 				case URAL4320:
+				case AH64D:
+				case MI24V:
+				case MH47E:
+				case MI26:
+				case SU24M:
 				case ICECREAMTRUCK:
 				case JEEP:
 				case TANK_NW:
@@ -434,6 +441,11 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 		case TIGR_M:
 		case M923A2:
 		case URAL4320:
+		case AH64D:
+		case MI24V:
+		case MH47E:
+		case MI26:
+		case SU24M:
 		case ELDORADO:
 		case ICECREAMTRUCK:
 		case JEEP:
@@ -475,6 +487,31 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 
 				case URAL4320:
 					ubVehicleID = URAL_CAR;
+					s->bNeutral = TRUE;
+					break;
+
+				case AH64D:
+					ubVehicleID = AH64_HELI;
+					s->bNeutral = TRUE;
+					break;
+
+				case MI24V:
+					ubVehicleID = MI24_HELI;
+					s->bNeutral = TRUE;
+					break;
+
+				case MH47E:
+					ubVehicleID = MH47_HELI;
+					s->bNeutral = TRUE;
+					break;
+
+				case MI26:
+					ubVehicleID = MI26_HELI;
+					s->bNeutral = TRUE;
+					break;
+
+				case SU24M:
+					ubVehicleID = SU24_PLANE;
 					s->bNeutral = TRUE;
 					break;
 
@@ -534,6 +571,10 @@ static SOLDIERTYPE* TacticalCreateSoldierImpl(SOLDIERCREATE_STRUCT const& c, SOL
 			if (IsPlayerTank(*s) && !gfEditMode) EquipPlayerTank(*s);
 			// the turret Hummer's roof gun (docs/hummer-turret-plan.md, H4)
 			if (IsPlayerTurretHummer(*s) && !gfEditMode) EquipPlayerHummer(*s);
+			// a helicopter's gun (docs/ah-64d-apache-pipeline-plan.md, G5)
+			if (IsPlayerArmedHelicopter(*s) && !gfEditMode) EquipPlayerHelicopter(*s);
+			// an aeroplane's racks (docs/su-24m-fencer-pipeline-plan.md, G1)
+			if (IsPlayerAeroplane(*s) && !gfEditMode) EquipPlayerAeroplane(*s);
 			break;
 		}
 
@@ -611,7 +652,8 @@ SOLDIERTYPE* TacticalCreateSoldierFromExisting(const SOLDIERTYPE* const existing
 		InitSoldierFace(s);
 	}
 
-	if (IsHummerBody(s.ubBodyType) || IsModelTruckBody(s.ubBodyType) || s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
+	if (IsHummerBody(s.ubBodyType) || IsModelTruckBody(s.ubBodyType) || IsModelHelicopterBody(s.ubBodyType) ||
+		s.ubBodyType == ICECREAMTRUCK || s.ubBodyType == HELICOPTERBODY)
 	{
 		s.bNeutral = TRUE;
 	}
@@ -1121,7 +1163,7 @@ static void InitSoldierStruct(SOLDIERTYPE& s)
 	s.fShowLocator              = FALSE;
 	s.sLastTarget               = NOWHERE;
 	s.sAbsoluteFinalDestination = NOWHERE;
-	s.sZLevelOverride           = -1;
+	s.fTopmostZLevel            = false;
 	s.service_partner           = 0;
 	s.ubAttackingHand           = HANDPOS;
 	s.usAnimState               = STANDING;
@@ -1587,7 +1629,7 @@ void CreateDetailedPlacementGivenBasicPlacementInfo( SOLDIERCREATE_STRUCT *pp, B
 
 	//Transfer over the patrol points.
 	pp->bPatrolCnt = bp->bPatrolCnt;
-	memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+	memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 
 	//If it is a detailed placement, don't do this yet, as detailed placements may have their
 	//own equipment.
@@ -1654,7 +1696,7 @@ void CreateStaticDetailedPlacementGivenBasicPlacementInfo( SOLDIERCREATE_STRUCT 
 
 	//Transfer over the patrol points.
 	spp->bPatrolCnt = bp->bPatrolCnt;
-	memcpy( spp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+	memcpy( spp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 
 	//Starts with nothing
 	for( i = 0; i < NUM_INV_SLOTS; i++ )
@@ -1696,7 +1738,7 @@ void CreateDetailedPlacementGivenStaticDetailedPlacementAndBasicPlacementInfo(
 		pp->bAttitude = bp->bAttitude;
 		pp->bDirection = bp->bDirection;
 		pp->bPatrolCnt = bp->bPatrolCnt;
-		memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof( INT16 ) * MAXPATROLGRIDS );
+		memcpy( pp->sPatrolGrid, bp->sPatrolGrid, sizeof(GridNo) * MAXPATROLGRIDS );
 		pp->fHasKeys = bp->fHasKeys;
 		pp->ubCivilianGroup = bp->ubCivilianGroup;
 
@@ -1919,7 +1961,7 @@ void ForceSoldierProfileID( SOLDIERTYPE *pSoldier, UINT8 ubProfileID )
 	CreateSoldierPalettes(*pSoldier);
 }
 
-#define CENTRAL_GRIDNO				13202
+#define CENTRAL_GRIDNO				(CENTER_GRIDNO + 2 * WORLD_COLS + 2) // 13202 on a classic map
 #define CENTRAL_RADIUS				30
 
 
@@ -2459,6 +2501,7 @@ void OkayToUpgradeEliteToSpecialProfiledEnemy( SOLDIERCREATE_STRUCT *pp )
 
 void TrashAllSoldiers(int const team)
 {
+	if (team == -1) ResetAeroplaneLanding();
 	int const begin = team == -1 ? 0 : gTacticalStatus.Team[team].bFirstID;
 	int const end   = team == -1 ? MAX_NUM_SOLDIERS : gTacticalStatus.Team[team].bLastID + 1;
 

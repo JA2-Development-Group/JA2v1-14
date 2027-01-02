@@ -252,6 +252,7 @@ INT16 GetNumSafeSectorsInPath();
 
 INT16 GetNumUnSafeSectorsInPath( void );
 
+// above it all: Skyrider's in the air, or one that waits above a sector with enemies
 bool SoldierAboardAirborneHeli(SOLDIERTYPE const&);
 // is it hovering over this sector, which has no enemies -- or one with
 // enemies it has landed in (the heli panels' "Allow landing in enemy
@@ -269,6 +270,10 @@ enum HeliLandingZone
 	HELI_LANDING_ZONE_ANYWHERE
 };
 HeliLandingZone GetHeliLandingZone();
+// The same for the soldiers aboard this 3D helicopter, as it goes into its sector: they
+// go down ropes there once the player sees it (NONE: they stay aboard). The edge: an
+// INSERTION_CODE_NORTH...
+void PrepareHelicopterDrop(VEHICLETYPE const&, HeliLandingZone, INT32 edge);
 // Would he land among enemies at a destination (the check box, those
 // aboard, its condition)?
 bool WouldHelicopterLandAmongEnemies();
@@ -277,20 +282,32 @@ bool WouldHelicopterLandAmongEnemies();
 bool IsHeliLandingSelectionActive();
 // ... given up (tactical left)
 void CancelHeliLandingSelection();
-// A rope drop among enemies (Map Edges / Anywhere) is going on: until its
-// helicopter run is over nobody sees anybody (OppList.cc), so no fight starts
-// with some of them still on the rope
-bool IsHeliEnemyDropRunning();
+// A drop out of any helicopter comes before everything else: from the loading of its sector,
+// through the choice of the place, the flight there and the drop itself, until all are down
+// (or ESC). Meanwhile nobody sees or hears anybody (OppList.cc), no fight and no interrupt
+// starts. In a battle that goes on already it begins in the player's turn
+bool IsHeliDropGoingOn();
+// ... and until then the helicopter and those aboard see nobody and nobody sees them
+bool IsPartOfHeliDropAhead(SOLDIERTYPE const&);
+// A fight for any other reason than sight waits for its end: this team begins then
+void PutOffFightUntilHeliDropIsOver(UINT8 team);
 // Merc_Entering.cc: a helicopter run is over
 void HelicopterRunFinished();
+// the same after an aeroplane's take-off; look: some of ours are still there
+void SightIsBackAfterTakeOff(bool look);
 // "Silent Skyrider" (the strategic heli panel's toggle): no routine quotes
 bool IsSkyriderSilent();
 void SetSkyriderSilent(bool silent);
 
-// Waldo, the helicopter's mechanic: may he work on it now -- check box,
-// on the ground at the Drassen airport (the player's), in need of repair,
-// he alive; with check_money also the price of an hour in the account?
-bool CanWaldoRepairHelicopter(bool check_money);
+// Waldo, the helicopters' mechanic, works on one at a time: Skyrider's first,
+// then the 3D ones (docs/helicopter-panel-plan.md, section 7). Its check box is
+// checked, it stands on the ground at the Drassen airport (the player's), in
+// need of repair, and he is alive.
+// This 3D helicopter leaves him (or takes off): his paid hour counts at once
+void WaldoStopsWorkOn(SOLDIERTYPE const&);
+// The chance (%) that the SAM site over this sector hits a helicopter in it;
+// 0: the airspace is not the enemy's or no site works
+UINT8 SamHitChance(SGPSector const&);
 // every full hour (after the mercs' assignments and Skyrider's debt): the
 // hour Waldo started is credited (+3), the next one starts and is paid ($200)
 void HandleWaldoHelicopterRepairHourly();

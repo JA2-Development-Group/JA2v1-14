@@ -635,6 +635,15 @@ void UILayout::recalculatePositions()
 	m_invSlotPositionTacTank[SECONDHANDPOS].set(startX + 453, tacHeliY + 99);
 	m_invSlotPositionMapTank[SECONDHANDPOS].set(m_mapScreenOffsetX + 47, mapHeliY + 338);
 
+	// a 3D helicopter's own panel (apache_tactical_inv_1920x1080.png): the
+	// tank's weapon and fuel slots, its cargo at the right edge
+	std::copy(std::begin(m_invSlotPositionTacTank), std::end(m_invSlotPositionTacTank), m_invSlotPositionTacModelHeli);
+	for (INT32 row = 0; row != 4; ++row)
+	{
+		m_invSlotPositionTacModelHeli[BIGPOCK1POS + row].set(startX + 1648, tacHeliY + 15 + 55 * row);
+		m_invSlotPositionTacModelHeli[BIGPOCK5POS + row].set(startX + 1781, tacHeliY + 15 + 55 * row);
+	}
+
 	// the turret Hummer's roof gun in the Armament box's wide field, above its
 	// fuel slots (docs/hummer-turret-plan.md, stage 4); set after the copies
 	// above, the other cars have no gun

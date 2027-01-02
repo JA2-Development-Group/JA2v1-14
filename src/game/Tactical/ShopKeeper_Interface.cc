@@ -5558,7 +5558,7 @@ static BOOLEAN ShopkeeperAutoPlaceObject(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj
 
 // The Shopkeeper interface *MUST* use this intermediary function instead of calling AddItemToPool() directly!
 // This is because the OBJECTTYPEs used within Shopkeeper may contain an illegal ubNumberOfObjects
-static void ShopkeeperAddItemToPool(INT16 const sGridNo, OBJECTTYPE* const pObject, UINT8 const ubLevel)
+static void ShopkeeperAddItemToPool(GridNo const sGridNo, OBJECTTYPE* const pObject, UINT8 const ubLevel)
 {
 	OBJECTTYPE CopyOfObject;
 	UINT8 ubObjectsLeftToPlace;
@@ -5723,7 +5723,7 @@ static BOOLEAN SKITryToAddInvToMercsInventory(INVENTORY_IN_SLOT* pInv, SOLDIERTY
 
 BOOLEAN CanMercInteractWithSelectedShopkeeper(const SOLDIERTYPE* pSoldier)
 {
-	INT16  sDestGridNo;
+	GridNo  sDestGridNo;
 	INT8   bDestLevel;
 	INT16  sDistVisible;
 	UINT32 uiRange;

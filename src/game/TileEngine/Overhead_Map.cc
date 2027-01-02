@@ -51,8 +51,11 @@
 #include "VSurface.h"
 #include "Viewport_Zoom.h"
 #include "World_Items.h"
+#include "Local.h"
 #include "WorldDef.h"
 #include <algorithm>
+#include <cmath>
+#include <memory>
 #include <string_theory/string>
 
 extern SOLDIERINITNODE *gpSelected;
@@ -64,6 +67,7 @@ extern SOLDIERINITNODE *gpSelected;
 #define NORMAL_MAP_SCREEN_X		1580
 #define NORMAL_MAP_SCREEN_BY		2400
 #define NORMAL_MAP_SCREEN_TY		860
+// (for the drawn overhead map of a classic map only, the others have DrawnOverheadMapBox())
 
 namespace {
 cache_key_t const uiOVERMAP{ INTERFACEDIR "/map_bord.sti" };
@@ -92,7 +96,7 @@ BOOLEAN                gfOverheadMapDirty             = FALSE;
 extern BOOLEAN		gfRadarCurrentGuyFlash;
 static INT16           gsStartRestrictedX;
 static INT16           gsStartRestrictedY;
-static INT16           gsOveritemPoolGridNo           = NOWHERE;
+static GridNo           gsOveritemPoolGridNo           = NOWHERE;
 
 
 static void CopyOverheadDBShadetablesFromTileset(void);
@@ -151,7 +155,7 @@ void InitNewOverheadDB(TileSetID const ubTilesetID)
 	gsStartRestrictedY = 0;
 
 	// Calculate Scale factors because of restricted map scroll regions
-	if (gMapInformation.ubRestrictedScrollID != 0)
+	if (g_world_size.map.IsClassic() && gMapInformation.ubRestrictedScrollID != 0)
 	{
 		INT16 sX1;
 		INT16 sY1;
@@ -167,7 +171,7 @@ void InitNewOverheadDB(TileSetID const ubTilesetID)
 }
 
 
-static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const radius, INT8 const level)
+static ITEM_POOL const* GetClosestItemPool(GridNo const sweet_gridno, UINT8 const radius, INT8 const level)
 {
 	ITEM_POOL const* closest_item_pool = 0;
 	INT32            lowest_range      = 999999;
@@ -176,7 +180,7 @@ static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const
 		INT32 const leftmost = (sweet_gridno + WORLD_COLS * y) / WORLD_COLS * WORLD_COLS;
 		for (INT16 x = -radius; x <= radius; ++x)
 		{
-			INT16 const gridno = sweet_gridno + WORLD_COLS * y + x;
+			GridNo const gridno = sweet_gridno + WORLD_COLS * y + x;
 			if (gridno < 0        || WORLD_MAX             <= gridno) continue;
 			if (gridno < leftmost || leftmost + WORLD_COLS <= gridno) continue;
 
@@ -194,7 +198,7 @@ static ITEM_POOL const* GetClosestItemPool(INT16 const sweet_gridno, UINT8 const
 }
 
 
-static SOLDIERTYPE* GetClosestMercInOverheadMap(INT16 const sweet_gridno, UINT8 const radius)
+static SOLDIERTYPE* GetClosestMercInOverheadMap(GridNo const sweet_gridno, UINT8 const radius)
 {
 	SOLDIERTYPE* res          = 0;
 	INT32        lowest_range = 999999;
@@ -203,7 +207,7 @@ static SOLDIERTYPE* GetClosestMercInOverheadMap(INT16 const sweet_gridno, UINT8 
 		INT32 const leftmost = (sweet_gridno + WORLD_COLS * y) / WORLD_COLS * WORLD_COLS;
 		for (INT16 x = -radius; x <= radius; ++x)
 		{
-			INT16 const gridno = sweet_gridno + WORLD_COLS * y + x;
+			GridNo const gridno = sweet_gridno + WORLD_COLS * y + x;
 			if (gridno  < 0       || WORLD_MAX             <= gridno) continue;
 			if (gridno < leftmost || leftmost + WORLD_COLS <= gridno) continue;
 
@@ -233,31 +237,70 @@ static INT16 GetOffsetLandHeight(INT32 const gridno)
 static bool BigOverheadMap();
 static double BigOverheadScaleX();
 static double BigOverheadScaleY();
+static MapInWindow BigOverheadFit();
 static INT32 OverheadMapX();
 static INT32 OverheadMapY();
 static double OverheadScaleY();
 
 
+// The drawn overhead map in its 640x320 window: 5:1 on a classic map, smaller on another
+// one, all of it in its true proportions.
+static double DrawnOverheadScale()
+{
+	MapSize const& size = g_world_size.map;
+	return 100.0 / std::max(size.width, size.height);
+}
+
+
+SGPBox DrawnOverheadMapBox()
+{
+	MapInWindow const m = FitMapInWindow(g_world_size.map, 640, 320);
+	return SGPBox{ (UINT16)std::lround(m.x), (UINT16)std::lround(m.y), (UINT16)std::lround(m.w), (UINT16)std::lround(m.h) };
+}
+
+
+// The place of the part that can be seen (all of it, or the middle in a basement) in that map, 5:1
+static INT32 DrawnOverheadStartX()
+{
+	MapSize const& size = g_world_size.map;
+	return size.IsClassic() ? gsStartRestrictedX : (gsLeftX - LimitsOfMap(size, false).left) / 5;
+}
+
+static INT32 DrawnOverheadStartY()
+{
+	MapSize const& size = g_world_size.map;
+	return size.IsClassic() ? gsStartRestrictedY : (gsTopY - LimitsOfMap(size, false).top) / 5;
+}
+
+
 // A gridno's place on the overhead map, from the window's top left corner.
-static void GetOverheadScreenXYFromGridNo(INT16 const gridno, INT16* const out_x, INT16* const out_y)
+static void GetOverheadScreenXYFromGridNo(GridNo const gridno, INT16* const out_x, INT16* const out_y)
 {
 	GetAbsoluteScreenXYFromMapPos(gridno, out_x, out_y);
 	if (BigOverheadMap())
 	{
 		double const sx = BigOverheadScaleX();
 		double const sy = BigOverheadScaleY();
-		*out_x = (INT16)(*out_x * sx);
-		*out_y = (INT16)((*out_y - GetOffsetLandHeight(gridno) + gsRenderHeight) * sy);
+		MapInWindow const fit = BigOverheadFit();
+		*out_x = (INT16)(fit.x + *out_x * sx);
+		*out_y = (INT16)(fit.y + (*out_y - GetOffsetLandHeight(gridno) + gsRenderHeight) * sy);
 		return;
 	}
 	INT16 x = *out_x / 5;
 	INT16 y = *out_y / 5;
 
-	x += gsStartRestrictedX + 5;
-	y += gsStartRestrictedY + 5;
+	x += DrawnOverheadStartX() + 5;
+	y += DrawnOverheadStartY() + 5;
 
 	y -= GetOffsetLandHeight(gridno) / 5;
 	y += gsRenderHeight / 5;
+
+	if (!g_world_size.map.IsClassic())
+	{
+		SGPBox const box = DrawnOverheadMapBox();
+		x = (INT16)(box.x + x * DrawnOverheadScale());
+		y = (INT16)(box.y + y * DrawnOverheadScale());
+	}
 
 	*out_x = x;
 	*out_y = y;
@@ -305,14 +348,15 @@ static INT32 BigOverheadPanelX() { return (SCREEN_WIDTH - g_big_overhead_panel->
 static INT32 BigOverheadPanelY() { return std::max(0, (TEAM_PANEL_Y - g_big_overhead_panel->SubregionProperties(0).usHeight) / 2); }
 static INT32 BigOverheadMapX()   { return BigOverheadPanelX() + BIG_OVERHEAD_MAP_DX; }
 static INT32 BigOverheadMapY()   { return BigOverheadPanelY() + BIG_OVERHEAD_MAP_DY; }
-static double BigOverheadScaleX() { return double(BIG_OVERHEAD_MAP_W) / (gsRightX  - gsLeftX); }
-static double BigOverheadScaleY() { return double(BIG_OVERHEAD_MAP_H) / (gsBottomY - gsTopY); }
+static MapInWindow BigOverheadFit() { return FitMapInWindow(g_world_size.map, BIG_OVERHEAD_MAP_W, BIG_OVERHEAD_MAP_H); }
+static double BigOverheadScaleX() { return BigOverheadFit().w / (gsRightX  - gsLeftX); }
+static double BigOverheadScaleY() { return BigOverheadFit().h / (gsBottomY - gsTopY); }
 
 // The overhead map's window and its scale: absolute world screen coordinates
 // (GetAbsoluteScreenXYFromMapPos()) times the scale, from its top left corner.
 static INT32  OverheadMapX()  { return BigOverheadMap() ? BigOverheadMapX()    : STD_SCREEN_X; }
 static INT32  OverheadMapY()  { return BigOverheadMap() ? BigOverheadMapY()    : STD_SCREEN_Y; }
-static double OverheadScaleY() { return BigOverheadMap() ? BigOverheadScaleY() : 0.2; }
+static double OverheadScaleY() { return BigOverheadMap() ? BigOverheadScaleY() : 0.2 * DrawnOverheadScale(); }
 
 
 static void LoadBigOverheadMap()
@@ -433,7 +477,7 @@ void HandleOverheadMap(void)
 	{
 		HandleAnyMercInSquadHasCompatibleStuff(NULL);
 
-		INT16 const usMapPos = GetOverheadMouseGridNo();
+		GridNo const usMapPos = GetOverheadMouseGridNo();
 		if (usMapPos != NOWHERE)
 		{
 			const ITEM_POOL* pItemPool;
@@ -473,7 +517,7 @@ void HandleOverheadMap(void)
 		if (sel != NULL) DisplayMercNameInOverhead(*sel);
 
 		gSelectedGuy = NULL;
-		INT16 const usMapPos = GetOverheadMouseGridNoForFullSoldiersGridNo();
+		GridNo const usMapPos = GetOverheadMouseGridNoForFullSoldiersGridNo();
 		if (usMapPos != NOWHERE)
 		{
 			SOLDIERTYPE* const s = GetClosestMercInOverheadMap(usMapPos, 1);
@@ -632,6 +676,296 @@ static INT16 GetModifiedOffsetLandHeight(INT32 const gridno)
 }
 
 
+/* Draws the world in 8x4 pixel tiles (5:1). Nothing is clipped: the surface needs room for
+ * what reaches over the edges. */
+static void DrawOverheadTiles(UINT16* const pDestBuf, UINT32 const uiDestPitchBYTES, INT16 const sStartPointX_M, INT16 const sStartPointY_M, INT16 const sStartPointX_S, INT16 const sStartPointY_S, INT16 const sEndXS, INT16 const sEndYS)
+{
+	{ // Begin Render Loop
+		INT16 sAnchorPosX_M = sStartPointX_M;
+		INT16 sAnchorPosY_M = sStartPointY_M;
+		INT16 sAnchorPosX_S = sStartPointX_S;
+		INT16 sAnchorPosY_S = sStartPointY_S;
+		bool  bXOddFlag     = false;
+		do
+		{
+			INT16 sTempPosX_M = sAnchorPosX_M;
+			INT16 sTempPosY_M = sAnchorPosY_M;
+			INT16 sTempPosX_S = sAnchorPosX_S;
+			INT16 sTempPosY_S = sAnchorPosY_S;
+			if (bXOddFlag) sTempPosX_S += 4;
+			do
+			{
+				UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+				if (usTileIndex < GRIDSIZE)
+				{
+					INT16 const sHeight = GetOffsetLandHeight(usTileIndex) / 5;
+					for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pLandStart; n; n = n->pPrevNode)
+					{
+						SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
+						INT16         const  sX    = sTempPosX_S;
+						INT16         const  sY    = sTempPosY_S - sHeight + gsRenderHeight / 5;
+						pTile.vo->CurrentShade(n->ubShadeLevel);
+						Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
+					}
+				}
+
+				sTempPosX_S += 8;
+				++sTempPosX_M;
+				--sTempPosY_M;
+			}
+			while (sTempPosX_S < sEndXS);
+
+			if (bXOddFlag)
+			{
+				++sAnchorPosY_M;
+			}
+			else
+			{
+				++sAnchorPosX_M;
+			}
+
+			bXOddFlag = !bXOddFlag;
+			sAnchorPosY_S += 2;
+		}
+		while (sAnchorPosY_S < sEndYS);
+	}
+
+	{ // Begin Render Loop
+		INT16 sAnchorPosX_M = sStartPointX_M;
+		INT16 sAnchorPosY_M = sStartPointY_M;
+		INT16 sAnchorPosX_S = sStartPointX_S;
+		INT16 sAnchorPosY_S = sStartPointY_S;
+		bool  bXOddFlag     = false;
+		do
+		{
+			INT16 sTempPosX_M = sAnchorPosX_M;
+			INT16 sTempPosY_M = sAnchorPosY_M;
+			INT16 sTempPosX_S = sAnchorPosX_S;
+			INT16 sTempPosY_S = sAnchorPosY_S;
+			if (bXOddFlag) sTempPosX_S += 4;
+			do
+			{
+				UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+				if (usTileIndex < GRIDSIZE)
+				{
+					INT16 const sHeight         = GetOffsetLandHeight(usTileIndex) / 5;
+					INT16 const sModifiedHeight = GetModifiedOffsetLandHeight(usTileIndex) / 5;
+
+					for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pObjectHead; n; n = n->pNext)
+					{
+						if (n->usIndex >= NUMBEROFTILES) continue;
+						// Don't render itempools!
+						if (n->uiFlags & LEVELNODE_ITEM) continue;
+
+						SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
+						INT16         const  sX    = sTempPosX_S;
+						INT16                sY    = sTempPosY_S;
+
+						if (gTileDatabase[n->usIndex].uiFlags & IGNORE_WORLD_HEIGHT)
+						{
+							sY -= sModifiedHeight;
+						}
+						else
+						{
+							sY -= sHeight;
+						}
+
+						sY += gsRenderHeight / 5;
+
+						pTile.vo->CurrentShade(n->ubShadeLevel);
+						Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
+					}
+
+					for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pShadowHead; n; n = n->pNext)
+					{
+						if (n->usIndex >= NUMBEROFTILES) continue;
+
+						SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
+						INT16         const  sX    = sTempPosX_S;
+						INT16                sY    = sTempPosY_S - sHeight;
+
+						sY += gsRenderHeight / 5;
+
+						pTile.vo->CurrentShade(n->ubShadeLevel);
+						Blt8BPPDataTo16BPPBufferShadow(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
+					}
+
+					for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pStructHead; n; n = n->pNext)
+					{
+						if (n->usIndex >= NUMBEROFTILES) continue;
+						// Don't render itempools!
+						if (n->uiFlags & LEVELNODE_ITEM) continue;
+
+						SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
+						INT16         const  sX    = sTempPosX_S;
+						INT16                sY    = sTempPosY_S;
+
+						if (gTileDatabase[n->usIndex].uiFlags & IGNORE_WORLD_HEIGHT)
+						{
+							sY -= sModifiedHeight;
+						}
+						else
+						{
+							sY -= sHeight;
+						}
+
+						sY += gsRenderHeight / 5;
+
+						pTile.vo->CurrentShade(n->ubShadeLevel);
+						Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
+					}
+				}
+
+				sTempPosX_S += 8;
+				++sTempPosX_M;
+				--sTempPosY_M;
+			}
+			while (sTempPosX_S < sEndXS);
+
+			if (bXOddFlag)
+			{
+				++sAnchorPosY_M;
+			}
+			else
+			{
+				++sAnchorPosX_M;
+			}
+
+			bXOddFlag = !bXOddFlag;
+			sAnchorPosY_S += 2;
+		}
+		while (sAnchorPosY_S < sEndYS);
+	}
+
+	{ // ROOF RENDR LOOP
+		// Begin Render Loop
+		INT16 sAnchorPosX_M = sStartPointX_M;
+		INT16 sAnchorPosY_M = sStartPointY_M;
+		INT16 sAnchorPosX_S = sStartPointX_S;
+		INT16 sAnchorPosY_S = sStartPointY_S;
+		bool  bXOddFlag     = false;
+		do
+		{
+			INT16 sTempPosX_M = sAnchorPosX_M;
+			INT16 sTempPosY_M = sAnchorPosY_M;
+			INT16 sTempPosX_S = sAnchorPosX_S;
+			INT16 sTempPosY_S = sAnchorPosY_S;
+			if (bXOddFlag) sTempPosX_S += 4;
+			do
+			{
+				UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
+				if (usTileIndex < GRIDSIZE)
+				{
+					INT16 const sHeight = GetOffsetLandHeight(usTileIndex) / 5;
+
+					for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pRoofHead; n; n = n->pNext)
+					{
+						if (n->usIndex >= NUMBEROFTILES)   continue;
+						if (n->uiFlags & LEVELNODE_HIDDEN) continue;
+
+						SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
+						INT16         const  sX    = sTempPosX_S;
+						INT16                sY    = sTempPosY_S - sHeight;
+
+						sY -= WALL_HEIGHT / 5;
+						sY += gsRenderHeight / 5;
+
+						pTile.vo->CurrentShade(n->ubShadeLevel);
+
+						// RENDER!
+						Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
+					}
+				}
+
+				sTempPosX_S += 8;
+				++sTempPosX_M;
+				--sTempPosY_M;
+			}
+			while (sTempPosX_S < sEndXS);
+
+			if (bXOddFlag)
+			{
+				++sAnchorPosY_M;
+			}
+			else
+			{
+				++sAnchorPosX_M;
+			}
+
+			bXOddFlag = !bXOddFlag;
+			sAnchorPosY_S += 2;
+		}
+		while (sAnchorPosY_S < sEndYS);
+	}
+}
+
+
+// The average of a picture's rectangle
+static UINT16 AverageColour(UINT16 const* const src, UINT32 const pitch, INT32 const x0, INT32 const y0, INT32 const x1, INT32 const y1)
+{
+	UINT32 r = 0;
+	UINT32 g = 0;
+	UINT32 b = 0;
+	for (INT32 y = y0; y != y1; ++y)
+	{
+		for (INT32 x = x0; x != x1; ++x)
+		{
+			UINT32 const rgb = GetRGBColor(src[y * pitch + x]);
+			r += SGPGetRValue(rgb);
+			g += SGPGetGValue(rgb);
+			b += SGPGetBValue(rgb);
+		}
+	}
+	UINT32 const n = (x1 - x0) * (y1 - y0);
+	return Get16BPPColor(FROMRGB(r / n, g / n, b / n));
+}
+
+
+/* The drawn overhead map of a map that has not the classic size: as always in 8x4 pixel
+ * tiles, on a surface of its own, and from there made smaller into the 640x320 window at
+ * (window_x, window_y). */
+static void RenderOverheadMapOfOtherSize(INT32 const window_x, INT32 const window_y)
+{
+	MapSize const& size   = g_world_size.map;
+	INT32   const  w      = size.width  * 32 / 5; // the whole visible part, 5:1
+	INT32   const  h      = size.height * 16 / 5;
+	INT32   const  margin = 100; // for what reaches over the edges
+
+	std::unique_ptr<SGPVSurface> const picture{ AddVideoSurface(w + 2 * margin, h + 2 * margin, PIXEL_DEPTH) };
+	picture->Fill(0);
+	SGPVSurface::Lock lsrc(picture.get());
+	UINT16* const src       = lsrc.Buffer<UINT16>();
+	UINT32  const src_pitch = lsrc.Pitch() / 2;
+	// its top left corner is a tile of the first column
+	DrawOverheadTiles(src, lsrc.Pitch(), 0, size.width * 4 / 5, margin, margin, margin + w, margin + h);
+
+	// the part that can be seen, a smaller one in a basement
+	INT32  const vx0 = DrawnOverheadStartX();
+	INT32  const vy0 = DrawnOverheadStartY();
+	INT32  const vx1 = gMapInformation.ubRestrictedScrollID != 0 ? vx0 + (gsRightX  - gsLeftX) / 5 : w;
+	INT32  const vy1 = gMapInformation.ubRestrictedScrollID != 0 ? vy0 + (gsBottomY - gsTopY)  / 5 : h;
+	SGPBox const box = DrawnOverheadMapBox();
+
+	SGPVSurface::Lock ldst(FRAME_BUFFER);
+	UINT16* const dst       = ldst.Buffer<UINT16>();
+	UINT32  const dst_pitch = ldst.Pitch() / 2;
+	for (INT32 y = 0; y != box.h; ++y)
+	{
+		INT32 const y0 = std::max(vy0, y * h / box.h);
+		INT32 const y1 = std::min(vy1, std::max(y * h / box.h + 1, (y + 1) * h / box.h));
+		if (y1 <= y0) continue;
+		for (INT32 x = 0; x != box.w; ++x)
+		{
+			INT32 const x0 = std::max(vx0, x * w / box.w);
+			INT32 const x1 = std::min(vx1, std::max(x * w / box.w + 1, (x + 1) * w / box.w));
+			if (x1 <= x0) continue;
+			dst[(window_y + box.y + y) * dst_pitch + window_x + box.x + x] =
+				AverageColour(src, src_pitch, margin + x0, margin + y0, margin + x1, margin + y1);
+		}
+	}
+}
+
+
 void RenderOverheadMap(INT16 const sStartPointX_M, INT16 const sStartPointY_M, INT16 const sStartPointX_S, INT16 const sStartPointY_S, INT16 const sEndXS, INT16 const sEndYS, BOOLEAN const fFromMapUtility)
 {
 	if (!gfOverheadMapDirty) return;
@@ -655,231 +989,19 @@ void RenderOverheadMap(INT16 const sStartPointX_M, INT16 const sStartPointY_M, I
 	InvalidateScreen();
 	gfOverheadMapDirty = FALSE;
 
-	{ SGPVSurface::Lock l(FRAME_BUFFER);
-		UINT16* const pDestBuf         = l.Buffer<UINT16>();
-		UINT32  const uiDestPitchBYTES = l.Pitch();
-
-		{ // Begin Render Loop
-			INT16 sAnchorPosX_M = sStartPointX_M;
-			INT16 sAnchorPosY_M = sStartPointY_M;
-			INT16 sAnchorPosX_S = sStartPointX_S;
-			INT16 sAnchorPosY_S = sStartPointY_S;
-			bool  bXOddFlag     = false;
-			do
-			{
-				INT16 sTempPosX_M = sAnchorPosX_M;
-				INT16 sTempPosY_M = sAnchorPosY_M;
-				INT16 sTempPosX_S = sAnchorPosX_S;
-				INT16 sTempPosY_S = sAnchorPosY_S;
-				if (bXOddFlag) sTempPosX_S += 4;
-				do
-				{
-					UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
-					if (usTileIndex < GRIDSIZE)
-					{
-						INT16 const sHeight = GetOffsetLandHeight(usTileIndex) / 5;
-						for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pLandStart; n; n = n->pPrevNode)
-						{
-							SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
-							INT16         const  sX    = sTempPosX_S;
-							INT16         const  sY    = sTempPosY_S - sHeight + gsRenderHeight / 5;
-							pTile.vo->CurrentShade(n->ubShadeLevel);
-							Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
-						}
-					}
-
-					sTempPosX_S += 8;
-					++sTempPosX_M;
-					--sTempPosY_M;
-				}
-				while (sTempPosX_S < sEndXS);
-
-				if (bXOddFlag)
-				{
-					++sAnchorPosY_M;
-				}
-				else
-				{
-					++sAnchorPosX_M;
-				}
-
-				bXOddFlag = !bXOddFlag;
-				sAnchorPosY_S += 2;
-			}
-			while (sAnchorPosY_S < sEndYS);
-		}
-
-		{ // Begin Render Loop
-			INT16 sAnchorPosX_M = sStartPointX_M;
-			INT16 sAnchorPosY_M = sStartPointY_M;
-			INT16 sAnchorPosX_S = sStartPointX_S;
-			INT16 sAnchorPosY_S = sStartPointY_S;
-			bool  bXOddFlag     = false;
-			do
-			{
-				INT16 sTempPosX_M = sAnchorPosX_M;
-				INT16 sTempPosY_M = sAnchorPosY_M;
-				INT16 sTempPosX_S = sAnchorPosX_S;
-				INT16 sTempPosY_S = sAnchorPosY_S;
-				if (bXOddFlag) sTempPosX_S += 4;
-				do
-				{
-					UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
-					if (usTileIndex < GRIDSIZE)
-					{
-						INT16 const sHeight         = GetOffsetLandHeight(usTileIndex) / 5;
-						INT16 const sModifiedHeight = GetModifiedOffsetLandHeight(usTileIndex) / 5;
-
-						for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pObjectHead; n; n = n->pNext)
-						{
-							if (n->usIndex >= NUMBEROFTILES) continue;
-							// Don't render itempools!
-							if (n->uiFlags & LEVELNODE_ITEM) continue;
-
-							SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
-							INT16         const  sX    = sTempPosX_S;
-							INT16                sY    = sTempPosY_S;
-
-							if (gTileDatabase[n->usIndex].uiFlags & IGNORE_WORLD_HEIGHT)
-							{
-								sY -= sModifiedHeight;
-							}
-							else
-							{
-								sY -= sHeight;
-							}
-
-							sY += gsRenderHeight / 5;
-
-							pTile.vo->CurrentShade(n->ubShadeLevel);
-							Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
-						}
-
-						for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pShadowHead; n; n = n->pNext)
-						{
-							if (n->usIndex >= NUMBEROFTILES) continue;
-
-							SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
-							INT16         const  sX    = sTempPosX_S;
-							INT16                sY    = sTempPosY_S - sHeight;
-
-							sY += gsRenderHeight / 5;
-
-							pTile.vo->CurrentShade(n->ubShadeLevel);
-							Blt8BPPDataTo16BPPBufferShadow(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
-						}
-
-						for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pStructHead; n; n = n->pNext)
-						{
-							if (n->usIndex >= NUMBEROFTILES) continue;
-							// Don't render itempools!
-							if (n->uiFlags & LEVELNODE_ITEM) continue;
-
-							SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
-							INT16         const  sX    = sTempPosX_S;
-							INT16                sY    = sTempPosY_S;
-
-							if (gTileDatabase[n->usIndex].uiFlags & IGNORE_WORLD_HEIGHT)
-							{
-								sY -= sModifiedHeight;
-							}
-							else
-							{
-								sY -= sHeight;
-							}
-
-							sY += gsRenderHeight / 5;
-
-							pTile.vo->CurrentShade(n->ubShadeLevel);
-							Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
-						}
-					}
-
-					sTempPosX_S += 8;
-					++sTempPosX_M;
-					--sTempPosY_M;
-				}
-				while (sTempPosX_S < sEndXS);
-
-				if (bXOddFlag)
-				{
-					++sAnchorPosY_M;
-				}
-				else
-				{
-					++sAnchorPosX_M;
-				}
-
-				bXOddFlag = !bXOddFlag;
-				sAnchorPosY_S += 2;
-			}
-			while (sAnchorPosY_S < sEndYS);
-		}
-
-		{ // ROOF RENDR LOOP
-			// Begin Render Loop
-			INT16 sAnchorPosX_M = sStartPointX_M;
-			INT16 sAnchorPosY_M = sStartPointY_M;
-			INT16 sAnchorPosX_S = sStartPointX_S;
-			INT16 sAnchorPosY_S = sStartPointY_S;
-			bool  bXOddFlag     = false;
-			do
-			{
-				INT16 sTempPosX_M = sAnchorPosX_M;
-				INT16 sTempPosY_M = sAnchorPosY_M;
-				INT16 sTempPosX_S = sAnchorPosX_S;
-				INT16 sTempPosY_S = sAnchorPosY_S;
-				if (bXOddFlag) sTempPosX_S += 4;
-				do
-				{
-					UINT32 const usTileIndex = FASTMAPROWCOLTOPOS(sTempPosY_M, sTempPosX_M);
-					if (usTileIndex < GRIDSIZE)
-					{
-						INT16 const sHeight = GetOffsetLandHeight(usTileIndex) / 5;
-
-						for (LEVELNODE const* n = gpWorldLevelData[usTileIndex].pRoofHead; n; n = n->pNext)
-						{
-							if (n->usIndex >= NUMBEROFTILES)   continue;
-							if (n->uiFlags & LEVELNODE_HIDDEN) continue;
-
-							SMALL_TILE_DB const& pTile = gSmTileDB[n->usIndex];
-							INT16         const  sX    = sTempPosX_S;
-							INT16                sY    = sTempPosY_S - sHeight;
-
-							sY -= WALL_HEIGHT / 5;
-							sY += gsRenderHeight / 5;
-
-							pTile.vo->CurrentShade(n->ubShadeLevel);
-
-							// RENDER!
-							Blt8BPPDataTo16BPPBufferTransparent(pDestBuf, uiDestPitchBYTES, pTile.vo, sX, sY, pTile.usSubIndex);
-						}
-					}
-
-					sTempPosX_S += 8;
-					++sTempPosX_M;
-					--sTempPosY_M;
-				}
-				while (sTempPosX_S < sEndXS);
-
-				if (bXOddFlag)
-				{
-					++sAnchorPosY_M;
-				}
-				else
-				{
-					++sAnchorPosX_M;
-				}
-
-				bXOddFlag = !bXOddFlag;
-				sAnchorPosY_S += 2;
-			}
-			while (sAnchorPosY_S < sEndYS);
-		}
+	bool const classic = g_world_size.map.IsClassic();
+	if (classic)
+	{
+		SGPVSurface::Lock l(FRAME_BUFFER);
+		DrawOverheadTiles(l.Buffer<UINT16>(), l.Pitch(), sStartPointX_M, sStartPointY_M, sStartPointX_S, sStartPointY_S, sEndXS, sEndYS);
+	}
+	else
+	{
+		RenderOverheadMapOfOtherSize(sStartPointX_S, sStartPointY_S);
 	}
 
 	// OK, blacken out edges of smaller maps...
-	if (gMapInformation.ubRestrictedScrollID != 0)
+	if (classic && gMapInformation.ubRestrictedScrollID != 0)
 	{
 		UINT16 const black = Get16BPPColor(FROMRGB(0, 0, 0));
 		INT16 sX1;
@@ -1092,8 +1214,8 @@ static GridNo InternalGetOverheadMouseGridNo(const INT dy)
 	if (BigOverheadMap())
 	{
 		// as the radar: the map spans the world's limits (dy in old 5:1 pixels)
-		INT16 const ax = (INT16)((gusMouseXPos - BigOverheadMapX()) / BigOverheadScaleX());
-		INT16       ay = (INT16)((gusMouseYPos - BigOverheadMapY()) / BigOverheadScaleY()) + dy * 5;
+		INT16 const ax = (INT16)((gusMouseXPos - BigOverheadMapX() - BigOverheadFit().x) / BigOverheadScaleX());
+		INT16       ay = (INT16)((gusMouseYPos - BigOverheadMapY() - BigOverheadFit().y) / BigOverheadScaleY()) + dy * 5;
 		GridNo const grid_no = GetMapPosFromAbsoluteScreenXY(ax, ay);
 		ay += GetOffsetLandHeight(grid_no);
 		ay -= gsRenderHeight;
@@ -1101,8 +1223,16 @@ static GridNo InternalGetOverheadMouseGridNo(const INT dy)
 	}
 
 	// ATE: Adjust alogrithm values a tad to reflect map positioning
-	INT16 const sWorldScreenX = (gusMouseXPos - STD_SCREEN_X - gsStartRestrictedX -  5) * 5;
-	INT16       sWorldScreenY = (gusMouseYPos - STD_SCREEN_Y - gsStartRestrictedY + dy) * 5;
+	INT32 mouse_x = gusMouseXPos - STD_SCREEN_X;
+	INT32 mouse_y = gusMouseYPos - STD_SCREEN_Y;
+	if (!g_world_size.map.IsClassic())
+	{
+		SGPBox const box = DrawnOverheadMapBox();
+		mouse_x = (INT32)((mouse_x - box.x) / DrawnOverheadScale());
+		mouse_y = (INT32)((mouse_y - box.y) / DrawnOverheadScale());
+	}
+	INT16 const sWorldScreenX = (mouse_x - DrawnOverheadStartX() -  5) * 5;
+	INT16       sWorldScreenY = (mouse_y - DrawnOverheadStartY() + dy) * 5;
 
 	// Get new proposed center location.
 	const GridNo grid_no = GetMapPosFromAbsoluteScreenXY(sWorldScreenX, sWorldScreenY);

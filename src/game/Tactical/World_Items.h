@@ -1,8 +1,10 @@
 #ifndef __WORLD_ITEMS
 #define __WORLD_ITEMS
 
+#include "JA2Types.h"
 #include "Debug.h"
 #include "Item_Types.h"
+#include "Map_File.h"
 
 #include <vector>
 
@@ -18,7 +20,7 @@
 struct WORLDITEM
 {
 	BOOLEAN    fExists;
-	INT16      sGridNo;
+	GridNo      sGridNo;
 	UINT8      ubLevel;
 	OBJECTTYPE o;
 	UINT16     usFlags;
@@ -37,13 +39,16 @@ struct WORLDITEM
 // 100 at OBJECTTYPE == 84) -- see the static_assert on OBJECTTYPE itself
 // (Item_Types.h) for the byte-by-byte layout this follows from.
 // +100 for the two-byte round counters (docs/large-magazines-plan.md).
-static_assert(sizeof(WORLDITEM) == 288);
+// +4 for the grid number of four bytes (docs/variable-map-size-plan.md).
+static_assert(sizeof(WORLDITEM) == 292);
 
 // The on-disk layout of WORLDITEM used by sector map files (the ones shipped
 // with the base game, and any authored with the in-game map editor). Frozen
 // forever at the original (vanilla) size - see ExtractLegacyObject() in
 // LoadSaveObjectType.cc for why this can't just track sizeof(WORLDITEM).
 constexpr size_t LEGACY_WORLDITEM_SIZE = 52;
+// Its bytes in the map file being read or written: more in one of version 7
+inline size_t MapFileWorldItemSize() { return MapFileRecordSize(LEGACY_WORLDITEM_SIZE, 1); }
 
 
 // items in currently loaded sector
@@ -61,7 +66,7 @@ static inline WORLDITEM& GetWorldItem(size_t const idx)
 #define FOR_EACH_WORLD_ITEM( iter) BASE_FOR_EACH_WORLD_ITEM(      WORLDITEM, iter)
 #define CFOR_EACH_WORLD_ITEM(iter) BASE_FOR_EACH_WORLD_ITEM(const WORLDITEM, iter)
 
-INT32 AddItemToWorld(INT16 sGridNo, const OBJECTTYPE* pObject, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, INT8 bVisible);
+INT32 AddItemToWorld(GridNo sGridNo, const OBJECTTYPE* pObject, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, INT8 bVisible);
 void RemoveItemFromWorld( INT32 iItemIndex );
 INT32 FindWorldItem( UINT16 usItem );
 
@@ -96,7 +101,7 @@ extern std::vector<WORLDBOMB> gWorldBombs;
 #define CFOR_EACH_WORLD_BOMB(iter) BASE_FOR_EACH_WORLD_BOMB(const WORLDBOMB, iter)
 
 extern void FindPanicBombsAndTriggers( void );
-extern INT32 FindWorldItemForBombInGridNo( INT16 sGridNo, INT8 bLevel);
+extern INT32 FindWorldItemForBombInGridNo( GridNo sGridNo, INT8 bLevel);
 
 void RefreshWorldItemsIntoItemPools(const std::vector<WORLDITEM>& items);
 

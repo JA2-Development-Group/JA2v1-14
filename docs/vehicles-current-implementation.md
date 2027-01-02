@@ -69,7 +69,7 @@ this order (`VehicleModel::validateData`); HELICOPTER must be index 5.
 | `profile` | profile of the vehicle (must be type `VEHICLE` or `NOT_USED`); used for name/face, `OKUseVehicle` |
 | `movementType` | `FOOT`/`CAR`/`TRUCK`/`TRACKED`/`AIR` → `GROUP::ubTransportationMask` |
 | `armourType` | armour item used as the vehicle's protection against bullets |
-| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (30) |
+| `seats` | max passengers, ≤ `MAX_PASSENGERS_IN_VEHICLE` (84) |
 
 Current data: all 5 ground vehicles are `CAR` with 6 seats; Hummer and Tank use
 `SPECTRA_VEST` armour, the others `KEVLAR_VEST`; Jeep and Tank point to the
@@ -88,14 +88,14 @@ UINT8     ubVehicleType    // index into vehicles.json
 SGPSector sSector
 BOOLEAN   fBetweenSectors
 INT16     sGridNo          // tactical position (set at creation)
-SOLDIERTYPE* pPassengers[30]
+SOLDIERTYPE* pPassengers[84]
 BOOLEAN   fDestroyed
 UINT32    uiMovementSoundID
 BOOLEAN   fValid           // slot in use
 ```
 
 Limits: `MAX_VEHICLES` 27 (pre-created movement groups; section 22),
-`MAX_PASSENGERS_IN_VEHICLE` 30 (section 23).
+`MAX_PASSENGERS_IN_VEHICLE` 84 (section 23).
 
 ### 3.4 Vehicle stats stored in `SOLDIERTYPE`
 
@@ -152,6 +152,7 @@ Paths into a vehicle, all ending in `PutSoldierInVehicle` → `AddSoldierToVehic
   walks the merc next to it (pending action `MERC_ENTER_VEHICLE`), then
   `EVENT_SoldierEnterVehicle`. Only `OK_ENTERABLE_VEHICLE` = not a tank and
   condition ≥ `OKLIFE`; costs the walking AP only.
+  With several mercs selected all of them go (section 26).
 
 What `AddSoldierToVehicle` does:
 
@@ -322,7 +323,7 @@ accepts only drivers/passengers/the vehicle itself (`Squads.cc`).
 5. All ground vehicles are `CAR` → road-only travel; `TRUCK`/`TRACKED` exist but
    are unused.
 6. `MAX_VEHICLES` 27 (pre-made groups, team list rows; section 22) and
-   `MAX_PASSENGERS_IN_VEHICLE` 30 (struct array, save record; section 23).
+   `MAX_PASSENGERS_IN_VEHICLE` 84 (struct array, save record; section 23).
 7. Vehicles take player team slots (`PLAYER_TEAM_SIZE`).
 8. Tactical driving is blocked at one place (`HandleMoveModeInteractiveClick`);
    the old driving code behind it is untested.
@@ -391,6 +392,12 @@ Since 2026-12-11 the player has four tanks, each a vehicle of its own
   a tank, and any vehicle past the 6 translated names, is named by its
   profile. The tank panel shows its profile's nickname as the model and is
   rebuilt for the tank shown.
+- **Who speaks** (2026-12-29): in a tank or a howitzer its Commander, in
+  every other vehicle its Driver or Pilot (`VehicleSpeaker()`), no longer a
+  random passenger: when a route on the map or an order in tactical is
+  confirmed, on arrival in a sector, on meeting enemies there and as
+  reinforcements. On foot, or when he can't speak, still anybody; Skyrider
+  speaks himself.
 - **Testing:** `TANK_IN_A9_FOR_TESTING` puts all four tanks in A9 (TEMP,
   off before a merge).
 - **Shadow** (2026-12-12, docs/vehicle-code-shadow-plan.md): a layered
@@ -443,6 +450,7 @@ the M1025 (docs/m1025-separate-vehicle-plan.md, stages M-1 to M-3):
   (`PROF_URAL`), type `URAL_CAR`, `ural*` pictures, footprint `URAL.JSD` (9 x 3), 30 seats, no steering wheels. Code
   common to both trucks asks `IsModelTruckBody` / `IsModelTruckType`. Its wreck is `URAL_DEAD` /
   `URAL_DIE` (`ural_wreck`, 8 directions).
+- **The helicopter** (2026-12-25): section 24.
 
 ## 16. Later changes: the tanks' sight
 
@@ -467,7 +475,8 @@ on equal terms with a man:
   makes the crew look again when one of these changes among the 8.
 - **At night:** vehicles.json `nightSight` tiles for the Commander and the
   Gunner (`CrewNightSight`), the better of it and their own goggles:
-  T-55 3, M1A2 and T-90 8, the classic tank none.
+  T-55 3, M1A2 and T-90 8, the classic tank none. A 3D helicopter's Pilot
+  and Gunner both have it (the Apache 8).
 - **Unchanged:** the engine's noise (25 a step) and other vehicles' crews.
 
 ## 17. Later changes: the vehicles' action points
@@ -610,12 +619,14 @@ eleventh vehicle read past the array of movement groups.
   constant, and a long repair or vehicle menu moves up to stay on the strategic screen.
 - **Saves:** version 119; older saves are refused, start a new game.
 
-## 23. Later changes: up to 30 people in a vehicle instead of 10
+## 23. Later changes: up to 84 people in a vehicle instead of 10
 
-Since 2026-12-24 `MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is 30: the most `seats` in vehicles.json
-may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
+`MAX_PASSENGERS_IN_VEHICLE` (Vehicles.h) is the most `seats` in vehicles.json may say, for each vehicle by itself: 30 since
+2026-12-24, 84 since 2026-12-28 (80 passengers and a crew of four: the Mi-26 Halo, docs/mi-26-halo-pipeline-plan.md). The M923A2 has 20, the Ural-4320 30, the
+MH-47E 34 with its crew, the others keep theirs. The saved record has room for 100, and more than 99 people never fit: the
+player's team has 100 slots, vehicles included.
 
-- **Changing a vehicle's seats** up to 30 needs only vehicles.json, no new build.
+- **Changing a vehicle's seats** up to 84 needs only vehicles.json, no new build.
 - **Getting out:** with no free place within 20 tiles the soldier stays inside, with a message. Where
   the game itself takes him out (dismissed, captured, another assignment) he is put at the vehicle's
   own place instead. Before, he was put at no place at all.
@@ -623,4 +634,152 @@ may say. The M923A2 has 20, the Ural-4320 30, the others keep theirs.
   visible, the others scrolled to. With a `squad_size` below the seats, those without a slot do not show.
 - **A destroyed vehicle** kills everyone aboard, twenty as well as four.
 - **Saves:** version 120, a passenger takes one byte instead of four, the record is still 128 bytes;
+  version 127 for the 84 of them;
   older saves are refused, start a new game.
+
+## 24. Later changes: the first 3D helicopter
+
+Since 2026-12-25 (docs/ah-64d-apache-pipeline-plan.md, stages B1-B4 and G1-G8) the player may have an
+AH-64D Apache Longbow: vehicles.json kind `"helicopter"`, body `AH64D`, profile 243 (`PROF_AH64`),
+type `AH64_HELI`, `ah64*` pictures, footprint `AH64.JSD` by the machine's own shape (about 60 tiles).
+Skyrider's helicopter is another vehicle type and stays as it was: `IsHelicopter(v)` means his alone, the
+new kind is asked for by `IsModelHelicopter` / `IsModelHelicopterType` / `IsModelHelicopterBody`.
+
+- **The module** `src/game/Tactical/Helicopter.h/.cc`: the state is an order (engines off, engines on,
+  in the air) and two numbers that follow it with the clock, `spin` (0-1) and `height` (screen pixels),
+  saved with the soldier. All else is asked from them (`HelicopterIsParked`, `HasGroundFootprint`,
+  `HelicopterDrawnInAir`, `HelicopterHeightUnits` ...). `bLevel` stays 0.
+- **Orders:** Page Up / the stance button up: engines on, take-off, the next of the `"flightHeights"` (the
+  Apache has one, 200 pixels, chosen in the game). Page Down / the button down: the height below, landing,
+  engines off. In combat for the Pilot's AP
+  (`"engineAp"`, `"takeOffAp"`, `"landingAp"`). It lands only where its footprint is free, level and dry.
+  Without anybody able to fly, or without fuel, it lands by itself; where it can't, it flies to the nearest free place
+  first.
+- **On the ground** it drives like a car (`"movementType": "CAR"`), but only with its engines off and
+  its rotors still. People get in and out on the ground, also with turning rotors.
+- **In the air** its footprint is off the map from a storey (50 pixels) on: people walk under it. It
+  turns on the spot. Only shots at the target level 2 (`TARGET_LEVEL_AIR`) find it; bullets hit its hull at its height
+  (`HelicopterHullAt()`), blasts on the ground do not reach it. With a crew it is no longer neutral, so enemies choose
+  it for their guns and rocket launchers, but not when it hangs exactly above them.
+- **Flying to another place** (`HelicopterFlyTo()`): a click on the map sends it there in a straight line, over
+  everything. No path and no moving animation: `UpdateHelicopter()` moves the standing soldier with the clock
+  (`AdvanceHelicopterFlight()`), and `HelicopterIsOnItsWay()` says that it moves. The engine's common functions
+  ask `HelicopterFlies()` first and hand over: `EVENT_InternalGetNewSoldierPath()`, `EVENT_StopMerc()`,
+  `AdjustNoAPToFinishMove()`, `UIOKMoveDestination()`, `UIPlotPath()`, `SelectedMercCanAffordMove()`,
+  `EndInterrupt()` (it flies on), `SetSoldierGridNo()` (no mines, water, smoke, smell), `SoldierOKForSectorExit()`.
+  AP by the straight distance, fuel by tiles and minutes.
+- **The crew** (`HelicopterRole`): seat 0 the Pilot, who needs what a driver needs, seat 1 the Co-Pilot (Gunner), whose click selects the
+  machine and whose Marksmanship aims the gun. Both see from `"sightPoint"` plus the flight height, and see further by night.
+  It flies only with `"minCrew"` people fit for it in the first seats (docs/helicopter-standard.md, section 1).
+- **The gun** (`"gunItem"`, the M230): a weapon of weapons.json in the first hand, given at creation and on boarding
+  as the turret Hummer's roof gun, single shots and bursts, reloaded with a magazine dropped on it. It turns
+  `"gunArc"` degrees to each side of the nose, always past the nose, in the time of `"turretStepMs"`; to a target beyond
+  the arc the hull turns first (`UpdateHelicopterGun()` in Helicopter.cc; the tanks' `TurnTankTurret()` leaves it
+  alone). The barrel looks down at its target: six steps of 11 degrees (`"angles"` of the gun's `.muzzle.json`), chosen by the
+  height and the distance. `HelicopterCannotFire()` says when it may not: on its way, climbing, landing, and beyond the arc
+  on the ground with the engines on. No other order while it fires (`HelicopterFires()`). In the air it has the bonus for
+  firing down at both storeys (TAB).
+- **The missiles** (`"rockets"`, eight AGM-114 Hellfires; `src/game/Tactical/Helicopter_Rockets.h/.cc`): the second weapon,
+  CTRL+Q or the weapon's box changes over. Their launcher is a rocket launcher of weapons.json with a `"ubMagSize"`; each
+  missile is an item of its own on it (AGM114_HELLFIRE), as a drum's grenades. The whole machine turns its nose to the
+  target, one missile leaves a shot, from the left and the right wing in turn, and is gone from its rail. New ones are put on only
+  on the ground with the engines off. From the air no target nearer than 5 tiles, on the ground none whose blast would
+  reach the machine's own footprint (`HelicopterHurtsItself()`).
+- **A missile's flight** is still a bullet, which hits what stands in its way, but `MoveHelicopterRocket()` moves it with the
+  clock, faster and faster (`"startSpeed"`, `"acceleration"`), and draws it as a full colour animation of its own:
+  32 directions x the degrees it dives, on a line from its rail to the bullet's end. Smoke and flash: docs/vehicle-particles-plan.md.
+- **Its panel** is the tanks' (`HasTankPanel()`): two weapon slots, eight big cargo pockets, two for fuel.
+  `HasTwoVehicleWeapons()` asks for a tank or a helicopter with missiles.
+- **Pictures by name** next to the hull's: `_mro` / `_mrs` the main rotor sharp (64 phases) and smeared (levels of 16), `_tro` /
+  `_trs` the tail rotor (32 directions), `_msl` the missiles left on the wings, one frame for each number; `_shd`, `_trk`, `_lgt` as every 3D vehicle's. The gun is
+  the turret layer with its flash `_fla_00` to `_fla_55`, one file for each step of the barrel. The hull covers it, but for the
+  directions towards the viewer, where the flash lies over the hull. A missing file is not drawn.
+- **Drawing:** the main rotor on the ground and the whole machine in the air come in a pass of their own, `RENDER_DYNAMIC_AIR`,
+  after the roofs and the people on them. The shadow moves along the sun's rays with the height; the rotor's is its own
+  picture, as dark as it is dense (`Blt16BPPBufferSoftShadow`). Only `UpdateHelicopter()` sets its height; the rule that a
+  vehicle at rest is at height 0 (`EVENT_InitNewSoldierAnim()`) leaves a helicopter alone.
+- **vehicles.json** `"helicopter"`: both rotors' speeds and the main one's smear in degrees (45, or 22), run-up, climb,
+  heights, sway, AP, sound, the flight's speed, AP and fuel. The file's head describes every key.
+- **Soldiers down ropes** (`"dropsSoldiers"`, `"ropePoint"`, the Mi-24V): `HandleModelHelicopterDrop()` in Merc_Entering.cc asks
+  `HelicopterHoversForDrop()` until it hangs over the next one's spot, then starts his `HELIDROP` animation; `HelicopterEndsDrop()` lets
+  it climb back. Skyrider's drop has no such machine and keeps its shadow.
+- **Shot down in the air** (stage G8) it falls first: `VehicleTakeDamage()` calls `StartHelicopterFall()`, order `HELI_FALLING`,
+  life 0, `fDestroyed` still false, one attack counted till it hits the ground. There `DestroyVehicle()`, common to all
+  vehicles, blows it up. A new helicopter needs only its own wreck, corpse type and footprint.
+- **Its wreck** is `AH64_DEAD` / `AH64_DIE` (`ah64_wreck`, 8 directions, `AH64_WRECK.jsd`), the Mi-24V's `MI24_DEAD` / `MI24_DIE`
+  (`mi24_wreck`, `MI24_WRECK.jsd`), the MH-47E's `MH47_DEAD` / `MH47_DIE` (`mh47_wreck`, `MH47_WRECK.jsd`); the Mi-26's
+  `MI26_DEAD` / `MI26_DIE` (`mi26_wreck`, `MI26_WRECK.jsd`). All smoke for a minute.
+  `HelicopterCrashTiles()`: how far from the hit it may lie, by its footprint's size. On the ground
+  `MakeRoomForHelicopterWreck()` pushes people out of its footprint. Every vehicle's wreck closes its tiles to paths in `AddRottingCorpse()`.
+- **Between sectors** (stage G9, `src/game/Strategic/Helicopter_Travel.h/.cc`): its group always goes by air: `TravellingHelicopter()` is asked, not the
+  group's movement type, which stays the vehicle's `CAR` of the ground. `FindStratPath()` gives it Skyrider's costs, so it goes round
+  enemy airspace where it can. `PlotHelicopterPath()` plans the way for the map screen, and refuses one longer than the fuel lasts.
+  `GroupArrivedAtSector()` hands a sector that is only flown over to `FlyOverSector()`: no visit, no battle, no control.
+  A hostile SAM site shoots in each sector it reaches: `HelicopterReachesAirspace()`; it can't fly on: `StopHelicopterAtSector()`. `HelicopterArrives()` notes how it
+  comes (`HELI_COMES_FLYING`, `HELI_COMES_TO_BATTLE`), `ResetHelicopter()` then puts it in the air. Keys `"minutesPerSector"`, `"fuelPerSector"`.
+- **Fuel** only from gas cans in its fuel fields (`HelicopterTakesFuelFromCans()`), poured in while it stands on the ground.
+- **Its own tactical panel**, 1920 wide: key `"panel"`, docs/helicopter-panel-plan.md.
+- **The next helicopter:** docs/helicopter-standard.md.
+- **Saves:** version 123; older saves are refused, start a new game.
+
+## 25. Later changes: no pieces of a vehicle left behind
+
+Since 2026-12-25 a full redraw of the view draws every ground tile (`RenderStaticWorld()`). Before, a vehicle that
+moved on now and then left a piece of its picture, with the shadow, at its last place, cut along the tiles' diamonds.
+
+- **Why:** the original engine looked for the ground tiles wholly hidden by something and left them out of the full
+  redraws that followed. It looked (at the end of a scroll, after a door, an explosion, a new corpse ...) by the depth in the
+  Z buffer after the moving things were drawn, and a vehicle writes its depth there: the tiles beside its footprint that
+  its picture covers were marked too, up to 13 for the T-55, 26 for the Ural, 44 for the AH-64D (calculated).
+- **When it showed:** at the next full redraw with the vehicle or its shadow over such a tile (a light, a door, a revealed
+  room ...). The tile was not drawn, so the last frame's picture stayed there, and `UpdateSaveBuffer()` made it the
+  background. It stayed until the engine looked again.
+- **What is gone:** the look (`ExamineZBufferRect()`), `InvalidateWorldRedundency()`, `RENDER_FLAG_CHECKZ`,
+  `NOHIDE_REDUNDENCY` and the tiles' two marks. It saved nothing that can be measured (a full redraw of A9 took 34.45 ms
+  either way). Whatever hid a tile may now go away (a corpse, a door, a dead queen monster) without leaving a hole.
+- **New code** that changes something still in the world asks for `SetRenderFlags(RENDER_FLAG_FULL)`, nothing more.
+- **Right as it was:** every layer of a vehicle reports the area it draws, shadow, wheels, flash and rotors as well as the
+  hull, and all the old places are put back before each frame. Too many areas at once mean the whole view, none is
+  lost. The processor draws the world, so the graphics card has no part in it.
+- **Stopped time:** a quote that stops the time (a mine, a booby trap: `EnterModalTactical()`) asks for a full redraw.
+  Before, it saved the picture with the people and vehicles in it as the background, and those on the move stood
+  in it twice until the quote ended. The sector exit menu still does so: it shows that saved picture.
+- **Places where nothing was drawn** kept old pieces too: a full redraw does not clear the view first. All are closed:
+  - tiles with partial ground pictures only (the edge of a road or a meadow with nothing below it), 1 to 17 on 16 maps,
+    A9 and D8 among them: `CompleteLand()` puts the full picture of a neighbour below them when a map is loaded;
+  - the view past the map's edge, in the lower left corner of every map: the full ground of the edge's tiles goes on there;
+  - gaps beside and above the pictures of the cliffs on 20 maps: a pass of its own (`TILES_BASE`) draws the raised tiles'
+    ground at the height of the low ground first.
+- **Single dots may stay:** four ground pictures have one open pixel each, on 27 maps. A new ground picture marked as full
+  (`gFullBaseTileValues` or its auxiliary data) must cover the whole diamond.
+- **Light that moves** (a turning vehicle's headlights) marks the tiles it changes, and once only the pictures on these
+  tiles were drawn again, over the old ones with their depth still in the Z buffer. Bushes, rubble and other pictures of
+  several tiles kept their old light so (spots of up to 8677 pixels beside a turning M923A2), and what is seen through
+  a wall vanished behind it. `RenderMarkedWorld()` now draws the parts of the view such pictures may reach into
+  (`PartsOfMarkedTiles()`) just as a full redraw does. It takes about half of a full redraw's time, as before, and only
+  these parts go to the graphics card, not the whole view.
+- **At the edges of the view:** the moving things were looked for only up to 40 pixels beyond them, so a vehicle vanished
+  as a whole when its middle was farther out. `CalcRenderParameters()` now looks as far as a vehicle, its wreck or
+  a helicopter in the air needs it, and only while there is one (`FarTiles`). Pictures on the map itself are looked for
+  `STATIC_REACH_X`, `_UP` and `_DOWN` pixels around the view: a larger picture in a tileset needs larger numbers.
+- **Checked** by a test inside the game, not kept in the sources: every type but Skyrider's helicopter turned, driven and
+  scrolled past in A9, the AH-64D flown too. What the game showed was compared with the same view drawn anew:
+
+  | | Now | Before |
+  |---|---|---|
+  | By day: pictures with a difference | 0 of 2719 | 61 of 529 with a piece of a vehicle (T-55 54, T-90 7, Ural 0) |
+  | At night (T-55, M1025, M923A2, Ural, AH-64D) | 0 of 1006 | 268 of 688 with the wrong light, from single pixels to large spots |
+  | Views with a vehicle or a wreck at an edge, something missing | 0 of 640 | 576 of 640 (without a 3D helicopter in the sector) |
+  | Views of all 263 maps with a picture cut off at an edge | 0 of 12302 | 10, on A6, D13, F4 and G5 |
+
+  All 19698 transfers to the graphics card were complete. On all 263 maps nothing larger than the single dots is open.
+
+## 26. Later changes: groups
+
+`docs/vehicle-groups-plan.md`, code in `Group_Orders.cc`:
+
+- **Boarding:** `CTRL` keeps the group selected, and a click sends every selected merc into the vehicle until it is full.
+  The rest stays outside.
+- **Driving:** vehicles with a crew may be selected together (rubber band, `ALT` + click), also with mercs. A click sends
+  each to a place of its own near it, where it fits.
+- **On the move** the player's vehicles no longer drive into one another (`VehicleInItsWay()` in `Soldier_Tile.cc`).

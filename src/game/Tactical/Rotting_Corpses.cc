@@ -1,4 +1,5 @@
 #include "Animation_Data.h"
+#include "Aeroplane.h"
 #include "Directories.h"
 #include "ItemModel.h"
 #include "Lighting.h"
@@ -15,6 +16,7 @@
 #include "HImage.h"
 #include "STCI.h"
 #include "Tile_Cache.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Animation_Control.h"
 #include "Utilities.h"
@@ -48,6 +50,7 @@
 #include "policy/GamePolicy.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <iterator>
 
 // If you change MAX_ROTTING_CORPSES you MUST also adjust
@@ -135,6 +138,11 @@ static const char* zCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/tigr_wreck.sti",
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
+	ANIMSDIR "/corpses/ah64_wreck.sti",
+	ANIMSDIR "/corpses/mi24_wreck.sti",
+	ANIMSDIR "/corpses/mh47_wreck.sti",
+	ANIMSDIR "/corpses/mi26_wreck.sti",
+	ANIMSDIR "/corpses/su24_wreck.sti",
 };
 
 
@@ -213,6 +221,11 @@ static const char* zNoBloodCorpseFilenames[NUM_CORPSES] =
 	ANIMSDIR "/corpses/tigr_wreck.sti",
 	ANIMSDIR "/corpses/m923_wreck.sti",
 	ANIMSDIR "/corpses/ural_wreck.sti",
+	ANIMSDIR "/corpses/ah64_wreck.sti",
+	ANIMSDIR "/corpses/mi24_wreck.sti",
+	ANIMSDIR "/corpses/mh47_wreck.sti",
+	ANIMSDIR "/corpses/mi26_wreck.sti",
+	ANIMSDIR "/corpses/su24_wreck.sti",
 };
 
 
@@ -238,7 +251,9 @@ bool IsModelWreck(UINT8 const corpse_type)
 	return corpse_type == M1025_DEAD || corpse_type == T55_DEAD ||
 		corpse_type == M1A2_DEAD || corpse_type == T90_DEAD || corpse_type == M109_DEAD ||
 		corpse_type == MSTA_DEAD || corpse_type == TIGR_DEAD || corpse_type == M923_DEAD ||
-		corpse_type == URAL_DEAD;
+		corpse_type == URAL_DEAD || corpse_type == AH64_DEAD || corpse_type == MI24_DEAD ||
+		corpse_type == MH47_DEAD || corpse_type == MI26_DEAD ||
+		corpse_type == SU24_DEAD;
 }
 
 
@@ -491,7 +506,7 @@ UINT16 GetCorpseStructIndex(const ROTTING_CORPSE_DEFINITION* pCorpseDef, BOOLEAN
 static void CreateCorpsePalette(ROTTING_CORPSE*);
 
 
-ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* const pCorpseDef)
+ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* const pCorpseDef, bool const through_people)
 try
 {
 	if (pCorpseDef->sGridNo == NOWHERE)   return NULL;
@@ -585,8 +600,6 @@ try
 		ani->uiFlags &= ~ANITILE_PAUSED;
 	}
 
-	InvalidateWorldRedundency();
-
 	// OK, loop through gridnos for corpse and remove blood.....
 
 	// Get root filename... this removes path and extension
@@ -594,18 +607,28 @@ try
 	ST::string zFilename(FileMan::getFileNameWithoutExt(AniParams.zCachedFile));
 
 	// Add structure data.....
-	CheckForAndAddTileCacheStructInfo(n, c->def.sGridNo, ani->sCachedTileID, GetCorpseStructIndex(pCorpseDef, TRUE));
+	CheckForAndAddTileCacheStructInfo(n, c->def.sGridNo, ani->sCachedTileID, GetCorpseStructIndex(pCorpseDef, TRUE), through_people);
 
 	const STRUCTURE_FILE_REF* const pStructureFileRef = GetCachedTileStructureRefFromFilename(zFilename);
 	if (pStructureFileRef != NULL)
 	{
 		const UINT16                  usStructIndex   = GetCorpseStructIndex(pCorpseDef, TRUE);
 		const DB_STRUCTURE_REF* const pDBStructureRef = &pStructureFileRef->pDBStructureRef[usStructIndex];
+		INT32 reach = 0;
 		for (UINT8 ubLoop = 0; ubLoop < pDBStructureRef->pDBStructure->ubNumberOfTiles; ++ubLoop)
 		{
 			DB_STRUCTURE_TILE* const* const ppTile      = pDBStructureRef->ppTile;
-			const INT16                     sTileGridNo = pCorpseDef->sGridNo + ppTile[ubLoop]->sPosRelToBase;
+			const GridNo                     sTileGridNo = pCorpseDef->sGridNo + ppTile[ubLoop]->sPosRelToBase;
 			RemoveBlood(sTileGridNo, pCorpseDef->bLevel);
+			reach = std::max({ reach, std::abs(sTileGridNo % WORLD_COLS - pCorpseDef->sGridNo % WORLD_COLS),
+				std::abs(sTileGridNo / WORLD_COLS - pCorpseDef->sGridNo / WORLD_COLS) });
+		}
+
+		// Paths go round a wreck. The explosion sees to it only where it destroys
+		// something, and only near its middle.
+		if (c->def.usFlags & ROTTING_CORPSE_VEHICLE && n->pStructureData)
+		{
+			RecompileLocalMovementCostsFromRadius(c->def.sGridNo, INT8(std::min(reach + 2, 100)));
 		}
 	}
 
@@ -647,6 +670,21 @@ static void RemoveCorpse(ROTTING_CORPSE* const c)
 	c->fActivated = FALSE;
 	DeleteAniTile(c->pAniTile);
 	FreeCorpsePalettes(c);
+}
+
+
+void DropRoofCorpsesToGround(GridNo const grid_no)
+{
+	FOR_EACH_ROTTING_CORPSE(c)
+	{
+		if (c->def.sGridNo != grid_no || c->def.bLevel == 0) continue;
+
+		ROTTING_CORPSE_DEFINITION def = c->def;
+		def.bLevel            = 0;
+		def.sHeightAdjustment = 0;
+		RemoveCorpse(c);
+		AddRottingCorpse(&def, true);
+	}
 }
 
 
@@ -777,6 +815,8 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 	// the classic tank's east-west hull leaves TANK_NW's wreck
 	// (docs/tank-two-axis-driving-plan.md)
 	if (ubType == TANK2_DEAD && IsTwoAxisTank(s) && s.ubHullAxis == TANK_HULL_EW) ubType = TANK1_DEAD;
+	// (a helicopter that came down where its wreck has no room)
+	if (HelicopterLeavesNoWreck(s)) ubType = NO_CORPSE;
 
 	Corpse.bDirection	= s.bDirection;
 
@@ -845,7 +885,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 		FOR_EACH_SOLDIER_INV_SLOT(pObj, s)
 		{
 			// the weapons of the player's tank (the turret Hummer's roof gun) stay in the wreck
-			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && IsPlayerArmedVehicle(s)) )
+			if ( pObj->usItem != NOTHING && !((pObj == &s.inv[HANDPOS] || pObj == &s.inv[SECONDHANDPOS]) && HasBuiltInWeapons(s)) )
 			{
 				// Check if it's supposed to be dropped
 				if (!(pObj->fFlags & OBJECT_UNDROPPABLE)
@@ -892,7 +932,7 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 
 	// Set type
 	Corpse.ubType	= ubType;
-	ROTTING_CORPSE* const added_corpse = AddRottingCorpse(&Corpse);
+	ROTTING_CORPSE* const added_corpse = AddRottingCorpse(&Corpse, IsModelHelicopterBody(Corpse.ubBodyType));
 
 	if (added_corpse)
 	{
@@ -904,10 +944,10 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 }
 
 
-INT16 FindNearestRottingCorpse( SOLDIERTYPE *pSoldier )
+GridNo FindNearestRottingCorpse( SOLDIERTYPE *pSoldier )
 {
 	INT32 uiLowestRange = 999999;
-	INT16 sLowestGridNo = NOWHERE;
+	GridNo sLowestGridNo = NOWHERE;
 
 	// OK, loop through our current listing of bodies
 	CFOR_EACH_ROTTING_CORPSE(c)
@@ -952,7 +992,7 @@ static void AddCrowToCorpse(ROTTING_CORPSE* pCorpse)
 
 		pCorpse->def.bNumServicingCrows++;
 
-		const INT16 sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pCorpse->def.sGridNo, 2);
+		const GridNo sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pCorpse->def.sGridNo, 2);
 		if ( sGridNo != NOWHERE )
 		{
 			pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
@@ -1003,7 +1043,7 @@ void HandleCrowFlyAway( SOLDIERTYPE *pSoldier )
 	pSoldier->sDesiredHeight = 100;
 
 	// Change to fly animation
-	const INT16 sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pSoldier->sGridNo, 5);
+	const GridNo sGridNo = FindRandomGridNoFromSweetSpot(pSoldier, pSoldier->sGridNo, 5);
 	pSoldier->usUIMovementMode = CROW_FLY;
 	SendGetNewSoldierPathEvent(pSoldier, sGridNo);
 }
@@ -1097,12 +1137,12 @@ static ROTTING_CORPSE* FindCorpseBasedOnStructure(GridNo const grid_no, STRUCTUR
 }
 
 
-void CorpseHit( INT16 sGridNo, UINT16 usStructureID )
+void CorpseHit( GridNo sGridNo, UINT16 usStructureID )
 {
 #if 0
 	STRUCTURE *pStructure, *pBaseStructure;
 	ROTTING_CORPSE *pCorpse = NULL;
-	INT16 sBaseGridNo;
+	GridNo sBaseGridNo;
 
 	pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1143,11 +1183,11 @@ void CorpseHit( INT16 sGridNo, UINT16 usStructureID )
 }
 
 
-void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID )
+void VaporizeCorpse( GridNo sGridNo, UINT16 usStructureID )
 {
 	STRUCTURE *pStructure, *pBaseStructure;
 	ROTTING_CORPSE *pCorpse = NULL;
-	INT16 sBaseGridNo;
+	GridNo sBaseGridNo;
 
 	pStructure = FindStructureByID( sGridNo, usStructureID );
 
@@ -1201,15 +1241,15 @@ void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID )
 }
 
 
-INT16 FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pDef, INT8 ubRadius )
+GridNo FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pDef, INT8 ubRadius )
 {
-	INT16 sSweetGridNo;
+	GridNo sSweetGridNo;
 	INT16 sTop, sBottom;
 	INT16 sLeft, sRight;
 	INT16 cnt1, cnt2, cnt3;
-	INT16 sGridNo;
+	GridNo sGridNo;
 	INT32 uiRange, uiLowestRange = 999999;
-	INT16 sLowestGridNo=0;
+	GridNo sLowestGridNo=0;
 	INT32 leftmost;
 	BOOLEAN fFound = FALSE;
 	SOLDIERTYPE soldier{};
@@ -1338,7 +1378,7 @@ BOOLEAN IsValidDecapitationCorpse(const ROTTING_CORPSE* const c)
 }
 
 
-ROTTING_CORPSE *GetCorpseAtGridNo( INT16 sGridNo, INT8 bLevel )
+ROTTING_CORPSE *GetCorpseAtGridNo( GridNo sGridNo, INT8 bLevel )
 {
 	STRUCTURE *pStructure, *pBaseStructure;
 
@@ -1359,7 +1399,7 @@ ROTTING_CORPSE *GetCorpseAtGridNo( INT16 sGridNo, INT8 bLevel )
 }
 
 
-void DecapitateCorpse(const INT16 sGridNo, const INT8 bLevel)
+void DecapitateCorpse(const GridNo sGridNo, const INT8 bLevel)
 {
 	OBJECTTYPE Object;
 	ROTTING_CORPSE *pCorpse;
@@ -1460,7 +1500,7 @@ void ReduceAmmoDroppedByNonPlayerSoldiers(SOLDIERTYPE const& s, OBJECTTYPE& o)
 }
 
 
-void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubLevel )
+void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubLevel )
 {
 	ROTTING_CORPSE *pCorpse;
 	INT8            bToleranceThreshold = 0;
@@ -1515,7 +1555,7 @@ void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, INT16 sGridNo, U
 }
 
 
-INT16 GetGridNoOfCorpseGivenProfileID(const UINT8 ubProfileID)
+GridNo GetGridNoOfCorpseGivenProfileID(const UINT8 ubProfileID)
 {
 	// Loop through all corpses....
 	CFOR_EACH_ROTTING_CORPSE(c)
@@ -1535,7 +1575,7 @@ void DecayRottingCorpseAIWarnings(void)
 }
 
 
-UINT8 GetNearestRottingCorpseAIWarning(const INT16 sGridNo)
+UINT8 GetNearestRottingCorpseAIWarning(const GridNo sGridNo)
 {
 	UINT8 ubHighestWarning = 0;
 	CFOR_EACH_ROTTING_CORPSE(c)

@@ -48,6 +48,10 @@ public:
 	// the gun its own stackSize (docs/gun-stacking-plan.md, G3)
 	uint8_t gun_stack_size;
 
+	// the damage by a blast that breaks a tile of a flat roof
+	// (docs/roof-destruction-plan.md, D2)
+	uint32_t flat_roof_strength;
+
 	// bullets are drawn from the muzzle of the weapon in the animation, where the
 	// animation file has a <name>.muzzle.json; only the picture, not the flight
 	// (docs/bullet-muzzle-start-plan.md); false: as in the original game
@@ -155,8 +159,8 @@ public:
 	VehicleDrivePuffs vehicle_particles_drive;
 	// the particles' animation pace in percent (game.json vehicle_particles
 	// "animation_speed"; above 100 faster, they fade out sooner), in the order
-	// diesel, turbine, dust, shot_dust, muzzle_smoke
-	std::array<uint16_t, 5> vehicle_particles_speed;
+	// diesel, turbine, dust, shot_dust, muzzle_smoke, rocket_trail, rocket_launch, wreck_smoke, jet_blast
+	std::array<uint16_t, 9> vehicle_particles_speed;
 	// a vehicle's headlights (docs/m1a2-abrams-pipeline-plan.md, G4):
 	// switched by SHIFT+H, a cone of light this many tiles long and this many
 	// degrees to each side of the hull's axis, only in the dark

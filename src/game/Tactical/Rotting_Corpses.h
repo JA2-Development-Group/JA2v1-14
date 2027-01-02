@@ -1,6 +1,7 @@
 #ifndef _ROTTING_CORPSES_H
 #define _ROTTING_CORPSES_H
 
+#include "JA2Types.h"
 #include "Animation_Data.h"
 #include "Shading.h"
 #include "Tile_Animation.h"
@@ -84,6 +85,11 @@ enum RottingCorpseDefines
 	TIGR_DEAD,  // the Tigr-M's, as the M1025's (docs/tigr-m-pipeline-plan.md, E2)
 	M923_DEAD,  // the M923A2 truck's (docs/m923a2-pipeline-plan.md, E3)
 	URAL_DEAD,  // the Ural-4320 truck's (docs/ural-4320-pipeline-plan.md, E2)
+	AH64_DEAD,  // the AH-64D helicopter's (docs/ah-64d-apache-pipeline-plan.md, G8)
+	MI24_DEAD,  // the Mi-24V helicopter's (docs/mi-24v-hind-e-pipeline-plan.md, G4)
+	MH47_DEAD,  // the MH-47E helicopter's (docs/mh-47e-chinook-pipeline-plan.md, G5)
+	MI26_DEAD,  // the Mi-26 helicopter's (docs/mi-26-halo-pipeline-plan.md, G3)
+	SU24_DEAD,  // the Su-24M aeroplane's (docs/su-24m-fencer-pipeline-plan.md)
 
 	NUM_CORPSES
 };
@@ -101,7 +107,7 @@ struct ROTTING_CORPSE_DEFINITION
 {
 	UINT8   ubType;
 	UINT8   ubBodyType;
-	INT16   sGridNo;
+	GridNo   sGridNo;
 	INT16   sHeightAdjustment;
 
 	ST::string HeadPal; // Palette reps
@@ -142,7 +148,8 @@ struct ROTTING_CORPSE
 };
 
 
-ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* pCorpseDef);
+// through_people: a new wreck that lies on people (AddStructureToWorld())
+ROTTING_CORPSE* AddRottingCorpse(ROTTING_CORPSE_DEFINITION* pCorpseDef, bool through_people = false);
 
 // Whether a full colour PNG may replace the image of the corpse, as for the
 // animations (GetAnimationSurfaceColours()): people (also in camouflage) with
@@ -155,15 +162,17 @@ void RemoveCorpses(void);
 
 BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE&);
 
-INT16 FindNearestRottingCorpse( SOLDIERTYPE *pSoldier );
+GridNo FindNearestRottingCorpse( SOLDIERTYPE *pSoldier );
 
-INT16 FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pCorpseDef, INT8 ubRadius );
+GridNo FindNearestAvailableGridNoForCorpse( ROTTING_CORPSE_DEFINITION *pCorpseDef, INT8 ubRadius );
 
 
 void HandleRottingCorpses(void);
 
-void VaporizeCorpse( INT16 sGridNo, UINT16 usStructureID );
-void CorpseHit( INT16 sGridNo, UINT16 usStructureID );
+void VaporizeCorpse( GridNo sGridNo, UINT16 usStructureID );
+// the roof here is gone (docs/roof-destruction-plan.md)
+void DropRoofCorpsesToGround(GridNo);
+void CorpseHit( GridNo sGridNo, UINT16 usStructureID );
 
 void HandleCrowLeave( SOLDIERTYPE *pSoldier );
 
@@ -184,20 +193,20 @@ extern UINT8 const gb4DirectionsFrom8[8];
 #define  FOR_EACH_ROTTING_CORPSE(iter) BASE_FOR_EACH_ROTTING_CORPSE(      ROTTING_CORPSE, iter)
 #define CFOR_EACH_ROTTING_CORPSE(iter) BASE_FOR_EACH_ROTTING_CORPSE(const ROTTING_CORPSE, iter)
 
-ROTTING_CORPSE *GetCorpseAtGridNo( INT16 sGridNo , INT8 bLevel );
+ROTTING_CORPSE *GetCorpseAtGridNo( GridNo sGridNo , INT8 bLevel );
 BOOLEAN IsValidDecapitationCorpse(const ROTTING_CORPSE* c);
-void DecapitateCorpse(INT16 sGridNo, INT8 bLevel);
+void DecapitateCorpse(GridNo sGridNo, INT8 bLevel);
 
 void GetBloodFromCorpse( SOLDIERTYPE *pSoldier );
 
 UINT16 GetCorpseStructIndex(const ROTTING_CORPSE_DEFINITION* pCorpseDef, BOOLEAN fForImage);
 
-void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubLevel );
+void LookForAndMayCommentOnSeeingCorpse( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubLevel );
 
-INT16 GetGridNoOfCorpseGivenProfileID( UINT8 ubProfileID );
+GridNo GetGridNoOfCorpseGivenProfileID( UINT8 ubProfileID );
 
 void DecayRottingCorpseAIWarnings( void );
-UINT8 GetNearestRottingCorpseAIWarning( INT16 sGridNo );
+UINT8 GetNearestRottingCorpseAIWarning( GridNo sGridNo );
 
 void ReduceAmmoDroppedByNonPlayerSoldiers(SOLDIERTYPE const&, OBJECTTYPE& ammo);
 

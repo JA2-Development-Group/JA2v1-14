@@ -29,7 +29,7 @@ struct MERC_HIRE_STRUCT
 	BOOLEAN fCopyProfileItemsOver;
 	UINT32  uiTimeTillMercArrives;
 	UINT8   ubInsertionCode;
-	UINT16  usInsertionData;
+	GridNo  usInsertionData;
 	BOOLEAN fUseLandingZoneForArrival;
 	INT8    bWhatKindOfMerc = -1;
 };

@@ -1,6 +1,7 @@
 #ifndef __SCHEDULING_H
 #define __SCHEDULING_H
 
+#include "JA2Types.h"
 #include "Soldier_Init_List.h"
 
 
@@ -40,12 +41,15 @@ enum
 
 #define MAX_SCHEDULE_ACTIONS 4
 
+// in usData1 and usData2: no tile (0xffff in the map files)
+constexpr GridNo SCHEDULE_NO_DATA = -1;
+
 struct SCHEDULENODE
 {
 	SCHEDULENODE* next;
 	UINT16 usTime[MAX_SCHEDULE_ACTIONS];	//converted to minutes 12:30PM would be 12*60 + 30 = 750
-	UINT16 usData1[MAX_SCHEDULE_ACTIONS]; //typically the gridno, but depends on the action
-	UINT16 usData2[MAX_SCHEDULE_ACTIONS]; //secondary information, not used by most actions
+	GridNo usData1[MAX_SCHEDULE_ACTIONS]; //typically the gridno, but depends on the action
+	GridNo usData2[MAX_SCHEDULE_ACTIONS]; //secondary information, not used by most actions
 	UINT8 ubAction[MAX_SCHEDULE_ACTIONS];
 	UINT8 ubScheduleID;
 	UINT16 usFlags;
@@ -70,7 +74,7 @@ void DeleteSchedule( UINT8 ubScheduleID );
 
 void LoadSchedules(HWFILE);
 void LoadSchedulesFromSave(HWFILE);
-void SaveSchedules(HWFILE);
+void SaveSchedules(HWFILE, bool savegame);
 
 void PostNextSchedule( SOLDIERTYPE *pSoldier );
 
@@ -92,7 +96,7 @@ void OptimizeSchedules(void);
 
 BOOLEAN ExtractScheduleDoorLockAndUnlockInfo( SOLDIERTYPE * pSoldier, UINT32 * puiOpeningTime, UINT32 * puiClosingTime );
 
-BOOLEAN BumpAnyExistingMerc( INT16 sGridNo );
+BOOLEAN BumpAnyExistingMerc( GridNo sGridNo );
 
 /* used to fix a bug in the editor where the schedules were reversed.  Because
  * only some maps were effected, this feature was required. */

@@ -3,10 +3,10 @@
 #include "Logger.h"
 #include <string_theory/format>
 
-NpcActionParamsModel::NpcActionParamsModel(const uint16_t actionCode_, const int16_t gridNo_, const int32_t amount_)
+NpcActionParamsModel::NpcActionParamsModel(const uint16_t actionCode_, const GridNo gridNo_, const int32_t amount_)
 	: actionCode(actionCode_), gridNo(gridNo_), amount(amount_) {}
 
-int16_t NpcActionParamsModel::getGridNo(const int16_t defaultValue) const
+GridNo NpcActionParamsModel::getGridNo(const GridNo defaultValue) const
 {
 	if (gridNo <= 0)
 	{
@@ -31,7 +31,7 @@ NpcActionParamsModel* NpcActionParamsModel::deserialize(const JsonValue& json)
 	auto obj = json.toObject();
 	return new NpcActionParamsModel(
 		static_cast<uint16_t>(obj.GetInt("actionCode")),
-		static_cast<int16_t>(obj.getOptionalInt("gridNo", 0)),
+		static_cast<GridNo>(obj.getOptionalInt("gridNo", 0)),
 		static_cast<int32_t>(obj.getOptionalInt("amount", 0))
 	);
 }

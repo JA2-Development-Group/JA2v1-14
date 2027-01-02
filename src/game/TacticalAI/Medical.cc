@@ -23,7 +23,7 @@ extern BOOLEAN gfAutoBandageFailed;
 #define NOT_GOING_TO_COLLAPSE -1
 
 
-static BOOLEAN FindAutobandageClimbPoint(INT16 sDesiredGridNo, BOOLEAN fClimbUp)
+static BOOLEAN FindAutobandageClimbPoint(GridNo sDesiredGridNo, BOOLEAN fClimbUp)
 {
 	// checks for existance of location to climb up to building, not occupied by a medic
 	BUILDING *	pBuilding;
@@ -199,11 +199,12 @@ BOOLEAN CanCharacterBeAutoBandagedByTeammate(const SOLDIERTYPE* const pSoldier)
 static INT8 FindBestPatient(SOLDIERTYPE* pSoldier, BOOLEAN* pfDoClimb)
 {
 	INT16						bBestPriority = 0;
-	INT16						sPatientGridNo;
+	GridNo						sPatientGridNo;
 	INT16						sShortestPath = 1000, sPathCost, sOtherMedicPathCost;
 	SOLDIERTYPE *		pBestPatient = NULL;
 	INT8						bPatientPriority;
-	INT16						sClimbGridNo, sBestClimbGridNo = NOWHERE, sShortestClimbPath = 1000;
+	GridNo						sClimbGridNo, sBestClimbGridNo = NOWHERE;
+	INT16						sShortestClimbPath = 1000;
 	BOOLEAN					fClimbingNecessary;
 
 	GridNo sBestAdjGridNo     = NOWHERE; // XXX HACK000E
@@ -240,7 +241,7 @@ static INT8 FindBestPatient(SOLDIERTYPE* pSoldier, BOOLEAN* pfDoClimb)
 				{
 
 					sPatientGridNo = pPatient->sGridNo;
-					INT16 sAdjacentGridNo = FindAdjacentGridEx(pSoldier, sPatientGridNo, NULL, NULL, FALSE, FALSE);
+					GridNo sAdjacentGridNo = FindAdjacentGridEx(pSoldier, sPatientGridNo, NULL, NULL, FALSE, FALSE);
 					if ( sAdjacentGridNo == -1 && gAnimControl[ pPatient->usAnimState ].ubEndHeight == ANIM_PRONE )
 					{
 						// prone; could be the base tile is inaccessible but the rest isn't...
@@ -278,7 +279,7 @@ static INT8 FindBestPatient(SOLDIERTYPE* pSoldier, BOOLEAN* pfDoClimb)
 							{
 								// only switch to this patient if our distance is closer than
 								// the other medic's
-								const INT16 sOtherAdjacentGridNo = FindAdjacentGridEx(pOtherMedic, sPatientGridNo, NULL, NULL, FALSE, FALSE);
+								const GridNo sOtherAdjacentGridNo = FindAdjacentGridEx(pOtherMedic, sPatientGridNo, NULL, NULL, FALSE, FALSE);
 								if (sOtherAdjacentGridNo != -1)
 								{
 

@@ -26,6 +26,7 @@
 #include "Handle_UI.h"
 #include "Event_Pump.h"
 #include "LoadScreen.h"
+#include "Editor_Taskbar_Creation.h"
 #include "Render_Dirty.h"
 #include "Isometric_Utils.h"
 #include "Message.h"
@@ -78,6 +79,8 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <utility>
+
 
 static BOOLEAN gfCorruptMap        = FALSE;
 static BOOLEAN gfCorruptSchedules  = FALSE;
@@ -96,6 +99,9 @@ BOOLEAN			gfRenderDrawingMode = FALSE;
 static BOOLEAN gfFirstPlacement          = TRUE;
 BOOLEAN			gfPendingBasement = FALSE;
 BOOLEAN			gfPendingCaves = FALSE;
+INT32				gNewMapWidth  = MIN_MAP_PERCENT;
+INT32				gNewMapHeight = MIN_MAP_PERCENT;
+LandToAdd			gLandToAdd{};
 static BOOLEAN gfNeedToInitGame          = FALSE;
 static BOOLEAN gfScheduleReversalPending = FALSE;
 static BOOLEAN gfRemoveLightsPending     = FALSE;
@@ -139,7 +145,7 @@ INT32 iCurrentAction,iActionParam;
 GUIButtonRef iEditorButton[NUMBER_EDITOR_BUTTONS];
 ToolbarMode  iEditorToolbarState = TBAR_MODE_NONE;
 
-static UINT16 iCurBankMapIndex;
+static GridNo iCurBankMapIndex;
 
 static InputAtom EditorInputEvent;
 static BOOLEAN fBeenWarned              = FALSE;
@@ -148,6 +154,7 @@ static BOOLEAN fFirstTimeInEditModeInit = TRUE;
 static BOOLEAN fSelectionWindow         = FALSE;
 
 static BOOLEAN fNewMap = FALSE;
+static bool    gEnlargeMapPending = false;
 
 static INT32       iPrevDrawMode          = DRAW_MODE_NOTHING;
 static UINT16      PrevCurrentPaste       = FIRSTTEXTURE;
@@ -257,9 +264,6 @@ static void EditModeInit(void)
 
 	fDontUseRandom = FALSE;
 	fSelectionWindow = FALSE;
-
-	// Set renderer to ignore redundency
-	gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
 
 	fHelpScreen = FALSE;
 
@@ -388,12 +392,9 @@ static BOOLEAN EditModeShutdown(void)
 
 	fHelpScreen = FALSE;
 	// Set render back to normal mode
-	gTacticalStatus.uiFlags &= ~(NOHIDE_REDUNDENCY | SHOW_ALL_ITEMS);
+	gTacticalStatus.uiFlags &= ~SHOW_ALL_ITEMS;
 	UpdateRoofsView( );
 	UpdateWallsView( );
-	// Invalidate all redundency checks
-	InvalidateWorldRedundency();
-
 
 	// If false lighting is on in the editor, turn it off!
 	if ( gfFakeLights )
@@ -1148,6 +1149,10 @@ static void HandleJA2ToolbarSelection(void)
 			iCurrentAction = ACTION_NEW_MAP;
 			break;
 
+		case TBAR_MODE_ENLARGE_MAP:
+			iCurrentAction = ACTION_ENLARGE_MAP;
+			break;
+
 		case TBAR_MODE_ITEM_WEAPONS:
 		case TBAR_MODE_ITEM_AMMO:
 		case TBAR_MODE_ITEM_ARMOUR:
@@ -1835,13 +1840,29 @@ static ScreenID PerformSelectedAction(void)
 
 		case ACTION_NEW_MAP:
 			fNewMap = TRUE;
-			if( gfPendingBasement )
-				CreateMessageBox( "Delete current map and start a new basement level?" );
-			else if( gfPendingCaves )
-				CreateMessageBox( "Delete current map and start a new cave level?" );
-			else
-				CreateMessageBox( "Delete current map and start a new outdoor level?" );
+			// (longer than about 50 letters does not fit in the box)
+			CreateMessageBox(ST::format("Delete this map, start {} level {}% x {}%?",
+				gfPendingBasement ? "basement" : gfPendingCaves ? "cave" : "outdoor", gNewMapWidth, gNewMapHeight));
 			break;
+
+		case ACTION_ENLARGE_MAP:
+		{
+			MapSize const size = EnlargedMapSize(g_world_size.map, gLandToAdd.top, gLandToAdd.right, gLandToAdd.bottom, gLandToAdd.left);
+			if (!gfWorldLoaded || (size.width == g_world_size.map.width && size.height == g_world_size.map.height))
+			{
+				CreateMessageBox(" First choose how much land to add. ");
+			}
+			else if (size.width > EDITOR_MAX_MAP_PERCENT || size.height > EDITOR_MAX_MAP_PERCENT)
+			{
+				CreateMessageBox(ST::format("{}% x {}% is too big, the limit is {}%.", size.width, size.height, EDITOR_MAX_MAP_PERCENT));
+			}
+			else
+			{
+				gEnlargeMapPending = true;
+				CreateMessageBox(ST::format("Enlarge this map to {}% x {}%?", size.width, size.height));
+			}
+			break;
+		}
 
 		case ACTION_SET_NEW_BACKGROUND:
 			if (!fBeenWarned)
@@ -2161,10 +2182,14 @@ static void CreateNewMap(void)
 		DestroySummaryWindow();
 
 	if( !gfWorldLoaded )
+	{
 		LoadMapTileset(GENERIC_1);
+		BuildTileShadeTables(); // (without them nothing can be drawn)
+		gMapInformation.ubMapVersion = gubMinorMapVersion; // as after saving it
+	}
 
 	LightReset();
-	NewWorld( );
+	NewWorld(gNewMapWidth, gNewMapHeight);
 	if( gfPendingBasement )
 	{
 		UINT32 i;
@@ -2217,8 +2242,16 @@ static ScreenID ProcessEditscreenMessageBoxResponse(void)
 		}
 		return EDIT_SCREEN;
 	}
+	bool const enlarge = std::exchange(gEnlargeMapPending, false);
 	if( !gfMessageBoxResult )
 		return EDIT_SCREEN;
+	if (enlarge)
+	{
+		LandToAdd const l = std::exchange(gLandToAdd, LandToAdd{});
+		ShowLandToAdd();
+		EnlargeMap(l.top, l.right, l.bottom, l.left);
+		return EDIT_SCREEN;
+	}
 	if( gfRemoveLightsPending )
 	{
 		INT32 i;
@@ -2585,7 +2618,7 @@ static BOOLEAN CheckForSlantRoofs(void)
 static void MapOptimize(void)
 {
 #if 0
-	INT16 gridno;
+	GridNo gridno;
 	LEVELNODE *start, *head, *end, *node, *temp;
 	MAP_ELEMENT		*pMapTile;
 	BOOLEAN fFound, fChangedHead, fChangedTail;
@@ -2757,6 +2790,7 @@ static void HandleMouseClicksInGameScreen()
 				for (INT16 x = gSelectRegion.iLeft; x <= gSelectRegion.iRight; ++x)
 				{
 					GridNo const pos = MAPROWCOLTOPOS(y, x);
+					if (pos == NOWHERE) continue;
 					if (iDrawMode == DRAW_MODE_LIGHT + DRAW_MODE_ERASE)
 					{
 						RemoveLight(pos);
@@ -3134,7 +3168,7 @@ static void DrawObjectsBasedOnSelectionRegion(void)
 					case DRAW_MODE_EXITGRID:
 						AddToUndoList( iMapIndex );
 						AddExitGridToWorld( iMapIndex, &gExitGrid );
-						AddTopmostToTail( (UINT16)iMapIndex, FIRSTPOINTERS8 );
+						AddTopmostToTail( iMapIndex, FIRSTPOINTERS8 );
 						break;
 					case DRAW_MODE_DEBRIS:		PasteDebris( iMapIndex );													break;
 					case DRAW_MODE_FLOORS:		PasteSingleFloor( iMapIndex );										break;

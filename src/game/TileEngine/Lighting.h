@@ -142,7 +142,7 @@ BOOLEAN ApplyTranslucencyToWalls(INT16 iX, INT16 iY);
 void CreateTilePaletteTables(HVOBJECT pObj);
 
 // returns the true light value at a tile (ignoring fake/merc lights)
-UINT8 LightTrueLevel( INT16 sGridNo, INT8 bLevel );
+UINT8 LightTrueLevel( GridNo sGridNo, INT8 bLevel );
 
 // Sprite data
 extern LIGHT_SPRITE LightSprites[MAX_LIGHT_SPRITES];

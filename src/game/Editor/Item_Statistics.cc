@@ -183,7 +183,7 @@ INT8 gbEditingMode = EDITING_NOTHING;
 
 OBJECTTYPE	*gpItem = NULL;
 BOOLEAN			gfShowItemStatsPanel;
-INT16				gsItemGridNo;
+GridNo				gsItemGridNo;
 
 ITEM_POOL		*gpEditingItemPool = NULL;
 
@@ -338,7 +338,7 @@ void SpecifyItemToEdit( OBJECTTYPE *pItem, INT32 iMapIndex )
 		{
 			gpEditingItemPool = gpItemPool;
 		}
-		gsItemGridNo = (INT16)iMapIndex;
+		gsItemGridNo = (GridNo)iMapIndex;
 	}
 	else
 		RemoveItemGUI();

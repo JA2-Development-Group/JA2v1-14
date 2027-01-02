@@ -55,7 +55,7 @@ struct EXIT_DIALOG_STRUCT
 	UINT16 usHeight;
 	INT16 sX;
 	INT16 sY;
-	INT16 sAdditionalData;
+	GridNo sAdditionalData;
 	UINT8 ubFlags;
 	UINT8 ubLeaveSectorType;
 	UINT8 ubLeaveSectorCode;
@@ -88,9 +88,9 @@ EXIT_DIALOG_STRUCT gExitDialog;
 
 
 UINT8   gubExitGUIDirection;
-INT16   gsExitGUIAdditionalData;
+GridNo   gsExitGUIAdditionalData;
 SGPSector gsWarpWorld;
-INT16   gsWarpGridNo;
+GridNo   gsWarpGridNo;
 
 
 static GUIButtonRef MakeButton(const ST::string& text, INT16 dx, GUI_CALLBACK click)
@@ -118,12 +118,12 @@ static void SingleRegionMoveCallback(MOUSE_REGION* pRegion, UINT32 iReason);
 
 //KM:  New method is coded for more sophistocated rules.  All the information is stored within the gExitDialog struct
 //     and calculated upon entry to this function instead of passing in multiple arguments and calculating it prior.
-static void InternalInitSectorExitMenu(UINT8 const ubDirection, INT16 const sAdditionalData)
+static void InternalInitSectorExitMenu(UINT8 const ubDirection, GridNo const sAdditionalData)
 {
 	UINT32  uiTraverseTimeInMinutes;
 	SGPRect aRect;
 	UINT16  usTextBoxWidth, usTextBoxHeight;
-	UINT16  usMapPos = 0;
+	GridNo  usMapPos = 0;
 	INT8    bExitCode = -1;
 	BOOLEAN OkExitCode;
 
@@ -461,7 +461,7 @@ static void WarpToSurfaceCallback(MessageBoxReturnValue const bExitValue)
 }
 
 
-void InitSectorExitMenu(UINT8 const ubDirection, INT16 const sAdditionalData)
+void InitSectorExitMenu(UINT8 const ubDirection, GridNo const sAdditionalData)
 {
 	gubExitGUIDirection     = ubDirection;
 	gsExitGUIAdditionalData = sAdditionalData;

@@ -24,7 +24,11 @@
 #include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Map_Inventory.h"
 #include "Meanwhile.h"
+#include "Merc_Entering.h"
 #include "StrategicMap.h"
+#include "Tactical_Save.h"
+#include "Map_Information.h"
+#include "World_Size.h"
 #include "Animation_Data.h"
 #include "JAScreens.h"
 #include "Video.h"
@@ -67,6 +71,9 @@ static INT16       sSelectedSquadLine = -1;
 // Sector-inventory "big minimap" -- see Radar_Screen.h's RADAR_WINDOW_BIG_*
 // macros and RenderBigRadarScreenIfVisible() below.
 static SGPVObject* gusBigRadarImage;
+// the map it shows: another sector's than the loaded one, mostly
+static MapSize     g_big_radar_size;
+static bool        g_big_radar_basement = false;
 static SGPVObject* gusBigRadarFrameImage;
 static BOOLEAN     gfBigRadarWasVisible = FALSE;
 
@@ -93,9 +100,11 @@ bool RadarUsesBarMap()
 }
 
 
-// gdScaleX/Y are for the 88x44 radar (InitRenderParams(), RenderWorld.cc).
-static double RadarScaleX() { return gdScaleX * RADAR_WINDOW_WIDTH  / RADAR_WINDOW_SMALL_WIDTH;  }
-static double RadarScaleY() { return gdScaleY * RADAR_WINDOW_HEIGHT / RADAR_WINDOW_SMALL_HEIGHT; }
+// Where the loaded map lies in the radar window: all of it on a classic map, or on any other
+// of the same proportions.
+static MapInWindow RadarMap() { return FitMapInWindow(g_world_size.map, RADAR_WINDOW_WIDTH, RADAR_WINDOW_HEIGHT); }
+static double RadarScaleX() { return RadarMap().w / (gsRightX  - gsLeftX); }
+static double RadarScaleY() { return RadarMap().h / (gsBottomY - gsTopY);  }
 
 
 // The squad list's top left corner (see SQUAD_LIST_WIDTH).
@@ -202,7 +211,7 @@ void ClearOutRadarMapImage( void )
 }
 
 
-void LoadBigRadarScreenBitmap(const ST::string& filename)
+void LoadBigRadarScreenBitmap(const ST::string& filename, SGPSector const& sector)
 {
 	ClearOutBigRadarMapImage();
 
@@ -211,6 +220,10 @@ void LoadBigRadarScreenBitmap(const ST::string& filename)
 	ST::string image_filename(GCM->getRadarMapBigResourceName(FileMan::replaceExtension(FileMan::getFileName(filename), "sti")));
 
 	gusBigRadarImage = AddVideoObjectFromFile(image_filename);
+
+	g_big_radar_size     = MapSizeOfSector(sector).value_or(MapSize{});
+	g_big_radar_basement = gfWorldLoaded && sector == gWorldSector ?
+		gMapInformation.ubRestrictedScrollID != 0 : sector.z > 0;
 }
 
 
@@ -368,15 +381,16 @@ void RenderRadarScreen()
 		{
 			double const scale_x = RadarScaleX();
 			double const scale_y = RadarScaleY();
+			MapInWindow const map = RadarMap();
 
 			// The part of the world shown on the screen (smaller while zoomed).
 			INT16 sLeft, sTop, sRight, sBottom;
 			ViewportZoomGetVisibleWorldRect(sLeft, sTop, sRight, sBottom);
 			RectangleDraw(TRUE,
-				RADAR_WINDOW_X + std::max(double(0), round((sLeft - SCROLL_LEFT_PADDING) * scale_x)),
-				RADAR_WINDOW_TM_Y + std::max(double(0), round((sTop - SCROLL_TOP_PADDING) * scale_y)),
-				RADAR_WINDOW_X + std::min(round((sRight - SCROLL_RIGHT_PADDING - SCROLL_LEFT_PADDING) * scale_x - 1.0), double(RADAR_WINDOW_WIDTH - 1)),
-				RADAR_WINDOW_TM_Y + std::min(round((sBottom - SCROLL_BOTTOM_PADDING - SCROLL_TOP_PADDING) * scale_y - 1.0), double(RADAR_WINDOW_HEIGHT - 1)),
+				RADAR_WINDOW_X + std::max(map.x, round(map.x + (sLeft - SCROLL_LEFT_PADDING) * scale_x)),
+				RADAR_WINDOW_TM_Y + std::max(map.y, round(map.y + (sTop - SCROLL_TOP_PADDING) * scale_y)),
+				RADAR_WINDOW_X + std::min(round(map.x + (sRight - SCROLL_RIGHT_PADDING - SCROLL_LEFT_PADDING) * scale_x - 1.0), map.x + map.w - 1),
+				RADAR_WINDOW_TM_Y + std::min(round(map.y + (sBottom - SCROLL_BOTTOM_PADDING - SCROLL_TOP_PADDING) * scale_y - 1.0), map.y + map.h - 1),
 				Get16BPPColor(FROMRGB(0, 255, 0)), pDestBuf);
 
 			// Re-render radar
@@ -402,8 +416,8 @@ void RenderRadarScreen()
 				GetAbsoluteScreenXYFromMapPos(s->sGridNo, &sXSoldScreen, &sYSoldScreen);
 
 				// Get radar x and y postion and add starting relative to interface
-				const INT16 x = floor(DOUBLE(sXSoldScreen) * scale_x) + RADAR_WINDOW_X;
-				const INT16 y = floor(DOUBLE(sYSoldScreen) * scale_y) + RADAR_WINDOW_TM_Y;
+				const INT16 x = floor(map.x + DOUBLE(sXSoldScreen) * scale_x) + RADAR_WINDOW_X;
+				const INT16 y = floor(map.y + DOUBLE(sYSoldScreen) * scale_y) + RADAR_WINDOW_TM_Y;
 
 				UINT32 const line_colour =
 					/* flash selected merc */
@@ -551,12 +565,14 @@ void RenderBigRadarScreenIfVisible(void)
 
 	if (wi && wi->sGridNo != 0 && (!fCheckCount || wi->o.ubNumberOfObjects != 0))
 	{
-		INT16 sXSoldScreen;
-		INT16 sYSoldScreen;
-		GetAbsoluteScreenXYFromMapPos(wi->sGridNo, &sXSoldScreen, &sYSoldScreen);
+		INT32 item_x;
+		INT32 item_y;
+		PlaceOnVisiblePart(g_big_radar_size, g_big_radar_basement, wi->sGridNo, item_x, item_y);
 
-		INT16 const x = sXSoldScreen * gdBigScaleX + map_x;
-		INT16 const y = sYSoldScreen * gdBigScaleY + map_y;
+		MapLimits   const limits = LimitsOfMap(g_big_radar_size, g_big_radar_basement);
+		MapInWindow const map    = FitMapInWindow(g_big_radar_size, RADAR_WINDOW_BIG_WIDTH, RADAR_WINDOW_BIG_HEIGHT);
+		INT16       const x      = map.x + item_x * map.w / limits.Width()  + map_x;
+		INT16       const y      = map.y + item_y * map.h / limits.Height() + map_y;
 
 		UINT16 const line_colour = fFlashHighLightInventoryItemOnradarMap ?
 			Get16BPPColor(FROMRGB(  0, 255,   0)) :
@@ -617,7 +633,20 @@ static void AdjustWorldCenterFromRadarCoords(INT16 sRadarX, INT16 sRadarY)
 	FromScreenToCellCoordinates( sScreenX, sScreenY, &sTempX_W, &sTempY_W );
 
 	// Adjust these to world center
+	// (in a helicopter's drop nothing but the player moves the camera, and here he does)
+	BOOLEAN const ignores = gfIgnoreScrolling;
+	if (IsHelicopterRunActive()) gfIgnoreScrolling = FALSE;
 	SetRenderCenter( gCenterWorldX + sTempX_W, gCenterWorldY + sTempY_W);
+	gfIgnoreScrolling = ignores;
+}
+
+
+void LookWhereRadarIsPressed(INT32 const x, INT32 const y)
+{
+	MOUSE_REGION const& r = gRadarRegion;
+	if (!fRenderRadarScreen || !(r.uiFlags & MSYS_REGION_ENABLED) || InOverheadMap()) return;
+	if (x < r.RegionTopLeftX || r.RegionBottomRightX < x || y < r.RegionTopLeftY || r.RegionBottomRightY < y) return;
+	AdjustWorldCenterFromRadarCoords(x - r.RegionTopLeftX - RADAR_WINDOW_WIDTH / 2, y - r.RegionTopLeftY - RADAR_WINDOW_HEIGHT / 2);
 }
 
 

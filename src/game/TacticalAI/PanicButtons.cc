@@ -2,6 +2,7 @@
 #include "AI.h"
 #include "Animation_Control.h"
 #include "Isometric_Utils.h"
+#include "Map_Grid.h"
 #include "Overhead.h"
 #include "PathAI.h"
 #include "Items.h"
@@ -38,7 +39,7 @@ void MakeClosestEnemyChosenOne()
 {
 	INT16					sPathCost, sShortestPath = 1000;
 	INT8					bPanicTrigger;
-	INT16					sPanicTriggerGridNo;
+	GridNo					sPanicTriggerGridNo;
 
 	if ( ! (gTacticalStatus.fPanicFlags & PANIC_TRIGGERS_HERE) )
 	{
@@ -181,7 +182,7 @@ void PossiblyMakeThisEnemyChosenOne( SOLDIERTYPE * pSoldier )
 	INT32		iAPCost, iPathCost;
 	//INT8		bOldKeys;
 	INT8		bPanicTrigger;
-	INT16		sPanicTriggerGridNo;
+	GridNo		sPanicTriggerGridNo;
 	UINT32	uiPercentEnemiesKilled;
 
 	if ( ! (gTacticalStatus.fPanicFlags & PANIC_TRIGGERS_HERE) )
@@ -247,7 +248,7 @@ INT8 PanicAI(SOLDIERTYPE *pSoldier, UINT8 ubCanMove)
 	INT8			bSlot;
 	INT32			iPathCost;
 	INT8			bPanicTrigger;
-	INT16			sPanicTriggerGridNo;
+	GridNo			sPanicTriggerGridNo;
 
 	// if there are panic bombs here
 	if (gTacticalStatus.fPanicFlags & PANIC_BOMBS_HERE)
@@ -475,7 +476,7 @@ BOOLEAN NeedToRadioAboutPanicTrigger( void )
 }
 
 
-#define STAIRCASE_GRIDNO 12067
+#define STAIRCASE_GRIDNO MapGrid(12067)
 #define STAIRCASE_DIRECTION 0
 
 INT8 HeadForTheStairCase( SOLDIERTYPE * pSoldier )

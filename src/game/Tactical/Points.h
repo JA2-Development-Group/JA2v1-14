@@ -281,9 +281,9 @@ const int16_t doorAPs[] = {
 
 UINT8 BaseAPsToShootOrStab(OBJECTTYPE const&);
 
-INT16 TerrainActionPoints(const SOLDIERTYPE* s, INT16 sGridno, INT8 bDir, INT8 bLevel);
-INT16 ActionPointCost(const SOLDIERTYPE* s, INT16 sGridNo, INT8 bDir, UINT16 usMovementMode);
-INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength );
+INT16 TerrainActionPoints(const SOLDIERTYPE* s, GridNo sGridno, INT8 bDir, INT8 bLevel);
+INT16 ActionPointCost(const SOLDIERTYPE* s, GridNo sGridNo, INT8 bDir, UINT16 usMovementMode);
+INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, GridNo sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength );
 
 BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, BOOLEAN fDisplayMsg);
 // docs/vehicle-driver-ap-plan.md, D1: while one lives, the AP a vehicle that
@@ -298,7 +298,7 @@ struct VehicleAttackAPScope
 SOLDIERTYPE* VehicleAttackAPOwner(SOLDIERTYPE const&);
 void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost );
 void UnusedAPsToBreath(SOLDIERTYPE *pSold);
-INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, INT16 sGridno,INT8 bDir, UINT16 usMovementMode);
+INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, GridNo sGridno,INT8 bDir, UINT16 usMovementMode);
 UINT8 MinAPsToAttack(SOLDIERTYPE *, GridNo, bool add_turning_cost);
 INT8  MinPtsToMove(const SOLDIERTYPE* pSoldier);
 INT8 MinAPsToStartMovement(const SOLDIERTYPE* pSoldier, UINT16 usMovementMode);
@@ -310,14 +310,14 @@ BOOLEAN EnoughAmmo( SOLDIERTYPE *pSoldier, BOOLEAN fDisplay, INT8 bInvPos );
 void DeductAmmo( SOLDIERTYPE *pSoldier, INT8 bInvPos );
 
 
-UINT16 GetAPsToPickupItem( SOLDIERTYPE *pSoldier, UINT16 usMapPos );
+UINT16 GetAPsToPickupItem( SOLDIERTYPE *pSoldier, GridNo usMapPos );
 UINT8 CalcTotalAPsToAttack(SOLDIERTYPE *, GridNo, bool add_turning_cost, INT8 bAimTime);
 UINT8 CalcAPsToBurst(OBJECTTYPE const&, WeaponModes);
 UINT8 CalcAPsToDualBurst(SOLDIERTYPE const&, WeaponModes);
 UINT16 GetAPsToChangeStance(const SOLDIERTYPE* pSoldier, INT8 bDesiredHeight);
 
 UINT16 GetAPsToLook(const SOLDIERTYPE* pSoldier);
-UINT16 GetAPsToGiveItem( SOLDIERTYPE *pSoldier, UINT16 usMapPos );
+UINT16 GetAPsToGiveItem( SOLDIERTYPE *pSoldier, GridNo usMapPos );
 
 BOOLEAN CheckForMercContMove( SOLDIERTYPE *pSoldier );
 
@@ -337,12 +337,12 @@ bool ThrowNeedsTurn(SOLDIERTYPE const&, GridNo target);
 UINT8 BaseAPsToPunch(OBJECTTYPE const& in_hand);
 
 UINT16 GetAPsToDropBomb( SOLDIERTYPE *pSoldier );
-UINT16 GetTotalAPsToDropBomb( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+UINT16 GetTotalAPsToDropBomb( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 UINT16 GetAPsToUseRemote( SOLDIERTYPE *pSoldier );
 
-INT8 GetAPsToStealItem( SOLDIERTYPE *pSoldier, INT16 usMapPos );
+INT8 GetAPsToStealItem( SOLDIERTYPE *pSoldier, GridNo usMapPos );
 
-INT8 GetAPsToUseJar( SOLDIERTYPE *pSoldier, INT16 usMapPos );
+INT8 GetAPsToUseJar( SOLDIERTYPE *pSoldier, GridNo usMapPos );
 
 INT8 GetAPsToJumpOver(const SOLDIERTYPE* pSoldier);
 

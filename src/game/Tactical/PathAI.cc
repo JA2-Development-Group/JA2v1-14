@@ -15,6 +15,7 @@
 #include "Handle_Doors.h"
 #include "Input.h"
 #include "Interface.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Keys.h"
 #include "Logger.h"
@@ -41,7 +42,7 @@
 #include "RenderWorld.h"
 #include "Video.h"
 
-extern INT16 gsCoverValue[WORLD_MAX];
+extern TileArray<INT16> gsCoverValue;
 BOOLEAN gfDisplayCoverValues = TRUE;
 static BOOLEAN gfDrawPathPoints = FALSE;
 #endif
@@ -49,6 +50,8 @@ static BOOLEAN gfDrawPathPoints = FALSE;
 #include "Logger.h"
 
 #include <algorithm>
+#include <array>
+#include <vector>
 
 BOOLEAN gfPlotPathToExitGrid = FALSE;
 BOOLEAN gfRecalculatingExistingPathCost = FALSE;
@@ -56,47 +59,48 @@ UINT8 gubGlobalPathFlags = 0;
 
 UINT8 gubBuildingInfoToSet;
 
-// ABSOLUTE maximums
+// The levels of the skip list
 #define ABSMAX_SKIPLIST_LEVEL			6
-#define ABSMAX_TRAIL_TREE			(65536)
-#define ABSMAX_PATHQ				(1024)
-
-// STANDARD maximums... configurable!
 #define MAX_SKIPLIST_LEVEL			6
-#define MAX_TRAIL_TREE				(16384)
-#define MAX_PATHQ				(1024)
 
-INT32 iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
-INT32 iMaxTrailTree = MAX_TRAIL_TREE;
-INT32 iMaxPathQ = MAX_PATHQ;
+// The records of a search on a classic map; a bigger one has more, as many times as it
+// has more tiles (FitPathPoolsToMap())
+constexpr INT32 MAX_TRAIL_TREE           = 16384; // steps tried in an ordinary search
+constexpr INT32 MAX_TRAIL_TREE_WHOLE_MAP = 65536; // ... in one that marks every tile it can reach
+constexpr INT32 MAX_PATHQ                = 8192;  // tiles waiting to be looked at (a full queue ends the search without a way)
+
+static INT32 iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
+static INT32 iMaxTrailTree;
+static INT32 iMaxPathQ;
+static bool  gfWholeMapSearch = false;
 
 extern BOOLEAN gfGeneratingMapEdgepoints;
 
 #define VEHICLE
 
-#define TRAILCELLTYPE				UINT16
+#define TRAILCELLTYPE				INT32
 
 // OLD PATHAI STUFF
 /////////////////////////////////////////////////
 struct path_t
 {
-	INT32   iLocation; //4
-	path_t* pNext[ABSMAX_SKIPLIST_LEVEL]; //4 * MAX_SKIPLIST_LEVEL (5) = 20
-	INT16   sPathNdx; //2
-	TRAILCELLTYPE usCostSoFar; //2
-	TRAILCELLTYPE usCostToGo; //2
-	TRAILCELLTYPE usTotalCost; //2
-	INT8    bLevel; //1
-	UINT8   ubTotalAPCost; //1
-	UINT8   ubLegDistance; //1
+	INT32   iLocation;
+	path_t* pNext[ABSMAX_SKIPLIST_LEVEL];
+	INT32   sPathNdx;
+	TRAILCELLTYPE usCostSoFar;
+	TRAILCELLTYPE usCostToGo;
+	TRAILCELLTYPE usTotalCost;
+	INT8    bLevel;
+	UINT8   ubTotalAPCost;
+	UINT16  usLegDistance;
 };
 
 struct trail_t
 {
-	INT16 nextLink;
+	INT32 nextLink;
 	UINT8 stepDir;
 	INT8  fFlags;
-	INT16 sGridNo;
+	GridNo sGridNo;
 };
 
 enum TrailFlags
@@ -108,7 +112,7 @@ enum TrailFlags
 #define ISWATER(t)				(((t)==TRAVELCOST_KNEEDEEP) || ((t)==TRAVELCOST_DEEPWATER))
 #define NOPASS					(TRAVELCOST_BLOCKED)
 
-static path_t *pathQ;
+static std::vector<path_t> pathQ;
 static UINT16 gusPathShown,gusAPtsToMove;
 static INT32  queRequests;
 static INT32  iSkipListSize;
@@ -119,6 +123,17 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 // The estimated cost must never exceed the real cost, otherwise you lose the
 // guarantee that you're getting the least-cost path from start to goal. (issue #375)
 #define LOWESTCOST				(EASYWATERCOST)
+
+// What a way so many tiles long costs at least when no step on it is cheaper than that one
+// (a diagonal one costs 14/10 of it). Two of its steps may cost nothing: the one onto its last
+// tile, and the one down from a fence, which has been paid for with the fence. The nearer this
+// is to the real cost, the fewer tiles are looked at, and the big maps have many.
+static INT32 LeastCostOfWay(INT32 const dx, INT32 const dy, INT32 const step)
+{
+	INT32 const diagonal = step * 14 / 10;
+	INT32 const both     = std::min(dx, dy);
+	return std::max(0, diagonal * (both - 2) + step * (std::max(dx, dy) - both));
+}
 
 #define ESTIMATE0				( (dx>dy) ?       (dx)      :       (dy) )
 #define ESTIMATE1				( (dx<dy) ? (dx+(dy*10)/14) : (dy+(dx*10)/14) )
@@ -136,19 +151,52 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 //#define LEGDISTANCE(a,b)			( abs( XLOC(b)-XLOC(a) ) + abs( YLOC(b)-YLOC(a) ) )
 #define LEGDISTANCE(x1, y1, x2, y2)		(std::abs(x2 - x1) + std::abs(y2 - y1))
 //#define FARTHER(ndx,NDX)			( LEGDISTANCE( ndx->sLocation,sDestination) > LEGDISTANCE(NDX->sLocation,sDestination) )
-#define FARTHER(ndx,NDX)			( ndx->ubLegDistance > NDX->ubLegDistance )
+#define FARTHER(ndx,NDX)			( ndx->usLegDistance > NDX->usLegDistance )
 
 #define SETLOC( str, loc )\
 {\
 	(str).iLocation = loc;\
 }
 
-static TRAILCELLTYPE *trailCost;
-static UINT8 *trailCostUsed;
+static TileArray<TRAILCELLTYPE> trailCost;
+static TileArray<UINT8> trailCostUsed;
 static UINT8 gubGlobalPathCount = 0;
-static trail_t *trailTree;
 
-static short trailTreeNdx=0;
+// What is known in this search about the footprint of a big one, a bit for each of its 8
+// directions. Testing it takes most of the time of a vehicle's search, and the same tile and
+// direction come up again and again: from every tile around it and when turning on it
+struct FootprintTests
+{
+	UINT8 count;       // the search it belongs to (gubGlobalPathCount)
+	UINT8 tested;
+	UINT8 fits;        // no obstacle
+	UINT8 terrain_bad; // (known when it fits) water or a building under it
+};
+static TileArray<FootprintTests> g_footprint_tests;
+
+static bool FootprintFits(SOLDIERTYPE const& s, INT32 const g, UINT8 const level, STRUCTURE_FILE_REF const& file, UINT8 const index, INT16 const own_id, bool const on_terrain)
+{
+	FootprintTests& t   = g_footprint_tests[g];
+	UINT8 const     bit = 1 << index;
+	if (t.count != gubGlobalPathCount) t = FootprintTests{ gubGlobalPathCount, 0, 0, 0 };
+	if (!(t.tested & bit))
+	{
+		DB_STRUCTURE_REF const& ref = file.pDBStructureRef[index];
+		t.tested |= bit;
+		if (OkayToAddStructureToWorld(GridNo(g), level, &ref, own_id))
+		{
+			t.fits |= bit;
+			// a driving vehicle (driving plan, D4): its whole footprint stays out of water
+			// and buildings
+			if (s.uiStatusFlags & SOLDIER_VEHICLE && !VehicleFootprintTerrainOK(GridNo(g), ref)) t.terrain_bad |= bit;
+		}
+	}
+	return t.fits & bit && !(on_terrain && t.terrain_bad & bit);
+}
+
+static std::vector<trail_t> trailTree;
+
+static INT32 trailTreeNdx=0;
 
 #define QHEADNDX				(0)
 #define QPOOLNDX				(iMaxPathQ-1)
@@ -183,7 +231,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		std::fill_n(pNew->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);\
 		pNew->bLevel = RandomSkipListLevel();\
@@ -217,7 +265,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		pNew->bLevel = RandomSkipListLevel();\
 	}\
@@ -251,7 +299,7 @@ static path_t *pClosedHead;
 {\
 	if (queRequests<QPOOLNDX)\
 	{\
-		pNew = pathQ + (queRequests);\
+		pNew = &pathQ[queRequests];\
 		queRequests++;\
 		std::fill_n(pNew->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);\
 		pNew->bLevel = RandomSkipListLevel();\
@@ -342,7 +390,7 @@ static path_t *pClosedHead;
 (\
 	(dy = std::abs(iDestY-iLocY)),\
 	(dx = std::abs(iDestX-iLocX)),\
-	ESTIMATE\
+	cheapest_step != 0 ? LeastCostOfWay(dx, dy, cheapest_step) : ESTIMATE\
 )
 /*
 #define REMAININGCOST(ptr)\
@@ -365,7 +413,7 @@ static path_t *pClosedHead;
 #define ORANGESTEPSTART			64
 
 UINT8   gubNPCAPBudget = 0;
-UINT8   gubNPCDistLimit = 0;
+UINT16  gubNPCDistLimit = 0;
 BOOLEAN gfNPCCircularDistLimit = FALSE;
 UINT8   gubNPCPathCount;
 
@@ -402,51 +450,35 @@ static INT8 RandomSkipListLevel(void)
 }
 
 
+// Room for a search on the loaded map
+static void FitPathPoolsToMap()
+{
+	auto const scaled = [](INT32 const n)
+	{
+		return INT32(std::max<int64_t>(n, int64_t(n) * WORLD_MAX / (CLASSIC_WORLD_SIDE * CLASSIC_WORLD_SIDE)));
+	};
+
+	iMaxTrailTree = scaled(gfWholeMapSearch ? MAX_TRAIL_TREE_WHOLE_MAP : MAX_TRAIL_TREE);
+	iMaxPathQ     = scaled(MAX_PATHQ);
+	if (trailTree.size() < size_t(iMaxTrailTree)) trailTree.resize(iMaxTrailTree);
+	if (pathQ.size()     < size_t(iMaxPathQ))     pathQ.resize(iMaxPathQ);
+	pQueueHead  = &pathQ[QHEADNDX];
+	pClosedHead = &pathQ[QPOOLNDX];
+}
+
+
 void InitPathAI(void)
 {
-	pathQ         = new path_t[ABSMAX_PATHQ]{};
-	trailCost     = new TRAILCELLTYPE[MAPLENGTH]{};
-	trailCostUsed = new UINT8[MAPLENGTH]{};
-	trailTree     = new trail_t[ABSMAX_TRAIL_TREE]{};
-	pQueueHead = &(pathQ[QHEADNDX]);
-	pClosedHead = &(pathQ[QPOOLNDX]);
+	FitPathPoolsToMap();
 }
 
 
 void ShutDownPathAI( void )
 {
-	delete[] pathQ;
-	delete[] trailCostUsed;
-	delete[] trailCost;
-	delete[] trailTree;
+	std::vector<path_t>().swap(pathQ);
+	std::vector<trail_t>().swap(trailTree);
 }
 
-
-static void ReconfigurePathAI(INT32 iNewMaxSkipListLevel, INT32 iNewMaxTrailTree, INT32 iNewMaxPathQ)
-{
-	// make sure the specified parameters are reasonable
-	iNewMaxSkipListLevel = std::clamp(iNewMaxSkipListLevel, 0, ABSMAX_SKIPLIST_LEVEL);
-	iNewMaxTrailTree = std::clamp(iNewMaxTrailTree, 0, ABSMAX_TRAIL_TREE);
-	iNewMaxPathQ = std::clamp(iNewMaxPathQ, 0, ABSMAX_PATHQ);
-	// assign them
-	iMaxSkipListLevel = iNewMaxSkipListLevel;
-	iMaxTrailTree = iNewMaxTrailTree;
-	iMaxPathQ = iNewMaxPathQ;
-	// relocate the head of the closed list to the end of the array portion being used
-	pClosedHead = &(pathQ[QPOOLNDX]);
-	*pClosedHead = path_t{};
-}
-
-
-static void RestorePathAIToDefaults(void)
-{
-	iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
-	iMaxTrailTree = MAX_TRAIL_TREE;
-	iMaxPathQ = MAX_PATHQ;
-	// relocate the head of the closed list to the end of the array portion being used
-	pClosedHead = &(pathQ[QPOOLNDX]);
-	*pClosedHead = path_t{};
-}
 
 ///////////////////////////////////////////////////////////////////////
 //	FINDBESTPATH                                                   /
@@ -459,7 +491,39 @@ static void RestorePathAIToDefaults(void)
 // water (shore, knee-deep, deep) or inside a building (under a roof); fences,
 // walls, trees and the like already stop it as obstacles of its footprint, and
 // the usual costs make bushes, rubble and grass slower than a road.
-static bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& ref)
+UINT8 LastPathDirection()
+{
+	return giPathDataSize > 0 ? guiPathingData[giPathDataSize - 1] : guiPathingData[0];
+}
+
+
+DB_STRUCTURE_REF const* VehicleFootprint(SOLDIERTYPE const& s, UINT8 const direction)
+{
+	STRUCTURE_FILE_REF const* sfr;
+	if (IsTwoAxisTank(s))
+	{
+		if (direction & 1) return nullptr;
+		sfr = TankHullAxisStructure(s.ubBodyType, TankHullAxisOf(direction));
+	}
+	else
+	{
+		UINT16 const surface = DetermineSoldierAnimationSurface(&s, WALKING);
+		if (surface == INVALID_ANIMATION_SURFACE) return nullptr;
+		sfr = GetAnimationStructureRef(&s, surface, WALKING);
+	}
+	return sfr ? &sfr->pDBStructureRef[OneCDirection(direction)] : nullptr;
+}
+
+
+DB_STRUCTURE_REF const* VehicleFootprintNow(SOLDIERTYPE const& s)
+{
+	if (!s.pLevelNode || HelicopterFlies(s)) return nullptr;
+	if (s.pLevelNode->pStructureData) return s.pLevelNode->pStructureData->pDBStructureRef;
+	return VehicleFootprint(s, s.bDirection);
+}
+
+
+bool VehicleFootprintTerrainOK(GridNo const base, DB_STRUCTURE_REF const& ref)
 {
 	DB_STRUCTURE const& db = *ref.pDBStructure;
 	for (UINT8 i = 0; i != db.ubNumberOfTiles; ++i)
@@ -480,7 +544,7 @@ static bool VehicleFootprintTerrainOK(INT16 const base, DB_STRUCTURE_REF const& 
 }
 
 
-INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags)
+INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMovementMode, INT8 bCopy, UINT8 fFlags)
 {
 	INT32 iDestination = sDestination, iOrigination;
 	UINT8 ubCnt = 0 , ubLoopStart = 0, ubLoopEnd = 0, ubLastDir = 0, ubStructIndex;
@@ -491,7 +555,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 	INT32 newLoc,curLoc;
 	//INT32 curY;
 	INT32 curCost,newTotCost,nextCost;
-	INT16 sCurPathNdx;
+	INT32 sCurPathNdx;
 	INT32 prevCost;
 	INT32 iWaterToWater;
 	UINT8 ubCurAPCost,ubAPCost;
@@ -562,7 +626,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			iOrigination, sDestination );
 		return( 0 );
 	}
-	else if (!GridNoOnVisibleWorldTile( (INT16) iOrigination ) )
+	else if (!GridNoOnVisibleWorldTile( (GridNo) iOrigination ) )
 	{
 		SLOGE("Trying to calculate path from non-visible gridno {} to {}",
 			iOrigination, sDestination );
@@ -595,7 +659,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 	fCloseGoodEnough = ( (fFlags & PATH_CLOSE_GOOD_ENOUGH) != 0);
 	if ( fCloseGoodEnough )
 	{
-		sClosePathLimit = std::min(PythSpacesAway( (INT16)s->sGridNo, sDestination ) - 1,  PATH_CLOSE_RADIUS);
+		sClosePathLimit = std::min(PythSpacesAway( (GridNo)s->sGridNo, sDestination ) - 1,  PATH_CLOSE_RADIUS);
 		if ( sClosePathLimit <= 0 )
 		{
 			return( 0 );
@@ -628,7 +692,8 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 	if (gubGlobalPathCount == 255)
 	{
 		// reset arrays!
-		std::fill_n(trailCostUsed, MAPLENGTH, 0);
+		trailCostUsed.fill(0);
+		g_footprint_tests.fill(FootprintTests{});
 		gubGlobalPathCount = 1;
 	}
 	else
@@ -747,14 +812,17 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 	ubCurAPCost = 0;
 	queRequests = 2;
 
-	//initialize the path data structures
-	std::fill_n(pathQ, iMaxPathQ, path_t{});
-	std::fill_n(trailTree, iMaxTrailTree, trail_t{});
+	//initialize the path data structures; the other records when they are taken
+	FitPathPoolsToMap();
+	*pQueueHead  = path_t{};
+	*pClosedHead = path_t{};
+	pathQ[1]     = path_t{};
+	trailTree[0] = trail_t{};
 
 #if defined( PATHAI_VISIBLE_DEBUG )
 	if (gfDisplayCoverValues && gfDrawPathPoints)
 	{
-		std::fill_n(gsCoverValue, WORLD_MAX, 0x7F7F);
+		gsCoverValue.fill(0x7F7F);
 	}
 #endif
 
@@ -793,6 +861,12 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 		}
 	}
 
+	// The cheapest step there is. 0: not known (on roofs), or the way may end before its
+	// destination: then the old, much lower estimate
+	INT32 const cheapest_step =
+		ubLevel != 0 || fCloseGoodEnough || iDestination == NOWHERE ? 0 :
+		iWaterToWater ? EASYWATERCOST : std::min(TRAVELCOST_DIRTROAD, TRAVELCOST_PAVEDROAD);
+
 	//setup Q and first path record
 
 	SETLOC( *pQueueHead, iOrigination );
@@ -818,7 +892,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 		pathQ[1].usCostToGo = REMAININGCOST( &(pathQ[1]) );
 	}
 	pathQ[1].usTotalCost = pathQ[1].usCostSoFar + pathQ[1].usCostToGo;
-	pathQ[1].ubLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
+	pathQ[1].usLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
 	pathQ[1].bLevel = 1;
 	pQueueHead->pNext[0] = &( pathQ[1] );
 	iSkipListSize++;
@@ -966,7 +1040,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				{
 					if ( ubCnt != ubLastDir )
 					{
-						if ( !OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+						if (!FootprintFits(*s, curLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, false))
 						{
 							// we have to abort this loop and possibly reset the loop conditions to
 							// search in the other direction (if we haven't already done the other dir)
@@ -1005,7 +1079,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				else if ( pDirStructureRef )
 				{
 					// check to make sure it's okay for us to turn to the new direction in our current tile
-					if (!OkayToAddStructureToWorld( (INT16) curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+					if (!FootprintFits(*s, curLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, false))
 					{
 						goto NEXTDIR;
 					}
@@ -1041,14 +1115,14 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 			{
 				if ( gfNPCCircularDistLimit )
 				{
-					if (PythSpacesAway( (INT16) iOrigination, (INT16) newLoc) > gubNPCDistLimit)
+					if (PythSpacesAway( (GridNo) iOrigination, (GridNo) newLoc) > gubNPCDistLimit)
 					{
 						goto NEXTDIR;
 					}
 				}
 				else
 				{
-					if (SpacesAway( (INT16) iOrigination, (INT16) newLoc) > gubNPCDistLimit)
+					if (SpacesAway( (GridNo) iOrigination, (GridNo) newLoc) > gubNPCDistLimit)
 					{
 						goto NEXTDIR;
 					}
@@ -1248,15 +1322,17 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				// then 0 1 2 3 4 5 6), we must subtract 1 from the direction
 				// ATE: Send in our existing structure ID so it's ignored!
 
-				if (!OkayToAddStructureToWorld( (INT16) newLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+				// (nor where it has already got to for no more than this step would cost
+				// at least: that needs no test)
+				if (trailCostUsed[newLoc] == gubGlobalPathCount)
 				{
-					goto NEXTDIR;
+					INT32 least = newLoc == iDestination ? 0 :
+						iWaterToWater || gfPlotDirectPath ? std::min<INT32>(nextCost, EASYWATERCOST) : nextCost;
+					if (ubCnt & 1) least = least * 14 / 10;
+					if (curCost + least >= trailCost[newLoc]) goto NEXTDIR;
 				}
 
-				// a driving vehicle (driving plan, D4): its whole footprint stays
-				// out of water and buildings
-				if (s->uiStatusFlags & SOLDIER_VEHICLE &&
-					!VehicleFootprintTerrainOK((INT16) newLoc, pDirStructureRef->pDBStructureRef[ubStructIndex]))
+				if (!FootprintFits(*s, newLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, true))
 				{
 					goto NEXTDIR;
 				}
@@ -1467,11 +1543,11 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 
 			if ( fCloseGoodEnough )
 			{
-				if ( PythSpacesAway( (INT16)newLoc, sDestination ) <= sClosePathLimit )
+				if ( PythSpacesAway( (GridNo)newLoc, sDestination ) <= sClosePathLimit )
 				{
 					// stop the path here!
 					iDestination = newLoc;
-					sDestination = (INT16) newLoc;
+					sDestination = (GridNo) newLoc;
 					fCloseGoodEnough = FALSE;
 				}
 			}
@@ -1543,9 +1619,9 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				//{
 				if (queRequests<QPOOLNDX)
 				{
-					pNewPtr = pathQ + (queRequests);
+					pNewPtr = &pathQ[queRequests];
 					queRequests++;
-					std::fill_n(pNewPtr->pNext, ABSMAX_SKIPLIST_LEVEL, nullptr);
+					*pNewPtr = path_t{};
 					pNewPtr->bLevel = RandomSkipListLevel();
 				}
 				else if (iClosedListSize > 0)
@@ -1584,7 +1660,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				{
 					trailTree[trailTreeNdx].fFlags = 0;
 				}
-				trailTree[trailTreeNdx].sGridNo = (INT16) newLoc;
+				trailTree[trailTreeNdx].sGridNo = (GridNo) newLoc;
 				pNewPtr->sPathNdx = trailTreeNdx;
 				trailTreeNdx++;
 
@@ -1601,19 +1677,18 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				iLocY = newLoc / MAPWIDTH;
 				iLocX = newLoc % MAPWIDTH;
 				SETLOC( *pNewPtr, newLoc );
-				pNewPtr->usCostSoFar = (UINT16) newTotCost;
-				pNewPtr->usCostToGo = (UINT16) REMAININGCOST(pNewPtr);
+				pNewPtr->usCostSoFar = newTotCost;
 				if ( fCopyReachable )
 				{
 					pNewPtr->usCostToGo = 100;
 				}
 				else
 				{
-					pNewPtr->usCostToGo = (UINT16) REMAININGCOST(pNewPtr);
+					pNewPtr->usCostToGo = REMAININGCOST(pNewPtr);
 				}
 
 				pNewPtr->usTotalCost = newTotCost + pNewPtr->usCostToGo;
-				pNewPtr->ubLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
+				pNewPtr->usLegDistance = LEGDISTANCE( iLocX, iLocY, iDestX, iDestY );
 
 				if (gubNPCAPBudget)
 				{
@@ -1629,7 +1704,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 				}
 
 				//update the trail map to reflect the newer shorter path
-				trailCost[newLoc] = (UINT16) newTotCost;
+				trailCost[newLoc] = newTotCost;
 				trailCostUsed[newLoc] = gubGlobalPathCount;
 
 				//do a sorted que insert of the new path
@@ -1668,7 +1743,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 						pUpdate[iCurrLevel]->pNext[iCurrLevel] = pNewPtr;
 					}
 					iSkipListSize++;
-					if (iSkipListSize > iSkipListLevelLimit[bSkipListLevel])
+					if (bSkipListLevel < ABSMAX_SKIPLIST_LEVEL && iSkipListSize > iSkipListLevelLimit[bSkipListLevel])
 					{
 						pCurr = pQueueHead;
 						pNext = pQueueHead->pNext[bSkipListLevel - 1];
@@ -1796,10 +1871,10 @@ ENDOFLOOP:
 	// work finished. Did we find a path?
 	if (pathQNotEmpty && pathFound)
 	{
-		INT16 z,_z,_nextLink; //,tempgrid;
+		INT32 z,_z,_nextLink; //,tempgrid;
 
 		_z=0;
-		z = (INT16) pQueueHead->pNext[0]->sPathNdx;
+		z = pQueueHead->pNext[0]->sPathNdx;
 
 		while (z)
 		{
@@ -1832,7 +1907,8 @@ ENDOFLOOP:
 
 			z=_z;
 			UINT16 iCnt;
-			for (iCnt = 0; z != 0 && iCnt < lengthof(guiPathingData); iCnt++)
+			// (no more steps than the UINT8 returned can count: of a longer way the first ones)
+			for (iCnt = 0; z != 0 && iCnt < lengthof(guiPathingData) - 1; iCnt++)
 			{
 				guiPathingData[ iCnt ] = trailTree[z].stepDir;
 
@@ -1891,7 +1967,7 @@ ENDOFLOOP:
 	return(0);
 }
 
-void GlobalReachableTest( INT16 sStartGridNo )
+void GlobalReachableTest( GridNo sStartGridNo )
 {
 	SOLDIERTYPE s;
 
@@ -1906,12 +1982,12 @@ void GlobalReachableTest( INT16 sStartGridNo )
 		i->uiFlags &= ~MAPELEMENT_REACHABLE;
 	}
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
+	gfWholeMapSearch = true;
 	FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = false;
 }
 
-void LocalReachableTest( INT16 sStartGridNo, INT8 bRadius )
+void LocalReachableTest( GridNo sStartGridNo, INT8 bRadius )
 {
 	SOLDIERTYPE s;
 	INT32 iCurrentGridNo = 0;
@@ -1953,7 +2029,7 @@ void LocalReachableTest( INT16 sStartGridNo, INT8 bRadius )
 	gubNPCDistLimit = 0;
 }
 
-void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 )
+void GlobalItemsReachableTest( GridNo sStartGridNo1, GridNo sStartGridNo2 )
 {
 	SOLDIERTYPE s;
 
@@ -1968,17 +2044,17 @@ void GlobalItemsReachableTest( INT16 sStartGridNo1, INT16 sStartGridNo2 )
 		i->uiFlags &= ~MAPELEMENT_REACHABLE;
 	}
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
+	gfWholeMapSearch = true;
 	FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
 	if ( sStartGridNo2 != NOWHERE )
 	{
 		s.sGridNo = sStartGridNo2;
 		FindBestPath( &s, NOWHERE, 0, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
 	}
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = false;
 }
 
-void RoofReachableTest( INT16 sStartGridNo, UINT8 ubBuildingID )
+void RoofReachableTest( GridNo sStartGridNo, UINT8 ubBuildingID )
 {
 	SOLDIERTYPE s;
 
@@ -1989,9 +2065,10 @@ void RoofReachableTest( INT16 sStartGridNo, UINT8 ubBuildingID )
 
 	gubBuildingInfoToSet = ubBuildingID;
 
-	ReconfigurePathAI( ABSMAX_SKIPLIST_LEVEL, ABSMAX_TRAIL_TREE, ABSMAX_PATHQ );
-	FindBestPath( &s, NOWHERE, 1, WALKING, COPYREACHABLE, 0 );
-	RestorePathAIToDefaults();
+	gfWholeMapSearch = true;
+	// (people on the roof don't divide it: it is also looked at during the game)
+	FindBestPath( &s, NOWHERE, 1, WALKING, COPYREACHABLE, PATH_THROUGH_PEOPLE );
+	gfWholeMapSearch = false;
 
 	// set start position to reachable since path code sets it unreachable
 	gpWorldLevelData[ sStartGridNo ].uiFlags |= MAPELEMENT_REACHABLE;
@@ -2059,9 +2136,10 @@ void ErasePath()
 }
 
 
-INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+INT16 PlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
-	INT16 sTileCost,sPoints=0,sTempGrid,sAnimCost=0;
+	INT16 sTileCost,sPoints=0,sAnimCost=0;
+	GridNo sTempGrid;
 	INT16 sPointsWalk=0,sPointsCrawl=0,sPointsRun=0,sPointsSwat=0;
 	INT16 sExtraCostStand,sExtraCostSwat,sExtraCostCrawl;
 	INT32 iCnt;
@@ -2078,7 +2156,7 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 	LEVELNODE *pNode;
 	UINT16 usMovementModeToUseForAPs;
 	BOOLEAN bIgnoreNextCost = FALSE;
-	INT16  sTestGridno;
+	GridNo  sTestGridno;
 
 	if ( bPlot && gusPathShown )
 	{
@@ -2086,7 +2164,7 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 	}
 
 	gusAPtsToMove = 0;
-	sTempGrid = (INT16) pSold->sGridNo;
+	sTempGrid = (GridNo) pSold->sGridNo;
 
 	sFootOrderIndex = 0;
 
@@ -2444,8 +2522,59 @@ INT16 PlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCo
 }
 
 
-INT16 UIPlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+// One of the two footprints of a tile of a flight, on the roof where one is seen
+static void AddFlightFootprint(GridNo const grid, UINT16 const number, UINT16 const colour)
 {
+	UINT16 const idx = GetTileIndexFromTypeSubIndex(FOOTPRINTS, number) + colour;
+	LEVELNODE const* roof = gpWorldLevelData[grid].pRoofHead;
+	while (roof && roof->uiFlags & LEVELNODE_HIDDEN) roof = roof->pNext;
+	LEVELNODE* const n = roof ? AddOnRoofToTail(grid, idx) : AddObjectToTail(grid, idx);
+	n->ubShadeLevel        = DEFAULT_SHADE_LEVEL;
+	n->ubNaturalShadeLevel = DEFAULT_SHADE_LEVEL;
+}
+
+
+// A helicopter in the air has no path: the straight way over everything, marked as the
+// others' (docs/ah-64d-apache-pipeline-plan.md, G4). Its AP, at least 1 (0: no way).
+static INT16 PlotFlight(SOLDIERTYPE const& s, GridNo const to, bool const plot, INT16 const ap_budget)
+{
+	if (to == s.sGridNo || !GridNoOnVisibleWorldTile(to)) return 0;
+	INT16 const cost = std::max<INT16>(HelicopterFlightAP(s, to), 1);
+	if (!plot) return cost;
+
+	if (gusPathShown) ErasePath();
+	gusAPtsToMove = cost;
+	giPlotCnt     = 0;
+	UINT16 const colour = !(gTacticalStatus.uiFlags & INCOMBAT) || cost > ap_budget ? REDSTEPSTART : ORANGESTEPSTART;
+	// a footprint's number by its direction; those that leave a tile come 8 later
+	auto const number = [](GridNo const from, GridNo const next) -> UINT16
+	{
+		// (this function counts from its first tile to its second, whatever its name says)
+		UINT16 const n = GetDirectionToGridNoFromGridNo(from, next) + 2;
+		return n > 8 ? 1 : n;
+	};
+	std::vector<GridNo> const tiles = HelicopterLineTiles(s.sGridNo, to);
+	GridNo last = s.sGridNo;
+	for (size_t i = 0; i + 1 < tiles.size() && giPlotCnt < INT32(lengthof(guiPlottedPath)); ++i)
+	{
+		GridNo const g = tiles[i];
+		guiPlottedPath[giPlotCnt++] = g;
+		AddFlightFootprint(g, number(last, g), colour);
+		AddFlightFootprint(g, number(g, tiles[i + 1]) + 8, colour);
+		last = g;
+	}
+	gusPathShown = TRUE;
+	return cost;
+}
+
+
+INT16 UIPlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+{
+	if (HelicopterFlies(*pSold))
+	{
+		return PlotFlight(*pSold, sDestGridno, bPlot || gGameSettings.fOptions[TOPTION_ALWAYS_SHOW_MOVEMENT_PATH], sAPBudget);
+	}
+
 	// This function is specifically for UI calls to the pathing routine, to
 	// check whether the shift key is pressed, etc.
 
@@ -2487,7 +2616,7 @@ INT16 RecalculatePathCost( SOLDIERTYPE *pSoldier, UINT16 usMovementMode )
 }
 
 
-INT16 EstimatePlotPath(SOLDIERTYPE* const pSold, const INT16 sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
+INT16 EstimatePlotPath(SOLDIERTYPE* const pSold, const GridNo sDestGridno, const INT8 bCopyRoute, const INT8 bPlot, const UINT16 usMovementMode, const INT16 sAPBudget)
 {
 	// This function is specifically for AI calls to estimate path cost to a location
 	// It sets stuff up to ignore all people
@@ -2773,3 +2902,100 @@ StructureFlags GetDoorState(int32_t iDoorGridNo, bool returnPerceivedValue)
 	doorState &= ~STRUCTURE_ANYDOOR;
 	return doorState;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "RenderWorld.h"
+#include "gtest/gtest.h"
+
+#include <functional>
+#include <queue>
+
+// Roads, grass, bushes, rubble and obstacles all over the map: every way found costs exactly
+// as little as the cheapest one there is, and there is one whenever it can be reached
+TEST(PathAI, findsTheCheapestWay)
+{
+	InitRenderParams(0); // (what of the map can be seen)
+	std::vector<std::array<UINT8, 8>> kept(WORLD_MAX);
+	UINT32 seed = 12345;
+	auto const random = [&seed](UINT32 const n) { seed = seed * 1103515245 + 12345; return (seed >> 8) % n; };
+	UINT8 const costs[] = { TRAVELCOST_PAVEDROAD, TRAVELCOST_FLAT, TRAVELCOST_FLAT, TRAVELCOST_GRASS, TRAVELCOST_THICK, TRAVELCOST_DEBRIS, TRAVELCOST_OBSTACLE };
+	std::vector<GridNo> open;
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
+	{
+		UINT8 const cost = GridNoOnVisibleWorldTile(g) ? costs[random(lengthof(costs))] : TRAVELCOST_OFF_MAP;
+		for (UINT8 d = 0; d != 8; ++d)
+		{
+			kept[g][d] = gubWorldMovementCosts[g][d][0];
+			gubWorldMovementCosts[g][d][0] = cost;
+		}
+		if (cost < TRAVELCOST_BLOCKED) open.push_back(g);
+	}
+
+	SOLDIERTYPE s{};
+	s.ubID = 0;
+	int ways = 0;
+	for (int i = 0; i != 25; ++i)
+	{
+		s.sGridNo         = open[random(UINT32(open.size()))];
+		GridNo const dest = open[random(UINT32(open.size()))];
+		if (dest == s.sGridNo) continue;
+
+		// the last step costs nothing
+		typedef std::pair<INT32, GridNo> Entry;
+		std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> next;
+		std::vector<INT32> least(WORLD_MAX, INT32_MAX);
+		auto const step = [&](GridNo const g, UINT8 const d) { return g == dest ? 0 : gubWorldMovementCosts[g][d][0] * (d & 1 ? 14 : 10) / 10; };
+		least[s.sGridNo] = 0;
+		next.push({ 0, s.sGridNo });
+		while (!next.empty())
+		{
+			auto const [cost, g] = next.top();
+			next.pop();
+			if (cost > least[g]) continue;
+			for (UINT8 d = 0; d != 8; ++d)
+			{
+				GridNo const n = g + DirectionInc(d);
+				if (n < 0 || WORLD_MAX <= n || gubWorldMovementCosts[n][d][0] >= TRAVELCOST_BLOCKED) continue;
+				INT32 const c = cost + step(n, d);
+				if (c >= least[n]) continue;
+				least[n] = c;
+				next.push({ c, n });
+			}
+		}
+
+		INT32 const length = FindBestPath(&s, dest, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE);
+		EXPECT_EQ(length != 0, least[dest] != INT32_MAX) << s.sGridNo << " to " << dest;
+		if (length == 0) continue;
+		GridNo g    = s.sGridNo;
+		INT32  cost = 0;
+		for (INT32 k = 0; k != length; ++k)
+		{
+			UINT8 const d = guiPathingData[k];
+			g    += DirectionInc(d);
+			cost += step(g, d);
+		}
+		EXPECT_EQ(g, dest);
+		EXPECT_EQ(cost, least[dest]) << s.sGridNo << " to " << dest;
+		++ways;
+	}
+	EXPECT_GT(ways, 15);
+
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
+	for (UINT8 d = 0; d != 8; ++d)
+	{
+		gubWorldMovementCosts[g][d][0] = kept[g][d];
+	}
+}
+
+
+TEST(PathAI, leastCostOfWay)
+{
+	EXPECT_EQ(LeastCostOfWay(0, 0, 9), 0);
+	EXPECT_EQ(LeastCostOfWay(1, 1, 9), 0);
+	EXPECT_EQ(LeastCostOfWay(10, 0, 9), 66); // 8 of its 10 steps cost something: 72
+	EXPECT_EQ(LeastCostOfWay(10, 10, 9), 96);
+	EXPECT_EQ(LeastCostOfWay(3, 10, 9), 75);
+	EXPECT_EQ(LeastCostOfWay(3, 10, 9), LeastCostOfWay(10, 3, 9));
+}
+#endif

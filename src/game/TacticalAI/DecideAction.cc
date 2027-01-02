@@ -5,11 +5,13 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Helicopter.h"
 #include "Isometric_Utils.h"
 #include "Items.h"
 #include "Keys.h"
 #include "LOS.h"
 #include "Logger.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Interface_Map.h"
 #include "NPC.h"
 #include "OppList.h"
@@ -44,7 +46,7 @@ static UINT32 guiRedSeekTimeTotal = 0, guiRedHelpTimeTotal = 0, guiRedHideTimeTo
 static UINT32 guiRedSeekCounter = 0, guiRedHelpCounter = 0; guiRedHideCounter = 0;
 #endif
 
-#define CENTER_OF_RING 11237
+#define CENTER_OF_RING MapGrid(11237)
 static const SGPSector meduna(3, MAP_ROW_P);
 
 // ELITE_HEAVY militia and enemy Elite Heavy (docs/enemy-elite-heavy-plan.md, N7) that can
@@ -85,7 +87,7 @@ static INT8 DecideActionSchedule(SOLDIERTYPE* pSoldier)
 	SCHEDULENODE *		pSchedule;
 	INT32							iScheduleIndex;
 	UINT8							ubScheduleAction;
-	UINT16						usGridNo1, usGridNo2;
+	GridNo						usGridNo1, usGridNo2;
 	INT8							bDirection;
 	STRUCTURE *				pStructure;
 	BOOLEAN						fDoUseDoor;
@@ -542,7 +544,7 @@ static INT8 DecideActionSchedule(SOLDIERTYPE* pSoldier)
 
 static INT8 DecideActionBoxerEnteringRing(SOLDIERTYPE* pSoldier)
 {
-	INT16	sDesiredMercLoc;
+	GridNo	sDesiredMercLoc;
 
 	// boxer, should move into ring!
 	UINT8 const room = GetRoom(pSoldier->sGridNo);
@@ -577,7 +579,7 @@ static INT8 DecideActionBoxerEnteringRing(SOLDIERTYPE* pSoldier)
 
 static INT8 DecideActionNamedNPC(SOLDIERTYPE* pSoldier)
 {
-	INT16 sDesiredMercLoc;
+	GridNo sDesiredMercLoc;
 	INT16	sDesiredMercDist;
 
 	// if a quote record has been set and we're not doing movement, then
@@ -700,7 +702,7 @@ static INT8 DecideActionGreen(SOLDIERTYPE* pSoldier)
 						if (pSoldier == gBoxer[ubLoop])
 						{
 							// we should go back where we started
-							pSoldier->usActionData = gsBoxerGridNo[ ubLoop ];
+							pSoldier->usActionData = MapGrid(gsBoxerGridNo[ ubLoop ]);
 							return( AI_ACTION_GET_CLOSER );
 						}
 					}
@@ -1100,10 +1102,10 @@ static INT8 DecideActionGreen(SOLDIERTYPE* pSoldier)
 static INT8 DecideActionYellow(SOLDIERTYPE* pSoldier)
 {
 	INT32 iDummy;
-	INT16 sNoiseGridNo;
+	GridNo sNoiseGridNo;
 	INT32 iNoiseValue;
 	INT32 iChance;
-	INT16 sClosestFriend;
+	GridNo sClosestFriend;
 	const BOOLEAN fCivilian =
 		IsOnCivTeam(pSoldier) &&
 		(
@@ -1476,8 +1478,10 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 {
 	INT8 bActionReturned;
 	INT32 iDummy;
-	INT16 iChance,sClosestOpponent,sClosestFriend;
-	INT16 sClosestDisturbance, sDistVisible, sCheckGridNo;
+	GridNo sClosestOpponent, sClosestFriend;
+	INT16 iChance;
+	GridNo sClosestDisturbance, sCheckGridNo;
+	INT16 sDistVisible;
 	INT8 bInWater, bInDeepWater, bInGas;
 	INT8 bSeekPts = 0, bHelpPts = 0, bHidePts = 0, bWatchPts = 0;
 	INT8	bHighestWatchLoc;
@@ -1744,7 +1748,7 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 				const UINT8 ubOpponentDir = GetDirectionFromGridNo(BestThrow.sTarget, pSoldier);
 
 				// Get new gridno!
-				sCheckGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubOpponentDir ) );
+				sCheckGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( ubOpponentDir ) );
 
 				if ( !OKFallDirection( pSoldier, sCheckGridNo, pSoldier->bLevel, ubOpponentDir, pSoldier->usAnimState ) )
 				{
@@ -2464,8 +2468,9 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 {
 	INT32	iCoverPercentBetter, iOffense, iDefense, iChance;
-	INT16	sClosestOpponent,sBestCover = NOWHERE;
-	INT16	sClosestDisturbance;
+	GridNo	sClosestOpponent;
+	GridNo	sBestCover = NOWHERE;
+	GridNo	sClosestDisturbance;
 	UINT8	ubMinAPCost,ubCanMove;
 	INT8		bInDeepWater,bInGas;
 	UINT8	ubBestAttackAction = AI_ACTION_NONE;
@@ -2485,7 +2490,7 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 	BOOLEAN fChangeStanceFirst; // before firing
 	BOOLEAN fClimb;
 	UINT8	ubOpponentDir;
-	INT16	sCheckGridNo;
+	GridNo	sCheckGridNo;
 
 	BOOLEAN fAllowCoverCheck = FALSE;
 
@@ -2884,7 +2889,7 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 					ubOpponentDir = (UINT8)GetDirectionFromGridNo( BestThrow.sTarget, pSoldier );
 
 					// Get new gridno!
-					sCheckGridNo = NewGridNo( (UINT16)pSoldier->sGridNo, DirectionInc( ubOpponentDir ) );
+					sCheckGridNo = NewGridNo( (GridNo)pSoldier->sGridNo, DirectionInc( ubOpponentDir ) );
 
 					if ( !OKFallDirection( pSoldier, sCheckGridNo, pSoldier->bLevel, ubOpponentDir, pSoldier->usAnimState ) )
 					{
@@ -3306,7 +3311,8 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 						BestAttack.ubAimTime = BURSTING;
 						BestAttack.ubAPCost = BestAttack.ubAPCost - BestAttack.ubAimTime + ubBurstAPs;
 						// check for spread burst possibilities
-						if (pSoldier->bAttitude != ATTACKSLAYONLY)
+						// (a helicopter in the air is alone there)
+						if (pSoldier->bAttitude != ATTACKSLAYONLY && BestAttack.bTargetLevel != TARGET_LEVEL_AIR)
 						{
 							CalcSpreadBurst( pSoldier, BestAttack.sTarget, BestAttack.bTargetLevel );
 						}
@@ -3742,7 +3748,7 @@ INT8 DecideAction(SOLDIERTYPE *pSoldier)
 // does: change stance (but to standing), climb, throw, knife, cower, give aid,
 // pick up or drop items, set off bombs or panic triggers, go down a level.
 // Everybody else may do everything.
-bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 const action, UINT16 const data)
+bool HeavyGunnerMayDo(SOLDIERTYPE const& s, INT8 const action, INT32 const data)
 {
 	if (s.ubBodyType != HEAVYGUNNER) return true;
 	switch (action)

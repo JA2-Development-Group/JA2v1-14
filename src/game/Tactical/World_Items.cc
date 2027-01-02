@@ -76,7 +76,7 @@ static void RemoveBombFromWorldByItemIndex(INT32 iItemIndex)
 }
 
 
-INT32 FindWorldItemForBombInGridNo(const INT16 sGridNo, const INT8 bLevel)
+INT32 FindWorldItemForBombInGridNo(const GridNo sGridNo, const INT8 bLevel)
 {
 	CFOR_EACH_WORLD_BOMB(wb)
 	{
@@ -108,7 +108,7 @@ void FindPanicBombsAndTriggers(void)
 
 		if (o.usItem == SWITCH)
 		{
-			INT16                  sGridNo = wi.sGridNo;
+			GridNo                  sGridNo = wi.sGridNo;
 			const STRUCTURE* const switch_ = FindStructure(sGridNo, STRUCTURE_SWITCH);
 			if (switch_)
 			{
@@ -163,7 +163,7 @@ static UINT32 GetNumUsedWorldItems(void)
 }
 
 
-INT32 AddItemToWorld(INT16 sGridNo, const OBJECTTYPE* const pObject, const UINT8 ubLevel, const UINT16 usFlags, const INT8 bRenderZHeightAboveLevel, const INT8 bVisible)
+INT32 AddItemToWorld(GridNo sGridNo, const OBJECTTYPE* const pObject, const UINT8 ubLevel, const UINT16 usFlags, const INT8 bRenderZHeightAboveLevel, const INT8 bVisible)
 {
 	// ATE: Check if the gridno is OK
 	if (sGridNo == NOWHERE)
@@ -225,7 +225,7 @@ void InjectLegacyWorldItem(DataWriter& d, const WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	INJ_BOOL(d, wi->fExists)
 	INJ_SKIP(d, 1)
-	INJ_I16(d, wi->sGridNo)
+	WriteMapFileGridNo<INT16>(d, wi->sGridNo);
 	INJ_U8(d, wi->ubLevel)
 	INJ_SKIP(d, 3)
 	InjectLegacyObject(d, &wi->o);
@@ -234,7 +234,7 @@ void InjectLegacyWorldItem(DataWriter& d, const WORLDITEM* const wi)
 	INJ_I8(d, wi->bVisible)
 	INJ_U8(d, wi->ubNonExistChance)
 	INJ_SKIP(d, 3)
-	Assert(d.getConsumed() == start + LEGACY_WORLDITEM_SIZE);
+	Assert(d.getConsumed() == start + MapFileWorldItemSize());
 }
 
 void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
@@ -242,7 +242,7 @@ void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
 	size_t const start = d.getConsumed();
 	EXTR_BOOL(d, wi->fExists)
 	EXTR_SKIP(d, 1)
-	EXTR_I16(d, wi->sGridNo)
+	wi->sGridNo = ReadMapFileGridNo<INT16>(d);
 	EXTR_U8(d, wi->ubLevel)
 	EXTR_SKIP(d, 3)
 	ExtractLegacyObject(d, &wi->o);
@@ -251,7 +251,7 @@ void ExtractLegacyWorldItem(DataReader& d, WORLDITEM* const wi)
 	EXTR_I8(d, wi->bVisible)
 	EXTR_U8(d, wi->ubNonExistChance)
 	EXTR_SKIP(d, 3)
-	Assert(d.getConsumed() == start + LEGACY_WORLDITEM_SIZE);
+	Assert(d.getConsumed() == start + MapFileWorldItemSize());
 }
 
 
@@ -262,10 +262,10 @@ void SaveWorldItemsToMap(HWFILE const f)
 
 	CFOR_EACH_WORLD_ITEM(wi)
 	{
-		BYTE data[LEGACY_WORLDITEM_SIZE];
+		BYTE data[LEGACY_WORLDITEM_SIZE + 2];
 		DataWriter d{data};
 		InjectLegacyWorldItem(d, &wi);
-		f->write(data, sizeof(data));
+		f->write(data, d.getConsumed());
 	}
 }
 
@@ -289,7 +289,7 @@ void LoadWorldItemsFromMap(HWFILE const f)
 		// The sector has already been visited. The items are saved in a different
 		// format that will be loaded later on. So, all we need to do is skip the
 		// data entirely.
-		f->seek(LEGACY_WORLDITEM_SIZE * n_world_items, FILE_SEEK_FROM_CURRENT);
+		f->seek(MapFileWorldItemSize() * n_world_items, FILE_SEEK_FROM_CURRENT);
 		return;
 	}
 
@@ -298,8 +298,8 @@ void LoadWorldItemsFromMap(HWFILE const f)
 		// Add all of the items to the world indirectly through AddItemToPool, but
 		// only if the chance associated with them succeed.
 		WORLDITEM wi{};
-		BYTE data[LEGACY_WORLDITEM_SIZE];
-		f->read(data, sizeof(data));
+		BYTE data[LEGACY_WORLDITEM_SIZE + 2];
+		f->read(data, MapFileWorldItemSize());
 		DataReader d{data};
 		ExtractLegacyWorldItem(d, &wi);
 		OBJECTTYPE& o = wi.o;
@@ -401,7 +401,7 @@ static void DeleteWorldItemsBelongingToTerroristsWhoAreNotThere(void)
 			if (p.sSector == gWorldSector) continue;
 
 			// then all items in this location should be deleted
-			const INT16 sGridNo = wi.sGridNo;
+			const GridNo sGridNo = wi.sGridNo;
 			const UINT8 ubLevel = wi.ubLevel;
 			FOR_EACH_WORLD_ITEM(owned_item)
 			{
@@ -432,7 +432,7 @@ static void DeleteWorldItemsBelongingToQueenIfThere(void)
 		if (wi.o.ubOwnerProfile != QUEEN)     continue;
 
 		// Delete all items on this tile
-		const INT16 sGridNo = wi.sGridNo;
+		const GridNo sGridNo = wi.sGridNo;
 		const UINT8 ubLevel = wi.ubLevel;
 		FOR_EACH_WORLD_ITEM(item)
 		{

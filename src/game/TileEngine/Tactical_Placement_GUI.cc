@@ -268,8 +268,9 @@ static void DrawPlacementMinimapView(SGPVSurface* const buf, INT32 const mx, INT
 {
 	INT32 const w = g_minimap_w;
 	INT32 const h = g_minimap_h;
-	double const scale_x = double(w) / (gsRightX  - gsLeftX);
-	double const scale_y = double(h) / (gsBottomY - gsTopY);
+	MapInWindow const map = FitMapInWindow(g_world_size.map, w, h);
+	double const scale_x = map.w / (gsRightX  - gsLeftX);
+	double const scale_y = map.h / (gsBottomY - gsTopY);
 
 	INT16 left;
 	INT16 top;
@@ -285,10 +286,10 @@ static void DrawPlacementMinimapView(SGPVSurface* const buf, INT32 const mx, INT
 	SGPVSurface::Lock l(buf);
 	SetClippingRegionAndImageWidth(l.Pitch(), mx, my, std::min(w, MinimapPlaceW()), std::min(h, MinimapPlaceH()));
 	RectangleDraw(TRUE,
-		mx + std::max(0.0, std::round((left - SCROLL_LEFT_PADDING) * scale_x)),
-		my + std::max(0.0, std::round((top  - SCROLL_TOP_PADDING)  * scale_y)),
-		mx + std::min(std::round((right  - SCROLL_RIGHT_PADDING  - SCROLL_LEFT_PADDING) * scale_x - 1.0), double(w - 1)),
-		my + std::min(std::round((bottom - SCROLL_BOTTOM_PADDING - SCROLL_TOP_PADDING)  * scale_y - 1.0), double(h - 1)),
+		mx + std::max(map.x, std::round(map.x + (left - SCROLL_LEFT_PADDING) * scale_x)),
+		my + std::max(map.y, std::round(map.y + (top  - SCROLL_TOP_PADDING)  * scale_y)),
+		mx + std::min(std::round(map.x + (right  - SCROLL_RIGHT_PADDING  - SCROLL_LEFT_PADDING) * scale_x - 1.0), map.x + map.w - 1),
+		my + std::min(std::round(map.y + (bottom - SCROLL_BOTTOM_PADDING - SCROLL_TOP_PADDING)  * scale_y - 1.0), map.y + map.h - 1),
 		Get16BPPColor(FROMRGB(0, 255, 0)), l.Buffer<UINT16>());
 }
 
@@ -300,8 +301,9 @@ static bool         g_placement_minimap_region_made = false;
 
 static void MovePlacementViewFromMinimap(MOUSE_REGION const& r)
 {
-	double const scale_x = double(g_minimap_w) / (gsRightX  - gsLeftX);
-	double const scale_y = double(g_minimap_h) / (gsBottomY - gsTopY);
+	MapInWindow const map = FitMapInWindow(g_world_size.map, g_minimap_w, g_minimap_h);
+	double const scale_x = map.w / (gsRightX  - gsLeftX);
+	double const scale_y = map.h / (gsBottomY - gsTopY);
 
 	// from the minimap's middle to screen coordinates from the map's middle
 	INT32 x = (INT32)((r.RelativeXPos - g_minimap_w / 2) / scale_x);
@@ -1015,22 +1017,31 @@ static void RenderTacticalPlacementGUI()
 		InvalidateRegion(STD_SCREEN_X + 4, STD_SCREEN_Y + 4, STD_SCREEN_X + 636, STD_SCREEN_Y + 320);
 
 		UINT16 const hatch_colour = PlacementHatchColour();
-		SGPRect clip = { (UINT16)(STD_SCREEN_X + 4), (UINT16)(STD_SCREEN_Y + 4), (UINT16)(STD_SCREEN_X + 636), (UINT16)(STD_SCREEN_Y + 320) };
+		// the map's own edges, all of the window on a classic map
+		SGPBox const map    = DrawnOverheadMapBox();
+		UINT16 const left   = STD_SCREEN_X + map.x;
+		UINT16 const top    = STD_SCREEN_Y + map.y;
+		UINT16 const right  = left + map.w;
+		UINT16 const bottom = top  + map.h;
+		SGPRect clip = {
+			std::max<UINT16>(STD_SCREEN_X +   4, left),  std::max<UINT16>(STD_SCREEN_Y +   4, top),
+			std::min<UINT16>(STD_SCREEN_X + 636, right), std::min<UINT16>(STD_SCREEN_Y + 320, bottom)
+		};
 		if (gbCursorMercID == -1)
 		{
-			if (gfNorth) clip.iTop    = STD_SCREEN_Y +  30;
-			if (gfEast)  clip.iRight  = STD_SCREEN_X + 610;
-			if (gfSouth) clip.iBottom = STD_SCREEN_Y + 290;
-			if (gfWest)  clip.iLeft   = STD_SCREEN_X +  30;
+			if (gfNorth) clip.iTop    = top    + 30;
+			if (gfEast)  clip.iRight  = right  - 30;
+			if (gfSouth) clip.iBottom = bottom - 30;
+			if (gfWest)  clip.iLeft   = left   + 30;
 		}
 		else
 		{
 			switch (gMercPlacement[gbCursorMercID].ubStrategicInsertionCode)
 			{
-				case INSERTION_CODE_NORTH: clip.iTop    = STD_SCREEN_Y +  30; break;
-				case INSERTION_CODE_EAST:  clip.iRight  = STD_SCREEN_X + 610; break;
-				case INSERTION_CODE_SOUTH: clip.iBottom = STD_SCREEN_Y + 290; break;
-				case INSERTION_CODE_WEST:  clip.iLeft   = STD_SCREEN_X +  30; break;
+				case INSERTION_CODE_NORTH: clip.iTop    = top    + 30; break;
+				case INSERTION_CODE_EAST:  clip.iRight  = right  - 30; break;
+				case INSERTION_CODE_SOUTH: clip.iBottom = bottom - 30; break;
+				case INSERTION_CODE_WEST:  clip.iLeft   = left   + 30; break;
 			}
 		}
 		SGPVSurface::Lock l(buf);
@@ -1186,24 +1197,22 @@ void TacticalPlacementHandle()
 				case INSERTION_CODE_WEST:  gfValidCursor = gusMouseXPos <  e.west;  break;
 			}
 		}
-		else switch (code)
+		else
 		{
-			case INSERTION_CODE_NORTH:
-				if (my <= 40)
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_EAST:
-				if (mx >= 600)
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_SOUTH:
-				if (my >= 280)
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_WEST:
-				if (mx <= 40)
-					gfValidCursor = TRUE;
-				break;
+			// inside the map: its bands have no edge
+			SGPBox const map    = DrawnOverheadMapBox();
+			INT32  const right  = map.x + map.w;
+			INT32  const bottom = map.y + map.h;
+			if (map.x <= mx && mx <= right && map.y <= my && my <= bottom)
+			{
+				switch (code)
+				{
+					case INSERTION_CODE_NORTH: gfValidCursor = my <= map.y + 40;  break;
+					case INSERTION_CODE_EAST:  gfValidCursor = mx >= right - 40;  break;
+					case INSERTION_CODE_SOUTH: gfValidCursor = my >= bottom - 40; break;
+					case INSERTION_CODE_WEST:  gfValidCursor = mx <= map.x + 40;  break;
+				}
+			}
 		}
 		if( gubDefaultButton == GROUP_BUTTON )
 		{

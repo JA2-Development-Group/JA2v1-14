@@ -72,7 +72,7 @@ picture in the `MD` and the `SM` file (T9). The original types keep
 
 - `InitEngineTilesets` (`WorldDat.cc`) reads `BinaryData/ja2set.dat` from the
   original game data. Layout (checked on the user's vanilla copy,
-  `Data/UNSLF/BinaryDataJA2/JA2SET.DAT`, 243,255 bytes, read to the last byte):
+  `K:/JA2v1-14_Data/UNSLF/BinaryDataJA2/JA2SET.DAT`, 243,255 bytes, read to the last byte):
   - 1 byte: number of tilesets (50 vanilla, 70 Unfinished Business);
   - 4 bytes: number of file slots per tileset (151);
   - per tileset: name (32 bytes, e.g. "GENERIC 1", "CAVES 1"), ambient sound id

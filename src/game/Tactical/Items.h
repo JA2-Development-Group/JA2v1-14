@@ -290,7 +290,7 @@ UINT16 FindReplacementMagazine(const CalibreModel * calibre, UINT16 const mag_si
 UINT16 FindMagazineVariant(std::vector<const MagazineModel*> const& magazines, MagazineModel const& loaded, UINT16 gun_mag_size);
 UINT16 FindMagazineVariant(MagazineModel const& loaded, UINT16 gun_mag_size);
 
-BOOLEAN DamageItemOnGround(OBJECTTYPE* pObject, INT16 sGridNo, INT8 bLevel, INT32 iDamage, SOLDIERTYPE* owner);
+BOOLEAN DamageItemOnGround(OBJECTTYPE* pObject, GridNo sGridNo, INT8 bLevel, INT32 iDamage, SOLDIERTYPE* owner);
 
 BOOLEAN ApplyCanteen( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, BOOLEAN *pfGoodAPs );
 BOOLEAN ApplyElixir( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, BOOLEAN *pfGoodAPs );

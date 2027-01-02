@@ -14,4 +14,9 @@ extern SGPVSurface* guiWORLDSAVEBUFFER;
 
 void InitializeGameVideoObjects(void);
 
+// Makes the world's buffers large enough for a world of w x h pixels (the zoom
+// out on an enlarged map), or as small as they are usually again for a smaller
+// one. What is in them is lost then. False: no memory, they stay as they are.
+bool FitWorldBuffers(INT32 w, INT32 h);
+
 #endif

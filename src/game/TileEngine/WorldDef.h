@@ -2,20 +2,24 @@
 #define __WORLDDEF_H
 
 #include "JA2Types.h"
+#include "World_Size.h"
 #include "World_Tileset_Enums.h"
 
 #include <string_theory/string>
 
+#include <array>
+
 
 #define WORLD_TILE_X		40
 #define WORLD_TILE_Y		20
-#define WORLD_COLS		160
-#define WORLD_ROWS		160
-#define WORLD_MAX		25600
+// of the loaded map, World_Size.h
+#define WORLD_COLS		(g_world_size.cols)
+#define WORLD_ROWS		(g_world_size.rows)
+#define WORLD_MAX		(g_world_size.max)
 #define CELL_X_SIZE		10
 #define CELL_Y_SIZE		10
-constexpr INT16 WORLD_COORD_COLS = WORLD_COLS * CELL_X_SIZE;
-constexpr INT16 WORLD_COORD_ROWS = WORLD_ROWS * CELL_Y_SIZE;
+#define WORLD_COORD_COLS	(static_cast<INT16>(WORLD_COLS * CELL_X_SIZE))
+#define WORLD_COORD_ROWS	(static_cast<INT16>(WORLD_ROWS * CELL_Y_SIZE))
 
 #define HALF_TILE_WIDTH		((WORLD_TILE_X / CELL_X_SIZE) / 2)	// equals to 2
 #define HALF_TILE_HEIGHT	((WORLD_TILE_Y / CELL_Y_SIZE) / 2)	// equals to 1
@@ -66,8 +70,8 @@ ENUM_BITSET(LevelnodeFlags)
 
 
 // THE FIRST FEW ( 4 ) bits are flags which are saved in the world
-#define MAPELEMENT_REDUNDENT			0x0001
-#define MAPELEMENT_REEVALUATE_REDUNDENCY	0x0002
+// 0x0001 and 0x0002 marked the ground tiles hidden by something, which were not drawn; the
+// maps still have them (now all are drawn: docs/vehicles-current-implementation.md, section 25)
 #define MAPELEMENT_ENEMY_MINE_PRESENT		0x0004
 #define MAPELEMENT_PLAYER_MINE_PRESENT		0x0008
 #define MAPELEMENT_STRUCTURE_DAMAGED		0x0010
@@ -242,13 +246,14 @@ struct TILE_SURFACE_RESOURCE
 };
 
 // World Data
-inline MAP_ELEMENT gpWorldLevelData[WORLD_MAX];
+inline TileArray<MAP_ELEMENT> gpWorldLevelData;
 
 #define FOR_EACH_WORLD_TILE(iter) \
-	for (MAP_ELEMENT* iter = gpWorldLevelData, * const iter##__end = gpWorldLevelData + WORLD_MAX; iter != iter##__end; ++iter)
+	for (MAP_ELEMENT* iter = gpWorldLevelData.begin(), * const iter##__end = gpWorldLevelData.end(); iter != iter##__end; ++iter)
 
-// World Movement Costs
-extern UINT8 gubWorldMovementCosts[WORLD_MAX][MAXDIR][2];
+// World Movement Costs: [grid no][direction][level], off the map outside it
+using MovementCosts = std::array<std::array<UINT8, 2>, MAXDIR>;
+extern TileArray<MovementCosts> gubWorldMovementCosts;
 
 
 extern TileSetID giCurrentTilesetID;
@@ -268,17 +273,25 @@ void DestroyTileShadeTables(void);
 void TrashWorld(void);
 
 /* Deletes everything then re-creates the world with simple ground tiles */
-void NewWorld(void);
+// An empty map of that size, in percent of the classic one
+void NewWorld(INT32 width = 100, INT32 height = 100);
+
+/** Adds land to the loaded map, in percent of the classic size in steps of five; everything
+ * in the map stays at its place in the landscape. The map is loaded afresh by it, without
+ * its people (AddSoldierInitListTeamToWorld()). On failure the map is as before, with a
+ * std::runtime_error */
+void EnlargeWorld(INT32 top, INT32 right, INT32 bottom, INT32 left);
 
 BOOLEAN SaveWorldAbsolute(const ST::string &absolutePath);
 BOOLEAN SaveWorldToSGPFile(SGPFile* f);
 
 void LoadWorldAbsolute(const ST::string &absolutePath);
 void LoadWorld(const ST::string &name);
-void LoadWorldFromSGPFile(SGPFile* f);
+// enlarge_to: only for EnlargeWorld()
+void LoadWorldFromSGPFile(SGPFile* f, MapSize const* enlarge_to = nullptr);
 void CompileWorldMovementCosts(void);
-void RecompileLocalMovementCosts( INT16 sCentreGridNo );
-void RecompileLocalMovementCostsFromRadius( INT16 sCentreGridNo, INT8 bRadius );
+void RecompileLocalMovementCosts( GridNo sCentreGridNo );
+void RecompileLocalMovementCostsFromRadius( GridNo sCentreGridNo, INT8 bRadius );
 
 TileSetID GetDefaultTileset();
 // Tilesets may not provide all tile types.If a tile type is not available in a tileset, we fall back and use the surface in the default tileset.
@@ -298,7 +311,7 @@ BOOLEAN GridNoIndoors( UINT32 iMapIndex );
 BOOLEAN OpenableAtGridNo( UINT32 iMapIndex );
 
 void RecompileLocalMovementCostsInAreaWithFlags( void );
-void AddTileToRecompileArea( INT16 sGridNo );
+void AddTileToRecompileArea( GridNo sGridNo );
 
 void InitLoadedWorld(void);
 
@@ -308,6 +321,6 @@ void FreeLevelNodeList(LEVELNODE** const head);
 
 void SetAllNewTileSurfacesLoaded(BOOLEAN fNew);
 
-void RecompileLocalMovementCostsForWall(INT16 sGridNo, UINT8 ubOrientation);
+void RecompileLocalMovementCostsForWall(GridNo sGridNo, UINT8 ubOrientation);
 
 #endif

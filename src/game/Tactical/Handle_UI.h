@@ -186,7 +186,7 @@ extern INT16        gUIDisplayActionPointsOffY;
 extern INT16        gUIDisplayActionPointsOffX;
 extern UINT32       guiShowUPDownArrows;
 extern BOOLEAN      gfUIHandleSelection;
-extern INT16        gsSelectedGridNo;
+extern GridNo        gsSelectedGridNo;
 extern SOLDIERTYPE* gSelectedGuy;
 extern BOOLEAN            gfUIMouseOnValidCatcher;
 extern const SOLDIERTYPE* gUIValidCatcher;
@@ -194,7 +194,7 @@ extern BOOLEAN            gUIUseReverse;
 
 
 extern BOOLEAN gfUIHandleShowMoveGrid;
-extern UINT16  gsUIHandleShowMoveGridLocation;
+extern GridNo  gsUIHandleShowMoveGridLocation;
 
 extern BOOLEAN gUITargetShotWaiting;
 
@@ -213,7 +213,7 @@ extern SOLDIERTYPE*     gUIFullTarget;
 extern SoldierFindFlags guiUIFullTargetFlags;
 
 extern BOOLEAN gfUIConfirmExitArrows;
-extern INT16   gsJumpOverGridNo;
+extern GridNo   gsJumpOverGridNo;
 
 ScreenID HandleTacticalUI(void);
 ScreenID UIHandleEndTurn(UI_EVENT*);
@@ -253,10 +253,10 @@ void TogglePanMode();
 void UIHandleSoldierStanceChange(SOLDIERTYPE* s, INT8 bNewStance);
 MouseMoveState GetCursorMovementFlags();
 
-BOOLEAN HandleUIMovementCursor(SOLDIERTYPE*, MouseMoveState, UINT16 usMapPos, MoveUITarget);
+BOOLEAN HandleUIMovementCursor(SOLDIERTYPE*, MouseMoveState, GridNo usMapPos, MoveUITarget);
 bool UIMouseOnValidAttackLocation(SOLDIERTYPE*);
 
-BOOLEAN UIOkForItemPickup( SOLDIERTYPE *pSoldier, INT16 sGridNo );
+BOOLEAN UIOkForItemPickup( SOLDIERTYPE *pSoldier, GridNo sGridNo );
 
 SOLDIERTYPE* GetValidTalkableNPCFromMouse(BOOLEAN fGive, BOOLEAN fAllowMercs, BOOLEAN fCheckCollapsed);
 BOOLEAN IsValidTalkableNPC(const SOLDIERTYPE* s, BOOLEAN fGive, BOOLEAN fAllowMercs, BOOLEAN fCheckCollapsed);
@@ -272,7 +272,7 @@ ScreenID UIHandleLUIEndLock(UI_EVENT*);
 
 void BeginDisplayTimedCursor(UICursorID, UINT32 uiDelay);
 
-void HandleHandCursorClick(UINT16 usMapPos, UIEventKind* puiNewEvent);
+void HandleHandCursorClick(GridNo usMapPos, UIEventKind* puiNewEvent);
 
 ScreenID UIHandleChangeLevel(UI_EVENT*);
 BOOLEAN UIHandleOnMerc( BOOLEAN fMovementMode );
@@ -289,7 +289,7 @@ BOOLEAN SelectedGuyInBusyAnimation(void);
 void GotoLowerStance(SOLDIERTYPE*);
 void GotoHigherStance(SOLDIERTYPE*);
 
-BOOLEAN IsValidJumpLocation(const SOLDIERTYPE* pSoldier, INT16 sGridNo, BOOLEAN fCheckForPath);
+BOOLEAN IsValidJumpLocation(const SOLDIERTYPE* pSoldier, GridNo sGridNo, BOOLEAN fCheckForPath);
 
 void PopupAssignmentMenuInTactical(void);
 

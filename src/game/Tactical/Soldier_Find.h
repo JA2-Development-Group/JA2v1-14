@@ -28,21 +28,25 @@ ENUM_BITSET(SoldierFindFlags)
 
 SOLDIERTYPE* FindSoldier(GridNo, UINT32 flags);
 
+// The helicopter in the air whose picture, or whose place on the ground, is under the
+// cursor; the selected one too, which FindSoldier() leaves out. NULL: none
+SOLDIERTYPE* FlyingHelicopterAtCursor();
+
 bool IsOwnedMerc(SOLDIERTYPE const&);
 SoldierFindFlags GetSoldierFindFlags(SOLDIERTYPE const&);
 
-BOOLEAN CycleSoldierFindStack( UINT16 usMapPos );
+BOOLEAN CycleSoldierFindStack( GridNo usMapPos );
 
 bool GridNoOnScreen(GridNo);
 
 BOOLEAN SoldierOnScreen(const SOLDIERTYPE* s);
-BOOLEAN SoldierLocationRelativeToScreen(INT16 sGridNo, INT8* pbDirection, UINT32* puiScrollFlags);
+BOOLEAN SoldierLocationRelativeToScreen(GridNo sGridNo, INT8* pbDirection, UINT32* puiScrollFlags);
 void GetSoldierScreenPos(const SOLDIERTYPE* pSoldier, INT16* psScreenX, INT16* psScreenY);
 void GetSoldierTRUEScreenPos(const SOLDIERTYPE* pSoldier, INT16* psScreenX, INT16* psScreenY);
 BOOLEAN IsPointInSoldierBoundingBox( SOLDIERTYPE *pSoldier, INT16 sX, INT16 sY );
 UINT16 FindRelativeSoldierPosition(const SOLDIERTYPE* pSoldier, INT16 sX, INT16 sY);
 
-void GetGridNoScreenPos( INT16 sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY );
+void GetGridNoScreenPos( GridNo sGridNo, UINT8 ubLevel, INT16 *psScreenX, INT16 *psScreenY );
 
 BOOLEAN IsValidTargetMerc(const SOLDIERTYPE* s);
 

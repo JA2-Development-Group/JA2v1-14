@@ -40,15 +40,15 @@ items:
       $ref: types/id.schema.yaml
     seats:
       title: Seats
-      description: Maximum number of soldiers allowed in the vehicle. Must not be greater than 30.
+      description: Maximum number of soldiers allowed in the vehicle. Must not be greater than 84.
       $ref: types/uint8.schema.yaml
     hull:
       title: Hull picture
-      description: Only for the M1025, the Tigr-M, the M923A2 and the Ural-4320, their hull's picture; its wheels, lamps and shadow are found by its name (a tank's hull is in "tank").
+      description: Only for the M1025, the Tigr-M, the M923A2, the Ural-4320, a helicopter and an aeroplane, their hull's picture; its wheels, lamps and shadow, a helicopter's rotors and missiles too, are found by its name (a tank's hull is in "tank").
       $ref: types/resource-path.schema.yaml
     turret:
       title: Turret picture
-      description: Only for the M1025 and the Tigr-M, their roof turret's picture; its flash, shadow, muzzle and offsets are found by its name.
+      description: Only for the M1025 and the Tigr-M, their roof turret's picture, and for a helicopter, the gun under its nose; its flash, shadow, muzzle and offsets are found by its name.
       $ref: types/resource-path.schema.yaml
     gunStackBigPocket:
       title: Guns per big cargo pocket
@@ -58,11 +58,530 @@ items:
       maximum: 94
     kind:
       title: Kind
-      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), else "vehicle" (default).'
+      description: '"tank" for a tank (crew of 4 with roles, Armament box, cannon; docs/four-tanks-plan.md), "helicopter" for a helicopter (a Pilot and a Gunner, rotors, flight; docs/ah-64d-apache-pipeline-plan.md), "aeroplane" for a combat aeroplane (docs/su-24m-fencer-pipeline-plan.md), else "vehicle" (default).'
       type: string
       enum:
       - vehicle
       - tank
+      - helicopter
+      - aeroplane
+    helicopter:
+      title: Helicopter's rotors and flight
+      description: 'Only and always for a "kind": "helicopter" (docs/ah-64d-apache-pipeline-plan.md).'
+      type: object
+      properties:
+        rotor:
+          description: The main rotor.
+          type: object
+          properties:
+            blades:
+              type: integer
+              minimum: 2
+              maximum: 8
+            hub:
+              description: Its middle, [forward, right, up] metres from the vehicle's middle on the ground.
+              type: array
+              items:
+                type: number
+                minimum: -20
+                maximum: 20
+              minItems: 3
+              maxItems: 3
+            radius:
+              description: Its radius in metres; it blows up dust in a ring there (0 or none - no dust).
+              type: number
+              minimum: 0
+              maximum: 20
+            degreesPerSecond:
+              description: How fast its picture turns at full speed (default 760; about 300-1000 looks natural).
+              type: number
+              minimum: 1
+              maximum: 7200
+            smear:
+              description: Degrees each blade is blurred over at full speed, at most 180 / blades (default 22; 0 - always sharp).
+              type: number
+              minimum: 0
+              maximum: 90
+            clockwise:
+              description: It turns clockwise, seen from above (default false, as the American helicopters; the Russian ones do).
+              type: boolean
+          required:
+          - blades
+          - hub
+          additionalProperties: false
+        tailRotor:
+          description: The tail rotor.
+          type: object
+          properties:
+            repeatsAfter:
+              description: Degrees after which its picture repeats (default 180).
+              type: number
+              minimum: 10
+              maximum: 360
+            degreesPerSecond:
+              description: Its speed while the main rotor turns at full speed (default 1350).
+              type: number
+              minimum: 1
+              maximum: 7200
+          additionalProperties: false
+        rearRotor:
+          description: A second main rotor instead of a tailRotor (docs/mh-47e-chinook-pipeline-plan.md); the same blades as fast the other way.
+          type: object
+          properties:
+            hub:
+              description: Its middle, [forward, right, up] metres from the vehicle's middle on the ground.
+              type: array
+              items:
+                type: number
+                minimum: -20
+                maximum: 20
+              minItems: 3
+              maxItems: 3
+          required:
+          - hub
+          additionalProperties: false
+        spinUpMs:
+          description: The time the engines take to bring the rotors to full speed (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        spinDownMs:
+          description: The time the rotors take to stop (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        climbMs:
+          description: The time of a climb from the ground to the lowest flight height (default 2600).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        flightHeights:
+          description: The flight heights above the ground in screen pixels (a storey is 50), rising; Page Up and Page Down go from one to the next.
+          type: array
+          items:
+            type: number
+            minimum: 60
+            maximum: 400
+          minItems: 1
+          maxItems: 8
+        hoverSway:
+          description: How far it sways up and down while it hovers, screen pixels (default 1.6).
+          type: number
+          minimum: 0
+          maximum: 10
+        engineAp:
+          description: AP of the Pilot for starting or stopping the engines in turn-based combat (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        takeOffAp:
+          description: AP of the Pilot for taking off or climbing to the next height (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        landingAp:
+          description: AP of the Pilot for landing or going down one height (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        flightSpeed:
+          description: How fast it flies to another place, tiles a second (default 10).
+          type: number
+          minimum: 1
+          maximum: 30
+        flightApPerTile:
+          description: AP of the Pilot for each tile of a flight in turn-based combat, in a straight line (default 0.5).
+          type: number
+          minimum: 0
+          maximum: 20
+        flightFuelPer100Tiles:
+          description: The fuel of 100 tiles in the air, of a tank of 10000 (default 600).
+          type: integer
+          minimum: 0
+          maximum: 10000
+        hoverFuelPerMinute:
+          description: The fuel of each minute in the air in real time, of a tank of 10000 (default 60).
+          type: integer
+          minimum: 0
+          maximum: 10000
+        minutesPerSector:
+          description: The minutes of one sector by air on the strategic map (default 10).
+          type: integer
+          minimum: 6
+          maximum: 250
+        fuelPerSector:
+          description: The fuel of one sector by air on the strategic map, of a tank of 10000 (default 600).
+          type: integer
+          minimum: 0
+          maximum: 10000
+        panel:
+          description: Its own inventory panel on the tactical screen, a 1920x284 picture of the interface folder laid out as apache_tactical_inv_1920x1080.png; a narrower screen shows the tank's (none - the tank's panel, the Hummer's for one without rockets).
+          type: string
+        landingCostMapEdges:
+          description: Dollars for a landing at the map's edge in a sector with enemies (default 0).
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        landingCostAnywhere:
+          description: Dollars for a landing at a chosen place in a sector with enemies (default 0).
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        minCrew:
+          description: So many people fit for it must be in its first seats - the Pilot's, the Co-Pilot's (Gunner) and so on - or it doesn't start its engines, take off or fly; passengers don't replace them (default 2, at most its seats).
+          type: integer
+          minimum: 1
+          maximum: 255
+        crewRoles:
+          description: The names of these seats, as many as minCrew (none - Pilot, Co-Pilot (Gunner)).
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        dropsSoldiers:
+          description: Soldiers aboard beyond its crew can go down ropes in a sector with enemies, at the map's edge or at a chosen place (default false - it only enters and hovers at the edge). Needs more than 2 seats.
+          type: boolean
+        ropePoint:
+          description: The lower edge of its hull where the rope of those soldiers hangs, [forward, right, up] in metres from the vehicle's middle on the ground (default [0, 0, 1]). It hovers low and broadside for them, with this point above their spot. Of a helicopter with sliding doors (the pictures "_dor") the hook of the winch over its right door.
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: number
+        ropePoints:
+          description: Instead of a ropePoint as many as there are ropes. So many go down at once, the first one over the chosen spot.
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              type: number
+        dropDirections:
+          description: The two directions of its hull while they go down, of 32, each a multiple of 4, the second one the mirror image of the first one on the screen (default [4, 20], broadside). The pictures "_dor" and "_rmp" are for these.
+          type: array
+          minItems: 2
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 28
+            multipleOf: 4
+        doorway:
+          description: The open sliding door, [back, front, down, up] in metres from the ropePoint to its edges (default all 0). Whoever goes down the rope next crouches in it first. Of a ramp (the pictures "_rmp") front is the way he comes along it and down its floor below the ropePoints.
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: number
+            minimum: 0
+            maximum: 10
+        rampWay:
+          description: The way over the ramp in its tail (the pictures "_rmp", with extensions "_rmx") for soldiers who walk out, points from the hold to the ground behind it, [forward, right, up] in metres; right is the distance of each of the two files from the middle. The player may then choose the ramp instead of the ropes (none - ropes only). Without a ropePoint or ropePoints there are no ropes and no choice.
+          type: array
+          minItems: 2
+          maxItems: 8
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              type: number
+        rampDoors:
+          description: Where the clamshell doors behind its ramp (the pictures "_cld" and "_cln") are when they are open, [front, back, side] in metres from the vehicle's middle. No walls and trees may stand there (none - not looked at).
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: number
+        rotorSound:
+          description: The rotor's sound, repeated while it turns (none - silent).
+          type: string
+        gunItem:
+          description: The gun under its nose, a gun of weapons.json (none - unarmed).
+          type: string
+        gunArc:
+          description: The degrees that gun turns to each side of the nose (default 90); to a target further round the helicopter turns first.
+          type: number
+          minimum: 30
+          maximum: 180
+        sideGuns:
+          description: Guns in the windows of its sides, at most one on each.
+          type: array
+          maxItems: 2
+          items:
+            type: object
+            properties:
+              side:
+                type: string
+                enum:
+                - left
+                - right
+              picture:
+                description: 32 directions x angles, as the picture of the gun under a nose ("turret").
+                type: string
+              item:
+                description: A gun of weapons.json that it fires; both or none, and no gunItem or rockets then (none - it only sticks out).
+                type: string
+              arc:
+                description: The degrees it turns to the nose and to the tail from straight out (default 60).
+                type: number
+                minimum: 30
+                maximum: 80
+              gunner:
+                description: The seat of the one who fires it, one of the crew's; 2 is the Co-Pilot's, the default.
+                type: integer
+                minimum: 2
+            required:
+            - side
+            - picture
+            additionalProperties: false
+        rockets:
+          description: The missiles under its wings, its second weapon (none - without them). It needs a gunItem.
+          type: object
+          properties:
+            item:
+              description: Their launcher, a rocket launcher of weapons.json (internalType LAW) with a calibre; its ubMagSize missiles hang under the wings.
+              type: string
+            points:
+              description: The middle of each missile on its rail, [forward, right, up] in metres from the vehicle's middle, in the order they leave; as many as the launcher's ubMagSize.
+              type: array
+              minItems: 1
+              maxItems: 20
+              items:
+                type: array
+                minItems: 3
+                maxItems: 3
+                items:
+                  type: number
+            picture:
+              description: The flying missile's picture, 32 directions x angles x the flicker of its flame.
+              type: string
+            angles:
+              description: The degrees the missile dives in its pictures, rising from 0.
+              type: array
+              minItems: 1
+              maxItems: 16
+              items:
+                type: number
+                minimum: 0
+                maximum: 90
+            flash:
+              description: The launch flash, 32 directions x 2 sides (left, right) x its frames (none - no flash).
+              type: string
+            startSpeed:
+              description: The missile's speed when it leaves, tiles a second (default 8).
+              type: number
+              minimum: 1
+              maximum: 60
+            acceleration:
+              description: The speed it gains each second, tiles a second (default 32).
+              type: number
+              minimum: 0
+              maximum: 200
+          required:
+          - item
+          - points
+          - picture
+          - angles
+          additionalProperties: false
+      required:
+      - rotor
+      - flightHeights
+      additionalProperties: false
+    aeroplane:
+      title: Aeroplane's engines and weapons
+      description: 'Only and always for a "kind": "aeroplane" (docs/su-24m-fencer-pipeline-plan.md).'
+      type: object
+      properties:
+        spinUpMs:
+          description: The milliseconds its engines take to run up (default 4500). It taxies only once they have.
+          type: integer
+          minimum: 100
+          maximum: 60000
+        spinDownMs:
+          description: The milliseconds they take to stop (default 4500).
+          type: integer
+          minimum: 100
+          maximum: 60000
+        engineAp:
+          description: Turn-based AP of the Pilot for starting or stopping the engines (default 10).
+          type: integer
+          minimum: 0
+          maximum: 100
+        engineSound:
+          description: Their sound, repeated while they run, louder with their speed (none - silent).
+          type: string
+        minutesPerSector:
+          description: Minutes a sector takes on the strategic map (default 2).
+          type: integer
+          minimum: 1
+          maximum: 250
+        fuelPerSector:
+          description: Fuel of a tank of 10000 a sector takes on the strategic map (default 150).
+          type: integer
+          minimum: 0
+          maximum: 10000
+        panel:
+          description: Its own inventory panel on the tactical screen, as a helicopter's.
+          type: string
+        minCrew:
+          description: Its crew, in all its seats; it starts its engines and flies only with all of them (default 2).
+          type: integer
+          minimum: 1
+          maximum: 255
+        crewRoles:
+          description: The names of these seats, as many as minCrew.
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        racks:
+          description: Its missiles, then its bombs. New ones are loaded only on the ground with the engines off.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            properties:
+              item:
+                description: The rack, a rocket launcher of weapons.json (internalType LAW) with a calibre and an ubMagSize of 2.
+                type: string
+              points:
+                description: The middle of its left and its right weapon, [forward, right, up] in metres from the vehicle's middle; the left one leaves first.
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: number
+              flight:
+                description: One of its weapons in the air, in an air strike.
+                type: object
+                properties:
+                  pictures:
+                    description: Its pictures without their endings _prt, _psh and _jet (2 directions x 61 degrees below the horizon, the last one x 6 phases of the motor's flame).
+                    type: string
+                  fallSeconds:
+                    description: Seconds from its release till it hits (default 1).
+                    type: number
+                    minimum: 0.2
+                    maximum: 5
+                  releaseSeconds:
+                    description: It is released so many seconds before the aeroplane is above the target. Missing - a bomb, it keeps the aeroplane's speed.
+                    type: number
+                    minimum: 0.2
+                    maximum: 8
+                  motorSeconds:
+                    description: Its motor lights so many seconds after the release. Missing - it has none.
+                    type: number
+                    minimum: 0
+                    maximum: 5
+                additionalProperties: false
+            required:
+            - item
+            - points
+            additionalProperties: false
+        strike:
+          description: Its flight over the target of an air strike.
+          type: object
+          properties:
+            speed:
+              description: Screen pixels a second (default 900).
+              type: number
+              minimum: 200
+              maximum: 3000
+            height:
+              description: Screen pixels above the ground (default 500).
+              type: number
+              minimum: 100
+              maximum: 1000
+            sound:
+              description: The sound of its flight (none - silent).
+              type: string
+            soundPeak:
+              description: After so many seconds of the sound the aeroplane is overhead (default 0).
+              type: number
+              minimum: 0
+              maximum: 10
+          additionalProperties: false
+        takeOff:
+          description: Its take-off from a runway of an airfield (airfields.json), in tiles.
+          type: object
+          properties:
+            runwayLength:
+              description: The least length of a runway it uses (default 70).
+              type: integer
+              minimum: 20
+              maximum: 160
+            runwayWidth:
+              description: The least width of a runway it uses (default 6).
+              type: integer
+              minimum: 3
+              maximum: 40
+            run:
+              description: Its way from standing still till its main wheels leave the ground (default 70).
+              type: number
+              minimum: 10
+              maximum: 150
+            leastRun:
+              description: The shortest such way, where less runway is free ahead (default 45).
+              type: number
+              minimum: 10
+              maximum: 150
+            speed:
+              description: Its speed when it leaves the ground, tiles a second (default 36).
+              type: number
+              minimum: 5
+              maximum: 100
+            wingSpan:
+              description: With its wings spread for the take-off, metres (default 18). Nothing high may stand under them.
+              type: number
+              minimum: 2
+              maximum: 60
+            afterburnerSound:
+              description: The sound when its afterburners light (none - silent).
+              type: string
+          additionalProperties: false
+        landing:
+          description: Its landing on a runway, seen when its sector is loaded, in tiles.
+          type: object
+          properties:
+            run:
+              description: Its way on the ground from the touch-down till it stands (default 60).
+              type: number
+              minimum: 10
+              maximum: 150
+            leastRun:
+              description: The shortest such way, where the runway is shorter (default 45).
+              type: number
+              minimum: 10
+              maximum: 150
+            speed:
+              description: Its speed when its wheels touch the runway, tiles a second (default 30).
+              type: number
+              minimum: 5
+              maximum: 100
+            sound:
+              description: The sound of it (none - silent).
+              type: string
+            soundTouch:
+              description: After so many seconds of the sound its wheels touch the runway (default 0).
+              type: number
+              minimum: 0
+              maximum: 20
+          additionalProperties: false
+      required:
+      - racks
+      additionalProperties: false
     tank:
       title: Tank's body and look
       description: 'Only and always for a "kind": "tank" (docs/four-tanks-plan.md): its body, "layers" or "classic" graphics, for layers the hull, turret and structure files, an optional brightness (default game.json tank_brightness).'
@@ -218,7 +737,7 @@ items:
           minItems: 3
           maxItems: 3
         nightSight:
-          description: Tiles a tank's Commander and Gunner see further in the dark through its night sights (docs/tank-sight-plan.md, S7), at the light level where night goggles start to help; not added to their own goggles, the better of the two counts. 0 or none - no night sights.
+          description: Tiles a tank's Commander and Gunner and a helicopter's Pilot and Gunner see further in the dark through its night sights (docs/tank-sight-plan.md, S7), at the light level where night goggles start to help; not added to their own goggles, the better of the two counts. 0 or none - no night sights.
           type: integer
           minimum: 0
           maximum: 20

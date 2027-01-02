@@ -6,6 +6,7 @@
 #include "Animation_Data.h"
 #include "WeaponModels.h"
 #include "internals/enums.h"
+#include <algorithm>
 #include <utility>
 
 
@@ -134,6 +135,356 @@ VehicleEffects ParseVehicleEffects(JsonObject const& o)
 }
 
 
+// a number of the "helicopter" block within its limits
+static double HelicopterNumber(JsonObject const& o, char const* const name, double const by_default, double const lowest, double const highest)
+{
+	double const v = o.getOptionalDouble(name, by_default);
+	if (!(v >= lowest && v <= highest)) throw DataError(ST::format("{} must be {} to {}, not {}", name, lowest, highest, v));
+	return v;
+}
+
+
+// "rockets" but its "item", which needs the items
+static HelicopterRockets ParseHelicopterRockets(JsonObject const& o)
+{
+	HelicopterRockets r;
+	r.points = ParseVehiclePoints(o, "points");
+	if (r.points.empty() || r.points.size() > 20) throw DataError(ST::format("rockets: 1 to 20 points, not {}", r.points.size()));
+	r.picture = o.GetString("picture");
+	r.flash   = o.getOptionalString("flash", "");
+	for (JsonValue const& v : o["angles"].toVec())
+	{
+		double const degrees = JsonNumber(v);
+		if (!(degrees >= 0 && degrees <= 90)) throw DataError(ST::format("rockets: angles must be 0-90 degrees, not {}", degrees));
+		if (r.angles.empty() ? degrees != 0 : degrees <= r.angles.back()) throw DataError("rockets: the angles must rise from 0");
+		r.angles.push_back(degrees);
+	}
+	if (r.angles.empty() || r.angles.size() > 16) throw DataError("rockets: 1 to 16 angles");
+	r.start_speed  = HelicopterNumber(o, "startSpeed",   r.start_speed,  1, 60);
+	r.acceleration = HelicopterNumber(o, "acceleration", r.acceleration, 0, 200);
+	return r;
+}
+
+
+static VehiclePoint ParseRotorHub(JsonObject const& rotor)
+{
+	std::vector<JsonValue> const v = rotor["hub"].toVec();
+	if (v.size() != 3) throw DataError("rotor: hub is [forward, right, up]");
+	VehiclePoint const hub{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+	if (!(hub.forward >= -20 && hub.forward <= 20 && hub.right >= -20 && hub.right <= 20 && hub.up >= 0 && hub.up <= 20))
+	{
+		throw DataError("rotor: the hub is more than 20 metres away or in the ground");
+	}
+	return hub;
+}
+
+
+static uint16_t HelicopterMs(JsonObject const& o, char const* const name, unsigned const by_default)
+{
+	unsigned const v = o.getOptionalUInt(name, by_default);
+	if (v < 100 || v > 60000) throw DataError(ST::format("{} must be 100-60000, not {}", name, v));
+	return uint16_t(v);
+}
+
+
+static uint8_t HelicopterAp(JsonObject const& o, char const* const name, unsigned const by_default)
+{
+	unsigned const v = o.getOptionalUInt(name, by_default);
+	if (v > 100) throw DataError(ST::format("{} must be 0-100, not {}", name, v));
+	return uint8_t(v);
+}
+
+
+static uint16_t HelicopterFuel(JsonObject const& o, char const* const name, unsigned const by_default)
+{
+	unsigned const v = o.getOptionalUInt(name, by_default);
+	if (v > 10000) throw DataError(ST::format("{} must be 0-10000, not {}", name, v));
+	return uint16_t(v);
+}
+
+
+// "minCrew" and "crewRoles"
+static void ParseCrew(JsonObject const& o, HelicopterLook& h)
+{
+	unsigned const crew = o.getOptionalUInt("minCrew", h.min_crew);
+	if (crew < 1 || crew > 255) throw DataError(ST::format("minCrew must be at least 1 and at most the vehicle's seats, not {}", crew));
+	h.min_crew = uint8_t(crew);
+	if (o.has("crewRoles"))
+	{
+		for (JsonValue const& v : o["crewRoles"].toVec())
+		{
+			h.crew_roles.push_back(v.toString());
+			if (h.crew_roles.back().empty()) throw DataError("crewRoles: a name is empty");
+		}
+		if (h.crew_roles.size() != h.min_crew)
+		{
+			throw DataError(ST::format("crewRoles: {} names for a minCrew of {}", h.crew_roles.size(), h.min_crew));
+		}
+	}
+}
+
+
+HelicopterLook ParseHelicopterLook(JsonObject const& o)
+{
+	HelicopterLook h;
+	{
+		JsonObject const r = o["rotor"].toObject();
+		unsigned const blades = r.GetUInt("blades");
+		if (blades < 2 || blades > 8) throw DataError(ST::format("rotor: blades must be 2-8, not {}", blades));
+		h.blades = uint8_t(blades);
+		h.hub = ParseRotorHub(r);
+		h.rotor_radius = HelicopterNumber(r, "radius", h.rotor_radius, 0, 20);
+		h.rotor_speed = HelicopterNumber(r, "degreesPerSecond", h.rotor_speed, 1, 7200);
+		// half of the pitch between two blades at most: a whole one would be an even disc
+		h.rotor_smear = HelicopterNumber(r, "smear", h.rotor_smear, 0, 180.0 / blades);
+		h.rotor_clockwise = r.getOptionalBool("clockwise", h.rotor_clockwise);
+	}
+	if (o.has("rearRotor"))
+	{
+		h.has_rear_rotor = true;
+		h.rear_hub       = ParseRotorHub(o["rearRotor"].toObject());
+	}
+	if (o.has("tailRotor") == h.has_rear_rotor) throw DataError("either a tailRotor or a rearRotor");
+	if (!h.has_rear_rotor)
+	{
+		JsonObject const t = o["tailRotor"].toObject();
+		h.tail_repeat = HelicopterNumber(t, "repeatsAfter", h.tail_repeat, 10, 360);
+		h.tail_speed  = HelicopterNumber(t, "degreesPerSecond", h.tail_speed, 1, 7200);
+	}
+	h.spin_up_ms   = HelicopterMs(o, "spinUpMs",   h.spin_up_ms);
+	h.spin_down_ms = HelicopterMs(o, "spinDownMs", h.spin_down_ms);
+	h.climb_ms     = HelicopterMs(o, "climbMs",    h.climb_ms);
+	for (JsonValue const& v : o["flightHeights"].toVec())
+	{
+		double const px = JsonNumber(v);
+		// over a wall and its roof; below 0x7fff units
+		if (!(px >= 60 && px <= 400)) throw DataError(ST::format("flightHeights must be 60-400 pixels, not {}", px));
+		if (!h.flight_heights.empty() && px <= h.flight_heights.back()) throw DataError("flightHeights must rise");
+		h.flight_heights.push_back(uint16_t(px));
+	}
+	if (h.flight_heights.empty() || h.flight_heights.size() > 8) throw DataError("flightHeights: 1 to 8 heights");
+	h.hover_sway = HelicopterNumber(o, "hoverSway", h.hover_sway, 0, 10);
+	h.engine_ap   = HelicopterAp(o, "engineAp",  h.engine_ap);
+	h.take_off_ap = HelicopterAp(o, "takeOffAp", h.take_off_ap);
+	h.landing_ap  = HelicopterAp(o, "landingAp", h.landing_ap);
+	// (faster it could not be followed, nor brake within a screen)
+	h.flight_speed       = HelicopterNumber(o, "flightSpeed",     h.flight_speed,       1, 30);
+	h.flight_ap_per_tile = HelicopterNumber(o, "flightApPerTile", h.flight_ap_per_tile, 0, 20);
+	h.flight_fuel_per_100_tiles = HelicopterFuel(o, "flightFuelPer100Tiles", h.flight_fuel_per_100_tiles);
+	h.hover_fuel_per_minute     = HelicopterFuel(o, "hoverFuelPerMinute",    h.hover_fuel_per_minute);
+	h.fuel_per_sector           = HelicopterFuel(o, "fuelPerSector",         h.fuel_per_sector);
+	// (up to 5 minutes the next sector would be entered on foot, as in a town)
+	unsigned const minutes = o.getOptionalUInt("minutesPerSector", h.minutes_per_sector);
+	if (minutes < 6 || minutes > 250) throw DataError(ST::format("minutesPerSector must be 6-250, not {}", minutes));
+	h.minutes_per_sector = uint8_t(minutes);
+	h.panel = o.getOptionalString("panel", "");
+	auto const dollars = [&](char const* const name)
+	{
+		int const v = o.getOptionalInt(name, 0);
+		if (v < 0 || v > 1000000) throw DataError(ST::format("{} must be 0-1000000, not {}", name, v));
+		return uint32_t(v);
+	};
+	h.landing_cost_map_edges = dollars("landingCostMapEdges");
+	h.landing_cost_anywhere  = dollars("landingCostAnywhere");
+	ParseCrew(o, h);
+	h.drops_soldiers = o.getOptionalBool("dropsSoldiers", false);
+	auto const rope = [](JsonValue const& point)
+	{
+		std::vector<JsonValue> const v = point.toVec();
+		if (v.size() != 3) throw DataError("ropePoint is [forward, right, up]");
+		VehiclePoint const p{ JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (!(std::fabs(p.forward) <= 20 && std::fabs(p.right) <= 20 && p.up >= 0 && p.up <= 10))
+		{
+			throw DataError("ropePoint is more than 20 metres away, in the ground or above 10 metres");
+		}
+		return p;
+	};
+	if (o.has("ropePoint")) h.rope_points = { rope(o["ropePoint"]) };
+	if (o.has("ropePoints"))
+	{
+		if (o.has("ropePoint")) throw DataError("ropePoint or ropePoints, not both");
+		h.rope_points.clear();
+		for (JsonValue const& v : o["ropePoints"].toVec()) h.rope_points.push_back(rope(v));
+		if (h.rope_points.empty() || h.rope_points.size() > HelicopterLook::MOST_ROPES)
+		{
+			throw DataError(ST::format("ropePoints: 1 to {} points", HelicopterLook::MOST_ROPES));
+		}
+	}
+	if (o.has("dropDirections"))
+	{
+		std::vector<JsonValue> const v = o["dropDirections"].toVec();
+		if (v.size() != 2) throw DataError("dropDirections are two");
+		for (size_t i = 0; i != 2; ++i)
+		{
+			// (its place on the map is known in the game's 8 directions)
+			int const d = v[i].toInt();
+			if (d < 0 || d > 28 || d % 4 != 0) throw DataError(ST::format("dropDirections: 0, 4 ... 28, not {}", d));
+			h.drop_directions[i] = uint8_t(d);
+		}
+		if (h.drop_directions[0] == h.drop_directions[1]) throw DataError("dropDirections must be two different ones");
+	}
+	if (o.has("doorway"))
+	{
+		std::vector<JsonValue> const v = o["doorway"].toVec();
+		if (v.size() != 4) throw DataError("doorway is [back, front, down, up]");
+		h.doorway = { JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]), JsonNumber(v[3]) };
+		for (double const m : { h.doorway.back, h.doorway.front, h.doorway.down, h.doorway.up })
+		{
+			if (!(m >= 0 && m <= 10)) throw DataError("doorway: 0-10 metres from the ropePoint");
+		}
+	}
+	if (o.has("rampWay"))
+	{
+		for (JsonValue const& v : o["rampWay"].toVec()) h.ramp_way.push_back(rope(v));
+		if (h.ramp_way.size() < 2 || h.ramp_way.size() > 8) throw DataError("rampWay: 2 to 8 points");
+		for (size_t i = 0; i != h.ramp_way.size(); ++i)
+		{
+			if (h.ramp_way[i].right < 0) throw DataError("rampWay: right is the distance of both files from the middle");
+			if (i != 0 && h.ramp_way[i].forward >= h.ramp_way[i - 1].forward) throw DataError("rampWay goes backwards from the hold");
+		}
+		if (h.ramp_way.back().up != 0) throw DataError("rampWay ends on the ground");
+		// (then there are no ropes)
+		if (!o.has("ropePoint") && !o.has("ropePoints")) h.rope_points.clear();
+	}
+	if (o.has("rampDoors"))
+	{
+		std::vector<JsonValue> const v = o["rampDoors"].toVec();
+		if (v.size() != 3) throw DataError("rampDoors is [front, back, side]");
+		h.ramp_doors = { JsonNumber(v[0]), JsonNumber(v[1]), JsonNumber(v[2]) };
+		if (h.ramp_way.empty()) throw DataError("rampDoors without a rampWay");
+		if (!(std::fabs(h.ramp_doors.front) <= 20 && std::fabs(h.ramp_doors.back) <= 20 &&
+			h.ramp_doors.front > h.ramp_doors.back && h.ramp_doors.side > 0 && h.ramp_doors.side <= 10))
+		{
+			throw DataError("rampDoors: the front before the back, both at most 20 metres away, the side 0-10 metres");
+		}
+	}
+	h.rotor_sound = o.getOptionalString("rotorSound", "");
+	// (the hull comes round to one of 8 directions: some 25 degrees may be left)
+	h.gun_arc = HelicopterNumber(o, "gunArc", h.gun_arc, 30, 180);
+	if (o.has("sideGuns"))
+	{
+		for (JsonValue const& v : o["sideGuns"].toVec())
+		{
+			JsonObject const g = v.toObject();
+			ST::string const side = g.GetString("side");
+			if (side != "left" && side != "right") throw DataError(ST::format("sideGuns: side must be \"left\" or \"right\", not \"{}\"", side));
+			HelicopterSideGun gun;
+			gun.right   = side == "right";
+			gun.picture = g.GetString("picture");
+			// (the hull comes round to one of 8 directions, and no gun fires through it)
+			gun.arc     = HelicopterNumber(g, "arc", gun.arc, 30, 80);
+			unsigned const gunner = g.getOptionalUInt("gunner", gun.gunner + 1);
+			if (gunner < 2 || gunner > std::max<unsigned>(2, h.min_crew))
+			{
+				throw DataError(ST::format("sideGuns: the gunner's seat must be one of the crew's after the Pilot's, not {}", gunner));
+			}
+			gun.gunner = uint8_t(gunner - 1);
+			if (gun.picture.empty() || gun.picture.size() > 49) throw DataError("sideGuns: the picture's name must have 1 to 49 characters");
+			for (HelicopterSideGun const& other : h.side_guns)
+			{
+				if (other.right == gun.right) throw DataError(ST::format("sideGuns: two on the {} side", side));
+				if (g.has("item") != o["sideGuns"].toVec()[0].toObject().has("item")) throw DataError("sideGuns: only one of them has an item");
+			}
+			h.side_guns.push_back(gun);
+		}
+	}
+	if (!h.side_guns.empty() && o["sideGuns"].toVec()[0].toObject().has("item") && (o.has("gunItem") || o.has("rockets")))
+	{
+		throw DataError("sideGuns with an item are its two weapons: no gunItem or rockets then");
+	}
+	if (o.has("rockets")) h.rockets = ParseHelicopterRockets(o["rockets"].toObject());
+	return h;
+}
+
+
+HelicopterLook ParseAeroplaneLook(JsonObject const& o)
+{
+	HelicopterLook h;
+	h.rotor_radius   = 0;
+	h.flight_heights = { 200 };
+	h.hover_sway     = 0;
+	h.spin_up_ms     = HelicopterMs(o, "spinUpMs",   h.spin_up_ms);
+	h.spin_down_ms   = HelicopterMs(o, "spinDownMs", h.spin_down_ms);
+	h.engine_ap      = HelicopterAp(o, "engineAp", h.engine_ap);
+	h.fuel_per_sector = HelicopterFuel(o, "fuelPerSector", 150);
+	unsigned const minutes = o.getOptionalUInt("minutesPerSector", 2);
+	if (minutes < 1 || minutes > 250) throw DataError(ST::format("minutesPerSector must be 1-250, not {}", minutes));
+	h.minutes_per_sector = uint8_t(minutes);
+	h.panel       = o.getOptionalString("panel", "");
+	h.rotor_sound = o.getOptionalString("engineSound", "");
+	ParseCrew(o, h);
+
+	std::vector<JsonValue> const racks = o["racks"].toVec();
+	if (racks.size() != AeroplaneLook::RACKS) throw DataError(ST::format("racks: {}, not {}", AeroplaneLook::RACKS, racks.size()));
+	AeroplaneLook a;
+	for (size_t i = 0; i != racks.size(); ++i)
+	{
+		a.racks[i].points = ParseVehiclePoints(racks[i].toObject(), "points");
+		size_t const n = a.racks[i].points.size();
+		// (the pictures of all its weapons together have four)
+		if (n != 2) throw DataError(ST::format("racks: 2 points each, not {}", n));
+		JsonObject const rack = racks[i].toObject();
+		if (rack.has("flight"))
+		{
+			JsonObject const f = rack["flight"].toObject();
+			AeroplaneRack&   r = a.racks[i];
+			r.pictures = f.getOptionalString("pictures", "");
+			r.fall     = f.getOptionalDouble("fallSeconds",    r.fall);
+			r.release  = f.getOptionalDouble("releaseSeconds", r.release);
+			r.motor    = f.getOptionalDouble("motorSeconds",   r.motor);
+			if (!(r.fall >= 0.2 && r.fall <= 5)) throw DataError(ST::format("racks: fallSeconds must be 0.2-5, not {}", r.fall));
+			if (r.release != 0 && !(r.release >= r.fall && r.release <= 8)) throw DataError(ST::format("racks: releaseSeconds must be fallSeconds-8, not {}", r.release));
+			if (!(r.motor < r.fall)) throw DataError(ST::format("racks: motorSeconds must be less than fallSeconds, not {}", r.motor));
+		}
+	}
+	if (o.has("strike"))
+	{
+		JsonObject const f = o["strike"].toObject();
+		a.strike.speed      = f.getOptionalDouble("speed",     a.strike.speed);
+		a.strike.height     = f.getOptionalDouble("height",    a.strike.height);
+		a.strike.sound      = f.getOptionalString("sound", "");
+		a.strike.sound_peak = f.getOptionalDouble("soundPeak", a.strike.sound_peak);
+		if (!(a.strike.speed >= 200 && a.strike.speed <= 3000)) throw DataError(ST::format("strike: speed must be 200-3000, not {}", a.strike.speed));
+		if (!(a.strike.height >= 100 && a.strike.height <= 1000)) throw DataError(ST::format("strike: height must be 100-1000, not {}", a.strike.height));
+		if (!(a.strike.sound_peak >= 0 && a.strike.sound_peak <= 10)) throw DataError(ST::format("strike: soundPeak must be 0-10, not {}", a.strike.sound_peak));
+	}
+	if (o.has("takeOff"))
+	{
+		JsonObject const t = o["takeOff"].toObject();
+		auto const tiles = [&](char const* const key, double const otherwise, double const least, double const most)
+		{
+			double const v = t.getOptionalDouble(key, otherwise);
+			if (!(v >= least && v <= most)) throw DataError(ST::format("takeOff: {} must be {}-{}, not {}", key, least, most, v));
+			return v;
+		};
+		a.runway_length  = uint8_t(tiles("runwayLength", a.runway_length, 20, 160));
+		a.runway_width   = uint8_t(tiles("runwayWidth",  a.runway_width,   3,  40));
+		a.run            = tiles("run",      a.run,            10, 150);
+		a.least_run      = tiles("leastRun", std::min(a.least_run, a.run), 10, a.run);
+		a.lift_off_speed = tiles("speed",    a.lift_off_speed,  5, 100);
+		a.wing_span      = tiles("wingSpan", a.wing_span,       2, 60);
+		a.afterburner_sound = t.getOptionalString("afterburnerSound", "");
+	}
+	if (o.has("landing"))
+	{
+		JsonObject const l = o["landing"].toObject();
+		auto const number = [&](char const* const key, double const otherwise, double const least, double const most)
+		{
+			double const v = l.getOptionalDouble(key, otherwise);
+			if (!(v >= least && v <= most)) throw DataError(ST::format("landing: {} must be {}-{}, not {}", key, least, most, v));
+			return v;
+		};
+		a.landing_run         = number("run",        a.landing_run,       10, 150);
+		a.least_landing_run   = number("leastRun",   std::min(a.least_landing_run, a.landing_run), 10, a.landing_run);
+		a.landing_speed       = number("speed",      a.landing_speed,      5, 100);
+		a.landing_sound       = l.getOptionalString("sound", "");
+		a.landing_sound_touch = number("soundTouch", a.landing_sound_touch, 0, 20);
+	}
+	h.aeroplane = a;
+	return h;
+}
+
+
 // a tank's "gunAim" or "gunArc": [[tiles, degrees], ...], the tiles rising
 static void ParseGunElevationTable(JsonObject const& t, char const* const key, double const lowest, ST::string const& profile, std::vector<std::pair<double, double>>& table)
 {
@@ -248,9 +599,11 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 	// docs/four-tanks-plan.md
 	ST::string const kindName = obj.getOptionalString("kind", "vehicle");
 	VehicleKind kind;
-	if (kindName == "vehicle")   kind = VehicleKind::VEHICLE;
-	else if (kindName == "tank") kind = VehicleKind::TANK;
-	else throw DataError(ST::format("vehicle kind must be \"vehicle\" or \"tank\", not \"{}\"", kindName));
+	if (kindName == "vehicle")         kind = VehicleKind::VEHICLE;
+	else if (kindName == "tank")       kind = VehicleKind::TANK;
+	else if (kindName == "helicopter") kind = VehicleKind::HELICOPTER;
+	else if (kindName == "aeroplane")  kind = VehicleKind::AEROPLANE;
+	else throw DataError(ST::format("vehicle kind must be \"vehicle\", \"tank\", \"helicopter\" or \"aeroplane\", not \"{}\"", kindName));
 
 	// the tank's body and look (docs/four-tanks-plan.md, stage 2)
 	std::optional<TankLook> tankLook;
@@ -345,6 +698,116 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		throw DataError(ST::format("vehicle '{}': only a \"kind\": \"tank\" has a \"tank\" block", profile));
 	}
 
+	// a helicopter's rotors and flight (docs/ah-64d-apache-pipeline-plan.md)
+	std::optional<HelicopterLook> helicopterLook;
+	if ((kind == VehicleKind::HELICOPTER) != obj.has("helicopter"))
+	{
+		throw DataError(ST::format("vehicle '{}': a \"kind\": \"helicopter\", and nothing else, has a \"helicopter\" block", profile));
+	}
+	if (kind == VehicleKind::HELICOPTER)
+	{
+		try
+		{
+			JsonObject const h = obj["helicopter"].toObject();
+			helicopterLook = ParseHelicopterLook(h);
+			if (helicopterLook->min_crew > numSeats)
+			{
+				throw DataError(ST::format("minCrew: {} people don't fit in its {} seats", helicopterLook->min_crew, numSeats));
+			}
+			// (seats 1 and 2 are always the crew's)
+			if (helicopterLook->drops_soldiers && numSeats <= std::max<int>(2, helicopterLook->min_crew))
+			{
+				throw DataError("dropsSoldiers needs more seats than the crew's");
+			}
+			if (h.has("gunItem"))
+			{
+				ST::string const name = h.GetString("gunItem");
+				ItemModel const* const gun = itemSystem->getItemByName(name);
+				if (!gun || !gun->isGun())
+				{
+					throw DataError(ST::format("gunItem: '{}' does not refer to a gun", name));
+				}
+				helicopterLook->gun_item = gun->getItemIndex();
+			}
+			for (size_t i = 0; i != helicopterLook->side_guns.size(); ++i)
+			{
+				JsonObject const g = h["sideGuns"].toVec()[i].toObject();
+				if (!g.has("item")) continue;
+				ST::string const name = g.GetString("item");
+				ItemModel const* const gun = itemSystem->getItemByName(name);
+				if (!gun || !gun->isGun())
+				{
+					throw DataError(ST::format("sideGuns: '{}' does not refer to a gun", name));
+				}
+				helicopterLook->side_guns[i].item = gun->getItemIndex();
+			}
+			if (h.has("rockets"))
+			{
+				ST::string const name = h["rockets"].toObject().GetString("item");
+				ItemModel const* const item = itemSystem->getItemByName(name);
+				WeaponModel const* const launcher = item ? item->asWeapon() : nullptr;
+				if (!launcher || launcher->internalType != "LAW" || !launcher->shootsExplosiveCalibre())
+				{
+					throw DataError(ST::format("rockets: '{}' does not refer to a rocket launcher with a calibre", name));
+				}
+				if (launcher->ubMagSize != helicopterLook->rockets.points.size())
+				{
+					throw DataError(ST::format("rockets: {} points for the {} missiles of '{}'",
+						helicopterLook->rockets.points.size(), launcher->ubMagSize, name));
+				}
+				if (helicopterLook->gun_item == 0) throw DataError("rockets need a gunItem, they are the second weapon");
+				helicopterLook->rockets.item = item->getItemIndex();
+			}
+		}
+		catch (std::exception const& e)
+		{
+			throw DataError(ST::format("vehicle '{}' helicopter: {}", profile, e.what()));
+		}
+	}
+
+	// an aeroplane's engines and racks (docs/su-24m-fencer-pipeline-plan.md)
+	if ((kind == VehicleKind::AEROPLANE) != obj.has("aeroplane"))
+	{
+		throw DataError(ST::format("vehicle '{}': a \"kind\": \"aeroplane\", and nothing else, has an \"aeroplane\" block", profile));
+	}
+	if (kind == VehicleKind::AEROPLANE)
+	{
+		try
+		{
+			JsonObject const a = obj["aeroplane"].toObject();
+			helicopterLook = ParseAeroplaneLook(a);
+			// (it carries its crew and nobody else)
+			if (helicopterLook->min_crew != numSeats)
+			{
+				throw DataError(ST::format("minCrew: all its {} seats are the crew's, not {}", numSeats, helicopterLook->min_crew));
+			}
+			for (size_t i = 0; i != AeroplaneLook::RACKS; ++i)
+			{
+				AeroplaneRack& rack = helicopterLook->aeroplane->racks[i];
+				ST::string const name = a["racks"].toVec()[i].toObject().GetString("item");
+				ItemModel const* const item = itemSystem->getItemByName(name);
+				WeaponModel const* const launcher = item ? item->asWeapon() : nullptr;
+				if (!launcher || launcher->internalType != "LAW" || !launcher->shootsExplosiveCalibre())
+				{
+					throw DataError(ST::format("racks: '{}' does not refer to a rocket launcher with a calibre", name));
+				}
+				if (launcher->ubMagSize != rack.points.size())
+				{
+					throw DataError(ST::format("racks: {} points for the {} weapons of '{}'", rack.points.size(), launcher->ubMagSize, name));
+				}
+				rack.item = item->getItemIndex();
+			}
+			if (helicopterLook->aeroplane->racks[0].item == helicopterLook->aeroplane->racks[1].item)
+			{
+				throw DataError("racks: two different items");
+			}
+		}
+		catch (std::exception const& e)
+		{
+			throw DataError(ST::format("vehicle '{}' aeroplane: {}", profile, e.what()));
+		}
+	}
+
 	auto* const model = new VehicleModel(
 		obj.GetString("enterSound"),
 		obj.GetString("moveSound"),
@@ -362,6 +825,7 @@ const VehicleModel* VehicleModel::deserialize(const JsonValue &json, const ItemS
 		kind
 		);
 	model->tank_look = tankLook;
+	model->helicopter_look = helicopterLook;
 	model->hull   = obj.getOptionalString("hull", "");
 	model->turret = obj.getOptionalString("turret", "");
 	for (ST::string const* const f : { &model->hull, &model->turret })
@@ -431,10 +895,21 @@ void VehicleModel::validateData(const std::vector<const VehicleModel*>& vehicles
 	// a tank's hull is in its "tank" block, the other vehicles' pictures are the code's
 	for (size_t v = 0; v != vehicles.size(); ++v)
 	{
-		bool const car = v == M1025_CAR || v == TIGR_CAR;
-		if ((!car && !IsModelTruckType(UINT8(v)) && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
+		// the code's helicopters (docs/ah-64d-apache-pipeline-plan.md) and no others: a new
+		// one needs its place in the code's lists
+		bool const aeroplane = IsModelAeroplaneType(UINT8(v));
+		if (vehicles[v]->isAeroplane() != aeroplane)
 		{
-			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2 and the Ural-4320 take a \"hull\" of their own, the first two a \"turret\" (a tank's go in its \"tank\" block)");
+			throw DataError(ST::format("vehicles.json: vehicle {} {} \"kind\": \"aeroplane\"", v + 1, vehicles[v]->isAeroplane() ? "can't be of the" : "must be of the"));
+		}
+		if (vehicles[v]->isHelicopter() != (IsModelHelicopterType(UINT8(v)) && !aeroplane))
+		{
+			throw DataError(ST::format("vehicles.json: vehicle {} {} \"kind\": \"helicopter\"", v + 1, vehicles[v]->isHelicopter() ? "can't be of the" : "must be of the"));
+		}
+		bool const car = v == M1025_CAR || v == TIGR_CAR || vehicles[v]->isHelicopter();
+		if ((!car && !IsModelTruckType(UINT8(v)) && !aeroplane && !vehicles[v]->hull.empty()) || (!car && !vehicles[v]->turret.empty()))
+		{
+			throw DataError("vehicles.json: only the M1025, the Tigr-M, the M923A2, the Ural-4320, the helicopters and the aeroplanes take a \"hull\" of their own, the two cars and the helicopters a \"turret\" (a tank's go in its \"tank\" block)");
 		}
 	}
 	// each tank its own body

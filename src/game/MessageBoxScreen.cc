@@ -24,6 +24,7 @@
 #include "Button_System.h"
 #include "JAScreens.h"
 #include "Video.h"
+#include "VObject.h"
 #include "UILayout.h"
 
 #include <algorithm>
@@ -41,6 +42,10 @@
 
 #define MSGBOX_BIG_BUTTON_WIDTH    90
 #define MSGBOX_BIG_BUTTON_HEIGHT   40
+// the wide button below the big ones: its pictures in popupbuttons.sti (270x40)
+#define MSGBOX_WIDE_BUTTON_OFF      6
+#define MSGBOX_WIDE_BUTTON_ON       7
+#define MSGBOX_WIDE_BUTTON_Y_SEP   10
 // pixels between the two lines of a button text (1 + 3 extra)
 #define MSGBOX_BUTTON_LINE_GAP      4
 
@@ -64,6 +69,8 @@ BOOLEAN            gfDontOverRideSaveBuffer = TRUE;	//this variable can be unset
 
 ST::string gzUserDefinedButton1;
 ST::string gzUserDefinedButton2;
+ST::string gzUserDefinedWideButton;
+UINT8      gubUserDisabledButtons;
 
 
 struct MessageBoxStyle
@@ -90,6 +97,19 @@ static MessageBoxStyle const g_msg_box_style[] =
 	{ DIALOG_MERC_POPUP_BACKGROUND, DIALOG_MERC_POPUP_BORDER, INTERFACEDIR "/popupbuttons.sti",      4, 5, FONT_MCOLOR_WHITE, DEFAULT_SHADOW,    CURSOR_NORMAL        }  // MSG_BOX_BASIC_BIG_BUTTONS
 };
 static_assert(NUMBER_OF_MSG_BOX_STYLES == std::size(g_msg_box_style));
+
+
+// The wide button's pictures; without them (another popupbuttons.sti) the big ones
+static BUTTON_PICS* LoadWideButtonImage()
+{
+	char const* const file = INTERFACEDIR "/popupbuttons.sti";
+	SGPVObject* const pictures = AddVideoObjectFromFile(file);
+	bool const there = pictures->SubregionCount() > MSGBOX_WIDE_BUTTON_ON;
+	DeleteVideoObject(pictures);
+	return there ?
+		LoadButtonImage(file, MSGBOX_WIDE_BUTTON_OFF, MSGBOX_WIDE_BUTTON_ON) :
+		UseLoadedButtonImage(gMsgBox.iButtonImages, 4, 5);
+}
 
 
 void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiExitScreen, MessageBoxFlags usFlags, MSGBOX_CALLBACK ReturnCallback, const SGPBox* centering_rect)
@@ -120,10 +140,12 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 	// the big buttons take their size from their picture
 	INT16 const btn_w{ big_buttons ? MSGBOX_BIG_BUTTON_WIDTH  : MSGBOX_BUTTON_WIDTH  };
 	INT16 const btn_h{ big_buttons ? MSGBOX_BIG_BUTTON_HEIGHT : MSGBOX_BUTTON_HEIGHT };
-	UINT16 const margin_bottom = big_buttons ? MSGBOX_BIG_BUTTON_HEIGHT + 10 : 30;
+	bool   const wide_button   = usFlags == MSG_BOX_FLAG_GENERIC_CANCEL_WIDE;
+	UINT16 const wide_row      = wide_button ? MSGBOX_BIG_BUTTON_HEIGHT + MSGBOX_WIDE_BUTTON_Y_SEP : 0;
+	UINT16 const margin_bottom = (big_buttons ? MSGBOX_BIG_BUTTON_HEIGHT + 10 : 30) + wide_row;
 	gMsgBox.box = PrepareMercPopupBox(0, style.background, style.border, str, MSGBOX_DEFAULT_WIDTH, 40, 10,
 		margin_bottom, &usTextBoxWidth, &usTextBoxHeight);
-	if (usFlags == MSG_BOX_FLAG_GENERIC_CANCEL)
+	if (usFlags == MSG_BOX_FLAG_GENERIC_CANCEL || wide_button)
 	{
 		// a short text: the box widens to fit its three buttons
 		UINT16 const needed = 3 * btn_w + 2 * MSGBOX_BUTTON_X_SEP + 2 * 20;
@@ -197,7 +219,7 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 	}
 
 	UINT16       x = gMsgBox.uX;
-	const UINT16 y = gMsgBox.uY + usTextBoxHeight - btn_h - 10;
+	const UINT16 y = gMsgBox.uY + usTextBoxHeight - wide_row - btn_h - 10;
 
 	gMsgBox.iButtonImages = LoadButtonImage(style.btn_image, style.btn_off, style.btn_on);
 
@@ -213,10 +235,13 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 		ST_ssize_t const nl{ text.find("\n") };
 		if (nl != -1)
 		{
-			ST::string const line1{ text.substr(0, nl) };
+			ST::string       line1{ text.substr(0, nl) };
 			ST::string const line2{ text.substr(nl + 1) };
-			label  = line1 + " " + line2;
 			wrap_w = std::max(StringPixLength(line1, FONT12ARIAL), StringPixLength(line2, FONT12ARIAL));
+			// (with spaces up to the end of the line: else a part of the second line up to a
+			// hyphen, as in "Kh-29T", would go up to a short first one)
+			do line1 += " "; while (StringPixLength(line1, FONT12ARIAL) <= wrap_w);
+			label = line1 + line2;
 		}
 
 		auto const btn{ CreateIconAndTextButton(
@@ -299,10 +324,27 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 			break;
 
 		case MSG_BOX_FLAG_GENERIC_CANCEL:
+		case MSG_BOX_FLAG_GENERIC_CANCEL_WIDE:
 			x += (usTextBoxWidth - (btn_w + dx * 2)) / 2;
 			gMsgBox.uiYESButton = MakeButton(gzUserDefinedButton1,        x,          MSG_BOX_RETURN_YES);
 			gMsgBox.uiNOButton  = MakeButton(gzUserDefinedButton2,        x + dx,     MSG_BOX_RETURN_NO);
 			gMsgBox.uiOKButton  = MakeButton(pMessageStrings[MSG_CANCEL], x + dx * 2, MSG_BOX_RETURN_CANCEL);
+			if (gubUserDisabledButtons & MSG_BOX_BUTTON1_DISABLED) DisableButton(gMsgBox.uiYESButton);
+			if (gubUserDisabledButtons & MSG_BOX_BUTTON2_DISABLED) DisableButton(gMsgBox.uiNOButton);
+			gubUserDisabledButtons = 0;
+			if (!wide_button) break;
+
+			gMsgBox.iWideButtonImages = LoadWideButtonImage();
+			gMsgBox.uiWideButton = CreateIconAndTextButton(gMsgBox.iWideButtonImages, gzUserDefinedWideButton, FONT12ARIAL,
+				style.font_colour, style.shadow_colour, style.font_colour, style.shadow_colour,
+				static_cast<INT16>(gMsgBox.uX + (usTextBoxWidth - GetDimensionsOfButtonPic(gMsgBox.iWideButtonImages)->w) / 2),
+				static_cast<INT16>(y + wide_row), MSYS_PRIORITY_HIGHEST,
+				[](GUI_BUTTON*, UINT32 const reason)
+				{
+					if (reason & MSYS_CALLBACK_REASON_POINTER_UP) gMsgBox.bHandled = MSG_BOX_RETURN_WIDE;
+				});
+			gMsgBox.uiWideButton->SetCursor(style.cursor);
+			ForceButtonUnDirty(gMsgBox.uiWideButton);
 			break;
 
 		case MSG_BOX_FLAG_YESNOLIE:
@@ -348,6 +390,14 @@ static ScreenID ExitMsgBox(MessageBoxReturnValue const ubExitCode)
 			RemoveButton(gMsgBox.uiButton[1]);
 			RemoveButton(gMsgBox.uiButton[2]);
 			RemoveButton(gMsgBox.uiButton[3]);
+			break;
+
+		case MSG_BOX_FLAG_GENERIC_CANCEL_WIDE:
+			RemoveButton(gMsgBox.uiYESButton);
+			RemoveButton(gMsgBox.uiNOButton);
+			RemoveButton(gMsgBox.uiOKButton);
+			RemoveButton(gMsgBox.uiWideButton);
+			UnloadButtonImage(gMsgBox.iWideButtonImages);
 			break;
 
 		case MSG_BOX_FLAG_OK:
@@ -496,6 +546,13 @@ ScreenID MessageBoxScreenHandle()
 				MarkAButtonDirty(gMsgBox.uiNOButton);
 				MarkAButtonDirty(gMsgBox.uiOKButton);
 				break;
+
+			case MSG_BOX_FLAG_GENERIC_CANCEL_WIDE:
+				MarkAButtonDirty(gMsgBox.uiYESButton);
+				MarkAButtonDirty(gMsgBox.uiNOButton);
+				MarkAButtonDirty(gMsgBox.uiOKButton);
+				MarkAButtonDirty(gMsgBox.uiWideButton);
+				break;
 		}
 
 		RenderMercPopUpBox(gMsgBox.box, gMsgBox.uX, gMsgBox.uY, FRAME_BUFFER);
@@ -525,6 +582,7 @@ ScreenID MessageBoxScreenHandle()
 				break;
 
 			case MSG_BOX_FLAG_GENERIC_CANCEL:
+			case MSG_BOX_FLAG_GENERIC_CANCEL_WIDE:
 				if (InputEvent.usParam == SDLK_ESCAPE) gMsgBox.bHandled = MSG_BOX_RETURN_CANCEL;
 				break;
 

@@ -75,7 +75,7 @@ static void UpdateLightingSprite(LIGHTEFFECT* pLight)
 }
 
 
-LIGHTEFFECT* NewLightEffect(const INT16 sGridNo, UINT8 radius, UINT8 duration)
+LIGHTEFFECT* NewLightEffect(const GridNo sGridNo, UINT8 radius, UINT8 duration)
 {
 	LIGHTEFFECT* const l = GetFreeLightEffect();
 	if (l == NULL) return NULL;

@@ -259,7 +259,7 @@ GridNo GetMapPosFromAbsoluteScreenXY(const INT16 sWorldScreenX, const INT16 sWor
 
 // UTILITY FUNTIONS
 
-INT32 OutOfBounds(INT16 sGridno, INT16 sProposedGridno)
+INT32 OutOfBounds(GridNo sGridno, GridNo sProposedGridno)
 {
 	INT16 sMod,sPropMod;
 
@@ -291,9 +291,9 @@ INT32 OutOfBounds(INT16 sGridno, INT16 sProposedGridno)
 
 
 
-INT16 NewGridNo(INT16 sGridno, INT16 sDirInc)
+GridNo NewGridNo(GridNo sGridno, INT32 sDirInc)
 {
-	INT16 sProposedGridno = sGridno + sDirInc;
+	GridNo sProposedGridno = sGridno + sDirInc;
 
 	// now check for out-of-bounds
 	if (OutOfBounds(sGridno,sProposedGridno))
@@ -330,13 +330,13 @@ void CellXYToScreenXY(INT16 const sCellX, INT16 const sCellY, INT16* const sScre
 }
 
 
-void ConvertGridNoToXY( INT16 sGridNo, INT16 *sXPos, INT16 *sYPos )
+void ConvertGridNoToXY( GridNo sGridNo, INT16 *sXPos, INT16 *sYPos )
 {
 	*sYPos = sGridNo / WORLD_COLS;
 	*sXPos = ( sGridNo - ( *sYPos * WORLD_COLS ) );
 }
 
-void ConvertGridNoToCellXY( INT16 sGridNo, INT16 *sXPos, INT16 *sYPos )
+void ConvertGridNoToCellXY( GridNo sGridNo, INT16 *sXPos, INT16 *sYPos )
 {
 	*sYPos = ( sGridNo / WORLD_COLS );
 	*sXPos = sGridNo - ( *sYPos * WORLD_COLS );
@@ -346,14 +346,14 @@ void ConvertGridNoToCellXY( INT16 sGridNo, INT16 *sXPos, INT16 *sYPos )
 }
 
 
-void ConvertGridNoToCenterCellXY(const INT16 gridno, INT16* const x, INT16* const y)
+void ConvertGridNoToCenterCellXY(const GridNo gridno, INT16* const x, INT16* const y)
 {
 	*x = gridno % WORLD_COLS * CELL_X_SIZE + CELL_X_SIZE / 2;
 	*y = gridno / WORLD_COLS * CELL_Y_SIZE + CELL_Y_SIZE / 2;
 }
 
 
-INT32 GetRangeFromGridNoDiff( INT16 sGridNo1, INT16 sGridNo2 )
+INT32 GetRangeFromGridNoDiff( GridNo sGridNo1, GridNo sGridNo2 )
 {
 	INT32 uiDist;
 	INT16 sXPos, sYPos, sXPos2, sYPos2;
@@ -369,7 +369,7 @@ INT32 GetRangeFromGridNoDiff( INT16 sGridNo1, INT16 sGridNo2 )
 	return( uiDist );
 }
 
-INT32 GetRangeInCellCoordsFromGridNoDiff( INT16 sGridNo1, INT16 sGridNo2 )
+INT32 GetRangeInCellCoordsFromGridNoDiff( GridNo sGridNo1, GridNo sGridNo2 )
 {
 	INT16 sXPos, sYPos, sXPos2, sYPos2;
 
@@ -405,7 +405,7 @@ BOOLEAN IsPointInScreenRectWithRelative( INT16 sXPos, INT16 sYPos, SGPRect *pRec
 }
 
 
-INT16 PythSpacesAway(INT16 sOrigin, INT16 sDest)
+INT16 PythSpacesAway(GridNo sOrigin, GridNo sDest)
 {
 	INT16 const sRows = (sOrigin / MAXCOL) - (sDest / MAXCOL);
 	INT16 const sCols = (sOrigin % MAXROW) - (sDest % MAXROW);
@@ -414,7 +414,7 @@ INT16 PythSpacesAway(INT16 sOrigin, INT16 sDest)
 }
 
 
-INT16 SpacesAway(INT16 sOrigin, INT16 sDest)
+INT16 SpacesAway(GridNo sOrigin, GridNo sDest)
 {
 	INT16 sRows,sCols;
 
@@ -424,7 +424,7 @@ INT16 SpacesAway(INT16 sOrigin, INT16 sDest)
 	return( std::max(sRows, sCols ));
 }
 
-INT16 CardinalSpacesAway(INT16 sOrigin, INT16 sDest)
+INT16 CardinalSpacesAway(GridNo sOrigin, GridNo sDest)
 // distance away, ignoring diagonals!
 {
 	INT16 sRows,sCols;
@@ -520,7 +520,7 @@ INT8 QuickestDirection(UINT8 const origin, UINT8 const dest, UINT8 maxDistance)
 
 
 // Returns the (center ) cell coordinates in X
-INT16 CenterX( INT16 sGridNo )
+INT16 CenterX( GridNo sGridNo )
 {
 	INT16 sXPos;
 
@@ -531,7 +531,7 @@ INT16 CenterX( INT16 sGridNo )
 
 
 // Returns the (center ) cell coordinates in Y
-INT16 CenterY( INT16 sGridNo )
+INT16 CenterY( GridNo sGridNo )
 {
 	INT16 sYPos;
 
@@ -541,7 +541,7 @@ INT16 CenterY( INT16 sGridNo )
 }
 
 
-BOOLEAN GridNoOnVisibleWorldTile( INT16 sGridNo )
+BOOLEAN GridNoOnVisibleWorldTile( GridNo sGridNo )
 {
 	INT16 sWorldX;
 	INT16 sWorldY;
@@ -557,7 +557,7 @@ BOOLEAN GridNoOnVisibleWorldTile( INT16 sGridNo )
 }
 
 
-BOOLEAN GridNoOnEdgeOfMap( INT16 sGridNo, INT8 * pbDirection )
+BOOLEAN GridNoOnEdgeOfMap( GridNo sGridNo, INT8 * pbDirection )
 {
 	INT8 bDir;
 
@@ -566,7 +566,7 @@ BOOLEAN GridNoOnEdgeOfMap( INT16 sGridNo, INT8 * pbDirection )
 	for (bDir = NORTHEAST; bDir < NUM_WORLD_DIRECTIONS; bDir += 2 )
 	{
 		if (gubWorldMovementCosts[ (sGridNo + DirectionInc( bDir ) ) ][ bDir ][ 0 ] == TRAVELCOST_OFF_MAP)
-		//if ( !GridNoOnVisibleWorldTile( (INT16) (sGridNo + DirectionInc( bDir ) ) ) )
+		//if ( !GridNoOnVisibleWorldTile( (GridNo) (sGridNo + DirectionInc( bDir ) ) ) )
 		{
 			*pbDirection = bDir;
 			return( TRUE );
@@ -591,14 +591,14 @@ BOOLEAN IsFacingClimableWindow( SOLDIERTYPE const* const pSoldier )
 			return( FALSE );
 		}
 
-		sNewGridNo = NewGridNo( sGridNo, (UINT16)DirectionInc( (UINT8)bStartingDir ) );
+		sNewGridNo = NewGridNo( sGridNo, (GridNo)DirectionInc( (UINT8)bStartingDir ) );
 		sOtherSideOfWindow = sNewGridNo;
 	}
 	else
 	{
 		// current tile we are standing is the fence tile
 		sNewGridNo = sGridNo;
-		sOtherSideOfWindow = NewGridNo( sNewGridNo, (UINT16)DirectionInc( (UINT8)bStartingDir ) );
+		sOtherSideOfWindow = NewGridNo( sNewGridNo, (GridNo)DirectionInc( (UINT8)bStartingDir ) );
 	}
 
 	// ATE: Check if there is somebody waiting here.....
@@ -664,7 +664,7 @@ BOOLEAN FindFenceJumpDirection(SOLDIERTYPE const* const pSoldier, UINT8* const o
 }
 
 //Simply chooses a random gridno within valid boundaries (for dropping things in unloaded sectors)
-INT16 RandomGridNo()
+GridNo RandomGridNo()
 {
 	INT32 iMapXPos, iMapYPos, iMapIndex;
 	do
@@ -672,8 +672,18 @@ INT16 RandomGridNo()
 		iMapXPos = Random( WORLD_COLS );
 		iMapYPos = Random( WORLD_ROWS );
 		iMapIndex = iMapYPos * WORLD_COLS + iMapXPos;
-	} while( !GridNoOnVisibleWorldTile( (INT16)iMapIndex ) );
-	return (INT16)iMapIndex;
+	} while( !GridNoOnVisibleWorldTile( (GridNo)iMapIndex ) );
+	return (GridNo)iMapIndex;
+}
+
+GridNo RandomGridNo(MapSize const& size, bool const basement)
+{
+	INT32 const side = size.Side();
+	for (;;)
+	{
+		GridNo const g = Random(side * side);
+		if (IsOnVisiblePart(size, basement, g)) return g;
+	}
 }
 
 #ifdef WITH_UNITTESTS

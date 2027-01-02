@@ -7,6 +7,7 @@
 #define MAXPATROLGRIDS  10  // *** THIS IS A DUPLICATION - MUST BE MOVED !
 
 #include "Animation_Cache.h"
+#include "Helicopter.h"
 #include "JA2Types.h"
 #include "Keys.h"
 #include "Overhead_Types.h"
@@ -443,12 +444,12 @@ struct SOLDIERTYPE
 	// WORLD POSITION STUFF
 	FLOAT dXPos;
 	FLOAT dYPos;
-	INT16 sInitialGridNo;
-	INT16 sGridNo;
+	GridNo sInitialGridNo;
+	GridNo sGridNo;
 	UINT8 bDirection;
 	INT16 sHeightAdjustment;
 	INT16 sDesiredHeight;
-	INT16 sTempNewGridNo; // New grid no for advanced animations
+	GridNo sTempNewGridNo; // New grid no for advanced animations
 	INT8 bOverTerrainType;
 
 	INT8 bCollapsed; // collapsed due to being out of APs
@@ -482,7 +483,7 @@ struct SOLDIERTYPE
 	BOOLEAN fPauseAllAnimation;
 
 	INT8 bExpLevel; // general experience level
-	INT16 sInsertionGridNo;
+	GridNo sInsertionGridNo;
 
 	BOOLEAN fContinueMoveAfterStanceChange;
 
@@ -498,16 +499,16 @@ struct SOLDIERTYPE
 
 	// MOVEMENT TO NEXT TILE HANDLING STUFF
 	INT8 bAgility; // agility (speed) value
-	INT16 sDelayedMovementCauseGridNo;
-	INT16 sReservedMovementGridNo;
+	GridNo sDelayedMovementCauseGridNo;
+	GridNo sReservedMovementGridNo;
 
 	INT8 bStrength;
 
 	// Weapon Stuff
-	INT16 sTargetGridNo;
+	GridNo sTargetGridNo;
 	INT8 bTargetLevel;
 	INT8 bTargetCubeLevel;
-	INT16 sLastTarget;
+	GridNo sLastTarget;
 	INT8 bTilesMoved;
 	INT8 bLeadership;
 	FLOAT dNextBleed;
@@ -561,22 +562,22 @@ struct SOLDIERTYPE
 	INT8 bDesiredDirection;
 	INT16 sDestXPos;
 	INT16 sDestYPos;
-	INT16 sDestination;
-	INT16 sFinalDestination;
+	GridNo sDestination;
+	GridNo sFinalDestination;
 	INT8 bLevel;
 
 	// PATH STUFF
 	UINT8 ubPathingData[ MAX_PATH_LIST_SIZE ];
 	UINT8 ubPathDataSize;
 	UINT8 ubPathIndex;
-	INT16 sBlackList;
+	GridNo sBlackList;
 	INT8 bAimTime;
 	INT8 bShownAimTime;
 	INT8 bPathStored; // good for AI to reduct redundancy
 	INT8 bHasKeys; // allows AI controlled dudes to open locked doors
 
 	UINT8 ubStrategicInsertionCode;
-	UINT16 usStrategicInsertionData;
+	GridNo usStrategicInsertionData;
 
 	LIGHT_SPRITE* light;
 	LIGHT_SPRITE* muzzle_flash;
@@ -598,9 +599,9 @@ struct SOLDIERTYPE
 	INT8 bOppList[MAX_NUM_SOLDIERS]; // AI knowledge database
 	INT8 bLastAction;
 	INT8 bAction;
-	UINT16 usActionData;
+	GridNo usActionData;
 	INT8 bNextAction;
-	UINT16 usNextActionData;
+	GridNo usNextActionData;
 	INT8 bActionInProgress;
 	INT8 bAlertStatus;
 	INT8 bOppCnt;
@@ -615,8 +616,8 @@ struct SOLDIERTYPE
 	INT8 bDominantDir; // AI main direction to face...
 	INT8 bPatrolCnt; // number of patrol gridnos
 	INT8 bNextPatrolPnt; // index to next patrol gridno
-	INT16 usPatrolGrid[MAXPATROLGRIDS];// AI list for ptr->orders==PATROL
-	INT16 sNoiseGridno;
+	GridNo usPatrolGrid[MAXPATROLGRIDS];// AI list for ptr->orders==PATROL
+	GridNo sNoiseGridno;
 	UINT8 ubNoiseVolume;
 	INT8 bLastAttackHit;
 	SOLDIERTYPE* xrayed_by;
@@ -629,7 +630,7 @@ struct SOLDIERTYPE
 	UINT8 ubPendingAction;
 	UINT8 ubPendingActionAnimCount;
 	UINT32 uiPendingActionData1;
-	INT16 sPendingActionData2;
+	GridNo sPendingActionData2;
 	INT8 bPendingActionData3;
 	INT8 ubDoorHandleCode;
 	UINT32 uiPendingActionData4;
@@ -639,7 +640,7 @@ struct SOLDIERTYPE
 	INT8 bMoved;
 	INT8 bHunting;
 	UINT8 ubCaller;
-	INT16 sCallerGridNo;
+	GridNo sCallerGridNo;
 	UINT8 bCallPriority;
 	INT8 bCallActedUpon;
 	INT8 bFrenzied;
@@ -654,7 +655,7 @@ struct SOLDIERTYPE
 	BOOLEAN fPrevInWater;
 	BOOLEAN fGoBackToAimAfterHit;
 
-	INT16 sWalkToAttackGridNo;
+	GridNo sWalkToAttackGridNo;
 	INT16 sWalkToAttackWalkToCost;
 
 	BOOLEAN fForceShade;
@@ -718,12 +719,12 @@ struct SOLDIERTYPE
 
 	UINT16* effect_shade; // Shading table for effects
 
-	INT16 sSpreadLocations[ MAX_BURST_SHOTS ];
+	GridNo sSpreadLocations[ MAX_BURST_SHOTS ];
 	BOOLEAN fDoSpread;
-	INT16 sStartGridNo;
-	INT16 sEndGridNo;
-	INT16 sForcastGridno;
-	INT16 sZLevelOverride;
+	GridNo sStartGridNo;
+	GridNo sEndGridNo;
+	GridNo sForcastGridno;
+	bool fTopmostZLevel; // drawn in front of everything
 	INT8 bMovedPriorToInterrupt;
 	INT32 iEndofContractTime; // time, in global time(resolution, minutes) that merc will leave, or if its a M.E.R.C. merc it will be set to -1. -2 for NPC and player generated
 	INT32 iStartContractTime;
@@ -773,7 +774,7 @@ struct SOLDIERTYPE
 	INT8 bEndDoorOpenCode;
 
 	UINT8 ubScheduleID;
-	INT16 sEndDoorOpenCodeData;
+	GridNo sEndDoorOpenCodeData;
 	TIMECOUNTER NextTileCounter;
 	BOOLEAN fBlockedByAnotherMerc;
 	INT8 bBlockedByAnotherMercDirection;
@@ -781,13 +782,13 @@ struct SOLDIERTYPE
 	SOLDIERTYPE* target;
 	WeaponModes bWeaponMode;
 	INT8 bAIScheduleProgress;
-	INT16 sOffWorldGridNo;
+	GridNo sOffWorldGridNo;
 	ANITILE* pAniTile;
 	INT8 bCamo;
 	// the classic player's tank: its hull's axis, TANK_HULL_NS or TANK_HULL_EW
 	// (docs/tank-two-axis-driving-plan.md; saved in the spare byte after bCamo)
 	UINT8 ubHullAxis;
-	INT16 sAbsoluteFinalDestination;
+	GridNo sAbsoluteFinalDestination;
 	UINT8 ubHiResDirection;
 	// a tank drawn as two layers (docs/tank-hull-and-turret-layers-plan.md):
 	// its turret's world direction in 32 steps, as ubHiResDirection (saved in
@@ -803,6 +804,12 @@ struct SOLDIERTYPE
 	// unlocks (both saved in the spare byte after bAIScheduleProgress)
 	UINT8 ubGunLockPhase;
 	BOOLEAN fGunLockWanted;
+	// a 3D helicopter's engines, rotors and height (Helicopter.h; saved in the
+	// spare bytes at the end)
+	HelicopterState helicopter;
+	// which of its "sideGuns" (vehicles.json) it has in HANDPOS, the other one is in
+	// SECONDHANDPOS (saved; not part of the state above, which begins anew in each sector)
+	UINT8 ubHandSideGun;
 	// the player's tank firing while it drives, in real time
 	// (docs/tank-firing-while-moving-plan.md, stages 3-4; not saved: a pending
 	// shot is dropped on load): the shot waiting for the turret, its target,
@@ -820,7 +827,7 @@ struct SOLDIERTYPE
 	INT8 fPastXDest;
 	INT8 fPastYDest;
 	INT8 bMovementDirection;
-	INT16 sOldGridNo;
+	GridNo sOldGridNo;
 	UINT16 usDontUpdateNewGridNoOnMoveAnimChange;
 	INT16 sBoundingBoxWidth;
 	INT16 sBoundingBoxHeight;
@@ -858,13 +865,13 @@ struct SOLDIERTYPE
 	UINT8 ubTurnsUntilCanSayHeardNoise;
 	UINT16 usQuoteSaidExtFlags;
 
-	UINT16 sContPathLocation;
+	GridNo sContPathLocation;
 	INT8 bGoodContPath;
 	INT8 bNoiseLevel;
 	INT8 bRegenerationCounter;
 	INT8 bRegenBoostersUsedToday;
 	INT8 bNumPelletsHitBy;
-	INT16 sSkillCheckGridNo;
+	GridNo sSkillCheckGridNo;
 	UINT8 ubLastEnemyCycledID;
 
 	UINT8 ubPrevSectorID;
@@ -888,12 +895,12 @@ struct SOLDIERTYPE
 	UINT8 ubMiscSoldierFlags;
 	UINT8 ubReasonCantFinishMove;
 
-	INT16 sLocationOfFadeStart;
+	GridNo sLocationOfFadeStart;
 	UINT8 bUseExitGridForReentryDirection;
 
 	UINT32 uiTimeSinceLastSpoke;
 	UINT8 ubContractRenewalQuoteCode;
-	INT16 sPreTraversalGridNo;
+	GridNo sPreTraversalGridNo;
 	UINT32 uiXRayActivatedTime;
 	INT8 bTurningFromUI;
 	INT8 bPendingActionData5;
@@ -922,7 +929,7 @@ struct SOLDIERTYPE
 	UINT32 uiTuringSoundID;
 	UINT8 ubLastDamageReason;
 	BOOLEAN fComplainedThatTired;
-	INT16 sLastTwoLocations[2];
+	GridNo sLastTwoLocations[2];
 	INT32 uiTimeSinceLastBleedGrunt;
 };
 
@@ -1008,25 +1015,25 @@ void EVENT_SetSoldierPosition(SOLDIERTYPE* s, GridNo gridno, SetSoldierPosFlags 
 void EVENT_SetSoldierPositionNoCenter(SOLDIERTYPE* s, GridNo gridno, SetSoldierPosFlags flags);
 void EVENT_SetSoldierPositionXY(SOLDIERTYPE* s, FLOAT dNewXPos, FLOAT dNewYPos, SetSoldierPosFlags flags);
 
-void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim );
-BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestart );
+void EVENT_GetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim );
+BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, GridNo sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI, BOOLEAN fForceRestart );
 
 void EVENT_SetSoldierDirection( SOLDIERTYPE *pSoldier, UINT16	usNewDirection );
 void EVENT_SetSoldierDesiredDirection( SOLDIERTYPE *pSoldier, UINT16	usNewDirection );
 void EVENT_SetSoldierDesiredDirectionForward(SOLDIERTYPE* s, UINT16 new_direction);
-void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo );
-void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, UINT16 bDirection, UINT16 sRange, SOLDIERTYPE* att, UINT8 ubSpecial, UINT8 ubHitLocation, INT16 sLocationGrid);
-void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
-void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
-void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_FireSoldierWeapon( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo );
+void EVENT_SoldierGotHit(SOLDIERTYPE* pSoldier, UINT16 usWeaponIndex, INT16 sDamage, INT16 sBreathLoss, UINT16 bDirection, UINT16 sRange, SOLDIERTYPE* att, UINT8 ubSpecial, UINT8 ubHitLocation, GridNo sLocationGrid);
+void EVENT_SoldierBeginBladeAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginPunchAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginFirstAid( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 // START_AID / GIVING_AID / END_AID, or its prone variant for a prone merc
 // (docs/additional-animations-plan.md, D3)
 UINT16 AidAnimation(SOLDIERTYPE const&, UINT16 crouched_state);
 void EVENT_StopMerc(SOLDIERTYPE*);
 void EVENT_StopMerc(SOLDIERTYPE*, GridNo, INT8 direction);
-void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginRepair(SOLDIERTYPE&, GridNo, UINT8 direction);
-void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginRefuel( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 
 
 BOOLEAN SoldierReadyWeapon(SOLDIERTYPE* pSoldier, GridNo tgt_pos, BOOLEAN fEndReady);
@@ -1139,10 +1146,10 @@ void  DeletePaletteData(void);
 // UTILITY FUNCTUIONS
 void MoveMerc( SOLDIERTYPE *pSoldier, FLOAT dMovementChange, FLOAT dAngle, BOOLEAN fCheckRange );
 void MoveMercFacingDirection( SOLDIERTYPE *pSoldier, BOOLEAN fReverse, FLOAT dMovementDist );
-INT16 GetDirectionFromGridNo(INT16 sGridNo, const SOLDIERTYPE* pSoldier);
+INT16 GetDirectionFromGridNo(GridNo sGridNo, const SOLDIERTYPE* pSoldier);
 UINT8 atan8( INT16 sXPos, INT16 sYPos, INT16 sXPos2, INT16 sYPos2 );
 INT8 CalcActionPoints(const SOLDIERTYPE*);
-INT16 GetDirectionToGridNoFromGridNo( INT16 sGridNoDest, INT16 sGridNoSrc );
+INT16 GetDirectionToGridNoFromGridNo( GridNo sGridNoDest, GridNo sGridNoSrc );
 void ReleaseSoldiersAttacker( SOLDIERTYPE *pSoldier );
 void HeavyGunnerDies(SOLDIERTYPE*); // docs/heavy-gunner-engine-plan.md, stage 5
 BOOLEAN MercInWater(const SOLDIERTYPE* pSoldier);
@@ -1165,9 +1172,9 @@ void InternalGivingSoldierCancelServices( SOLDIERTYPE *pSoldier, BOOLEAN fPlayEn
 
 
 // WRAPPERS FOR SOLDIER EVENTS
-void SendGetNewSoldierPathEvent(SOLDIERTYPE*, UINT16 sDestGridNo);
+void SendGetNewSoldierPathEvent(SOLDIERTYPE*, GridNo sDestGridNo);
 void SendSoldierSetDesiredDirectionEvent(const SOLDIERTYPE* pSoldier, UINT16 usDesiredDirection);
-void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, INT16 sTargetGridNo );
+void SendBeginFireWeaponEvent( SOLDIERTYPE *pSoldier, GridNo sTargetGridNo );
 
 void HaultSoldierFromSighting( SOLDIERTYPE *pSoldier, BOOLEAN fFromSightingEnemy );
 void ReLoadSoldierAnimationDueToHandItemChange( SOLDIERTYPE *pSoldier, UINT16 usOldItem, UINT16 usNewItem );
@@ -1198,7 +1205,7 @@ void EVENT_InternalSetSoldierDestination( SOLDIERTYPE *pSoldier, UINT16	usNewDir
 
 void ChangeToFallbackAnimation( SOLDIERTYPE *pSoldier, INT8 bDirection );
 
-void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginKnifeThrowAttack( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 void EVENT_SoldierBeginUseDetonator( SOLDIERTYPE *pSoldier );
 void EVENT_SoldierBeginDropBomb( SOLDIERTYPE *pSoldier );
 void EVENT_SoldierEnterVehicle(SOLDIERTYPE&, GridNo);
@@ -1221,11 +1228,11 @@ const SOLDIERTYPE *GetRobotController( const SOLDIERTYPE *pSoldier );
 BOOLEAN CanRobotBeControlled(const SOLDIERTYPE* pSoldier);
 BOOLEAN ControllingRobot(const SOLDIERTYPE* s);
 
-void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection, UINT8 ubMercSlot );
+void EVENT_SoldierBeginReloadRobot( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection, UINT8 ubMercSlot );
 
-void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginTakeBlood( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 
-void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubDirection );
+void EVENT_SoldierBeginAttachCan( SOLDIERTYPE *pSoldier, GridNo sGridNo, UINT8 ubDirection );
 
 void PickDropItemAnimation( SOLDIERTYPE *pSoldier );
 

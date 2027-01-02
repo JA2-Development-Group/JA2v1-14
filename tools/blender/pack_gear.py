@@ -29,6 +29,8 @@ turret share one palette, so the turret and its recoil frames stay as they
 are), graded as it was packed (--grade, or --match-colours as pack_fire.py:
 the grade worked out again from pack_frames.py's RENDER_DIR, the T-90); scaled and cut as pack_frames.py
 does (alpha at 128, cropped, the offset from the anchor).
+With --hull-only the hull alone, from a render without --gear (the Mi-24V in flight, its
+wheels folded: <name>_air; docs/mi-24v-hind-e-pipeline-plan.md, stage B2).
 With --soft-edge both in full colour with softened edges, as pack_frames.py --soft-edge.
 """
 
@@ -81,6 +83,8 @@ def main():
                    help="as the hull's pack_frames.py --brightness (its palette is that many times as bright)")
     p.add_argument('--match-contrast', type=float, default=1.0, help='with --match-colours: as pack_frames.py')
     p.add_argument('--highlights', type=int, metavar='K', help='with --match-colours: as pack_frames.py')
+    p.add_argument('--max-width', type=int, default=600, help='the widest frame allowed, if the game takes more')
+    p.add_argument('--hull-only', action='store_true', help='the hull alone, of a render without a running gear')
     p.add_argument('--soft-edge', action='store_true', help='full colour with softened edges (pack_frames.py)')
     p.add_argument('--preview', help='an animated GIF of a few directions driving (hull + running gear)')
     a = p.parse_args()
@@ -95,7 +99,7 @@ def main():
     if not a.palette_from:
         raise SystemExit('--palette-from is needed')
     phases = info.get('gear_phases')
-    if not phases:
+    if not phases and not a.hull_only:
         raise SystemExit('render.json has no gear_phases: render with render_tank_32.py --gear')
     ss = info['supersample'] / scale
     anchor = info['anchor']
@@ -144,6 +148,8 @@ def main():
     hull = [packed(os.path.join(a.render_dir, f'hull_{k:02d}.png')) for k in range(FRAMES)]
     pack_frames.FRAMES = FRAMES
     pack_frames.write_sheet(hull, a.out_dir, a.hull, None if a.soft_edge else pal)
+    if a.hull_only:
+        return
 
     gear = [packed(os.path.join(a.render_dir, f'trk_{k:02d}_{f:02d}.png')) for k in range(FRAMES) for f in range(phases)]
     write_rows(gear, phases, phases, a, a.hull + '_trk', flat)
@@ -182,8 +188,8 @@ def write_rows(frames, a_row, a_direction, a, name, flat):
         json.dump({'animation': {'framesPerDirection': a_direction}, 'frames': rects}, f, indent=1)
     widest = max(r['w'] for r in rects)
     print(f'{name}.png: {len(frames)} frames ({a_direction} a direction), widest {widest} px, sheet {width}x{height}')
-    if widest > 600:
-        raise SystemExit('a running gear frame is wider than 600 px (the game\'s z-strips)')
+    if widest > a.max_width:
+        raise SystemExit(f'a running gear frame is wider than {a.max_width} px (the game\'s z-strips)')
 
 
 def pack_lights(a, info, scale):

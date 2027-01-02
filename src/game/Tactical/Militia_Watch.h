@@ -31,6 +31,11 @@ void WatchedMilitiaBattleLost();
 
 // The sector of the watched battle is unloaded: the watching ends
 void EndWatchedMilitiaBattle();
+// Nobody of the player's is in the loaded sector: the watched battle's bar instead of the team
+// panel, until the sector is unloaded
+void ShowPanelWithoutMercs();
+// ... with that sector's map loaded for it, from the map screen
+void LoadSectorWithoutMercs(SGPSector const&);
 
 // The watched battle is fought in real time (game.json militia_watch.realtime)
 bool IsWatchedBattleInRealtime();

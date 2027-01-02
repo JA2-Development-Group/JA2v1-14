@@ -1,4 +1,5 @@
 #include "Side_Strips.h"
+#include "Aeroplane_Strike.h"
 #include "Button_System.h"
 #include "ContentManager.h"
 #include "Cursors.h"
@@ -79,11 +80,11 @@ static BOOLEAN& SideStripHidden(UINT const i)
 
 // Created, but nothing to show here: not the tactical screen, the overhead
 // map, the 1366x768 weapon box over the screen's whole width, or a watched
-// militia battle (nobody of the player's team is there).
+// militia battle or an air strike with nobody of the player's team there.
 static bool SideStripsSuppressed()
 {
 	return fInMapMode || guiCurrentScreen != GAME_SCREEN || InOverheadMap() || InTacBigWeaponBox() ||
-		gfWatchingMilitiaBattle;
+		gfWatchingMilitiaBattle || IsAeroplaneStrikeAlone();
 }
 
 

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 #include "ItemModel.h"
@@ -24,6 +25,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "Helicopter.h"
 
 static ANITILE* pAniTileHead = NULL;
 
@@ -51,7 +53,7 @@ ANITILE* CreateAnimationTile(const ANITILE_PARAMS* const parms)
 	ANITILE* const a = new ANITILE{};
 
 	INT32                cached_tile = -1;
-	INT16          const gridno      = parms->sGridNo;
+	GridNo          const gridno      = parms->sGridNo;
 	AnimationLevel const ubLevel     = parms->ubLevelID;
 	INT16                tile_index  = parms->usTileIndex;
 	AnimationFlags const flags       = parms->uiFlags;
@@ -261,6 +263,15 @@ UINT32 GetAniTileFrameDelay(ANITILE const& a)
 }
 
 
+// its picture gives the time of each frame
+static bool HasOwnFrameTimes(ANITILE const& a)
+{
+	if (a.sCachedTileID < 0 || a.sCurrentFrame < 0) return false;
+	TILE_IMAGERY const* const t = gpTileCache[a.sCachedTileID].pImagery;
+	return t && t->vo && t->vo->FrameDurationOr(a.sCurrentFrame, 0) != 0;
+}
+
+
 bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
 {
 	UINT32 elapsed = now - a.uiTimeLastUpdate;
@@ -275,6 +286,35 @@ bool AdvanceAniTileByClock(ANITILE& a, UINT32 const now)
 	if (a.pLevelNode) a.pLevelNode->sCurrentFrame = a.sCurrentFrame;
 	a.uiTimeLastUpdate = now - elapsed;
 	return true;
+}
+
+
+double AniTileDriftShare(double const seconds)
+{
+	return seconds <= 0 ? 0 : 1 - std::exp(-5 * seconds);
+}
+
+
+void DriftAniTile(ANITILE& a, FLOAT const cells_x, FLOAT const cells_y, FLOAT const pixels_up_a_second)
+{
+	a.dDriftX      = cells_x;
+	a.dDriftY      = cells_y;
+	a.dDriftZ      = pixels_up_a_second;
+	a.sDriftFromX  = a.sRelativeX;
+	a.sDriftFromY  = a.sRelativeY;
+	a.sDriftFromZ  = a.pLevelNode->sRelativeZ;
+	a.uiDriftStart = GetJA2Clock();
+}
+
+
+static void MoveDriftingAniTile(ANITILE& a, UINT32 const now)
+{
+	if (a.dDriftX == 0 && a.dDriftY == 0 && a.dDriftZ == 0) return;
+	double const seconds = (now - a.uiDriftStart) / 1000.0;
+	double const share   = AniTileDriftShare(seconds);
+	a.sRelativeX = INT16(std::lround(a.sDriftFromX + a.dDriftX * share));
+	a.sRelativeY = INT16(std::lround(a.sDriftFromY + a.dDriftY * share));
+	a.pLevelNode->sRelativeZ = INT16(std::max(0L, std::lround(a.sDriftFromZ + a.dDriftZ * seconds)));
 }
 
 
@@ -298,17 +338,19 @@ void UpdateAniTiles( )
 			// clock: each frame its own duration, the time over it carried to
 			// the next one and frames skipped when the game loop is slow (one
 			// frame an update, the time over dropped, made every frame longer)
-			if (!AdvanceAniTileByClock(*pNode, uiClock))
-			{
-				DeleteAniTile(pNode);
-				gTacticalStatus.uiFlags &= ~NOHIDE_REDUNDENCY;
-			}
+			if (!AdvanceAniTileByClock(*pNode, uiClock)) DeleteAniTile(pNode);
+			else MoveDriftingAniTile(*pNode, uiClock);
 			continue;
 		}
 
 		if ( (uiClock - pNode->uiTimeLastUpdate ) > GetAniTileFrameDelay(*pNode) && !( pNode->uiFlags & ANITILE_PAUSED ) )
 		{
+			// an explosion whose pictures have their own times keeps to the clock: what is over
+			// counts for the next frame (one frame an update all the same, none of the
+			// key frames is left out)
+			UINT32 const over = uiClock - pNode->uiTimeLastUpdate - GetAniTileFrameDelay(*pNode);
 			pNode->uiTimeLastUpdate = GetJA2Clock( );
+			if (pNode->uiFlags & ANITILE_EXPLOSION && HasOwnFrameTimes(*pNode)) pNode->uiTimeLastUpdate -= std::min<UINT32>(over, 100);
 
 			if ( pNode->uiFlags & ( ANITILE_OPTIMIZEFORSLOWMOVING ) )
 			{
@@ -369,7 +411,7 @@ void UpdateAniTiles( )
 								auto blastEffect = explosive->getBlastEffect();
 								auto stunEffect = explosive->getStunEffect();
 
-								if ( smokeEffect )
+								if (smokeEffect && e->bLevel != TARGET_LEVEL_AIR)
 								{
 									// Do sound....
 									// PlayLocationJA2Sample(pNode->sGridNo, AIR_ESCAPING_1, HIGHVOLUME, 1);
@@ -405,9 +447,6 @@ void UpdateAniTiles( )
 					{
 						// Delete from world!
 						DeleteAniTile( pNode );
-
-						// Turn back on redunency checks!
-						gTacticalStatus.uiFlags &= (~NOHIDE_REDUNDENCY);
 
 						return;
 					}
@@ -512,7 +551,7 @@ void UpdateAniTiles( )
 }
 
 
-ANITILE* GetCachedAniTileOfType(INT16 const sGridNo, UINT8 const ubLevelID, AnimationFlags const uiFlags)
+ANITILE* GetCachedAniTileOfType(GridNo const sGridNo, UINT8 const ubLevelID, AnimationFlags const uiFlags)
 {
 	LEVELNODE*         n;
 	MAP_ELEMENT const& me = gpWorldLevelData[sGridNo];

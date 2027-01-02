@@ -218,7 +218,7 @@ void NewWayOfLoadingEnemySoldiersFromTempFile()
 				bp->usStartingGridNo = dp->sInsertionGridNo;
 			}
 			bp->bPatrolCnt          = dp->bPatrolCnt;
-			memcpy(bp->sPatrolGrid, dp->sPatrolGrid, sizeof(INT16) * bp->bPatrolCnt);
+			memcpy(bp->sPatrolGrid, dp->sPatrolGrid, sizeof(GridNo) * bp->bPatrolCnt);
 
 			// verify the checksum equation (anti-hack) -- see save
 			UINT16 const checksum = CalcSoldierCreateCheckSum(dp);
@@ -388,7 +388,7 @@ void NewWayOfLoadingCiviliansFromTempFile()
 				bp->usStartingGridNo = dp->sInsertionGridNo;
 			}
 			bp->bPatrolCnt         = dp->bPatrolCnt;
-			memcpy(bp->sPatrolGrid, dp->sPatrolGrid, sizeof(INT16) * bp->bPatrolCnt);
+			memcpy(bp->sPatrolGrid, dp->sPatrolGrid, sizeof(GridNo) * bp->bPatrolCnt);
 
 			// Verify the checksum equation (anti-hack) -- see save
 			UINT16 const checksum = CalcSoldierCreateCheckSum(curr->pDetailedPlacement);

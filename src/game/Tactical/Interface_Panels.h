@@ -102,6 +102,9 @@ enum
 	NUM_HELI_INV_CHECKS
 };
 void DrawHeliInventoryTexts(SGPVSurface* dst, INT16 x, INT16 y, bool map);
+// A 3D helicopter's own check boxes (docs/helicopter-panel-plan.md): each
+// machine has its two, unchecked until the player touches them
+bool IsHelicopterChecked(SOLDIERTYPE const&, INT32 check);
 // The panels with VEHICLE DETAILS (narrower UPGRADES) of the Hummer, the ice
 // cream truck, the Jeep, the Eldorado and the tank (Tracks in place of Tyres):
 // their texts, the values of the given vehicle type,
@@ -129,6 +132,8 @@ void ShutdownTEAMPanel();
 void RenderTEAMPanel(DirtyLevel);
 // The player's tank changes the weapon it fires: not while it drives or shoots
 void SwapTankWeapons(SOLDIERTYPE&);
+// ... without asking whether it may
+void SwapVehicleWeapons(SOLDIERTYPE&);
 
 
 void SetSMPanelCurrentMerc(SOLDIERTYPE* s);

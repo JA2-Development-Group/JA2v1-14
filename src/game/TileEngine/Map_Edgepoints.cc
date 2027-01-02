@@ -1,4 +1,5 @@
 #include "Map_Edgepoints.h"
+#include "Map_File.h"
 #include "Soldier_Control.h"
 #include "PathAI.h"
 #include "AI.h"
@@ -14,16 +15,20 @@
 #include "Environment.h"
 #include "TileDef.h"
 #include "WorldMan.h"
+#include "RenderWorld.h"
+#include "World_Size.h"
+#include "Overhead_Types.h"
+#include "Logger.h"
 
 #include <type_traits>
 #include <vector>
 
 
 //dynamic arrays that contain the valid gridno's for each edge
-std::vector<INT16> gps1stNorthEdgepointArray;
-std::vector<INT16> gps1stEastEdgepointArray;
-std::vector<INT16> gps1stSouthEdgepointArray;
-std::vector<INT16> gps1stWestEdgepointArray;
+std::vector<GridNo> gps1stNorthEdgepointArray;
+std::vector<GridNo> gps1stEastEdgepointArray;
+std::vector<GridNo> gps1stSouthEdgepointArray;
+std::vector<GridNo> gps1stWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.
@@ -33,10 +38,10 @@ UINT16 gus1stSouthEdgepointMiddleIndex		= 0;
 UINT16 gus1stWestEdgepointMiddleIndex			= 0;
 
 //dynamic arrays that contain the valid gridno's for each edge
-std::vector<INT16> gps2ndNorthEdgepointArray;
-std::vector<INT16> gps2ndEastEdgepointArray;
-std::vector<INT16> gps2ndSouthEdgepointArray;
-std::vector<INT16> gps2ndWestEdgepointArray;
+std::vector<GridNo> gps2ndNorthEdgepointArray;
+std::vector<GridNo> gps2ndEastEdgepointArray;
+std::vector<GridNo> gps2ndSouthEdgepointArray;
+std::vector<GridNo> gps2ndWestEdgepointArray;
 //contains the index value for the first array index of the second row of each edgepoint array.
 //Because each edgepoint side has two rows, the outside most row is calculated first, then the inside row.
 //For purposes of AI, it may become necessary to avoid this.
@@ -46,11 +51,6 @@ UINT16 gus2ndSouthEdgepointMiddleIndex		= 0;
 UINT16 gus2ndWestEdgepointMiddleIndex			= 0;
 
 BOOLEAN gfGeneratingMapEdgepoints = FALSE;
-
-INT16 gsTLGridNo = 13286;
-INT16 gsTRGridNo = 1043;
-INT16 gsBLGridNo = 24878;
-INT16 gsBRGridNo = 12635;
 
 extern UINT8 gubTacticalDirection;
 
@@ -77,10 +77,10 @@ void TrashMapEdgepoints()
 }
 
 
-static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint);
+static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, GridNo sEdgepoint);
 
 
-static void ValidateMapEdge(SOLDIERTYPE& s, UINT16& middle_idx, std::vector<INT16>& edgepoints)
+static void ValidateMapEdge(SOLDIERTYPE& s, UINT16& middle_idx, std::vector<GridNo>& edgepoints)
 {
 	size_t dst = 0;
 	size_t middle = middle_idx;
@@ -124,7 +124,7 @@ static void ValidateEdgepoints()
 }
 
 
-static void CompactEdgepointArray(std::vector<INT16>& edgepoints, UINT16& middle)
+static void CompactEdgepointArray(std::vector<GridNo>& edgepoints, UINT16& middle)
 {
 	size_t n = 0;
 	for (size_t i = 0; i < edgepoints.size(); i++)
@@ -149,10 +149,10 @@ static void CompactEdgepointArray(std::vector<INT16>& edgepoints, UINT16& middle
 }
 
 
-static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 sEdgepoint2);
+static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, GridNo sEdgepoint1, GridNo sEdgepoint2);
 
 
-static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, INT16 sGridNo, std::vector<INT16>& edgepoints1, UINT16& middle1, std::vector<INT16>& edgepoints2, UINT16& middle2)
+static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, GridNo sGridNo, std::vector<GridNo>& edgepoints1, UINT16& middle1, std::vector<GridNo>& edgepoints2, UINT16& middle2)
 {
 	size_t i;
 	UINT16 us1stBenchmarkID, us2ndBenchmarkID;
@@ -261,7 +261,7 @@ static void InternallyClassifyEdgepoints(SOLDIERTYPE* pSoldier, INT16 sGridNo, s
 static void ClassifyEdgepoints(void)
 {
 	SOLDIERTYPE Soldier{};
-	INT16 sGridNo = -1;
+	GridNo sGridNo = -1;
 
 	Soldier.bTeam = 1;
 
@@ -313,12 +313,10 @@ static void ClassifyEdgepoints(void)
 
 void GenerateMapEdgepoints()
 {
-	INT16 sGridNo=-1;
+	GridNo sGridNo=-1;
 
 	//Get rid of the current edgepoint lists.
 	TrashMapEdgepoints();
-
-	gfGeneratingMapEdgepoints = TRUE;
 
 	if( gMapInformation.sNorthGridNo	!= -1 )
 		sGridNo = gMapInformation.sNorthGridNo;
@@ -332,6 +330,8 @@ void GenerateMapEdgepoints()
 		sGridNo = gMapInformation.sCenterGridNo;
 	else
 		return;
+
+	gfGeneratingMapEdgepoints = TRUE; // until the end: FindBestPath() returns no lengths then
 
 	GlobalReachableTest( sGridNo );
 
@@ -353,7 +353,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stNorthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -363,13 +363,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stNorthEdgepointArray.size() <= UINT16_MAX);
 		gus1stNorthEdgepointMiddleIndex = static_cast<UINT16>(gps1stNorthEdgepointArray.size());
-		sGridNo = gsTLGridNo + 161;
+		sGridNo = gsTLGridNo + (WORLD_COLS + 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stNorthEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo > gsTRGridNo + 161 )
+		while( sGridNo > gsTRGridNo + (WORLD_COLS + 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -377,7 +377,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stNorthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -397,7 +397,7 @@ void GenerateMapEdgepoints()
 		}
 		while( sGridNo < gsBRGridNo )
 		{
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -413,15 +413,15 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stEastEdgepointArray.size() <= UINT16_MAX);
 		gus1stEastEdgepointMiddleIndex = static_cast<UINT16>(gps1stEastEdgepointArray.size());
-		sGridNo = gsTRGridNo + 159;
+		sGridNo = gsTRGridNo + (WORLD_COLS - 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stEastEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo < gsBRGridNo + 159 )
+		while( sGridNo < gsBRGridNo + (WORLD_COLS - 1) )
 		{
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -453,7 +453,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stSouthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -463,13 +463,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stSouthEdgepointArray.size() <= UINT16_MAX);
 		gus1stSouthEdgepointMiddleIndex = static_cast<UINT16>(gps1stSouthEdgepointArray.size());
-		sGridNo = gsBLGridNo - 161;
+		sGridNo = gsBLGridNo - (WORLD_COLS + 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stSouthEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo > gsBRGridNo - 161 )
+		while( sGridNo > gsBRGridNo - (WORLD_COLS + 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -477,7 +477,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stSouthEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo -= 160;
+			sGridNo -= WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -503,7 +503,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stWestEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -513,13 +513,13 @@ void GenerateMapEdgepoints()
 		//2nd row
 		Assert(gps1stWestEdgepointArray.size() <= UINT16_MAX);
 		gus1stWestEdgepointMiddleIndex = static_cast<UINT16>(gps1stWestEdgepointArray.size());
-		sGridNo = gsTLGridNo - 159;
+		sGridNo = gsTLGridNo - (WORLD_COLS - 1);
 		if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 			(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 		{
 			gps1stWestEdgepointArray.push_back(sGridNo);
 		}
-		while( sGridNo < gsBLGridNo - 159 )
+		while( sGridNo < gsBLGridNo - (WORLD_COLS - 1) )
 		{
 			sGridNo++;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -527,7 +527,7 @@ void GenerateMapEdgepoints()
 			{
 				gps1stWestEdgepointArray.push_back(sGridNo);
 			}
-			sGridNo += 160;
+			sGridNo += WORLD_COLS;
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
@@ -557,7 +557,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndNorthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -567,13 +567,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndNorthEdgepointArray.size() <= UINT16_MAX);
 			gus2ndNorthEdgepointMiddleIndex = static_cast<UINT16>(gps2ndNorthEdgepointArray.size());
-			sGridNo = gsTLGridNo + 161;
+			sGridNo = gsTLGridNo + (WORLD_COLS + 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndNorthEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo > gsTRGridNo + 161 )
+			while( sGridNo > gsTRGridNo + (WORLD_COLS + 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -581,7 +581,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndNorthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -601,7 +601,7 @@ void GenerateMapEdgepoints()
 			}
 			while( sGridNo < gsBRGridNo )
 			{
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -617,15 +617,15 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndEastEdgepointArray.size() <= UINT16_MAX);
 			gus2ndEastEdgepointMiddleIndex = static_cast<UINT16>(gps2ndEastEdgepointArray.size());
-			sGridNo = gsTRGridNo + 159;
+			sGridNo = gsTRGridNo + (WORLD_COLS - 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndEastEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo < gsBRGridNo + 159 )
+			while( sGridNo < gsBRGridNo + (WORLD_COLS - 1) )
 			{
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -657,7 +657,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndSouthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -667,13 +667,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndSouthEdgepointArray.size() <= UINT16_MAX);
 			gus2ndSouthEdgepointMiddleIndex = static_cast<UINT16>(gps2ndSouthEdgepointArray.size());
-			sGridNo = gsBLGridNo - 161;
+			sGridNo = gsBLGridNo - (WORLD_COLS + 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndSouthEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo > gsBRGridNo - 161 )
+			while( sGridNo > gsBRGridNo - (WORLD_COLS + 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -681,7 +681,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndSouthEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo -= 160;
+				sGridNo -= WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -707,7 +707,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndWestEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -717,13 +717,13 @@ void GenerateMapEdgepoints()
 			//2nd row
 			Assert(gps2ndWestEdgepointArray.size() <= UINT16_MAX);
 			gus2ndWestEdgepointMiddleIndex = static_cast<UINT16>(gps2ndWestEdgepointArray.size());
-			sGridNo = gsTLGridNo - 159;
+			sGridNo = gsTLGridNo - (WORLD_COLS - 1);
 			if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 				(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 			{
 				gps2ndWestEdgepointArray.push_back(sGridNo);
 			}
-			while( sGridNo < gsBLGridNo - 159 )
+			while( sGridNo < gsBLGridNo - (WORLD_COLS - 1) )
 			{
 				sGridNo++;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
@@ -731,7 +731,7 @@ void GenerateMapEdgepoints()
 				{
 					gps2ndWestEdgepointArray.push_back(sGridNo);
 				}
-				sGridNo += 160;
+				sGridNo += WORLD_COLS;
 				if( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE &&
 					(!gubWorldRoomInfo[ sGridNo ] || gfBasement) )
 				{
@@ -759,13 +759,19 @@ void GenerateMapEdgepoints()
 }
 
 
-static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::vector<INT16>& edgepoints)
+static void SaveMapEdgepoint(HWFILE const f, UINT16 const& middle, const std::vector<GridNo>& edgepoints)
 {
 	Assert(edgepoints.size() <= UINT16_MAX);
 	UINT16 n = static_cast<UINT16>(edgepoints.size());
 	f->write(&n,   sizeof(UINT16));
 	f->write(&middle, sizeof(UINT16));
-	if (n != 0) f->write(edgepoints.data(),  sizeof(*edgepoints.data()) * n);
+	for (GridNo const g : edgepoints)
+	{
+		BYTE data[4];
+		DataWriter d{data};
+		WriteMapFileGridNo<INT16>(d, g);
+		f->write(data, d.getConsumed());
+	}
 }
 
 
@@ -785,15 +791,18 @@ void SaveMapEdgepoints(HWFILE const f)
 }
 
 
-static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<INT16>& edgepoints)
+static void LoadMapEdgepoint(HWFILE const f,  UINT16& middle, std::vector<GridNo>& edgepoints)
 {
 	UINT16 n = 0;
 	f->read(&n,   sizeof(UINT16));
 	f->read(&middle, sizeof(UINT16));
 	if (n != 0)
 	{
-		edgepoints.resize(n);
-		f->read(edgepoints.data(), sizeof(*edgepoints.data()) * n);
+		std::vector<BYTE> data(MapFileRecordSize(2, 1) * n);
+		f->read(data.data(), data.size());
+		DataReader d{data.data()};
+		edgepoints.clear();
+		for (UINT16 i = 0; i != n; ++i) edgepoints.push_back(ReadMapFileGridNo<INT16>(d));
 	}
 }
 
@@ -853,7 +862,8 @@ edgepoints_ptr GetEdgepointsVector(UINT8 insertionCode, edgepoints_kind which)
 	}
 }
 
-INT16 *gpReservedGridNos{};
+// one for everybody of the player's who may come in at once
+GridNo *gpReservedGridNos{};
 INT16 gsReservedIndex{};
 }
 
@@ -890,8 +900,8 @@ void ChooseMapEdgepoints(MAPEDGEPOINTINFO* const pMapEdgepointInfo, const UINT8 
 
 	/* JA2 Gold: don't place people in the water.  If any of the waypoints is on a
 	 * water spot, we're going to have to remove it */
-	std::vector<INT16> usableEdgepoints;
-	for (INT16 edgepoint : *pEdgepoints)
+	std::vector<GridNo> usableEdgepoints;
+	for (GridNo edgepoint : *pEdgepoints)
 	{
 		const UINT8 terrain = GetTerrainType(edgepoint);
 		if (terrain == MED_WATER || terrain == DEEP_WATER) continue;
@@ -929,11 +939,11 @@ void ChooseMapEdgepoints(MAPEDGEPOINTINFO* const pMapEdgepointInfo, const UINT8 
 
 void BeginMapEdgepointSearch()
 {
-	INT16 sGridNo;
+	GridNo sGridNo;
 
 	//Create the reserved list
 	AssertMsg( !gpReservedGridNos, "Attempting to BeginMapEdgepointSearch that has already been created." );
-	gpReservedGridNos = new INT16[20]{};
+	gpReservedGridNos = new GridNo[PLAYER_TEAM_SIZE]{};
 	gsReservedIndex   = 0;
 
 	if( gMapInformation.sNorthGridNo != -1 )
@@ -961,17 +971,48 @@ void EndMapEdgepointSearch()
 }
 
 
+INT32 PlaceAlongEdge(GridNo const grid_no, UINT8 const direction)
+{
+	INT16 x;
+	INT16 y;
+	GetAbsoluteScreenXYFromMapPos(grid_no, &x, &y);
+	return direction == NORTH || direction == SOUTH ?
+		MillionthsOfEdge(x, gsRightX  - gsLeftX) :
+		MillionthsOfEdge(y, gsBottomY - gsTopY);
+}
+
+
+GridNo EdgeEntryGridNo(UINT8 const insertion_code, INT32 const place)
+{
+	INT32 const w = gsRightX  - gsLeftX;
+	INT32 const h = gsBottomY - gsTopY;
+	INT32 x = PositionOnEdge(place, w);
+	INT32 y = PositionOnEdge(place, h);
+	switch (insertion_code)
+	{
+		case INSERTION_CODE_NORTH: y = 0;      break;
+		case INSERTION_CODE_SOUTH: y = h - 20; break;
+		case INSERTION_CODE_WEST:  x = 0;      break;
+		case INSERTION_CODE_EAST:  x = w - 20; break;
+		default: return NOWHERE;
+	}
+	return GetMapPosFromAbsoluteScreenXY(x, y);
+}
+
+
 namespace {
 //THIS CODE ISN'T RECOMMENDED FOR TIME CRITICAL AREAS.
 GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 {
 	INT32 i, iDirectionLoop;
-	INT16 sRadius, sDistance, sDirection, sOriginalGridNo;
+	GridNo sOriginalGridNo;
+	INT16 sRadius, sDistance, sDirection;
 	BOOLEAN fReserved;
 
-	if( gsReservedIndex >= 20 )
+	if (gsReservedIndex >= PLAYER_TEAM_SIZE)
 	{ //Everything is reserved.
-		SLOGA("All closest map edgepoints have been reserved.  We should only have 20 soldiers maximum...");
+		SLOGE("All closest map edgepoints have been reserved.");
+		return NOWHERE;
 	}
 
 	if (!pEdgepoints || pEdgepoints->size() == 0)
@@ -991,7 +1032,7 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 	}
 	if( !fReserved )
 	{	//Not reserved, so see if we can find this gridno in the edgepoint array.
-		for (INT16 edgepoint : *pEdgepoints)
+		for (GridNo edgepoint : *pEdgepoints)
 		{
 			if (edgepoint == sGridNo)
 			{ //Yes, the gridno is in the edgepoint array.
@@ -1011,7 +1052,9 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 	sRadius = 1;
 	sDirection = WORLD_COLS;
 	sOriginalGridNo = sGridNo;
-	while (sRadius < (gWorldSector.z ? 30 : 10))
+	// (as far on every map in proportion: a stretch of the edge without edge points is longer on a bigger one)
+	INT32 const max_radius = (gWorldSector.z ? 30 : 10) * WORLD_COLS / CLASSIC_WORLD_SIDE;
+	while (sRadius < max_radius)
 	{
 		sGridNo = sOriginalGridNo + (-1 - WORLD_COLS)*sRadius; //start at the TOP-LEFT gridno
 		for( iDirectionLoop = 0; iDirectionLoop < 4; iDirectionLoop++ )
@@ -1041,7 +1084,7 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 				}
 				if( !fReserved )
 				{	//Not reserved, so see if we can find this gridno in the edgepoint array.
-					for (INT16 edgepoint : *pEdgepoints)
+					for (GridNo edgepoint : *pEdgepoints)
 					{
 						if (edgepoint == sGridNo)
 						{ //Yes, the gridno is in the edgepoint array.
@@ -1073,11 +1116,11 @@ GridNo SearchForClosestSecondaryMapEdgepoint(GridNo sGridNo, UINT8 ubInsertionCo
 #define EDGE_OF_MAP_SEARCH 5
 
 
-static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint)
+static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, GridNo sEdgepoint)
 {
 	INT32		iSearchRange;
 	INT16		sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 	INT8		bDirection;
 
 	pSoldier->sGridNo = sEdgepoint;
@@ -1140,11 +1183,11 @@ static BOOLEAN VerifyEdgepoint(SOLDIERTYPE* pSoldier, INT16 sEdgepoint)
 }
 
 
-static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 sEdgepoint2)
+static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, GridNo sEdgepoint1, GridNo sEdgepoint2)
 {
 	INT32		iSearchRange;
 	INT16		sMaxLeft, sMaxRight, sMaxUp, sMaxDown, sXOffset, sYOffset;
-	INT16		sGridNo;
+	GridNo		sGridNo;
 
 	pSoldier->sGridNo = sEdgepoint1;
 
@@ -1169,7 +1212,7 @@ static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 s
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8)iSearchRange;
+	gubNPCDistLimit = (UINT16)iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1188,13 +1231,15 @@ static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, INT16 sEdgepoint1, INT16 s
 	return FALSE;
 }
 
-UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
+UINT8 CalcMapEdgepointClassInsertionCode( GridNo sGridNo )
 {
 	SOLDIERTYPE Soldier{};
-	std::vector<INT16>* pEdgepoints1 = nullptr;
-	std::vector<INT16>* pEdgepoints2 = nullptr;
-	INT16			sClosestSpot1 = NOWHERE, sClosestDist1 = 0x7FFF, sTempDist;
-	INT16			sClosestSpot2 = NOWHERE, sClosestDist2 = 0x7FFF;
+	std::vector<GridNo>* pEdgepoints1 = nullptr;
+	std::vector<GridNo>* pEdgepoints2 = nullptr;
+	GridNo			sClosestSpot1 = NOWHERE;
+	INT16			sClosestDist1 = 0x7FFF, sTempDist;
+	GridNo			sClosestSpot2 = NOWHERE;
+	INT16			sClosestDist2 = 0x7FFF;
 	BOOLEAN		fPrimaryValid = FALSE, fSecondaryValid = FALSE;
 
 	Soldier.bTeam = 1;
@@ -1230,7 +1275,7 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 
 	// Do a 2D search to find the closest map edgepoint and
 	// try to create a path there
-	for (INT16 edgepoint : *pEdgepoints1)
+	for (GridNo edgepoint : *pEdgepoints1)
 	{
 		sTempDist = PythSpacesAway(sGridNo, edgepoint);
 		if ( sTempDist < sClosestDist1 )
@@ -1239,7 +1284,7 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 			sClosestSpot1 = edgepoint;
 		}
 	}
-	for (INT16 edgepoint : *pEdgepoints2)
+	for (GridNo edgepoint : *pEdgepoints2)
 	{
 		sTempDist = PythSpacesAway(sGridNo, edgepoint);
 		if ( sTempDist < sClosestDist2 )
@@ -1277,10 +1322,10 @@ UINT8 CalcMapEdgepointClassInsertionCode( INT16 sGridNo )
 }
 
 
-static auto ShowMapEdgepoint(std::vector<INT16>& edgepoints, UINT16 const idx)
+static auto ShowMapEdgepoint(std::vector<GridNo>& edgepoints, UINT16 const idx)
 {
 	INT32              n_illegal = 0;
-	for (INT16 edgepoint : edgepoints)
+	for (GridNo edgepoint : edgepoints)
 	{
 		if (edgepoint != -1)
 		{
@@ -1325,9 +1370,9 @@ void ShowMapEdgepoints()
 }
 
 
-static void HideMapEdgepoint(std::vector<INT16>& edgepoints)
+static void HideMapEdgepoint(std::vector<GridNo>& edgepoints)
 {
-	for (INT16 edgepoint : edgepoints)
+	for (GridNo edgepoint : edgepoints)
 	{
 		if (edgepoint == -1) continue;
 		RemoveAllTopmostsOfTypeRange(edgepoint, FIRSTPOINTERS, FIRSTPOINTERS);

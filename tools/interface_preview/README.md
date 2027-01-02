@@ -19,8 +19,8 @@ palettised PNG fonts of the PNG_Files feature (`NAME.png` + `NAME.png.json`).
   `FindFontCenterCoordinates()`.
 - The glyph translation table (`assets/externalized/translation_tables`).
 
-Font lookup, in order: `DATA/Fonts`, then `DATA/UNSLF/fonts` (an extracted
-`Fonts.slf`), PNG before STI. Override it with `--font-dir` (repeatable).
+Font lookup, in order: `DATA/Fonts`, then `K:/JA2v1-14_Data/UNSLF/fonts` (an extracted
+`Fonts.slf`; another place: the environment variable `JA2_UNSLF`), PNG before STI. Override it with `--font-dir` (repeatable).
 
 ## Usage
 

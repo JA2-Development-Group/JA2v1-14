@@ -43,6 +43,9 @@ struct VideoZoom
 	SGPBox dst;
 	UINT8  numKeep;
 	SGPBox keep[VIDEO_ZOOM_MAX_KEEP];
+	// Zoomed out to a whole map: where it is on the screen, black around it
+	// and the mouse kept in it. Width 0: the map fills the screen.
+	SGPBox map;
 };
 // `provider` is asked on every screen refresh for the zoom to show.
 void             VideoSetZoomProvider(void (*provider)(VideoZoom&));
@@ -56,7 +59,9 @@ SGPPoint         VideoZoomFrameToScreen(int x, int y);
 // shows through its key pixels.
 bool             VideoUiOneToOne();
 // docs/viewport-upgrade-plan.md, stage 9: the world's layer can be this many
-// times larger than the screen in each direction (zoom out to 50%)
+// times larger than the screen in each direction (zoom out to 50%). Farther
+// out, on an enlarged map, its buffers grow (FitWorldBuffers()), but not its
+// texture: it gets the picture already reduced (VideoLayers::worldShrink).
 #define WORLD_LAYER_MAX_SCALE 2
 bool             VideoUiSeeThroughAt(int x, int y);
 
@@ -71,6 +76,7 @@ struct VideoLayers
 	bool               active;
 	bool               transparentUi;
 	SDL_Surface const* world;
+	UINT8              worldShrink; // 1-5 (0: as 1): this many of its pixels to one of the texture
 };
 // `provider` is asked on every screen refresh.
 void VideoSetLayerProvider(void (*provider)(VideoLayers&));
@@ -86,6 +92,9 @@ UINT32 VideoUiPixel(UINT16 px, bool keyed);
 // Converts a w x h rectangle (pitches in bytes) through a 65536 entry table
 // made of VideoUiPixel().
 void VideoConvertUiRect(UINT16 const* src, int srcPitch, UINT32* dst, int dstPitch, int w, int h, UINT32 const* table);
+// The mean of every n x n RGB565 pixels of `src` as one of w x h pixels of
+// `dst` (pitches in bytes, n: 1-5).
+void VideoShrinkRect(UINT16 const* src, int srcPitch, UINT16* dst, int dstPitch, int w, int h, int n);
 void         ShutdownVideoManager(void);
 void         InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom);
 // Told of every invalidated region (a whole-screen one too), before the

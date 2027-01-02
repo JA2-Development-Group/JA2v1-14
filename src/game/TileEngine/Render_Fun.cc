@@ -18,24 +18,24 @@
 
 
 // Room Information
-UINT8						gubWorldRoomInfo[ WORLD_MAX ];
+TileArray<UINT8> gubWorldRoomInfo;
 UINT8						gubWorldRoomHidden[ MAX_ROOMS ];
 
 
 void InitRoomDatabase()
 {
-	std::fill(std::begin(gubWorldRoomInfo), std::end(gubWorldRoomInfo), NO_ROOM);
+	gubWorldRoomInfo.fill(NO_ROOM);
 	std::fill(std::begin(gubWorldRoomHidden), std::end(gubWorldRoomHidden), TRUE);
 }
 
 
-UINT8 GetRoom(UINT16 const gridno)
+UINT8 GetRoom(GridNo const gridno)
 {
 	return gubWorldRoomInfo[gridno];
 }
 
 
-BOOLEAN InAHiddenRoom( UINT16 sGridNo, UINT8 *pubRoomNo )
+BOOLEAN InAHiddenRoom( GridNo sGridNo, UINT8 *pubRoomNo )
 {
 	if ( gubWorldRoomInfo[ sGridNo ] != NO_ROOM )
 	{
@@ -70,7 +70,7 @@ void SetRecalculateWireFrameFlagRadius(const GridNo pos, const INT16 sRadius)
 }
 
 
-void SetGridNoRevealedFlag(UINT16 const grid_no)
+void SetGridNoRevealedFlag(GridNo const grid_no)
 {
 	// Set hidden flag, for any roofs
 	SetRoofIndexFlagsFromTypeRange(grid_no, FIRSTROOF, FOURTHROOF, LEVELNODE_HIDDEN);
@@ -168,13 +168,12 @@ void ExamineGridNoForSlantRoofExtraGraphic(GridNo const check_grid_no)
 
 	if (changed)
 	{ // Dirty the world
-		InvalidateWorldRedundency();
 		SetRenderFlags(RENDER_FLAG_FULL);
 	}
 }
 
 
-void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
+void RemoveRoomRoof( GridNo sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 {
 	UINT32 cnt;
 	BOOLEAN						fSaidItemSeenQuote = FALSE;
@@ -187,7 +186,7 @@ void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 		if ( gubWorldRoomInfo[ cnt ] == bRoomNum )
 		{
 
-			SetGridNoRevealedFlag( (UINT16)cnt );
+			SetGridNoRevealedFlag( (GridNo)cnt );
 
 			RemoveRoofIndexFlagsFromTypeRange( cnt, FIRSTROOF, SECONDSLANTROOF, LEVELNODE_REVEAL  );
 
@@ -214,12 +213,11 @@ void RemoveRoomRoof( UINT16 sGridNo, UINT8 bRoomNum, SOLDIERTYPE *pSoldier )
 	//{
 	//	if ( gubWorldRoomInfo[ cnt ] == bRoomNum )
 	//	{
-	//		ExamineGridNoForSlantRoofExtraGraphic( (UINT16)cnt );
+	//		ExamineGridNoForSlantRoofExtraGraphic( (GridNo)cnt );
 	//	}
 	//}
 
 	// DIRTY THE WORLD!
-	InvalidateWorldRedundency();
 	SetRenderFlags(RENDER_FLAG_FULL );
 
 	CalculateWorldWireFrameTiles( FALSE );

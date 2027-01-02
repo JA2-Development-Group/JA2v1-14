@@ -37,9 +37,9 @@ BOOLEAN RemoveAllRoofsOfTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 f
 void RemoveRoofIndexFlagsFromTypeRange(UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType, LevelnodeFlags);
 void SetRoofIndexFlagsFromTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType, LevelnodeFlags);
 LEVELNODE* TypeRangeExistsInRoofLayer(UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType);
-void SetWallLevelnodeFlags(UINT16 sGridNo, LevelnodeFlags);
-void RemoveWallLevelnodeFlags(UINT16 sGridNo, LevelnodeFlags);
-BOOLEAN IndexExistsInRoofLayer( INT16 sGridNo, UINT16 usIndex );
+void SetWallLevelnodeFlags(GridNo sGridNo, LevelnodeFlags);
+void RemoveWallLevelnodeFlags(GridNo sGridNo, LevelnodeFlags);
+BOOLEAN IndexExistsInRoofLayer( GridNo sGridNo, UINT16 usIndex );
 
 
 // OnRoof manipulation functions
@@ -58,6 +58,7 @@ LEVELNODE* FindTypeInLandLayer(UINT32 map_idx, UINT32 type);
 BOOLEAN RemoveAllLandsOfTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType );
 LEVELNODE * TypeRangeExistsInLandLayer(UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType);
 void ReplaceLandIndex(UINT32 iMapIndex, UINT16 usOldIndex, UINT16 usNewIndex);
+void CompleteLand(UINT32 map_idx);
 void DeleteAllLandLayers(UINT32 iMapIndex);
 void InsertLandIndexAtLevel(UINT32 iMapIndex, UINT16 usIndex, UINT8 ubLevel);
 void RemoveHigherLandLevels(UINT32 map_idx, UINT32 src_type, std::vector<UINT32>& higher_types);
@@ -73,6 +74,13 @@ LEVELNODE *AddStructToTail( UINT32 iMapIndex, UINT16 usIndex );
 LEVELNODE *ForceStructToTail( UINT32 iMapIndex, UINT16 usIndex );
 
 void    AddStructToHead(UINT32 iMapIndex, UINT16 usIndex);
+
+/* For the damaged picture of something destroyed. Its footprint may differ from
+ * the whole one's and reach a tile another piece still stands on (the pieces of
+ * a plane) or a soldier: these never throw FailedToAddNode. Where a soldier or a
+ * vehicle is in the way, there is only the picture, which blocks nothing. */
+void AddRemainsToHead(UINT32 map_idx, UINT16 idx);
+void AddRemainsToTail(UINT32 map_idx, UINT16 idx);
 BOOLEAN RemoveAllStructsOfTypeRange( UINT32 iMapIndex, UINT32 fStartType, UINT32 fEndType );
 bool    AddWallToStructLayer(INT32 map_idx, UINT16 idx, bool replace);
 BOOLEAN ReplaceStructIndex( UINT32 iMapIndex, UINT16 usOldIndex, UINT16 usNewIndex );
@@ -97,8 +105,8 @@ BOOLEAN RemoveShadowFromLevelNode( UINT32 iMapIndex, LEVELNODE *pNode );
 
 LEVELNODE* AddMercToHead(UINT32 iMapIndex, SOLDIERTYPE&, BOOLEAN fAddStructInfo);
 void         RemoveMerc(UINT32 map_idx, SOLDIERTYPE&, bool placeholder);
-SOLDIERTYPE* WhoIsThere2(INT16 sGridNo, INT8 bLevel);
-BOOLEAN AddMercStructureInfoFromAnimSurface( INT16 sGridNo, SOLDIERTYPE *pSoldier, UINT16 usAnimSurface, UINT16 usAnimState );
+SOLDIERTYPE* WhoIsThere2(GridNo sGridNo, INT8 bLevel);
+BOOLEAN AddMercStructureInfoFromAnimSurface( GridNo sGridNo, SOLDIERTYPE *pSoldier, UINT16 usAnimSurface, UINT16 usAnimState );
 BOOLEAN UpdateMercStructureInfo( SOLDIERTYPE *pSoldier );
 BOOLEAN OKToAddMercToWorld( SOLDIERTYPE *pSoldier, INT8 bDirection );
 
@@ -113,13 +121,13 @@ LEVELNODE* AddUIElem(UINT32 iMapIndex, UINT16 usIndex, INT8 sRelativeX, INT8 sRe
 BOOLEAN RemoveTopmostFromLevelNode( UINT32 iMapIndex, LEVELNODE *pNode );
 
 
-BOOLEAN IsHeigherLevel( INT16 sGridNo );
-BOOLEAN IsRoofVisible( INT16 sMapPos );
-BOOLEAN IsRoofVisible2( INT16 sMapPos );
+BOOLEAN IsHeigherLevel( GridNo sGridNo );
+BOOLEAN IsRoofVisible( GridNo sMapPos );
+BOOLEAN IsRoofVisible2( GridNo sMapPos );
 
 
 LEVELNODE* FindLevelNodeBasedOnStructure(STRUCTURE const*);
-LEVELNODE * FindShadow( INT16 sGridNo, UINT16 usStructIndex );
+LEVELNODE * FindShadow( GridNo sGridNo, UINT16 usStructIndex );
 
 void WorldHideTrees(void);
 void WorldShowTrees(void);

@@ -3,6 +3,7 @@
 
 #include "Creature_Spreading.h"
 #include "LoadSaveUndergroundSectorInfo.h"
+#include "Map_Grid.h"
 #include "Queen_Command.h"
 #include "Overhead_Types.h"
 #include "SGPFile.h"
@@ -30,7 +31,6 @@
 #include "Animation_Data.h"
 #include "Game_Event_Hook.h"
 #include "Game_Clock.h"
-#include "RenderWorld.h"
 #include "Campaign_Init.h"
 #include "Meanwhile.h"
 #include "Soldier_Macros.h"
@@ -50,7 +50,7 @@ BOOLEAN gfPendingEnemies = FALSE;
 
 extern std::vector<GARRISON_GROUP> gGarrisonGroup;
 
-INT16 gsInterrogationGridNo[3] = { 7756, 7757, 7758 };
+GridNo gsInterrogationGridNo[3] = { 7756, 7757, 7758 }; // (Map_Grid.h)
 
 //Counts enemies and crepitus, but not bloodcats.
 UINT8 NumHostilesInSector(const SGPSector& sSector)
@@ -933,9 +933,6 @@ void ProcessQueenCmdImplicationsOfDeath(const SOLDIERTYPE* const pSoldier)
 
 					if (pSoldier->ubBodyType == QUEENMONSTER)
 					{
-						//Need to call this, as the queen is really big, and killing her leaves a bunch
-						//of bad tiles in behind her.  Calling this function cleans it up.
-						InvalidateWorldRedundency();
 						//Now that the queen is dead, turn off the creature quest.
 						EndCreatureQuest();
 						EndQuest(QUEST_CREATURES, gWorldSector);
@@ -1200,8 +1197,11 @@ void EndCaptureSequence( )
 }
 
 
-static void CaptureSoldier(SOLDIERTYPE* const s, const SGPSector& sMap, GridNo const soldier_pos, GridNo const item_pos)
+static void CaptureSoldier(SOLDIERTYPE* const s, const SGPSector& sMap, GridNo const fixed_soldier_pos, GridNo const fixed_item_pos)
 {
+	GridNo const soldier_pos = MapGrid(sMap, fixed_soldier_pos);
+	GridNo const item_pos    = MapGrid(sMap, fixed_item_pos);
+
 	s->sSector                  = sMap;
 	s->bLevel                   = 0; // put him on the floor
 	s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
@@ -1224,10 +1224,10 @@ void EnemyCapturesPlayerSoldier( SOLDIERTYPE *pSoldier )
 	BOOLEAN       fMadeCorpse;
 	INT32         iNumEnemiesInSector;
 
-	static INT16 sAlmaCaptureGridNos[] = { 9208, 9688, 9215 };
-	static INT16 sAlmaCaptureItemsGridNo[] = { 12246, 12406, 13046 };
+	static GridNo sAlmaCaptureGridNos[] = { 9208, 9688, 9215 };
+	static GridNo sAlmaCaptureItemsGridNo[] = { 12246, 12406, 13046 };
 
-	static INT16 sInterrogationItemGridNo[] = { 12089, 12089, 12089 };
+	static GridNo sInterrogationItemGridNo[] = { 12089, 12089, 12089 };
 
 
 	// ATE: Check first if ! in player captured sequence already
