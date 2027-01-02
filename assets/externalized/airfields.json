@@ -13,7 +13,5 @@
 [
     { "sector": "B13", "name": "Drassen Airport" },
     { "sector": "I6",  "name": "Estoni" },
-    { "sector": "N3",  "name": "Meduna Airport" },
-    // for testing only, out before a merge
-    { "sector": "A9",  "name": "Omerta Airstrip" }
+    { "sector": "N3",  "name": "Meduna Airport" }
 ]

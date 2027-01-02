@@ -5,7 +5,7 @@
 // TEMPORARY FOR TESTING: a new game begins with this many A.I.M. mercs hired, for two weeks,
 // free of charge and with their equipment, and Expert is chosen in its options (0 before a
 // merge). The vehicles share the team's 100 places with them: 90 leave room for ten
-#define MERCS_HIRED_FOR_TESTING 90
+#define MERCS_HIRED_FOR_TESTING 0
 
 void InitNewGame();
 BOOLEAN AnyMercsHired(void);
