@@ -2,6 +2,7 @@
 #include "AI.h"
 #include "Animation_Control.h"
 #include "Isometric_Utils.h"
+#include "Map_Grid.h"
 #include "Overhead.h"
 #include "PathAI.h"
 #include "Items.h"
@@ -475,7 +476,7 @@ BOOLEAN NeedToRadioAboutPanicTrigger( void )
 }
 
 
-#define STAIRCASE_GRIDNO 12067
+#define STAIRCASE_GRIDNO MapGrid(12067)
 #define STAIRCASE_DIRECTION 0
 
 INT8 HeadForTheStairCase( SOLDIERTYPE * pSoldier )

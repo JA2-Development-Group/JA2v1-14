@@ -1,4 +1,5 @@
 #include "Soldier_Control.h"
+#include "Map_Grid.h"
 #include "Overhead.h"
 #include "Boxing.h"
 #include "Render_Fun.h"
@@ -22,7 +23,7 @@
 #include "Animation_Data.h"
 #include "Items.h"
 
-GridNo   gsBoxerGridNo[ NUM_BOXERS ] = { 11393, 11233, 11073 };
+GridNo   gsBoxerGridNo[ NUM_BOXERS ] = { 11393, 11233, 11073 }; // (Map_Grid.h)
 SOLDIERTYPE* gBoxer[NUM_BOXERS];
 BOOLEAN gfBoxerFought[ NUM_BOXERS ] = { FALSE, FALSE, FALSE };
 BOOLEAN gfLastBoxingMatchWonByPlayer = FALSE;
@@ -260,7 +261,7 @@ bool CheckOnBoxers()
 		// get boxer soldier IDs!
 		for (UINT32 i = 0; i != NUM_BOXERS; ++i)
 		{
-			SOLDIERTYPE* const s = WhoIsThere2(gsBoxerGridNo[i], 0);
+			SOLDIERTYPE* const s = WhoIsThere2(MapGrid(gsBoxerGridNo[i]), 0);
 			if (!s || FindObjClass(s, IC_WEAPON) != NO_SLOT) continue;
 			// No weapon so this guy is a boxer
 			gBoxer[i] = s;
@@ -275,7 +276,7 @@ bool BoxerExists()
 {
 	FOR_EACH(GridNo const, i, gsBoxerGridNo)
 	{
-		if (WhoIsThere2(*i, 0)) return true;
+		if (WhoIsThere2(MapGrid(*i), 0)) return true;
 	}
 	return false;
 }

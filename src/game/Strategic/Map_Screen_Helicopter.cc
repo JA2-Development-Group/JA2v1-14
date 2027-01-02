@@ -12,6 +12,7 @@
 #include "Game_Event_Hook.h"
 #include "Isometric_Utils.h"
 #include "LaptopSave.h"
+#include "Map_Grid.h"
 #include "MapScreen.h"
 #include "Map_Screen_Interface.h"
 #include "OppList.h"
@@ -111,8 +112,11 @@ static const SGPSector hospital(HOSPITAL_SECTOR_X, HOSPITAL_SECTOR_Y);
 struct RefuelSite
 {
 	INT16  sector;
-	GridNo grid_no;
+	GridNo fixed_grid_no; // (Map_Grid.h)
 	INT16  heli_ostruct;
+
+	/** In the loaded sector, if that is the site's one */
+	GridNo Tile() const { return MapGrid(fixed_grid_no); }
 };
 
 // list of sector locations where SkyRider can be refueled
@@ -1687,8 +1691,8 @@ static void PutHelicopterInTactical(SOLDIERTYPE& s, HeliTacticalMode const mode)
 		RefuelSite const& r = *RefuelSiteOfLoadedSector();
 		INT16 x;
 		INT16 y;
-		ConvertGridNoToCenterCellXY(r.grid_no, &x, &y);
-		s.sGridNo   = r.grid_no;
+		ConvertGridNoToCenterCellXY(r.Tile(), &x, &y);
+		s.sGridNo   = r.Tile();
 		s.dXPos     = x;
 		s.dYPos     = y;
 		s.sX        = x;
@@ -2519,7 +2523,7 @@ bool IsHelicopterBodyInTactical()
 // The other gridno of the drawn helicopter: five rows before the site's one
 static GridNo HeliTailGridNo(RefuelSite const& r)
 {
-	return r.grid_no + GridStepFromClassic(-5 * CLASSIC_WORLD_SIDE);
+	return r.Tile() + GridStepFromClassic(-5 * CLASSIC_WORLD_SIDE);
 }
 
 
@@ -2530,7 +2534,7 @@ bool IsHelicopterSceneryStructure(STRUCTURE* const s)
 
 	// its pieces stand at the site's gridno and five rows before it
 	STRUCTURE const* const base = FindBaseStructure(s);
-	if (!base || (base->sGridNo != r->grid_no && base->sGridNo != HeliTailGridNo(*r))) return false;
+	if (!base || (base->sGridNo != r->Tile() && base->sGridNo != HeliTailGridNo(*r))) return false;
 
 	LEVELNODE const* const n = FindLevelNodeBasedOnStructure(base);
 	return n && r->heli_ostruct <= n->usIndex && n->usIndex <= r->heli_ostruct + 5;
@@ -2684,7 +2688,7 @@ static void AddHeliPiece(GridNo const sGridNo, UINT16 const sOStruct)
 
 static void AddHelicopterToMaps(bool const add, RefuelSite const& r)
 {
-	GridNo const grid_no = r.grid_no;
+	GridNo const grid_no = r.Tile();
 	GridNo const tail    = HeliTailGridNo(r);
 	INT16  const ostruct = r.heli_ostruct;
 

@@ -15,10 +15,22 @@
 #include "Animation_Control.h"
 #include "Strategic.h"
 #include "Action_Items.h"
+#include "Map_Grid.h"
+#include "Tactical_Save.h"
 
 
 //used by editor
 BOOLEAN gfShowPits = FALSE;
+
+
+/* The tile under that one, as the exit grids name it; the middle if the map below is
+ * smaller and hasn't it */
+static GridNo FixedGridBelow(SGPSector const& below, INT32 const map_idx)
+{
+	GridNo  const fixed = FixedGrid(map_idx);
+	MapSize const size  = MapSizeOfSector(below).value_or(MapSize{});
+	return MapGrid(size, fixed) != NOWHERE ? fixed : CLASSIC_WORLD_SIDE * (CLASSIC_WORLD_SIDE + 1) / 2;
+}
 
 
 void Add3X3Pit( INT32 iMapIndex )
@@ -38,7 +50,7 @@ void Add3X3Pit( INT32 iMapIndex )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
-		ExitGrid.usGridNo = (GridNo)iMapIndex;
+		ExitGrid.usGridNo = FixedGridBelow(ExitGrid.ubGotoSector, iMapIndex);
 		AddExitGridToWorld( iMapIndex + GridStepFromClassic(159), &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   1, &ExitGrid );
 		AddExitGridToWorld( iMapIndex + GridStepFromClassic(-161), &ExitGrid );
@@ -88,7 +100,7 @@ void Add5X5Pit( INT32 iMapIndex )
 	{ //Add the exitgrids associated with the pit.
 		ExitGrid.ubGotoSector = gWorldSector;
 		ExitGrid.ubGotoSector.z++;
-		ExitGrid.usGridNo = (GridNo)iMapIndex;
+		ExitGrid.usGridNo = FixedGridBelow(ExitGrid.ubGotoSector, iMapIndex);
 		AddExitGridToWorld( iMapIndex + GridStepFromClassic(318), &ExitGrid );
 		AddExitGridToWorld( iMapIndex + GridStepFromClassic(158), &ExitGrid );
 		AddExitGridToWorld( iMapIndex -   2, &ExitGrid );
@@ -227,7 +239,7 @@ void HandleFallIntoPitFromAnimation(SOLDIERTYPE& s)
 	GetExitGrid(pit_pos, &exit_grid);
 	// Given exit grid, move buddy to next sector
 	s.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-	s.usStrategicInsertionData = exit_grid.usGridNo;
+	s.usStrategicInsertionData = MapGrid(exit_grid.ubGotoSector, exit_grid.usGridNo);
 	s.sSector                  = exit_grid.ubGotoSector;
 	RemoveSoldierFromTacticalSector(s);
 	HandleSoldierLeavingSectorByThemSelf(&s);

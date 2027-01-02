@@ -121,6 +121,19 @@ INT32 SameTileOnOtherMap(INT32 const grid_no, MapSize const& from, MapSize const
 }
 
 
+MapSize EnlargedMapSize(MapSize const& from, INT32 const top, INT32 const right, INT32 const bottom, INT32 const left)
+{
+	/* One percent of the width is 32 pixels, of the height 16. A step of a column goes 20
+	 * pixels right and 10 down, one of a row 20 left and 10 down. The middle of the
+	 * visible part is always the middle of the grid, so new land at one side moves the old
+	 * part by half of it. Percents in steps of five give whole numbers of tiles. */
+	MapSize size{ from.width + left + right, from.height + top + bottom, from.offset_col, from.offset_row };
+	size.offset_col += (left  + top) * 4 / 5;
+	size.offset_row += (right + top) * 4 / 5;
+	return size;
+}
+
+
 MapInWindow FitMapInWindow(MapSize const& size, double const window_w, double const window_h)
 {
 	double const longer = std::max(size.width, size.height);
@@ -359,6 +372,38 @@ TEST(WorldSize, sameTileOnOtherMap)
 	EXPECT_EQ(SameTileOnOtherMap(30 * 240 + 47, bigger, classic), NOWHERE);
 	EXPECT_EQ(SameTileOnOtherMap(50 * 240 + 210, bigger, classic), NOWHERE);
 	EXPECT_EQ(SameTileOnOtherMap(NOWHERE, classic, bigger), NOWHERE);
+}
+
+
+TEST(WorldSize, enlargedSize)
+{
+	MapSize const classic;
+	EXPECT_EQ(EnlargedMapSize(classic, 0, 0, 0, 0), classic);
+	EXPECT_EQ(EnlargedMapSize(classic, 25, 25, 25, 25), CentredMapSize(150, 150));
+
+	for (MapSize const& from : { classic, CentredMapSize(150, 125), MapSize{ 150, 150, 60, 20 } })
+	{
+		for (INT32 const top : { 0, 5, 50 }) for (INT32 const right : { 0, 15, 100 })
+		for (INT32 const bottom : { 0, 5, 50 }) for (INT32 const left : { 0, 15, 50 })
+		{
+			MapSize const to = EnlargedMapSize(from, top, right, bottom, left);
+			ASSERT_TRUE(to.IsValid());
+			// every tile seen before is there, as far from the old edges as it was
+			INT32 wrong = 0;
+			for (INT32 g = 0; g != from.Side() * from.Side(); ++g)
+			{
+				if (!IsOnVisiblePart(from, false, g)) continue;
+				INT32 const moved = SameTileOnOtherMap(g, from, to);
+				if (!IsOnVisiblePart(to, false, moved)) { ++wrong; continue; }
+				INT32 x0, y0, x1, y1;
+				PlaceOnVisiblePart(from, false, g, x0, y0);
+				PlaceOnVisiblePart(to, false, moved, x1, y1);
+				if (x1 - x0 != 32 * left || y1 - y0 != 16 * top) ++wrong;
+			}
+			EXPECT_EQ(wrong, 0);
+		}
+	}
+	EXPECT_FALSE(EnlargedMapSize(CentredMapSize(200, 200), 0, 105, 0, 0).IsValid());
 }
 
 

@@ -1,6 +1,7 @@
 #include "ItemModel.h"
 #include "Aeroplane.h"
 #include "MagazineModel.h"
+#include "Map_Grid.h"
 #include "WeaponModels.h"
 #include "Items.h"
 #include "LoadSaveVehicleType.h"
@@ -433,7 +434,7 @@ void SetSoldierExitHelicopterInsertionData(SOLDIERTYPE* const s)
 	{
 		// This is Drassen, make insertion gridno specific
 		s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-		s->usStrategicInsertionData = 10125;
+		s->usStrategicInsertionData = MapGrid(s->sSector, 10125);
 	}
 	else
 	{

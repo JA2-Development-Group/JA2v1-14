@@ -10,6 +10,7 @@
 #include "FOV.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
 #include "Helicopter.h"
 #include "Handle_Doors.h"
@@ -1963,7 +1964,7 @@ static void PerformItemAction(GridNo sGridNo, OBJECTTYPE* pObj)
 								// stop the merc...
 								EVENT_StopMerc(tgt);
 
-								switch( sGridNo )
+								switch( FixedGrid(sGridNo) )
 								{
 									case 13414:
 										sDoorSpot = 13413;
@@ -1985,6 +1986,8 @@ static void PerformItemAction(GridNo sGridNo, OBJECTTYPE* pObj)
 
 
 								}
+								sDoorSpot     = MapGrid(sDoorSpot);
+								sTeleportSpot = MapGrid(sTeleportSpot);
 
 								if ( sDoorSpot != NOWHERE && sTeleportSpot != NOWHERE )
 								{

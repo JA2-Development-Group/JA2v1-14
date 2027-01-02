@@ -6,7 +6,8 @@
 #include <stdexcept>
 
 
-bool WideMapFile::active_ = false;
+bool                WideMapFile::active_  = false;
+MovedMapFile const* MovedMapFile::active_ = nullptr;
 
 
 MapFileHeader ReadMapFileHeader(HWFILE const f)
@@ -42,9 +43,9 @@ MapFileHeader ReadMapFileHeader(HWFILE const f)
 }
 
 
-MapFileHeader WriteMapFileHeader(HWFILE const f, FLOAT const classic_major, UINT8 const minor)
+MapFileHeader WriteMapFileHeader(HWFILE const f, FLOAT const classic_major, UINT8 const minor, bool const wide)
 {
-	MapFileHeader const h{ g_world_size.map.IsClassic() ? classic_major : WIDE_MAP_VERSION, minor, g_world_size.map };
+	MapFileHeader const h{ g_world_size.map.IsClassic() && !wide ? classic_major : WIDE_MAP_VERSION, minor, g_world_size.map };
 	f->write(&h.major, sizeof(h.major));
 	if (h.major >= 4.00) f->write(&h.minor, sizeof(h.minor));
 	if (!h.IsWide()) return h;

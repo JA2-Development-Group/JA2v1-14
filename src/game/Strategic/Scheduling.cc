@@ -336,7 +336,7 @@ static GridNo ExtractMapScheduleData(DataReader& d)
 {
 	if (WideMapFile::IsActive()) return ReadMapFileGridNo<UINT16>(d);
 	UINT16 const data = d.read<UINT16>();
-	return data == 0xffff ? SCHEDULE_NO_DATA : GridNoFromMapFile(data);
+	return data == 0xffff ? SCHEDULE_NO_DATA : MovedMapFile::Move(GridNoFromMapFile(data));
 }
 
 

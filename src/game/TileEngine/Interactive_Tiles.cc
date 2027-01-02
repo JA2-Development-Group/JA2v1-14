@@ -3,6 +3,7 @@
 #include "Cursors.h"
 #include "HImage.h"
 #include "Isometric_Utils.h"
+#include "Map_Grid.h"
 #include "TileDef.h"
 #include "VObject.h"
 #include "RenderWorld.h"
@@ -121,7 +122,7 @@ void HandleStructChangeFromGridNo(SOLDIERTYPE* const s, GridNo const grid_no)
 		if (s->bTeam == OUR_TEAM)
 		{
 			auto primaryDest = GCM->getPrimaryShippingDestination();
-			if (grid_no        == primaryDest->deliverySectorGridNo  &&
+			if (grid_no        == MapGrid(primaryDest->deliverySectorGridNo) &&
 			    gWorldSector == primaryDest->deliverySector &&
 					CheckFact(FACT_PABLOS_STOLE_FROM_LATEST_SHIPMENT, 0) &&
 					!CheckFact(FACT_PLAYER_FOUND_ITEMS_MISSING, 0))

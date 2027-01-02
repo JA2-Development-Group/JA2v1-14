@@ -276,12 +276,19 @@ void TrashWorld(void);
 // An empty map of that size, in percent of the classic one
 void NewWorld(INT32 width = 100, INT32 height = 100);
 
+/** Adds land to the loaded map, in percent of the classic size in steps of five; everything
+ * in the map stays at its place in the landscape. The map is loaded afresh by it, without
+ * its people (AddSoldierInitListTeamToWorld()). On failure the map is as before, with a
+ * std::runtime_error */
+void EnlargeWorld(INT32 top, INT32 right, INT32 bottom, INT32 left);
+
 BOOLEAN SaveWorldAbsolute(const ST::string &absolutePath);
 BOOLEAN SaveWorldToSGPFile(SGPFile* f);
 
 void LoadWorldAbsolute(const ST::string &absolutePath);
 void LoadWorld(const ST::string &name);
-void LoadWorldFromSGPFile(SGPFile* f);
+// enlarge_to: only for EnlargeWorld()
+void LoadWorldFromSGPFile(SGPFile* f, MapSize const* enlarge_to = nullptr);
 void CompileWorldMovementCosts(void);
 void RecompileLocalMovementCosts( GridNo sCentreGridNo );
 void RecompileLocalMovementCostsFromRadius( GridNo sCentreGridNo, INT8 bRadius );

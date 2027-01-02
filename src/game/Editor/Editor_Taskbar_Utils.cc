@@ -4,6 +4,7 @@
 #include "Handle_Items.h"
 #include "ItemModel.h"
 #include "Local.h"
+#include "Map_Grid.h"
 #include "Timer_Control.h"
 #include "Types.h"
 #include "MouseSystem.h"
@@ -806,6 +807,10 @@ static void RenderEditorInfo(void)
 				MPrint(260, EDITOR_TASKBAR_POS_Y + 85, "No map currently loaded.");
 			} else {
 				ST::string filename = FileMan::getFileName(gFileForIO);
+				if (iMapIndex != NOWHERE && !g_world_size.map.IsClassic())
+				{ // what the code and the data have to call this tile (Map_Grid.h)
+					MPrint(505, EDITOR_TASKBAR_POS_Y + 18, ST::format("Number in data: {}   ", FixedGrid(iMapIndex)));
+				}
 				MPrint(260, EDITOR_TASKBAR_POS_Y + 85, ST::format("File:  {}, Current Tileset:  {}", filename, gTilesets[giCurrentTilesetID].zName));
 			}
 			break;

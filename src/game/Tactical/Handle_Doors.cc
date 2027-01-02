@@ -1,4 +1,5 @@
 #include "Cursors.h"
+#include "Map_Grid.h"
 #include "TileDat.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -269,11 +270,12 @@ static void ProcessImplicationsOfPCMessingWithDoor(SOLDIERTYPE* pSoldier)
 	// if player is hacking at a door in the brothel and a kingpin guy can see him
 	const SGPSector brothel(5, MAP_ROW_D);
 	UINT8 const room = GetRoom(pSoldier->sGridNo);
+	GridNo const fixed = FixedGrid(pSoldier->sGridNo);
 	if (IN_BROTHEL(room) ||
 		(gWorldSector == brothel &&
-		(pSoldier->sGridNo == 11010 ||
-		pSoldier->sGridNo == 11177 ||
-		pSoldier->sGridNo == 11176)))
+		(fixed == 11010 ||
+		fixed == 11177 ||
+		fixed == 11176)))
 	{
 		// see if a kingpin goon can see us
 		FOR_EACH_IN_TEAM(pGoon, CIV_TEAM)

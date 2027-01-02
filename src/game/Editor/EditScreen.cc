@@ -26,6 +26,7 @@
 #include "Handle_UI.h"
 #include "Event_Pump.h"
 #include "LoadScreen.h"
+#include "Editor_Taskbar_Creation.h"
 #include "Render_Dirty.h"
 #include "Isometric_Utils.h"
 #include "Message.h"
@@ -78,6 +79,8 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <utility>
+
 
 static BOOLEAN gfCorruptMap        = FALSE;
 static BOOLEAN gfCorruptSchedules  = FALSE;
@@ -98,6 +101,7 @@ BOOLEAN			gfPendingBasement = FALSE;
 BOOLEAN			gfPendingCaves = FALSE;
 INT32				gNewMapWidth  = MIN_MAP_PERCENT;
 INT32				gNewMapHeight = MIN_MAP_PERCENT;
+LandToAdd			gLandToAdd{};
 static BOOLEAN gfNeedToInitGame          = FALSE;
 static BOOLEAN gfScheduleReversalPending = FALSE;
 static BOOLEAN gfRemoveLightsPending     = FALSE;
@@ -150,6 +154,7 @@ static BOOLEAN fFirstTimeInEditModeInit = TRUE;
 static BOOLEAN fSelectionWindow         = FALSE;
 
 static BOOLEAN fNewMap = FALSE;
+static bool    gEnlargeMapPending = false;
 
 static INT32       iPrevDrawMode          = DRAW_MODE_NOTHING;
 static UINT16      PrevCurrentPaste       = FIRSTTEXTURE;
@@ -1144,6 +1149,10 @@ static void HandleJA2ToolbarSelection(void)
 			iCurrentAction = ACTION_NEW_MAP;
 			break;
 
+		case TBAR_MODE_ENLARGE_MAP:
+			iCurrentAction = ACTION_ENLARGE_MAP;
+			break;
+
 		case TBAR_MODE_ITEM_WEAPONS:
 		case TBAR_MODE_ITEM_AMMO:
 		case TBAR_MODE_ITEM_ARMOUR:
@@ -1836,6 +1845,25 @@ static ScreenID PerformSelectedAction(void)
 				gfPendingBasement ? "basement" : gfPendingCaves ? "cave" : "outdoor", gNewMapWidth, gNewMapHeight));
 			break;
 
+		case ACTION_ENLARGE_MAP:
+		{
+			MapSize const size = EnlargedMapSize(g_world_size.map, gLandToAdd.top, gLandToAdd.right, gLandToAdd.bottom, gLandToAdd.left);
+			if (!gfWorldLoaded || (size.width == g_world_size.map.width && size.height == g_world_size.map.height))
+			{
+				CreateMessageBox(" First choose how much land to add. ");
+			}
+			else if (size.width > EDITOR_MAX_MAP_PERCENT || size.height > EDITOR_MAX_MAP_PERCENT)
+			{
+				CreateMessageBox(ST::format("{}% x {}% is too big, the limit is {}%.", size.width, size.height, EDITOR_MAX_MAP_PERCENT));
+			}
+			else
+			{
+				gEnlargeMapPending = true;
+				CreateMessageBox(ST::format("Enlarge this map to {}% x {}%?", size.width, size.height));
+			}
+			break;
+		}
+
 		case ACTION_SET_NEW_BACKGROUND:
 			if (!fBeenWarned)
 				CreateMessageBox( " Wipe out ground textures? " );
@@ -2210,8 +2238,16 @@ static ScreenID ProcessEditscreenMessageBoxResponse(void)
 		}
 		return EDIT_SCREEN;
 	}
+	bool const enlarge = std::exchange(gEnlargeMapPending, false);
 	if( !gfMessageBoxResult )
 		return EDIT_SCREEN;
+	if (enlarge)
+	{
+		LandToAdd const l = std::exchange(gLandToAdd, LandToAdd{});
+		ShowLandToAdd();
+		EnlargeMap(l.top, l.right, l.bottom, l.left);
+		return EDIT_SCREEN;
+	}
 	if( gfRemoveLightsPending )
 	{
 		INT32 i;

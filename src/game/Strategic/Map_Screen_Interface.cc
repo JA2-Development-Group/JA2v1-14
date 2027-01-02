@@ -21,6 +21,7 @@
 #include "Keys.h"
 #include "Line.h"
 #include "LoadSaveObjectType.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface_Border.h"
 #include "Map_Screen_Interface_Bottom.h"
@@ -1106,7 +1107,7 @@ void HandleMercLeavingEquipment(SOLDIERTYPE& s, bool const in_drassen)
 static void FreeLeaveListSlot(UINT32 uiSlotIndex);
 
 
-static void HandleEquipmentLeft(UINT32 const slot_idx, INT const sector, GridNo const grid)
+static void HandleEquipmentLeft(UINT32 const slot_idx, INT const sector, GridNo const fixed_grid)
 {
 	Assert(slot_idx < NUM_LEAVE_LIST_SLOTS);
 
@@ -1115,6 +1116,7 @@ static void HandleEquipmentLeft(UINT32 const slot_idx, INT const sector, GridNo 
 		ST::string sString;
 		ST::string town = GCM->getTownLocative(GetTownIdForSector(sector));
 		SGPSector sMap(sector);
+		GridNo         const grid = MapGrid(sMap, fixed_grid);
 		ProfileID      const id   = guiLeaveListOwnerProfileId[slot_idx];
 		if (id != NO_PROFILE)
 		{

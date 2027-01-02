@@ -147,7 +147,7 @@ GridNo ReadMapExitGrid(HWFILE const f, EXITGRID& exit_grid)
 	f->read(data, MapFileRecordSize(4, 2));
 	DataReader d{data};
 	GridNo const map_index = ReadMapFileGridNo<UINT16>(d);
-	exit_grid.usGridNo     = ReadMapFileGridNo<UINT16>(d);
+	exit_grid.usGridNo     = ReadMapFileFixedGridNo<UINT16>(d); // in the other sector
 	f->read(&exit_grid.ubGotoSector.x, 1);
 	f->read(&exit_grid.ubGotoSector.y, 1);
 	f->read(&exit_grid.ubGotoSector.z, 1);

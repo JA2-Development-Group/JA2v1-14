@@ -62,6 +62,11 @@ void PlaceOnVisiblePart(MapSize const&, bool basement, INT32 grid_no, INT32& x, 
 /** As GridNoOnVisibleWorldTile(), on a map that need not be loaded */
 bool IsOnVisiblePart(MapSize const&, bool basement, INT32 grid_no);
 
+/** That map with more land, in percent of the classic size on every side: 10 at the left
+ * moves everything 10 % of a classic screen width to the right. A size over
+ * MAX_MAP_PERCENT comes out as not valid. */
+MapSize EnlargedMapSize(MapSize const&, INT32 top, INT32 right, INT32 bottom, INT32 left);
+
 /** The tile of another map at the same place of the classic part */
 INT32 SameTileOnOtherMap(INT32 grid_no, MapSize const& from, MapSize const& to);
 

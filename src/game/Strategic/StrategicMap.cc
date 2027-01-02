@@ -48,6 +48,7 @@
 #include "LoadSaveStrategicMapElement.h"
 #include "Loading_Screen.h"
 #include "Logger.h"
+#include "Map_Grid.h"
 #include "MapScreen.h"
 #include "Map_Edgepoints.h"
 #include "Map_Information.h"
@@ -943,7 +944,7 @@ void UpdateMercsInSector()
 			else if (gfOverrideInsertionWithExitGrid)
 			{
 				s.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-				s.usStrategicInsertionData = gExitGrid.usGridNo;
+				s.usStrategicInsertionData = MapGrid(gExitGrid.usGridNo);
 			}
 		}
 
@@ -1131,7 +1132,7 @@ check_entry:
 			// Are we in the start sector?
 			if (sSector == startSector && gWorldSector == startSector)
 			{ // Try another location and walk into map
-				gridno = 4379;
+				gridno = MapGrid(4379);
 			}
 			else
 			{
@@ -1265,7 +1266,7 @@ static void SetInsertionDataFromAdjacentMoveDirection(SOLDIERTYPE& s, UINT8 cons
 				SLOGA("No valid Exit grid can be found when one was expected: SetInsertionDataFromAdjacentMoveDirection.");
 			}
 			s.ubStrategicInsertionCode        = INSERTION_CODE_GRIDNO;
-			s.usStrategicInsertionData        = ExitGrid.usGridNo;
+			s.usStrategicInsertionData        = MapGrid(ExitGrid.ubGotoSector, ExitGrid.usGridNo);
 			s.bUseExitGridForReentryDirection = TRUE;
 			break;
 

@@ -1,5 +1,6 @@
 #include "GameLoop.h"
 #include "Interface_Panels.h"
+#include "Map_Grid.h"
 #include "VSurface.h"
 #include "Overhead.h"
 #include "Event_Pump.h"
@@ -196,7 +197,7 @@ void EnterTacticalScreen(void)
 
 	if ( gTacticalStatus.uiFlags & IN_DEIDRANNA_ENDGAME )
 	{
-		InternalLocateGridNo( 4561, TRUE );
+		InternalLocateGridNo( MapGrid(4561), TRUE );
 	}
 
 	// Clear tactical message q

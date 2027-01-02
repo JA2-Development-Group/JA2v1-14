@@ -5,6 +5,7 @@
 #include "Boxing.h"
 #include "Campaign.h"
 #include "GameInstance.h"
+#include "Map_Grid.h"
 #include "policy/GamePolicy.h"
 #include "ContentManager.h"
 #include "VehicleModel.h"
@@ -72,7 +73,7 @@ static bool CheckForNewShipment(void)
 	auto shippingDest = GCM->getPrimaryShippingDestination();
 	if (gWorldSector != shippingDest->deliverySector) return false;
 
-	ITEM_POOL const* const ip = GetItemPool(shippingDest->deliverySectorGridNo, 0);
+	ITEM_POOL const* const ip = GetItemPool(MapGrid(shippingDest->deliverySectorGridNo), 0);
 	return ip && !IsItemPoolVisible(ip);
 }
 
@@ -629,7 +630,7 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 			break;
 			*/
 		case FACT_SPIKE_AT_DOOR:
-			gubFact[FACT_SPIKE_AT_DOOR] = CheckNPCAt(SPIKE, factParams->getGridNo(9817));
+			gubFact[FACT_SPIKE_AT_DOOR] = CheckNPCAt(SPIKE, MapGrid(factParams->getGridNo(9817)));
 			break;
 		case FACT_WOUNDED_MERCS_NEARBY:
 			gubFact[usFact] = (NumWoundedMercsNearby( ubProfileID ) > 0);
@@ -641,7 +642,7 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 			gubFact[usFact] = (NumWoundedMercsNearby( ubProfileID ) > 1);
 			break;
 		case FACT_HANS_AT_SPOT:
-			gubFact[usFact] = CheckNPCAt(HANS, factParams->getGridNo(13523));
+			gubFact[usFact] = CheckNPCAt(HANS, MapGrid(factParams->getGridNo(13523)));
 			break;
 		case FACT_MULTIPLE_MERCS_CLOSE:
 			gubFact[usFact] = ( NumMercsNear( ubProfileID, 3 ) > 1 );
@@ -951,7 +952,7 @@ BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 			break;
 
 		case FACT_ROCKET_RIFLE_EXISTS:
-			gubFact[usFact] = ItemTypeExistsAtLocation( 10472, ROCKET_RIFLE, 0, NULL );
+			gubFact[usFact] = ItemTypeExistsAtLocation( MapGrid(10472), ROCKET_RIFLE, 0, NULL );
 			break;
 
 		case FACT_DOREEN_ALIVE:

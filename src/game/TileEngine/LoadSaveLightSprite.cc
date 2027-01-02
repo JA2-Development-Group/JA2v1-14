@@ -3,6 +3,7 @@
 #include "JAScreens.h"
 #include "LoadSaveData.h"
 #include "LoadSaveLightSprite.h"
+#include "Map_File.h"
 #include "SGPFile.h"
 #include "Sys_Globals.h"
 
@@ -44,7 +45,7 @@ void ExtractLightSprite(HWFILE const f, UINT32 const light_time)
 		{
 			LightSpritePower(l, TRUE);
 		}
-		LightSpritePosition(l, x, y);
+		LightSpritePosition(l, x + MovedMapFile::Cols(), y + MovedMapFile::Rows());
 		if (flags & LIGHT_PRIMETIME)
 		{
 			l->uiFlags |= LIGHT_PRIMETIME;

@@ -3,7 +3,7 @@
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
 M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
 game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
-not verified in the game by the user yet). Stages 3 and 4 are written (unit tests and own trial
+not verified in the game by the user yet). Stages 3, 4 and 5 are written (unit tests and own trial
 runs passed; not verified in the game by the user yet).
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
@@ -114,7 +114,7 @@ an old map the function changes nothing, and an enlarged one is right by itself.
 
 Editor: "Enlarge the map", how much to add at the top, right, bottom and left (steps of 80 pixels
 across and 40 down, so that everything moves by whole tiles). New land gets the ground texture of the
-map; buildings, items, people with their patrols, lights, doors, exit grids and entry points move
+map before; buildings, items, people with their patrols, lights, doors, exit grids and entry points move
 along. Edge points are made anew. The new land is empty: roads, runways and the old border have to be
 drawn on by hand. Making a map smaller is not planned, it would cut things off.
 
@@ -243,7 +243,30 @@ Each one ends with a build, all tests and a check in the game.
    - Left alone: in the big overhead map (from 1366x768) a click is taken 4 tiles above the pointer's
      tile. It has been so on classic maps before this stage, and it is the same at every size.
    - Results: see section 11.
-5. **Enlarging.** The editor's tool, the offset, `MapGrid()` in the code and data.
+5. **Enlarging.** The editor's tool, the offset, `MapGrid()` in the code and data. Written 2027-01-02:
+   - `Map_Grid.h`: `MapGrid(number)` for the loaded map, `MapGrid(sector, number)` for any other (reads the
+     start of its map file), and the inverse `FixedGrid()`. On a classic map both change nothing.
+   - A tile of the new land has no number on the classic map. Its fixed number begins at 300000 and counts
+     from the classic part, so that it stays right when the map is enlarged again. The editor shows it on
+     the Options tab ("Number in data") for the tile under the pointer.
+   - Exit grids hold the fixed number of the tile in the other sector, so enlarging that sector does not touch
+     the maps that lead to it. In the editor one sees and types the tile as it is on the other map now.
+   - The records of the NPCs, in the game and in the saves, hold fixed numbers as well. Lua has `MapGrid(number)`.
+   - Editor, tab Options: top, bottom, left and right in steps of 5% of the classic size, and "Enlarge". The map
+     is saved and loaded as one of the other size (`EnlargeWorld()`), so every tile number in the file moves at
+     one place, `ReadMapFileGridNo()`. The limit is 200% a side, as for new maps.
+   - New land is the ground there is most of along the border of the map before, with its variants and a smooth
+     seam. Under the ground it is the background the map was begun with, with a roof; in caves rock. What
+     designers left out of sight (bits of buildings, trees) is not taken over, except three tiles along the old
+     border and cliffs, which make the height of the land in sight.
+   - To do by hand afterwards: the entry points move along with the land and so stand inside the map, set them
+     at the new edges; roads and rivers have to be led on to the new border; the minimap picture is to be
+     made anew; in caves the way to the new edge has to be dug.
+   - Cliffs have to be led on too. Saving makes the heights of the land from the cliffs, row by row from the
+     border, and a cliff that stops at the old border gives the rows behind it another height. The editor says
+     so after enlarging. Nothing is lost: every saving makes the heights anew.
+   - No change of the save format.
+   - Numbers of every sector: section 12. Results: section 13.
 6. **Aircraft and airfields.** A9 enlarged as the trial, then flights, strikes, drops and convoys on
    it; the 300% limit released if the measurements allow it.
 
@@ -255,7 +278,7 @@ After stage 4 new bigger maps can be used in a campaign; after stage 5 also the 
   it: compiler warnings about narrowing for the changed files, tests with tiles above 32,767 and 65,535,
   and a trial that puts people, items and explosions in all four corners.
 - **A quest number missed** in an enlarged sector. Against it: a list of all numbers per sector made in
-  stage 5, and enlarging first where there are none.
+  stage 5 (section 12), and enlarging first where there are none.
 - **The enemy's turn** on big maps: failed searches for a way visit the whole map. To be measured in
   stage 3 before the limit is released.
 - **Emptiness.** The number of enemies does not grow with the map, and mercs walk longer. That is a matter
@@ -308,3 +331,48 @@ meanwhile; then the game is saved, B12 gets another size, and the game is loaded
 - The map utility gives exactly the same pictures of the original B13 as before this stage.
 - Not tried: a fight on the way between sizes, the minimap of the sector inventory on the strategic screen,
   and a sector under the ground entered from a map of another size.
+
+## 12. Fixed tile numbers per sector
+
+All of them go through `MapGrid()`. A sector that is not listed has none of its own, except exit grids of
+the sectors above and below it, and those are kept right as well. "Records" are the tiles in the original NPC
+files and `script-records-NPCs.json`, which belong to the sector the person is in.
+
+| Sector | What | Numbers |
+|---|---|---|
+| A9 | first landing, equipment of who leaves, mod "generous-rebels" | 4379, 4868, 7255 |
+| A10 | entrance to the rebels' basement, its door and debris | 7887, 8207, 7567-8047 |
+| A10, basement | arrival, people brought down, mod "generous-rebels" | 12722, 13362-13524, 11114, 13838 |
+| B13 | helicopter, equipment, vehicles, deliveries, Father Walker and others | 9001, 10433, 10125, 10112, 8228, 8842 |
+| C5 | Hans' place, people of the brothel | 13523, 13531 |
+| D2, D15, I8, N4 | the computers of the SAM sites | 10196/10195, 11295/11135, 16080/15920, 11913/11912 |
+| D5 | brothel doors, boxing ring | 11010, 11173-11177, 12290, 13413, 13414; 11073, 11233, 11237, 11393, 13250 |
+| D13, H8, I14, H3 | way out of the creatures' lair, their attacks | 20700/20703, 13002/13005, 9085/9726, 9822/10303 |
+| I6 | helicopter | 13067 |
+| I13 | prisoners and their way out | 9208, 9688, 9215, 12246, 12406, 13046, 9381, 10482, 10492 |
+| N3 | deliveries | 10959 |
+| N7 | interrogation | 7756-7758, 12089 |
+| O3 | statue and its stairs | 13669, 13670, 13829, 13830 |
+| O3, basement | arrival | 13037 |
+| P3 | meanwhiles, the queen, the alarm stairs | 4561, 5687, 11448, 12067 |
+| P3, basement | the queen's flight | 16866 |
+| Cambria | Joey sent home | 18326 |
+| The sector of the person | actions of the NPCs, `tactical-npc-action-params.json`; facts; lost things | 10343, 10852, 12541, 14952, 16028, 18193, 19904; 9817; 6968, 10472 |
+| Corpses found on the way | `Strategic_Movement.cc` | 9835, 11262, 14319 |
+
+Not converted on purpose: the two hidden stores of lost and stolen deliveries (tiles 1 and 2, out of sight on
+every map).
+
+## 13. Trial runs of stage 5 (2027-01-02)
+
+- All 261 maps in `Maps.slf` enlarged by 15% at the top, 25 at the right, 10 at the bottom and 20 at the left, and
+  some of them once more. Compared tile by tile: what was in sight before is the same in land, objects, structures,
+  roofs and rooms, and so are the items, people, patrols, schedules, doors, lights, entry points and exit grids with
+  where they lead. Loading, enlarging and the edge points took 1 to 4 seconds a map.
+- Maps whose cliffs have to be led on (number of tiles that would get another height on saving): A6 2236, A7 2025,
+  A8 1374, D3 104, D4 92, D13 3364, E5 1854, F6 2815, G4 500, G5 1849, H3 961, H4 52, H5 1089, H6 9, H7 199, H8 260,
+  I15 3721, I16 3025. It depends on the side: land added elsewhere may change nothing.
+- In the editor, with clicks on its buttons: N7 and D13 enlarged to 125 x 125% and saved.
+- In the game: D13 at 150 x 145% and its mine, once enlarged and once classic. Three mercs went down and up again and
+  arrived at the tiles the exit grids name each time.
+- Not tried: the quests of section 12 played on enlarged maps, and the mod "generous-rebels" on one.

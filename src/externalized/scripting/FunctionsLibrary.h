@@ -225,8 +225,19 @@ OBJECTTYPE* CreateItem(const UINT16 usItem, const INT8 ubStatus);
 OBJECTTYPE* CreateMoney(const UINT32 amt);
 
 /**
+ * The tile of the loaded map that a fixed number stands for. Write fixed tile numbers of a
+ * sector as those of its classic 160 x 160 map and pass them through this function: then
+ * they stay right when the map is enlarged. A tile of the new land has a number from 300000
+ * on, which the editor shows (Options). On a map of the classic size the number comes back unchanged.
+ * @param fixed a fixed tile number
+ * @return the gridNo on the current tactical map
+ * @ingroup funclib-items
+ */
+GridNo MapGrid_(const GridNo fixed);
+
+/**
  * Places the given object at the specified grid
- * @param sGridNo gridNo to a grid on the current tactical map
+ * @param sGridNo gridNo to a grid on the current tactical map, see MapGrid
  * @param pObject pointer to an object created by CreateItem or CreateMoney
  * @param bVisibility determines if the object is known by the player. Must match one of the Visibility enum
  * @ingroup funclib-items

@@ -427,8 +427,45 @@ static void MakeLabelMapSize(UINT const idx, ST::string const& text, INT16 const
 }
 
 
+void ShowLandToAdd()
+{
+	iEditorButton[OPTIONS_ADD_TOP]->SpecifyText(   PercentText("Top",    gLandToAdd.top));
+	iEditorButton[OPTIONS_ADD_BOTTOM]->SpecifyText(PercentText("Bottom", gLandToAdd.bottom));
+	iEditorButton[OPTIONS_ADD_LEFT]->SpecifyText(  PercentText("Left",   gLandToAdd.left));
+	iEditorButton[OPTIONS_ADD_RIGHT]->SpecifyText( PercentText("Right",  gLandToAdd.right));
+}
+
+
+// The land to add at one side: less, how much, more
+static void MakeLandToAdd(UINT const first, INT32 LandToAdd::* const side, char const* const name, INT16 const x, INT16 const y)
+{
+	auto const button = [=](UINT const idx, char const* const text, INT16 const bx, INT32 const step)
+	{
+		GUIButtonRef const btn = MakeTextButton(text, FONT_GRAY1, bx, y, 18, 18, [=](GUI_BUTTON*, UINT32 const reason)
+		{
+			if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+			INT32& land = gLandToAdd.*side;
+			land = std::clamp(land + step, 0, EDITOR_MAX_MAP_PERCENT - MIN_MAP_PERCENT);
+			ShowLandToAdd();
+		});
+		btn->SetFastHelpText(ST::format("Enlarge the map: {} land at this side ({})", step < 0 ? "less" : "more", name));
+		iEditorButton[idx] = btn;
+	};
+	button(first,     "-", x,      -MAP_PERCENT_STEP);
+	iEditorButton[first + 1] = CreateLabel(PercentText(name, gLandToAdd.*side), SMALLCOMPFONT, FONT_GRAY1, FONT_BLACK, x + 19, TASKBAR_Y + y, 64, 18, MSYS_PRIORITY_NORMAL);
+	button(first + 2, "+", x + 84,  MAP_PERCENT_STEP);
+}
+
+
 static void InitEditorOptionsToolbar(void)
 {
+	MakeLandToAdd(OPTIONS_ADD_TOP_LESS,    &LandToAdd::top,    "Top",    350, 38);
+	MakeLandToAdd(OPTIONS_ADD_BOTTOM_LESS, &LandToAdd::bottom, "Bottom", 350, 58);
+	MakeLandToAdd(OPTIONS_ADD_LEFT_LESS,   &LandToAdd::left,   "Left",   460, 38);
+	MakeLandToAdd(OPTIONS_ADD_RIGHT_LESS,  &LandToAdd::right,  "Right",  460, 58);
+	iEditorButton[OPTIONS_ENLARGE_MAP] = MakeTextButton("Enlarge", FONT_YELLOW, 568, 38, 66, 38, MakeCB(TBAR_MODE_ENLARGE_MAP));
+	iEditorButton[OPTIONS_ENLARGE_MAP]->SetFastHelpText("Add this land to the map");
+
 	constexpr INT32 STEP = MAP_PERCENT_STEP;
 	MakeButtonMapSize(OPTIONS_MAP_WIDTH_LESS,   "-",  71, 18, -STEP, 0, 0, "A new map: less wide");
 	MakeLabelMapSize( OPTIONS_MAP_WIDTH,  PercentText("Width", gNewMapWidth),    90);

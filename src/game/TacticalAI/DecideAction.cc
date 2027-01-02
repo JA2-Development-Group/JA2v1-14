@@ -11,6 +11,7 @@
 #include "Keys.h"
 #include "LOS.h"
 #include "Logger.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Interface_Map.h"
 #include "NPC.h"
 #include "OppList.h"
@@ -45,7 +46,7 @@ static UINT32 guiRedSeekTimeTotal = 0, guiRedHelpTimeTotal = 0, guiRedHideTimeTo
 static UINT32 guiRedSeekCounter = 0, guiRedHelpCounter = 0; guiRedHideCounter = 0;
 #endif
 
-#define CENTER_OF_RING 11237
+#define CENTER_OF_RING MapGrid(11237)
 static const SGPSector meduna(3, MAP_ROW_P);
 
 // ELITE_HEAVY militia and enemy Elite Heavy (docs/enemy-elite-heavy-plan.md, N7) that can
@@ -701,7 +702,7 @@ static INT8 DecideActionGreen(SOLDIERTYPE* pSoldier)
 						if (pSoldier == gBoxer[ubLoop])
 						{
 							// we should go back where we started
-							pSoldier->usActionData = gsBoxerGridNo[ ubLoop ];
+							pSoldier->usActionData = MapGrid(gsBoxerGridNo[ ubLoop ]);
 							return( AI_ACTION_GET_CLOSER );
 						}
 					}

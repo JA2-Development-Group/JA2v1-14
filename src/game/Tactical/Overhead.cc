@@ -42,6 +42,7 @@
 #include "Lighting.h"
 #include "LOS.h"
 #include "Aeroplane_Strike.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
 #include "MapScreen.h"
 #include "Meanwhile.h"
@@ -1764,7 +1765,7 @@ static void HandleMaryArrival(SOLDIERTYPE* pSoldier)
 	if (CheckFact( FACT_JOHN_ALIVE, 0)) return;
 
 	// new requirements: player close by
-	else if (PythSpacesAway(pSoldier->sGridNo, 8228) < 40)
+	else if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8228)) < 40)
 	{
 		INT16 sDist;
 		if (ClosestPC(pSoldier, &sDist) != NOWHERE && sDist > NPC_TALK_RADIUS * 2)
@@ -1789,7 +1790,7 @@ static void HandleJohnArrival(SOLDIERTYPE* pSoldier)
 		if (!pSoldier) return;
 	}
 
-	if (PythSpacesAway(pSoldier->sGridNo, 8228) < 40)
+	if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8228)) < 40)
 	{
 		INT16 sDist;
 		if (ClosestPC(pSoldier, &sDist) != NOWHERE && sDist > NPC_TALK_RADIUS * 2)
@@ -2037,7 +2038,7 @@ static BOOLEAN HandleAtNewGridNo(SOLDIERTYPE* pSoldier, BOOLEAN* pfKeepMoving)
 				switch (pSoldier->ubProfile)
 				{
 					case SKYRIDER:
-						if (PythSpacesAway(pSoldier->sGridNo, 8842) < 11)
+						if (PythSpacesAway(pSoldier->sGridNo, MapGrid(8842)) < 11)
 						{
 							// Skyrider has arrived!
 							EVENT_StopMerc(pSoldier);
@@ -6327,9 +6328,9 @@ void DoPOWPathChecks(void)
 		// check to see if POW has been freed!
 		// this will be true if a path can be made from the POW to either of 3 gridnos
 		// 10492 (hallway) or 10482 (outside), or 9381 (outside)
-		if (!FindBestPath(s, 10492, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
-				!FindBestPath(s, 10482, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
-				!FindBestPath(s,  9381, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE))
+		if (!FindBestPath(s, MapGrid(10492), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
+				!FindBestPath(s, MapGrid(10482), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE) &&
+				!FindBestPath(s, MapGrid( 9381), 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE))
 		{
 			continue;
 		}

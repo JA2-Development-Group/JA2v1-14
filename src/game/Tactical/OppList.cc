@@ -2,6 +2,7 @@
 #include "AI.h"
 #include "Debug_Pages.h"
 #include "Isometric_Utils.h"
+#include "Map_Grid.h"
 #include "Map_Screen_Helicopter.h"
 #include "ItemModel.h"
 #include "Overhead.h"
@@ -1334,7 +1335,7 @@ static void HandleManNoLongerSeen(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent,
 			CancelAIAction(pSoldier);
 			RESETTIMECOUNTER( pSoldier->AICounter, 0 );
 			pSoldier->bNextAction = AI_ACTION_RUN;
-			pSoldier->usNextActionData = 13250;
+			pSoldier->usNextActionData = MapGrid(13250);
 		}
 	}
 

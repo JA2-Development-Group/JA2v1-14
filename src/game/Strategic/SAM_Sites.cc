@@ -3,6 +3,7 @@
 #include "Explosion_Control.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include "Map_Grid.h"
 #include "SamSiteModel.h"
 #include "SaveLoadMap.h"
 #include "StrategicMap.h"
@@ -46,7 +47,7 @@ void UpdateSAMDoneRepair(const SGPSector& sec)
 
 	UINT16 const good_graphic = GetTileIndexFromTypeSubIndex(EIGHTISTRUCT, samSite->graphicIndex);
 	UINT16 const damaged_graphic = good_graphic - 2; // Damaged one (current) is 2 less
-	GridNo const gridno = samSite->gridNos[0];
+	GridNo const gridno = MapGrid(sec, samSite->gridNos[0]);
 	if (sec == gWorldSector)
 	{ // Sector loaded, update graphic
 		ApplyMapChangesToMapTempFile app;
@@ -137,9 +138,10 @@ bool DoesSAMExistHere(const SGPSector& sector, GridNo const gridno)
 	// ATE: If we are below, return right away
 	if (sector.z != 0) return false;
 
+	GridNo const fixed = FixedGrid(sector, gridno);
 	for (auto s : GCM->getSamSites())
 	{
-		if (s->doesSamExistHere(sector, gridno))
+		if (s->doesSamExistHere(sector, fixed))
 		{
 			return true;
 		}

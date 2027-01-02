@@ -43,6 +43,35 @@ class WideMapFile
 };
 
 
+/* While one of these lives, the grid numbers read from a map file are those of the same
+ * places on a map of another size (EnlargeWorld()) */
+class MovedMapFile
+{
+	public:
+		MovedMapFile(MapSize const& from, MapSize const& to) : from_(from), to_(to) { active_ = this; }
+		~MovedMapFile() { active_ = nullptr; }
+		MovedMapFile(MovedMapFile const&)             = delete;
+		MovedMapFile& operator =(MovedMapFile const&) = delete;
+
+		// Numbers that are no tile stay; 0 stands for none in some records
+		static INT32 Move(INT32 const g)
+		{
+			if (!active_ || g <= 0) return g;
+			INT32 const moved = SameTileOnOtherMap(g, active_->from_, active_->to_);
+			return moved != NOWHERE ? moved : g;
+		}
+
+		// How much further the classic part begins
+		static INT32 Cols() { return active_ ? active_->to_.offset_col - active_->from_.offset_col : 0; }
+		static INT32 Rows() { return active_ ? active_->to_.offset_row - active_->from_.offset_row : 0; }
+
+	private:
+		MapSize const              from_;
+		MapSize const              to_;
+		static MovedMapFile const* active_;
+};
+
+
 // Bytes of a record with that many grid numbers, `classic` with those of two bytes
 inline size_t MapFileRecordSize(size_t const classic, size_t const n_grid_nos)
 {
@@ -51,11 +80,17 @@ inline size_t MapFileRecordSize(size_t const classic, size_t const n_grid_nos)
 
 // T: the type the grid number has in the classic files, INT16 or UINT16
 template<typename T>
-inline INT32 ReadMapFileGridNo(DataReader& d)
+inline INT32 ReadMapFileFixedGridNo(DataReader& d) // the number as it is in the file
 {
 	if (!WideMapFile::IsActive()) return GridNoFromMapFile(d.read<T>());
 	INT32 const g = d.read<INT32>();
 	return g == WIDE_MAP_FILE_NOWHERE ? NOWHERE : g;
+}
+
+template<typename T>
+inline INT32 ReadMapFileGridNo(DataReader& d)
+{
+	return MovedMapFile::Move(ReadMapFileFixedGridNo<T>(d));
 }
 
 template<typename T>
@@ -82,7 +117,7 @@ struct MapFileHeader
 MapFileHeader ReadMapFileHeader(HWFILE);
 
 /** Writes the start of a map file for the loaded map: the classic version if that map has
- * the classic size */
-MapFileHeader WriteMapFileHeader(HWFILE, FLOAT classic_major, UINT8 minor);
+ * the classic size. wide: version 7 anyway, for numbers that need four bytes */
+MapFileHeader WriteMapFileHeader(HWFILE, FLOAT classic_major, UINT8 minor, bool wide = false);
 
 #endif

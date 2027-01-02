@@ -3,6 +3,7 @@
 
 #include "Creature_Spreading.h"
 #include "LoadSaveUndergroundSectorInfo.h"
+#include "Map_Grid.h"
 #include "Queen_Command.h"
 #include "Overhead_Types.h"
 #include "SGPFile.h"
@@ -49,7 +50,7 @@ BOOLEAN gfPendingEnemies = FALSE;
 
 extern std::vector<GARRISON_GROUP> gGarrisonGroup;
 
-GridNo gsInterrogationGridNo[3] = { 7756, 7757, 7758 };
+GridNo gsInterrogationGridNo[3] = { 7756, 7757, 7758 }; // (Map_Grid.h)
 
 //Counts enemies and crepitus, but not bloodcats.
 UINT8 NumHostilesInSector(const SGPSector& sSector)
@@ -1196,8 +1197,11 @@ void EndCaptureSequence( )
 }
 
 
-static void CaptureSoldier(SOLDIERTYPE* const s, const SGPSector& sMap, GridNo const soldier_pos, GridNo const item_pos)
+static void CaptureSoldier(SOLDIERTYPE* const s, const SGPSector& sMap, GridNo const fixed_soldier_pos, GridNo const fixed_item_pos)
 {
+	GridNo const soldier_pos = MapGrid(sMap, fixed_soldier_pos);
+	GridNo const item_pos    = MapGrid(sMap, fixed_item_pos);
+
 	s->sSector                  = sMap;
 	s->bLevel                   = 0; // put him on the floor
 	s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;

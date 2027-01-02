@@ -1,4 +1,5 @@
 #include "Soldier_Control.h"
+#include "Map_Grid.h"
 #include "Overhead.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
@@ -34,6 +35,7 @@
 #include "ScreenIDs.h"
 
 
+// (Map_Grid.h)
 GridNo sStatueGridNos[] = { 13829, 13830, 13669, 13670 };
 
 SOLDIERTYPE *gpKillerSoldier = NULL;
@@ -53,11 +55,11 @@ static BOOLEAN DoesO3SectorStatueExistHere( GridNo sGridNo )
 	{
 		// Check for exitence of and exit grid here...
 		// ( if it doesn't then the change has already taken place )
-		if ( !GetExitGrid( 13669, &ExitGrid ) )
+		if ( !GetExitGrid( MapGrid(13669), &ExitGrid ) )
 		{
 			for ( cnt = 0; cnt < 4; cnt++ )
 			{
-				if ( sStatueGridNos[ cnt ] == sGridNo )
+				if ( MapGrid(sStatueGridNos[ cnt ]) == sGridNo )
 				{
 					return( TRUE );
 				}
@@ -73,6 +75,8 @@ void ChangeO3SectorStatue( BOOLEAN fFromExplosion )
 {
 	EXITGRID ExitGrid;
 	UINT16 usTileIndex;
+	GridNo const statue = MapGrid(13830);
+	GridNo const stairs = MapGrid(13669);
 
 	// Remove old graphic
 	{
@@ -80,7 +84,7 @@ void ChangeO3SectorStatue( BOOLEAN fFromExplosion )
 		// Remove it!
 		// Get index for it...
 		usTileIndex = GetTileIndexFromTypeSubIndex(EIGHTOSTRUCT, 5);
-		RemoveStruct( 13830, usTileIndex );
+		RemoveStruct( statue, usTileIndex );
 
 		// Add new one...
 		if ( fFromExplosion )
@@ -96,20 +100,20 @@ void ChangeO3SectorStatue( BOOLEAN fFromExplosion )
 			PlayJA2Sample(OPEN_STATUE, HIGHVOLUME, 1, MIDDLEPAN);
 
 		}
-		AddStructToHead( 13830, usTileIndex );
+		AddStructToHead( statue, usTileIndex );
 
 		// Add exit grid
 		ExitGrid.ubGotoSector = SGPSector(3, MAP_ROW_O, 1);
 		ExitGrid.usGridNo = 13037;
 
-		AddExitGridToWorld( 13669, &ExitGrid );
-		gpWorldLevelData[ 13669 ].uiFlags |= MAPELEMENT_REVEALED;
+		AddExitGridToWorld( stairs, &ExitGrid );
+		gpWorldLevelData[ stairs ].uiFlags |= MAPELEMENT_REVEALED;
 	}
 
 	// Re-render the world!
 	SetRenderFlags(RENDER_FLAG_FULL);
 
-	RecompileLocalMovementCostsFromRadius( 13830, 5 );
+	RecompileLocalMovementCostsFromRadius( statue, 5 );
 }
 
 void HandleStatueDamaged(INT16 sectorX, INT16 sectorY, INT8 sectorZ, GridNo sGridNo, STRUCTURE *s, UINT32 uiDist, BOOLEAN_S *skipDamage)
@@ -238,7 +242,7 @@ static void DoneFadeOutKilledQueen()
 		s.sSector                  = upstairs;
 		// Set gridno
 		s.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-		s.usStrategicInsertionData = 5687;
+		s.usStrategicInsertionData = MapGrid(upstairs, 5687);
 		// Set direction to face
 		s.ubInsertionDirection     = 100 + NORTHWEST;
 	}

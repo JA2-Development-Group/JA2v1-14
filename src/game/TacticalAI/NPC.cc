@@ -17,6 +17,7 @@
 #include "Isometric_Utils.h"
 #include "Items.h"
 #include "LoadSaveData.h"
+#include "Map_Grid.h"
 #include "Meanwhile.h"
 #include "MercProfile.h"
 #include "Message.h"
@@ -552,6 +553,14 @@ static void ApproachedForFirstTime(MERCPROFILESTRUCT& pNPCProfile, Approach cons
 static UINT8 NPCConsiderQuote(UINT8 ubNPC, UINT8 ubMerc, Approach, UINT8 ubQuoteNum, UINT8 ubTalkDesire, NPCQuoteInfo* pNPCQuoteInfoArray);
 
 
+/* The tiles in the records are fixed numbers (Map_Grid.h); a required one is negative,
+ * in the place of a required item */
+static bool IsAtRequiredGridNo(SOLDIERTYPE const& s, NPCQuoteInfo const& q)
+{
+	return q.sRequiredGridno < 0 && s.sGridNo == MapGrid(-q.sRequiredGridno);
+}
+
+
 static UINT8 NPCConsiderTalking(UINT8 const ubNPC, UINT8 const ubMerc, Approach const approach, UINT8 const record, NPCQuoteInfo* const pNPCQuoteInfoArray, NPCQuoteInfo** const ppResultQuoteInfo, UINT8* const pubQuoteNum)
 {
 	// This function returns the opinion level required of the "most difficult" quote
@@ -617,7 +626,7 @@ static UINT8 NPCConsiderTalking(UINT8 const ubNPC, UINT8 const ubMerc, Approach 
 		}
 		else if (pNPCQuoteInfo->sRequiredGridno < 0)
 		{
-			if (s->sGridNo != -pNPCQuoteInfo->sRequiredGridno)
+			if (!IsAtRequiredGridNo(*s, *pNPCQuoteInfo))
 			{
 				continue;
 			}
@@ -1251,19 +1260,21 @@ static void ReplaceLocationInNPCData(NPCQuoteInfo* pNPCQuoteInfoArray, GridNo sO
 {
 	UINT8							ubFirstQuoteRecord, ubLastQuoteRecord, ubLoop;
 	NPCQuoteInfo *		pNPCQuoteInfo;
+	GridNo const old_fixed = FixedGrid(sOldGridNo);
+	GridNo const new_fixed = FixedGrid(sNewGridNo);
 
 	ubFirstQuoteRecord = 0;
 	ubLastQuoteRecord = NUM_NPC_QUOTE_RECORDS - 1;
 	for (ubLoop = ubFirstQuoteRecord; ubLoop <= ubLastQuoteRecord; ubLoop++)
 	{
 		pNPCQuoteInfo = &(pNPCQuoteInfoArray[ ubLoop ]);
-		if (sOldGridNo == -pNPCQuoteInfo->sRequiredGridno)
+		if (old_fixed == -pNPCQuoteInfo->sRequiredGridno)
 		{
-			pNPCQuoteInfo->sRequiredGridno = -sNewGridNo;
+			pNPCQuoteInfo->sRequiredGridno = -new_fixed;
 		}
-		if (sOldGridNo == pNPCQuoteInfo->usGoToGridno)
+		if (old_fixed == pNPCQuoteInfo->usGoToGridno)
 		{
-			pNPCQuoteInfo->usGoToGridno = sNewGridNo;
+			pNPCQuoteInfo->usGoToGridno = new_fixed;
 		}
 	}
 }
@@ -1864,7 +1875,7 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 						// make sure he has keys
 						pNPC->bHasKeys = TRUE;
 					}
-					if (pNPC && pNPC->sGridNo == pQuotePtr->usGoToGridno )
+					if (pNPC && pNPC->sGridNo == MapGrid(pQuotePtr->usGoToGridno) )
 					{
 						// search for quotes to trigger immediately!
 						pNPC->ubQuoteRecord = ubRecordNum + 1; // add 1 so that the value is guaranteed nonzero
@@ -1886,8 +1897,8 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 
 						if (pNPC && pQuotePtr->sActionData == NPC_ACTION_TELEPORT_NPC)
 						{
-							BumpAnyExistingMerc( pQuotePtr->usGoToGridno );
-							TeleportSoldier(*pNPC, pQuotePtr->usGoToGridno, false);
+							BumpAnyExistingMerc( MapGrid(pQuotePtr->usGoToGridno) );
+							TeleportSoldier(*pNPC, MapGrid(pQuotePtr->usGoToGridno), false);
 							// search for quotes to trigger immediately!
 							NPCReachedDestination(pNPC, FALSE);
 						}
@@ -1899,7 +1910,7 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 							{
 								p.sSector = SGPSector();
 							}
-							NPCGotoGridNo( ubNPC, pQuotePtr->usGoToGridno, ubRecordNum );
+							NPCGotoGridNo( ubNPC, MapGrid(pQuotePtr->usGoToGridno), ubRecordNum );
 						}
 					}
 				}
@@ -2060,7 +2071,7 @@ void NPCReachedDestination( SOLDIERTYPE * pNPC, BOOLEAN fAlreadyThere )
 	// (indicated by a negative gridno in the has-item field)
 	// or an action to perform once we reached this gridno
 
-	if ( pNPC->sGridNo == pQuotePtr->usGoToGridno )
+	if ( pNPC->sGridNo == MapGrid(pQuotePtr->usGoToGridno) )
 	{
 		// check for an after-move action
 		if ( pQuotePtr->sActionData > 0)
@@ -2072,7 +2083,7 @@ void NPCReachedDestination( SOLDIERTYPE * pNPC, BOOLEAN fAlreadyThere )
 	for ( ubLoop = 0; ubLoop < NUM_NPC_QUOTE_RECORDS; ubLoop++ )
 	{
 		pQuotePtr = &(pNPCQuoteInfoArray[ubLoop]);
-		if ( pNPC->sGridNo == -(pQuotePtr->sRequiredGridno ) )
+		if ( IsAtRequiredGridNo(*pNPC, *pQuotePtr) )
 		{
 			if ( NPCConsiderQuote( ubNPC, 0, TRIGGER_NPC, ubLoop, 0, pNPCQuoteInfoArray ) )
 			{
@@ -2182,7 +2193,7 @@ void PCsNearNPC( UINT8 ubNPC )
 	for ( ubLoop = 0; ubLoop < NUM_NPC_QUOTE_RECORDS; ubLoop++ )
 	{
 		pQuotePtr = &(pNPCQuoteInfoArray[ubLoop]);
-		if ( pSoldier->sGridNo == -(pQuotePtr->sRequiredGridno ) )
+		if ( IsAtRequiredGridNo(*pSoldier, *pQuotePtr) )
 		{
 			if ( NPCConsiderQuote( ubNPC, 0, TRIGGER_NPC, ubLoop, 0, pNPCQuoteInfoArray ) )
 			{
@@ -2705,8 +2716,8 @@ void UpdateDarrelScriptToGoTo( SOLDIERTYPE * pSoldier )
 	}
 
 	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(DARREL);
-	quotes[10].usGoToGridno    = sAdjustedGridNo;
-	quotes[11].sRequiredGridno = -sAdjustedGridNo;
+	quotes[10].usGoToGridno    = FixedGrid(sAdjustedGridNo);
+	quotes[11].sRequiredGridno = -FixedGrid(sAdjustedGridNo);
 	quotes[11].ubTriggerNPC    = pSoldier->ubProfile;
 }
 

@@ -5,6 +5,7 @@
 #include "Handle_Items.h"
 #include "Item_Types.h"
 #include "Items.h"
+#include "Map_Grid.h"
 #include "MessageBoxScreen.h"
 #include "Queen_Command.h"
 #include "SaveLoadGameStates.h"
@@ -64,6 +65,11 @@ OBJECTTYPE* CreateMoney(const UINT32 amt)
 	auto o = new OBJECTTYPE{};
 	CreateMoney(amt, o);
 	return o;
+}
+
+GridNo MapGrid_(const GridNo fixed)
+{
+	return MapGrid(fixed);
 }
 
 void PlaceItem(const GridNo sGridNo, OBJECTTYPE* const pObject, const INT8 ubVisibility)

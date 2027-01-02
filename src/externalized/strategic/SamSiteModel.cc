@@ -2,7 +2,7 @@
 #include "Debug.h"
 #include "JsonUtility.h"
 #include "SAM_Sites.h"
-#include "WorldDef.h"
+#include "World_Size.h"
 #include <algorithm>
 
 
@@ -13,7 +13,7 @@ SamSiteModel::SamSiteModel(uint8_t sectorId_, std::array<GridNo, 2> gridNos_)
 	: sectorId(sectorId_), gridNos(gridNos_)
 {
 	Assert(gridNos[0] > gridNos[1]);
-	graphicIndex = (gridNos[0] - gridNos[1] == WORLD_COLS) ? SAM_GRAPHIC_INDEX_NE_SW : SAM_GRAPHIC_INDEX_NW_SE;
+	graphicIndex = (gridNos[0] - gridNos[1] == CLASSIC_WORLD_SIDE) ? SAM_GRAPHIC_INDEX_NE_SW : SAM_GRAPHIC_INDEX_NW_SE;
 }
 
 bool SamSiteModel::doesSamExistHere(const SGPSector& sector, GridNo const gridNo) const
@@ -42,7 +42,7 @@ SamSiteModel* SamSiteModel::deserialize(const JsonValue& json)
 	std::sort(gridNoList.begin(), gridNoList.end(), std::greater<int>());
 
 	auto diff = gridNoList[0] - gridNoList[1];
-	if (diff != 1 && diff != WORLD_COLS)
+	if (diff != 1 && diff != CLASSIC_WORLD_SIDE)
 	{
 		throw std::runtime_error("SAM site gridNos must be 2 adjacent tiles");
 	}

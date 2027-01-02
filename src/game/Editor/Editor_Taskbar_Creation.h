@@ -3,5 +3,8 @@
 
 void CreateEditorTaskbarInternal(void);
 
+/** Writes gLandToAdd on the Options tab */
+void ShowLandToAdd();
+
 #endif
 

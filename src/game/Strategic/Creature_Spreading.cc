@@ -1,6 +1,7 @@
 #include "Overhead.h"
 #include "Creature_Spreading.h"
 #include "Campaign_Types.h"
+#include "Map_Grid.h"
 #include "Queen_Command.h"
 #include "Strategic_Movement.h"
 #include "Game_Event_Hook.h"
@@ -459,7 +460,7 @@ static void AddCreaturesToBattle(UINT8 n_young_males, UINT8 n_young_females, UIN
 		s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
 		if (insertion_code == INSERTION_CODE_GRIDNO)
 		{
-			s->usStrategicInsertionData = gsCreatureInsertionGridNo;
+			s->usStrategicInsertionData = MapGrid(gsCreatureInsertionGridNo);
 		}
 		else if (slot < edgepoint_info.ubNumPoints)
 		{ // Use an edgepoint
@@ -1011,7 +1012,7 @@ bool GetWarpOutOfMineCodes(SGPSector& sector, GridNo* const insertion_grid_no)
 	if (lair && lair->isSectorInLair(gWorldSector))
 	{
 		sector = SGPSector(lair->warpExitSector);
-		*insertion_grid_no = lair->warpExitGridNo;
+		*insertion_grid_no = MapGrid(sector, lair->warpExitGridNo);
 
 		return true;
 	}

@@ -5,6 +5,9 @@
  * Fields:
  *    - fact:    ID of a Fact. It must be one of values from Fact enum
  *    - gridNo:    A location on the tactical map
+ *
+ * Tile numbers are those of the sector's classic 160 x 160 map, also when the map was enlarged
+ * (src/game/TileEngine/Map_Grid.h); a tile of the new land has a number from 300000 on, which the editor shows (Options).
  */
 [
     {

@@ -3,6 +3,7 @@
 #include "Directories.h"
 #include "LoadSaveBasicSoldierCreateStruct.h"
 #include "LoadSaveSoldierCreate.h"
+#include "Map_Grid.h"
 #include "Types.h"
 #include "StrategicMap.h"
 #include "Overhead.h"
@@ -509,7 +510,7 @@ bool AddPlacementToWorld(SOLDIERINITNODE* const init)
 					auto const PickGridNo = [](INT16 const apothem) -> GridNo
 					{
 						std::uniform_int_distribution<INT16> uid(-apothem, apothem);
-						return 13531 + uid(gRandomEngine) + uid(gRandomEngine) * WORLD_COLS;
+						return MapGrid(13531) + uid(gRandomEngine) + uid(gRandomEngine) * WORLD_COLS;
 					};
 
 					if (dp.ubProfile == NO_PROFILE)
@@ -549,7 +550,7 @@ bool AddPlacementToWorld(SOLDIERINITNODE* const init)
 				{
 					if (gfUseAlternateQueenPosition && dp.ubProfile == QUEEN)
 					{
-						dp.sInsertionGridNo = 11448;
+						dp.sInsertionGridNo = MapGrid(11448);
 					}
 					if (dp.ubCivilianGroup != QUEENS_CIV_GROUP)
 					{

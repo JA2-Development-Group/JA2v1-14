@@ -14,6 +14,7 @@ enum ToolbarMode
 	TBAR_MODE_EXIT_EDIT,
 	TBAR_MODE_QUIT_GAME,
 	TBAR_MODE_NEW_MAP,
+	TBAR_MODE_ENLARGE_MAP,
 	TBAR_MODE_SAVE,
 	TBAR_MODE_LOAD,
 	TBAR_MODE_RADARMAP,
@@ -124,6 +125,7 @@ enum EditorActions
 
 	ACTION_GET_ROOM,
 	ACTION_NEW_MAP,
+	ACTION_ENLARGE_MAP,
 
 	//using the selection method for getting objects for buildings
 	ACTION_GET_WALL,
@@ -244,6 +246,16 @@ extern BOOLEAN gfPendingBasement;
 constexpr INT32 EDITOR_MAX_MAP_PERCENT = 200;
 extern INT32 gNewMapWidth;
 extern INT32 gNewMapHeight;
+
+// The land to add to the map, in the same percents
+struct LandToAdd
+{
+	INT32 top;
+	INT32 right;
+	INT32 bottom;
+	INT32 left;
+};
+extern LandToAdd gLandToAdd;
 extern BOOLEAN gfPendingCaves;
 
 //When in merc-inventory mode, this flag is set when the user wishes to get an item, which requires hooking

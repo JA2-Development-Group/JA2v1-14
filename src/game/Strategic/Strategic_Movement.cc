@@ -13,6 +13,7 @@
 #include "GameInstance.h"
 #include "Helicopter.h"
 #include "Helicopter_Travel.h"
+#include "Map_Grid.h"
 #include "VehicleModel.h"
 #include "Vehicles.h"
 #include "GameSettings.h"
@@ -1068,18 +1069,18 @@ static void AddCorpsesToBloodcatLair(const SGPSector& sSector)
 	Corpse.usFlags = ROTTING_CORPSE_FIND_SWEETSPOT_FROM_GRIDNO;
 
 	// 1st gridno
-	Corpse.sGridNo 	= 14319;
+	Corpse.sGridNo 	= MapGrid(sSector, 14319);
 	//Add the rotting corpse info to the sectors unloaded rotting corpse file
 	AddRottingCorpseToUnloadedSectorsRottingCorpseFile(sSector, &Corpse);
 
 	// 2nd gridno
-	Corpse.sGridNo = 9835;
+	Corpse.sGridNo = MapGrid(sSector, 9835);
 	//Add the rotting corpse info to the sectors unloaded rotting corpse file
 	AddRottingCorpseToUnloadedSectorsRottingCorpseFile(sSector, &Corpse);
 
 
 	// 3rd gridno
-	Corpse.sGridNo = 11262;
+	Corpse.sGridNo = MapGrid(sSector, 11262);
 	//Add the rotting corpse info to the sectors unloaded rotting corpse file
 	AddRottingCorpseToUnloadedSectorsRottingCorpseFile(sSector, &Corpse);
 }

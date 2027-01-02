@@ -5,6 +5,7 @@
 #include "Font_Control.h"
 #include "GameLoop.h"
 #include "HImage.h"
+#include "Map_Grid.h"
 #include "RenderWorld.h"
 #include "LoadScreen.h"
 #include "SelectWin.h"
@@ -39,12 +40,14 @@
 #include "VSurface.h"
 #include "Video.h"
 #include "WorldDef.h"
+#include "World_Size.h"
 #include "UILayout.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
 
 #include <cstdarg>
+#include <vector>
 
 ST::string gFileForIO;
 
@@ -830,6 +833,119 @@ static void InitErrorCatchDialog(void)
 }
 
 
+static void SetUpLoadedMap(void)
+{
+	//Load successful, update necessary information.
+
+	AddSoldierInitListTeamToWorld(ENEMY_TEAM);
+	AddSoldierInitListTeamToWorld(CREATURE_TEAM);
+	AddSoldierInitListTeamToWorld(MILITIA_TEAM);
+	AddSoldierInitListTeamToWorld(CIV_TEAM);
+	iCurrentAction = ACTION_NULL;
+	gbCurrentFileIOStatus = IOSTATUS_NONE;
+	if( !gfCaves && !gfBasement )
+	{
+		gusLightLevel = 12;
+		if( ubAmbientLightLevel != 4 )
+		{
+			ubAmbientLightLevel = 4;
+			LightSetBaseLevel( ubAmbientLightLevel );
+		}
+	}
+	else
+		gusLightLevel = (UINT16)(EDITOR_LIGHT_MAX - ubAmbientLightLevel );
+	gEditorLightColor = g_light_color;
+	gfRenderWorld = TRUE;
+	gfRenderTaskbar = TRUE;
+	fEnteringLoadSaveScreen = TRUE;
+	InitJA2SelectionWindow();
+	ShowEntryPoints();
+	EnableUndo();
+	RemoveAllFromUndoList();
+	SetEditorSmoothingMode( gMapInformation.ubEditorSmoothingType );
+	if( gMapInformation.ubEditorSmoothingType == SMOOTHING_CAVES )
+		AnalyseCaveMapForStructureInfo();
+
+	AddLockedDoorCursors();
+	gubCurrRoomNumber = gubMaxRoomNumber;
+	UpdateRoofsView();
+	UpdateWallsView();
+	ShowLightPositionHandles();
+	SetMercTeamVisibility( ENEMY_TEAM, gfShowEnemies );
+	SetMercTeamVisibility( CREATURE_TEAM, gfShowCreatures );
+	SetMercTeamVisibility( MILITIA_TEAM, gfShowRebels );
+	SetMercTeamVisibility( CIV_TEAM, gfShowCivilians );
+	BuildItemPoolList();
+	if( gfShowPits )
+		AddAllPits();
+
+	if( iCurrentTaskbar == TASK_MAPINFO )
+	{ //We have to temporarily remove the current textinput mode,
+		//update the disabled text field values, then restore the current
+		//text input fields.
+		SaveAndRemoveCurrentTextInputMode();
+		UpdateMapInfoFields();
+		RestoreSavedTextInputMode();
+	}
+}
+
+
+/** True if the land in sight on the map before gets another height when the
+ * map is saved: RaiseWorldLand() makes the heights from the cliffs, row by row
+ * from the border on. */
+static bool CliffsEndAtOldBorder(MapSize const& before)
+{
+	std::vector<UINT8> heights;
+	heights.reserve(WORLD_MAX);
+	for (MAP_ELEMENT const& e : gpWorldLevelData) heights.push_back(e.sHeight);
+
+	RaiseWorldLand();
+
+	bool different = false;
+	for (GridNo i = 0; i != WORLD_MAX; ++i)
+	{
+		UINT8& height = gpWorldLevelData[i].sHeight;
+		if (height == heights[i]) continue;
+		height = heights[i];
+		GridNo const old = SameTileOnOtherMap(i, g_world_size.map, before);
+		if (old != NOWHERE && IsOnVisiblePart(before, false, old)) different = true;
+	}
+	return different;
+}
+
+
+void EnlargeMap(INT32 const top, INT32 const right, INT32 const bottom, INT32 const left)
+{
+	// as when the map is saved and loaded
+	if (iCurrentTaskbar == TASK_MERCS) IndicateSelectedMerc(SELECT_NO_MERC);
+	SpecifyItemToEdit(NULL, -1);
+	RaiseWorldLand();
+	if (gfShowPits) RemoveAllPits();
+	OptimizeSchedules();
+	DisableUndo();
+	RemoveMercsInSector();
+
+	ST::string message;
+	try
+	{
+		MapSize const before = g_world_size.map;
+		EnlargeWorld(top, right, bottom, left);
+		if (CliffsEndAtOldBorder(before))
+		{
+			message = "Lead the cliffs on to the new border before saving."; // one short line fits
+		}
+	}
+	catch (std::exception const& e)
+	{
+		SLOGE("Could not enlarge the map: {}", e.what());
+		message = "Error, the map could not be enlarged.";
+	}
+	SetUpLoadedMap();
+	CenterScreenAtMapIndex(MapGrid(CLASSIC_WORLD_SIDE * (CLASSIC_WORLD_SIDE + 1) / 2));
+	if (!message.empty()) CreateMessageBox(message);
+}
+
+
 //Because loading and saving the map takes a few seconds, we want to post a message
 //on the screen and then update it which requires passing the screen back to the main loop.
 //When we come back for the next frame, we then actually save or load the map.  So this
@@ -923,58 +1039,7 @@ static ScreenID ProcessFileIO(void)
 
 			RestoreFontSettings();
 
-			//Load successful, update necessary information.
-
-			AddSoldierInitListTeamToWorld(ENEMY_TEAM);
-			AddSoldierInitListTeamToWorld(CREATURE_TEAM);
-			AddSoldierInitListTeamToWorld(MILITIA_TEAM);
-			AddSoldierInitListTeamToWorld(CIV_TEAM);
-			iCurrentAction = ACTION_NULL;
-			gbCurrentFileIOStatus = IOSTATUS_NONE;
-			if( !gfCaves && !gfBasement )
-			{
-				gusLightLevel = 12;
-				if( ubAmbientLightLevel != 4 )
-				{
-					ubAmbientLightLevel = 4;
-					LightSetBaseLevel( ubAmbientLightLevel );
-				}
-			}
-			else
-				gusLightLevel = (UINT16)(EDITOR_LIGHT_MAX - ubAmbientLightLevel );
-			gEditorLightColor = g_light_color;
-			gfRenderWorld = TRUE;
-			gfRenderTaskbar = TRUE;
-			fEnteringLoadSaveScreen = TRUE;
-			InitJA2SelectionWindow();
-			ShowEntryPoints();
-			EnableUndo();
-			RemoveAllFromUndoList();
-			SetEditorSmoothingMode( gMapInformation.ubEditorSmoothingType );
-			if( gMapInformation.ubEditorSmoothingType == SMOOTHING_CAVES )
-				AnalyseCaveMapForStructureInfo();
-
-			AddLockedDoorCursors();
-			gubCurrRoomNumber = gubMaxRoomNumber;
-			UpdateRoofsView();
-			UpdateWallsView();
-			ShowLightPositionHandles();
-			SetMercTeamVisibility( ENEMY_TEAM, gfShowEnemies );
-			SetMercTeamVisibility( CREATURE_TEAM, gfShowCreatures );
-			SetMercTeamVisibility( MILITIA_TEAM, gfShowRebels );
-			SetMercTeamVisibility( CIV_TEAM, gfShowCivilians );
-			BuildItemPoolList();
-			if( gfShowPits )
-				AddAllPits();
-
-			if( iCurrentTaskbar == TASK_MAPINFO )
-			{ //We have to temporarily remove the current textinput mode,
-				//update the disabled text field values, then restore the current
-				//text input fields.
-				SaveAndRemoveCurrentTextInputMode();
-				UpdateMapInfoFields();
-				RestoreSavedTextInputMode();
-			}
+			SetUpLoadedMap();
 			return EDIT_SCREEN;
 	}
 	gbCurrentFileIOStatus = IOSTATUS_NONE;
