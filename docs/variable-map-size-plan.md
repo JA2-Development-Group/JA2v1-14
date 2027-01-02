@@ -3,7 +3,7 @@
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
 M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
 game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
-not verified in the game by the user yet). Stages 3, 4 and 5 are written (unit tests and own trial
+not verified in the game by the user yet). Stages 3, 4, 5 and 6 are written (unit tests and own trial
 runs passed; not verified in the game by the user yet).
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
@@ -216,7 +216,7 @@ Each one ends with a build, all tests and a check in the game.
    - `Map_File.h`: the header of version 7 (columns, rows, width, height, offset) and `WideMapFile`,
      under which the readers and writers of the map use 32-bit grid numbers. A map of 160 x 160 is
      still written in the old version.
-   - Editor, tab Options: width and height in steps of 5%, buttons for 100, 125, 150 and 200%.
+   - Editor, tab Options: width and height in steps of 5%, buttons for 100, 125, 150 and 200% (300% since stage 6).
    - Save version 132: a new game (bullets hold 64-bit numbers now).
    - Cured on the way: `GenerateMapEdgepoints()` left its flag set on a map without entry points, and
      every search for a way answered "1 step" from then on. The drawn helicopter of Drassen and Estoni
@@ -254,7 +254,7 @@ Each one ends with a build, all tests and a check in the game.
    - The records of the NPCs, in the game and in the saves, hold fixed numbers as well. Lua has `MapGrid(number)`.
    - Editor, tab Options: top, bottom, left and right in steps of 5% of the classic size, and "Enlarge". The map
      is saved and loaded as one of the other size (`EnlargeWorld()`), so every tile number in the file moves at
-     one place, `ReadMapFileGridNo()`. The limit is 200% a side, as for new maps.
+     one place, `ReadMapFileGridNo()`. The limit is the one of new maps (200% a side, 300% since stage 6).
    - New land is the ground there is most of along the border of the map before, with its variants and a smooth
      seam. Under the ground it is the background the map was begun with, with a roof; in caves rock. What
      designers left out of sight (bits of buildings, trees) is not taken over, except three tiles along the old
@@ -268,7 +268,23 @@ Each one ends with a build, all tests and a check in the game.
    - No change of the save format.
    - Numbers of every sector: section 12. Results: section 13.
 6. **Aircraft and airfields.** A9 enlarged as the trial, then flights, strikes, drops and convoys on
-   it; the 300% limit released if the measurements allow it.
+   it; the 300% limit released if the measurements allow it. Written 2027-01-02:
+   - Aircraft needed one change: a take-off may last longer on a bigger map before the aeroplane is taken
+     away (`LONGEST`). Runways, flights, strikes, landings and drops work at 200 and 300% as they were.
+   - Searches for a way (`PathAI.cc`): the estimate of the way left is nearer to the truth
+     (`LeastCostOfWay()`), so a third of the tiles is looked at; a vehicle's footprint is tested once per tile
+     and direction (`FootprintFits()`). The ways found are the cheapest ones, which a new unit test compares with
+     a plain search of the whole map. On roofs, and where the way may end before its destination, the old
+     estimate stays.
+   - The queue of a search holds 8192 tiles instead of 1024. A full one ended a search without a way.
+   - Order to a group of vehicles (`Group_Orders.cc`): the vehicles get their places and set off one after
+     another over a few ticks. Before, a column of eight stopped the game for 3 to 12 seconds at 200%.
+   - Editor: up to 300% a side (`EDITOR_MAX_MAP_PERCENT`), and a button for 300 x 300%.
+   - Cured on the way: "New map" as the first thing done in the editor ended the program, at every size. The
+     tiles had no shade tables until a map had been loaded.
+   - The user's A9 was not changed. An enlarged one needs its entry points, roads and minimap by hand (stage 5).
+   - No change of the save format.
+   - Results: section 14.
 
 After stage 4 new bigger maps can be used in a campaign; after stage 5 also the old ones enlarged.
 
@@ -376,3 +392,32 @@ every map).
 - In the game: D13 at 150 x 145% and its mine, once enlarged and once classic. Three mercs went down and up again and
   arrived at the tiles the exit grids name each time.
 - Not tried: the quests of section 12 played on enlarged maps, and the mod "generous-rebels" on one.
+
+## 14. Trial runs of stage 6 (2027-01-02)
+
+The user's A9 (airstrip of 120 x 12 tiles) and D9, enlarged by the editor's tool to 200 x 200% and 300 x 300%, on
+the computer of section 10, drawn in software.
+
+| What | 100% | 200% | 300% |
+|---|---|---|---|
+| Su-24M: take-off, flight, strike in the far corner | works | works | works |
+| Su-24M: way home, landing, standing on the runway | not run | not run | works |
+| Flights to three corners of the map | not run | Mi-24V, Mi-26 | MH-47E |
+| Drop at a chosen place | MH-47E | Mi-24V, ropes | MH-47E |
+| Drop at the map edge | not run | Mi-26, ramp | not run |
+
+- The drop "Map Edges" goes to the map's entry points. On a map that has only been enlarged they are still at the
+  old border, so the helicopter came down inside the map: the entry points have to be set anew in the editor.
+- Searches for a way, milliseconds, before and after this stage:
+
+| | 100% | 200% | 300% |
+|---|---|---|---|
+| A vehicle across the map | 30-75, now 12-39 | 180-900, now 50-150 | 366-647, now 74-238 |
+| A merc, mean of many ways | 1.8, now 0.7 | 8.5, now 3.1 | 23.7, now 8.2 |
+| Order to a column of eight, longest stop | 810, now 66-86 | 3044-12233, now 142 | now 331 |
+
+- 4578 ways of mercs were compared with the old search: none was dearer and none was missing.
+- A search that fails still visits the whole map, as in section 10.
+- In the editor, with clicks on its buttons: N7 enlarged to 300 x 300% with the same content, one step more
+  refused with a message, a new map of 300 x 300% made and saved, and a new map as the first thing done.
+- Not tried: a battle with many enemies at 300%, and strikes or drops on a map of two different percentages.

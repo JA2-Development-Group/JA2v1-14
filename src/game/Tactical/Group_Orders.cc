@@ -21,6 +21,7 @@
 #include "WorldDef.h"
 #include "WorldMan.h"
 
+#include <SDL.h>
 #include <string_theory/format>
 
 #include <algorithm>
@@ -39,6 +40,7 @@ UINT32 const GROUP_NEW_PLACE_MS    =  5000; // a vehicle that got no nearer look
 UINT32 const GROUP_GIVE_UP_MS      = 25000; // without getting any nearer
 UINT32 const GROUP_NO_START_MS     =  8000; // ... for one who found no way to begin with
 int    const GROUP_PLACE_RADIUS    =    24; // tiles around the click a vehicle may stop in
+UINT32 const GROUP_WORK_MS         =    60; // looking for places in one tick; the rest with the next ones
 int    const GROUP_PATH_TRIES      =     5; // places tried for a vehicle, each needs a path
 int    const GROUP_FLIGHT_DISTANCE =     9; // tiles between two hovering helicopters
 
@@ -64,13 +66,15 @@ struct Driver
 	UINT32       since;
 	UINT32       moved;  // when it was last given another place
 	GridNo       at;
+	bool         waits;  // its turn to get a place hasn't come yet
+	bool         reverse;
+	GridNo       headed; // where it was going when the order came
+	std::vector<GridNo> mercs_place; // in a mixed group: where its mercs walk to, and around it
 };
 
 std::vector<Boarder> g_boarders;
 std::vector<Driver>  g_drivers;
 UINT32               g_group_tick = 0;
-// while a mixed group gets its order: the tile its mercs walk to and those around it
-std::vector<GridNo>  g_mercs_place;
 
 
 int GroupDistance(GridNo const a, GridNo const b)
@@ -362,7 +366,7 @@ bool FindPlace(Driver& d, bool const all_stay)
 {
 	SOLDIERTYPE& vs = *d.vehicle;
 	std::set<GridNo> taken;
-	if (!HelicopterFlies(vs)) taken.insert(g_mercs_place.begin(), g_mercs_place.end());
+	if (!HelicopterFlies(vs)) taken.insert(d.mercs_place.begin(), d.mercs_place.end());
 	for (Driver const& o : g_drivers)
 	{
 		if (&o != &d && o.place != NOWHERE && HelicopterFlies(*o.vehicle) == HelicopterFlies(vs)) taken.insert(o.covers.begin(), o.covers.end());
@@ -454,23 +458,63 @@ bool DriveThere(Driver& d)
 }
 
 
+// The vehicles of a new order get their places and set off one after another, the nearest
+// first. Each needs a way over the whole map (a tenth of a second on a big one), so a column
+// gets them over a few ticks: the game goes on meanwhile
+void StartDrivers()
+{
+	UINT32 const began = SDL_GetTicks();
+	for (;;)
+	{
+		auto const i = std::find_if(g_drivers.begin(), g_drivers.end(), [](Driver const& d) { return d.waits; });
+		if (i == g_drivers.end()) return;
+		i->waits = false;
+		SOLDIERTYPE& vs = *i->vehicle;
+		bool const sent_elsewhere = vs.sFinalDestination != i->headed && vs.sFinalDestination != vs.sGridNo;
+		if (sent_elsewhere || !vs.bActive || !OkControllableMerc(&vs) || !CanVehicleDriveInTactical(vs))
+		{
+			g_drivers.erase(i);
+		}
+		else if (!FindPlace(*i, false))
+		{
+			GroupNoPath(vs);
+			CancelGroupOrder(vs);
+		}
+		else
+		{
+			UINT32 const now = GetJA2Clock();
+			i->next  = now + GROUP_RETRY_MS;
+			i->since = i->moved = now;
+			vs.bReverse = i->reverse;
+			Soldier{&vs}.removePendingAction();
+			// (no way yet: the others still stand before it, UpdateDrivers() tries again)
+			DriveThere(*i);
+			InternalDoMercBattleSound(&vs, BATTLE_SOUND_OK1, BATTLE_SND_LOWER_VOLUME);
+		}
+		if (SDL_GetTicks() - began >= GROUP_WORK_MS) return;
+	}
+}
+
+
 void UpdateDrivers(UINT32 const now)
 {
 	g_drivers.erase(std::remove_if(g_drivers.begin(), g_drivers.end(), [](Driver const& d)
 	{
 		SOLDIERTYPE const& s = *d.vehicle;
+		if (d.waits) return false;
 		if (!s.bActive || !OkControllableMerc(&s) || !CanVehicleDriveInTactical(s)) return true;
 		if (HelicopterFlies(s)) return !HelicopterIsOnItsWay(s) || s.helicopter.target != d.place;
 		return s.sFinalDestination != d.place && s.sFinalDestination != s.sGridNo; // sent elsewhere
 	}), g_drivers.end());
 
-	bool const all_there = std::all_of(g_drivers.begin(), g_drivers.end(), [](Driver const& d) { return d.vehicle->sGridNo == d.place && StandsStill(*d.vehicle); });
+	bool const all_there = std::all_of(g_drivers.begin(), g_drivers.end(), [](Driver const& d) { return !d.waits && d.vehicle->sGridNo == d.place && StandsStill(*d.vehicle); });
 	if (all_there) g_drivers.clear();
 
 	for (size_t i = 0; i != g_drivers.size(); ++i)
 	{
 		Driver&      d  = g_drivers[i];
 		SOLDIERTYPE& vs = *d.vehicle;
+		if (d.waits) continue;
 		if (d.at != vs.sGridNo)
 		{
 			d.at    = vs.sGridNo;
@@ -579,7 +623,7 @@ void OrderVehicleGroupToMove(GridNo const dest)
 			GroupNoPath(*s);
 			continue;
 		}
-		group.push_back(Driver{ s, dest, NOWHERE, {}, now + GROUP_RETRY_MS, now, now, s->sGridNo });
+		group.push_back(Driver{ s, dest, NOWHERE, {}, now, now, now, s->sGridNo, true, gUIUseReverse != 0, s->sFinalDestination, {} });
 	}
 	if (group.empty()) return;
 
@@ -588,39 +632,18 @@ void OrderVehicleGroupToMove(GridNo const dest)
 	{
 		return PythSpacesAway(a.vehicle->sGridNo, dest) < PythSpacesAway(b.vehicle->sGridNo, dest);
 	});
-	size_t const first = g_drivers.size();
-	g_drivers.insert(g_drivers.end(), group.begin(), group.end());
-
 	if (on_foot)
 	{
 		// the mercs of the group walk to the very tile: it stays free
+		for (Driver& d : group)
 		for (int y = -1; y <= 1; ++y)
 		for (int x = -1; x <= 1; ++x)
 		{
-			g_mercs_place.push_back(GridNo(dest + y * WORLD_COLS + x));
+			d.mercs_place.push_back(GridNo(dest + y * WORLD_COLS + x));
 		}
 	}
-	std::vector<SOLDIERTYPE*> without;
-	for (size_t i = first; i != g_drivers.size(); ++i)
-	{
-		if (!FindPlace(g_drivers[i], false)) without.push_back(g_drivers[i].vehicle);
-	}
-	g_mercs_place.clear();
-	for (SOLDIERTYPE* const s : without)
-	{
-		GroupNoPath(*s);
-		CancelGroupOrder(*s);
-	}
-	for (Driver const& o : group)
-	{
-		auto const d = std::find_if(g_drivers.begin(), g_drivers.end(), [&](Driver const& e) { return e.vehicle == o.vehicle; });
-		if (d == g_drivers.end()) continue;
-		o.vehicle->bReverse = gUIUseReverse;
-		Soldier{o.vehicle}.removePendingAction();
-		// (no way yet: the others still stand before it, UpdateDrivers() tries again)
-		DriveThere(*d);
-		InternalDoMercBattleSound(o.vehicle, BATTLE_SOUND_OK1, BATTLE_SND_LOWER_VOLUME);
-	}
+	g_drivers.insert(g_drivers.end(), group.begin(), group.end());
+	StartDrivers();
 }
 
 
@@ -646,6 +669,7 @@ void UpdateGroupOrders()
 		CancelGroupOrders();
 		return;
 	}
+	StartDrivers();
 	UINT32 const now = GetJA2Clock();
 	if (now - g_group_tick < GROUP_TICK_MS) return;
 	g_group_tick = now;

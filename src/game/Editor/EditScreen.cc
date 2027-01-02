@@ -2182,7 +2182,11 @@ static void CreateNewMap(void)
 		DestroySummaryWindow();
 
 	if( !gfWorldLoaded )
+	{
 		LoadMapTileset(GENERIC_1);
+		BuildTileShadeTables(); // (without them nothing can be drawn)
+		gMapInformation.ubMapVersion = gubMinorMapVersion; // as after saving it
+	}
 
 	LightReset();
 	NewWorld(gNewMapWidth, gNewMapHeight);

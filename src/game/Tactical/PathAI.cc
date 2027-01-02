@@ -50,6 +50,7 @@ static BOOLEAN gfDrawPathPoints = FALSE;
 #include "Logger.h"
 
 #include <algorithm>
+#include <array>
 #include <vector>
 
 BOOLEAN gfPlotPathToExitGrid = FALSE;
@@ -66,7 +67,7 @@ UINT8 gubBuildingInfoToSet;
 // has more tiles (FitPathPoolsToMap())
 constexpr INT32 MAX_TRAIL_TREE           = 16384; // steps tried in an ordinary search
 constexpr INT32 MAX_TRAIL_TREE_WHOLE_MAP = 65536; // ... in one that marks every tile it can reach
-constexpr INT32 MAX_PATHQ                = 1024;  // tiles waiting to be looked at
+constexpr INT32 MAX_PATHQ                = 8192;  // tiles waiting to be looked at (a full queue ends the search without a way)
 
 static INT32 iMaxSkipListLevel = MAX_SKIPLIST_LEVEL;
 static INT32 iMaxTrailTree;
@@ -123,6 +124,17 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 // guarantee that you're getting the least-cost path from start to goal. (issue #375)
 #define LOWESTCOST				(EASYWATERCOST)
 
+// What a way so many tiles long costs at least when no step on it is cheaper than that one
+// (a diagonal one costs 14/10 of it). Two of its steps may cost nothing: the one onto its last
+// tile, and the one down from a fence, which has been paid for with the fence. The nearer this
+// is to the real cost, the fewer tiles are looked at, and the big maps have many.
+static INT32 LeastCostOfWay(INT32 const dx, INT32 const dy, INT32 const step)
+{
+	INT32 const diagonal = step * 14 / 10;
+	INT32 const both     = std::min(dx, dy);
+	return std::max(0, diagonal * (both - 2) + step * (std::max(dx, dy) - both));
+}
+
 #define ESTIMATE0				( (dx>dy) ?       (dx)      :       (dy) )
 #define ESTIMATE1				( (dx<dy) ? (dx+(dy*10)/14) : (dy+(dx*10)/14) )
 #define ESTIMATE2				LOWESTCOST*( (dx<dy) ? (dx+(dy*10)/14) : (dy+(dx*10)/14) )
@@ -149,6 +161,39 @@ static INT32  iSkipListLevelLimit[9] = {0, 4, 16, 64, 256, 1024, 4096, 16384, 65
 static TileArray<TRAILCELLTYPE> trailCost;
 static TileArray<UINT8> trailCostUsed;
 static UINT8 gubGlobalPathCount = 0;
+
+// What is known in this search about the footprint of a big one, a bit for each of its 8
+// directions. Testing it takes most of the time of a vehicle's search, and the same tile and
+// direction come up again and again: from every tile around it and when turning on it
+struct FootprintTests
+{
+	UINT8 count;       // the search it belongs to (gubGlobalPathCount)
+	UINT8 tested;
+	UINT8 fits;        // no obstacle
+	UINT8 terrain_bad; // (known when it fits) water or a building under it
+};
+static TileArray<FootprintTests> g_footprint_tests;
+
+static bool FootprintFits(SOLDIERTYPE const& s, INT32 const g, UINT8 const level, STRUCTURE_FILE_REF const& file, UINT8 const index, INT16 const own_id, bool const on_terrain)
+{
+	FootprintTests& t   = g_footprint_tests[g];
+	UINT8 const     bit = 1 << index;
+	if (t.count != gubGlobalPathCount) t = FootprintTests{ gubGlobalPathCount, 0, 0, 0 };
+	if (!(t.tested & bit))
+	{
+		DB_STRUCTURE_REF const& ref = file.pDBStructureRef[index];
+		t.tested |= bit;
+		if (OkayToAddStructureToWorld(GridNo(g), level, &ref, own_id))
+		{
+			t.fits |= bit;
+			// a driving vehicle (driving plan, D4): its whole footprint stays out of water
+			// and buildings
+			if (s.uiStatusFlags & SOLDIER_VEHICLE && !VehicleFootprintTerrainOK(GridNo(g), ref)) t.terrain_bad |= bit;
+		}
+	}
+	return t.fits & bit && !(on_terrain && t.terrain_bad & bit);
+}
+
 static std::vector<trail_t> trailTree;
 
 static INT32 trailTreeNdx=0;
@@ -345,7 +390,7 @@ static path_t *pClosedHead;
 (\
 	(dy = std::abs(iDestY-iLocY)),\
 	(dx = std::abs(iDestX-iLocX)),\
-	ESTIMATE\
+	cheapest_step != 0 ? LeastCostOfWay(dx, dy, cheapest_step) : ESTIMATE\
 )
 /*
 #define REMAININGCOST(ptr)\
@@ -648,6 +693,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 	{
 		// reset arrays!
 		trailCostUsed.fill(0);
+		g_footprint_tests.fill(FootprintTests{});
 		gubGlobalPathCount = 1;
 	}
 	else
@@ -814,6 +860,12 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				iWaterToWater = 0;
 		}
 	}
+
+	// The cheapest step there is. 0: not known (on roofs), or the way may end before its
+	// destination: then the old, much lower estimate
+	INT32 const cheapest_step =
+		ubLevel != 0 || fCloseGoodEnough || iDestination == NOWHERE ? 0 :
+		iWaterToWater ? EASYWATERCOST : std::min(TRAVELCOST_DIRTROAD, TRAVELCOST_PAVEDROAD);
 
 	//setup Q and first path record
 
@@ -988,7 +1040,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				{
 					if ( ubCnt != ubLastDir )
 					{
-						if ( !OkayToAddStructureToWorld( curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+						if (!FootprintFits(*s, curLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, false))
 						{
 							// we have to abort this loop and possibly reset the loop conditions to
 							// search in the other direction (if we haven't already done the other dir)
@@ -1027,7 +1079,7 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				else if ( pDirStructureRef )
 				{
 					// check to make sure it's okay for us to turn to the new direction in our current tile
-					if (!OkayToAddStructureToWorld( curLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+					if (!FootprintFits(*s, curLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, false))
 					{
 						goto NEXTDIR;
 					}
@@ -1270,15 +1322,17 @@ INT32 FindBestPath(SOLDIERTYPE* s, GridNo sDestination, INT8 ubLevel, INT16 usMo
 				// then 0 1 2 3 4 5 6), we must subtract 1 from the direction
 				// ATE: Send in our existing structure ID so it's ignored!
 
-				if (!OkayToAddStructureToWorld( (GridNo) newLoc, ubLevel, &(pDirStructureRef->pDBStructureRef[ ubStructIndex ]), usOKToAddStructID ) )
+				// (nor where it has already got to for no more than this step would cost
+				// at least: that needs no test)
+				if (trailCostUsed[newLoc] == gubGlobalPathCount)
 				{
-					goto NEXTDIR;
+					INT32 least = newLoc == iDestination ? 0 :
+						iWaterToWater || gfPlotDirectPath ? std::min<INT32>(nextCost, EASYWATERCOST) : nextCost;
+					if (ubCnt & 1) least = least * 14 / 10;
+					if (curCost + least >= trailCost[newLoc]) goto NEXTDIR;
 				}
 
-				// a driving vehicle (driving plan, D4): its whole footprint stays
-				// out of water and buildings
-				if (s->uiStatusFlags & SOLDIER_VEHICLE &&
-					!VehicleFootprintTerrainOK((GridNo) newLoc, pDirStructureRef->pDBStructureRef[ubStructIndex]))
+				if (!FootprintFits(*s, newLoc, ubLevel, *pDirStructureRef, ubStructIndex, usOKToAddStructID, true))
 				{
 					goto NEXTDIR;
 				}
@@ -2848,3 +2902,100 @@ StructureFlags GetDoorState(int32_t iDoorGridNo, bool returnPerceivedValue)
 	doorState &= ~STRUCTURE_ANYDOOR;
 	return doorState;
 }
+
+
+#ifdef WITH_UNITTESTS
+#include "RenderWorld.h"
+#include "gtest/gtest.h"
+
+#include <functional>
+#include <queue>
+
+// Roads, grass, bushes, rubble and obstacles all over the map: every way found costs exactly
+// as little as the cheapest one there is, and there is one whenever it can be reached
+TEST(PathAI, findsTheCheapestWay)
+{
+	InitRenderParams(0); // (what of the map can be seen)
+	std::vector<std::array<UINT8, 8>> kept(WORLD_MAX);
+	UINT32 seed = 12345;
+	auto const random = [&seed](UINT32 const n) { seed = seed * 1103515245 + 12345; return (seed >> 8) % n; };
+	UINT8 const costs[] = { TRAVELCOST_PAVEDROAD, TRAVELCOST_FLAT, TRAVELCOST_FLAT, TRAVELCOST_GRASS, TRAVELCOST_THICK, TRAVELCOST_DEBRIS, TRAVELCOST_OBSTACLE };
+	std::vector<GridNo> open;
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
+	{
+		UINT8 const cost = GridNoOnVisibleWorldTile(g) ? costs[random(lengthof(costs))] : TRAVELCOST_OFF_MAP;
+		for (UINT8 d = 0; d != 8; ++d)
+		{
+			kept[g][d] = gubWorldMovementCosts[g][d][0];
+			gubWorldMovementCosts[g][d][0] = cost;
+		}
+		if (cost < TRAVELCOST_BLOCKED) open.push_back(g);
+	}
+
+	SOLDIERTYPE s{};
+	s.ubID = 0;
+	int ways = 0;
+	for (int i = 0; i != 25; ++i)
+	{
+		s.sGridNo         = open[random(UINT32(open.size()))];
+		GridNo const dest = open[random(UINT32(open.size()))];
+		if (dest == s.sGridNo) continue;
+
+		// the last step costs nothing
+		typedef std::pair<INT32, GridNo> Entry;
+		std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> next;
+		std::vector<INT32> least(WORLD_MAX, INT32_MAX);
+		auto const step = [&](GridNo const g, UINT8 const d) { return g == dest ? 0 : gubWorldMovementCosts[g][d][0] * (d & 1 ? 14 : 10) / 10; };
+		least[s.sGridNo] = 0;
+		next.push({ 0, s.sGridNo });
+		while (!next.empty())
+		{
+			auto const [cost, g] = next.top();
+			next.pop();
+			if (cost > least[g]) continue;
+			for (UINT8 d = 0; d != 8; ++d)
+			{
+				GridNo const n = g + DirectionInc(d);
+				if (n < 0 || WORLD_MAX <= n || gubWorldMovementCosts[n][d][0] >= TRAVELCOST_BLOCKED) continue;
+				INT32 const c = cost + step(n, d);
+				if (c >= least[n]) continue;
+				least[n] = c;
+				next.push({ c, n });
+			}
+		}
+
+		INT32 const length = FindBestPath(&s, dest, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE);
+		EXPECT_EQ(length != 0, least[dest] != INT32_MAX) << s.sGridNo << " to " << dest;
+		if (length == 0) continue;
+		GridNo g    = s.sGridNo;
+		INT32  cost = 0;
+		for (INT32 k = 0; k != length; ++k)
+		{
+			UINT8 const d = guiPathingData[k];
+			g    += DirectionInc(d);
+			cost += step(g, d);
+		}
+		EXPECT_EQ(g, dest);
+		EXPECT_EQ(cost, least[dest]) << s.sGridNo << " to " << dest;
+		++ways;
+	}
+	EXPECT_GT(ways, 15);
+
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
+	for (UINT8 d = 0; d != 8; ++d)
+	{
+		gubWorldMovementCosts[g][d][0] = kept[g][d];
+	}
+}
+
+
+TEST(PathAI, leastCostOfWay)
+{
+	EXPECT_EQ(LeastCostOfWay(0, 0, 9), 0);
+	EXPECT_EQ(LeastCostOfWay(1, 1, 9), 0);
+	EXPECT_EQ(LeastCostOfWay(10, 0, 9), 66); // 8 of its 10 steps cost something: 72
+	EXPECT_EQ(LeastCostOfWay(10, 10, 9), 96);
+	EXPECT_EQ(LeastCostOfWay(3, 10, 9), 75);
+	EXPECT_EQ(LeastCostOfWay(3, 10, 9), LeastCostOfWay(10, 3, 9));
+}
+#endif

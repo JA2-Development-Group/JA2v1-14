@@ -64,7 +64,7 @@ constexpr double GEAR_SECONDS   = 1.25;
 constexpr double FLAME_SECONDS  = TAKE_OFF_FLAME_STEPS * 0.04;
 constexpr double CLIMB_GAIN     = 150; // pixels a second, each second
 constexpr double CLIMB_MOST     = 190; // pixels a second
-constexpr double LONGEST        = 20;
+constexpr double LONGEST        = 20;  // on the classic map; a bigger one takes longer to leave
 
 // the runway: tiles beside its middle its fuselage and its wheels need free, and those its nose
 // reaches farther than the main wheels
@@ -666,7 +666,7 @@ void Run(TakeOff& t)
 	}
 	if (t.burns) MakeSmoke(t, s, x, y);
 	MoveCamera(t, x, y);
-	if ((t.now.height > 0 && OutOfView(s)) || t.seconds > LONGEST) Leave(t);
+	if ((t.now.height > 0 && OutOfView(s)) || t.seconds > LONGEST * WORLD_ROWS / CLASSIC_WORLD_SIDE) Leave(t);
 }
 
 }

@@ -473,10 +473,11 @@ static void InitEditorOptionsToolbar(void)
 	MakeButtonMapSize(OPTIONS_MAP_HEIGHT_LESS,  "-", 201, 18, 0, -STEP, 0, "A new map: less high");
 	MakeLabelMapSize( OPTIONS_MAP_HEIGHT, PercentText("Height", gNewMapHeight), 220);
 	MakeButtonMapSize(OPTIONS_MAP_HEIGHT_MORE,  "+", 301, 18, 0,  STEP, 0, "A new map: higher");
-	MakeButtonMapSize(OPTIONS_MAP_SIZE_100, "100%", 335, 38, 0, 0, 100, "A new map of the classic size");
-	MakeButtonMapSize(OPTIONS_MAP_SIZE_125, "125%", 375, 38, 0, 0, 125, "A new map of 125% x 125%");
-	MakeButtonMapSize(OPTIONS_MAP_SIZE_150, "150%", 415, 38, 0, 0, 150, "A new map of 150% x 150%");
-	MakeButtonMapSize(OPTIONS_MAP_SIZE_200, "200%", 455, 38, 0, 0, 200, "A new map of 200% x 200%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_100, "100%", 335, 33, 0, 0, 100, "A new map of the classic size");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_125, "125%", 369, 33, 0, 0, 125, "A new map of 125% x 125%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_150, "150%", 403, 33, 0, 0, 150, "A new map of 150% x 150%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_200, "200%", 437, 33, 0, 0, 200, "A new map of 200% x 200%");
+	MakeButtonMapSize(OPTIONS_MAP_SIZE_300, "300%", 471, 33, 0, 0, 300, "A new map of 300% x 300%");
 
 	MakeButton(OPTIONS_NEW_MAP,         71, 41, BtnNewMapCallback,        EDITORDIR "/new.sti",     "New map");
 	MakeButton(OPTIONS_NEW_BASEMENT,   101, 41, BtnNewBasementCallback,   EDITORDIR "/new.sti",     "New basement");
