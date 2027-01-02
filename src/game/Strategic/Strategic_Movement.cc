@@ -1169,11 +1169,14 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 		return;
 	}
 
+	// (an aeroplane whose order was cancelled before it had taken off)
+	bool const stays_down = never_left && AeroplaneNeverTookOff(g);
+
 	// (one that never left has flown nothing: no fuel for it)
 	if (never_left && TravellingHelicopter(g)) g.uiTraverseTime = 0;
 	else if (!HelicopterReachesAirspace(g, cSector)) return; // shot down
 
-	if (HelicopterFliesOver(g, cSector))
+	if (!stays_down && HelicopterFliesOver(g, cSector))
 	{
 		FlyOverSector(g, cSector, never_left);
 		return;
@@ -1369,7 +1372,7 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 				// (its way cancelled before it left: it stands in the sector, not in the air)
 				if (IsModelHelicopter(v)) HelicopterArrives(vs, here && !never_left);
 				bool const aeroplane = IsAeroplaneGroup(g);
-				if (aeroplane) AeroplaneLands(g);
+				if (aeroplane) AeroplaneLands(g, stays_down);
 
 				// If this sector is currently loaded, add vehicle to the tactical engine
 				if (here) UpdateMercInSector(vs, gWorldSector);
@@ -1875,7 +1878,8 @@ static void InitiateGroupMovementToNextSector(GROUP* pGroup)
 			vs.fBetweenSectors = TRUE;
 			RemoveSoldierFromTacticalSector(vs);
 			// (an aeroplane was above it already, and still goes where it was going)
-			if (!IsAeroplaneGroup(*pGroup) || !HelicopterHoldsAbove(*pGroup)) HelicopterLeavesSector(vs);
+			if (!IsAeroplaneGroup(*pGroup))           HelicopterLeavesSector(vs);
+			else if (!HelicopterHoldsAbove(*pGroup)) AeroplaneLeavesByMap(*pGroup);
 		}
 		else if (SOLDIERTYPE* const hs = GetHelicopterSoldier())
 		{

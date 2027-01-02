@@ -59,6 +59,11 @@ enum HelicopterFlightFlags : UINT8
 	AEROPLANE_TURNED_BACK = HELI_BRAKES,
 	// above its target, whose strike has not been over yet (Aeroplane_Strike.cc)
 	AEROPLANE_STRIKES     = HELI_ENTERS,
+	// sent to another airfield, to land there; with AEROPLANE_GOES_HOME: enemies have taken that
+	// one, it returns to where it took off
+	AEROPLANE_MOVES       = HELI_ON_ITS_WAY,
+	// it took off by an order on the strategic map and has reached no other sector yet
+	AEROPLANE_JUST_LEFT   = HELI_PAYS,
 	// the SAM site over the sector it is reaching has had its shot
 	HELI_SHOT_AT         = 0x80
 };
@@ -74,7 +79,8 @@ struct HelicopterState
 	FLOAT climb       = 0; // how fast that changes, pixels a second, upwards positive
 	FLOAT rotor       = 0; // where the main rotor is, degrees, anticlockwise from above
 	FLOAT tail        = 0; // where the tail rotor is, degrees
-	// its flight to another place
+	// its flight to another place; of an aeroplane in the air (HELI_HOLDS_ABOVE) the strategic
+	// index of the airfield it took off from
 	GridNo target     = 0;
 	UINT8  flags      = 0; // HelicopterFlightFlags
 	FLOAT  vx         = 0; // how fast it moves over the ground, world cells a second (10 a tile)

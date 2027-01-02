@@ -115,9 +115,50 @@ AirfieldWay HomeFrom(GROUP const& g, SGPSector const& from, INT32 const fuel)
 }
 
 
+// The airfield it took off from; not valid: not known
+SGPSector TookOffFrom(GROUP const& g)
+{
+	HelicopterState const& h = PlaneOf(g).helicopter;
+	if (!(h.flags & HELI_HOLDS_ABOVE) || h.target <= 0 || h.target >= WORLD_MAX) return SGPSector();
+	SGPSector const s = SGPSector::FromStrategicIndex(INT16(h.target));
+	return s.IsValid() && GCM->findAirfieldBySector(s.AsByte()) ? s : SGPSector();
+}
+
+
+// Enemies have taken the airfield it was to move to
+bool ReturnsToStart(UINT8 const flags)
+{
+	return flags & AEROPLANE_MOVES && flags & AEROPLANE_GOES_HOME;
+}
+
+
+// As HomeFrom(). But one that returns from a flight between airfields does so to where it took off,
+// enemies or not, as long as its fuel lasts
+AirfieldWay HomeNow(GROUP const& g, SGPSector const& from, INT32 const fuel)
+{
+	if (ReturnsToStart(PlaneOf(g).helicopter.flags))
+	{
+		SGPSector const start = TookOffFrom(g);
+		INT32     const legs  = start.IsValid() ? LegsBetween(g, from, start) : -1;
+		if (legs >= 0 && legs * FuelPerLeg(g) <= fuel) return { start, legs, NumEnemiesInSector(start) == 0 };
+	}
+	return HomeFrom(g, from, fuel);
+}
+
+
 AirfieldWay HomeOf(GROUP const& g)
 {
-	return HomeFrom(g, g.ubSector, PlaneOf(g).sBreathRed);
+	return HomeNow(g, g.ubSector, PlaneOf(g).sBreathRed);
+}
+
+
+// The last sector of its way; not valid: it has none
+SGPSector EndOfWay(GROUP const& g)
+{
+	PathSt const* p = GetVehicleFromMvtGroup(g).pMercPath;
+	if (!p) return SGPSector();
+	while (p->pNext) p = p->pNext;
+	return SGPSector::FromStrategicIndex(INT16(p->uiSectorId));
 }
 
 
@@ -136,7 +177,9 @@ bool GoesHome(GROUP& g, ST::string const& why)
 	if (!home.sector.IsValid()) return false;
 
 	UINT8& flags = PlaneOf(g).helicopter.flags;
-	flags = UINT8((flags | AEROPLANE_GOES_HOME) & ~(AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES));
+	bool const returns = ReturnsToStart(flags) && home.sector == TookOffFrom(g);
+	flags = UINT8((flags | AEROPLANE_GOES_HOME) & ~(AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES | AEROPLANE_JUST_LEFT));
+	if (!returns) flags &= ~AEROPLANE_MOVES;
 	v.pMercPath = ClearStrategicPathList(v.pMercPath, v.ubMovementGroup);
 	bool const here = home.legs == 0;
 	if (!here) v.pMercPath = BuildAStrategicPath(g.ubSector.AsStrategicIndex(), home.sector.AsStrategicIndex(), g, FALSE);
@@ -144,9 +187,10 @@ bool GoesHome(GROUP& g, ST::string const& why)
 	ST::string text = NameOf(g);
 	if (!why.empty()) text += ST::format(" {}", why);
 	text += here ? ST::format("{} lands at {}.", why.empty() ? "" : " It", PlaceName(home.sector)) :
-		ST::format("{} flies home to {}.", why.empty() ? "" : " It", PlaceName(home.sector));
+		ST::format("{} {} {}.", why.empty() ? "" : " It", returns ? "returns to" : "flies home to", PlaceName(home.sector));
 	Says(text);
-	if (!home.free) Says("No airfield without enemies is within its reach: it will have to land among them.");
+	if (!home.free) Says(returns ? "Enemies hold that airfield too: it will have to land among them." :
+		"No airfield without enemies is within its reach: it will have to land among them.");
 	StopTimeCompression();
 	return here;
 }
@@ -239,18 +283,20 @@ bool IsAeroplaneTraveller(SOLDIERTYPE const& s)
 PathSt* PlotAeroplanePath(GROUP const& g, PathSt const* const so_far, INT16 const from, INT16 const to, ST::string& refusal)
 {
 	SOLDIERTYPE const& s = PlaneOf(g);
+	SGPSector const target = SGPSector::FromStrategicIndex(to);
+	bool      const moves  = IsFreeAirfield(target); // from one airfield to another
 	if (!HelicopterHoldsAbove(g))
 	{
-		refusal = AeroplaneStaysInSectorText();
-		return nullptr;
+		// (in the sector itself it has to get to the runway; here its crew sees to that)
+		refusal = g.ubSector.z == 0 && GCM->findAirfieldBySector(g.ubSector.AsByte()) ? WhyAeroplaneCantTakeOff(s, !moves, true) :
+			ST::string("The aeroplane takes off only from an airfield.");
+		if (!refusal.empty()) return nullptr;
 	}
 	if (HelicopterTooDamaged(s))
 	{
 		refusal = "The aeroplane is too damaged for other orders: it can only fly home.";
 		return nullptr;
 	}
-	SGPSector const target = SGPSector::FromStrategicIndex(to);
-	bool      const moves  = IsFreeAirfield(target); // from one airfield to another
 	if (!moves && AeroplaneWeaponsLeft(s) == 0)
 	{
 		refusal = "The aeroplane has no weapons left: it can only fly to an airfield without enemies.";
@@ -277,8 +323,28 @@ PathSt* PlotAeroplanePath(GROUP const& g, PathSt const* const so_far, INT16 cons
 void AeroplaneGetsOrder(GROUP& g)
 {
 	if (!IsAeroplaneGroup(g) || !HelicopterHoldsAbove(g)) return;
-	// (at the end of its way it asks whether to land, if that is an airfield)
-	PlaneOf(g).helicopter.flags &= ~(AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES | HELI_HAS_ASKED);
+	UINT8& flags = PlaneOf(g).helicopter.flags;
+	flags &= ~(AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | AEROPLANE_STRIKES | AEROPLANE_MOVES | HELI_HAS_ASKED);
+	SGPSector const target = EndOfWay(g);
+	if (!target.IsValid()) return;
+	if (IsFreeAirfield(target)) flags |= AEROPLANE_MOVES;
+	Says(ST::format(flags & AEROPLANE_MOVES ? "{} flies to {} and lands there." : "{} flies to an air strike on {}.", NameOf(g), PlaceName(target)));
+}
+
+
+void AeroplaneLeavesByMap(GROUP& g)
+{
+	SOLDIERTYPE& s = PlaneOf(g);
+	HelicopterLeavesSector(s);
+	s.helicopter.flags  = HELI_HOLDS_ABOVE | HELI_HAS_ASKED | AEROPLANE_JUST_LEFT;
+	s.helicopter.target = GridNo(g.ubSector.AsStrategicIndex());
+}
+
+
+bool AeroplaneNeverTookOff(GROUP const& g)
+{
+	// (with another way before it it is off again at once)
+	return !g.pWaypoints && IsAeroplaneGroup(g) && HelicopterHoldsAbove(g) && PlaneOf(g).helicopter.flags & AEROPLANE_JUST_LEFT;
 }
 
 
@@ -290,15 +356,18 @@ void AeroplaneTurnsBack(GROUP& g)
 
 bool AeroplaneFliesOver(GROUP const& g, SGPSector const& reached)
 {
-	SOLDIERTYPE const& s = PlaneOf(g);
-	if (!(s.helicopter.flags & AEROPLANE_GOES_HOME)) return true;
-	// (the end of its way? A cancelled one has none)
-	if (PathSt const* p = GetVehicleFromMvtGroup(g).pMercPath)
+	SOLDIERTYPE const& s     = PlaneOf(g);
+	UINT8       const  flags = s.helicopter.flags;
+	SGPSector   const  end   = EndOfWay(g);
+	if (!(flags & AEROPLANE_GOES_HOME))
 	{
-		while (p->pNext) p = p->pNext;
-		if (INT16(p->uiSectorId) != reached.AsStrategicIndex()) return true;
+		// (ordered off the ground and called back before the next sector: down again)
+		if (flags & AEROPLANE_TURNED_BACK) return !(flags & AEROPLANE_JUST_LEFT && IsFreeAirfield(reached));
+		return !(flags & AEROPLANE_MOVES && end == reached && IsFreeAirfield(reached));
 	}
-	return HomeFrom(g, reached, s.sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime)).sector != reached;
+	// (the end of its way? A cancelled one has none)
+	if (end.IsValid() && end != reached) return true;
+	return HomeNow(g, reached, s.sBreathRed - HelicopterFuelForLeg(g, g.uiTraverseTime)).sector != reached;
 }
 
 
@@ -308,12 +377,20 @@ bool AeroplaneReachesSector(GROUP& g)
 	UINT8&        flags = s.helicopter.flags;
 	PathSt const* p     = GetVehicleFromMvtGroup(g).pMercPath;
 	INT32   const legs  = Legs(p);
+	if (g.ubSector != TookOffFrom(g)) flags &= ~AEROPLANE_JUST_LEFT;
+
+	// Enemies have taken the airfield it was to move to: back to where it took off, never a strike
+	bool const moves = flags & AEROPLANE_MOVES && !(flags & (AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK));
+	if (SGPSector const target = legs > 0 ? EndOfWay(g) : g.ubSector; moves && !IsFreeAirfield(target))
+	{
+		flags |= AEROPLANE_GOES_HOME;
+		return GoesHome(g, ST::format("breaks off: enemies hold {}.", PlaceName(target)));
+	}
 
 	if (legs > 0)
 	{
 		flags &= ~AEROPLANE_TURNED_BACK;
-		while (p->pNext) p = p->pNext;
-		SGPSector const target = SGPSector::FromStrategicIndex(INT16(p->uiSectorId));
+		SGPSector const target = EndOfWay(g);
 		if (flags & AEROPLANE_GOES_HOME)
 		{
 			if (HomeOf(g).sector == target) return false;
@@ -388,11 +465,8 @@ static bool ComesToStrike(GROUP const& g, SGPSector const& where)
 {
 	if (!g.fBetweenSectors || g.ubNext != where || !IsAeroplaneGroup(g) || IsFreeAirfield(where)) return false;
 	SOLDIERTYPE const& s = PlaneOf(g);
-	if (s.helicopter.flags & (AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK) || HelicopterTooDamaged(s) || AeroplaneWeaponsLeft(s) == 0) return false;
-	PathSt const* p = GetVehicleFromMvtGroup(g).pMercPath;
-	if (!p) return false;
-	while (p->pNext) p = p->pNext;
-	return INT16(p->uiSectorId) == where.AsStrategicIndex();
+	if (s.helicopter.flags & (AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | AEROPLANE_MOVES) || HelicopterTooDamaged(s) || AeroplaneWeaponsLeft(s) == 0) return false;
+	return EndOfWay(g) == where;
 }
 
 
@@ -418,13 +492,13 @@ bool AskForAeroplaneLanding(SOLDIERTYPE const& s)
 }
 
 
-void AeroplaneLands(GROUP& g)
+void AeroplaneLands(GROUP& g, bool const never_took_off)
 {
 	VEHICLETYPE& v = GetVehicleFromMvtGroup(g);
 	std::vector<SOLDIERTYPE*> all{ &GetSoldierStructureForVehicle(v) };
 	CFOR_EACH_PASSENGER(v, i) all.push_back(*i);
 
-	bool const among_enemies = NumEnemiesInSector(g.ubSector) > 0;
+	bool const among_enemies = !never_took_off && NumEnemiesInSector(g.ubSector) > 0;
 	for (SOLDIERTYPE* const p : all)
 	{
 		p->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
@@ -432,6 +506,7 @@ void AeroplaneLands(GROUP& g)
 		// (nothing bleeds: the wounds are bandaged)
 		if (among_enemies && p->bLife > 0) p->bLife = LifeAfterEmergencyLanding(p->bLife);
 	}
+	if (never_took_off) return;
 	AeroplaneHasLandedIn(*all[0]);
 	if (!among_enemies) return;
 	Says(ST::format("{} makes an emergency landing at {}, among the enemies: it is badly damaged, its crew is wounded.", NameOf(g), PlaceName(g.ubSector)));

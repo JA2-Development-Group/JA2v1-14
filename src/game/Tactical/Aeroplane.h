@@ -58,8 +58,10 @@ bool AeroplaneMayTaxi(SOLDIERTYPE const&);
 // an aeroplane with its engines running; always true for the others
 bool AircraftMayDrive(SOLDIERTYPE const&);
 
-// Why it can't take off, in the order the plan names (section 6); empty: it can
-ST::string WhyAeroplaneCantTakeOff(SOLDIERTYPE const&);
+// Why it can't take off, in the order the plan names (section 6); empty: it can. Only a flight to
+// another airfield needs no weapon. By an order on the strategic map its crew is woken for it, as a
+// helicopter's
+ST::string WhyAeroplaneCantTakeOff(SOLDIERTYPE const&, bool needs_weapon = true, bool from_map = false);
 // Page Up while its engines run
 void AeroplaneTakesOff(SOLDIERTYPE&);
 

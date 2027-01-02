@@ -162,16 +162,16 @@ bool AircraftMayDrive(SOLDIERTYPE const& s)
 }
 
 
-ST::string WhyAeroplaneCantTakeOff(SOLDIERTYPE const& s)
+ST::string WhyAeroplaneCantTakeOff(SOLDIERTYPE const& s, bool const needs_weapon, bool const from_map)
 {
-	ST::string const crew = WhyHelicopterCrewCantFly(GetVehicle(s.bVehicleID), false);
+	ST::string const crew = WhyHelicopterCrewCantFly(GetVehicle(s.bVehicleID), from_map);
 	if (!crew.empty()) return crew;
 	if (HelicopterTooDamaged(s))
 	{
 		return ST::format("The aeroplane is too damaged to take off: condition {}, it needs {}.", s.bLife, GetHelicopterFlightMinCondition());
 	}
-	if (gTacticalStatus.uiFlags & INCOMBAT) return "The aeroplane does not take off during combat.";
-	if (AeroplaneWeaponsLeft(s) < AEROPLANE_TAKE_OFF_WEAPONS) return "Takeoff is not possible without armament.";
+	if (gTacticalStatus.uiFlags & INCOMBAT && s.bInSector) return "The aeroplane does not take off during combat.";
+	if (needs_weapon && AeroplaneWeaponsLeft(s) < AEROPLANE_TAKE_OFF_WEAPONS) return "Takeoff is not possible without armament.";
 	if (s.sBreathRed < AEROPLANE_TAKE_OFF_FUEL)
 	{
 		return ST::format("Insufficient fuel. At least {}% fuel is required for takeoff.", AEROPLANE_TAKE_OFF_FUEL / 100);
@@ -193,7 +193,7 @@ void AeroplaneTakesOff(SOLDIERTYPE& s)
 
 ST::string AeroplaneStaysInSectorText()
 {
-	return "The aeroplane leaves the sector only by taking off from an airfield.";
+	return "The aeroplane leaves the sector only by taking off from an airfield, or by an order on the strategic map.";
 }
 
 

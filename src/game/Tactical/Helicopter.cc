@@ -760,7 +760,9 @@ void CheckHelicopterState(HelicopterState& h)
 	within(h.vx,    -1000, 1000);
 	within(h.vy,    -1000, 1000);
 	within(h.unpaid,    0,  100);
-	UINT8 const above   = h.flags & HELI_HOLDS_ABOVE ? AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK : 0;
+	bool   const holds   = h.flags & HELI_HOLDS_ABOVE;
+	GridNo const airfield = holds && 0 < h.target && h.target < WORLD_MAX ? h.target : GridNo(0);
+	UINT8 const above   = holds ? AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | AEROPLANE_MOVES | AEROPLANE_JUST_LEFT : 0;
 	UINT8 const arrival = h.flags & (HELI_ARRIVAL_FLAGS | HELI_HOLDS_ABOVE | HELI_SHOT_AT | above);
 	h.flags &= HELI_FLIGHT_FLAGS;
 	if (h.target < 0 || WORLD_MAX <= h.target || h.order != HELI_FLYING) h.flags = 0;
@@ -773,6 +775,7 @@ void CheckHelicopterState(HelicopterState& h)
 		h.unpaid = 0;
 	}
 	h.flags |= arrival;
+	if (holds) h.target = airfield;
 }
 
 
@@ -942,7 +945,8 @@ bool HelicopterFlies(SOLDIERTYPE const& s)
 
 bool HelicopterIsOnItsWay(SOLDIERTYPE const& s)
 {
-	return IsModelHelicopterBody(s.ubBodyType) && s.helicopter.flags & HELI_ON_ITS_WAY;
+	// (high above its sector this flag is AEROPLANE_MOVES)
+	return IsModelHelicopterBody(s.ubBodyType) && (s.helicopter.flags & (HELI_ON_ITS_WAY | HELI_HOLDS_ABOVE)) == HELI_ON_ITS_WAY;
 }
 
 
@@ -4014,7 +4018,7 @@ TEST(Helicopter, SavedStateIsChecked)
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_COMES_TO_BATTLE);
 	// so does its waiting above one
-	a.flags = HELI_SHOT_AT | HELI_HOLDS_ABOVE | HELI_PAYS;
+	a.flags = HELI_SHOT_AT | HELI_HOLDS_ABOVE;
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_SHOT_AT | HELI_HOLDS_ABOVE);
 	// and what the player was asked and has answered then
@@ -4022,9 +4026,18 @@ TEST(Helicopter, SavedStateIsChecked)
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE | HELI_HAS_ASKED | HELI_ENTERS);
 	// and where an aeroplane goes
-	a.flags = HELI_HOLDS_ABOVE | AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK | HELI_ON_ITS_WAY;
+	a.flags = HELI_HOLDS_ABOVE | AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK;
 	CheckHelicopterState(a);
 	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE | AEROPLANE_GOES_HOME | AEROPLANE_TURNED_BACK);
+	// and the airfield it took off from
+	a.flags  = HELI_HOLDS_ABOVE | AEROPLANE_MOVES | AEROPLANE_JUST_LEFT;
+	a.target = 49;
+	CheckHelicopterState(a);
+	EXPECT_EQ(a.flags, HELI_HOLDS_ABOVE | AEROPLANE_MOVES | AEROPLANE_JUST_LEFT);
+	EXPECT_EQ(a.target, 49);
+	a.target = -5;
+	CheckHelicopterState(a);
+	EXPECT_EQ(a.target, 0);
 	EXPECT_EQ(a.order, HELI_ENGINES_OFF);
 
 	// on its way it goes on; a wrong target, or on the ground: no flight

@@ -482,6 +482,23 @@ The last stage: the landing to be seen, the wreck, and docs/aeroplane-standard.m
   from there, destroyed after the landing. In both sectors the place where it stands lies at the map's upper edge, so the view cuts off part of it there.
   Not tried: saving and loading between the arrival and the landing (it should stand there at once then).
 
+## 11l. Orders from the strategic map (2027-01-02)
+
+The user's request: the aeroplane gets its orders on the strategic map as the helicopters do, without the take-off by hand, which stays. The save format is unchanged.
+
+- **From the ground:** `PlotAeroplanePath` no longer refuses an aeroplane on the ground. It asks `WhyAeroplaneCantTakeOff` (crew, condition, combat, weapon, fuel) and
+  then checks the way's fuel as before. It need not stand on the runway: the order includes the taxiing. When the group sets out it is in the air (`AeroplaneLeavesByMap`),
+  and from there on everything is the flight after a take-off by hand.
+- **The mission** follows from the target when the order is given. An airfield without enemies: `AEROPLANE_MOVES`, no weapon needed, it lands there without a question.
+  Any other sector, an airfield with enemies too: a strike. "Under enemy control" means that enemies are in the sector, as for the way home since G3.
+- **The airfield is taken during a move**, noticed at the next sector or on arrival: back to the airfield where it took off, never a strike. If enemies are there too it
+  lands among them with G3's rules (50 points, wounds bandaged). Only without the fuel for that airfield does it look for the nearest one, as always.
+- **Cancelled** before it has left: it stands on the ground again, unhurt and without the landing's film. Cancelled before the next sector: it turns round and lands.
+- **Kept in** `HelicopterState`: two bits with a second meaning while the aeroplane is in the air (`AEROPLANE_MOVES`, `AEROPLANE_JUST_LEFT`), and `target` as the
+  strategic index of the airfield it took off from.
+- **Verified in the game by the user 2027-01-02.**
+- I6 and N3 are in the list of airfields already, so moves there work as soon as they are free of enemies. Their runways are still blocked (11f).
+
 ## 12. Risks
 
 - **Sector without mercs** (section 8): touches many old places. So it has a stage nearly to itself, G4, before the strike's pictures.

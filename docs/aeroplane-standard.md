@@ -26,6 +26,10 @@ Rules the player meets, the same for each:
 - **On the ground** it only taxies, is repaired, refuelled and armed; it never fires there. It taxies with the engines run up, a helicopter only with them off.
   Racks are loaded with the engines off. Both seats of the crew must be manned.
 - **Take-off:** only on a runway, along it, with a weapon and 85 % of the fuel, condition 50 or more, not in combat. Each refusal has its message.
+- **Orders on the strategic map** take it off from the ground too, without the take-off being seen and wherever it stands in the airfield's sector. The conditions are
+  the same, only combat counts in its own sector alone. The take-off by hand is unchanged; afterwards both fly alike.
+- **The mission follows from the target:** an airfield without enemies is a move (no weapon needed, it lands there by itself), everything else an air strike (a weapon
+  needed). If enemies take the airfield during a move, it returns to where it took off; if they hold that one too, it lands among them. It never strikes instead.
 - **Between sectors** it flies over everything, needs the fuel for the way there and to an airfield, and goes home by itself after the strike or when it is damaged.
 - **A strike** comes before everything else, as a helicopter's drop: groups wait outside, no fight begins. With enemies in the sector 25 % for a hit of 10 points.
   It comes from the left or right edge of the whole map, the one farther from the target, so it is seen for longer (`StrikeTargetFromMiddle()`).
@@ -121,7 +125,7 @@ vehicle: below 15 points it burns and leaves its wreck. It is never in the air o
 1. All 32 directions, with each set of weapons: layers, shadows, wheels.
 2. Engines, taxiing beside a hangar, each refusal of a take-off.
 3. Take-off in every direction the airfields allow, day and night, with a merc left behind and with nobody; the map's edge.
-4. An order, one cancelled, one without the fuel for it; the home airfield lost on the way; no airfield left; SAM.
+4. An order from the ground and from the air, a move and a strike, a move whose airfield is taken on the way, both airfields taken; one cancelled, one without the fuel for it; the home airfield lost on the way; no airfield left; SAM.
 5. A strike with each weapon, from both sides, on an empty sector, a town, one with mercs, during a battle; CANCEL and Esc.
 6. The landing with its sector on the screen, entered soon after, entered late, among enemies, at night; the next take-off from there.
 7. The wreck. 8. Save and load on the ground, above the airfield, on the way, before the strike's box.

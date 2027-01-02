@@ -591,7 +591,8 @@ static void SpendHoverFuel(SOLDIERTYPE& s, HelicopterLook const& look, UINT32 co
 void AeroplaneWaitsAboveAirfield(SOLDIERTYPE& s)
 {
 	HelicopterLeavesSector(s);
-	s.helicopter.flags = HELI_HOLDS_ABOVE | HELI_HAS_ASKED;
+	s.helicopter.flags  = HELI_HOLDS_ABOVE | HELI_HAS_ASKED;
+	s.helicopter.target = GridNo(s.sSector.AsStrategicIndex());
 	fReBuildCharacterList    = TRUE;
 	fMapPanelDirty           = TRUE;
 	fTeamPanelDirty          = TRUE;
