@@ -7,6 +7,7 @@
 #include "Interface.h"
 #include "Interface_Dialogue.h"
 #include "Interface_Items.h"
+#include "Isometric_Utils.h"
 #include "JAScreens.h"
 #include "Map_Information.h"
 #include "Message.h"
@@ -15,10 +16,12 @@
 #include "ScreenIDs.h"
 #include "Strategic_Exit_GUI.h"
 #include "Sys_Globals.h"
+#include "SysUtil.h"
 #include "Tactical_Placement_GUI.h"
 #include "Timer.h"
 #include "UILayout.h"
 #include "Video.h"
+#include "World_Size.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -26,12 +29,22 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <vector>
 
 
 // In percent; ZOOM_100 is no zoom. Below it the zoom out (stage 9 of
-// docs/viewport-upgrade-plan.md): only with the world as its own layer.
+// docs/viewport-upgrade-plan.md): only with the world as its own layer. Those
+// below ZOOM_50 are for enlarged maps (docs/variable-map-size-plan.md); the last
+// one, ZOOM_WHOLE, shows the whole map, whatever its size (ZoomPercent()).
 static struct { double percent; char const* name; } const g_zoom_levels[] =
 {
+	{ 0,           ""        },
+	{ 100.0 / 7.0, "14.29%"  },
+	{ 100.0 / 6.0, "16.67%"  },
+	{ 20,          "20%"     },
+	{ 25,          "25%"     },
+	{ 100.0 / 3.0, "33.33%"  },
+	{ 40,          "40%"     },
 	{ 50,          "50%"     },
 	{ 200.0 / 3.0, "66.67%"  },
 	{ 75,          "75%"     },
@@ -52,7 +65,9 @@ static struct { double percent; char const* name; } const g_zoom_levels[] =
 // Wheel steps closer to each other than this are ignored (ms).
 #define ZOOM_STEP_DELAY 90
 
-static UINT8 const ZOOM_100 = 4;
+static UINT8 const ZOOM_WHOLE = 0;
+static UINT8 const ZOOM_50    = 7;
+static UINT8 const ZOOM_100   = 11;
 static UINT8  g_zoom_level = ZOOM_100;
 // The zoom out applied to the world: its size is the screen's times this,
 // and the tactical map center (in world coordinates) moves with it; the
@@ -104,9 +119,55 @@ void ViewportZoomReset()
 }
 
 
+static INT16 BaseCenterX() { return g_out_applied == 1 ? g_ui.m_tacticalMapCenterX : g_base_center_x; }
+static INT16 BaseCenterY() { return g_out_applied == 1 ? g_ui.m_tacticalMapCenterY : g_base_center_y; }
+
+
+double WholeMapZoomOut(INT32 const mapWidth, INT32 const mapHeight, INT32 const viewWidth, INT32 const viewHeight)
+{
+	return std::max(double(mapWidth) / viewWidth, double(mapHeight) / viewHeight);
+}
+
+
+bool ZoomOutIsUseful(double const f, double const whole, double const fits)
+{
+	return f <= fits && f * 1.08 < whole;
+}
+
+
+// The loaded map as far as it can be seen, in world pixels
+static INT32 SeenMapLeft()   { return gsLeftX   + SCROLL_LEFT_PADDING;  }
+static INT32 SeenMapTop()    { return gsTopY    + SCROLL_TOP_PADDING;   }
+static INT32 SeenMapWidth()  { return gsRightX  + SCROLL_RIGHT_PADDING  - SeenMapLeft(); }
+static INT32 SeenMapHeight() { return gsBottomY + SCROLL_BOTTOM_PADDING - SeenMapTop();  }
+
+
+// The part of the screen for the whole map: above the team panel, which may be
+// higher than the one the tactical map center is for.
+static INT32 WholeMapViewHeight() { return std::min<INT32>(2 * BaseCenterY(), TEAM_PANEL_Y); }
+
+
+INT16 ViewportZoomMapRaise()
+{
+	if (g_zoom_level != ZOOM_WHOLE || g_out_applied <= 1) return 0;
+	return INT16(std::lround((BaseCenterY() - WholeMapViewHeight() / 2.0) * g_out_applied));
+}
+
+
+// A level's percent; that of the whole map goes by the loaded map and the part
+// of the screen above the panel. (The view goes from tile to tile: a little more
+// than the map, so that nothing of it is ever cut off.)
+static double ZoomPercent(UINT8 const level)
+{
+	INT32 const more = 2 * WORLD_TILE_X;
+	return level != ZOOM_WHOLE ? g_zoom_levels[level].percent :
+		100 / WholeMapZoomOut(SeenMapWidth() + more, SeenMapHeight() + more, SCREEN_WIDTH, WholeMapViewHeight());
+}
+
+
 double ViewportZoomPercent()
 {
-	return g_zoom_levels[g_zoom_level].percent;
+	return ZoomPercent(g_zoom_level);
 }
 
 
@@ -142,26 +203,36 @@ bool ViewportZoomIsActive()
 }
 
 
-static INT16 BaseCenterX() { return g_out_applied == 1 ? g_ui.m_tacticalMapCenterX : g_base_center_x; }
-static INT16 BaseCenterY() { return g_out_applied == 1 ? g_ui.m_tacticalMapCenterY : g_base_center_y; }
-
-
 // The zoom out at `level` can be shown now: layers, no placement, and the
 // map is not smaller than the world shown (its minimum zoom from its size).
 static bool ZoomOutPossible(UINT8 const level)
 {
 	if (level >= ZOOM_100) return true;
 	if (!WorldKeyMode() || !ZoomPossible() || gfTacticalPlacementGUIActive) return false;
-	double const f = 100.0 / g_zoom_levels[level].percent;
-	return SCREEN_WIDTH * f <= gsRightX - gsLeftX &&
-		2 * BaseCenterY() * f <= gsBottomY - gsTopY;
+	double const f    = 100.0 / ZoomPercent(level);
+	double const fits = std::min(double(gsRightX - gsLeftX) / SCREEN_WIDTH, (gsBottomY - gsTopY) / (2.0 * BaseCenterY()));
+	if (level >= ZOOM_50) return f <= fits;
+	// the map as it is, not only its basement part
+	if (g_world_size.map.IsClassic() || f <= 1) return false;
+	return level == ZOOM_WHOLE || ZoomOutIsUseful(f, 100.0 / ZoomPercent(ZOOM_WHOLE), fits);
 }
 
 
 void ViewportZoomUpdateWorldExtent()
 {
-	double const want = g_zoom_level < ZOOM_100 && ZoomOutPossible(g_zoom_level) ?
-		100.0 / g_zoom_levels[g_zoom_level].percent : 1;
+	double want = g_zoom_level < ZOOM_100 && ZoomOutPossible(g_zoom_level) ?
+		100.0 / ZoomPercent(g_zoom_level) : 1;
+	// The reduced picture the texture gets is a whole number of times smaller
+	int const shrink = want > WORLD_LAYER_MAX_SCALE ? std::min(int(want), 5) : 1;
+	int const width  = (int(std::ceil(SCREEN_WIDTH  * want)) + shrink - 1) / shrink * shrink;
+	int const height = (int(std::ceil(SCREEN_HEIGHT * want)) + shrink - 1) / shrink * shrink;
+	// Large buffers only as long as such a level is chosen (also while something
+	// suppresses it: they are wanted again right after that)
+	if ((g_zoom_level >= ZOOM_50 || want > 1) && !FitWorldBuffers(width, height))
+	{
+		g_zoom_level = ZOOM_100;
+		want         = 1;
+	}
 	if (want == g_out_applied) return;
 
 	if (g_out_applied == 1)
@@ -180,9 +251,7 @@ void ViewportZoomUpdateWorldExtent()
 	{
 		g_ui.m_tacticalMapCenterX = INT16(std::lround(g_base_center_x * want));
 		g_ui.m_tacticalMapCenterY = INT16(std::lround(g_base_center_y * want));
-		SetWorldLayerExtent(
-			UINT16(std::min<long>(std::lround(std::ceil(SCREEN_WIDTH  * want)), SCREEN_WIDTH  * WORLD_LAYER_MAX_SCALE)),
-			UINT16(std::min<long>(std::lround(std::ceil(SCREEN_HEIGHT * want)), SCREEN_HEIGHT * WORLD_LAYER_MAX_SCALE)));
+		SetWorldLayerExtent(UINT16(width), UINT16(height), UINT8(shrink));
 	}
 	SetRenderFlags(RENDER_FLAG_FULL);
 }
@@ -216,7 +285,7 @@ static ViewportZoomGeometry ZoomGeometryAt(UINT8 const level)
 	UINT16 top;
 	UINT16 bottom;
 	GetZoomZone(top, bottom);
-	return ComputeViewportZoomGeometry(g_zoom_levels[level].percent, SCREEN_WIDTH, top, bottom, g_zoom_center_x, g_zoom_center_y);
+	return ComputeViewportZoomGeometry(ZoomPercent(level), SCREEN_WIDTH, top, bottom, g_zoom_center_x, g_zoom_center_y);
 }
 
 
@@ -246,6 +315,25 @@ static bool ClipZoomBox(SGPBox& box, SGPBox const& zone)
 }
 
 
+// The whole map on the screen, zoomed out to it
+static SGPBox WholeMapBox()
+{
+	// the world's pixel in the top left corner, as RenderWorld.cc places it
+	INT16 x;
+	INT16 y;
+	FromCellToScreenCoordinates(gsRenderCenterX, gsRenderCenterY, &x, &y);
+	double const left = SeenMapLeft() - (x - g_ui.m_tacticalMapCenterX);
+	double const top  = SeenMapTop()  - (y - 10 - g_ui.m_tacticalMapCenterY);
+	double const sx   = double(SCREEN_WIDTH)  / WorldLayerRight();
+	double const sy   = double(SCREEN_HEIGHT) / WorldLayerBottom();
+	int const x1 = std::clamp<int>(std::lround(left * sx), 0, SCREEN_WIDTH  - 1);
+	int const y1 = std::clamp<int>(std::lround(top  * sy), 0, SCREEN_HEIGHT - 1);
+	int const x2 = std::clamp<int>(std::lround((left + SeenMapWidth())  * sx), x1 + 1, SCREEN_WIDTH);
+	int const y2 = std::clamp<int>(std::lround((top  + SeenMapHeight()) * sy), y1 + 1, SCREEN_HEIGHT);
+	return { UINT16(x1), UINT16(y1), UINT16(x2 - x1), UINT16(y2 - y1) };
+}
+
+
 static void ProvideViewportZoom(VideoZoom& zoom)
 {
 	if (g_out_applied > 1 && WorldKeyMode())
@@ -255,6 +343,7 @@ static void ProvideViewportZoom(VideoZoom& zoom)
 		zoom.src     = { 0, 0, (UINT16)WorldLayerRight(), (UINT16)WorldLayerBottom() };
 		zoom.dst     = { 0, 0, (UINT16)SCREEN_WIDTH, (UINT16)SCREEN_HEIGHT };
 		zoom.numKeep = 0;
+		if (g_zoom_level == ZOOM_WHOLE) zoom.map = WholeMapBox();
 		return;
 	}
 	if (!ViewportZoomIsActive()) return;
@@ -293,11 +382,30 @@ void InitViewportZoom()
 // resolution divided by the zoom (e.g. 1280x720 at 150%: 853x480).
 static void ShowZoomMessage()
 {
-	double const percent = g_zoom_levels[g_zoom_level].percent;
+	double const percent = ZoomPercent(g_zoom_level);
 	TacticalReplaceableScreenMsg(FONT_MCOLOR_LTYELLOW, ST::format("Zoom {} - screen resolution: {}x{}",
-		g_zoom_levels[g_zoom_level].name,
+		g_zoom_level == ZOOM_WHOLE ? ST::format("{.2f}% (whole map)", percent) : ST::string(g_zoom_levels[g_zoom_level].name),
 		std::lround(SCREEN_WIDTH  * 100.0 / percent),
 		std::lround(SCREEN_HEIGHT * 100.0 / percent)));
+}
+
+
+// From a zoom out nearer: what is under the mouse stays there (so that from the
+// whole of a large map the player gets where he points).
+static void ZoomInTo(UINT8 const level, double const mx, double const my)
+{
+	double const dx = mx - BaseCenterX();
+	double const dy = my - BaseCenterY();
+	double const before = g_out_applied;
+	g_zoom_level = level;
+	ShowZoomMessage();
+	ViewportZoomUpdateWorldExtent();
+
+	double const by = before - g_out_applied;
+	INT16 cell_x;
+	INT16 cell_y;
+	FromScreenToCellCoordinates(INT16(std::lround(dx * by)), INT16(std::lround(dy * by)), &cell_x, &cell_y);
+	SetRenderCenter(gsRenderCenterX + cell_x, gsRenderCenterY + cell_y);
 }
 
 
@@ -306,11 +414,11 @@ void ViewportZoomHandleWheel(bool const zoomIn)
 	if (!ZoomPossible()) return;
 
 	UINT8 const last  = (UINT8)(std::size(g_zoom_levels) - 1);
-	UINT8 const level = zoomIn ?
-		(g_zoom_level < last ? g_zoom_level + 1 : last) :
-		(g_zoom_level > 0    ? g_zoom_level - 1 : 0);
-	if (level == g_zoom_level) return;
-	if (!ZoomOutPossible(level)) return;
+	// The next one this map has
+	int level = g_zoom_level;
+	do level += zoomIn ? 1 : -1;
+	while (0 <= level && level <= last && !ZoomOutPossible(level));
+	if (level < 0 || last < level) return;
 
 	UINT32 const now = GetClock();
 	if (now - g_zoom_last_step_time < ZOOM_STEP_DELAY) return;
@@ -334,7 +442,13 @@ void ViewportZoomHandleWheel(bool const zoomIn)
 		fy = g.crop.y + (my - g.zone.y) * g.crop.h / g.zone.h;
 	}
 
-	g_zoom_level = level;
+	if (zoomIn && g_zoom_level < ZOOM_100 && !g_world_size.map.IsClassic())
+	{
+		ZoomInTo(level, mx, my);
+		return;
+	}
+
+	g_zoom_level = UINT8(level);
 	ShowZoomMessage();
 	if (level <= ZOOM_100) return; // zoomed out: around the map center
 
@@ -460,9 +574,39 @@ TEST(Viewport_Zoom, GeometryCentersAndClampsCrop)
 TEST(Viewport_Zoom, LevelsGoUpFrom100)
 {
 	EXPECT_EQ(g_zoom_levels[ZOOM_100].percent, 100);
+	EXPECT_EQ(g_zoom_levels[ZOOM_50].percent, 50);
 	for (size_t i = 1; i != std::size(g_zoom_levels); ++i)
 	{
 		EXPECT_GT(g_zoom_levels[i].percent, g_zoom_levels[i - 1].percent);
+	}
+}
+
+TEST(Viewport_Zoom, WholeMap)
+{
+	// the side that needs more of it: the whole of both is seen then
+	EXPECT_DOUBLE_EQ(WholeMapZoomOut(9600, 4000, 1920, 1000), 5);
+	EXPECT_DOUBLE_EQ(WholeMapZoomOut(3200, 4500, 1920, 1000), 4.5);
+
+	// the levels before it: no view larger than the map, none nearly the same
+	EXPECT_TRUE( ZoomOutIsUseful(3,   3.5, 3.3));
+	EXPECT_FALSE(ZoomOutIsUseful(3.4, 5,   3.3));
+	EXPECT_FALSE(ZoomOutIsUseful(3.3, 3.5, 3.3));
+}
+
+TEST(Viewport_Zoom, ShrunkWorld)
+{
+	UINT16 const white = 0xFFFF;
+	for (int const n : { 1, 2, 3, 4, 5 })
+	{
+		// two pixels: one all white, one with a white first row
+		std::vector<UINT16> src(2 * n * n, white);
+		for (int y = 1; y < n; ++y) std::fill_n(src.begin() + y * 2 * n + n, n, UINT16(0));
+		UINT16 dst[2];
+		VideoShrinkRect(src.data(), 2 * n * 2, dst, sizeof(dst), 2, 1, n);
+		EXPECT_EQ(dst[0], white);
+		EXPECT_NEAR(dst[1] >> 11,     31.0 / n, 0.51);
+		EXPECT_NEAR(dst[1] >> 5 & 63, 63.0 / n, 0.51);
+		EXPECT_NEAR(dst[1] & 31,      31.0 / n, 0.51);
 	}
 }
 

@@ -107,6 +107,17 @@ void ShutdownZBuffers()
 	g_world_z = g_frame_z = gpZBuffer = NULL;
 }
 
+void ResizeWorldZBuffer(SGPVSurface& world)
+{
+	UINT16* z;
+	UINT16  pitch;
+	MakeZBuffer(&world, world.Height(), z, pitch);
+	if (g_world_z) ShutdownZBuffer(g_world_z);
+	if (gpZBuffer == g_world_z) gpZBuffer = NULL; // (SelectZBuffer() before the next drawing)
+	g_world_z       = z;
+	g_world_z_pitch = pitch;
+}
+
 void SelectZBuffer()
 {
 	// The world's buffers are made after the game screen's init: its
@@ -4095,11 +4106,11 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 	const INT16 bottom_padding = SCROLL_BOTTOM_PADDING + gsScrollBottomExtra;
 
 	// Get corners in screen coords
-	const INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
-	const INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
+	INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
+	INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
 
-	const INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
-	const INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
+	INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
+	INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
 
 	// Checking if screen shows areas outside of the map
 	const BOOLEAN fOutLeft   = (gsLeftX + SCROLL_LEFT_PADDING > sTopLeftWorldX);
@@ -4112,6 +4123,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 
 	const int mapWidth = (gsRightX + SCROLL_RIGHT_PADDING) - (gsLeftX + SCROLL_LEFT_PADDING);
 	const int screenWidth = 2 * sX_S; // the world shown (zoomed out: larger)
+
+	// The whole of an enlarged map is shown, with its own middle in the view's
+	bool const zoomed_out = WorldLayerRight() > SCREEN_WIDTH;
 
 	BOOLEAN fScrollGood = FALSE;
 
@@ -4156,7 +4170,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			if (screenHeight > mapHeight)
 			{
 				// printf("screen height is bigger than map height\n");
-				newScreenCenterY = gsCY + (top_padding + bottom_padding) / 2;
+				newScreenCenterY = zoomed_out ?
+					(gsTopY + gsBottomY + top_padding + bottom_padding) / 2 + ViewportZoomMapRaise() :
+					gsCY + (top_padding + bottom_padding) / 2;
 			}
 			else if (fOutTop)
 			{
@@ -4170,7 +4186,9 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			if (screenWidth > mapWidth)
 			{
 				// printf("screen width is bigger than map width\n");
-				newScreenCenterX = gsCX + (SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2;
+				newScreenCenterX = zoomed_out ?
+					(gsLeftX + gsRightX + SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2 :
+					gsCX + (SCROLL_LEFT_PADDING + SCROLL_RIGHT_PADDING) / 2;
 			}
 			else if (fOutLeft)
 			{
@@ -4187,6 +4205,15 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 			sTempRenderCenterX = sTempPosX_W;
 			sTempRenderCenterY = sTempPosY_W;
 			fScrollGood = TRUE;
+
+			if (zoomed_out)
+			{
+				// what is seen after the move (the radar map's frame, the edges reached)
+				sTopLeftWorldX     = newScreenCenterX - sX_S;
+				sTopLeftWorldY     = newScreenCenterY - sY_S;
+				sBottomRightWorldX = newScreenCenterX + sX_S;
+				sBottomRightWorldY = newScreenCenterY + sY_S;
+			}
 		}
 	}
 
@@ -4206,6 +4233,15 @@ static BOOLEAN ApplyScrolling(INT16 sTempRenderCenterX, INT16 sTempRenderCenterY
 		gfScrolledToRight  = std::abs(sBottomRightWorldX  - gsRightX) <= std::abs(SCROLL_RIGHT_PADDING) + CELL_X_SIZE;
 		gfScrolledToTop    = std::abs(sTopLeftWorldY  - gsTopY) <= std::abs(top_padding);
 		gfScrolledToBottom = std::abs(sBottomRightWorldY  - gsBottomY) <= std::abs(bottom_padding) + CELL_Y_SIZE * 2;
+
+		if (zoomed_out)
+		{
+			// the view may reach beyond the map's edges then
+			gfScrolledToLeft   |= sTopLeftWorldX     <= gsLeftX;
+			gfScrolledToRight  |= sBottomRightWorldX >= gsRightX;
+			gfScrolledToTop    |= sTopLeftWorldY     <= gsTopY;
+			gfScrolledToBottom |= sBottomRightWorldY >= gsBottomY;
+		}
 
 		SetPositionSndsVolumeAndPanning();
 	}

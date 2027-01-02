@@ -117,6 +117,7 @@ static void ProvideViewportLayers(VideoLayers& layers)
 	layers.active        = ViewportLayersActive();
 	layers.transparentUi = g_key_mode;
 	layers.world         = g_key_mode ? &guiWORLDBUFFER->GetSDLSurface() : nullptr;
+	layers.worldShrink   = WorldLayerShrink();
 }
 
 
@@ -163,7 +164,7 @@ void WorldDrawAddRect(INT32 left, INT32 top, INT32 right, INT32 bottom)
 	bottom = std::min(bottom, INT32(WorldLayerBottom()));
 	if (left >= right || top >= bottom) return;
 
-	if (g_changed.size() >= 256)
+	if (g_changed.size() >= (WorldLayerShrink() == 1 ? 256 : 1024))
 	{
 		g_changed_all = true;
 		return;
@@ -255,11 +256,19 @@ WorldOverlayScope::~WorldOverlayScope()
 
 static UINT16 g_world_w = 0; // 0: the screen's
 static UINT16 g_world_h = 0;
+static UINT8  g_world_shrink = 1;
 
-void SetWorldLayerExtent(UINT16 const w, UINT16 const h)
+void SetWorldLayerExtent(UINT16 const w, UINT16 const h, UINT8 const shrink)
 {
-	g_world_w = w;
-	g_world_h = h;
+	g_world_w      = w;
+	g_world_h      = h;
+	g_world_shrink = shrink;
+}
+
+
+UINT8 WorldLayerShrink()
+{
+	return g_key_mode && g_world_w ? g_world_shrink : 1;
 }
 
 

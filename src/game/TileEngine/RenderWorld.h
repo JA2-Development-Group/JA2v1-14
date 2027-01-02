@@ -137,6 +137,8 @@ extern UINT16  gZBufferPitch;
 void InitZBuffers();
 void ShutdownZBuffers();
 void SelectZBuffer();
+// The world layer's z-buffer anew, for a world buffer of another size
+void ResizeWorldZBuffer(SGPVSurface& world);
 extern BOOLEAN gfIgnoreScrolling;
 
 extern bool    g_scroll_inertia;

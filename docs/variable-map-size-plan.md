@@ -131,7 +131,7 @@ drawn on by hand. Making a map smaller is not planned, it would cut things off.
 | Lighting, smell, rooms | go over all tiles, on loading, at a change of light or once a turn | time in proportion to the area |
 | Drawing | only the visible part is drawn | time per frame unchanged |
 | Scrolling | the limits come from the map's edges | 32-bit pixels, centre computed |
-| Zoom | the 50% level is allowed only when the map is bigger than the view | a gain: at 1920 x 1080 there is far more room for it |
+| Zoom | the 50% level is allowed only when the map is bigger than the view | a gain: at 1920 x 1080 there is far more room for it; farther levels, down to the whole map, in section 15 |
 | Minimaps | the point and the frame are scaled from the map's edges, so any size works; the pictures are fixed 2:1 | picture in the map's proportions with dark bands; new pictures from the map utility |
 | Big overhead map, placement of mercs | scaled in the same way | the old 640 x 320 version draws at a fixed 1/5 and needs scaling |
 | Ground vehicles | same pathfinding with a footprint | the same pools |
@@ -419,3 +419,29 @@ the computer of section 10, drawn in software.
 - In the editor, with clicks on its buttons: N7 enlarged to 300 x 300% with the same content, one step more
   refused with a message, a new map of 300 x 300% made and saved, and a new map as the first thing done.
 - Not tried: a battle with many enemies at 300%, and strikes or drops on a map of two different percentages.
+
+## 15. Zooming out to the whole map (2027-01-02)
+
+Asked for by the user after the six stages: on an enlarged map the wheel stopped at 50%. Now it goes on, over 40,
+33.33, 25, 20, 16.67 and 14.29% as far as the map is larger than the view, and ends with the whole map above the
+team panel. Classic maps keep their levels. How it works: docs/viewport-layers.md, sections 4 and 5.
+
+Trial runs at 1920 x 1080 with the user's A9, drawn in software on the computer of section 10. Milliseconds, in a
+quiet moment; the upload comes on top of a full redraw.
+
+| Map | Whole map at | Full redraw | Upload | Moving things, each frame |
+|---|---|---|---|---|
+| 100% | 66.67% (the last level, as before) | 26 | 7 | 4 |
+| 200 x 200% | 27.08% | 110 | 62 | 17-20 |
+| 300 x 300% | 18.14% | 216 | 52 | 43 |
+| 300 x 100% | 19.79% | 173 | 44 | 29 |
+
+- So at 300% the whole map is shown at about 20 frames a second, and scrolling at 25% (a full redraw of about
+  150 ms for each step) is jerky. From 50% up nothing has changed.
+- The larger buffers take about 380 MB at 300% and are given back at 50% and above.
+- On a map much longer than wide the levels between 66.67% and the whole map are left out, as the view would be
+  larger than the map's shorter side.
+- The single-merc panel is higher than the team panel and covers a part of the map's bottom while it is open.
+- SDL's software renderer (2.0.20) scales RGB565 textures wrongly with linear filtering; the trial runs used the
+  nearest pixel instead. Direct3D was checked with the same rectangles and is right.
+- Verified in the game by the user 2027-01-02. Not tried in the trial runs: a battle at these levels.

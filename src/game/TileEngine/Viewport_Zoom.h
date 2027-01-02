@@ -54,6 +54,17 @@ struct ViewportZoomGeometry
 	SGPBox crop; // the part of the frame shown there
 };
 
+// Zoomed out to the whole map: how much above the view's middle the map's is, in
+// world pixels, so that the team panel covers nothing of it (0 otherwise).
+INT16 ViewportZoomMapRaise();
+
+// How many times the screen's size (viewWidth, viewHeight: without the panel) the
+// world shown has to be for the whole of a map to be seen.
+double WholeMapZoomOut(INT32 mapWidth, INT32 mapHeight, INT32 viewWidth, INT32 viewHeight);
+// A zoom out of `f` times is worth a level of its own before the whole map's:
+// the view does not go beyond the map (fits), and not nearly as far as `whole`.
+bool ZoomOutIsUseful(double f, double whole, double fits);
+
 // percent: above 100. The zone is the full screen width between zoneTop and
 // zoneBottom. The crop is centered on (centerX, centerY), moved inside the
 // zone if that does not fit.

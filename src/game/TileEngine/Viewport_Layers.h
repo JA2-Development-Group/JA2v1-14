@@ -96,7 +96,9 @@ SGPPoint OverlayToUi(INT16 x, INT16 y);
 INT16 WorldLayerBottom();  // key mode: the world's height, else gsVIEWPORT_WINDOW_END_Y
 INT16 WorldLayerRight();   // key mode: the world's width,  else SCREEN_WIDTH
 // Stage 9: the world's size in key mode, the screen's or larger (zoom out)
-void  SetWorldLayerExtent(UINT16 w, UINT16 h);
+// shrink: how many of its pixels make one of its texture's (VideoLayers)
+void  SetWorldLayerExtent(UINT16 w, UINT16 h, UINT8 shrink = 1);
+UINT8 WorldLayerShrink();
 INT16 WorldRenderBottom(); // key mode: SCREEN_HEIGHT, else gsVIEWPORT_END_Y
 // The viewport's mouse region: with the layers under the whole screen and
 // below the panels' regions (their empty pixels let the mouse through).
