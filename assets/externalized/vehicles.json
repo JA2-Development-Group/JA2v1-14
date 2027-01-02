@@ -1051,11 +1051,11 @@
             "minCrew": 2, // both seats: it starts its engines and flies only with the two
             "crewRoles": ["Pilot", "Navigator"],
             "takeOff": { // from a runway of an airfield (airfields.json), in tiles
-                "runwayLength": 70,
+                "runwayLength": 125,
                 "runwayWidth": 6,
-                "run": 70,
+                "run": 125,
                 "leastRun": 45,
-                "speed": 36, // a second, when it leaves the ground
+                "speed": 75, // a second, when it leaves the ground
                 "wingSpan": 17.63, // metres, at 16 degrees
                 "afterburnerSound": "sounds/su24_afterburner.wav"
             },

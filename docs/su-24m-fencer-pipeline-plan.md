@@ -344,9 +344,9 @@ Su-24M. The save format is unchanged.
 
 - **airfields.json:** B13 Drassen, I6 Estoni, N3 Meduna, and A9 for testing only (out before a merge). The runway itself is found in the map: a straight strip of
   road tiles, 70 or longer and 6 or wider.
-- **vehicles.json `"takeOff"`:** runway length and width, run (70 tiles, at least 45), lift-off speed (36 tiles a second), wing span, the afterburners' sound.
+- **vehicles.json `"takeOff"`:** runway length and width, run (125 tiles, at least 45), lift-off speed (75 tiles a second), wing span, the afterburners' sound.
 - **Start:** Page Up while the engines run, or the panel. After the checks of G1: an airfield, on its runway, along it, enough of it ahead, nothing high beside or
-  beyond. Each refusal has its message. With less than 70 tiles ahead, but 45 or more, the run is shorter.
+  beyond. Each refusal has its message. With less than 125 tiles ahead, but 45 or more, the run is shorter.
 - **The sequence**, 11 s: wings 45 to 16 degrees, afterburners, run, nose up, climb, wheels in, over the map's edge. The camera follows by cells, not by tiles,
   so the aeroplane does not tremble. Time, orders and fights wait. The films are read in about 1 s and freed afterwards. Dust: the new particle `jet_blast`.
 - **Afterwards** it is above its airfield (`HELI_HOLDS_ABOVE`) and burns 36 % of its fuel an hour. With mercenaries left in the sector a box asks "Map" or "Stay";
@@ -498,6 +498,10 @@ The user's request: the aeroplane gets its orders on the strategic map as the he
   strategic index of the airfield it took off from.
 - **Verified in the game by the user 2027-01-02.**
 - I6 and N3 are in the list of airfields already, so moves there work as soon as they are free of enemies. Their runways are still blocked (11f).
+
+**The take-off's values are the user's since 2027-01-02:** runway and run 125 tiles (70 before), 75 tiles a second at lift-off (36 before), for the enlarged maps. A shorter
+runway is not one for it: no take-off by hand there and no landing to be seen, while orders on the strategic map still work. The user's maps have enough: A9 228 tiles,
+B13 171; move, landing and take-off tried in B13. The original maps and I6 and N3 (at most 75) do not.
 
 ## 12. Risks
 
