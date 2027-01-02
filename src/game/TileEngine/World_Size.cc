@@ -1,7 +1,10 @@
 #include "World_Size.h"
 #include "Isometric_Utils.h"
 #include "Structure.h"
+#include "Interface.h"
+#include "WorldDef.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 
@@ -60,6 +63,73 @@ MapSize CentredMapSize(INT32 const width, INT32 const height)
 }
 
 
+MapLimits LimitsOfMap(MapSize const& size, bool const basement)
+{
+	// The middle of the visible part is the middle of the grid, whose side is chosen so
+	// that it holds this rectangle.
+	INT32 const middle      = size.Side() * CELL_Y_SIZE;
+	INT32       half_width  = 16 * size.width; // 1600 and 800 on a classic map
+	INT32       half_height =  8 * size.height;
+	INT32       margin      = 2 * CELL_X_SIZE;
+	if (basement)
+	{
+		half_width  = half_width  * 2 / 5;
+		half_height = half_height * 2 / 5;
+		margin      = 0;
+	}
+	return MapLimits{
+		-half_width + margin,
+		half_width,
+		middle - half_height + margin / 2 + ROOF_LEVEL_HEIGHT, // (the interface's height)
+		middle + half_height
+	};
+}
+
+
+void PlaceOnVisiblePart(MapSize const& size, bool const basement, INT32 const grid_no, INT32& x, INT32& y)
+{
+	INT32     const side = size.Side();
+	INT32     const col  = grid_no % side;
+	INT32     const row  = grid_no / side;
+	MapLimits const l    = LimitsOfMap(size, basement);
+	x = 2 * CELL_X_SIZE * (col - row)      - l.left;
+	y =     CELL_Y_SIZE * (col + row) + 25 - l.top;
+}
+
+
+bool IsOnVisiblePart(MapSize const& size, bool const basement, INT32 const grid_no)
+{
+	INT32 const side = size.Side();
+	if (grid_no < 0 || side * side <= grid_no) return false;
+	INT32 x;
+	INT32 y;
+	PlaceOnVisiblePart(size, basement, grid_no, x, y);
+	MapLimits const l = LimitsOfMap(size, basement);
+	return 0 < x && x < l.Width() - 20 && 20 < y && y < l.Height() - 20;
+}
+
+
+INT32 SameTileOnOtherMap(INT32 const grid_no, MapSize const& from, MapSize const& to)
+{
+	INT32 const side = from.Side();
+	if (grid_no < 0 || side * side <= grid_no) return NOWHERE;
+	INT32 const col = grid_no % side - from.offset_col + to.offset_col;
+	INT32 const row = grid_no / side - from.offset_row + to.offset_row;
+	INT32 const n   = to.Side();
+	if (col < 0 || n <= col || row < 0 || n <= row) return NOWHERE;
+	return row * n + col;
+}
+
+
+MapInWindow FitMapInWindow(MapSize const& size, double const window_w, double const window_h)
+{
+	double const longer = std::max(size.width, size.height);
+	double const w      = window_w * size.width  / longer;
+	double const h      = window_h * size.height / longer;
+	return MapInWindow{ (window_w - w) / 2, (window_h - h) / 2, w, h };
+}
+
+
 void SetWorldSize(MapSize const& size)
 {
 	if (!size.IsValid()) throw std::logic_error("Tried to set an invalid map size");
@@ -85,6 +155,7 @@ void SetWorldSize(MapSize const& size)
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
 #include "Buildings.h"
+#include "Strategic.h"
 #include "Map_Edgepoints.h"
 #include "PathAI.h"
 #include "Render_Fun.h"
@@ -248,6 +319,109 @@ TEST(WorldSize, cornersStayOnTheVisibleMap)
 		EXPECT_EQ(gsBLGridNo / WORLD_COLS + gsBLGridNo % WORLD_COLS, gsBRGridNo / WORLD_COLS + gsBRGridNo % WORLD_COLS);
 		EXPECT_EQ(gsTLGridNo % WORLD_COLS - gsTLGridNo / WORLD_COLS, gsBLGridNo % WORLD_COLS - gsBLGridNo / WORLD_COLS);
 		EXPECT_EQ(gsTRGridNo % WORLD_COLS - gsTRGridNo / WORLD_COLS, gsBRGridNo % WORLD_COLS - gsBRGridNo / WORLD_COLS);
+	}
+	SetWorldSize(100, 100);
+	InitRenderParams(0);
+}
+
+
+TEST(WorldSize, visiblePartOfAnyMap)
+{
+	ClassicSizeAfter const after;
+	for (MapSize const& size : { CentredMapSize(100, 100), CentredMapSize(125, 150), CentredMapSize(300, 100) })
+	{
+		SetWorldSize(size);
+		for (UINT8 const restriction : { 0, 1 })
+		{
+			InitRenderParams(restriction);
+			INT32 wrong = 0;
+			for (GridNo g = 0; g != WORLD_MAX; ++g)
+			{
+				if (IsOnVisiblePart(size, restriction != 0, g) != (GridNoOnVisibleWorldTile(g) != FALSE)) ++wrong;
+			}
+			EXPECT_EQ(wrong, 0);
+		}
+		EXPECT_FALSE(IsOnVisiblePart(size, false, -1));
+		EXPECT_FALSE(IsOnVisiblePart(size, false, NOWHERE));
+	}
+	SetWorldSize(100, 100);
+	InitRenderParams(0);
+}
+
+
+TEST(WorldSize, sameTileOnOtherMap)
+{
+	MapSize const classic;
+	MapSize const bigger = CentredMapSize(150, 150); // 240 tiles a side, 40 more on every side
+	EXPECT_EQ(SameTileOnOtherMap(10 * 160 + 7, classic, classic), 10 * 160 + 7);
+	EXPECT_EQ(SameTileOnOtherMap(10 * 160 + 7, classic, bigger), 50 * 240 + 47);
+	EXPECT_EQ(SameTileOnOtherMap(50 * 240 + 47, bigger, classic), 10 * 160 + 7);
+	EXPECT_EQ(SameTileOnOtherMap(30 * 240 + 47, bigger, classic), NOWHERE);
+	EXPECT_EQ(SameTileOnOtherMap(50 * 240 + 210, bigger, classic), NOWHERE);
+	EXPECT_EQ(SameTileOnOtherMap(NOWHERE, classic, bigger), NOWHERE);
+}
+
+
+TEST(WorldSize, mapInAWindow)
+{
+	auto const is = [](MapInWindow const& m, double const x, double const y, double const w, double const h)
+	{
+		EXPECT_DOUBLE_EQ(m.x, x);
+		EXPECT_DOUBLE_EQ(m.y, y);
+		EXPECT_DOUBLE_EQ(m.w, w);
+		EXPECT_DOUBLE_EQ(m.h, h);
+	};
+	is(FitMapInWindow(CentredMapSize(100, 100), 88, 44), 0, 0, 88, 44);
+	is(FitMapInWindow(CentredMapSize(250, 250), 88, 44), 0, 0, 88, 44);
+	is(FitMapInWindow(CentredMapSize(200, 100), 800, 400), 0, 100, 800, 200);
+	is(FitMapInWindow(CentredMapSize(100, 200), 800, 400), 200, 0, 400, 400);
+}
+
+
+TEST(WorldSize, placeAlongAnEdgeBetweenSizes)
+{
+	// Between maps of one size the same pixel, whatever it is
+	for (INT32 const length : { 1280, 1540, 3180, 9580 })
+	{
+		INT32 wrong = 0;
+		for (INT32 pos = -40; pos <= length + 40; ++pos)
+		{
+			if (PositionOnEdge(MillionthsOfEdge(pos, length), length) != pos) ++wrong;
+		}
+		EXPECT_EQ(wrong, 0);
+	}
+
+	ClassicSizeAfter const after;
+	struct { UINT8 direction; UINT8 insertion; } const edges[] =
+	{
+		{ NORTH, INSERTION_CODE_NORTH }, { EAST, INSERTION_CODE_EAST },
+		{ SOUTH, INSERTION_CODE_SOUTH }, { WEST, INSERTION_CODE_WEST }
+	};
+	for (MapSize const& size : { CentredMapSize(100, 100), CentredMapSize(125, 150), CentredMapSize(300, 100) })
+	{
+		SetWorldSize(size);
+		InitRenderParams(0);
+		INT32 const w = gsRightX  - gsLeftX;
+		INT32 const h = gsBottomY - gsTopY;
+		for (auto const& e : edges)
+		{
+			for (INT32 const place : { 100000, 300000, 500000, 900000 })
+			{
+				GridNo const g = EdgeEntryGridNo(e.insertion, place);
+				ASSERT_TRUE(IsOnTheMap(g));
+				INT16 x;
+				INT16 y;
+				GetAbsoluteScreenXYFromMapPos(g, &x, &y);
+				bool  const across = e.direction == NORTH || e.direction == SOUTH;
+				INT32 const along  = across ? x : y;
+				INT32 const length = across ? w : h;
+				EXPECT_NEAR(along, place / 1000000.0 * length, 40);
+				EXPECT_NEAR(across ? y : x, e.direction == NORTH || e.direction == WEST ? 0 : (across ? h : w), 60);
+				// and back: a tile's width at the most
+				EXPECT_NEAR(PlaceAlongEdge(g, e.direction), place, 1000000.0 * 40 / length);
+			}
+		}
+		EXPECT_EQ(EdgeEntryGridNo(INSERTION_CODE_CENTER, 500000), NOWHERE);
 	}
 	SetWorldSize(100, 100);
 	InitRenderParams(0);

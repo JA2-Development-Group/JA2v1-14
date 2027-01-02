@@ -3,8 +3,8 @@
 Analysed on `Additional_Animations_Airplanes` (5c9df3018), 2026-12-31. Status: decisions
 M1-M9 all A (2026-12-31), branch `Variable_Map_Size`. Stage 1 is done and verified in the
 game by the user (2026-12-31). Stage 2 is written (unit tests and own trial runs passed;
-not verified in the game by the user yet). Stage 3 is written (unit tests and own trial runs
-passed; not verified in the game by the user yet).
+not verified in the game by the user yet). Stages 3 and 4 are written (unit tests and own trial
+runs passed; not verified in the game by the user yet).
 
 Wanted: bigger tactical maps, first of all for airfields; the size chosen in the editor when a
 map is made; sectors of different sizes in one campaign; the old maps stay as they are; an old
@@ -222,11 +222,27 @@ Each one ends with a build, all tests and a check in the game.
      every search for a way answered "1 step" from then on. The drawn helicopter of Drassen and Estoni
      used a step of 800 tiles, five rows only on a classic map; a piece without room is now left out
      with a line in the log, it ended the game before.
-   - Results: see section 10. Left for stage 4: edge entry between sizes, the state of a sector whose
-     map changed its size (M6), unloaded sectors, the minimap and the overhead map (both still show
-     only the classic part), and the reach of searches with a limit (`gubNPCDistLimit`, at most 255).
+   - Results: see section 10.
 4. **Edges and maps.** Edge points, walking between sectors of different sizes, unloaded sectors,
-   minimaps, overhead map, placement.
+   minimaps, overhead map, placement. Written 2027-01-02, after the decisions M6 A and M8 A:
+   - Edges (`Map_Edgepoints`): who leaves at 30% of an edge comes in at 30% of the other map's edge
+     (`PlaceAlongEdge()`, `EdgeEntryGridNo()`), whatever the two sizes are. The reserved entry tiles are
+     as many as the team is big; there were 20.
+   - State of a sector (`Tactical_Save`): the size of the map is saved with it. If the map has another
+     size later, the sector starts afresh, people stay, and a message names the sector
+     (`str_map_size_changed`, nine languages). If it is the sector a saved game was saved in, the game is
+     not loaded and the error says why: everything in it stands on tiles of the old map.
+   - Unloaded sectors: random places (battles fought without the map, things left behind) come from the
+     size of that sector's map, not of the loaded one (`RandomGridNoOfSector()`).
+   - Minimap, overhead map and placement show maps of other sizes whole, in true proportions in the same
+     windows, with black bands (`FitMapInWindow()`). The pictures made by the map utility have the bands
+     too. Classic maps are drawn by the old code.
+   - Searches with a limit reach as far as the map (`gubNPCDistLimit` has 16 bits).
+   - Save version 133: a new game.
+   - A minimap picture belongs to one size: after a change of size make it anew with the map utility.
+   - Left alone: in the big overhead map (from 1366x768) a click is taken 4 tiles above the pointer's
+     tile. It has been so on classic maps before this stage, and it is the same at every size.
+   - Results: see section 11.
 5. **Enlarging.** The editor's tool, the offset, `MapGrid()` in the code and data.
 6. **Aircraft and airfields.** A9 enlarged as the trial, then flights, strikes, drops and convoys on
    it; the 300% limit released if the measurements allow it.
@@ -271,3 +287,24 @@ a script, not designed ones, with 12 enemies. Milliseconds, single runs: read th
 - Also run to the end: 105 x 105, 200 x 100 and 100 x 200%. People, items, blasts, saving, loading and coming back
   from a classic sector worked in all four corners. A map of 155 x 145% was made with the editor's
   buttons, saved and read back with an item on a far tile.
+
+## 11. Trial runs of stage 4 (2027-01-02)
+
+Maps made from B13 by the script of section 10, without enemies, at 1920x1080, 1366x768 and 1024x768. Three
+mercs start in B13 at 30% of its western edge, walk to B12 and back to a B13 that has got another size
+meanwhile; then the game is saved, B12 gets another size, and the game is loaded.
+
+| B13, B12, B13 on coming back | Resolution | Place on the edge, from the north |
+|---|---|---|
+| 100%, 200%, 150% | 1920x1080 | 0.29, 0.29, 0.28 |
+| 200 x 100%, 100%, 300% | 1366x768 | 0.29, 0.28, 0.27 |
+| 100 x 200%, 150%, 200 x 100% | 1024x768 | 0.30, 0.29, 0.28 |
+| the original B13, 100%, 100% | 1024x768 | 0.29, 0.28, 0.27 |
+
+- The message came for B13 on the way back and for B12 on loading, and not in the run without a change; there
+  the things in the sector were kept.
+- With the map of the loaded sector changed, loading ended with the error message and not with a crash.
+- In the old overhead map and placement window a tile's place leads back to the same tile, one tile off at most.
+- The map utility gives exactly the same pictures of the original B13 as before this stage.
+- Not tried: a fight on the way between sizes, the minimap of the sector inventory on the strategic screen,
+  and a sector under the ground entered from a map of another size.

@@ -773,7 +773,7 @@ GridNo FindBestNearbyCover(SOLDIERTYPE *pSoldier, INT32 morale, INT32 *piPercent
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8) iSearchRange;
+	gubNPCDistLimit = (UINT16) iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1130,7 +1130,7 @@ GridNo FindSpotMaxDistFromOpponents(SOLDIERTYPE *pSoldier)
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8) iSearchRange;
+	gubNPCDistLimit = (UINT16) iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1278,7 +1278,7 @@ GridNo FindNearestUngassedLand(SOLDIERTYPE *pSoldier)
 		// walk into within range.  We have to set some things up first...
 
 		// set the distance limit of the square region
-		gubNPCDistLimit = (UINT8) iSearchRange;
+		gubNPCDistLimit = (UINT16) iSearchRange;
 
 		// reset the "reachable" flags in the region we're looking at
 		for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)
@@ -1382,7 +1382,7 @@ GridNo FindNearbyDarkerSpot( SOLDIERTYPE *pSoldier )
 		// walk into within range.  We have to set some things up first...
 
 		// set the distance limit of the square region
-		gubNPCDistLimit = (UINT8) iSearchRange;
+		gubNPCDistLimit = (UINT16) iSearchRange;
 
 		// reset the "reachable" flags in the region we're looking at
 		for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)

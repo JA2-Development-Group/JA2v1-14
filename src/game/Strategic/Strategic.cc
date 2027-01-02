@@ -34,7 +34,7 @@ void HandleStrategicDeath(SOLDIERTYPE& s)
 		ReBuildCharactersList();
 
 		HandleSoldierDeadComments(&s);
-		AddDeadSoldierToUnLoadedSector(s.sSector, &s, RandomGridNo(), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
+		AddDeadSoldierToUnLoadedSector(s.sSector, &s, RandomGridNoOfSector(s.sSector), ADD_DEAD_SOLDIER_TO_SWEETSPOT);
 
 		fReDrawFace = TRUE;
 

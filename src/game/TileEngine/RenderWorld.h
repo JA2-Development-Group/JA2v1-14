@@ -115,13 +115,6 @@ extern INT16 gsRightX;
 extern INT16 gsBottomY;
 constexpr INT16 gsCX = 0;    // Center of the map in screen coordinates (was a variable in vanilla, always computed to 0).
 #define gsCY (static_cast<INT16>(WORLD_COORD_ROWS + 25)) // Center of the map in screen coordinates, 1625 on a classic one
-extern double gdScaleX;
-extern double gdScaleY;
-// Scale factors for the sector-inventory "big minimap" (Radar_Screen.h's
-// RADAR_WINDOW_BIG_WIDTH/HEIGHT) -- computed alongside gdScaleX/gdScaleY
-// above, from the same world bounding box, in InitRenderParams().
-extern double gdBigScaleX;
-extern double gdBigScaleY;
 
 extern BOOLEAN gfIgnoreScrollDueToCenterAdjust;
 

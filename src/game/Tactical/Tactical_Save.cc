@@ -47,7 +47,11 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "Logger.h"
+#include "Map_File.h"
+#include "Message.h"
+#include "Font_Control.h"
 
+#include <stdexcept>
 #include <vector>
 
 static BOOLEAN gfWasInMeanwhile = FALSE;
@@ -56,7 +60,8 @@ static const SectorFlags sectorFlagBits[] = { SF_ITEM_TEMP_FILE_EXISTS, SF_ROTTI
 	SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS, SF_DOOR_TABLE_TEMP_FILES_EXISTS,
 	SF_REVEALED_STATUS_TEMP_FILE_EXISTS, SF_DOOR_STATUS_TEMP_FILE_EXISTS,
 	SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS, SF_CIV_PRESERVED_TEMP_FILE_EXISTS,
-	SF_SMOKE_EFFECTS_TEMP_FILE_EXISTS, SF_LIGHTING_EFFECTS_TEMP_FILE_EXISTS };
+	SF_SMOKE_EFFECTS_TEMP_FILE_EXISTS, SF_LIGHTING_EFFECTS_TEMP_FILE_EXISTS,
+	SF_MAP_SIZE_TEMP_FILE_EXISTS };
 
 static void AddTempFileToSavedGame(HWFILE const f, UINT32 const flags, SectorFlags const type, const SGPSector& sMap)
 {
@@ -134,6 +139,11 @@ static void RetrieveTempFilesFromSavedGame(HWFILE const f, UINT32& flags, const 
 }
 
 
+// the sectors that started afresh while a game was loaded, for the message after it
+static ST::string g_sectors_of_other_map_size;
+static void CheckMapSizeOfSectorInSavedGame(SGPSector const&);
+
+
 // Load all the temp files from the saved game file and write them into the temp
 // directory
 void LoadMapTempFilesFromSavedGameFile(HWFILE const f, UINT32 const savegame_version)
@@ -187,6 +197,17 @@ void LoadMapTempFilesFromSavedGameFile(HWFILE const f, UINT32 const savegame_ver
 	{
 		UINT32&      flags = u->uiFlags;
 		RetrieveTempFilesFromSavedGame(f, flags, u->ubSector, savegame_version);
+	}
+
+	// A map may have got another size since the game was saved.
+	g_sectors_of_other_map_size = ST::string();
+	for (sMap = SGPSector(1, 1); sMap.y <= 16; ++sMap.y)
+	{
+		for (sMap.x = 1; sMap.x <= 16; ++sMap.x) CheckMapSizeOfSectorInSavedGame(sMap);
+	}
+	for (UNDERGROUND_SECTORINFO const* u = gpUndergroundSectorInfoHead; u; u = u->next)
+	{
+		CheckMapSizeOfSectorInSavedGame(u->ubSector);
 	}
 }
 
@@ -435,8 +456,18 @@ static UINT32 GetLastTimePlayerWasInSector(void);
 static void   LoadRottingCorpsesFromTempCorpseFile(const SGPSector& sMap);
 
 
+static bool ForgetSectorStateOfOtherMapSize(SGPSector const&, MapSize const&);
+static void TellOfSectorsOfOtherMapSize(ST::string const& sectors);
+
+
 void LoadCurrentSectorsInformationFromTempItemsFile()
 {
+	std::optional<MapSize> const size = MapSizeOfSector(gWorldSector);
+	if (size && ForgetSectorStateOfOtherMapSize(gWorldSector, *size))
+	{
+		TellOfSectorsOfOtherMapSize(gWorldSector.AsLongString());
+	}
+
 	UINT32 const flags = GetSectorFlags(gWorldSector);
 
 	if (AreInMeanwhile())
@@ -776,8 +807,155 @@ void AddRottingCorpseToUnloadedSectorsRottingCorpseFile(const SGPSector& sMap, R
 }
 
 
+/* The saved state of a sector is full of tiles of its map. When a map of another size takes
+ * the place of that one, they are wrong, so the state keeps the size it belongs to
+ * (docs/variable-map-size-plan.md, decision M6) and the sector starts afresh then. */
+
+static UINT32 AllTempFileFlags()
+{
+	UINT32 flags = 0;
+	for (SectorFlags const bit : sectorFlagBits) flags |= bit;
+	return flags;
+}
+
+
+std::optional<MapSize> MapSizeOfSector(SGPSector const& sector)
+{
+	static SGPSector const meduna_hq(3, 16, 0);
+	bool const             meanwhile = AreInMeanwhile();
+	if (meanwhile && sector == meduna_hq) return {}; // another map in its place
+	if (gfWorldLoaded && !meanwhile && sector == gWorldSector) return g_world_size.map;
+	try
+	{
+		AutoSGPFile f(GCM->openMapForReading(GetMapFileName(sector, TRUE)));
+		return ReadMapFileHeader(f).size;
+	}
+	catch (std::exception const& e)
+	{
+		SLOGD("No map size of sector {}: {}", sector, e.what());
+		return {};
+	}
+}
+
+
+GridNo RandomGridNoOfSector(SGPSector const& sector)
+{
+	return RandomGridNo(MapSizeOfSector(sector).value_or(MapSize{}), sector.z > 0);
+}
+
+
+static void SaveMapSizeOfSector(SGPSector const& sector)
+{
+	std::optional<MapSize> const size = MapSizeOfSector(sector);
+	if (!size) return;
+	{
+		AutoSGPFile f(GCM->tempFiles()->openForWriting(GetMapTempFileName(SF_MAP_SIZE_TEMP_FILE_EXISTS, sector), true));
+		f->write(&*size, sizeof(*size));
+	}
+	SetSectorFlag(sector, SF_MAP_SIZE_TEMP_FILE_EXISTS);
+}
+
+
+// A place on the old map of a sector: the same one on the new map, if it can be seen there
+static void MoveInsertionToMapOfOtherSize(UINT8& code, GridNo& data, MapSize const& from, MapSize const& to)
+{
+	if (code != INSERTION_CODE_GRIDNO) return;
+	data = SameTileOnOtherMap(data, from, to);
+	if (IsOnVisiblePart(to, false, data)) return;
+	code = INSERTION_CODE_CENTER;
+	data = 0;
+}
+
+
+/* Forgets the state of a sector that belongs to a map of another size than `size`. Its
+ * people stay, at the same place of the map. Returns whether it did so. */
+static bool ForgetSectorStateOfOtherMapSize(SGPSector const& sector, MapSize const& size)
+{
+	UINT32 const flags = GetSectorFlags(sector);
+	if (!(flags & SF_MAP_SIZE_TEMP_FILE_EXISTS)) return false;
+
+	MapSize was;
+	{
+		AutoSGPFile f(GCM->tempFiles()->openForReading(GetMapTempFileName(SF_MAP_SIZE_TEMP_FILE_EXISTS, sector)));
+		f->read(&was, sizeof(was));
+	}
+	if (was == size) return false;
+
+	SLOGI("The map of sector {} is {}% x {}% now, its state was of {}% x {}%: it starts afresh",
+		sector, size.width, size.height, was.width, was.height);
+
+	for (SectorFlags const bit : sectorFlagBits)
+	{
+		if (!(flags & bit)) continue;
+		ST::string const name = GetMapTempFileName(bit, sector);
+		if (GCM->tempFiles()->exists(name)) GCM->tempFiles()->deleteFile(name);
+		ReSetSectorFlag(sector, bit);
+	}
+	ReSetSectorFlag(sector, SF_ALREADY_LOADED);
+	SetNumberOfVisibleWorldItemsInSectorStructureForSector(sector, 0);
+	if (sector.z == 0)
+	{
+		SectorInfo[sector.AsByte()].uiTimeCurrentSectorWasLastLoaded = 0;
+	}
+	else if (UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(sector))
+	{
+		u->uiTimeCurrentSectorWasLastLoaded = 0;
+	}
+
+	FOR_EACH_SOLDIER(i)
+	{
+		SOLDIERTYPE& s = *i;
+		if (s.sSector != sector) continue;
+		MoveInsertionToMapOfOtherSize(s.ubStrategicInsertionCode, s.usStrategicInsertionData, was, size);
+	}
+	for (MERCPROFILESTRUCT& p : gMercProfiles)
+	{
+		if (p.sSector != sector || !p.fUseProfileInsertionInfo) continue;
+		MoveInsertionToMapOfOtherSize(p.ubStrategicInsertionCode, p.usStrategicInsertionData, was, size);
+	}
+	return true;
+}
+
+
+static void TellOfSectorsOfOtherMapSize(ST::string const& sectors)
+{
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(str_map_size_changed, sectors));
+}
+
+
+static void CheckMapSizeOfSectorInSavedGame(SGPSector const& sector)
+{
+	if (!(GetSectorFlags(sector) & SF_MAP_SIZE_TEMP_FILE_EXISTS)) return;
+	std::optional<MapSize> const size = MapSizeOfSector(sector);
+	if (!size || !ForgetSectorStateOfOtherMapSize(sector, *size)) return;
+
+	ST::string const name = sector.AsLongString();
+	if (gfWorldLoaded && sector == gWorldSector)
+	{ // Everything of the running tactical game has its place on the old map.
+		throw std::runtime_error(ST::format("the map of sector {} has another size than in the saved game", name).to_std_string());
+	}
+	if (!g_sectors_of_other_map_size.empty()) g_sectors_of_other_map_size += ", ";
+	g_sectors_of_other_map_size += name;
+}
+
+
+void TellOfSectorsOfOtherMapSizeInSavedGame()
+{
+	if (g_sectors_of_other_map_size.empty()) return;
+	TellOfSectorsOfOtherMapSize(g_sectors_of_other_map_size);
+	g_sectors_of_other_map_size = ST::string();
+}
+
+
 void SetSectorFlag(const SGPSector& sector, SectorFlags const flag_to_set)
 {
+	// The first saved state of a sector: of which size is its map?
+	if (flag_to_set != SF_MAP_SIZE_TEMP_FILE_EXISTS && flag_to_set & AllTempFileFlags() &&
+		!(GetSectorFlags(sector) & SF_MAP_SIZE_TEMP_FILE_EXISTS))
+	{
+		SaveMapSizeOfSector(sector);
+	}
+
 	static const SGPSector tixa(TIXA_SECTOR_X, TIXA_SECTOR_Y);
 	static const SGPSector gunrange(GUN_RANGE_X, GUN_RANGE_Y, GUN_RANGE_Z);
 	if (flag_to_set == SF_ALREADY_VISITED)
@@ -1033,6 +1211,7 @@ ST::string GetMapTempFileName(SectorFlags uiType, const SGPSector& sector)
 		case SF_SMOKE_EFFECTS_TEMP_FILE_EXISTS:     prefix = "sm"; break;
 		case SF_LIGHTING_EFFECTS_TEMP_FILE_EXISTS:  prefix = "l";  break;
 		case SF_CIV_PRESERVED_TEMP_FILE_EXISTS:     prefix = "c";  break;
+		case SF_MAP_SIZE_TEMP_FILE_EXISTS:          prefix = "sz"; break;
 
 		default: SLOGA("GetMapTempFileName: invalid Type"); return "";
 	}

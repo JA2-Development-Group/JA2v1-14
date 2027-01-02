@@ -40,6 +40,45 @@ constexpr INT32 MAP_PERCENT_STEP = 5; // so the side of the grid is a multiple o
 MapSize CentredMapSize(INT32 width, INT32 height);
 
 
+/* The part of a map that can be seen, in the renderer's pixels: x is 2 * (cell x - cell y),
+ * y is cell x + cell y + 25. */
+struct MapLimits
+{
+	INT32 left;
+	INT32 right;
+	INT32 top;
+	INT32 bottom;
+
+	constexpr INT32 Width()  const { return right - left; }
+	constexpr INT32 Height() const { return bottom - top; }
+};
+
+/** basement: of a map with the scroll restriction of the basements */
+MapLimits LimitsOfMap(MapSize const&, bool basement);
+
+/** As GetAbsoluteScreenXYFromMapPos(), on a map that need not be loaded */
+void PlaceOnVisiblePart(MapSize const&, bool basement, INT32 grid_no, INT32& x, INT32& y);
+
+/** As GridNoOnVisibleWorldTile(), on a map that need not be loaded */
+bool IsOnVisiblePart(MapSize const&, bool basement, INT32 grid_no);
+
+/** The tile of another map at the same place of the classic part */
+INT32 SameTileOnOtherMap(INT32 grid_no, MapSize const& from, MapSize const& to);
+
+
+/* Where a map lies in a window for a classic map (a minimap, the overhead map): the whole of
+ * it in its true proportions, in the middle, with bands at the sides or above and below. */
+struct MapInWindow
+{
+	double x;
+	double y;
+	double w;
+	double h;
+};
+
+MapInWindow FitMapInWindow(MapSize const&, double window_w, double window_h);
+
+
 struct WorldSize
 {
 	INT32   cols; // tiles of a row

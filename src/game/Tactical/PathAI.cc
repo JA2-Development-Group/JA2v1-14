@@ -368,7 +368,7 @@ static path_t *pClosedHead;
 #define ORANGESTEPSTART			64
 
 UINT8   gubNPCAPBudget = 0;
-UINT8   gubNPCDistLimit = 0;
+UINT16  gubNPCDistLimit = 0;
 BOOLEAN gfNPCCircularDistLimit = FALSE;
 UINT8   gubNPCPathCount;
 

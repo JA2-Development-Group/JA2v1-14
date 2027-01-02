@@ -2531,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s gaat binnenkort weg en laat zijn uitrusting achter in %s.",
     "str_he_leaves_where_drop_equipment": "Laat %s zijn uitrusting achterlaten waar hij nu is (%s) of later in %s (%s) bij het nemen van de vlucht uit Arulco?",
     "str_iron_man_mode_warning": "You have chosen IRON MAN mode. This setting makes the game considerably more challenging as you will not be able to save your game when in a sector occupied by enemies. This setting will affect the entire course of the game.  Are you sure want to play in IRON MAN mode?",
+    "str_map_size_changed": "Kaart met een andere grootte in %s: deze plek begint opnieuw.",
     "str_left_equipment": "%s's uitrusting is nu beschikbaar in %s (%s).",
     "str_she_leaves_drops_equipment": "%s gaat binnenkort weg en laat haar uitrusting achter in %s.",
     "str_she_leaves_where_drop_equipment": "Laat %s haar uitrusting achterlaten waar ze nu is (%s) of later in %s (%s) bij het nemen van de vlucht uit Arulco?",

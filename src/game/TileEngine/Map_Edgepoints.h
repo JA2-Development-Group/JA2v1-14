@@ -1,6 +1,7 @@
 #ifndef __MAP_EDGEPOINTS_H
 #define __MAP_EDGEPOINTS_H
 
+#include <cstdint>
 #include "JA2Types.h"
 #include "WorldDef.h"
 
@@ -22,6 +23,31 @@ inline GridNo MapCornerGridNo(bool const bottom, bool const right)
 #define gsTRGridNo (MapCornerGridNo(false, true))
 #define gsBLGridNo (MapCornerGridNo(true,  false))
 #define gsBRGridNo (MapCornerGridNo(true,  true))
+
+/* A place along an edge of the map in millionths of its length: it is the same part of the
+ * edge in the next sector, whatever the sizes of the two maps are. Between maps of the same
+ * size it gives the very same pixel back. */
+constexpr INT32 EDGE_MILLIONTHS = 1000000;
+
+constexpr INT32 MillionthsOfEdge(INT32 const pos, INT32 const length)
+{
+	int64_t const n = int64_t{ pos } * EDGE_MILLIONTHS;
+	return static_cast<INT32>((n + (n < 0 ? -length : length) / 2) / length);
+}
+
+constexpr INT32 PositionOnEdge(INT32 const millionths, INT32 const length)
+{
+	int64_t const n = int64_t{ millionths } * length;
+	return static_cast<INT32>((n + (n < 0 ? -EDGE_MILLIONTHS : EDGE_MILLIONTHS) / 2) / EDGE_MILLIONTHS);
+}
+
+/** Where a tile of the loaded map lies along the edge it is left over in that direction
+ * (NORTH, EAST, SOUTH or WEST), in millionths */
+INT32 PlaceAlongEdge(GridNo, UINT8 direction);
+
+/** The tile at the edge of the loaded map to enter at, for a place from PlaceAlongEdge() on
+ * the map left; NOWHERE: the insertion code is not that of an edge */
+GridNo EdgeEntryGridNo(UINT8 insertion_code, INT32 place);
 
 struct MAPEDGEPOINTINFO
 {
@@ -69,7 +95,7 @@ extern UINT16 gus2ndWestEdgepointMiddleIndex;
 //a strategic insertion code.  You must call the begin...() first, the call SearchForClosestMapEdgepoint()
 //for each soldier that is looking.  After you are completely finished, call the end..().  The return value
 //will return NOWHERE if the information is invalid (no edgepoint info for that particular side, or all
-//spots are reserved.  There are only 20 spots that can be reserved (one for each player soldier).  This
+//spots are reserved.  There is a spot to reserve for each soldier of the player (PLAYER_TEAM_SIZE).  This
 //code shouldn't be used for enemies or anybody else.
 void BeginMapEdgepointSearch(void);
 void EndMapEdgepointSearch(void);

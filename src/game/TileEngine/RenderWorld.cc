@@ -230,10 +230,6 @@ INT16 gsLeftX;      // Left edge of the current map in screen coordinates.
 INT16 gsTopY;       // Top edge of the current map in screen coordinates.
 INT16 gsRightX;     // Right edge of the current map in screen coordinates.
 INT16 gsBottomY;    // Bottom edge of the current map in screen coordinates.
-double gdScaleX;
-double gdScaleY;
-double gdBigScaleX;
-double gdBigScaleY;
 
 bool g_scroll_inertia = false;
 
@@ -4041,50 +4037,18 @@ void ScrollWorld(void)
 
 void InitRenderParams(UINT8 ubRestrictionID)
 {
-	// The visible part of the map, in pixels from the top of the grid; its middle is the
-	// middle of the grid. (docs/variable-map-size-plan.md: the side of the grid is chosen
-	// so that it holds this rectangle)
-	INT32 half_width  = 16 * g_world_size.map.width; // 1600 and 800 on a classic map
-	INT32 half_height =  8 * g_world_size.map.height;
-	INT32 margin      = 2 * CELL_X_SIZE;
-	switch (ubRestrictionID)
-	{
-		case 0: // Default!
-			break;
-
-		case 1: // BAEMENT LEVEL 1
-			half_width  = half_width  * 2 / 5;
-			half_height = half_height * 2 / 5;
-			margin      = 0;
-			break;
-
-		default: abort(); // HACK000E
-	}
+	if (ubRestrictionID > 1) abort(); // HACK000E
 
 	// A new map (sector change, basement, loaded game): back to no zoom.
 	ViewportZoomReset();
 
-	gsLeftX   = -half_width + margin;
-	gsRightX  = half_width;
-	gsTopY    = WORLD_COORD_ROWS - half_height + margin / 2;
-	gsBottomY = WORLD_COORD_ROWS + half_height;
+	MapLimits const limits = LimitsOfMap(g_world_size.map, ubRestrictionID == 1);
+	gsLeftX   = limits.left;
+	gsRightX  = limits.right;
+	gsTopY    = limits.top;
+	gsBottomY = limits.bottom;
 
-	// Adjust for interface height tabbing!
-	gsTopY += ROOF_LEVEL_HEIGHT;
-
-	SLOGD("World Screen Width {} Height {}", gsRightX - gsLeftX, gsBottomY - gsTopY);
-
-	// Determine scale factors
-	// First scale world screen coords for VIEWPORT ratio
-	const double dWorldX = gsRightX - gsLeftX;
-	const double dWorldY = gsBottomY - gsTopY;
-
-	// for the 88x44 radar; Radar_Screen.cc scales them to its current size
-	gdScaleX = (double)RADAR_WINDOW_SMALL_WIDTH  / dWorldX;
-	gdScaleY = (double)RADAR_WINDOW_SMALL_HEIGHT / dWorldY;
-
-	gdBigScaleX = (double)RADAR_WINDOW_BIG_WIDTH  / dWorldX;
-	gdBigScaleY = (double)RADAR_WINDOW_BIG_HEIGHT / dWorldY;
+	SLOGD("World Screen Width {} Height {}", limits.Width(), limits.Height());
 
 	const UINT32 n = NUM_ITEM_CYCLE_COLORS;
 	for (UINT32 i = 0; i < n; ++i)

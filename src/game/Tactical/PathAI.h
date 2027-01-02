@@ -46,7 +46,7 @@ INT16 RecalculatePathCost( SOLDIERTYPE *pSoldier, UINT16 usMovementMode );
 // Exporting these global variables
 extern UINT8 guiPathingData[256];
 extern UINT8 gubNPCAPBudget;
-extern UINT8 gubNPCDistLimit;
+extern UINT16 gubNPCDistLimit; // tiles; more than 255 on the bigger maps
 extern UINT8 gubNPCPathCount;
 extern BOOLEAN gfPlotPathToExitGrid;
 extern BOOLEAN gfNPCCircularDistLimit;
@@ -57,10 +57,10 @@ extern UINT8 gubGlobalPathFlags;
 class SaveNPCBudgetAndDistLimit
 {
 	UINT8 mNPCAPBudget{gubNPCAPBudget};
-	UINT8 mNPCDistLimit{gubNPCDistLimit};
+	UINT16 mNPCDistLimit{gubNPCDistLimit};
 
 public:
-	SaveNPCBudgetAndDistLimit(UINT8 const newBudget, UINT8 const newDistLimit)
+	SaveNPCBudgetAndDistLimit(UINT8 const newBudget, UINT16 const newDistLimit)
 	{
 		gubNPCAPBudget = newBudget;
 		gubNPCDistLimit = newDistLimit;

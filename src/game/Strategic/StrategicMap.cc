@@ -1099,9 +1099,10 @@ check_entry:
 
 		case INSERTION_CODE_PRIMARY_EDGEINDEX:
 		{
-			gridno = SearchForClosestPrimaryMapEdgepoint(s.sPendingActionData2, (UINT8)s.usStrategicInsertionData);
+			GridNo const start = EdgeEntryGridNo((UINT8)s.usStrategicInsertionData, s.sPendingActionData2);
+			gridno = SearchForClosestPrimaryMapEdgepoint(start, (UINT8)s.usStrategicInsertionData);
 			SLOGD("{}'s primary insertion gridno is {} using {} as initial search gridno and {} insertion code.",
-						s.name, gridno, s.sPendingActionData2, s.usStrategicInsertionData);
+						s.name, gridno, start, s.usStrategicInsertionData);
 			if (gridno == NOWHERE)
 			{
 				SLOGE("Main edgepoint search failed for {} -- substituting entrypoint.", s.name);
@@ -1113,9 +1114,10 @@ check_entry:
 
 		case INSERTION_CODE_SECONDARY_EDGEINDEX:
 		{
-			gridno = SearchForClosestSecondaryMapEdgepoint(s.sPendingActionData2, (UINT8)s.usStrategicInsertionData);
+			GridNo const start = EdgeEntryGridNo((UINT8)s.usStrategicInsertionData, s.sPendingActionData2);
+			gridno = SearchForClosestSecondaryMapEdgepoint(start, (UINT8)s.usStrategicInsertionData);
 			SLOGD("{}'s isolated insertion gridno is {} using {} as initial search gridno and {} insertion code.",
-						s.name, gridno, s.sPendingActionData2, s.usStrategicInsertionData);
+						s.name, gridno, start, s.usStrategicInsertionData);
 			if (gridno == NOWHERE)
 			{
 				SLOGE("Isolated edgepoint search failed for {} -- substituting entrypoint.", s.name);
@@ -1686,8 +1688,6 @@ void AllMercsWalkedToExitGrid()
 
 static void SetupTacticalTraversalInformation(void)
 {
-	INT16 sScreenX, sScreenY;
-
 	Assert( gpAdjacentGroup );
 	CFOR_EACH_PLAYER_IN_GROUP(pPlayer, gpAdjacentGroup)
 	{
@@ -1700,24 +1700,9 @@ static void SetupTacticalTraversalInformation(void)
 
 		if( guiAdjacentTraverseTime <= 5 )
 		{
-			// Determine 'mirror' gridno...
-			// Convert to absolute xy
-			GetAbsoluteScreenXYFromMapPos(GETWORLDINDEXFROMWORLDCOORDS(s.sY, s.sX), &sScreenX, &sScreenY);
-
-			// Get 'mirror', depending on what direction...
-			switch( gubTacticalDirection )
-			{
-				case NORTH:			sScreenY = WORLD_COORD_ROWS - 80;			break;
-				case SOUTH:			sScreenY = 0;						break;
-				case EAST:			sScreenX = 0;						break;
-				case WEST:			sScreenX = 2 * WORLD_COORD_COLS - 40;			break;
-			}
-
-			// Convert into a gridno again.....
-			const GridNo sNewGridNo = GetMapPosFromAbsoluteScreenXY(sScreenX, sScreenY);
-
-			// Save this gridNo....
-			s.sPendingActionData2      = sNewGridNo;
+			// The place along the edge, not a tile: the map of the next sector may have another
+			// size. UpdateMercInSector() finds the tile on that map.
+			s.sPendingActionData2      = PlaceAlongEdge(GETWORLDINDEXFROMWORLDCOORDS(s.sY, s.sX), gubTacticalDirection);
 			// Copy CODe computed earlier into data
 			s.usStrategicInsertionData = s.ubStrategicInsertionCode;
 			// Now use NEW code....

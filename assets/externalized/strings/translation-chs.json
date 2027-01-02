@@ -2531,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s要离开了, 他的装备将被留在%s.",
     "str_he_leaves_where_drop_equipment": "让%s把装备留在他所在的(%s), 离开Arulco, 或者留在%s (%s), 飞离Arulco?",
     "str_iron_man_mode_warning": "您选择了铁人模式. 此模式使游戏更具挑战性, 例如进入敌占区时不能保存游戏. 设定将在整个游戏进程中生效.  您确定想玩铁人模式吗?",
+    "str_map_size_changed": "%s的地图大小已改变: 该地区重新开始.",
     "str_left_equipment": "%s的装备现在可以在%s (%s)获得.",
     "str_she_leaves_drops_equipment": "%s要离开了, 她的装备将被留在%s.",
     "str_she_leaves_where_drop_equipment": "让%s把装备留在她所在的(%s), 离开Arulco, 或者留在%s (%s), 飞离Arulco?",

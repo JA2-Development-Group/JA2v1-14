@@ -410,6 +410,7 @@ struct L10n_t
 	ST::string str_bobbyr_guns_num_guns_that_use_ammo;
 	STRARRAY(BobbyRaysFrontText);
 	STRARRAY(AimSortText);
+	ST::string str_map_size_changed;
 	ST::string str_aim_sort_price;
 	ST::string str_aim_sort_experience;
 	ST::string str_aim_sort_marksmanship;

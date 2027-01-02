@@ -26,6 +26,7 @@
 #include "Cursor_Control.h"
 
 #include "RenderWorld.h"
+#include "World_Size.h"
 
 #include <algorithm>
 #include <cmath>
@@ -80,12 +81,12 @@
 // The part of the world the overhead map shows, in the renderer's screen
 // coordinates (FromCellToScreenCoordinates() of a cell is the top corner of
 // its tile's diamond): the overhead map starts with the tile at map position
-// (0, WORLD_ROWS / 2), its 8x4 picture at (0, 0) -- the 40x20 one's left edge
+// (0, 80 on a classic map), its 8x4 picture at (0, 0) -- the 40x20 one's left edge
 // is 20 px left of that corner -- and is the world scaled 5:1.
-#define WORLD_PICTURE_X	(-(WORLD_ROWS / 2) * (WORLD_TILE_X / 2) - WORLD_TILE_X / 2)     // -1620
-#define WORLD_PICTURE_Y	((WORLD_ROWS / 2) * CELL_Y_SIZE)                               // 800
-#define WORLD_PICTURE_W	(OVERHEAD_MAP_RENDER_WIDTH * 5)                                // 3200
-#define WORLD_PICTURE_H	(320 * 5)                                                      // 1600
+#define WORLD_PICTURE_X	(-16 * g_world_size.map.width - WORLD_TILE_X / 2) // -1620 on a classic map
+#define WORLD_PICTURE_Y	(8 * g_world_size.map.width)                      // 800
+#define WORLD_PICTURE_W	(32 * g_world_size.map.width)                     // 3200
+#define WORLD_PICTURE_H	(16 * g_world_size.map.height)                    // 1600
 
 // The overhead map's own natural render width -- a fixed, classic-engine
 // constant (see RenderOverheadMap()'s other caller, Overhead_Map.cc's own
@@ -369,7 +370,8 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 	static SGPVSurface* giMiniMapBar{ AddVideoSurface(RADAR_BAR_X_SIZE, RADAR_BAR_Y_SIZE, PIXEL_DEPTH) };
 	static SGPVSurface* gi8BitMiniMapBar{ AddVideoSurface(RADAR_BAR_X_SIZE, RADAR_BAR_Y_SIZE, 8) };
 	// the sector 1:1, the source of the overhead and panel sets
-	static SGPVSurface* giWorldPicture{ AddVideoSurface(WORLD_PICTURE_W, WORLD_PICTURE_H, PIXEL_DEPTH) };
+	// (of this map's size)
+	std::unique_ptr<SGPVSurface> world_picture;
 
 	// Get the names (full path) of all map files in the user's home directory.
 	// recursive=true (6th arg) -- per user report: map .dat files live in a
@@ -432,7 +434,29 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 	dStartX = dStartY = 0;
 
 	// Adjust if we are using a restricted map...
-	if ( gMapInformation.ubRestrictedScrollID != 0 )
+	MapSize     const& map_size = g_world_size.map;
+	bool        const  classic  = map_size.IsClassic();
+	MapLimits   const  whole    = LimitsOfMap(map_size, false);
+	FLOAT              source_w = OVERHEAD_MAP_RENDER_WIDTH; // the part of the overhead map's window the pictures show
+	FLOAT              source_h = 320;
+	if (!classic && gMapInformation.ubRestrictedScrollID != 0)
+	{
+		/* The basement's part of the overhead map, which is in its true proportions in the
+		 * middle of the window, with as much of the bands as the pictures need. */
+		MapInWindow const  fit     = FitMapInWindow(map_size, OVERHEAD_MAP_RENDER_WIDTH, 320);
+		double      const  scale_x = fit.w / (32 * map_size.width);
+		double      const  scale_y = fit.h / (16 * map_size.height);
+		double      const  longer  = std::max(map_size.width, map_size.height);
+		double      const  w       = (gsRightX  - gsLeftX) * scale_x;
+		double      const  h       = (gsBottomY - gsTopY)  * scale_y;
+		source_w = (FLOAT)(w * longer / map_size.width);
+		source_h = (FLOAT)(h * longer / map_size.height);
+		dStartX  = (FLOAT)(fit.x + (gsLeftX - whole.left) * scale_x - (source_w - w) / 2);
+		dStartY  = (FLOAT)(fit.y + (gsTopY  - whole.top)  * scale_y - (source_h - h) / 2);
+		gdXStep  = source_w / MINIMAP_X_SIZE;
+		gdYStep  = source_h / MINIMAP_Y_SIZE;
+	}
+	else if ( gMapInformation.ubRestrictedScrollID != 0 )
 	{
 
 		CalculateRestrictedMapCoords(NORTH, &sX1,    &sY1,     &sX2,   &sTop, OVERHEAD_MAP_RENDER_WIDTH, 320);
@@ -445,6 +469,8 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 
 		dStartX = sLeft;
 		dStartY = sTop;
+		source_w = (FLOAT)(sRight  - sLeft);
+		source_h = (FLOAT)(sBottom - sTop);
 	}
 
 	//LOCK BUFFERS
@@ -621,12 +647,8 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 		SGPVSurface* const surf16, SGPVSurface* const surf8, char const* const extension, INT16 const text_y,
 		INT32 const window) // the averaging window reaches this far from the sample: 2 -> 4x4 px, 1 -> 2x2 px, 0 -> the pixel itself
 	{
-		float const gdXStepBig = (gMapInformation.ubRestrictedScrollID != 0)
-			? (float)(sRight - sLeft) / (float)w
-			: OVERHEAD_MAP_RENDER_WIDTH / (float)w;
-		float const gdYStepBig = (gMapInformation.ubRestrictedScrollID != 0)
-			? (float)(sBottom - sTop) / (float)h
-			: 320 / (float)h;
+		float const gdXStepBig = source_w / (float)w;
+		float const gdYStepBig = source_h / (float)h;
 
 		FLOAT dXBig = dStartX;
 		FLOAT dYBig;
@@ -725,13 +747,28 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 	 * part the overhead map shows, its restricted part for a restricted map
 	 * (the bounds above are overhead map pixels, 5 world pixels each). */
 	bool  const restricted = gMapInformation.ubRestrictedScrollID != 0;
-	INT32 const ww = restricted ? std::clamp((sRight  - sLeft) * 5, 5, int(WORLD_PICTURE_W)) : WORLD_PICTURE_W;
-	INT32 const wh = restricted ? std::clamp((sBottom - sTop)  * 5, 5, int(WORLD_PICTURE_H)) : WORLD_PICTURE_H;
+	INT32 const ww =
+		!restricted ? WORLD_PICTURE_W :
+		classic     ? std::clamp((sRight  - sLeft) * 5, 5, int(WORLD_PICTURE_W)) : gsRightX  - gsLeftX;
+	INT32 const wh =
+		!restricted ? WORLD_PICTURE_H :
+		classic     ? std::clamp((sBottom - sTop)  * 5, 5, int(WORLD_PICTURE_H)) : gsBottomY - gsTopY;
+	// where that part goes in a picture: everywhere on a classic map, else with black bands
+	auto const place = [&](INT32 const w, INT32 const h)
+	{
+		MapInWindow const m = FitMapInWindow(map_size, w, h);
+		return SGPBox{ (UINT16)std::lround(m.x), (UINT16)std::lround(m.y), (UINT16)std::lround(m.w), (UINT16)std::lround(m.h) };
+	};
+	auto const in = [](SGPBox const& b, INT32 const x, INT32 const y)
+	{
+		return b.x <= x && x < b.x + b.w && b.y <= y && y < b.y + b.h;
+	};
 	if (g_write_size[SIZE_OVERHEAD] || g_write_size[SIZE_PANEL] || g_write_size[SIZE_BAR])
 	{
-		INT32 const wx = WORLD_PICTURE_X + (restricted ? sLeft * 5 : 0);
-		INT32 const wy = WORLD_PICTURE_Y + (restricted ? sTop  * 5 : 0);
-		CaptureWorldPicture(giWorldPicture, wx, wy, ww, wh);
+		INT32 const wx = WORLD_PICTURE_X + (!restricted ? 0 : classic ? sLeft * 5 : gsLeftX - whole.left);
+		INT32 const wy = WORLD_PICTURE_Y + (!restricted ? 0 : classic ? sTop  * 5 : gsTopY  - whole.top);
+		world_picture.reset(AddVideoSurface(ww, wh, PIXEL_DEPTH));
+		CaptureWorldPicture(world_picture.get(), wx, wy, ww, wh);
 		// The viewports were drawn over the frame: the results go there instead.
 		FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0)));
 	}
@@ -742,7 +779,8 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 		 * picture (4x4 for a whole sector). */
 		INT32 const w = RADAR_OVERHEAD_X_SIZE;
 		INT32 const h = RADAR_OVERHEAD_Y_SIZE;
-		{ SGPVSurface::Lock lsrc(giWorldPicture);
+		SGPBox const box = place(w, h);
+		{ SGPVSurface::Lock lsrc(world_picture.get());
 			SGPVSurface::Lock ldst(giMiniMapOverhead);
 			UINT16 const* const src       = lsrc.Buffer<UINT16>();
 			UINT16*       const dst       = ldst.Buffer<UINT16>();
@@ -750,12 +788,20 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 			UINT32        const dst_pitch = ldst.Pitch() / 2;
 			for (INT32 oy = 0; oy != h; ++oy)
 			{
-				INT32 const y0 = oy * wh / h;
-				INT32 const y1 = std::max(y0 + 1, (oy + 1) * wh / h);
+				INT32 const by = oy - box.y;
+				INT32 const y0 = by * wh / box.h;
+				INT32 const y1 = std::max(y0 + 1, (by + 1) * wh / box.h);
 				for (INT32 ox = 0; ox != w; ++ox)
 				{
-					INT32 const x0 = ox * ww / w;
-					INT32 const x1 = std::max(x0 + 1, (ox + 1) * ww / w);
+					if (!in(box, ox, oy))
+					{
+						p24BitValuesOverhead[oy * w + ox] = SGPPaletteEntry{};
+						dst[oy * dst_pitch + ox]          = 0;
+						continue;
+					}
+					INT32 const bx = ox - box.x;
+					INT32 const x0 = bx * ww / box.w;
+					INT32 const x1 = std::max(x0 + 1, (bx + 1) * ww / box.w);
 					UINT32 r = 0;
 					UINT32 g = 0;
 					UINT32 b = 0;
@@ -802,9 +848,10 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 	auto const write_area_weighted = [&](INT32 const w, INT32 const h, SGPPaletteEntry* const values,
 		SGPVSurface* const surface, SGPVSurface* const surface8, char const* const extension, INT32 const x)
 	{
-		double const step_x = double(ww) / w;
-		double const step_y = double(wh) / h;
-		{ SGPVSurface::Lock lsrc(giWorldPicture);
+		SGPBox const box    = place(w, h);
+		double const step_x = double(ww) / box.w;
+		double const step_y = double(wh) / box.h;
+		{ SGPVSurface::Lock lsrc(world_picture.get());
 			SGPVSurface::Lock ldst(surface);
 			UINT16 const* const src       = lsrc.Buffer<UINT16>();
 			UINT16*       const dst       = ldst.Buffer<UINT16>();
@@ -812,12 +859,18 @@ template<> ScreenID HandleScreen<MAPUTILITY_SCREEN>()
 			UINT32        const dst_pitch = ldst.Pitch() / 2;
 			for (INT32 oy = 0; oy != h; ++oy)
 			{
-				double const fy0 = oy * step_y;
-				double const fy1 = (oy + 1) * step_y;
+				double const fy0 = (oy - box.y) * step_y;
+				double const fy1 = (oy - box.y + 1) * step_y;
 				for (INT32 ox = 0; ox != w; ++ox)
 				{
-					double const fx0 = ox * step_x;
-					double const fx1 = (ox + 1) * step_x;
+					if (!in(box, ox, oy))
+					{
+						values[oy * w + ox]      = SGPPaletteEntry{};
+						dst[oy * dst_pitch + ox] = 0;
+						continue;
+					}
+					double const fx0 = (ox - box.x) * step_x;
+					double const fx1 = (ox - box.x + 1) * step_x;
 					double r = 0;
 					double g = 0;
 					double b = 0;

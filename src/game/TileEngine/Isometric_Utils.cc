@@ -676,6 +676,16 @@ GridNo RandomGridNo()
 	return (GridNo)iMapIndex;
 }
 
+GridNo RandomGridNo(MapSize const& size, bool const basement)
+{
+	INT32 const side = size.Side();
+	for (;;)
+	{
+		GridNo const g = Random(side * side);
+		if (IsOnVisiblePart(size, basement, g)) return g;
+	}
+}
+
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
 

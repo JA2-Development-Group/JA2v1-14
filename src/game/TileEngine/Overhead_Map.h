@@ -15,6 +15,9 @@ BOOLEAN InOverheadMap(void);
 void GoIntoOverheadMap(void);
 void KillOverheadMap(void);
 
+// Where the map lies in the drawn overhead map's 640x320 window: all of it on a classic map
+SGPBox DrawnOverheadMapBox();
+
 void CalculateRestrictedMapCoords( INT8 bDirection, INT16 *psX1, INT16 *psY1, INT16 *psX2, INT16 *psY2, INT16 sEndXS, INT16 sEndYS );
 
 void TrashOverheadMap(void);

@@ -6,9 +6,11 @@
 #include "Handle_Items.h"
 #include "World_Items.h"
 #include "WorldDef.h"
+#include "World_Size.h"
 #include "Rotting_Corpses.h"
 #include "Soldier_Profile_Type.h"
 #include <string_theory/string>
+#include <optional>
 #include <vector>
 
 
@@ -66,6 +68,15 @@ void AddDeadSoldierToUnLoadedSector(const SGPSector& sMap, SOLDIERTYPE* pSoldier
 BOOLEAN GetSectorFlagStatus(const SGPSector& sMap, SectorFlags);
 void    SetSectorFlag(const SGPSector& sMap, SectorFlags);
 void    ReSetSectorFlag(const SGPSector& sMap, SectorFlags);
+
+// The size of a sector's map, loaded or not; none if there is no such map
+std::optional<MapSize> MapSizeOfSector(SGPSector const&);
+
+// A random tile of a sector's map, loaded or not
+GridNo RandomGridNoOfSector(SGPSector const&);
+
+// The message about them, at the end of loading a game
+void TellOfSectorsOfOtherMapSizeInSavedGame();
 
 //Saves the NPC temp Quote file to the saved game file
 void LoadTempNpcQuoteArrayToSaveGameFile(HWFILE);

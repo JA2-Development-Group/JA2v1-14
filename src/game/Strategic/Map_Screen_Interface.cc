@@ -1062,7 +1062,7 @@ void HandleLeavingOfEquipmentInCurrentSector(SOLDIERTYPE& s)
 		}
 		else
 		{
-			gridno = RandomGridNo();
+			gridno = RandomGridNoOfSector(s.sSector);
 		}
 	}
 

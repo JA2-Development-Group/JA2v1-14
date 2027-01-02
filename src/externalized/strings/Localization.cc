@@ -233,6 +233,7 @@ L10n_t::L10n_t(SGPFile * const translationFile)
 	GetString(str_bobbyr_guns_num_guns_that_use_ammo);
 	GetArray(BobbyRaysFrontText);
 	GetArray(AimSortText);
+	GetString(str_map_size_changed);
 	GetString(str_aim_sort_price);
 	GetString(str_aim_sort_experience);
 	GetString(str_aim_sort_marksmanship);

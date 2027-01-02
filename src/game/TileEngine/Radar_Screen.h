@@ -80,7 +80,7 @@ bool BigRadarUsesPanel1366();
 #define RADAR_WINDOW_BIG_WIDE_SHIFT				(MAP_RIGHT_BLOCK_SHIFT - 2)
 #define RADAR_WINDOW_BIG_WIDE_FRAME_EXTRA_LEFT	3
 
-void LoadBigRadarScreenBitmap(const ST::string&);
+void LoadBigRadarScreenBitmap(const ST::string&, SGPSector const&);
 void ClearOutBigRadarMapImage(void);
 void RenderBigRadarScreenIfVisible(void);
 

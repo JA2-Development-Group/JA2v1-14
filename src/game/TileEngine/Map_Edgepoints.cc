@@ -15,6 +15,10 @@
 #include "Environment.h"
 #include "TileDef.h"
 #include "WorldMan.h"
+#include "RenderWorld.h"
+#include "World_Size.h"
+#include "Overhead_Types.h"
+#include "Logger.h"
 
 #include <type_traits>
 #include <vector>
@@ -858,6 +862,7 @@ edgepoints_ptr GetEdgepointsVector(UINT8 insertionCode, edgepoints_kind which)
 	}
 }
 
+// one for everybody of the player's who may come in at once
 GridNo *gpReservedGridNos{};
 INT16 gsReservedIndex{};
 }
@@ -938,7 +943,7 @@ void BeginMapEdgepointSearch()
 
 	//Create the reserved list
 	AssertMsg( !gpReservedGridNos, "Attempting to BeginMapEdgepointSearch that has already been created." );
-	gpReservedGridNos = new GridNo[20]{};
+	gpReservedGridNos = new GridNo[PLAYER_TEAM_SIZE]{};
 	gsReservedIndex   = 0;
 
 	if( gMapInformation.sNorthGridNo != -1 )
@@ -966,6 +971,35 @@ void EndMapEdgepointSearch()
 }
 
 
+INT32 PlaceAlongEdge(GridNo const grid_no, UINT8 const direction)
+{
+	INT16 x;
+	INT16 y;
+	GetAbsoluteScreenXYFromMapPos(grid_no, &x, &y);
+	return direction == NORTH || direction == SOUTH ?
+		MillionthsOfEdge(x, gsRightX  - gsLeftX) :
+		MillionthsOfEdge(y, gsBottomY - gsTopY);
+}
+
+
+GridNo EdgeEntryGridNo(UINT8 const insertion_code, INT32 const place)
+{
+	INT32 const w = gsRightX  - gsLeftX;
+	INT32 const h = gsBottomY - gsTopY;
+	INT32 x = PositionOnEdge(place, w);
+	INT32 y = PositionOnEdge(place, h);
+	switch (insertion_code)
+	{
+		case INSERTION_CODE_NORTH: y = 0;      break;
+		case INSERTION_CODE_SOUTH: y = h - 20; break;
+		case INSERTION_CODE_WEST:  x = 0;      break;
+		case INSERTION_CODE_EAST:  x = w - 20; break;
+		default: return NOWHERE;
+	}
+	return GetMapPosFromAbsoluteScreenXY(x, y);
+}
+
+
 namespace {
 //THIS CODE ISN'T RECOMMENDED FOR TIME CRITICAL AREAS.
 GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
@@ -975,9 +1009,10 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 	INT16 sRadius, sDistance, sDirection;
 	BOOLEAN fReserved;
 
-	if( gsReservedIndex >= 20 )
+	if (gsReservedIndex >= PLAYER_TEAM_SIZE)
 	{ //Everything is reserved.
-		SLOGA("All closest map edgepoints have been reserved.  We should only have 20 soldiers maximum...");
+		SLOGE("All closest map edgepoints have been reserved.");
+		return NOWHERE;
 	}
 
 	if (!pEdgepoints || pEdgepoints->size() == 0)
@@ -1017,7 +1052,9 @@ GridNo SearchClosestMapEdgepoint(GridNo sGridNo, edgepoints_ptr pEdgepoints)
 	sRadius = 1;
 	sDirection = WORLD_COLS;
 	sOriginalGridNo = sGridNo;
-	while (sRadius < (gWorldSector.z ? 30 : 10))
+	// (as far on every map in proportion: a stretch of the edge without edge points is longer on a bigger one)
+	INT32 const max_radius = (gWorldSector.z ? 30 : 10) * WORLD_COLS / CLASSIC_WORLD_SIDE;
+	while (sRadius < max_radius)
 	{
 		sGridNo = sOriginalGridNo + (-1 - WORLD_COLS)*sRadius; //start at the TOP-LEFT gridno
 		for( iDirectionLoop = 0; iDirectionLoop < 4; iDirectionLoop++ )
@@ -1175,7 +1212,7 @@ static BOOLEAN EdgepointsClose(SOLDIERTYPE* pSoldier, GridNo sEdgepoint1, GridNo
 	// walk into within range.  We have to set some things up first...
 
 	// set the distance limit of the square region
-	gubNPCDistLimit = (UINT8)iSearchRange;
+	gubNPCDistLimit = (UINT16)iSearchRange;
 
 	// reset the "reachable" flags in the region we're looking at
 	for (sYOffset = -sMaxUp; sYOffset <= sMaxDown; sYOffset++)

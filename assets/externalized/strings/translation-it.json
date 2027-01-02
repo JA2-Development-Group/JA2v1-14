@@ -2531,6 +2531,7 @@
     "str_he_leaves_drops_equipment": "%s sta per partire e spedirà il suo equipaggiamento a %s.",
     "str_he_leaves_where_drop_equipment": "Volete che %s lasci il suo equipaggiamento dove si trova ora (%s) o in seguito a %s (%s) dopo aver preso il volo da Arulco?",
     "str_iron_man_mode_warning": "You have chosen IRON MAN mode. This setting makes the game considerably more challenging as you will not be able to save your game when in a sector occupied by enemies. This setting will affect the entire course of the game.  Are you sure want to play in IRON MAN mode?",
+    "str_map_size_changed": "Mappa di dimensioni diverse in %s: questo luogo ricomincia da capo.",
     "str_left_equipment": "L'equipaggio di %s è ora disponibile a %s (%s).",
     "str_she_leaves_drops_equipment": "%s sta per partire e spedirà il suo equipaggiamento a %s.",
     "str_she_leaves_where_drop_equipment": "Volete che %s lasci il suo equipaggiamento dove si trova ora (%s) o in seguito a %s (%s) dopo aver preso il volo da Arulco?",

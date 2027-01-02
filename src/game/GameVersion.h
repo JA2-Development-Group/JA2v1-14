@@ -67,6 +67,8 @@ extern const char g_version_number[16];
 // 130: grid numbers of four bytes instead of two (docs/variable-map-size-plan.md).
 // 131: "no tile" (NOWHERE) is 230401 for maps of any size, no longer 25601 (the same plan).
 // 132: the place of a bullet in 64 bits instead of 32 (the same plan, stage 3).
-constexpr UINT32 SAVE_GAME_VERSION = 132;
+// 133: the size of its map is kept with the state of a sector, the place on the edge a soldier
+// leaves through in millionths of that edge (the same plan, stage 4).
+constexpr UINT32 SAVE_GAME_VERSION = 133;
 
 #endif

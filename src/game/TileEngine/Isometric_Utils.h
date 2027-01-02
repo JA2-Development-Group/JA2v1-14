@@ -95,5 +95,7 @@ BOOLEAN IsFacingClimableWindow(SOLDIERTYPE const*);
 
 //Simply chooses a random gridno within valid boundaries (for dropping things in unloaded sectors)
 GridNo RandomGridNo(void);
+// The same on a map that need not be loaded
+GridNo RandomGridNo(MapSize const&, bool basement);
 
 #endif

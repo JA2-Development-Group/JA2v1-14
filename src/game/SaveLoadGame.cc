@@ -1170,6 +1170,8 @@ void LoadSavedGame(const ST::string &saveName)
 
 	PreloadExternalNPCFaces();
 
+	TellOfSectorsOfOtherMapSizeInSavedGame();
+
 	// OK, turn OFF show all enemies....
 	gTacticalStatus.uiFlags &= ~(SHOW_ALL_MERCS | SHOW_ALL_ITEMS);
 
